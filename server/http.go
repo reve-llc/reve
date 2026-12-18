@@ -1,0 +1,171 @@
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"log/slog"
+	"mime"
+	"net/http"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+type app struct {
+	db        *pgxpool.Pool
+	objects   objectStore
+	localHTTP bool
+	webDir    string
+}
+
+type accountHandler func(http.ResponseWriter, *http.Request, user)
+
+func (a *app) requireAccount(next accountHandler) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		account, err := a.authenticate(r)
+		switch {
+		case errors.Is(err, pgx.ErrNoRows):
+			writeError(w, http.StatusUnauthorized, "Sign in to continue.")
+		case err != nil:
+			serverError(w, err)
+		default:
+			next(w, r, account)
+		}
+	}
+}
+
+func (a *app) handler() http.Handler {
+	api := http.NewServeMux()
+	authSlots := make(chan struct{}, 8)
+	limitAuth := func(next http.HandlerFunc) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			select {
+			case authSlots <- struct{}{}:
+				defer func() { <-authSlots }()
+				next(w, r)
+			default:
+				w.Header().Set("Retry-After", "2")
+				writeError(w, http.StatusTooManyRequests, "Too many requests. Try again shortly.")
+			}
+		}
+	}
+	api.HandleFunc("GET /api/v1/health", func(w http.ResponseWriter, r *http.Request) {
+		if err := a.db.Ping(r.Context()); err != nil {
+			writeError(w, http.StatusServiceUnavailable, "Database is unavailable.")
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	api.HandleFunc("POST /api/v1/session", limitAuth(a.startSession))
+	api.HandleFunc("POST /api/v1/native/session", limitAuth(a.startSession))
+	api.HandleFunc("GET /api/v1/session", a.requireAccount(getSession))
+	api.HandleFunc("DELETE /api/v1/session", a.requireAccount(a.endSession))
+	api.HandleFunc("POST /api/v1/invitations", a.requireAccount(a.createInvitation))
+	api.HandleFunc("POST /api/v1/invitations/accept", limitAuth(a.acceptInvitation))
+	api.HandleFunc("GET /api/v1/properties", a.requireAccount(a.listProperties))
+	api.HandleFunc("GET /api/v1/properties/{id}", a.requireAccount(a.getProperty))
+	api.HandleFunc("GET /api/v1/jobs", a.requireAccount(a.listJobs))
+	api.HandleFunc("GET /api/v1/jobs/{id}", a.requireAccount(a.getJob))
+	api.HandleFunc("GET /api/v1/conversations/{id}", a.requireAccount(a.getConversation))
+	api.HandleFunc("GET /api/v1/media/{id}", a.requireAccount(a.getMedia))
+	api.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) { missing(w) })
+
+	origin := http.NewCrossOriginProtection()
+	origin.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		writeError(w, http.StatusForbidden, "Use the same origin as the workspace.")
+	}))
+	mux := http.NewServeMux()
+	mux.Handle("/api/", origin.Handler(api))
+	if a.webDir != "" {
+		mux.HandleFunc("/", a.serveWeb)
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		w.Header().Set("X-Frame-Options", "DENY")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'")
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			w.Header().Set("Cache-Control", "no-store")
+		}
+		mux.ServeHTTP(w, r)
+	})
+}
+
+func (a *app) serveWeb(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		w.Header().Set("Allow", "GET, HEAD")
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	path := r.URL.Path
+	switch {
+	case path == "/", path == "/sign-in", path == "/accept-invitation", path == "/workspace",
+		path == "/workspace/properties", path == "/workspace/jobs", path == "/workspace/invitations",
+		strings.HasPrefix(path, "/workspace/properties/"), strings.HasPrefix(path, "/workspace/jobs/"):
+		w.Header().Set("Cache-Control", "no-cache")
+		http.ServeFile(w, r, filepath.Join(a.webDir, "index.html"))
+	case strings.HasPrefix(path, "/assets/"):
+		http.ServeFileFS(w, r, os.DirFS(a.webDir), strings.TrimPrefix(path, "/"))
+	default:
+		http.NotFound(w, r)
+	}
+}
+
+var uuidPattern = regexp.MustCompile(`^[[:xdigit:]]{8}-[[:xdigit:]]{4}-[[:xdigit:]]{4}-[[:xdigit:]]{4}-[[:xdigit:]]{12}$`)
+
+func validID(value string) bool {
+	return uuidPattern.MatchString(value)
+}
+
+func checkedPathID(w http.ResponseWriter, r *http.Request) (string, bool) {
+	id := r.PathValue("id")
+	if !validID(id) {
+		missing(w)
+		return "", false
+	}
+	return id, true
+}
+
+func readJSON(w http.ResponseWriter, r *http.Request, value any) bool {
+	kind, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	if kind != "application/json" {
+		writeError(w, http.StatusUnsupportedMediaType, "Send a JSON request.")
+		return false
+	}
+	defer r.Body.Close()
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10))
+	decoder.DisallowUnknownFields()
+	if decoder.Decode(value) != nil || decoder.Decode(new(any)) != io.EOF {
+		writeError(w, http.StatusBadRequest, "The request body is invalid.")
+		return false
+	}
+	return true
+}
+
+func writeJSON(w http.ResponseWriter, status int, value any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	if err := json.NewEncoder(w).Encode(value); err != nil {
+		slog.Warn("could not write response", "error", err)
+	}
+}
+
+func writeError(w http.ResponseWriter, status int, message string) {
+	writeJSON(w, status, struct {
+		Error string `json:"error"`
+	}{message})
+}
+
+func missing(w http.ResponseWriter) {
+	writeError(w, http.StatusNotFound, "Record not found.")
+}
+
+func serverError(w http.ResponseWriter, err error) {
+	slog.Error("request failed", "error", err)
+	writeError(w, http.StatusInternalServerError, "Something went wrong. Try again.")
+}

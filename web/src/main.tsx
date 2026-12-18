@@ -1,0 +1,277 @@
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
+import { api, APIError, workspaceName, type Job, type Property, type User } from "./api";
+import "./style.css";
+
+function notice(error: unknown) {
+  return error instanceof Error ? error.message : "Something went wrong. Try again.";
+}
+
+function AuthPage({ accept = false, onSignIn }: { accept?: boolean; onSignIn: (user: User) => void }) {
+  const navigation = useNavigate();
+  const location = useLocation();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields = Object.fromEntries(new FormData(event.currentTarget));
+    setBusy(true);
+    setError("");
+    try {
+      if (accept) {
+        await api("/invitations/accept", { method: "POST", body: fields });
+        navigation("/sign-in", { state: { accepted: true }, replace: true });
+      } else {
+        const session = await api<{ user: User }>("/session", { method: "POST", body: fields });
+        onSignIn(session.user);
+        navigation(location.state?.from ?? "/workspace", { replace: true });
+      }
+    } catch (error) {
+      setError(notice(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="auth-page">
+      <header className="auth-header"><div className="wordmark">Reve</div></header>
+      <main className="auth-content">
+        <h1>{accept ? "Accept invitation" : "Sign in to Reve"}</h1>
+        {accept && <p>Enter the code you received. If you already use Reve, enter your current password.</p>}
+        {location.state?.accepted && <p role="status">Invitation accepted. Sign in with the invited email address.</p>}
+        <form onSubmit={submit}>
+          {accept ? <>
+            <label>Invitation code<input name="token" autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} required /></label>
+            <label>Name <span className="muted">(new accounts)</span><input name="name" autoComplete="name" maxLength={160} /></label>
+          </> : <label>Email address<input type="email" name="email" autoComplete="username" required /></label>}
+          <label>Password<input name="password" type="password" autoComplete={accept ? "new-password" : "current-password"} required /></label>
+          {error && <p role="alert" className="error">{error}</p>}
+          <button disabled={busy}>{busy ? "Please wait…" : accept ? "Accept invitation" : "Sign in"}</button>
+        </form>
+        <p className="auth-link"><Link to={accept ? "/sign-in" : "/accept-invitation"}>{accept ? "Back to sign in" : "Accept an invitation"}</Link></p>
+      </main>
+    </div>
+  );
+}
+
+type Result<T> = { value?: T; error?: string; denied?: boolean };
+
+function RecordView<T>({ path, children }: { path: string; children: (value: T) => ReactNode }) {
+  const [state, setState] = useState<Result<T>>({});
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const abort = new AbortController();
+    setState({});
+    api<T>(path, { signal: abort.signal }).then(
+      (value) => setState({ value }),
+      (error) => {
+        if (!abort.signal.aborted) setState({
+          error: notice(error),
+          denied: error instanceof APIError && [401, 404].includes(error.status),
+        });
+      },
+    );
+    return () => abort.abort();
+  }, [path, attempt]);
+
+  if (state.error) return <div>
+    <p role="alert" className="error">{state.error}</p>
+    {!state.denied && <button onClick={() => setAttempt(attempt + 1)}>Try again</button>}
+  </div>;
+  if (state.value === undefined) return <p role="status" className="muted">Loading…</p>;
+  return children(state.value);
+}
+
+function Properties() {
+  return <><h1>Properties</h1>
+    <RecordView<Property[]> path="/properties">{(properties) => (
+      properties.length ? <ul className="records">
+        {properties.map((property) => <li key={property.id}>
+          <Link to={property.id}><strong>{property.name}</strong></Link>
+        </li>)}
+      </ul> : <p className="muted">Your assigned properties will appear here.</p>
+    )}</RecordView>
+  </>;
+}
+
+function JobsList({ propertyId }: { propertyId?: string }) {
+  const path = propertyId ? "/jobs?propertyId=" + encodeURIComponent(propertyId) : "/jobs";
+  return <RecordView<Job[]> path={path}>{(jobs) => (
+    jobs.length ? <ul className="records">
+      {jobs.map((job) => <li key={job.id}>
+        <Link to={"/workspace/jobs/" + job.id}>
+          <strong>{job.title}</strong>
+          <span className="muted">{propertyId ? job.workerName : job.propertyName}</span>
+        </Link>
+      </li>)}
+    </ul> : <p className="muted">No assigned jobs yet.</p>
+  )}</RecordView>;
+}
+
+function PropertyDetails() {
+  const { id } = useParams();
+  return <>
+    <Link className="back" to="/workspace/properties">Properties</Link>
+    <RecordView<Property> key={id} path={"/properties/" + encodeURIComponent(id ?? "")}>{(property) => <>
+      <h1>{property.name}</h1>
+      <section className="details"><h2>Access instructions</h2><p>{property.accessInstructions}</p></section>
+      <section><h2>Jobs</h2><JobsList propertyId={property.id} /></section>
+    </>}</RecordView>
+  </>;
+}
+
+function JobDetails() {
+  const { id } = useParams();
+  return <>
+    <Link className="back" to="/workspace/jobs">Jobs</Link>
+    <RecordView<Job> key={id} path={"/jobs/" + encodeURIComponent(id ?? "")}>{(job) => <>
+      <h1>{job.title}</h1>
+      <dl className="details">
+        <div><dt>Property</dt><dd><Link to={"/workspace/properties/" + job.propertyId}>{job.propertyName}</Link></dd></div>
+        <div><dt>Assigned worker</dt><dd>{job.workerName}</dd></div>
+        <div><dt>Access instructions</dt><dd>{job.accessInstructions}</dd></div>
+      </dl>
+    </>}</RecordView>
+  </>;
+}
+
+function InviteForm({ properties }: { properties: Property[] }) {
+  const [sent, setSent] = useState<{ token: string; expiresAt: string }>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields = Object.fromEntries(new FormData(event.currentTarget));
+    setBusy(true);
+    setError("");
+    setSent(undefined);
+    setCopied(false);
+    try {
+      setSent(await api("/invitations", { method: "POST", body: fields }));
+    } catch (error) {
+      setError(notice(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!properties.length) return <p className="muted">You need an assigned property before you can create an invitation.</p>;
+  return <>
+    <form className="details invite-form" onSubmit={submit}>
+      <label>Email address<input type="email" name="email" required /></label>
+      <label>Workspace<select name="role"><option value="worker">Worker</option><option value="owner">Owner</option></select></label>
+      <label>Property<select name="propertyId">{properties.map((property) => <option key={property.id} value={property.id}>{property.name}</option>)}</select></label>
+      {error && <p role="alert" className="error">{error}</p>}
+      <button disabled={busy}>{busy ? "Creating…" : "Create invitation"}</button>
+    </form>
+    {sent && <section className="details">
+      <h2>Invitation created</h2>
+      <p>Share this code privately with the invited person. It can be used once and expires {new Date(sent.expiresAt).toLocaleString()}.</p>
+      <label>Invitation code<input readOnly value={sent.token} onFocus={(event) => event.currentTarget.select()} /></label>
+      <button className="secondary" type="button" onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(sent.token);
+          setCopied(true);
+        } catch {
+          const code = document.querySelector<HTMLInputElement>("input[readonly]");
+          code?.focus();
+        }
+      }}>Copy code</button>
+      {copied && <p role="status">Invitation code copied.</p>}
+    </section>}
+  </>;
+}
+
+function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
+  const [signOutError, setSignOutError] = useState("");
+  const [signingOut, setSigningOut] = useState(false);
+  const home = user.role === "owner" ? "/workspace/properties" : "/workspace/jobs";
+  return (
+    <div className="workspace">
+      <header className="topbar">
+        <Link to={home} className="wordmark">Reve</Link>
+        <div className="account"><span>{user.name}</span><button
+          className="secondary"
+          disabled={signingOut}
+          onClick={async () => {
+            setSignOutError("");
+            setSigningOut(true);
+            try {
+              await api("/session", { method: "DELETE" });
+              onSignOut();
+            } catch (error) {
+              if (error instanceof APIError && error.status === 401) onSignOut();
+              else setSignOutError(notice(error));
+            } finally {
+              setSigningOut(false);
+            }
+          }}
+        >{signingOut ? "Signing out…" : "Sign out"}</button></div>
+      </header>
+      <aside className="sidebar">
+        <p>{workspaceName[user.role]}</p>
+        <nav aria-label={workspaceName[user.role]}>
+          {user.role !== "worker" && <NavLink to="/workspace/properties">Properties</NavLink>}
+          <NavLink to="/workspace/jobs">Jobs</NavLink>
+          {user.role === "manager" && <NavLink to="/workspace/invitations">Invitations</NavLink>}
+        </nav>
+      </aside>
+      <main className="workspace-content">
+        {signOutError && <p className="error" role="alert">{signOutError}</p>}
+        <Routes>
+          <Route index element={<Navigate replace to={home} />} />
+          <Route path="properties" element={<Properties />} />
+          <Route path="properties/:id" element={<PropertyDetails />} />
+          <Route path="jobs" element={<><h1>Jobs</h1><JobsList /></>} />
+          <Route path="jobs/:id" element={<JobDetails />} />
+          {user.role === "manager" && <Route path="invitations" element={<>
+            <h1>Invitations</h1>
+            <RecordView<Property[]> path="/properties">{(properties) => <InviteForm properties={properties} />}</RecordView>
+          </>} />}
+          <Route path="*" element={<h1>Page not found</h1>} />
+        </Routes>
+      </main>
+    </div>
+  );
+}
+
+function App() {
+  const [state, setState] = useState<{ user: User | null; ready: boolean; error?: string }>({ user: null, ready: false });
+  const [attempt, setAttempt] = useState(0);
+  const location = useLocation();
+
+  useEffect(() => {
+    const abort = new AbortController();
+    api<{ user: User }>("/session", { signal: abort.signal }).then(
+      ({ user }) => setState({ user, ready: true }),
+      (error) => {
+        if (abort.signal.aborted) return;
+        if (error instanceof APIError && error.status === 401) setState({ user: null, ready: true });
+        else setState({ user: null, ready: true, error: notice(error) });
+      },
+    );
+    return () => abort.abort();
+  }, [attempt]);
+
+  const onSignIn = (user: User) => setState({ user, ready: true });
+  if (!state.ready) return <main className="notice"><p role="status">Loading Reve…</p></main>;
+  if (state.error) return <main className="notice"><p role="alert" className="error">{state.error}</p>
+    <button onClick={() => setAttempt(attempt + 1)}>Try again</button></main>;
+  if (state.user) return <Routes>
+    <Route path="/workspace/*" element={<Workspace user={state.user} onSignOut={() => setState({ user: null, ready: true })} />} />
+    <Route path="*" element={<Navigate replace to="/workspace" />} />
+  </Routes>;
+  return <Routes>
+    <Route path="/sign-in" element={<AuthPage key="sign-in" onSignIn={onSignIn} />} />
+    <Route path="/accept-invitation" element={<AuthPage key="accept" accept onSignIn={onSignIn} />} />
+    <Route path="*" element={<Navigate replace to="/sign-in" state={{ from: location.pathname.startsWith("/workspace/") ? location.pathname : undefined }} />} />
+  </Routes>;
+}
+
+createRoot(document.getElementById("root")!).render(<BrowserRouter><App /></BrowserRouter>);

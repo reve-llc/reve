@@ -1,0 +1,340 @@
+package com.revellc.reve
+
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.os.Build
+import android.os.Bundle
+import android.os.PersistableBundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+private val Forest = Color(0xFF113B36)
+private val Surface = Color(0xFFF4F7F4)
+private val Muted = Color(0xFF4E655D)
+private val Palette = lightColorScheme(
+    primary = Forest,
+    onPrimary = Color.White,
+    surface = Color.White,
+    onSurface = Forest,
+    onSurfaceVariant = Muted,
+    surfaceVariant = Surface,
+    primaryContainer = Color(0xFFDCEBE2),
+    onPrimaryContainer = Forest,
+    outline = Color(0xFF859A90),
+    outlineVariant = Color(0xFFD7E3DA),
+    error = Color(0xFF922E26)
+)
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            MaterialTheme(colorScheme = Palette) {
+                WorkspaceApp(viewModel())
+            }
+        }
+    }
+}
+
+@Composable
+private fun WorkspaceApp(model: WorkspaceModel) {
+    BackHandler(enabled = model.canGoBack()) { if (!model.signingOut) model.back() }
+    val account = model.account
+    Scaffold(
+        topBar = {
+            Row(
+                Modifier.fillMaxWidth().background(Surface).statusBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Reve", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                if (account != null) {
+                    TextButton(onClick = model::signOut, enabled = !model.busy) { Text("Sign out") }
+                }
+            }
+        }
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding).imePadding(), contentAlignment = Alignment.TopCenter) {
+            Column(Modifier.widthIn(max = 680.dp).fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                if (account != null) {
+                    Text(account.name, style = MaterialTheme.typography.bodyMedium, color = Muted)
+                    Text(account.workspaceName, style = MaterialTheme.typography.titleMedium)
+                    WorkspaceNavigation(account, model)
+                }
+                model.error?.let {
+                    Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error)
+                }
+                model.status?.let {
+                    Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                }
+                if (model.busy) Text("Loading…", color = Muted)
+                if (account == null) {
+                    key(model.page) {
+                        AuthForm(model, accepting = model.page == Page.AcceptInvitation)
+                    }
+                } else {
+                    key(model.page) { WorkspacePage(model) }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WorkspaceNavigation(account: Account, model: WorkspaceModel) {
+    val tabs = buildList {
+        if (account.role != "worker") add(Page.Properties to "Properties")
+        add(Page.Jobs to "Jobs")
+        if (account.role == "manager") add(Page.Invitations to "Invitations")
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        tabs.forEach { (destination, text) ->
+            val current = when (model.page) {
+                is Page.PropertyDetails -> Page.Properties
+                is Page.JobDetails -> Page.Jobs
+                else -> model.page
+            }
+            if (current == destination) {
+                OutlinedButton(enabled = !model.signingOut, onClick = { model.open(destination) }) { Text(text) }
+            } else {
+                TextButton(enabled = !model.signingOut, onClick = { model.open(destination) }) { Text(text) }
+            }
+        }
+    }
+    HorizontalDivider()
+}
+
+@Composable
+private fun Heading(text: String) {
+    Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
+}
+
+@Composable
+private fun AuthForm(model: WorkspaceModel, accepting: Boolean) {
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var code by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
+
+    Heading(if (accepting) "Accept invitation" else "Sign in to Reve")
+    if (accepting) {
+        Text("Enter the code you received. If you already use Reve, enter your current password.")
+        Field("Invitation code", code, { code = it })
+        Field("Name (new accounts)", name, { name = it })
+    } else {
+        Field("Email address", email, { email = it }, KeyboardType.Email)
+    }
+    Field("Password", password, { password = it }, KeyboardType.Password)
+    Button(enabled = !model.busy && password.isNotEmpty() && (if (accepting) code.isNotBlank() else email.isNotBlank()),
+        onClick = {
+            if (accepting) model.acceptInvitation(code, name, password)
+            else model.signIn(email, password)
+        }) { Text(if (accepting) "Accept invitation" else "Sign in") }
+    TextButton(onClick = { model.open(if (accepting) Page.SignInPage else Page.AcceptInvitation) }) {
+        Text(if (accepting) "Back to sign in" else "Accept an invitation")
+    }
+}
+
+@Composable
+private fun Field(label: String, value: String, change: (String) -> Unit, keyboard: KeyboardType = KeyboardType.Text) {
+    OutlinedTextField(
+        value = value, onValueChange = change,
+        label = { Text(label) },
+        modifier = Modifier.fillMaxWidth(),
+        keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+        visualTransformation = if (keyboard == KeyboardType.Password) PasswordVisualTransformation() else VisualTransformation.None,
+        singleLine = true
+    )
+}
+
+@Composable
+private fun WorkspacePage(model: WorkspaceModel) {
+    when (model.page) {
+        Page.Properties -> {
+            Heading("Properties")
+            if (model.properties.isEmpty() && !model.busy && model.error == null) Text("Your assigned properties will appear here.")
+            model.properties.forEach { property ->
+                RecordRow(property.name) { model.open(Page.PropertyDetails(property.id), rememberCurrent = true) }
+            }
+        }
+        Page.Jobs -> {
+            Heading("Jobs")
+            JobRows(model)
+        }
+        is Page.PropertyDetails -> {
+            TextButton(onClick = model::back) { Text(if (model.account?.role == "worker") "Jobs" else "Back") }
+            model.property?.let {
+                Heading(it.name)
+                Detail("Access instructions", it.accessInstructions)
+                Text("Jobs", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                JobRows(model, showProperty = false)
+            }
+        }
+        is Page.JobDetails -> {
+            TextButton(onClick = model::back) { Text("Back") }
+            model.job?.let { job ->
+                Heading(job.title)
+                RecordRow("Property", job.propertyName) { model.open(Page.PropertyDetails(job.propertyId), rememberCurrent = true) }
+                Detail("Assigned worker", job.workerName)
+                Detail("Access instructions", job.accessInstructions)
+            }
+        }
+        Page.Invitations -> {
+            Heading("Invitations")
+            if (model.properties.isNotEmpty()) InviteForm(model, model.properties)
+            else if (!model.busy && model.error == null) Text("You need an assigned property before you can create an invitation.")
+        }
+        else -> Unit
+    }
+    if (model.error != null && model.page != Page.Invitations && !model.busy) {
+        OutlinedButton(onClick = model::reload) { Text("Try again") }
+    }
+}
+
+@Composable
+private fun JobRows(model: WorkspaceModel, showProperty: Boolean = true) {
+    if (model.jobs.isEmpty() && !model.busy && model.error == null) Text("No assigned jobs yet.")
+    model.jobs.forEach { job ->
+        RecordRow(job.title, if (showProperty) job.propertyName else job.workerName) {
+            model.open(Page.JobDetails(job.id), rememberCurrent = true)
+        }
+    }
+}
+
+@Composable
+private fun RecordRow(title: String, subtitle: String? = null, open: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(onClick = open).heightIn(min = 48.dp).padding(vertical = 8.dp),
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Muted) }
+    }
+    HorizontalDivider()
+}
+
+@Composable
+private fun Detail(label: String, value: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, style = MaterialTheme.typography.titleMedium)
+        Text(value)
+    }
+}
+
+@Composable
+private fun InviteForm(model: WorkspaceModel, properties: List<Property>) {
+    var address by remember { mutableStateOf("") }
+    var role by remember { mutableStateOf("Worker") }
+    var property by remember(properties) { mutableStateOf(properties.first()) }
+
+    Field("Email address", address, { address = it }, KeyboardType.Email)
+    Choice("Workspace", role, listOf("Worker", "Owner"), { it }, { role = it })
+    Choice("Property", property, properties, Property::name, { property = it })
+    Button(enabled = address.isNotBlank() && !model.busy,
+        onClick = { model.invite(address, role.lowercase(), property) }) { Text("Create invitation") }
+    model.invitation?.let { result -> InvitationResult(result) }
+}
+
+@Composable
+private fun <T> Choice(label: String, selected: T, values: List<T>, name: (T) -> String, select: (T) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(onClick = { expanded = true }) { Text("$label: " + name(selected)) }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            values.forEach { value ->
+                DropdownMenuItem(text = { Text(name(value)) }, onClick = { select(value); expanded = false })
+            }
+        }
+    }
+}
+
+@Composable
+private fun InvitationResult(invitation: Invitation) {
+    val context = LocalContext.current
+    var copied by remember(invitation.token) { mutableStateOf(false) }
+    val expires = remember(invitation.expiresAt) {
+        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+            .withZone(ZoneId.systemDefault()).format(Instant.parse(invitation.expiresAt))
+    }
+    Card(colors = CardDefaults.cardColors(containerColor = Surface)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Invitation created", style = MaterialTheme.typography.titleLarge)
+            Text("Share this code privately with the invited person. It can be used once and expires $expires.")
+            OutlinedTextField(invitation.token, onValueChange = {}, readOnly = true,
+                modifier = Modifier.fillMaxWidth(), label = { Text("Invitation code") })
+            OutlinedButton(onClick = {
+                val clip = ClipData.newPlainText("Invitation code", invitation.token)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    clip.description.extras = PersistableBundle().apply {
+                        putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+                    }
+                }
+                context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
+                copied = true
+            }) { Text("Copy code") }
+            if (copied) Text("Invitation code copied.", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
+    }
+}
