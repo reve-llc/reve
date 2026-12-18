@@ -9,3 +9,58 @@ Reve helps owners, workers, and managers coordinate property service, spending a
 - One Go API for both clients. PostgreSQL holds operational records, and private object storage holds photos and videos. The API enforces record and media permissions for both clients.
 
 The [Reve operations pilot](https://github.com/reve-llc/reve/issues/11) tracks the build order and release checks. The pilot targets Android internal testing and web access at one managed property after the workflow passes verification with two synthetic properties.
+
+## Run the workspace locally
+
+Use Go 1.26 or later, PostgreSQL 18, Node.js 22 or later and npm. Android also requires JDK 17 and Android SDK 36.
+
+1. Create an empty PostgreSQL database for local development. Set `DATABASE_URL` to its connection URL. For example, with a local PostgreSQL role that can create a database:
+
+   ```sh
+   createdb reve_dev
+   export DATABASE_URL='postgres:///reve_dev?host=/var/run/postgresql'
+   go run ./server migrate
+   ```
+
+2. Choose a local test password of 12–72 bytes and set `REVE_FIXTURE_PASSWORD` in your shell. Seed the synthetic properties.
+
+   ```sh
+   REVE_ALLOW_SYNTHETIC_SEED=1 go run ./server seed
+   ```
+
+   | Property | Owner | Assigned worker |
+   | --- | --- | --- |
+   | Casa Maré | Inês Duarte (`ines@example.test`) | Mateo Cruz (`mateo@example.test`) |
+   | Villa Jacaranda | Elena Reyes (`elena@example.test`) | Lucía Vega (`lucia@example.test`) |
+
+   Sign in as `manager@example.test` to view and invite users to both properties. All five synthetic accounts use the local test password. Repeating the seed preserves existing records and passwords.
+
+3. Build the web app and start the Go service. Open [the sign-in page](http://127.0.0.1:8080).
+
+   ```sh
+   npm --prefix web ci
+   npm --prefix web run build
+   REVE_LOCAL_HTTP=1 go run ./server serve
+   ```
+
+   For frontend development, run `npm --prefix web run dev` alongside the service. Vite proxies the API to Go.
+
+4. Build and install the Android debug app on an emulator. Its API address is `http://10.0.2.2:8080`. If the service uses another loopback port, pass `-PreveDebugPort=<port>` when building.
+
+   ```sh
+   cd android
+   ./gradlew :app:assembleDebug
+   adb install -r app/build/outputs/apk/debug/app-debug.apk
+   ```
+
+## Permissions and storage
+
+The [workspace API contract](docs/api.md) defines role access, sessions, invitations, and the shared record shapes. Managers create owner and worker invitations in **Invitations**. An operator can bootstrap or extend manager access with `go run ./server invite-manager EMAIL PROPERTY_ID`. Share the returned code privately. The recipient enters it under **Accept invitation**, then signs in with the invited email.
+
+For a hosted environment, run migrations with a migration role and run the API with a separate role limited to the application's tables. Keep `REVE_LOCAL_HTTP` unset, put the Go service behind an HTTPS reverse proxy and preserve the incoming Host header. Configure sign-in rate limits at that proxy. Build a hosted Android app with `-PreveApiUrl=https://<your-workspace-host>`.
+
+The Go API can stream private media from S3-compatible object storage. Set `REVE_MEDIA_BUCKET` and `AWS_REGION`, and supply credentials through the standard AWS SDK credential chain. Use `REVE_S3_ENDPOINT` for an S3-compatible provider such as MinIO. Block public access at the bucket and grant the API only the necessary object permissions. Use HTTPS for remote storage. The local loopback development mode also supports an HTTP endpoint and can run before a bucket is configured. Media links are authenticated API URLs scoped to property membership and job assignment.
+
+## Verify
+
+Run `go test ./...` and `npm --prefix web run build`. Set `REVE_TEST_DATABASE_URL` to a test PostgreSQL database to exercise authorization, invitations, migrations and media access. The test creates and drops its own schema. Build the Android debug app with `cd android && ./gradlew :app:assembleDebug`.

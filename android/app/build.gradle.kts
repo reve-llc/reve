@@ -1,0 +1,57 @@
+import java.net.URI
+
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+val debugPort = providers.gradleProperty("reveDebugPort").orElse("8080").get().toInt()
+require(debugPort in 1..65535) { "reveDebugPort must be a valid port." }
+
+val releaseApiUrl = providers.gradleProperty("reveApiUrl").orNull
+if (releaseApiUrl != null) {
+    val uri = URI(releaseApiUrl)
+    require(uri.scheme == "https" && uri.host != null && uri.userInfo == null
+        && uri.rawQuery == null && uri.rawFragment == null && uri.rawPath in listOf("", "/")) {
+        "reveApiUrl must be an HTTPS origin."
+    }
+}
+
+android {
+    namespace = "com.revellc.reve"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "com.revellc.reve"
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = "0.1.0"
+        buildConfigField("String", "API_URL", "\"${releaseApiUrl?.trimEnd('/') ?: ""}\"")
+    }
+    buildTypes {
+        debug {
+            buildConfigField("String", "API_URL", "\"${releaseApiUrl?.trimEnd('/') ?: "http://10.0.2.2:$debugPort"}\"")
+        }
+    }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+kotlin {
+    jvmToolchain(17)
+}
+
+dependencies {
+    implementation(platform("androidx.compose:compose-bom:2025.11.00"))
+    implementation("androidx.activity:activity-compose:1.11.0")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4")
+}

@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+/web/node_modules/
+/web/dist/
+/android/.gradle/
+/android/.kotlin/
+/android/local.properties
+/android/build/
+/android/app/build/
