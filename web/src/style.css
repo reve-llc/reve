@@ -81,3 +81,18 @@ section + section { margin-top: 1.75rem; }
   .sidebar p { margin-bottom: .25rem; }
   .workspace-content { padding-top: 1.5rem; }
 }
+
+.page-actions { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin-block: 0 1.3rem; }
+.page-actions a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.task-form, .task-form-width { max-width: 36rem; }
+.task-form fieldset { display: grid; min-width: 0; gap: 1rem; margin: 0; padding: 1rem; border: 1px solid var(--border); border-radius: .75rem; }
+.task-form legend { padding-inline: .35rem; font-weight: 650; }
+.task-form textarea { display: block; width: 100%; resize: vertical; margin-top: .35rem; padding: .5rem .7rem; border: 1px solid #859a90; border-radius: .45rem; background: var(--white); color: var(--ink); font: inherit; font-weight: 400; }
+.task-form .checklist-editor { border: 0; padding-inline: 0; }
+.task-form .checklist-editor > legend { padding-inline: 0; }
+.template-list { list-style: none; padding: 0; margin: 0 0 1.5rem; border-top: 1px solid var(--border); }
+.template-list li { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; padding-block: .75rem; border-bottom: 1px solid var(--border); }
+.checklist-note h3 { font-size: 1rem; margin: .85rem 0 .25rem; }
+.checklist-note p, .checklist-steps p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.checklist-steps { padding-inline-start: 1.5rem; }
+.checklist-steps li + li { margin-top: .65rem; }

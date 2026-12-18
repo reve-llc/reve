@@ -154,7 +154,7 @@ private fun WorkspaceNavigation(account: Account, model: WorkspaceModel) {
         tabs.forEach { (destination, text) ->
             val current = when (model.page) {
                 is Page.PropertyDetails -> Page.Properties
-                is Page.JobDetails -> Page.Jobs
+                is Page.JobDetails, is Page.ScheduleJob, is Page.PropertyChecklist, Page.ChecklistTemplates -> Page.Jobs
                 else -> model.page
             }
             if (current == destination) {
@@ -168,7 +168,7 @@ private fun WorkspaceNavigation(account: Account, model: WorkspaceModel) {
 }
 
 @Composable
-private fun Heading(text: String) {
+internal fun Heading(text: String) {
     Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
 }
 
@@ -199,7 +199,7 @@ private fun AuthForm(model: WorkspaceModel, accepting: Boolean) {
 }
 
 @Composable
-private fun Field(label: String, value: String, change: (String) -> Unit, keyboard: KeyboardType = KeyboardType.Text) {
+internal fun Field(label: String, value: String, change: (String) -> Unit, keyboard: KeyboardType = KeyboardType.Text) {
     OutlinedTextField(
         value = value, onValueChange = change,
         label = { Text(label) },
@@ -222,12 +222,21 @@ private fun WorkspacePage(model: WorkspaceModel) {
         }
         Page.Jobs -> {
             Heading("Jobs")
+            if (model.account?.role == "manager") {
+                TextButton(onClick = { model.open(Page.ChecklistTemplates, rememberCurrent = true) }) { Text("Checklist templates") }
+            }
             JobRows(model)
         }
         is Page.PropertyDetails -> {
             TextButton(onClick = model::back) { Text(if (model.account?.role == "worker") "Jobs" else "Back") }
             model.property?.let {
                 Heading(it.name)
+                if (model.account?.role == "manager") {
+                    TextButton(onClick = { model.open(Page.ScheduleJob(it.id), rememberCurrent = true) }) { Text("Schedule a job") }
+                    TextButton(onClick = { model.open(Page.PropertyChecklist(it.id), rememberCurrent = true) }) {
+                        Text("Property checklist instructions")
+                    }
+                }
                 Detail("Access instructions", it.accessInstructions)
                 Text("Jobs", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                 JobRows(model, showProperty = false)
@@ -240,8 +249,12 @@ private fun WorkspacePage(model: WorkspaceModel) {
                 RecordRow("Property", job.propertyName) { model.open(Page.PropertyDetails(job.propertyId), rememberCurrent = true) }
                 Detail("Assigned worker", job.workerName)
                 Detail("Access instructions", job.accessInstructions)
+                JobPlanDetails(job)
             }
         }
+        Page.ChecklistTemplates -> ChecklistTemplatesScreen(model)
+        is Page.PropertyChecklist -> PropertyChecklistScreen(model)
+        is Page.ScheduleJob -> ScheduleJobScreen(model)
         Page.Invitations -> {
             Heading("Invitations")
             if (model.properties.isNotEmpty()) InviteForm(model, model.properties)
@@ -258,7 +271,10 @@ private fun WorkspacePage(model: WorkspaceModel) {
 private fun JobRows(model: WorkspaceModel, showProperty: Boolean = true) {
     if (model.jobs.isEmpty() && !model.busy && model.error == null) Text("No assigned jobs yet.")
     model.jobs.forEach { job ->
-        RecordRow(job.title, if (showProperty) job.propertyName else job.workerName) {
+        val recordContext = if (showProperty) job.propertyName else job.workerName
+        val time = job.schedule?.let { it.scheduledAt ?: it.dueAt }
+        val subtitle = if (time == null) recordContext else "$recordContext · ${scheduleDate(time)}"
+        RecordRow(job.title, subtitle) {
             model.open(Page.JobDetails(job.id), rememberCurrent = true)
         }
     }
@@ -276,7 +292,7 @@ private fun RecordRow(title: String, subtitle: String? = null, open: () -> Unit)
 }
 
 @Composable
-private fun Detail(label: String, value: String) {
+internal fun Detail(label: String, value: String) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, style = MaterialTheme.typography.titleMedium)
         Text(value)
@@ -298,7 +314,7 @@ private fun InviteForm(model: WorkspaceModel, properties: List<Property>) {
 }
 
 @Composable
-private fun <T> Choice(label: String, selected: T, values: List<T>, name: (T) -> String, select: (T) -> Unit) {
+internal fun <T> Choice(label: String, selected: T, values: List<T>, name: (T) -> String, select: (T) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         OutlinedButton(onClick = { expanded = true }) { Text("$label: " + name(selected)) }

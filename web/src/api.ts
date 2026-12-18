@@ -8,7 +8,23 @@ export type Job = {
   propertyName: string;
   accessInstructions: string;
   workerName: string;
+  schedule?: JobSchedule;
+  checklist?: ChecklistVersion & PropertyChecklistSettingsForJob;
 };
+
+export type JobSchedule = {
+  accessStart: string;
+  accessEnd: string;
+} & ({ scheduledAt: string; dueAt?: never; guestArrivalAt?: never } | {
+  dueAt: string; scheduledAt?: never; guestArrivalAt: string; leadMinutes: number;
+});
+export type ChecklistStep = { title: string; instructions: string };
+export type ChecklistVersion = {
+  id: string; templateId: string; title: string; serviceType: string; version: number; steps: ChecklistStep[];
+};
+export type PropertyChecklistSettings = { instructions: string; problemSpots: string[] };
+type PropertyChecklistSettingsForJob = { propertyInstructions: string; problemSpots: string[] };
+export type PropertyWorker = { id: string; name: string };
 
 export const workspaceName: Record<Role, string> = {
   manager: "Manager workspace",

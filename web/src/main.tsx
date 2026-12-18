@@ -1,7 +1,9 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api, APIError, workspaceName, type Job, type Property, type User } from "./api";
+import { RecordView } from "./records";
+import { ChecklistTemplates, JobPlanDetails, PropertyChecklistPage, ScheduleJobPage, scheduleDate } from "./scheduling";
 import "./style.css";
 
 function notice(error: unknown) {
@@ -57,35 +59,6 @@ function AuthPage({ accept = false, onSignIn }: { accept?: boolean; onSignIn: (u
   );
 }
 
-type Result<T> = { value?: T; error?: string; denied?: boolean };
-
-function RecordView<T>({ path, children }: { path: string; children: (value: T) => ReactNode }) {
-  const [state, setState] = useState<Result<T>>({});
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    const abort = new AbortController();
-    setState({});
-    api<T>(path, { signal: abort.signal }).then(
-      (value) => setState({ value }),
-      (error) => {
-        if (!abort.signal.aborted) setState({
-          error: notice(error),
-          denied: error instanceof APIError && [401, 404].includes(error.status),
-        });
-      },
-    );
-    return () => abort.abort();
-  }, [path, attempt]);
-
-  if (state.error) return <div>
-    <p role="alert" className="error">{state.error}</p>
-    {!state.denied && <button onClick={() => setAttempt(attempt + 1)}>Try again</button>}
-  </div>;
-  if (state.value === undefined) return <p role="status" className="muted">Loading…</p>;
-  return children(state.value);
-}
-
 function Properties() {
   return <><h1>Properties</h1>
     <RecordView<Property[]> path="/properties">{(properties) => (
@@ -106,18 +79,23 @@ function JobsList({ propertyId }: { propertyId?: string }) {
         <Link to={"/workspace/jobs/" + job.id}>
           <strong>{job.title}</strong>
           <span className="muted">{propertyId ? job.workerName : job.propertyName}</span>
+          {job.schedule && <span>{scheduleDate(job.schedule.scheduledAt ?? job.schedule.dueAt)}</span>}
         </Link>
       </li>)}
     </ul> : <p className="muted">No assigned jobs yet.</p>
   )}</RecordView>;
 }
 
-function PropertyDetails() {
+function PropertyDetails({ manager }: { manager: boolean }) {
   const { id } = useParams();
   return <>
     <Link className="back" to="/workspace/properties">Properties</Link>
     <RecordView<Property> key={id} path={"/properties/" + encodeURIComponent(id ?? "")}>{(property) => <>
       <h1>{property.name}</h1>
+      {manager && <div className="page-actions">
+        <Link to={`/workspace/jobs/schedule/${property.id}`}>Schedule a job</Link>
+        <Link to={`/workspace/jobs/checklist-instructions/${property.id}`}>Property checklist instructions</Link>
+      </div>}
       <section className="details"><h2>Access instructions</h2><p>{property.accessInstructions}</p></section>
       <section><h2>Jobs</h2><JobsList propertyId={property.id} /></section>
     </>}</RecordView>
@@ -135,6 +113,7 @@ function JobDetails() {
         <div><dt>Assigned worker</dt><dd>{job.workerName}</dd></div>
         <div><dt>Access instructions</dt><dd>{job.accessInstructions}</dd></div>
       </dl>
+      <JobPlanDetails job={job} />
     </>}</RecordView>
   </>;
 }
@@ -227,8 +206,16 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
         <Routes>
           <Route index element={<Navigate replace to={home} />} />
           <Route path="properties" element={<Properties />} />
-          <Route path="properties/:id" element={<PropertyDetails />} />
-          <Route path="jobs" element={<><h1>Jobs</h1><JobsList /></>} />
+          <Route path="properties/:id" element={<PropertyDetails manager={user.role === "manager"} />} />
+          <Route path="jobs" element={<><h1>Jobs</h1>
+            {user.role === "manager" && <div className="page-actions"><Link to="/workspace/jobs/checklists">Checklist templates</Link></div>}
+            <JobsList />
+          </>} />
+          {user.role === "manager" && <>
+            <Route path="jobs/checklists" element={<ChecklistTemplates />} />
+            <Route path="jobs/checklist-instructions/:id" element={<PropertyChecklistPage />} />
+            <Route path="jobs/schedule/:id" element={<ScheduleJobPage />} />
+          </>}
           <Route path="jobs/:id" element={<JobDetails />} />
           {user.role === "manager" && <Route path="invitations" element={<>
             <h1>Invitations</h1>

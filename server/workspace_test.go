@@ -282,4 +282,7 @@ func TestWorkspace(t *testing.T) {
 	}
 	change["token"] = expired.Token
 	do("POST", "/api/v1/invitations/accept", change, "", nil, 400)
+
+	verifyScheduling(t, do, manager, limitedManager, worker, owner, unassigned, signIn("lucia@example.test"))
+
 }

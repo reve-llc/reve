@@ -69,7 +69,14 @@ func (a *app) handler() http.Handler {
 	api.HandleFunc("POST /api/v1/invitations/accept", limitAuth(a.acceptInvitation))
 	api.HandleFunc("GET /api/v1/properties", a.requireAccount(a.listProperties))
 	api.HandleFunc("GET /api/v1/properties/{id}", a.requireAccount(a.getProperty))
+	api.HandleFunc("GET /api/v1/properties/{id}/workers", a.requireAccount(a.listPropertyWorkers))
+	api.HandleFunc("GET /api/v1/properties/{id}/checklist-settings/{service}", a.requireAccount(a.getPropertyChecklistSettings))
+	api.HandleFunc("PUT /api/v1/properties/{id}/checklist-settings/{service}", a.requireAccount(a.savePropertyChecklistSettings))
+	api.HandleFunc("GET /api/v1/checklist-templates", a.requireAccount(a.listChecklistTemplates))
+	api.HandleFunc("POST /api/v1/checklist-templates", a.requireAccount(a.createChecklistTemplate))
+	api.HandleFunc("POST /api/v1/checklist-templates/{id}/versions", a.requireAccount(a.publishChecklistVersion))
 	api.HandleFunc("GET /api/v1/jobs", a.requireAccount(a.listJobs))
+	api.HandleFunc("POST /api/v1/jobs", a.requireAccount(a.scheduleJob))
 	api.HandleFunc("GET /api/v1/jobs/{id}", a.requireAccount(a.getJob))
 	api.HandleFunc("GET /api/v1/conversations/{id}", a.requireAccount(a.getConversation))
 	api.HandleFunc("GET /api/v1/media/{id}", a.requireAccount(a.getMedia))
@@ -132,13 +139,17 @@ func checkedPathID(w http.ResponseWriter, r *http.Request) (string, bool) {
 }
 
 func readJSON(w http.ResponseWriter, r *http.Request, value any) bool {
+	return readJSONLimit(w, r, value, 16<<10)
+}
+
+func readJSONLimit(w http.ResponseWriter, r *http.Request, value any, limit int64) bool {
 	kind, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if kind != "application/json" {
 		writeError(w, http.StatusUnsupportedMediaType, "Send a JSON request.")
 		return false
 	}
 	defer r.Body.Close()
-	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10))
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
 	decoder.DisallowUnknownFields()
 	if decoder.Decode(value) != nil || decoder.Decode(new(any)) != io.EOF {
 		writeError(w, http.StatusBadRequest, "The request body is invalid.")

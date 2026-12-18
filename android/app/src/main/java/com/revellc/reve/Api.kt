@@ -26,7 +26,9 @@ data class Job(
     val propertyId: String,
     val propertyName: String,
     val accessInstructions: String,
-    val workerName: String
+    val workerName: String,
+    val schedule: JobSchedule?,
+    val checklist: AssignedChecklist?
 )
 data class SignIn(val account: Account, val token: String)
 data class Invitation(val token: String, val expiresAt: String)
@@ -105,14 +107,82 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
     suspend fun job(token: String, id: String): Job =
         job(JSONObject(request("/jobs/$id", token)))
 
+    suspend fun templates(token: String): List<ChecklistVersion> =
+        JSONArray(request("/checklist-templates", token)).records(::checklist)
+
+    suspend fun saveTemplate(token: String, previous: ChecklistVersion?, title: String, service: String,
+                             steps: List<ChecklistStep>): ChecklistVersion {
+        val body = JSONObject().put("steps", JSONArray(steps.map { step ->
+            JSONObject().put("title", step.title).put("instructions", step.instructions)
+        }))
+        val path = if (previous == null) {
+            body.put("title", title).put("serviceType", service)
+            "/checklist-templates"
+        } else {
+            body.put("previousVersion", previous.version)
+            "/checklist-templates/${previous.templateId}/versions"
+        }
+        return checklist(JSONObject(request(path, token, "POST", body)))
+    }
+
+    suspend fun propertyWorkers(token: String, propertyId: String): List<PropertyWorker> =
+        JSONArray(request("/properties/$propertyId/workers", token)).records {
+            PropertyWorker(it.getString("id"), it.getString("name"))
+        }
+
+    suspend fun propertySettings(token: String, propertyId: String, service: String): PropertyChecklistSettings =
+        settings(JSONObject(request("/properties/$propertyId/checklist-settings/$service", token)))
+
+    suspend fun savePropertySettings(token: String, propertyId: String, service: String,
+                                     value: PropertyChecklistSettings): PropertyChecklistSettings {
+        val body = JSONObject().put("instructions", value.instructions)
+            .put("problemSpots", JSONArray(value.problemSpots))
+        return settings(JSONObject(request("/properties/$propertyId/checklist-settings/$service", token, "PUT", body)))
+    }
+
+    suspend fun scheduleJob(token: String, value: JobDraft): Job {
+        val body = JSONObject().put("title", value.title).put("propertyId", value.propertyId)
+            .put("workerId", value.workerId).put("checklistVersionId", value.checklistVersionId)
+            .put("accessStart", value.accessStart).put("accessEnd", value.accessEnd)
+        if (value.scheduledAt != null) body.put("scheduledAt", value.scheduledAt)
+        else body.put("guestArrivalAt", value.guestArrivalAt).put("leadMinutes", value.leadMinutes)
+        return job(JSONObject(request("/jobs", token, "POST", body)))
+    }
+
     private fun property(value: JSONObject) = Property(
         value.getString("id"), value.getString("name"), value.getString("accessInstructions")
     )
 
     private fun job(value: JSONObject) = Job(
         value.getString("id"), value.getString("title"), value.getString("propertyId"),
-        value.getString("propertyName"), value.getString("accessInstructions"), value.getString("workerName")
+        value.getString("propertyName"), value.getString("accessInstructions"), value.getString("workerName"),
+        value.optJSONObject("schedule")?.let { schedule ->
+            JobSchedule(
+                schedule.getString("accessStart"), schedule.getString("accessEnd"),
+                schedule.optString("scheduledAt").ifBlank { null },
+                schedule.optString("dueAt").ifBlank { null },
+                schedule.optString("guestArrivalAt").ifBlank { null }
+            )
+        },
+        value.optJSONObject("checklist")?.let { assigned ->
+            AssignedChecklist(
+                checklist(assigned), assigned.getString("propertyInstructions"),
+                assigned.getJSONArray("problemSpots").strings()
+            )
+        }
     )
+
+    private fun checklist(value: JSONObject) = ChecklistVersion(
+        value.getString("id"), value.getString("templateId"), value.getString("title"),
+        value.getString("serviceType"), value.getInt("version"),
+        value.getJSONArray("steps").records { ChecklistStep(it.getString("title"), it.getString("instructions")) }
+    )
+
+    private fun settings(value: JSONObject) = PropertyChecklistSettings(
+        value.getString("instructions"), value.getJSONArray("problemSpots").strings()
+    )
+
+    private fun JSONArray.strings(): List<String> = List(length()) { getString(it) }
 
     private fun <T> JSONArray.records(decode: (JSONObject) -> T): List<T> =
         List(length()) { decode(getJSONObject(it)) }

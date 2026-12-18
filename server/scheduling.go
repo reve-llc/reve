@@ -1,0 +1,363 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+)
+
+const (
+	maxChecklistSteps = 32
+	maxLeadMinutes    = 1<<31 - 1
+)
+
+var serviceTypePattern = regexp.MustCompile(`^[a-z][a-z0-9_]{0,47}$`)
+
+type checklistStep struct {
+	Title        string `json:"title"`
+	Instructions string `json:"instructions"`
+}
+
+type checklistVersion struct {
+	ID         string          `json:"id" db:"id"`
+	TemplateID string          `json:"templateId" db:"template_id"`
+	Title      string          `json:"title" db:"title"`
+	Service    string          `json:"serviceType" db:"service_type"`
+	Version    int             `json:"version" db:"version"`
+	Steps      []checklistStep `json:"steps" db:"steps"`
+}
+
+type propertyChecklistSettings struct {
+	Instructions string   `json:"instructions"`
+	ProblemSpots []string `json:"problemSpots"`
+}
+
+type schedule struct {
+	AccessStart    time.Time  `json:"accessStart"`
+	AccessEnd      time.Time  `json:"accessEnd"`
+	ScheduledAt    *time.Time `json:"scheduledAt,omitempty"`
+	GuestArrivalAt *time.Time `json:"guestArrivalAt,omitempty"`
+	LeadMinutes    *int       `json:"leadMinutes,omitempty"`
+	DueAt          *time.Time `json:"dueAt,omitempty"`
+}
+
+type scheduleJobRequest struct {
+	Title              string     `json:"title"`
+	PropertyID         string     `json:"propertyId"`
+	WorkerID           string     `json:"workerId"`
+	ChecklistVersionID string     `json:"checklistVersionId"`
+	AccessStart        time.Time  `json:"accessStart"`
+	AccessEnd          time.Time  `json:"accessEnd"`
+	ScheduledAt        *time.Time `json:"scheduledAt"`
+	GuestArrivalAt     *time.Time `json:"guestArrivalAt"`
+	LeadMinutes        *int       `json:"leadMinutes"`
+}
+
+func requireManager(w http.ResponseWriter, account user) bool {
+	if account.Role == "manager" {
+		return true
+	}
+	writeError(w, http.StatusForbidden, "Only managers can configure checklists or schedule jobs.")
+	return false
+}
+
+func serviceKey(value string) string {
+	return strings.Join(strings.Fields(strings.ToLower(value)), "_")
+}
+
+func normalizeSteps(steps []checklistStep) bool {
+	if len(steps) < 1 || len(steps) > maxChecklistSteps {
+		return false
+	}
+	for i := range steps {
+		step := &steps[i]
+		step.Title = strings.TrimSpace(step.Title)
+		step.Instructions = strings.TrimSpace(step.Instructions)
+		if step.Title == "" || len(step.Title) > 120 || len(step.Instructions) > 600 {
+			return false
+		}
+	}
+	return true
+}
+
+func (a *app) listChecklistTemplates(w http.ResponseWriter, r *http.Request, account user) {
+	if !requireManager(w, account) {
+		return
+	}
+	rows, err := a.db.Query(r.Context(), `SELECT v.id,t.id AS template_id,t.title,t.service_type,v.version,v.steps
+		FROM checklist_templates t
+		JOIN LATERAL (
+			SELECT id,version,steps FROM checklist_versions WHERE template_id=t.id ORDER BY version DESC LIMIT 1
+		) v ON true
+		WHERE t.manager_id=$1 ORDER BY t.service_type,t.title,t.id`, account.ID)
+	result, err := collect(rows, err, pgx.RowToStructByName[checklistVersion])
+	writeRecord(w, result, err)
+}
+
+func (a *app) createChecklistTemplate(w http.ResponseWriter, r *http.Request, account user) {
+	if !requireManager(w, account) {
+		return
+	}
+	var input struct {
+		Title   string          `json:"title"`
+		Service string          `json:"serviceType"`
+		Steps   []checklistStep `json:"steps"`
+	}
+	if !readJSONLimit(w, r, &input, 64<<10) {
+		return
+	}
+	input.Title = strings.TrimSpace(input.Title)
+	input.Service = serviceKey(input.Service)
+	if input.Title == "" || len(input.Title) > 120 || !serviceTypePattern.MatchString(input.Service) || !normalizeSteps(input.Steps) {
+		writeError(w, http.StatusBadRequest, "Enter a title, a service type such as Cleaning, and 1 to 32 named steps.")
+		return
+	}
+	result := checklistVersion{Title: input.Title, Service: input.Service, Version: 1, Steps: input.Steps}
+	err := pgx.BeginFunc(r.Context(), a.db, func(tx pgx.Tx) error {
+		if err := tx.QueryRow(r.Context(), `INSERT INTO checklist_templates(manager_id,title,service_type)
+			VALUES ($1,$2,$3) RETURNING id`, account.ID, input.Title, input.Service).Scan(&result.TemplateID); err != nil {
+			return err
+		}
+		return insertChecklistVersion(r.Context(), tx, &result)
+	})
+	var constraint *pgconn.PgError
+	if errors.As(err, &constraint) && constraint.Code == "23505" {
+		writeError(w, http.StatusConflict, "A checklist already uses that title and service type.")
+		return
+	}
+	writeCreated(w, result, err)
+}
+
+func (a *app) publishChecklistVersion(w http.ResponseWriter, r *http.Request, account user) {
+	if !requireManager(w, account) {
+		return
+	}
+	templateID, ok := checkedPathID(w, r)
+	if !ok {
+		return
+	}
+	var input struct {
+		PreviousVersion int             `json:"previousVersion"`
+		Steps           []checklistStep `json:"steps"`
+	}
+	if !readJSONLimit(w, r, &input, 64<<10) {
+		return
+	}
+	if input.PreviousVersion < 1 || !normalizeSteps(input.Steps) {
+		writeError(w, http.StatusBadRequest, "Choose the previous version and enter 1 to 32 named steps.")
+		return
+	}
+	result := checklistVersion{TemplateID: templateID, Steps: input.Steps}
+	err := pgx.BeginFunc(r.Context(), a.db, func(tx pgx.Tx) error {
+		ctx := r.Context()
+		if err := tx.QueryRow(ctx, `SELECT title,service_type FROM checklist_templates WHERE id=$1 AND manager_id=$2 FOR UPDATE`,
+			templateID, account.ID).Scan(&result.Title, &result.Service); err != nil {
+			return err
+		}
+		var current int
+		if err := tx.QueryRow(ctx, `SELECT max(version) FROM checklist_versions WHERE template_id=$1`, templateID).Scan(&current); err != nil {
+			return err
+		}
+		if current != input.PreviousVersion {
+			return errChecklistChanged
+		}
+		result.Version = current + 1
+		return insertChecklistVersion(ctx, tx, &result)
+	})
+	if errors.Is(err, errChecklistChanged) {
+		writeError(w, http.StatusConflict, "A newer checklist version was published. Reload before editing it.")
+		return
+	}
+	writeCreated(w, result, err)
+}
+
+var errChecklistChanged = errors.New("checklist version changed")
+
+func insertChecklistVersion(ctx context.Context, tx pgx.Tx, result *checklistVersion) error {
+	return tx.QueryRow(ctx, `INSERT INTO checklist_versions(template_id,version,steps)
+		VALUES ($1,$2,$3) RETURNING id`, result.TemplateID, result.Version, result.Steps).Scan(&result.ID)
+}
+
+func (a *app) listPropertyWorkers(w http.ResponseWriter, r *http.Request, account user) {
+	if !requireManager(w, account) {
+		return
+	}
+	propertyID, ok := checkedPathID(w, r)
+	if !ok {
+		return
+	}
+	type worker struct {
+		ID   string `json:"id"`
+		Name string `json:"name"`
+	}
+	var result []worker
+	err := a.db.QueryRow(r.Context(), `SELECT COALESCE((
+		SELECT jsonb_agg(jsonb_build_object('id',u.id,'name',u.name) ORDER BY u.name,u.id)
+		FROM property_members m JOIN users u ON u.id=m.user_id
+		WHERE m.property_id=manager.property_id AND u.role='worker'
+	), '[]'::jsonb)
+	FROM property_members manager WHERE manager.user_id=$1 AND manager.property_id=$2`,
+		account.ID, propertyID).Scan(&result)
+	writeRecord(w, result, err)
+}
+
+func (a *app) propertySettingsKey(w http.ResponseWriter, r *http.Request, account user) (string, string, bool) {
+	if !requireManager(w, account) {
+		return "", "", false
+	}
+	propertyID, ok := checkedPathID(w, r)
+	if !ok {
+		return "", "", false
+	}
+	service := r.PathValue("service")
+	if !serviceTypePattern.MatchString(service) {
+		writeError(w, http.StatusBadRequest, "Choose a valid service type.")
+		return "", "", false
+	}
+	return propertyID, service, true
+}
+
+func (a *app) getPropertyChecklistSettings(w http.ResponseWriter, r *http.Request, account user) {
+	propertyID, service, ok := a.propertySettingsKey(w, r, account)
+	if !ok {
+		return
+	}
+	var result propertyChecklistSettings
+	err := a.db.QueryRow(r.Context(), `SELECT COALESCE(s.instructions,''),COALESCE(s.problem_spots,ARRAY[]::text[])
+		FROM property_members m LEFT JOIN property_checklist_settings s ON s.property_id=m.property_id AND s.service_type=$3
+		WHERE m.user_id=$1 AND m.property_id=$2`, account.ID, propertyID, service).Scan(&result.Instructions, &result.ProblemSpots)
+	writeRecord(w, result, err)
+}
+
+func (a *app) savePropertyChecklistSettings(w http.ResponseWriter, r *http.Request, account user) {
+	propertyID, service, ok := a.propertySettingsKey(w, r, account)
+	if !ok {
+		return
+	}
+	var input propertyChecklistSettings
+	if !readJSON(w, r, &input) {
+		return
+	}
+	input.Instructions = strings.TrimSpace(input.Instructions)
+	if input.ProblemSpots == nil {
+		input.ProblemSpots = []string{}
+	}
+	if len(input.Instructions) > 2000 || len(input.ProblemSpots) > 20 {
+		writeError(w, http.StatusBadRequest, "Use up to 2,000 bytes of instructions and 20 recurring problem spots.")
+		return
+	}
+	for i, spot := range input.ProblemSpots {
+		input.ProblemSpots[i] = strings.TrimSpace(spot)
+		if input.ProblemSpots[i] == "" || len(input.ProblemSpots[i]) > 160 {
+			writeError(w, http.StatusBadRequest, "Each recurring problem spot needs a description of up to 160 bytes.")
+			return
+		}
+	}
+	err := a.db.QueryRow(r.Context(), `INSERT INTO property_checklist_settings(property_id,service_type,instructions,problem_spots)
+		SELECT m.property_id,$3,$4,$5 FROM property_members m WHERE m.user_id=$1 AND m.property_id=$2
+		ON CONFLICT (property_id,service_type) DO UPDATE
+		SET instructions=excluded.instructions,problem_spots=excluded.problem_spots
+		RETURNING instructions,problem_spots`, account.ID, propertyID, service, input.Instructions, input.ProblemSpots).
+		Scan(&input.Instructions, &input.ProblemSpots)
+	writeRecord(w, input, err)
+}
+
+func (input scheduleJobRequest) dueTime() (*time.Time, string) {
+	if input.AccessStart.IsZero() || !input.AccessEnd.After(input.AccessStart) {
+		return nil, "Enter an access window with an end after its start."
+	}
+	if input.ScheduledAt != nil && input.GuestArrivalAt == nil && input.LeadMinutes == nil {
+		if input.ScheduledAt.Before(input.AccessStart) || !input.ScheduledAt.Before(input.AccessEnd) {
+			return nil, "The scheduled time must fall within the access window."
+		}
+		return nil, ""
+	}
+	if input.ScheduledAt == nil && input.GuestArrivalAt != nil && !input.GuestArrivalAt.IsZero() &&
+		input.LeadMinutes != nil && *input.LeadMinutes >= 1 && *input.LeadMinutes <= maxLeadMinutes {
+		minutes := *input.LeadMinutes
+		due := input.GuestArrivalAt.UTC().AddDate(0, 0, -minutes/(24*60)).
+			Add(-time.Duration(minutes%(24*60)) * time.Minute)
+		if due.Before(input.AccessStart) {
+			return nil, "The due time is before the access window opens."
+		}
+		return &due, ""
+	}
+	return nil, "Enter a scheduled time or a guest arrival with a positive lead time in whole minutes."
+}
+
+func (a *app) scheduleJob(w http.ResponseWriter, r *http.Request, account user) {
+	if !requireManager(w, account) {
+		return
+	}
+	var input scheduleJobRequest
+	if !readJSON(w, r, &input) {
+		return
+	}
+	input.Title = strings.TrimSpace(input.Title)
+	if input.Title == "" || len(input.Title) > 120 || !validID(input.PropertyID) ||
+		!validID(input.WorkerID) || !validID(input.ChecklistVersionID) {
+		writeError(w, http.StatusBadRequest, "Enter a job title and choose a property, worker, and checklist version.")
+		return
+	}
+	dueAt, message := input.dueTime()
+	if message != "" {
+		writeError(w, http.StatusBadRequest, message)
+		return
+	}
+	var result job
+	err := pgx.BeginFunc(r.Context(), a.db, func(tx pgx.Tx) error {
+		ctx := r.Context()
+		var id string
+		err := tx.QueryRow(ctx, `WITH assignment AS (
+			SELECT p.id AS property_id,u.id AS worker_id,v.id AS version_id,p.access_instructions,
+				COALESCE(s.instructions,'') AS instructions,COALESCE(s.problem_spots,ARRAY[]::text[]) AS problem_spots
+			FROM properties p
+			JOIN property_members m ON m.property_id=p.id AND m.user_id=$1
+			JOIN property_members worker ON worker.property_id=p.id AND worker.user_id=$3
+			JOIN users u ON u.id=worker.user_id AND u.role='worker'
+			JOIN checklist_versions v ON v.id=$5
+			JOIN checklist_templates t ON t.id=v.template_id AND t.manager_id=$1
+			LEFT JOIN property_checklist_settings s ON s.property_id=p.id AND s.service_type=t.service_type
+			WHERE p.id=$2
+		), created AS (
+			INSERT INTO jobs(property_id,worker_id,title)
+			SELECT property_id,worker_id,$4 FROM assignment RETURNING id
+		)
+		INSERT INTO job_plans(job_id,checklist_version_id,access_start,access_end,scheduled_at,guest_arrival_at,
+			lead_minutes,due_at,access_instructions,property_instructions,problem_spots)
+		SELECT created.id,assignment.version_id,$6,$7,$8,$9,$10,$11,assignment.access_instructions,
+			assignment.instructions,assignment.problem_spots
+		FROM created CROSS JOIN assignment RETURNING job_id`,
+			account.ID, input.PropertyID, input.WorkerID, input.Title, input.ChecklistVersionID,
+			input.AccessStart.UTC(), input.AccessEnd.UTC(), utcTime(input.ScheduledAt), utcTime(input.GuestArrivalAt),
+			input.LeadMinutes, utcTime(dueAt)).Scan(&id)
+		if err != nil {
+			return err
+		}
+		result, err = queryJob(ctx, tx, account, id)
+		return err
+	})
+	writeCreated(w, result, err)
+}
+
+func utcTime(value *time.Time) *time.Time {
+	if value == nil {
+		return nil
+	}
+	result := value.UTC()
+	return &result
+}
+
+func writeCreated(w http.ResponseWriter, value any, err error) {
+	if err != nil {
+		writeRecord(w, nil, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, value)
+}
