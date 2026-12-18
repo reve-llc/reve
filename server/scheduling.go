@@ -75,7 +75,11 @@ func requireManager(w http.ResponseWriter, account user) bool {
 }
 
 func serviceKey(value string) string {
-	return strings.Join(strings.Fields(strings.ToLower(value)), "_")
+	service := strings.Join(strings.Fields(strings.ToLower(value)), "_")
+	if service == "guest_check-in" {
+		return guestCheckinService
+	}
+	return service
 }
 
 func normalizeSteps(steps []checklistStep) bool {

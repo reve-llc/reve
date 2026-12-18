@@ -66,7 +66,8 @@ data class JobDraft(
     val checkoutAccessMethod: String? = null, val prerequisiteJobId: String? = null
 )
 
-private fun serviceName(value: String) = value.replace('_', ' ').replaceFirstChar { it.uppercase() }
+private fun serviceName(value: String) =
+    if (value == "guest_checkin") "Guest check-in" else value.replace('_', ' ').replaceFirstChar { it.uppercase() }
 
 private val localDateTimeFormat = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
 
@@ -243,7 +244,7 @@ private fun ScheduleJobForm(
     var worker by remember { mutableStateOf(workers.first()) }
     var template by remember { mutableStateOf(templates.first()) }
     var checkoutAccess by remember { mutableStateOf<String?>(null) }
-    var prerequisite by remember { mutableStateOf<Job?>(null) }
+    var prerequisite by remember(template.serviceType) { mutableStateOf<Job?>(null) }
     var relative by remember { mutableStateOf(false) }
     var scheduledAt by remember { mutableStateOf<String?>(null) }
     var guestArrivalAt by remember { mutableStateOf<String?>(null) }
@@ -254,7 +255,11 @@ private fun ScheduleJobForm(
     val validTime = if (relative) guestArrivalAt != null && minutes != null && minutes > 0 else scheduledAt != null
     val isCheckout = template.serviceType == "guest_checkout"
     val isCleaning = template.serviceType == "cleaning"
-    val checkoutJobs = model.jobs.filter { it.checkoutAccessMethod != null }
+    val prerequisiteJobs = when (template.serviceType) {
+        "cleaning" -> model.jobs.filter { it.checkoutAccessMethod != null }
+        "guest_checkin" -> model.jobs.filter { it.checklist?.version?.serviceType == "cleaning" }
+        else -> emptyList()
+    }
 
     Field("Job title", title, { title = it.take(120) })
     Choice("Assigned worker", worker, workers, PropertyWorker::name, { worker = it })
@@ -263,12 +268,14 @@ private fun ScheduleJobForm(
         Choice("Checkout access method", checkoutAccess, listOf(null, "concierge", "lockbox"),
             { it?.let(::serviceName) ?: "Choose an access method" }, { checkoutAccess = it })
     }
-    if (isCleaning && checkoutJobs.isNotEmpty()) {
-        Choice("Guest checkout prerequisite", prerequisite, listOf(null) + checkoutJobs, { checkout ->
-            if (checkout == null) "None · standalone cleaning"
+    if (prerequisiteJobs.isNotEmpty()) {
+        val prerequisiteLabel = if (isCleaning) "Guest checkout prerequisite" else "Cleaning prerequisite"
+        val standaloneLabel = if (isCleaning) "None · standalone cleaning" else "None · standalone check-in"
+        Choice(prerequisiteLabel, prerequisite, listOf(null) + prerequisiteJobs, { job ->
+            if (job == null) standaloneLabel
             else {
-                val time = checkout.schedule?.let { it.scheduledAt ?: it.dueAt }
-                listOfNotNull(checkout.title, time?.let(::scheduleDate)).joinToString(" · ")
+                val time = job.schedule?.let { it.scheduledAt ?: it.dueAt }
+                listOfNotNull(job.title, time?.let(::scheduleDate)).joinToString(" · ")
             }
         }, { prerequisite = it })
     }
@@ -290,7 +297,7 @@ private fun ScheduleJobForm(
             model.scheduleJob(JobDraft(
                 title, property.id, worker.id, template.id, checkNotNull(accessStart), checkNotNull(accessEnd),
                 scheduledAt.takeUnless { relative }, guestArrivalAt.takeIf { relative }, minutes.takeIf { relative },
-                sourceClaimId, checkoutAccess.takeIf { isCheckout }, prerequisite?.id.takeIf { isCleaning }
+                sourceClaimId, checkoutAccess.takeIf { isCheckout }, prerequisite?.id
             ))
         }
     ) { Text(if (sourceClaimId == null) "Schedule job" else "Schedule follow-up") }

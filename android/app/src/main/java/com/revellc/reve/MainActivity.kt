@@ -270,12 +270,15 @@ private fun WorkspacePage(model: WorkspaceModel) {
                 job.sourceClaimJobId?.let { source ->
                     TextButton(onClick = { model.open(Page.JobDetails(source), rememberCurrent = true) }) { Text("View source claim") }
                 }
-                if (job.linkedCleaningJobs.isNotEmpty()) SectionHeading("Linked cleaning jobs")
-                job.linkedCleaningJobs.forEach { cleaning ->
-                    TextButton(onClick = { model.open(Page.JobDetails(cleaning.id), rememberCurrent = true) }) {
-                        Text(cleaning.title)
+                listOf("Linked cleaning jobs" to job.linkedCleaningJobs, "Linked check-in jobs" to job.linkedCheckinJobs)
+                    .forEach { (heading, jobs) ->
+                        if (jobs.isNotEmpty()) SectionHeading(heading)
+                        jobs.forEach { linked ->
+                            TextButton(onClick = { model.open(Page.JobDetails(linked.id), rememberCurrent = true) }) {
+                                Text(linked.title)
+                            }
+                        }
                     }
-                }
                 JobSuppliesScreen(model, job)
                 JobWorkScreen(model, job)
             }

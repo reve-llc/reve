@@ -90,15 +90,16 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job) {
     HorizontalDivider()
     SectionHeading("Work checklist")
     if (gate != null) {
+        val prerequisiteLabel = if (gate.requirement == "cleaning") "cleaning" else "guest checkout"
         val entryStatus = when {
-            entryBlocked -> "Entry blocked · awaiting guest checkout"
+            entryBlocked -> "Entry blocked · awaiting $prerequisiteLabel"
             gate.releasedBy == "exception" -> "Entry released by manager exception"
-            else -> "Entry released · guest checkout verified"
+            else -> "Entry released · $prerequisiteLabel verified"
         }
         Text(entryStatus, style = MaterialTheme.typography.titleMedium)
         gate.prerequisiteJobId?.let { prerequisite ->
             TextButton(onClick = { model.open(Page.JobDetails(prerequisite), rememberCurrent = true) }) {
-                Text("View guest checkout")
+                Text("View $prerequisiteLabel")
             }
         }
         if (entryBlocked) OutlinedButton(enabled = !model.busy, onClick = model::reload) { Text("Refresh checklist") }

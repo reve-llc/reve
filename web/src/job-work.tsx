@@ -45,6 +45,7 @@ function JobWorkPanel({ path, initial, job, steps, role, refresh }: {
   const [action, setAction] = useState<WorkAction>();
   const outstanding = useRef({ key: "", id: "" });
   const gate = work.entryGate;
+  const prerequisite = gate?.requirement === "cleaning" ? "cleaning" : "guest checkout";
   const active = work.state === "in_progress";
   const reviewing = work.state === "blocked" || work.state === "flagged";
   const current = work.completedSteps;
@@ -84,9 +85,9 @@ function JobWorkPanel({ path, initial, job, steps, role, refresh }: {
 
   return <section className="job-work" aria-label="Job checklist">
     {gate && <div>
-      <p role="status">{gate.state === "blocked" ? "Entry blocked · awaiting guest checkout" :
-        gate.releasedBy === "exception" ? "Entry released by manager exception" : "Entry released · guest checkout verified"}</p>
-      {gate.prerequisiteJobId && <Link to={`/workspace/jobs/${gate.prerequisiteJobId}`}>View guest checkout</Link>}
+      <p role="status">{gate.state === "blocked" ? `Entry blocked · awaiting ${prerequisite}` :
+        gate.releasedBy === "exception" ? "Entry released by manager exception" : `Entry released · ${prerequisite} verified`}</p>
+      {gate.prerequisiteJobId && <Link to={`/workspace/jobs/${gate.prerequisiteJobId}`}>View {prerequisite}</Link>}
     </div>}
     <div className="work-summary">
       <p role="status"><strong>{job.checkoutAccessMethod && work.state === "completed" ?

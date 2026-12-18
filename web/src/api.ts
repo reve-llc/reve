@@ -1,6 +1,7 @@
 export type Role = "manager" | "owner" | "worker";
 export type User = { id: string; email: string; name: string; role: Role };
 export type Property = { id: string; name: string; accessInstructions: string };
+type LinkedTurnoverJob = { id: string; title: string };
 export type Job = {
   id: string;
   title: string;
@@ -17,7 +18,8 @@ export type Job = {
   checklist?: ChecklistVersion & PropertyChecklistSettingsForJob;
   checkoutAccessMethod?: "concierge" | "lockbox";
   entryGate?: EntryGate;
-  linkedCleaningJobs?: { id: string; title: string }[];
+  linkedCleaningJobs?: LinkedTurnoverJob[];
+  linkedCheckinJobs?: LinkedTurnoverJob[];
 };
 
 export type JobSchedule = {
@@ -32,7 +34,7 @@ export type WorkState = "in_progress" | "blocked" | "flagged" | "completed" | "e
 export type WorkAction = "step" | "block" | "flag" | "resume" | "rework" | "exception" | "exception_release";
 export type EntryGate = {
   state: "blocked" | "released";
-  requirement: "checkout";
+  requirement: "checkout" | "cleaning";
   releasedBy?: "verification" | "exception";
   prerequisiteJobId?: string;
 };

@@ -44,7 +44,8 @@ type job struct {
 	SourceClaimID        *string             `json:"sourceClaimId,omitempty" db:"source_claim_id"`
 	CheckoutAccessMethod *string             `json:"checkoutAccessMethod,omitempty" db:"checkout_access_method"`
 	EntryGate            *entryGate          `json:"entryGate,omitempty" db:"entry_gate"`
-	LinkedCleaningJobs   []linkedCleaningJob `json:"linkedCleaningJobs,omitempty" db:"linked_cleaning_jobs"`
+	LinkedCleaningJobs   []linkedTurnoverJob `json:"linkedCleaningJobs,omitempty" db:"linked_cleaning_jobs"`
+	LinkedCheckinJobs    []linkedTurnoverJob `json:"linkedCheckinJobs,omitempty" db:"linked_checkin_jobs"`
 }
 
 func getSession(w http.ResponseWriter, _ *http.Request, account user) {
@@ -101,7 +102,7 @@ const jobQuery = `SELECT j.id,j.title,p.id AS property_id,p.name AS property_nam
 	open_claims.total AS open_claims,
 	origin.job_id AS source_claim_job_id,origin.id AS source_claim_id,
 	plan.checkout_access_method,` + entryGateRecord + ` AS entry_gate,
-	` + linkedCleaningRecords + ` AS linked_cleaning_jobs
+	` + linkedCleaningRecords + ` AS linked_cleaning_jobs,` + linkedCheckinRecords + ` AS linked_checkin_jobs
 	FROM jobs j JOIN properties p ON p.id=j.property_id JOIN users u ON u.id=j.worker_id
 	LEFT JOIN job_plans plan ON plan.job_id=j.id LEFT JOIN checklist_versions v ON v.id=plan.checklist_version_id
 	LEFT JOIN checklist_templates t ON t.id=v.template_id LEFT JOIN job_work work ON work.job_id=j.id
