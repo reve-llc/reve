@@ -1,3 +1,5 @@
+cloud.google.com/go/compute/metadata v0.3.0 h1:Tz+eQXMEqDIKRsmY3cHTL6FVaynIjX2QxYC4trgAKZc=
+cloud.google.com/go/compute/metadata v0.3.0/go.mod h1:zFmK7XCadkQkj6TtorcaGlCW1hT1fIilQDwofLpJ20k=
 github.com/aws/aws-sdk-go-v2 v1.51.1 h1:o3MZY/n+xd3EEGbe2gWho624rrtmNHIVAvWd6Mw0tvU=
 github.com/aws/aws-sdk-go-v2 v1.51.1/go.mod h1:ILWYzcI7WQOf7NlSivEDCPFAwKC/hQe0p/OxP0rNDvM=
 github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.8.1 h1:mmd32a7nah/qXbBpjuq2HLo1laukD5AM5aYNc46up+c=
@@ -54,6 +56,8 @@ github.com/stretchr/testify v1.11.1 h1:7s2iGBzp5EwR7/aIZr8ao5+dra3wiQyKjjFuvgVKu
 github.com/stretchr/testify v1.11.1/go.mod h1:wZwfW3scLgRK+23gO65QZefKpKQRnfz6sD981Nm4B6U=
 golang.org/x/crypto v0.62.0 h1:fnfBGeDTM7ALeYoo88VbAksoKfWscObCOiUvImAbwZo=
 golang.org/x/crypto v0.62.0/go.mod h1:qywgRrkk8CUzHAezvsBJWGQjrBXHTAgebh8POubonFg=
+golang.org/x/oauth2 v0.38.0 h1:uW7XQbcu1eoiQS7uMJvLOjPMl04bTbmY1VeRPxvbspI=
+golang.org/x/oauth2 v0.38.0/go.mod h1:IxwZNxUULJmpBFf9K/9NTMSIfZZuvuTy1gGxhigP/58=
 golang.org/x/sync v0.25.0 h1:dJnifr0nMV8/SBnBvdo4eSGGnrc3O4FFx6IqvtLcmRs=
 golang.org/x/sync v0.25.0/go.mod h1:sUUOizhqBxiL6pEWpqNLUiaJn1ShEbZ6BBqskPbjZm0=
 golang.org/x/text v0.45.0 h1:cld7bVBlRl50y3P0xk8sJHwwJGrV9w1Nl2dBJV9SHvs=

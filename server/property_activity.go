@@ -230,6 +230,11 @@ func (a *app) saveIncomeReceipt(w http.ResponseWriter, r *http.Request, account 
 				return workConflict("An income receipt already uses this reference for the property.")
 			}
 		}
+		if !correction {
+			if err := notifyPropertyOwners(ctx, tx, propertyID, "income_received", receiptID, ""); err != nil {
+				return err
+			}
+		}
 		result, err = queryIncomeReceipt(ctx, tx, account, receiptID)
 		return err
 	})

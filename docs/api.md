@@ -172,3 +172,21 @@ A receipt includes `id`, `propertyId`, `propertyName`, `version`, `amount`, `cur
 References are unique within each property after trimming and case normalization. A receipt keeps its earlier references reserved after a correction to prevent a duplicate record from reappearing.
 
 An activity entry is either `{kind: "income_received", id, amount, currency, receivedDate, reference, version}` or `{kind: "service_completed", id, title, serviceType, completedAt}`. Receipt entries link to the receipt and use its current version. Service entries link to the job and require its saved work state to be completed. Booking projections do not create receipts or appear as received income.
+
+## Owner notifications
+
+| Method and path | Request | Response |
+| --- | --- | --- |
+| `GET /notifications` | | `200` with the signed-in owner's inbox, newest first. |
+| `GET /notifications/{id}` | | `200` with one authorized inbox item. |
+| `PUT /notifications/{id}/read` | | `204`. Marks an inbox item as read. Repeating the action preserves the first read time. |
+| `GET /properties/{id}/notification-preferences` | | `200` with the owner's saved preferences or defaults. |
+| `PUT /properties/{id}/notification-preferences` | `{incomeEnabled, serviceMode, serviceTypes}` | `200` with the saved preferences. |
+| `PUT /push-device` | `{installationId}` | `204` with an Android session bearer credential. Returns `503` when Android push is unavailable on the server. |
+| `DELETE /push-device` | | `204`. Revokes the current Android session's push registration and pending deliveries. |
+
+An inbox item includes `id`, `kind`, `propertyId`, `propertyName`, `recordId`, `title`, `createdAt` and optional `readAt`. The `income_received` kind links to a receipt. The `service_completed` kind links to a job. Only the recipient can open the inbox item, and the linked record requires its normal authorization.
+
+Preferences are saved separately for each owner and property. Defaults are `incomeEnabled: true`, `serviceMode: "none"` and an empty `serviceTypes` array. Use `all` or `none` with an empty array, or `selected` with one or more service keys. The response also includes `availableServiceTypes`. Preferences apply to future events. Pending spending requests appear under **Approvals** on the **Spending** screen independently of those settings.
+
+The original income receipt and confirmed completion of required checklist work create notifications in the same transaction as the underlying change. A retry, receipt correction, incomplete service or manager exception does not create another item. Android push delivery is optional per device and uses the same inbox item. Sign-out, opt-out and notification access revocation remove queued deliveries. An expired session cannot receive a queued push. An Android client can retry sign-out with its original credential after it expires.

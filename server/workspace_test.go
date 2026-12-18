@@ -126,7 +126,7 @@ func TestWorkspace(t *testing.T) {
 		t.Fatal(err)
 	}
 	objects := &testStore{}
-	handler := (&app{db: db, objects: objects, webDir: files}).handler()
+	handler := (&app{db: db, objects: objects, webDir: files, pushEnabled: true}).handler()
 	do := func(method, path string, body any, key string, headers map[string]string, want int) *httptest.ResponseRecorder {
 		t.Helper()
 		var requestBody []byte
@@ -326,4 +326,5 @@ func TestWorkspace(t *testing.T) {
 	verifySpending(t, handler, do, manager, limitedManager, worker, owner, otherOwner)
 	verifyApprovalRules(t, handler, do, manager, worker, owner, otherOwner)
 	verifyPropertyActivity(t, handler, do, manager, limitedManager, worker, owner, otherOwner)
+	verifyNotifications(t, db, do, manager, worker, owner, otherOwner, func() string { return signIn("ines@example.test") })
 }

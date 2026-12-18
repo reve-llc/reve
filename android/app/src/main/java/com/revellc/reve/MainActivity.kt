@@ -44,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -87,15 +88,22 @@ private val Palette = lightColorScheme(
 
 class MainActivity : ComponentActivity() {
     private var fixtureLink by mutableStateOf<Uri?>(null)
+    private var notificationLink by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         fixtureLink = fixtureLink(intent)
+        notificationLink = notificationLink(intent)
         enableEdgeToEdge()
         setContent {
             MaterialTheme(colorScheme = Palette) {
                 val model = viewModel<WorkspaceModel>()
                 WorkspaceApp(model)
+                LaunchedEffect(notificationLink) {
+                    val id = notificationLink ?: return@LaunchedEffect
+                    model.openPushNotification(id)
+                    notificationLink = null
+                }
                 if (BuildConfig.DEBUG) FixtureLink(model, fixtureLink) { fixtureLink = null }
             }
         }
@@ -104,7 +112,12 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         fixtureLink = fixtureLink(intent)
+        notificationLink = notificationLink(intent)
     }
+
+    private fun notificationLink(intent: Intent): String? = intent.data?.takeIf {
+        intent.action == PushNotifications.OPEN && it.scheme == "reve-notification"
+    }?.schemeSpecificPart?.takeIf(notificationID::matches)
 
     private fun fixtureLink(intent: Intent): Uri? =
         intent.data?.takeIf { BuildConfig.DEBUG && intent.action == Intent.ACTION_VIEW && it.scheme == "reve-fixture" }
@@ -164,12 +177,14 @@ private fun WorkspaceNavigation(account: Account, model: WorkspaceModel) {
         if (account.role != "worker") add(Page.Properties to "Properties")
         add(Page.Jobs to "Jobs")
         if (account.role != "worker") add(Page.Spending to "Spending")
+        if (account.role == "owner") add(Page.Notifications to "Notifications")
         if (account.role == "manager") add(Page.Invitations to "Invitations")
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         tabs.forEach { (destination, text) ->
             val current = when (model.page) {
-                is Page.PropertyDetails, is Page.IncomeDetails, is Page.NewIncomeReceipt -> Page.Properties
+                is Page.PropertyDetails, is Page.IncomeDetails, is Page.NewIncomeReceipt, is Page.NotificationPreferences -> Page.Properties
+                is Page.NotificationTarget -> Page.Notifications
                 is Page.SpendingDetails, is Page.NewSpendingRequest, is Page.ApprovalRules -> Page.Spending
                 is Page.JobDetails, is Page.ScheduleJob, is Page.PropertyChecklist, Page.ChecklistTemplates -> Page.Jobs
                 else -> model.page
@@ -251,6 +266,11 @@ private fun WorkspacePage(model: WorkspaceModel) {
             TextButton(onClick = model::back) { Text(if (model.account?.role == "worker") "Jobs" else "Back") }
             model.property?.let {
                 Heading(it.name)
+                if (model.account?.role == "owner") {
+                    TextButton(onClick = { model.open(Page.NotificationPreferences(it.id), rememberCurrent = true) }) {
+                        Text("Notification preferences")
+                    }
+                }
                 if (model.account?.role == "manager") {
                     TextButton(onClick = { model.open(Page.NewIncomeReceipt(it.id), rememberCurrent = true) }) {
                         Text("Record received income")
@@ -293,6 +313,12 @@ private fun WorkspacePage(model: WorkspaceModel) {
             }
         }
         Page.Spending -> SpendingListScreen(model)
+        Page.Notifications -> NotificationInbox(model)
+        is Page.NotificationPreferences -> NotificationPreferenceScreen(model)
+        is Page.NotificationTarget -> {
+            TextButton(onClick = { model.open(Page.Notifications) }) { Text("Back to notifications") }
+            if (model.error != null) TextButton(onClick = model::reload) { Text("Try again") }
+        }
         is Page.SpendingDetails -> SpendingDetailsScreen(model)
         is Page.NewIncomeReceipt -> NewIncomeReceiptScreen(model)
         is Page.IncomeDetails -> IncomeDetailsScreen(model)

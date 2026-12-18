@@ -1,3 +1,4 @@
+import { NotificationInbox, OpenNotification, PropertyNotificationPreferences } from "./notifications";
 import { JobWorkView, workStateLabel } from "./job-work";
 import { useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
@@ -99,6 +100,9 @@ function PropertyDetails({ role }: { role: User["role"] }) {
     <Link className="back" to="/workspace/properties">Properties</Link>
     <RecordView<Property> key={id} path={"/properties/" + encodeURIComponent(id ?? "")}>{(property) => <>
       <h1>{property.name}</h1>
+      {role === "owner" && <div className="page-actions">
+        <Link to={`/workspace/properties/${property.id}/notification-preferences`}>Notification preferences</Link>
+      </div>}
       {role === "manager" && <div className="page-actions">
         <Link to={`/workspace/income/new/${property.id}`}>Record received income</Link>
         <Link to={`/workspace/jobs/schedule/${property.id}`}>Schedule a job</Link>
@@ -219,6 +223,7 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           {user.role !== "worker" && <NavLink to="/workspace/properties">Properties</NavLink>}
           <NavLink to="/workspace/jobs">Jobs</NavLink>
           {user.role !== "worker" && <NavLink to="/workspace/spending">Spending</NavLink>}
+          {user.role === "owner" && <NavLink to="/workspace/notifications">Notifications</NavLink>}
           {user.role === "manager" && <NavLink to="/workspace/invitations">Invitations</NavLink>}
         </nav>
       </aside>
@@ -245,7 +250,12 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
             <Route path="spending/:id" element={<SpendingDetails role={user.role} />} />
           </>}
           {user.role === "manager" && <Route path="spending/new" element={<NewSpendingRequest />} />}
-          {user.role === "owner" && <Route path="spending/approval-rules" element={<ApprovalRules />} />}
+          {user.role === "owner" && <>
+            <Route path="spending/approval-rules" element={<ApprovalRules />} />
+            <Route path="notifications" element={<NotificationInbox />} />
+            <Route path="notifications/:id" element={<OpenNotification />} />
+            <Route path="properties/:id/notification-preferences" element={<PropertyNotificationPreferences />} />
+          </>}
           {user.role === "manager" && <Route path="invitations" element={<>
             <h1>Invitations</h1>
             <RecordView<Property[]> path="/properties">{(properties) => <InviteForm properties={properties} />}</RecordView>

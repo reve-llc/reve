@@ -234,6 +234,18 @@ func (a *app) updateJobWork(w http.ResponseWriter, r *http.Request, account user
 				completed_at=excluded.completed_at`, id, work.Attempt, work.State, work.CompletedSteps); err != nil {
 			return err
 		}
+		if work.State == workCompleted {
+			var serviceType string
+			err := tx.QueryRow(ctx, `SELECT t.service_type FROM job_plans plan
+				JOIN checklist_versions v ON v.id=plan.checklist_version_id JOIN checklist_templates t ON t.id=v.template_id
+				WHERE plan.job_id=$1`, id).Scan(&serviceType)
+			if err != nil {
+				return err
+			}
+			if err := notifyPropertyOwners(ctx, tx, target.propertyID, "service_completed", id, serviceType); err != nil {
+				return err
+			}
+		}
 		return acceptWorkOperation(ctx, tx, operation.id)
 	})
 	a.respondWork(w, r, account, id, err)

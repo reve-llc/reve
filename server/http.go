@@ -17,10 +17,11 @@ import (
 )
 
 type app struct {
-	db        *pgxpool.Pool
-	objects   objectStore
-	localHTTP bool
-	webDir    string
+	db          *pgxpool.Pool
+	objects     objectStore
+	localHTTP   bool
+	pushEnabled bool
+	webDir      string
 }
 
 type accountHandler func(http.ResponseWriter, *http.Request, user)
@@ -64,9 +65,16 @@ func (a *app) handler() http.Handler {
 	api.HandleFunc("POST /api/v1/session", limitAuth(a.startSession))
 	api.HandleFunc("POST /api/v1/native/session", limitAuth(a.startSession))
 	api.HandleFunc("GET /api/v1/session", a.requireAccount(getSession))
-	api.HandleFunc("DELETE /api/v1/session", a.requireAccount(a.endSession))
+	api.HandleFunc("DELETE /api/v1/session", a.endSession)
 	api.HandleFunc("POST /api/v1/invitations", a.requireAccount(a.createInvitation))
 	api.HandleFunc("POST /api/v1/invitations/accept", limitAuth(a.acceptInvitation))
+	api.HandleFunc("GET /api/v1/notifications", a.requireAccount(a.listNotifications))
+	api.HandleFunc("GET /api/v1/notifications/{id}", a.requireAccount(a.getNotification))
+	api.HandleFunc("PUT /api/v1/notifications/{id}/read", a.requireAccount(a.readNotification))
+	api.HandleFunc("PUT /api/v1/push-device", a.requireAccount(a.registerPushDevice))
+	api.HandleFunc("DELETE /api/v1/push-device", a.requireAccount(a.removePushDevice))
+	api.HandleFunc("GET /api/v1/properties/{id}/notification-preferences", a.requireAccount(a.getNotificationPreferences))
+	api.HandleFunc("PUT /api/v1/properties/{id}/notification-preferences", a.requireAccount(a.setNotificationPreferences))
 	api.HandleFunc("GET /api/v1/properties", a.requireAccount(a.listProperties))
 	api.HandleFunc("GET /api/v1/properties/{id}", a.requireAccount(a.getProperty))
 	api.HandleFunc("GET /api/v1/properties/{id}/activity", a.requireAccount(a.propertyActivity))
@@ -128,8 +136,8 @@ func (a *app) serveWeb(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Path
 	switch {
 	case path == "/", path == "/sign-in", path == "/accept-invitation", path == "/workspace",
-		path == "/workspace/properties", path == "/workspace/jobs", path == "/workspace/invitations", path == "/workspace/spending",
-		strings.HasPrefix(path, "/workspace/spending/"), strings.HasPrefix(path, "/workspace/income/"),
+		path == "/workspace/properties", path == "/workspace/jobs", path == "/workspace/notifications", path == "/workspace/invitations", path == "/workspace/spending",
+		strings.HasPrefix(path, "/workspace/notifications/"), strings.HasPrefix(path, "/workspace/spending/"), strings.HasPrefix(path, "/workspace/income/"),
 		strings.HasPrefix(path, "/workspace/properties/"), strings.HasPrefix(path, "/workspace/jobs/"):
 		w.Header().Set("Cache-Control", "no-cache")
 		http.ServeFile(w, r, filepath.Join(a.webDir, "index.html"))
