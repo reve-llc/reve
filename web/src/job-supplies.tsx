@@ -1,3 +1,4 @@
+import { ChatAction } from "./chat";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 
@@ -126,6 +127,9 @@ export function JobSupplies({ job, initial, role }: { job: Job; initial: JobWork
           </p>}
           {claim.followUpJobId && <Link to={`/workspace/jobs/${claim.followUpJobId}`}>View follow-up job</Link>}
           {claim.spendingRequestId && <Link to={`/workspace/spending/${claim.spendingRequestId}`}>View spending request</Link>}
+          <div className="work-actions">
+            <ChatAction label="Discuss claim" context={{ scope: "job", reference: { kind: "claim", id: claim.id } }} />
+          </div>
           {manager && !claim.resolution && <div className="work-actions">
             <button className="secondary" type="button" disabled={busy}
               onClick={() => setResolution(claim.id)}>Resolve claim</button>

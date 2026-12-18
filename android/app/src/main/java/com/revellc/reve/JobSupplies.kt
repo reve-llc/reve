@@ -235,6 +235,7 @@ private fun ClaimRecord(model: WorkspaceModel, job: Job, claim: JSONObject, mana
                 Text("View spending request")
             }
         }
+        ChatAction(model, "Discuss claim", "job", "claim", id)
         if (manager && resolution.isBlank()) {
             OutlinedButton(enabled = !model.busy, onClick = { resolving = true }) { Text("Resolve claim") }
             TextButton(onClick = { model.open(Page.ScheduleJob(job.propertyId, id), rememberCurrent = true) }) {

@@ -116,6 +116,46 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
         request("/session", token, method = "DELETE")
     }
 
+    internal suspend fun conversations(token: String): List<Conversation> =
+        JSONArray(request("/conversations", token)).records(::conversation)
+
+    internal suspend fun conversation(token: String, id: String): Conversation =
+        conversation(JSONObject(request("/conversations/$id", token)))
+
+    internal suspend fun openChat(token: String, draft: JSONObject): Pair<Conversation, ChatReference?> {
+        val response = JSONObject(request("/conversations", token, "POST", draft))
+        return conversation(response.getJSONObject("conversation")) to response.optJSONObject("reference")?.let(::chatReference)
+    }
+
+    internal suspend fun chatMessages(token: String, id: String, before: Long? = null): ChatPage {
+        val cursor = before?.let { "?before=$it" }.orEmpty()
+        val response = JSONObject(request("/conversations/$id/messages$cursor", token))
+        return ChatPage(response.getJSONArray("messages").records(::chatMessage), response.getBoolean("hasEarlier"))
+    }
+
+    internal suspend fun sendChatMessage(token: String, id: String, draft: JSONObject): ChatMessage =
+        chatMessage(JSONObject(request("/conversations/$id/messages", token, "POST", draft)))
+
+    internal suspend fun readChat(token: String, id: String, through: Long) {
+        request("/conversations/$id/read", token, "PUT", JSONObject().put("through", through))
+    }
+
+    private fun conversation(value: JSONObject) = Conversation(
+        value.getString("id"), value.getString("propertyName"), value.optString("jobId", "").ifBlank { null },
+        value.getString("subject"), value.getInt("unreadCount")
+    )
+
+    private fun chatReference(value: JSONObject) = ChatReference(
+        value.getString("kind"), value.getString("id"), value.getString("label"),
+        value.optString("jobId", "").ifBlank { null }
+    )
+
+    private fun chatMessage(value: JSONObject) = ChatMessage(
+        value.getString("id"), value.getLong("sequence"), value.getString("authorId"),
+        value.getString("author"), value.getString("text"), value.getString("createdAt"),
+        value.optJSONObject("reference")?.let(::chatReference)
+    )
+
     internal suspend fun notifications(token: String): List<WorkspaceNotification> =
         JSONArray(request("/notifications", token)).records(::workspaceNotification)
 
@@ -137,7 +177,8 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
 
     private fun workspaceNotification(value: JSONObject) = WorkspaceNotification(
         value.getString("id"), value.getString("kind"), value.getString("propertyName"),
-        value.getString("recordId"), value.getString("title"), value.getString("createdAt"), value.has("readAt")
+        value.getString("recordId"), value.getString("title"), value.getString("createdAt"), value.has("readAt"),
+        value.optString("conversationId", "").ifBlank { null }
     )
 
     private fun notificationPreferences(value: JSONObject) = NotificationPreferences(

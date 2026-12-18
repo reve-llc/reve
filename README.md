@@ -69,7 +69,7 @@ The notification inbox and property preferences work without Firebase. To enable
 
 Set `REVE_FCM_PROJECT_ID` on the Go service and provide Google Application Default Credentials with permission to send FCM messages to that project. Use the same Firebase project for the Android client and server. Keep server credentials out of the app and repository. Without a project ID the Go service runs without push delivery. [Firebase Android setup](https://firebase.google.com/docs/android/setup) and [FCM server authorization](https://firebase.google.com/docs/cloud-messaging/send/v1-api) describe the project configuration.
 
-On an Android device with Google Play services, owners can enable push under **Notifications** and grant the OS permission. System notifications show a generic message and open the authorized inbox item. The inbox retains the original record if a provider delivery fails. The server retries transient delivery failures for up to one day while the registration is active. The integration tests use a controlled sender without cloud credentials. Verify delivery on a configured device to check the live Firebase connection.
+On an Android device with Google Play services, owners can enable push under **Notifications**. Workers and managers can enable it under **Chat**. Android asks for permission when required. System notifications show a generic message and open the authorized record or chat. The inbox retains the original record if a provider delivery fails. The server retries transient delivery failures for up to one day while the registration is active. The integration tests use a controlled sender without cloud credentials. Verify delivery on a configured device to check the live Firebase connection.
 
 ## Verify
 

@@ -327,4 +327,5 @@ func TestWorkspace(t *testing.T) {
 	verifyApprovalRules(t, handler, do, manager, worker, owner, otherOwner)
 	verifyPropertyActivity(t, handler, do, manager, limitedManager, worker, owner, otherOwner)
 	verifyNotifications(t, db, do, manager, worker, owner, otherOwner, func() string { return signIn("ines@example.test") })
+	verifyChat(t, db, handler, do, manager, limitedManager, worker, otherWorker, signIn("ines@example.test"), otherOwner, casaChat, propertyChat, villaChat)
 }

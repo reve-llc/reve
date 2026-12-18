@@ -27,7 +27,7 @@ import org.json.JSONObject
 
 internal data class WorkspaceNotification(
     val id: String, val kind: String, val propertyName: String, val recordId: String,
-    val title: String, val createdAt: String, val read: Boolean
+    val title: String, val createdAt: String, val read: Boolean, val conversationId: String?
 )
 
 internal enum class ServiceAlerts(val key: String, val title: String) {
@@ -44,6 +44,18 @@ internal data class NotificationPreferences(
 @Composable
 internal fun NotificationInbox(model: WorkspaceModel) {
     Heading("Notifications")
+    AndroidPushControl(model)
+    if (!model.busy && model.error == null && model.notifications.isEmpty()) Text("No notifications yet.")
+    model.notifications.forEach { item ->
+        val unread = if (item.read) "" else " · Unread"
+        RecordRow(item.title, "${item.propertyName} · ${scheduleDate(item.createdAt)}$unread") {
+            model.open(Page.NotificationTarget(item.id), rememberCurrent = true)
+        }
+    }
+}
+
+@Composable
+internal fun AndroidPushControl(model: WorkspaceModel) {
     val context = LocalContext.current
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) model.enablePush() else model.pushPermissionDenied()
@@ -61,13 +73,7 @@ internal fun NotificationInbox(model: WorkspaceModel) {
     } else {
         Text("Android push is unavailable in this build.")
     }
-    if (!model.busy && model.error == null && model.notifications.isEmpty()) Text("No notifications yet.")
-    model.notifications.forEach { item ->
-        val unread = if (item.read) "" else " · Unread"
-        RecordRow(item.title, "${item.propertyName} · ${scheduleDate(item.createdAt)}$unread") {
-            model.open(Page.NotificationTarget(item.id), rememberCurrent = true)
-        }
-    }
+
 }
 
 @Composable

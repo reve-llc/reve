@@ -146,6 +146,7 @@ internal fun SpendingDetailsScreen(model: WorkspaceModel) {
     }) { Text("Back") }
     Heading("Spending request")
     val request = model.spendingRequest ?: return
+    ChatAction(model, "Discuss request", "property", "spending", request.id)
     Detail("Status", request.displayStatus)
     request.approvalEvaluation?.let {
         val threshold = if (it.outcome == "automatic") "Below" else "At or above"

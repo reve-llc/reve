@@ -19,6 +19,8 @@ sealed interface Page {
     data object AcceptInvitation : Page
     data object Properties : Page
     data object Jobs : Page
+    data object Chat : Page
+    data class ChatThread(val id: String, val reference: ChatReference? = null) : Page
     data object Spending : Page
     data object Notifications : Page
     data class NotificationTarget(val id: String) : Page
@@ -86,6 +88,17 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         private set
     var invitation by mutableStateOf<Invitation?>(null)
         private set
+
+    internal var conversations by mutableStateOf<List<Conversation>?>(null)
+        private set
+    internal var conversation by mutableStateOf<Conversation?>(null)
+        private set
+    internal var chatPage by mutableStateOf<ChatPage?>(null)
+        private set
+    private var refreshingChat = false
+    private var requestedRead = 0L
+    private var recordedRead = 0L
+    private var writingRead = false
 
     internal var notifications by mutableStateOf<List<WorkspaceNotification>>(emptyList())
         private set
@@ -186,6 +199,13 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         propertyActivity = emptyList()
         incomeReceipt = null
         incomeConflict = false
+        conversations = null
+        conversation = null
+        chatPage = null
+        refreshingChat = false
+        requestedRead = 0L
+        recordedRead = 0L
+        writingRead = false
         notifications = emptyList()
         notificationPreferences = null
         invitation = null
@@ -224,6 +244,20 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
                     val apply = { spendingRequests = result }
                     apply
                 }
+                Page.Chat -> {
+                    val result = api.conversations(key)
+                    val apply = { conversations = result }
+                    apply
+                }
+                is Page.ChatThread -> {
+                    val thread = api.conversation(key, next.id)
+                    val recent = api.chatMessages(key, next.id)
+                    val apply = {
+                        conversation = thread
+                        chatPage = recent
+                    }
+                    apply
+                }
                 Page.Notifications -> {
                     val result = api.notifications(key)
                     val apply = { notifications = result }
@@ -234,12 +268,14 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
                     val target = when (item.kind) {
                         "income_received" -> Page.IncomeDetails(item.recordId)
                         "service_completed" -> Page.JobDetails(item.recordId)
+                        "chat_message" -> Page.ChatThread(item.conversationId
+                            ?: throw WorkInputError("This notification is unavailable."))
                         else -> throw WorkInputError("This notification is unavailable.")
                     }
                     api.readNotification(key, item.id)
                     val apply = {
                         if (pendingPushTarget == next.id) pendingPushTarget = null
-                        history = listOf(Page.Notifications)
+                        history = listOf(if (target is Page.ChatThread) Page.Chat else Page.Notifications)
                         navigate(target)
                     }
                     apply
@@ -491,6 +527,117 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    internal fun openChat(scope: String, kind: String?, id: String?, propertyId: String?) {
+        val key = token ?: return
+        val draft = JSONObject().put("scope", scope)
+        if (propertyId != null) draft.put("propertyId", propertyId)
+        if (kind != null && id != null) draft.put("reference", JSONObject().put("kind", kind).put("id", id))
+        runRequest {
+            val (thread, reference) = api.openChat(key, draft)
+            val apply = { open(Page.ChatThread(thread.id, reference), rememberCurrent = true) }
+            apply
+        }
+    }
+
+    internal fun sendChatMessage(draft: JSONObject, onSent: () -> Unit) {
+        val key = token ?: return
+        val id = (page as? Page.ChatThread)?.id ?: return
+        runRequest {
+            val message = api.sendChatMessage(key, id, draft)
+            val apply = {
+                val current = chatPage
+                chatPage = ChatPage(mergeChat(current?.messages.orEmpty(), listOf(message)), current?.hasEarlier == true)
+                onSent()
+            }
+            apply
+        }
+    }
+
+    internal fun loadEarlierChat() {
+        val key = token ?: return
+        val id = (page as? Page.ChatThread)?.id ?: return
+        val first = chatPage?.messages?.firstOrNull() ?: return
+        runRequest {
+            val older = api.chatMessages(key, id, before = first.sequence)
+            val apply = {
+                chatPage = ChatPage(mergeChat(older.messages, chatPage?.messages.orEmpty()), older.hasEarlier)
+            }
+            apply
+        }
+    }
+
+    internal suspend fun refreshChat() {
+        val key = token ?: return
+        val id = (page as? Page.ChatThread)?.id
+        if (refreshingChat || busy || (id != null && chatPage == null) ||
+            (id == null && (page != Page.Chat || conversations == null))) return
+        val current = navigationVersion
+        refreshingChat = true
+        try {
+            if (id == null) {
+                val latest = api.conversations(key)
+                if (current == navigationVersion) conversations = latest
+                return
+            }
+            val fetched = api.chatMessages(key, id)
+            if (current == navigationVersion) {
+                val previous = chatPage ?: return
+                val first = fetched.messages.firstOrNull()?.sequence
+                val last = previous.messages.lastOrNull()?.sequence
+                chatPage = if (first == null || last == null || (fetched.hasEarlier && first > last)) fetched
+                    else ChatPage(mergeChat(previous.messages, fetched.messages), previous.hasEarlier)
+                flushChatRead()
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: ApiError) {
+            if (current == navigationVersion && failure.status in setOf(401, 403, 404)) {
+                if (failure.status == 401) clearSession()
+                else {
+                    chatPage = null
+                    conversation = null
+                    conversations = null
+                }
+                error = failure.message
+            }
+        } catch (_: IOException) {
+            // Keep the current conversation during a brief connection loss.
+        } finally {
+            if (current == navigationVersion) refreshingChat = false
+        }
+    }
+
+    internal fun markChatRead(sequence: Long) {
+        requestedRead = maxOf(requestedRead, sequence)
+        flushChatRead()
+    }
+
+    private fun flushChatRead() {
+        val key = token ?: return
+        val id = (page as? Page.ChatThread)?.id ?: return
+        val current = navigationVersion
+        if (writingRead || requestedRead <= recordedRead) return
+        writingRead = true
+        viewModelScope.launch {
+            try {
+                while (current == navigationVersion && requestedRead > recordedRead) {
+                    val through = requestedRead
+                    api.readChat(key, id, through)
+                    if (current == navigationVersion) recordedRead = through
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: IOException) {
+                // A refresh retries the highest position seen in this conversation.
+            } finally {
+                if (current == navigationVersion) writingRead = false
+            }
+        }
+    }
+
+    private fun mergeChat(previous: List<ChatMessage>, incoming: List<ChatMessage>) =
+        (previous + incoming).associateBy(ChatMessage::sequence).values.sortedBy(ChatMessage::sequence)
+
     internal fun saveNotificationPreferences(draft: JSONObject) {
         val key = token ?: return
         val id = (page as? Page.NotificationPreferences)?.propertyId ?: return
@@ -737,6 +884,10 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
             } catch (apiError: ApiError) {
                 if (current == navigationVersion) {
                     if (apiError.status == 401 && account != null) clearSession()
+                    else if (page is Page.ChatThread && apiError.status in setOf(403, 404)) {
+                        conversation = null
+                        chatPage = null
+                    }
                     else if (page is Page.NotificationTarget && apiError.status in setOf(403, 404)) pendingPushTarget = null
                     else if (apiError.status in setOf(403, 404) && page is Page.JobDetails && account?.role == "worker") {
                         offline.hideJob(checkNotNull(account).id, (page as Page.JobDetails).id)

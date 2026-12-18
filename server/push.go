@@ -210,7 +210,7 @@ func sendNextNotification(ctx context.Context, db *pgxpool.Pool, sender notifica
 		// Recheck after locking, using a fresh statement snapshot. A previous
 		// dispatcher might have finished between the first scan and its lock.
 		err = tx.QueryRow(ctx, `SELECT q.notification_id,d.installation_id,q.attempts,
-			n.created_at<=now()-interval '1 day' OR s.expires_at<=now() OR d.refreshed_at<=now()-interval '30 days',
+			n.created_at<=now()-interval '1 day' OR s.expires_at<=now() OR d.refreshed_at<=now()-interval '30 days' OR NOT (`+notificationAudience+`),
 			n.created_at+interval '1 day'
 			FROM notification_push_outbox q
 			JOIN android_push_devices d ON d.id=q.device_id JOIN notifications n ON n.id=q.notification_id

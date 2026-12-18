@@ -176,6 +176,7 @@ private fun WorkspaceNavigation(account: Account, model: WorkspaceModel) {
     val tabs = buildList {
         if (account.role != "worker") add(Page.Properties to "Properties")
         add(Page.Jobs to "Jobs")
+        add(Page.Chat to "Chat")
         if (account.role != "worker") add(Page.Spending to "Spending")
         if (account.role == "owner") add(Page.Notifications to "Notifications")
         if (account.role == "manager") add(Page.Invitations to "Invitations")
@@ -184,7 +185,8 @@ private fun WorkspaceNavigation(account: Account, model: WorkspaceModel) {
         tabs.forEach { (destination, text) ->
             val current = when (model.page) {
                 is Page.PropertyDetails, is Page.IncomeDetails, is Page.NewIncomeReceipt, is Page.NotificationPreferences -> Page.Properties
-                is Page.NotificationTarget -> Page.Notifications
+                is Page.NotificationTarget -> if (account.role == "owner") Page.Notifications else Page.Chat
+                is Page.ChatThread -> Page.Chat
                 is Page.SpendingDetails, is Page.NewSpendingRequest, is Page.ApprovalRules -> Page.Spending
                 is Page.JobDetails, is Page.ScheduleJob, is Page.PropertyChecklist, Page.ChecklistTemplates -> Page.Jobs
                 else -> model.page
@@ -266,6 +268,7 @@ private fun WorkspacePage(model: WorkspaceModel) {
             TextButton(onClick = model::back) { Text(if (model.account?.role == "worker") "Jobs" else "Back") }
             model.property?.let {
                 Heading(it.name)
+                if (model.account?.role != "worker") ChatAction(model, "Property chat", "property", propertyId = it.id)
                 if (model.account?.role == "owner") {
                     TextButton(onClick = { model.open(Page.NotificationPreferences(it.id), rememberCurrent = true) }) {
                         Text("Notification preferences")
@@ -290,6 +293,14 @@ private fun WorkspacePage(model: WorkspaceModel) {
             TextButton(onClick = model::back) { Text("Back") }
             model.job?.let { job ->
                 Heading(job.title)
+                if (!model.usingDownloads) {
+                    val kind = if ((model.work?.optString("state") ?: job.workState) == "completed") "service" else "job"
+                    if (model.account?.role != "owner") ChatAction(model, "Job chat", "job", kind, job.id)
+                    if (model.account?.role != "worker") {
+                        val label = if (model.account?.role == "manager") "Discuss with owner" else "Discuss job"
+                        ChatAction(model, label, "property", kind, job.id)
+                    }
+                }
                 RecordRow("Property", job.propertyName) { model.open(Page.PropertyDetails(job.propertyId), rememberCurrent = true) }
                 Detail("Assigned worker", job.workerName)
                 Detail("Access instructions", job.accessInstructions)
@@ -312,11 +323,15 @@ private fun WorkspacePage(model: WorkspaceModel) {
                 JobWorkScreen(model, job)
             }
         }
+        Page.Chat -> ChatInbox(model)
+        is Page.ChatThread -> ChatThreadScreen(model, model.page as Page.ChatThread)
         Page.Spending -> SpendingListScreen(model)
         Page.Notifications -> NotificationInbox(model)
         is Page.NotificationPreferences -> NotificationPreferenceScreen(model)
         is Page.NotificationTarget -> {
-            TextButton(onClick = { model.open(Page.Notifications) }) { Text("Back to notifications") }
+            TextButton(onClick = { model.open(if (model.account?.role == "owner") Page.Notifications else Page.Chat) }) {
+                Text(if (model.account?.role == "owner") "Back to notifications" else "Back to chat")
+            }
             if (model.error != null) TextButton(onClick = model::reload) { Text("Try again") }
         }
         is Page.SpendingDetails -> SpendingDetailsScreen(model)

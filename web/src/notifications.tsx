@@ -34,8 +34,10 @@ export function OpenNotification() {
         const item = await api<Notification>(path, { signal: controller.signal });
         await api<void>(path + "/read", { method: "PUT", signal: controller.signal });
         if (!controller.signal.aborted) {
-          const target = item.kind === "income_received" ? "income" : "jobs";
-          navigate("/workspace/" + target + "/" + encodeURIComponent(item.recordId), { replace: true });
+          const target = item.kind === "chat_message" ? "chat" : item.kind === "income_received" ? "income" : "jobs";
+          const recordId = item.kind === "chat_message" ? item.conversationId : item.recordId;
+          if (!recordId) throw new Error("This notification is unavailable.");
+          navigate("/workspace/" + target + "/" + encodeURIComponent(recordId), { replace: true });
         }
       } catch (failure) {
         if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "Could not open the notification.");

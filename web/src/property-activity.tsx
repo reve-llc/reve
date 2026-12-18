@@ -1,3 +1,4 @@
+import { ChatAction } from "./chat";
 import { useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, APIError, operationFor, type IncomeReceipt, type Property, type PropertyActivityEntry, type Role } from "./api";
@@ -61,6 +62,9 @@ function IncomeRecord({ initial, canCorrect }: { initial: IncomeReceipt; canCorr
   const [saved, setSaved] = useState(false);
   const path = `/income-receipts/${record.id}`;
   return <>
+    <div className="page-actions">
+      <ChatAction label="Discuss receipt" context={{ scope: "property", reference: { kind: "income", id: record.id } }} />
+    </div>
     <dl className="details">
       <div><dt>Property</dt><dd><Link to={`/workspace/properties/${record.propertyId}`}>{record.propertyName}</Link></dd></div>
       <div><dt>Amount received</dt><dd>{record.amount} {record.currency}</dd></div>
