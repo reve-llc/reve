@@ -29,17 +29,21 @@ internal data class SpendingRequest(
     val jobTitle: String,
     val sourceClaimId: String,
     val status: String,
-    val history: List<SpendingEvent>
+    val history: List<SpendingEvent>,
+    val approvalEvaluation: ApprovalEvaluation?
 ) {
     val displayAmount get() = "$amount $currency"
+    val displayStatus get() = spendingStatus(if (approvalEvaluation?.outcome == "automatic") "automatically_approved" else status)
 }
 
 internal data class SpendingEvent(val kind: String, val actor: String, val note: String, val at: String)
+internal data class ApprovalEvaluation(val category: String, val limit: String, val outcome: String)
 
 private fun spendingStatus(status: String) = when (status) {
     "approved" -> "Approved"
     "declined" -> "Declined"
     "submitted" -> "Submitted"
+    "automatically_approved" -> "Automatically approved"
     else -> "Awaiting approval"
 }
 
@@ -51,9 +55,14 @@ internal fun SpendingListScreen(model: WorkspaceModel) {
             Text("New spending request")
         }
     }
+    if (model.account?.role == "owner") {
+        TextButton(onClick = { model.open(Page.ApprovalRules(), rememberCurrent = true) }) {
+            Text("Automatic approvals")
+        }
+    }
     if (model.spendingRequests.isEmpty() && !model.busy && model.error == null) Text("No spending requests yet.")
     model.spendingRequests.forEach { request ->
-        RecordRow("${request.displayAmount} · ${request.category}", "${request.propertyName} · ${spendingStatus(request.status)}") {
+        RecordRow("${request.displayAmount} · ${request.category}", "${request.propertyName} · ${request.displayStatus}") {
             model.open(Page.SpendingDetails(request.id), rememberCurrent = true)
         }
     }
@@ -123,7 +132,12 @@ internal fun SpendingDetailsScreen(model: WorkspaceModel) {
     }) { Text("Back") }
     Heading("Spending request")
     val request = model.spendingRequest ?: return
-    Detail("Status", spendingStatus(request.status))
+    Detail("Status", request.displayStatus)
+    request.approvalEvaluation?.let {
+        val threshold = if (it.outcome == "automatic") "Below" else "At or above"
+        val scope = if (it.category.isEmpty()) "general" else "${it.category} category"
+        Detail("Approval rule at submission", "$threshold the $scope limit of ${it.limit} ${request.currency}.")
+    }
     Detail("Amount", request.displayAmount)
     Detail("Property", request.propertyName)
     Detail("Category", request.category)

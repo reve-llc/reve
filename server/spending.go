@@ -13,19 +13,20 @@ import (
 )
 
 type spendingRequest struct {
-	ID            string          `json:"id" db:"id"`
-	PropertyID    string          `json:"propertyId" db:"property_id"`
-	PropertyName  string          `json:"propertyName" db:"property_name"`
-	JobID         string          `json:"jobId,omitempty" db:"job_id"`
-	JobTitle      string          `json:"jobTitle,omitempty" db:"job_title"`
-	SourceClaimID string          `json:"sourceClaimId,omitempty" db:"source_claim_id"`
-	Category      string          `json:"category" db:"category"`
-	Amount        string          `json:"amount" db:"amount"`
-	Currency      string          `json:"currency" db:"currency"`
-	Reason        string          `json:"reason" db:"reason"`
-	Quote         string          `json:"quote,omitempty" db:"quote"`
-	Status        string          `json:"status" db:"status"`
-	History       []spendingEvent `json:"history" db:"history"`
+	ID                 string              `json:"id" db:"id"`
+	PropertyID         string              `json:"propertyId" db:"property_id"`
+	PropertyName       string              `json:"propertyName" db:"property_name"`
+	JobID              string              `json:"jobId,omitempty" db:"job_id"`
+	JobTitle           string              `json:"jobTitle,omitempty" db:"job_title"`
+	SourceClaimID      string              `json:"sourceClaimId,omitempty" db:"source_claim_id"`
+	Category           string              `json:"category" db:"category"`
+	Amount             string              `json:"amount" db:"amount"`
+	Currency           string              `json:"currency" db:"currency"`
+	Reason             string              `json:"reason" db:"reason"`
+	Quote              string              `json:"quote,omitempty" db:"quote"`
+	Status             string              `json:"status" db:"status"`
+	History            []spendingEvent     `json:"history" db:"history"`
+	ApprovalEvaluation *approvalEvaluation `json:"approvalEvaluation,omitempty" db:"approval_evaluation"`
 }
 
 type spendingEvent struct {
@@ -110,9 +111,15 @@ const spendingQuery = `SELECT request.id,p.id AS property_id,p.name AS property_
 	COALESCE(claim.id::text,'') AS source_claim_id,
 	request.category,request.amount::text AS amount,request.currency,request.reason,request.quote,
 	COALESCE(decision.decision,'pending') AS status,
+	CASE WHEN request.approval_rule_id IS NOT NULL THEN jsonb_strip_nulls(jsonb_build_object(
+		'ruleId',request.approval_rule_id,'category',NULLIF(request.approval_rule_category,''),
+		'limit',request.approval_rule_limit::text,
+		'outcome',CASE WHEN decision.request_id IS NOT NULL AND decision.operation_id IS NULL THEN 'automatic' ELSE 'manual' END
+	)) END AS approval_evaluation,
 	jsonb_build_array(jsonb_build_object('kind','submitted','actorId',author.id,'actor',author.name,'at',request.requested_at)) ||
 	CASE WHEN decision.request_id IS NULL THEN '[]'::jsonb ELSE jsonb_build_array(jsonb_build_object(
-		'kind',decision.decision,'actorId',owner.id,'actor',owner.name,'note',decision.note,'at',decision.decided_at))
+		'kind',CASE WHEN decision.operation_id IS NULL THEN 'automatically_approved' ELSE decision.decision END,
+		'actorId',owner.id,'actor',owner.name,'note',decision.note,'at',decision.decided_at))
 	END AS history
 	FROM spending_requests request JOIN properties p ON p.id=request.property_id
 	JOIN users author ON author.id=request.requested_by
@@ -178,13 +185,23 @@ func (a *app) createSpendingRequest(w http.ResponseWriter, r *http.Request, acco
 			draft.JobID = sourceJob
 		}
 		var id string
-		err := tx.QueryRow(ctx, `INSERT INTO spending_requests(property_id,job_id,requested_by,operation_id,category,amount,currency,reason,quote)
-			SELECT m.property_id,$3,$1,$4,$5,$6::text::numeric,$7,$8,$9
-			FROM property_members m WHERE m.user_id=$1 AND m.property_id=$2
+		var automatic bool
+		err := tx.QueryRow(ctx, `INSERT INTO spending_requests(
+			property_id,job_id,requested_by,operation_id,category,amount,currency,reason,quote,
+			approval_rule_id,approval_rule_category,approval_rule_limit,approval_rule_owner)
+			SELECT m.property_id,$3,$1,$4,$5,$6::text::numeric,$7,$8,$9,
+				rule.id,rule.category,rule.amount_limit,rule.configured_by
+			FROM property_members m
+			LEFT JOIN LATERAL (
+				SELECT id,category,amount_limit,configured_by FROM spending_approval_rules
+				WHERE property_id=m.property_id AND currency=$7 AND category_key IN ('', lower($5))
+				ORDER BY (category_key <> '') DESC LIMIT 1
+			) rule ON true
+			WHERE m.user_id=$1 AND m.property_id=$2
 				AND ($3::uuid IS NULL OR EXISTS(SELECT FROM jobs j WHERE j.id=$3 AND j.property_id=m.property_id))
-			ON CONFLICT (requested_by,operation_id) DO NOTHING RETURNING id`,
+			ON CONFLICT (requested_by,operation_id) DO NOTHING RETURNING id,COALESCE(amount < approval_rule_limit,false)`,
 			account.ID, draft.PropertyID, optionalID(draft.JobID), draft.OperationID,
-			draft.Category, draft.Amount, draft.Currency, draft.Reason, draft.Quote).Scan(&id)
+			draft.Category, draft.Amount, draft.Currency, draft.Reason, draft.Quote).Scan(&id, &automatic)
 		if errors.Is(err, pgx.ErrNoRows) {
 			result, err = collectSpending(ctx, tx, ` AND request.requested_by=$1 AND request.operation_id=$3`,
 				account.ID, account.Role, draft.OperationID)
@@ -204,6 +221,12 @@ func (a *app) createSpendingRequest(w http.ResponseWriter, r *http.Request, acco
 			}
 			if _, err = tx.Exec(ctx, `UPDATE worker_claims SET resolution='spending_request',spending_request_id=$2,
 				resolved_by=$3,resolved_at=now() WHERE id=$1`, draft.SourceClaimID, id, account.ID); err != nil {
+				return err
+			}
+		}
+		if automatic {
+			if _, err = tx.Exec(ctx, `INSERT INTO spending_decisions(request_id,decided_by,decision)
+				SELECT id,approval_rule_owner,'approved' FROM spending_requests WHERE id=$1`, id); err != nil {
 				return err
 			}
 		}
@@ -268,7 +291,7 @@ func (a *app) decideSpendingRequest(w http.ResponseWriter, r *http.Request, acco
 		}
 		var operation, decision, note string
 		err = tx.QueryRow(ctx, `SELECT operation_id,decision,note FROM spending_decisions
-			WHERE request_id=$1 AND decided_by=$2`, id, account.ID).Scan(&operation, &decision, &note)
+			WHERE request_id=$1 AND decided_by=$2 AND operation_id IS NOT NULL`, id, account.ID).Scan(&operation, &decision, &note)
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}

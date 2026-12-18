@@ -21,6 +21,7 @@ sealed interface Page {
     data object Jobs : Page
     data object Spending : Page
     data class SpendingDetails(val id: String) : Page
+    data class ApprovalRules(val propertyId: String? = null) : Page
     data class NewSpendingRequest(val propertyId: String? = null, val jobId: String? = null, val sourceClaimId: String? = null) : Page
     data object Invitations : Page
     data object ChecklistTemplates : Page
@@ -68,6 +69,8 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
     internal var spendingRequests by mutableStateOf<List<SpendingRequest>>(emptyList())
         private set
     internal var spendingRequest by mutableStateOf<SpendingRequest?>(null)
+        private set
+    internal var approvalRules by mutableStateOf<List<ApprovalRule>>(emptyList())
         private set
     var invitation by mutableStateOf<Invitation?>(null)
         private set
@@ -157,6 +160,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         usingDownloads = false
         spendingRequests = emptyList()
         spendingRequest = null
+        approvalRules = emptyList()
         invitation = null
         templates = emptyList()
         workers = emptyList()
@@ -196,6 +200,17 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
                 is Page.SpendingDetails -> {
                     val result = api.spendingRequest(key, next.id)
                     val apply = { spendingRequest = result }
+                    apply
+                }
+                is Page.ApprovalRules -> {
+                    val available = api.properties(key)
+                    val selected = available.find { it.id == next.propertyId } ?: available.firstOrNull()
+                    val rules = selected?.let { api.approvalRules(key, it.id) }.orEmpty()
+                    val apply = {
+                        properties = available
+                        property = selected
+                        approvalRules = rules
+                    }
                     apply
                 }
                 is Page.NewSpendingRequest -> {
@@ -340,6 +355,39 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
             val apply = {
                 spendingRequest = result
                 error = conflict
+            }
+            apply
+        }
+    }
+
+    internal fun selectApprovalProperty(id: String) {
+        if (id != property?.id) navigate(Page.ApprovalRules(id))
+    }
+
+    internal fun saveApprovalRule(draft: JSONObject, onSaved: () -> Unit) {
+        val key = token ?: return
+        val id = property?.id ?: return
+        runRequest {
+            val saved = api.saveApprovalRule(key, id, draft)
+            val apply = {
+                approvalRules = (approvalRules.filterNot { it.id == saved.id } + saved)
+                    .sortedWith(compareBy({ it.currency }, { it.category.lowercase() }))
+                status = "Rule saved."
+                onSaved()
+            }
+            apply
+        }
+    }
+
+    internal fun removeApprovalRule(ruleId: String, onRemoved: () -> Unit) {
+        val key = token ?: return
+        val id = property?.id ?: return
+        runRequest {
+            api.removeApprovalRule(key, id, ruleId)
+            val apply = {
+                approvalRules = approvalRules.filterNot { it.id == ruleId }
+                status = "Rule removed."
+                onRemoved()
             }
             apply
         }

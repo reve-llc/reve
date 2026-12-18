@@ -5,6 +5,7 @@ import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, use
 import { api, APIError, workspaceName, type Job, type Property, type User } from "./api";
 import { RecordView } from "./records";
 import { NewSpendingRequest, SpendingDetails, SpendingList } from "./spending";
+import { ApprovalRules } from "./approval-rules";
 import { ChecklistTemplates, JobPlanDetails, PropertyChecklistPage, ScheduleJobPage, scheduleDate } from "./scheduling";
 import "./style.css";
 
@@ -239,6 +240,7 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
             <Route path="spending/:id" element={<SpendingDetails role={user.role} />} />
           </>}
           {user.role === "manager" && <Route path="spending/new" element={<NewSpendingRequest />} />}
+          {user.role === "owner" && <Route path="spending/approval-rules" element={<ApprovalRules />} />}
           {user.role === "manager" && <Route path="invitations" element={<>
             <h1>Invitations</h1>
             <RecordView<Property[]> path="/properties">{(properties) => <InviteForm properties={properties} />}</RecordView>
