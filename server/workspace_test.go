@@ -325,4 +325,5 @@ func TestWorkspace(t *testing.T) {
 	otherOwner := signIn("elena@example.test")
 	verifySpending(t, handler, do, manager, limitedManager, worker, owner, otherOwner)
 	verifyApprovalRules(t, handler, do, manager, worker, owner, otherOwner)
+	verifyPropertyActivity(t, handler, do, manager, limitedManager, worker, owner, otherOwner)
 }

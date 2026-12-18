@@ -47,6 +47,17 @@ export type WorkerClaim = {
   resolution?: "resolved" | "follow_up" | "spending_request"; resolutionNote?: string; resolvedBy?: string; resolvedAt?: string;
   followUpJobId?: string; spendingRequestId?: string;
 };
+export type ReceiptValues = {
+  amount: string; currency: string; receivedDate: string; reference: string;
+};
+export type IncomeReceipt = ReceiptValues & {
+  id: string; propertyId: string; propertyName: string; version: number;
+  history: (ReceiptValues & { version: number; actorId: string; actor: string; reason?: string; recordedAt: string })[];
+};
+export type PropertyActivityEntry =
+  | (ReceiptValues & { kind: "income_received"; id: string; version: number })
+  | { kind: "service_completed"; id: string; title: string; serviceType: string; completedAt: string };
+
 export type ApprovalRule = { id: string; propertyId: string; currency: string; category?: string; limit: string };
 export type SpendingRequest = {
   id: string; propertyId: string; propertyName: string; jobId?: string; jobTitle?: string;
@@ -76,6 +87,11 @@ export const workspaceName: Record<Role, string> = {
   owner: "Owner workspace",
   worker: "Worker workspace",
 };
+
+export function operationFor(previous: { payload: string; id: string } | undefined, data: object) {
+  const payload = JSON.stringify(data);
+  return previous?.payload === payload ? previous : { payload, id: crypto.randomUUID() };
+}
 
 export class APIError extends Error {
   constructor(message: string, readonly status: number) {

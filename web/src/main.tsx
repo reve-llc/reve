@@ -6,6 +6,7 @@ import { api, APIError, workspaceName, type Job, type Property, type User } from
 import { RecordView } from "./records";
 import { NewSpendingRequest, SpendingDetails, SpendingList } from "./spending";
 import { ApprovalRules } from "./approval-rules";
+import { IncomeDetails, NewIncomeReceipt, PropertyActivity } from "./property-activity";
 import { ChecklistTemplates, JobPlanDetails, PropertyChecklistPage, ScheduleJobPage, scheduleDate } from "./scheduling";
 import "./style.css";
 
@@ -92,17 +93,19 @@ function JobsList({ propertyId }: { propertyId?: string }) {
   )}</RecordView>;
 }
 
-function PropertyDetails({ manager }: { manager: boolean }) {
+function PropertyDetails({ role }: { role: User["role"] }) {
   const { id } = useParams();
   return <>
     <Link className="back" to="/workspace/properties">Properties</Link>
     <RecordView<Property> key={id} path={"/properties/" + encodeURIComponent(id ?? "")}>{(property) => <>
       <h1>{property.name}</h1>
-      {manager && <div className="page-actions">
+      {role === "manager" && <div className="page-actions">
+        <Link to={`/workspace/income/new/${property.id}`}>Record received income</Link>
         <Link to={`/workspace/jobs/schedule/${property.id}`}>Schedule a job</Link>
         <Link to={`/workspace/jobs/checklist-instructions/${property.id}`}>Property checklist instructions</Link>
       </div>}
       <section className="details"><h2>Access instructions</h2><p>{property.accessInstructions}</p></section>
+      {role !== "worker" && <PropertyActivity property={property} />}
       <section><h2>Jobs</h2><JobsList propertyId={property.id} /></section>
     </>}</RecordView>
   </>;
@@ -224,18 +227,20 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
         <Routes>
           <Route index element={<Navigate replace to={home} />} />
           <Route path="properties" element={<Properties />} />
-          <Route path="properties/:id" element={<PropertyDetails manager={user.role === "manager"} />} />
+          <Route path="properties/:id" element={<PropertyDetails role={user.role} />} />
           <Route path="jobs" element={<><h1>Jobs</h1>
             {user.role === "manager" && <div className="page-actions"><Link to="/workspace/jobs/checklists">Checklist templates</Link></div>}
             <JobsList />
           </>} />
           {user.role === "manager" && <>
+            <Route path="income/new/:id" element={<NewIncomeReceipt />} />
             <Route path="jobs/checklists" element={<ChecklistTemplates />} />
             <Route path="jobs/checklist-instructions/:id" element={<PropertyChecklistPage />} />
             <Route path="jobs/schedule/:id" element={<ScheduleJobPage />} />
           </>}
           <Route path="jobs/:id" element={<JobDetails role={user.role} />} />
           {user.role !== "worker" && <>
+            <Route path="income/:id" element={<IncomeDetails role={user.role} />} />
             <Route path="spending" element={<SpendingList role={user.role} />} />
             <Route path="spending/:id" element={<SpendingDetails role={user.role} />} />
           </>}

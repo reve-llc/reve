@@ -69,6 +69,10 @@ func (a *app) handler() http.Handler {
 	api.HandleFunc("POST /api/v1/invitations/accept", limitAuth(a.acceptInvitation))
 	api.HandleFunc("GET /api/v1/properties", a.requireAccount(a.listProperties))
 	api.HandleFunc("GET /api/v1/properties/{id}", a.requireAccount(a.getProperty))
+	api.HandleFunc("GET /api/v1/properties/{id}/activity", a.requireAccount(a.propertyActivity))
+	api.HandleFunc("POST /api/v1/properties/{id}/income-receipts", a.requireAccount(a.createIncomeReceipt))
+	api.HandleFunc("GET /api/v1/income-receipts/{id}", a.requireAccount(a.getIncomeReceipt))
+	api.HandleFunc("POST /api/v1/income-receipts/{id}/corrections", a.requireAccount(a.correctIncomeReceipt))
 	api.HandleFunc("GET /api/v1/properties/{id}/workers", a.requireAccount(a.listPropertyWorkers))
 	api.HandleFunc("GET /api/v1/properties/{id}/checklist-settings/{service}", a.requireAccount(a.getPropertyChecklistSettings))
 	api.HandleFunc("PUT /api/v1/properties/{id}/checklist-settings/{service}", a.requireAccount(a.savePropertyChecklistSettings))
@@ -125,7 +129,7 @@ func (a *app) serveWeb(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case path == "/", path == "/sign-in", path == "/accept-invitation", path == "/workspace",
 		path == "/workspace/properties", path == "/workspace/jobs", path == "/workspace/invitations", path == "/workspace/spending",
-		strings.HasPrefix(path, "/workspace/spending/"),
+		strings.HasPrefix(path, "/workspace/spending/"), strings.HasPrefix(path, "/workspace/income/"),
 		strings.HasPrefix(path, "/workspace/properties/"), strings.HasPrefix(path, "/workspace/jobs/"):
 		w.Header().Set("Cache-Control", "no-cache")
 		http.ServeFile(w, r, filepath.Join(a.webDir, "index.html"))

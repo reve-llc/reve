@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { api, APIError, type Job, type Property, type Role, type SpendingRequest } from "./api";
+import { api, APIError, operationFor, type Job, type Property, type Role, type SpendingRequest } from "./api";
 import { RecordView } from "./records";
 import { scheduleDate } from "./scheduling";
 
@@ -11,11 +11,6 @@ const statusLabel = {
 
 function spendingStatus(request: SpendingRequest) {
   return statusLabel[request.approvalEvaluation?.outcome === "automatic" ? "automatically_approved" : request.status];
-}
-
-function operationFor(previous: { payload: string; id: string } | undefined, data: object) {
-  const payload = JSON.stringify(data);
-  return previous?.payload === payload ? previous : { payload, id: crypto.randomUUID() };
 }
 
 export function SpendingList({ role }: { role: Role }) {

@@ -133,6 +133,33 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
     suspend fun property(token: String, id: String): Property =
         property(JSONObject(request("/properties/$id", token)))
 
+    internal suspend fun propertyActivity(token: String, id: String): List<PropertyActivityEntry> =
+        JSONArray(request("/properties/$id/activity", token)).records {
+            when (it.getString("kind")) {
+                "income_received" -> PropertyActivityEntry.Receipt(it.getString("id"), it.readReceiptValues(), it.getInt("version"))
+                "service_completed" -> PropertyActivityEntry.CompletedService(
+                    it.getString("id"), it.getString("title"), it.getString("serviceType"), it.getString("completedAt")
+                )
+                else -> throw IOException("Unknown property activity.")
+            }
+        }
+
+    internal suspend fun incomeReceipt(token: String, id: String): IncomeReceipt =
+        readIncomeReceipt(JSONObject(request("/income-receipts/$id", token)))
+
+    internal suspend fun recordIncome(token: String, propertyId: String, draft: JSONObject): IncomeReceipt =
+        readIncomeReceipt(JSONObject(request("/properties/$propertyId/income-receipts", token, "POST", draft)))
+
+    internal suspend fun correctIncome(token: String, id: String, draft: JSONObject): IncomeReceipt =
+        readIncomeReceipt(JSONObject(request("/income-receipts/$id/corrections", token, "POST", draft)))
+
+    private fun readIncomeReceipt(value: JSONObject) = IncomeReceipt(
+        value.getString("id"), value.getString("propertyId"), value.getString("propertyName"), value.getInt("version"),
+        value.readReceiptValues(), value.getJSONArray("history").records {
+            IncomeRevision(it.readReceiptValues(), it.getString("actor"), it.optString("reason"), it.getString("recordedAt"))
+        }
+    )
+
     suspend fun jobs(token: String, propertyId: String? = null): List<Job> {
         val query = propertyId?.let { "?propertyId=$it" }.orEmpty()
         return JSONArray(request("/jobs$query", token)).records { job(it) }

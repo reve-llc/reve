@@ -169,7 +169,7 @@ private fun WorkspaceNavigation(account: Account, model: WorkspaceModel) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         tabs.forEach { (destination, text) ->
             val current = when (model.page) {
-                is Page.PropertyDetails -> Page.Properties
+                is Page.PropertyDetails, is Page.IncomeDetails, is Page.NewIncomeReceipt -> Page.Properties
                 is Page.SpendingDetails, is Page.NewSpendingRequest, is Page.ApprovalRules -> Page.Spending
                 is Page.JobDetails, is Page.ScheduleJob, is Page.PropertyChecklist, Page.ChecklistTemplates -> Page.Jobs
                 else -> model.page
@@ -216,10 +216,13 @@ private fun AuthForm(model: WorkspaceModel, accepting: Boolean) {
 }
 
 @Composable
-internal fun Field(label: String, value: String, change: (String) -> Unit, keyboard: KeyboardType = KeyboardType.Text) {
+internal fun Field(
+    label: String, value: String, change: (String) -> Unit, keyboard: KeyboardType = KeyboardType.Text, enabled: Boolean = true
+) {
     OutlinedTextField(
         value = value, onValueChange = change,
         label = { Text(label) },
+        enabled = enabled,
         modifier = Modifier.fillMaxWidth(),
         keyboardOptions = KeyboardOptions(keyboardType = keyboard),
         visualTransformation = if (keyboard == KeyboardType.Password) PasswordVisualTransformation() else VisualTransformation.None,
@@ -249,12 +252,16 @@ private fun WorkspacePage(model: WorkspaceModel) {
             model.property?.let {
                 Heading(it.name)
                 if (model.account?.role == "manager") {
+                    TextButton(onClick = { model.open(Page.NewIncomeReceipt(it.id), rememberCurrent = true) }) {
+                        Text("Record received income")
+                    }
                     TextButton(onClick = { model.open(Page.ScheduleJob(it.id), rememberCurrent = true) }) { Text("Schedule a job") }
                     TextButton(onClick = { model.open(Page.PropertyChecklist(it.id), rememberCurrent = true) }) {
                         Text("Property checklist instructions")
                     }
                 }
                 Detail("Access instructions", it.accessInstructions)
+                if (model.account?.role != "worker") PropertyActivityScreen(model)
                 Text("Jobs", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                 JobRows(model, showProperty = false)
             }
@@ -287,6 +294,8 @@ private fun WorkspacePage(model: WorkspaceModel) {
         }
         Page.Spending -> SpendingListScreen(model)
         is Page.SpendingDetails -> SpendingDetailsScreen(model)
+        is Page.NewIncomeReceipt -> NewIncomeReceiptScreen(model)
+        is Page.IncomeDetails -> IncomeDetailsScreen(model)
         is Page.NewSpendingRequest -> NewSpendingScreen(model, model.page as Page.NewSpendingRequest)
         is Page.ApprovalRules -> ApprovalRulesScreen(model)
         Page.ChecklistTemplates -> ChecklistTemplatesScreen(model)

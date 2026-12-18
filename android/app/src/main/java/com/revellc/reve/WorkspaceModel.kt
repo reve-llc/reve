@@ -28,6 +28,8 @@ sealed interface Page {
     data class PropertyChecklist(val id: String, val service: String? = null) : Page
     data class ScheduleJob(val id: String, val sourceClaimId: String? = null) : Page
     data class PropertyDetails(val id: String) : Page
+    data class NewIncomeReceipt(val propertyId: String) : Page
+    data class IncomeDetails(val id: String) : Page
     data class JobDetails(val id: String, val sourceClaimId: String? = null) : Page
 }
 
@@ -71,6 +73,12 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
     internal var spendingRequest by mutableStateOf<SpendingRequest?>(null)
         private set
     internal var approvalRules by mutableStateOf<List<ApprovalRule>>(emptyList())
+        private set
+    internal var propertyActivity by mutableStateOf<List<PropertyActivityEntry>>(emptyList())
+        private set
+    internal var incomeReceipt by mutableStateOf<IncomeReceipt?>(null)
+        private set
+    internal var incomeConflict by mutableStateOf(false)
         private set
     var invitation by mutableStateOf<Invitation?>(null)
         private set
@@ -161,6 +169,9 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         spendingRequests = emptyList()
         spendingRequest = null
         approvalRules = emptyList()
+        propertyActivity = emptyList()
+        incomeReceipt = null
+        incomeConflict = false
         invitation = null
         templates = emptyList()
         workers = emptyList()
@@ -279,10 +290,22 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
                 is Page.PropertyDetails -> {
                     val result = api.property(key, next.id)
                     val related = api.jobs(key, next.id)
+                    val activity = if (viewer.role == "worker") emptyList() else api.propertyActivity(key, next.id)
                     val apply = {
                         property = result
                         jobs = related
+                        propertyActivity = activity
                     }
+                    apply
+                }
+                is Page.NewIncomeReceipt -> {
+                    val result = api.property(key, next.propertyId)
+                    val apply = { property = result }
+                    apply
+                }
+                is Page.IncomeDetails -> {
+                    val result = api.incomeReceipt(key, next.id)
+                    val apply = { incomeReceipt = result }
                     apply
                 }
                 else -> ({})
@@ -327,6 +350,36 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
             val apply = {
                 history = listOf(Page.Jobs)
                 navigate(Page.JobDetails(saved.id))
+            }
+            apply
+        }
+    }
+
+    internal fun recordIncome(propertyId: String, draft: JSONObject) {
+        val key = token ?: return
+        runRequest {
+            val result = api.recordIncome(key, propertyId, draft)
+            val apply = { navigate(Page.IncomeDetails(result.id)) }
+            apply
+        }
+    }
+
+    internal fun correctIncome(id: String, draft: JSONObject) {
+        val key = token ?: return
+        runRequest {
+            val updated = try {
+                api.correctIncome(key, id, draft)
+            } catch (failure: ApiError) {
+                if (failure.status != 409) throw failure
+                return@runRequest {
+                    incomeConflict = true
+                    error = failure.message
+                }
+            }
+            val apply = {
+                incomeReceipt = updated
+                incomeConflict = false
+                status = "Correction recorded."
             }
             apply
         }
