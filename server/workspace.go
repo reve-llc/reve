@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -28,12 +29,14 @@ type property struct {
 }
 
 type job struct {
-	ID                 string `json:"id" db:"id"`
-	Title              string `json:"title" db:"title"`
-	PropertyID         string `json:"propertyId" db:"property_id"`
-	PropertyName       string `json:"propertyName" db:"property_name"`
-	AccessInstructions string `json:"accessInstructions" db:"access_instructions"`
-	WorkerName         string `json:"workerName" db:"worker_name"`
+	ID                 string             `json:"id" db:"id"`
+	Title              string             `json:"title" db:"title"`
+	PropertyID         string             `json:"propertyId" db:"property_id"`
+	PropertyName       string             `json:"propertyName" db:"property_name"`
+	AccessInstructions string             `json:"accessInstructions" db:"access_instructions"`
+	WorkerName         string             `json:"workerName" db:"worker_name"`
+	Schedule           *schedule          `json:"schedule,omitempty" db:"schedule"`
+	Checklist          *assignedChecklist `json:"checklist,omitempty" db:"checklist"`
 }
 
 func getSession(w http.ResponseWriter, _ *http.Request, account user) {
@@ -63,8 +66,25 @@ func (a *app) getProperty(w http.ResponseWriter, r *http.Request, account user) 
 	writeRecord(w, result, err)
 }
 
-const jobQuery = `SELECT j.id,j.title,p.id AS property_id,p.name AS property_name,p.access_instructions,u.name AS worker_name
-	FROM jobs j JOIN properties p ON p.id = j.property_id JOIN users u ON u.id = j.worker_id
+type assignedChecklist struct {
+	checklistVersion
+	PropertyInstructions string   `json:"propertyInstructions"`
+	ProblemSpots         []string `json:"problemSpots"`
+}
+
+const jobQuery = `SELECT j.id,j.title,p.id AS property_id,p.name AS property_name,
+	COALESCE(plan.access_instructions,p.access_instructions) AS access_instructions,u.name AS worker_name,
+	CASE WHEN plan.job_id IS NOT NULL THEN jsonb_strip_nulls(jsonb_build_object(
+		'accessStart',plan.access_start,'accessEnd',plan.access_end,'scheduledAt',plan.scheduled_at,
+		'guestArrivalAt',plan.guest_arrival_at,'leadMinutes',plan.lead_minutes,'dueAt',plan.due_at
+	)) END AS schedule,
+	CASE WHEN plan.job_id IS NOT NULL THEN jsonb_build_object(
+		'id',v.id,'templateId',t.id,'title',t.title,'serviceType',t.service_type,'version',v.version,
+		'steps',v.steps,'propertyInstructions',plan.property_instructions,'problemSpots',plan.problem_spots
+	) END AS checklist
+	FROM jobs j JOIN properties p ON p.id=j.property_id JOIN users u ON u.id=j.worker_id
+	LEFT JOIN job_plans plan ON plan.job_id=j.id LEFT JOIN checklist_versions v ON v.id=plan.checklist_version_id
+	LEFT JOIN checklist_templates t ON t.id=v.template_id
 	WHERE ` + jobVisible
 
 func (a *app) listJobs(w http.ResponseWriter, r *http.Request, account user) {
@@ -92,13 +112,20 @@ func (a *app) getJob(w http.ResponseWriter, r *http.Request, account user) {
 	if !ok {
 		return
 	}
-	rows, err := a.db.Query(r.Context(), jobQuery+` AND j.id = $3`, account.ID, account.Role, id)
-	if err != nil {
-		serverError(w, err)
-		return
-	}
-	result, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[job])
+	result, err := queryJob(r.Context(), a.db, account, id)
 	writeRecord(w, result, err)
+}
+
+type jobQueryer interface {
+	Query(context.Context, string, ...any) (pgx.Rows, error)
+}
+
+func queryJob(ctx context.Context, db jobQueryer, account user, id string) (job, error) {
+	rows, err := db.Query(ctx, jobQuery+` AND j.id = $3`, account.ID, account.Role, id)
+	if err != nil {
+		return job{}, err
+	}
+	return pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[job])
 }
 
 type conversation struct {

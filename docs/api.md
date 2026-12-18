@@ -45,3 +45,23 @@ Job-linked conversations and media carry the same property ID as the job. The AP
 A code is bound to an email address, role and property. It expires after 48 hours and can be accepted once. Issue manager invitations with the operator CLI. The invitation issuer must share the code privately with the intended person. Accepting a worker invitation adds property membership. The worker sees jobs only after assignment.
 
 Errors include `{error}` with a message ready to show. Other API statuses include `400` for invalid fields, `401` for required or invalid authentication, `403` for an unauthorized action, `415` for an unsupported content type and `429` for a temporarily busy authentication service.
+
+## Job scheduling and checklists
+
+Managers can reuse their checklist templates across assigned properties. A template has a title and service type. Creating a template publishes version 1. Each later publication adds an immutable version. The template list returns the latest version of each template. Each step contains a title and optional instructions and is ordered by position within its version.
+
+| Method and path | Request | Response |
+| --- | --- | --- |
+| `GET /checklist-templates` | | Latest version of each template authored by the signed-in manager |
+| `POST /checklist-templates` | `{title, serviceType, steps: [{title, instructions}]}` | `201` with the first version |
+| `POST /checklist-templates/{id}/versions` | `{previousVersion, steps: [{title, instructions}]}` | `201` with the new version. A stale previous version returns `409`. |
+| `GET /properties/{id}/workers` | | An array of eligible property workers `{id, name}` |
+| `GET /properties/{id}/checklist-settings/{service}` | | `{instructions, problemSpots}`, empty before configuration |
+| `PUT /properties/{id}/checklist-settings/{service}` | `{instructions, problemSpots: [string]}` | `200` with the saved instructions and recurring problem spots |
+| `POST /jobs` | `{title, propertyId, workerId, checklistVersionId, accessStart, accessEnd, scheduledAt}` or the same fields with `guestArrivalAt` and `leadMinutes` in place of `scheduledAt` | `201` with the assigned job |
+
+Checklist versions are `{id, templateId, title, serviceType, version, steps}`. A service type entered as `Guest checkout` is stored as `guest_checkout`. Property checklist instructions belong to the property and service type, and managers assigned to that property can update them.
+
+A scheduled job adds `schedule` and `checklist` to the job response. A schedule contains `accessStart` and `accessEnd`. Manual schedules also contain `scheduledAt` within that window. Arrival-relative schedules contain `guestArrivalAt`, a positive `leadMinutes`, and a server-computed `dueAt`. Clients display those timestamps in the device time zone. The assigned checklist includes its exact version plus `propertyInstructions` and `problemSpots` as captured at assignment. The job also preserves the property's access instructions from assignment. Jobs created before scheduling was introduced have no schedule or assigned checklist.
+
+Managers can only schedule an eligible worker at an assigned property. A worker can see the scheduled job through the existing job list and details after assignment. Existing property, conversation, and media boundaries also apply to scheduled jobs.
