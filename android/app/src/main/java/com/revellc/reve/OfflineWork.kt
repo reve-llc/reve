@@ -38,17 +38,19 @@ internal data class PendingOperation(
     val note: String? = null,
     val evidenceKind: String? = null,
     val id: String = UUID.randomUUID().toString(),
-    val error: String? = null
+    val error: String? = null,
+    val supplyAction: JSONObject? = null
 ) {
+    val isSupply: Boolean get() = supplyAction != null
     constructor(value: JSONObject) : this(
         value.getString("jobId"), value.getInt("attempt"), value.getString("kind"),
         value.optInt("step").takeIf { value.has("step") }, value.optString("note").ifBlank { null },
         value.optString("evidenceKind").ifBlank { null }, value.getString("id"),
-        value.optString("error").ifBlank { null }
+        value.optString("error").ifBlank { null }, value.optJSONObject("supplyAction")
     )
 
     fun json() = JSONObject().put("jobId", jobId).put("attempt", attempt).put("kind", kind)
-        .put("step", step).put("note", note).put("evidenceKind", evidenceKind).put("id", id).put("error", error)
+        .put("step", step).put("note", note).put("evidenceKind", evidenceKind).put("id", id).put("error", error).put("supplyAction", supplyAction)
 }
 
 internal data class DownloadedJob(val record: JSONObject, val work: JSONObject)
@@ -178,13 +180,14 @@ internal class OfflineWork(private val context: Context) {
         save(account, state)
     }
 
-    fun discardJobChanges(account: String, jobId: String) = synchronized(lock) {
+    fun discardJobChanges(account: String, jobId: String, supplies: Boolean) = synchronized(lock) {
         val state = state(account)
         val queue = queue(state)
-        if (queue.none { it.jobId == jobId && it.error != null }) return@synchronized
-        state.put("queue", JSONArray(queue.filter { it.jobId != jobId }.map(PendingOperation::json)))
+        val (discarded, retained) = queue.partition { it.jobId == jobId && it.isSupply == supplies }
+        if (discarded.none { it.error != null }) return@synchronized
+        state.put("queue", JSONArray(retained.map(PendingOperation::json)))
         save(account, state)
-        queue.filter { it.jobId == jobId && it.kind == "evidence" }.forEach { media(account, it.id).delete() }
+        discarded.filter { it.kind == "evidence" }.forEach { media(account, it.id).delete() }
     }
 
     fun media(account: String, id: String) = File(accountDirectory(account), UUID.fromString(id).toString())
@@ -275,15 +278,16 @@ class JobSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         val api = ReveApi()
         var retry = false
         val queue = store.pending(account)
-        val jobsWithErrors = queue.filter { it.error != null }.mapTo(mutableSetOf()) { it.jobId }
+        val paused = queue.filter { it.error != null }.mapTo(mutableSetOf()) { it.jobId to it.isSupply }
         for (operation in queue) {
             val session = store.session()?.takeIf { it.account.id == account } ?: return@withContext Result.success()
-            if (operation.jobId in jobsWithErrors) continue
+            val lane = operation.jobId to operation.isSupply
+            if (lane in paused || !store.visible(account, operation.jobId)) continue
             try {
                 val file = if (operation.kind == "evidence") store.media(account, operation.id) else null
                 if (file != null && !file.isFile) {
                     store.reject(account, operation, "This evidence file is unavailable on this device.")
-                    jobsWithErrors.add(operation.jobId)
+                    paused.add(lane)
                     continue
                 }
                 val work = api.sendOperation(session.token, operation, file)
@@ -298,10 +302,10 @@ class JobSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorke
                     if (failure.status in setOf(403, 404)) store.hideJob(account, operation.jobId)
                     store.reject(account, operation, failure.message ?: "This change could not be synced.")
                 }
-                jobsWithErrors.add(operation.jobId)
+                paused.add(lane)
             } catch (_: IOException) {
                 retry = true
-                jobsWithErrors.add(operation.jobId)
+                paused.add(lane)
             }
         }
         if (retry) Result.retry() else Result.success()

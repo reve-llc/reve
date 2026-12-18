@@ -250,6 +250,11 @@ private fun WorkspacePage(model: WorkspaceModel) {
                 Detail("Assigned worker", job.workerName)
                 Detail("Access instructions", job.accessInstructions)
                 JobPlanDetails(job)
+                JobOfflineControls(model, job)
+                job.sourceClaimJobId?.let { source ->
+                    TextButton(onClick = { model.open(Page.JobDetails(source), rememberCurrent = true) }) { Text("View source claim") }
+                }
+                JobSuppliesScreen(model, job)
                 JobWorkScreen(model, job)
             }
         }
@@ -279,7 +284,12 @@ private fun JobRows(model: WorkspaceModel, showProperty: Boolean = true) {
     fun subtitle(job: Job): String {
         val recordContext = if (showProperty) job.propertyName else job.workerName
         val time = job.schedule?.let { it.scheduledAt ?: it.dueAt }
-        return listOfNotNull(recordContext, time?.let(::scheduleDate), job.workState?.let(::workStatus)).joinToString(" · ")
+        val claims = when (job.openClaims) {
+            0 -> null
+            1 -> "1 open claim"
+            else -> "${job.openClaims} open claims"
+        }
+        return listOfNotNull(recordContext, time?.let(::scheduleDate), job.workState?.let(::workStatus), claims).joinToString(" · ")
     }
 
     if (showDownloads) {

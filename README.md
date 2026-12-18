@@ -59,6 +59,8 @@ The [workspace API contract](docs/api.md) defines role access, sessions, invitat
 
 For a hosted environment, run migrations with a migration role and run the API with a separate role limited to the application's tables. Keep `REVE_LOCAL_HTTP` unset, put the Go service behind an HTTPS reverse proxy and preserve the incoming Host header. Configure sign-in rate limits at that proxy. Build a hosted Android app with `-PreveApiUrl=https://<your-workspace-host>`.
 
+Managers can configure required supplies and their storage locations under each property's checklist instructions. The assigned job keeps a copy of that pick list. Workers can confirm pickup, send supply and extra-service claims, and submit queued claims after Android reconnects. Managers can resolve claims or schedule linked follow-up jobs from job details.
+
 The Go API can store checklist evidence and stream private media from S3-compatible object storage. Set `REVE_MEDIA_BUCKET` and `AWS_REGION`, and supply credentials through the standard AWS SDK credential chain. Use `REVE_S3_ENDPOINT` for an S3-compatible provider such as MinIO. Block public access at the bucket and grant the API read access to workspace media and `s3:PutObject` for the `evidence/` prefix. Configure any reverse proxy to allow evidence request bodies up to 32 MiB. Use HTTPS for remote storage. The local loopback development mode also supports an HTTP endpoint and can run before a bucket is configured. Media links are authenticated API URLs scoped to property membership and job assignment.
 
 ## Verify

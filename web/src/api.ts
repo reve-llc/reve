@@ -10,6 +10,10 @@ export type Job = {
   workerName: string;
   schedule?: JobSchedule;
   workState?: WorkState;
+  pickList?: SupplyItem[];
+  openClaims?: number;
+  sourceClaimId?: string;
+  sourceClaimJobId?: string;
   checklist?: ChecklistVersion & PropertyChecklistSettingsForJob;
 };
 
@@ -23,15 +27,22 @@ export type EvidenceKind = "photo" | "video";
 export type ChecklistStep = { title: string; instructions: string; requiredEvidence?: EvidenceKind[]; preEntry?: boolean };
 export type WorkState = "in_progress" | "blocked" | "flagged" | "completed" | "exception";
 export type WorkAction = "step" | "block" | "flag" | "resume" | "rework" | "exception";
+export type SupplyItem = { name: string; quantity: number; storageLocation?: string };
+export type WorkerClaim = {
+  id: string; kind: "supplies" | "service"; items: SupplyItem[]; note: string; worker: string; createdAt: string;
+  resolution?: "resolved" | "follow_up"; resolutionNote?: string; resolvedBy?: string; resolvedAt?: string;
+  followUpJobId?: string;
+};
 export type JobWork = {
   attempt: number; state: WorkState; completedSteps: number; completedAt?: string;
   evidence: { mediaId: string; operationId: string; attempt: number; step: number; kind: EvidenceKind }[];
   history: { attempt: number; kind: WorkAction; actor: string; note: string; at: string }[];
+  supplies: { pickup?: { picked: number[]; confirmedAt: string }; claims: WorkerClaim[] };
 };
 export type ChecklistVersion = {
   id: string; templateId: string; title: string; serviceType: string; version: number; steps: ChecklistStep[];
 };
-export type PropertyChecklistSettings = { instructions: string; problemSpots: string[]; evidenceSteps?: ChecklistStep[] };
+export type PropertyChecklistSettings = { instructions: string; problemSpots: string[]; evidenceSteps?: ChecklistStep[]; supplies?: SupplyItem[] };
 type PropertyChecklistSettingsForJob = { propertyInstructions: string; problemSpots: string[] };
 export type PropertyWorker = { id: string; name: string };
 

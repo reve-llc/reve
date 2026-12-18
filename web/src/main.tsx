@@ -81,6 +81,7 @@ function JobsList({ propertyId }: { propertyId?: string }) {
           <strong>{job.title}</strong>
           <span className="muted">{propertyId ? job.workerName : job.propertyName}</span>
           {job.workState && job.workState !== "in_progress" && <span>{workStateLabel[job.workState]}</span>}
+          {!!job.openClaims && <span>{job.openClaims} open {job.openClaims === 1 ? "claim" : "claims"}</span>}
           {job.schedule && <span>{scheduleDate(job.schedule.scheduledAt ?? job.schedule.dueAt)}</span>}
         </Link>
       </li>)}
@@ -116,7 +117,8 @@ function JobDetails({ role }: { role: User["role"] }) {
         <div><dt>Access instructions</dt><dd>{job.accessInstructions}</dd></div>
       </dl>
       <JobPlanDetails job={job} />
-      {job.checklist && <JobWorkView job={job} steps={job.checklist.steps} role={role} />}
+      {job.sourceClaimJobId && <p><Link to={`/workspace/jobs/${job.sourceClaimJobId}#claim-${job.sourceClaimId}`}>View source claim</Link></p>}
+      {(job.checklist || role !== "owner" || !!job.pickList?.length) && <JobWorkView job={job} role={role} />}
     </>}</RecordView>
   </>;
 }

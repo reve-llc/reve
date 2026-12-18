@@ -49,7 +49,8 @@ data class ChecklistVersion(
 )
 data class PropertyWorker(val id: String, val name: String)
 data class PropertyChecklistSettings(
-    val instructions: String, val problemSpots: List<String>, val evidenceSteps: List<ChecklistStep> = emptyList()
+    val instructions: String, val problemSpots: List<String>, val evidenceSteps: List<ChecklistStep> = emptyList(),
+    val supplies: List<SupplyItem> = emptyList()
 )
 data class AssignedChecklist(
     val version: ChecklistVersion, val propertyInstructions: String, val problemSpots: List<String>
@@ -61,7 +62,7 @@ data class JobSchedule(
 data class JobDraft(
     val title: String, val propertyId: String, val workerId: String, val checklistVersionId: String,
     val accessStart: String, val accessEnd: String, val scheduledAt: String?,
-    val guestArrivalAt: String?, val leadMinutes: Int?
+    val guestArrivalAt: String?, val leadMinutes: Int?, val sourceClaimId: String? = null
 )
 
 private fun serviceName(value: String) = value.replace('_', ' ').replaceFirstChar { it.uppercase() }
@@ -199,21 +200,26 @@ private fun PropertyInstructionsForm(
     var instructions by remember { mutableStateOf(settings.instructions) }
     var spots by remember { mutableStateOf(settings.problemSpots.joinToString("\n")) }
     var evidenceSteps by remember { mutableStateOf(settings.evidenceSteps) }
+    var supplies by remember { mutableStateOf(settings.supplies.map(::SupplyDraft)) }
 
     NotesField("Instructions", instructions, { instructions = it.take(2000) })
     NotesField("Recurring problem spots (one per line)", spots, { spots = it })
     SectionHeading("Property evidence steps")
     ChecklistStepsEditor(evidenceSteps, minimum = 0, maximum = 32) { evidenceSteps = it }
-    Button(enabled = !model.busy && evidenceSteps.all { it.title.isNotBlank() }, onClick = {
+    SectionHeading("Storage pick list")
+    SupplyRows(supplies, { supplies = it }, storage = true)
+    Button(enabled = !model.busy && evidenceSteps.all { it.title.isNotBlank() } &&
+        supplies.all { it.valid(storage = true) }, onClick = {
         val entries = spots.lineSequence().map(String::trim).filter(String::isNotEmpty).toList()
-        model.savePropertySettings(propertyId, service, PropertyChecklistSettings(instructions, entries, evidenceSteps))
+        model.savePropertySettings(propertyId, service, PropertyChecklistSettings(instructions, entries, evidenceSteps, supplies.map(SupplyDraft::item)))
     }) { Text("Save instructions") }
 }
 
 @Composable
 internal fun ScheduleJobScreen(model: WorkspaceModel) {
-    TextButton(onClick = model::back) { Text("Property") }
-    Heading("Schedule a job")
+    val sourceClaimId = (model.page as? Page.ScheduleJob)?.sourceClaimId
+    TextButton(onClick = model::back) { Text(if (sourceClaimId == null) "Property" else "Source claim") }
+    Heading(if (sourceClaimId == null) "Schedule a job" else "Schedule a follow-up job")
     val property = model.property ?: return
     SectionHeading(property.name)
     if (model.workers.isEmpty()) {
@@ -224,12 +230,13 @@ internal fun ScheduleJobScreen(model: WorkspaceModel) {
         TextButton(onClick = { model.open(Page.ChecklistTemplates, rememberCurrent = true) }) { Text("Create a checklist template") }
         return
     }
-    ScheduleJobForm(model, property, model.workers, model.templates)
+    ScheduleJobForm(model, property, model.workers, model.templates, sourceClaimId)
 }
 
 @Composable
 private fun ScheduleJobForm(
-    model: WorkspaceModel, property: Property, workers: List<PropertyWorker>, templates: List<ChecklistVersion>
+    model: WorkspaceModel, property: Property, workers: List<PropertyWorker>, templates: List<ChecklistVersion>,
+    sourceClaimId: String?
 ) {
     var title by remember { mutableStateOf("") }
     var worker by remember { mutableStateOf(workers.first()) }
@@ -262,10 +269,10 @@ private fun ScheduleJobForm(
         onClick = {
             model.scheduleJob(JobDraft(
                 title, property.id, worker.id, template.id, checkNotNull(accessStart), checkNotNull(accessEnd),
-                scheduledAt.takeUnless { relative }, guestArrivalAt.takeIf { relative }, minutes.takeIf { relative }
+                scheduledAt.takeUnless { relative }, guestArrivalAt.takeIf { relative }, minutes.takeIf { relative }, sourceClaimId
             ))
         }
-    ) { Text("Schedule job") }
+    ) { Text(if (sourceClaimId == null) "Schedule job" else "Schedule follow-up") }
 }
 
 @Composable
