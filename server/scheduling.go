@@ -63,6 +63,7 @@ type scheduleJobRequest struct {
 	LeadMinutes          *int       `json:"leadMinutes"`
 	SourceClaimID        string     `json:"sourceClaimId,omitempty"`
 	CheckoutAccessMethod string     `json:"checkoutAccessMethod,omitempty"`
+	CheckinMode          string     `json:"checkinMode,omitempty"`
 	PrerequisiteJobID    string     `json:"prerequisiteJobId,omitempty"`
 }
 

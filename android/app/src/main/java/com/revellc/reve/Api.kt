@@ -35,6 +35,7 @@ data class Job(
     val openClaims: Int,
     val sourceClaimJobId: String?,
     val checkoutAccessMethod: String?,
+    val checkinMode: String?,
     val entryGate: EntryGate?,
     val linkedCleaningJobs: List<LinkedTurnoverJob>,
     val linkedCheckinJobs: List<LinkedTurnoverJob>
@@ -205,6 +206,7 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
             .put("accessStart", value.accessStart).put("accessEnd", value.accessEnd)
             .put("sourceClaimId", value.sourceClaimId)
             .put("checkoutAccessMethod", value.checkoutAccessMethod)
+            .put("checkinMode", value.checkinMode)
             .put("prerequisiteJobId", value.prerequisiteJobId)
         if (value.scheduledAt != null) body.put("scheduledAt", value.scheduledAt)
         else body.put("guestArrivalAt", value.guestArrivalAt).put("leadMinutes", value.leadMinutes)
@@ -237,6 +239,7 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
         value.optInt("openClaims"),
         value.optString("sourceClaimJobId").ifBlank { null },
         value.optString("checkoutAccessMethod").ifBlank { null },
+        value.optString("checkinMode").ifBlank { null },
         value.readEntryGate(),
         value.linkedJobs("linkedCleaningJobs"),
         value.linkedJobs("linkedCheckinJobs")

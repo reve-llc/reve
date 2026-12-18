@@ -17,6 +17,7 @@ export type Job = {
   sourceClaimJobId?: string;
   checklist?: ChecklistVersion & PropertyChecklistSettingsForJob;
   checkoutAccessMethod?: "concierge" | "lockbox";
+  checkinMode?: "staffed" | "self";
   entryGate?: EntryGate;
   linkedCleaningJobs?: LinkedTurnoverJob[];
   linkedCheckinJobs?: LinkedTurnoverJob[];
@@ -48,6 +49,7 @@ export type WorkerClaim = {
 };
 export type JobWork = {
   attempt: number; state: WorkState; completedSteps: number; completedAt?: string;
+  checkinOutcome?: "staffed_handoff" | "ready_for_self_checkin";
   evidence: { mediaId: string; operationId: string; attempt: number; step: number; kind: EvidenceKind }[];
   history: { attempt: number; kind: WorkAction; actor: string; note: string; at: string }[];
   supplies: { pickup?: { picked: number[]; confirmedAt: string }; claims: WorkerClaim[] };

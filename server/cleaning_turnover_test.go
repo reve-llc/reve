@@ -55,10 +55,14 @@ func verifyCleaningTurnover(t *testing.T,
 	end := start.Add(2 * time.Hour)
 	schedule := func(title, propertyID, worker string, version checklistVersion, access, prerequisite string, status int) job {
 		t.Helper()
+		var mode string
+		if version.Service == guestCheckinService {
+			mode = "staffed"
+		}
 		response := do("POST", jobs, scheduleJobRequest{
 			Title: title, PropertyID: propertyID, WorkerID: workerIDs[worker], ChecklistVersionID: version.ID,
 			AccessStart: start, AccessEnd: end, ScheduledAt: &start,
-			CheckoutAccessMethod: access, PrerequisiteJobID: prerequisite,
+			CheckoutAccessMethod: access, CheckinMode: mode, PrerequisiteJobID: prerequisite,
 		}, manager, nil, status)
 		if status != 201 {
 			return job{}

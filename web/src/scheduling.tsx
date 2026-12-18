@@ -237,6 +237,7 @@ function ScheduleJobForm({ property, workers, templates, jobs, sourceClaimId }: 
           workerId: fields.get("workerId"),
           checklistVersionId: fields.get("checklistVersionId"),
           checkoutAccessMethod: fields.get("checkoutAccessMethod") || undefined,
+          checkinMode: fields.get("checkinMode") || undefined,
           prerequisiteJobId: fields.get("prerequisiteJobId") || undefined,
           accessStart: instant("accessStart"),
           accessEnd: instant("accessEnd"),
@@ -263,6 +264,13 @@ function ScheduleJobForm({ property, workers, templates, jobs, sourceClaimId }: 
         <option value="" disabled>Choose an access method</option>
         <option value="concierge">Concierge</option>
         <option value="lockbox">Lockbox</option>
+      </select>
+    </label>}
+    {service === "guest_checkin" && <label>Check-in mode
+      <select name="checkinMode" defaultValue="" required>
+        <option value="" disabled>Choose a check-in mode</option>
+        <option value="staffed">Staffed check-in</option>
+        <option value="self">Self check-in</option>
       </select>
     </label>}
     {prerequisiteJobs.length > 0 && <label>{cleaning ? "Guest checkout prerequisite" : "Cleaning prerequisite"}

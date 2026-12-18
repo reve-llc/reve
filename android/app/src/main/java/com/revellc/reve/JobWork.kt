@@ -104,7 +104,11 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job) {
         }
         if (entryBlocked) OutlinedButton(enabled = !model.busy, onClick = model::reload) { Text("Refresh checklist") }
     }
-    val status = if (job.checkoutAccessMethod != null && state == "completed") "Checkout verified" else workStatus(state)
+    val status = when (work.optString("checkinOutcome")) {
+        "staffed_handoff" -> "Key handoff recorded"
+        "ready_for_self_checkin" -> "Ready for self check-in"
+        else -> if (job.checkoutAccessMethod != null && state == "completed") "Checkout verified" else workStatus(state)
+    }
     Text(status, style = MaterialTheme.typography.titleMedium)
     work.optString("completedAt").takeIf { it.isNotBlank() }?.let { Text("Completed ${scheduleDate(it)}") }
     if (attempt > 1) Text("Attempt $attempt")
@@ -139,11 +143,16 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job) {
             waiting.forEach { Text("${it.evidenceKind?.replaceFirstChar(Char::uppercaseChar)} pending sync") }
             if (current && canEdit) {
                 val attachKinds = if (step.requiredEvidence.isEmpty()) listOf("photo", "video") else step.requiredEvidence
+                val completeLabel = when (job.checkinMode.takeIf { index == steps.lastIndex }) {
+                    "staffed" -> "Record key handoff"
+                    "self" -> "Mark ready for self check-in"
+                    else -> "Complete step"
+                }
                 EvidenceControls(model, job.id, index, attachKinds)
                 Button(
                     enabled = !model.busy && step.requiredEvidence.all { it in kinds || it in waitingKinds },
                     onClick = { model.submitWork("step", index) }
-                ) { Text("Complete step") }
+                ) { Text(completeLabel) }
             }
         }
     }

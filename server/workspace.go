@@ -43,6 +43,7 @@ type job struct {
 	SourceClaimJobID     *string             `json:"sourceClaimJobId,omitempty" db:"source_claim_job_id"`
 	SourceClaimID        *string             `json:"sourceClaimId,omitempty" db:"source_claim_id"`
 	CheckoutAccessMethod *string             `json:"checkoutAccessMethod,omitempty" db:"checkout_access_method"`
+	CheckinMode          *string             `json:"checkinMode,omitempty" db:"checkin_mode"`
 	EntryGate            *entryGate          `json:"entryGate,omitempty" db:"entry_gate"`
 	LinkedCleaningJobs   []linkedTurnoverJob `json:"linkedCleaningJobs,omitempty" db:"linked_cleaning_jobs"`
 	LinkedCheckinJobs    []linkedTurnoverJob `json:"linkedCheckinJobs,omitempty" db:"linked_checkin_jobs"`
@@ -85,7 +86,7 @@ type assignedChecklist struct {
 const regularAssignedSteps = `CASE WHEN plan.evidence_steps->0->>'preEntry' = 'true'
 	THEN jsonb_build_array(plan.evidence_steps->0) || v.steps || (plan.evidence_steps - 0)
 	ELSE v.steps || plan.evidence_steps END`
-const assignedSteps = `COALESCE(plan.checkout_steps, ` + regularAssignedSteps + `)`
+const assignedSteps = `COALESCE(plan.checkout_steps, plan.checkin_steps, ` + regularAssignedSteps + `)`
 
 const jobQuery = `SELECT j.id,j.title,p.id AS property_id,p.name AS property_name,
 	COALESCE(plan.access_instructions,p.access_instructions) AS access_instructions,u.name AS worker_name,
@@ -101,7 +102,7 @@ const jobQuery = `SELECT j.id,j.title,p.id AS property_id,p.name AS property_nam
 	COALESCE(plan.pick_list,'[]'::jsonb) AS pick_list,
 	open_claims.total AS open_claims,
 	origin.job_id AS source_claim_job_id,origin.id AS source_claim_id,
-	plan.checkout_access_method,` + entryGateRecord + ` AS entry_gate,
+	plan.checkout_access_method,plan.checkin_mode,` + entryGateRecord + ` AS entry_gate,
 	` + linkedCleaningRecords + ` AS linked_cleaning_jobs,` + linkedCheckinRecords + ` AS linked_checkin_jobs
 	FROM jobs j JOIN properties p ON p.id=j.property_id JOIN users u ON u.id=j.worker_id
 	LEFT JOIN job_plans plan ON plan.job_id=j.id LEFT JOIN checklist_versions v ON v.id=plan.checklist_version_id
