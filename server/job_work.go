@@ -29,6 +29,7 @@ type jobWork struct {
 	CompletedAt    *time.Time     `json:"completedAt,omitempty"`
 	Evidence       []workEvidence `json:"evidence"`
 	History        []workEvent    `json:"history"`
+	Supplies       jobSupplies    `json:"supplies"`
 }
 
 type workEvidence struct {
@@ -63,11 +64,6 @@ func (e *workFault) Error() string { return e.message }
 func workConflict(message string) error { return &workFault{http.StatusConflict, message} }
 
 func (a *app) respondWork(w http.ResponseWriter, r *http.Request, account user, id string, err error) {
-	var fault *workFault
-	if errors.As(err, &fault) {
-		writeError(w, fault.status, fault.message)
-		return
-	}
 	if err != nil {
 		writeRecord(w, nil, err)
 		return
@@ -89,10 +85,21 @@ func (a *app) readJobWork(ctx context.Context, account user, id string) (jobWork
 			'attempt',o.attempt,'kind',o.kind,'actor',u.name,'note',o.note,'at',o.accepted_at) ORDER BY o.id)
 			FROM job_work_operations o JOIN users u ON u.id=o.actor_id
 			WHERE o.job_id=j.id AND o.accepted_at IS NOT NULL
-				AND o.kind IN ('block','flag','resume','rework','exception')),'[]'::jsonb)
-		FROM jobs j JOIN properties p ON p.id=j.property_id JOIN job_plans plan ON plan.job_id=j.id
+				AND o.kind IN ('block','flag','resume','rework','exception')),'[]'::jsonb),
+		jsonb_build_object('pickup',(SELECT jsonb_build_object('picked',picked,'confirmedAt',confirmed_at)
+			FROM job_supply_pickups WHERE job_id=j.id),'claims',
+			COALESCE((SELECT jsonb_agg(jsonb_build_object(
+				'id',claim.id,'kind',claim.kind,'items',claim.items,'note',claim.note,'worker',worker.name,
+				'createdAt',claim.created_at,'resolution',claim.resolution,'resolutionNote',claim.resolution_note,
+				'resolvedBy',manager.name,'resolvedAt',claim.resolved_at,
+				'followUpJobId',CASE WHEN $2='manager' THEN claim.follow_up_job_id END)
+				ORDER BY claim.created_at,claim.id)
+				FROM worker_claims claim JOIN users worker ON worker.id=claim.worker_id
+				LEFT JOIN users manager ON manager.id=claim.resolved_by
+				WHERE claim.job_id=j.id AND ($2='manager' OR ($2='worker' AND claim.worker_id=$1))),'[]'::jsonb))
+		FROM jobs j JOIN properties p ON p.id=j.property_id
 		LEFT JOIN job_work w ON w.job_id=j.id WHERE `+jobVisible+` AND j.id=$3`, account.ID, account.Role, id).
-		Scan(&work.Attempt, &work.State, &work.CompletedSteps, &work.CompletedAt, &work.Evidence, &work.History)
+		Scan(&work.Attempt, &work.State, &work.CompletedSteps, &work.CompletedAt, &work.Evidence, &work.History, &work.Supplies)
 	return work, err
 }
 

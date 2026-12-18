@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, type ChecklistStep, type EvidenceKind, type ChecklistVersion, type Job, type Property, type PropertyChecklistSettings, type PropertyWorker } from "./api";
+import { SupplyRows, supplyItems, type SupplyRow } from "./supply-rows";
 import { RecordView } from "./records";
 
 const dateTime = new Intl.DateTimeFormat(undefined, {
@@ -141,6 +142,9 @@ function PropertyInstructionsForm({
   const { save, saving, error } = useSave();
   const [saved, setSaved] = useState(false);
   const [evidenceSteps, setEvidenceSteps] = useState<ChecklistStep[]>(settings.evidenceSteps ?? []);
+  const [supplies, setSupplies] = useState<SupplyRow[]>(
+    () => (settings.supplies ?? []).map((item) => ({ ...item, quantity: String(item.quantity) })),
+  );
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -149,7 +153,7 @@ function PropertyInstructionsForm({
     const instructions = String(fields.get("instructions"));
     const problemSpots = String(fields.get("problemSpots")).split("\n").map((line) => line.trim()).filter(Boolean);
     void save(async () => {
-      await api(path, { method: "PUT", body: { instructions, problemSpots, evidenceSteps } });
+      await api(path, { method: "PUT", body: { instructions, problemSpots, evidenceSteps, supplies: supplyItems(supplies) } });
       setSaved(true);
     });
   }
@@ -161,6 +165,10 @@ function PropertyInstructionsForm({
     </label>
     {error && <p role="alert" className="error">{error}</p>}
     <ChecklistStepsEditor label="Property checklist steps" steps={evidenceSteps} onChange={setEvidenceSteps} allowEmpty />
+    <fieldset className="checklist-editor">
+      <legend>Storage pick list</legend>
+      <SupplyRows rows={supplies} setRows={setSupplies} storage />
+    </fieldset>
     {saved && <p role="status">Instructions saved.</p>}
     <button disabled={saving}>Save instructions</button>
   </form>;
@@ -198,8 +206,8 @@ export function PropertyChecklistPage() {
   </>;
 }
 
-function ScheduleJobForm({ property, workers, templates }: {
-  property: Property; workers: PropertyWorker[]; templates: ChecklistVersion[];
+function ScheduleJobForm({ property, workers, templates, sourceClaimId }: {
+  property: Property; workers: PropertyWorker[]; templates: ChecklistVersion[]; sourceClaimId?: string;
 }) {
   const [relative, setRelative] = useState(false);
   const navigation = useNavigate();
@@ -219,6 +227,7 @@ function ScheduleJobForm({ property, workers, templates }: {
         body: {
           title: fields.get("title"),
           propertyId: property.id,
+          sourceClaimId,
           workerId: fields.get("workerId"),
           checklistVersionId: fields.get("checklistVersionId"),
           accessStart: instant("accessStart"),
@@ -254,20 +263,25 @@ function ScheduleJobForm({ property, workers, templates }: {
       <label>Access window end<input name="accessEnd" type="datetime-local" required /></label>
     </fieldset>
     {error && <p role="alert" className="error">{error}</p>}
-    <button disabled={saving}>Schedule job</button>
+    <button disabled={saving}>{sourceClaimId ? "Schedule follow-up" : "Schedule job"}</button>
   </form>;
 }
 
 export function ScheduleJobPage() {
   const { id = "" } = useParams();
+  const [query] = useSearchParams();
+  const sourceClaimId = query.get("claim") ?? undefined;
+  const sourceJob = query.get("sourceJob");
   return <>
-    <Link className="back" to={`/workspace/properties/${id}`}>Property</Link>
-    <h1>Schedule a job</h1>
+    {sourceClaimId && sourceJob
+      ? <Link className="back" to={`/workspace/jobs/${sourceJob}#claim-${sourceClaimId}`}>Source claim</Link>
+      : <Link className="back" to={`/workspace/properties/${id}`}>Property</Link>}
+    <h1>{sourceClaimId ? "Schedule a follow-up job" : "Schedule a job"}</h1>
     <RecordView<Property> key={id} path={`/properties/${id}`}>{(property) => <>
       <h2>{property.name}</h2>
       <RecordView<PropertyWorker[]> path={`/properties/${id}/workers`}>{(workers) =>
         <RecordView<ChecklistVersion[]> path="/checklist-templates">{(templates) =>
-          <ScheduleJobForm property={property} workers={workers} templates={templates} />
+          <ScheduleJobForm property={property} workers={workers} templates={templates} sourceClaimId={sourceClaimId} />
         }</RecordView>
       }</RecordView>
     </>}</RecordView>

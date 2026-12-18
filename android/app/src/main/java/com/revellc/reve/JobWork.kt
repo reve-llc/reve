@@ -73,36 +73,23 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job) {
     val done = work.getInt("completedSteps")
     val evidence = work.getJSONArray("evidence").entries()
     val history = work.getJSONArray("history").entries()
-    val operations = model.pendingWork
+    val operations = model.pendingWork.filterNot { it.isSupply }
     val failure = operations.firstOrNull { it.error != null }
     val pending = operations.filter { it.attempt == attempt }
     val localDone = done + pending.count { it.kind == "step" && it.step != null && it.step >= done }
     val pendingReview = pending.any { it.kind in setOf("block", "flag") }
     val canEdit = worker && state == "in_progress" && !pendingReview && failure == null
-    val downloaded = model.downloadedJobs.any { it.id == job.id }
     var noteAction by rememberSaveable(job.id, attempt) { mutableStateOf<String?>(null) }
     var note by rememberSaveable(job.id, attempt) { mutableStateOf("") }
     var selectedEvidence by rememberSaveable(job.id) { mutableStateOf<String?>(null) }
-    var discard by rememberSaveable(job.id) { mutableStateOf(false) }
 
     HorizontalDivider()
     SectionHeading("Work checklist")
     Text(workStatus(state), style = MaterialTheme.typography.titleMedium)
     work.optString("completedAt").takeIf { it.isNotBlank() }?.let { Text("Completed ${scheduleDate(it)}") }
     if (attempt > 1) Text("Attempt $attempt")
-    if (worker) {
-        if (downloaded) Text(if (model.usingDownloads) "Using downloaded job" else "Downloaded for offline work")
-        else OutlinedButton(enabled = !model.busy, onClick = model::downloadJob) { Text("Download job") }
-    }
-    if (operations.isNotEmpty()) {
-        if (failure == null) {
-            Text("${operations.size} pending sync")
-            if (localDone >= steps.size) Text("Checklist submitted locally. Awaiting server confirmation.")
-            TextButton(onClick = model::retryWorkSync) { Text("Sync now") }
-        } else {
-            Text(failure.error.orEmpty(), color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = { discard = true }) { Text("Discard unsynced changes") }
-        }
+    if (pending.isNotEmpty() && failure == null && localDone >= steps.size) {
+        Text("Checklist submitted locally. Awaiting server confirmation.")
     }
 
     steps.forEachIndexed { index, step ->
@@ -182,13 +169,6 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job) {
             }) { Text(operationLabel(action)) }
         },
         dismissButton = { TextButton(onClick = { noteAction = null; note = "" }) { Text("Cancel") } }
-    )
-    if (discard) AlertDialog(
-        onDismissRequest = { discard = false },
-        title = { Text("Discard unsynced changes?") },
-        text = { Text("This removes the queued steps and evidence for this job from this device. Synced evidence is kept.") },
-        confirmButton = { Button(onClick = { model.discardUnsyncedWork(); discard = false }) { Text("Discard changes") } },
-        dismissButton = { TextButton(onClick = { discard = false }) { Text("Cancel") } }
     )
     val item = evidence.firstOrNull { it.getString("mediaId") == selectedEvidence }
     if (item != null) EvidencePreview(model, item) { selectedEvidence = null }

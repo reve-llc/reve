@@ -78,6 +78,7 @@ func (a *app) handler() http.Handler {
 	api.HandleFunc("GET /api/v1/jobs", a.requireAccount(a.listJobs))
 	api.HandleFunc("POST /api/v1/jobs", a.requireAccount(a.scheduleJob))
 	api.HandleFunc("GET /api/v1/jobs/{id}", a.requireAccount(a.getJob))
+	api.HandleFunc("POST /api/v1/jobs/{id}/supplies", a.requireAccount(a.updateJobSupplies))
 	api.HandleFunc("GET /api/v1/jobs/{id}/work", a.requireAccount(a.getJobWork))
 	api.HandleFunc("POST /api/v1/jobs/{id}/work", a.requireAccount(a.updateJobWork))
 	api.HandleFunc("PUT /api/v1/jobs/{id}/work/evidence/{operation}", a.requireAccount(a.uploadJobEvidence))

@@ -317,4 +317,5 @@ func TestWorkspace(t *testing.T) {
 	otherWorker := signIn("lucia@example.test")
 	verifyScheduling(t, do, manager, limitedManager, worker, owner, unassigned, otherWorker)
 	verifyJobWork(t, do, handler, db, objects, manager, worker, otherWorker)
+	verifyJobSupplies(t, do, manager, worker, owner, otherWorker)
 }

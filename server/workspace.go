@@ -38,6 +38,10 @@ type job struct {
 	Schedule           *schedule          `json:"schedule,omitempty" db:"schedule"`
 	Checklist          *assignedChecklist `json:"checklist,omitempty" db:"checklist"`
 	WorkState          *string            `json:"workState,omitempty" db:"work_state"`
+	PickList           []supplyItem       `json:"pickList,omitempty" db:"pick_list"`
+	OpenClaims         int                `json:"openClaims,omitempty" db:"open_claims"`
+	SourceClaimJobID   *string            `json:"sourceClaimJobId,omitempty" db:"source_claim_job_id"`
+	SourceClaimID      *string            `json:"sourceClaimId,omitempty" db:"source_claim_id"`
 }
 
 func getSession(w http.ResponseWriter, _ *http.Request, account user) {
@@ -88,10 +92,17 @@ const jobQuery = `SELECT j.id,j.title,p.id AS property_id,p.name AS property_nam
 		'id',v.id,'templateId',t.id,'title',t.title,'serviceType',t.service_type,'version',v.version,
 		'steps',` + assignedSteps + `,'propertyInstructions',plan.property_instructions,'problemSpots',plan.problem_spots
 	) END AS checklist,
-	CASE WHEN plan.job_id IS NOT NULL THEN COALESCE(work.state,'in_progress') END AS work_state
+	CASE WHEN plan.job_id IS NOT NULL THEN COALESCE(work.state,'in_progress') END AS work_state,
+	COALESCE(plan.pick_list,'[]'::jsonb) AS pick_list,
+	open_claims.total AS open_claims,
+	origin.job_id AS source_claim_job_id,origin.id AS source_claim_id
 	FROM jobs j JOIN properties p ON p.id=j.property_id JOIN users u ON u.id=j.worker_id
 	LEFT JOIN job_plans plan ON plan.job_id=j.id LEFT JOIN checklist_versions v ON v.id=plan.checklist_version_id
 	LEFT JOIN checklist_templates t ON t.id=v.template_id LEFT JOIN job_work work ON work.job_id=j.id
+	LEFT JOIN worker_claims origin ON origin.follow_up_job_id=j.id AND $2='manager'
+	CROSS JOIN LATERAL (
+		SELECT count(*) AS total FROM worker_claims WHERE $2='manager' AND job_id=j.id AND resolution IS NULL
+	) open_claims
 	WHERE ` + jobVisible
 
 func (a *app) listJobs(w http.ResponseWriter, r *http.Request, account user) {
@@ -105,7 +116,7 @@ func (a *app) listJobs(w http.ResponseWriter, r *http.Request, account user) {
 		query += ` AND p.id = $3`
 		args = append(args, selected)
 	}
-	rows, err := a.db.Query(r.Context(), query+` ORDER BY CASE WHEN $2='manager' AND work.state IN ('blocked','flagged') THEN 0 ELSE 1 END, p.name, j.title, j.id`, args...)
+	rows, err := a.db.Query(r.Context(), query+` ORDER BY CASE WHEN $2='manager' AND (work.state IN ('blocked','flagged') OR open_claims.total>0) THEN 0 ELSE 1 END, p.name, j.title, j.id`, args...)
 	result, err := collect(rows, err, pgx.RowToStructByName[job])
 	if err != nil {
 		serverError(w, err)
@@ -211,6 +222,11 @@ func collect[T any](rows pgx.Rows, err error, scan pgx.RowToFunc[T]) ([]T, error
 }
 
 func writeRecord(w http.ResponseWriter, value any, err error) {
+	var fault *workFault
+	if errors.As(err, &fault) {
+		writeError(w, fault.status, fault.message)
+		return
+	}
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		missing(w)

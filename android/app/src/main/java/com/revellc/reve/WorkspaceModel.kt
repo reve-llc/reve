@@ -21,7 +21,7 @@ sealed interface Page {
     data object Invitations : Page
     data object ChecklistTemplates : Page
     data class PropertyChecklist(val id: String, val service: String? = null) : Page
-    data class ScheduleJob(val id: String) : Page
+    data class ScheduleJob(val id: String, val sourceClaimId: String? = null) : Page
     data class PropertyDetails(val id: String) : Page
     data class JobDetails(val id: String) : Page
 }
@@ -97,7 +97,10 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         val user = account ?: return
         if (user.role != "worker") return
         val downloaded = offline.jobs(user.id)
-        downloadedJobs = downloaded.map { api.job(it.record).copy(workState = it.work.getString("state")) }
+        downloadedJobs = downloaded.map {
+            val record = api.job(it.record)
+            record.copy(workState = it.work.getString("state").takeIf { _ -> record.checklist != null })
+        }
         val id = (page as? Page.JobDetails)?.id
         pendingWork = offline.pending(user.id).filter { it.jobId == id }
         val saved = downloaded.firstOrNull { it.record.getString("id") == id }
@@ -179,14 +182,14 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
                     val fetch = suspend {
                         val record = api.jobRecord(key, next.id)
                         val result = api.job(record)
-                        Triple(record, result, if (result.checklist == null) null else api.workRecord(key, next.id))
+                        Triple(record, result, api.workRecord(key, next.id))
                     }
                     val remote = if (cachedRecord == null) fetch() else offlineFallback(fetch)
                     val apply = {
                         usingDownloads = remote == null
                         if (remote != null) {
                             val (record, result, snapshot) = remote
-                            if (viewer.role == "worker" && cachedWork != null && snapshot != null) {
+                            if (viewer.role == "worker" && cachedWork != null) {
                                 offline.saveJob(viewer.id, record, snapshot, expectedRevision = cacheRevision)
                                 refreshOfflineView()
                             } else {
@@ -331,21 +334,40 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         val id = job?.id ?: return
         val snapshot = work ?: return
         val operation = PendingOperation(id, snapshot.getInt("attempt"), kind, step, note)
-        if (user.role == "worker" && downloadedJobs.any { it.id == id }) {
+        submitOperation(user, key, operation)
+    }
+
+    internal fun submitSupply(kind: String, payload: JSONObject = JSONObject()): Boolean {
+        val user = account ?: return false
+        val key = token ?: return false
+        val id = job?.id ?: return false
+        work ?: return false
+        return submitOperation(user, key, PendingOperation(id, 0, kind, supplyAction = payload))
+    }
+
+    private fun submitOperation(user: Account, key: String, operation: PendingOperation): Boolean {
+        val id = operation.jobId
+        if (user.role == "worker" && (operation.isSupply || downloadedJobs.any { it.id == id })) {
             try {
+                if (downloadedJobs.none { it.id == id }) {
+                    offline.saveJob(user.id, checkNotNull(jobRecord), checkNotNull(work))
+                }
                 offline.append(user.id, operation)
                 refreshOfflineView()
                 scheduleSync(user.id)
             } catch (failure: IOException) {
                 error = failure.message
+                return false
             }
         } else {
+            if (busy) return false
             runRequest {
                 val result = api.sendOperation(key, operation)
                 val apply = { work = result }
                 apply
             }
         }
+        return true
     }
 
     fun attachWork(step: Int, kind: String, uri: Uri, capture: File?, expectedJobId: String) {
@@ -369,10 +391,10 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun discardUnsyncedWork() {
+    fun discardUnsyncedWork(supplies: Boolean) {
         val user = account?.takeIf { it.role == "worker" } ?: return
         val id = job?.id ?: return
-        offline.discardJobChanges(user.id, id)
+        offline.discardJobChanges(user.id, id, supplies)
         reload()
     }
 

@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { api, type ChecklistStep, type EvidenceKind, type Job, type JobWork, type Role, type WorkAction, type WorkState } from "./api";
+import { JobSupplies } from "./job-supplies";
 import { RecordView } from "./records";
 import { scheduleDate } from "./scheduling";
 
@@ -20,12 +21,15 @@ const actionLabel: Record<WorkAction, string> = {
   exception: "Record exception",
 };
 
-export function JobWorkView({ job, steps, role }: { job: Job; steps: ChecklistStep[]; role: Role }) {
+export function JobWorkView({ job, role }: { job: Job; role: Role }) {
   const [revision, setRevision] = useState(0);
   const path = "/jobs/" + encodeURIComponent(job.id) + "/work";
-  return <RecordView<JobWork> key={revision} path={path}>{(initial) =>
-    <JobWorkPanel path={path} initial={initial} steps={steps} role={role} refresh={() => setRevision((value) => value + 1)} />
-  }</RecordView>;
+  const steps = job.checklist?.steps;
+  return <RecordView<JobWork> key={revision} path={path}>{(initial) => <>
+    <JobSupplies job={job} initial={initial.supplies} role={role} />
+    {steps && <JobWorkPanel path={path} initial={initial} steps={steps} role={role}
+      refresh={() => setRevision((value) => value + 1)} />}
+  </>}</RecordView>;
 }
 
 function JobWorkPanel({ path, initial, steps, role, refresh }: {

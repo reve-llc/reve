@@ -30,7 +30,10 @@ data class Job(
     val workerName: String,
     val schedule: JobSchedule?,
     val checklist: AssignedChecklist?,
-    val workState: String?
+    val workState: String?,
+    val pickList: List<SupplyItem>,
+    val openClaims: Int,
+    val sourceClaimJobId: String?
 )
 data class SignIn(val account: Account, val token: String)
 data class Invitation(val token: String, val expiresAt: String)
@@ -129,14 +132,18 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
         JSONObject(request("/jobs/$id/work", token))
 
     internal suspend fun sendOperation(token: String, operation: PendingOperation, file: File? = null): JSONObject {
-        val path = "/jobs/${operation.jobId}/work"
+        val path = "/jobs/${operation.jobId}"
+        operation.supplyAction?.let { action ->
+            val body = JSONObject(action.toString()).put("operationId", operation.id).put("kind", operation.kind)
+            return JSONObject(request("$path/supplies", token, "POST", body))
+        }
         if (operation.kind == "evidence") {
-            val target = "$path/evidence/${operation.id}?attempt=${operation.attempt}&step=${operation.step}"
+            val target = "$path/work/evidence/${operation.id}?attempt=${operation.attempt}&step=${operation.step}"
             return JSONObject(request(target, token, "PUT", upload = requireNotNull(file)))
         }
         val body = JSONObject().put("operationId", operation.id).put("attempt", operation.attempt)
             .put("kind", operation.kind).put("step", operation.step).put("note", operation.note)
-        return JSONObject(request(path, token, "POST", body))
+        return JSONObject(request("$path/work", token, "POST", body))
     }
 
     suspend fun evidence(token: String, mediaId: String, file: File) {
@@ -172,6 +179,7 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
         val body = JSONObject().put("instructions", value.instructions)
             .put("problemSpots", JSONArray(value.problemSpots))
             .put("evidenceSteps", JSONArray(value.evidenceSteps.map(::stepRecord)))
+            .put("supplies", JSONArray(value.supplies.map(SupplyItem::json)))
         return settings(JSONObject(request("/properties/$propertyId/checklist-settings/$service", token, "PUT", body)))
     }
 
@@ -179,6 +187,7 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
         val body = JSONObject().put("title", value.title).put("propertyId", value.propertyId)
             .put("workerId", value.workerId).put("checklistVersionId", value.checklistVersionId)
             .put("accessStart", value.accessStart).put("accessEnd", value.accessEnd)
+            .put("sourceClaimId", value.sourceClaimId)
         if (value.scheduledAt != null) body.put("scheduledAt", value.scheduledAt)
         else body.put("guestArrivalAt", value.guestArrivalAt).put("leadMinutes", value.leadMinutes)
         return job(JSONObject(request("/jobs", token, "POST", body)))
@@ -205,7 +214,10 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
                 assigned.getJSONArray("problemSpots").strings()
             )
         },
-        value.optString("workState").ifBlank { null }
+        value.optString("workState").ifBlank { null },
+        value.optJSONArray("pickList")?.records(::SupplyItem).orEmpty(),
+        value.optInt("openClaims"),
+        value.optString("sourceClaimJobId").ifBlank { null }
     )
 
     private fun checklist(value: JSONObject) = ChecklistVersion(
@@ -216,7 +228,8 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
 
     private fun settings(value: JSONObject) = PropertyChecklistSettings(
         value.getString("instructions"), value.getJSONArray("problemSpots").strings(),
-        value.optJSONArray("evidenceSteps")?.records(::step).orEmpty()
+        value.optJSONArray("evidenceSteps")?.records(::step).orEmpty(),
+        value.optJSONArray("supplies")?.records(::SupplyItem).orEmpty()
     )
 
     private fun step(value: JSONObject) = ChecklistStep(
