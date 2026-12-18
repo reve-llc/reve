@@ -73,7 +73,7 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job) {
     val done = work.getInt("completedSteps")
     val evidence = work.getJSONArray("evidence").entries()
     val history = work.getJSONArray("history").entries()
-    val operations = model.pendingWork.filterNot { it.isSupply }
+    val operations = model.pendingWork.filter { it.group == WorkGroup.Checklist }
     val failure = operations.firstOrNull { it.error != null }
     val pending = operations.filter { it.attempt == attempt }
     val localDone = done + pending.count { it.kind == "step" && it.step != null && it.step >= done }
@@ -171,7 +171,9 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job) {
         dismissButton = { TextButton(onClick = { noteAction = null; note = "" }) { Text("Cancel") } }
     )
     val item = evidence.firstOrNull { it.getString("mediaId") == selectedEvidence }
-    if (item != null) EvidencePreview(model, item) { selectedEvidence = null }
+    if (item != null) {
+        EvidencePreview(model, item.getString("mediaId"), item.getString("kind") == "photo") { selectedEvidence = null }
+    }
 }
 
 @Composable
@@ -232,10 +234,8 @@ private fun EvidenceControls(model: WorkspaceModel, jobId: String, step: Int, ki
 }
 
 @Composable
-private fun EvidencePreview(model: WorkspaceModel, evidence: JSONObject, close: () -> Unit) {
+internal fun EvidencePreview(model: WorkspaceModel, mediaId: String, photo: Boolean, close: () -> Unit) {
     val context = LocalContext.current
-    val mediaId = evidence.getString("mediaId")
-    val photo = evidence.getString("kind") == "photo"
     var loadError by androidx.compose.runtime.remember(mediaId) { mutableStateOf(false) }
     var file by androidx.compose.runtime.remember(mediaId) { mutableStateOf<File?>(null) }
     var bitmap by androidx.compose.runtime.remember(mediaId) { mutableStateOf<android.graphics.Bitmap?>(null) }

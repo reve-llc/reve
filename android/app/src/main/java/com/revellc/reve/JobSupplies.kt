@@ -61,7 +61,7 @@ internal fun SupplyRows(rows: List<SupplyDraft>, onChange: (List<SupplyDraft>) -
 @Composable
 internal fun JobOfflineControls(model: WorkspaceModel, job: Job) {
     if (model.account?.role != "worker" || model.work == null) return
-    var discardSupplies by rememberSaveable(job.id) { mutableStateOf<Boolean?>(null) }
+    var discardGroup by rememberSaveable(job.id) { mutableStateOf<WorkGroup?>(null) }
     if (model.downloadedJobs.any { it.id == job.id }) {
         Text(if (model.usingDownloads) "Using downloaded job" else "Downloaded for offline work")
     } else OutlinedButton(enabled = !model.busy, onClick = model::downloadJob) { Text("Download job") }
@@ -71,26 +71,32 @@ internal fun JobOfflineControls(model: WorkspaceModel, job: Job) {
         Text("$active pending sync")
         TextButton(onClick = model::retryWorkSync) { Text("Sync now") }
     }
-    val failed = model.pendingWork.filter { it.error != null }.distinctBy { it.isSupply }
+    val failed = model.pendingWork.filter { it.error != null }.distinctBy { it.group }
     failed.forEach { operation ->
         Text(operation.error.orEmpty(), color = MaterialTheme.colorScheme.error)
-        TextButton(onClick = { discardSupplies = operation.isSupply }) {
-            Text(if (operation.isSupply) "Discard unsynced supply and claim changes" else "Discard unsynced checklist changes")
+        TextButton(onClick = { discardGroup = operation.group }) {
+            Text("Discard unsynced ${discardDescription(operation.group)}")
         }
     }
-    discardSupplies?.let { supplies ->
+    discardGroup?.let { group ->
         AlertDialog(
-            onDismissRequest = { discardSupplies = null },
+            onDismissRequest = { discardGroup = null },
             title = { Text("Discard unsynced changes?") },
-            text = { Text(if (supplies) "This removes unsynced pickup and claim changes from this device."
-                else "This removes unsynced checklist steps and evidence from this device.") },
+            text = { Text("This removes unsynced ${discardDescription(group)} from this device.") },
             confirmButton = { Button(onClick = {
-                model.discardUnsyncedWork(supplies)
-                discardSupplies = null
+                model.discardUnsyncedWork(group)
+                discardGroup = null
             }) { Text("Discard changes") } },
-            dismissButton = { TextButton(onClick = { discardSupplies = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { discardGroup = null }) { Text("Cancel") } }
         )
     }
+}
+
+private fun discardDescription(group: WorkGroup) = when (group) {
+    WorkGroup.Checklist -> "checklist changes"
+    WorkGroup.Supplies -> "supply and claim changes"
+    WorkGroup.Arrival -> "arrival"
+    WorkGroup.Departure -> "departure"
 }
 
 @Composable
@@ -100,7 +106,7 @@ internal fun JobSuppliesScreen(model: WorkspaceModel, job: Job) {
     val supplies = work.optJSONObject("supplies")
     val worker = account.role == "worker"
     val manager = account.role == "manager"
-    val pending = model.pendingWork.filter { it.isSupply }
+    val pending = model.pendingWork.filter { it.group == WorkGroup.Supplies }
     val editable = !model.busy && pending.none { it.error != null }
     if (job.pickList.isNotEmpty()) {
         val pickup = supplies?.optJSONObject("pickup")?.optJSONArray("picked")

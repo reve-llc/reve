@@ -133,6 +133,10 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
 
     internal suspend fun sendOperation(token: String, operation: PendingOperation, file: File? = null): JSONObject {
         val path = "/jobs/${operation.jobId}"
+        operation.visitAt?.let { at ->
+            val body = JSONObject().put("operationId", operation.id).put("kind", operation.kind).put("at", at)
+            return JSONObject(request("$path/visit", token, "POST", body))
+        }
         operation.supplyAction?.let { action ->
             val body = JSONObject(action.toString()).put("operationId", operation.id).put("kind", operation.kind)
             return JSONObject(request("$path/supplies", token, "POST", body))

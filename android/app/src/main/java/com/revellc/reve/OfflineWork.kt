@@ -30,6 +30,8 @@ import javax.crypto.spec.GCMParameterSpec
 
 internal const val MAX_EVIDENCE_BYTES = 32L * 1024 * 1024
 
+internal enum class WorkGroup { Checklist, Supplies, Arrival, Departure }
+
 internal data class PendingOperation(
     val jobId: String,
     val attempt: Int,
@@ -39,18 +41,26 @@ internal data class PendingOperation(
     val evidenceKind: String? = null,
     val id: String = UUID.randomUUID().toString(),
     val error: String? = null,
-    val supplyAction: JSONObject? = null
+    val supplyAction: JSONObject? = null,
+    val visitAt: String? = null
 ) {
-    val isSupply: Boolean get() = supplyAction != null
+    val group: WorkGroup get() = when {
+        supplyAction != null -> WorkGroup.Supplies
+        visitAt == null -> WorkGroup.Checklist
+        kind == VisitEvent.Arrival.kind -> WorkGroup.Arrival
+        else -> WorkGroup.Departure
+    }
     constructor(value: JSONObject) : this(
         value.getString("jobId"), value.getInt("attempt"), value.getString("kind"),
         value.optInt("step").takeIf { value.has("step") }, value.optString("note").ifBlank { null },
         value.optString("evidenceKind").ifBlank { null }, value.getString("id"),
-        value.optString("error").ifBlank { null }, value.optJSONObject("supplyAction")
+        value.optString("error").ifBlank { null }, value.optJSONObject("supplyAction"),
+        value.optString("visitAt").ifBlank { null }
     )
 
     fun json() = JSONObject().put("jobId", jobId).put("attempt", attempt).put("kind", kind)
-        .put("step", step).put("note", note).put("evidenceKind", evidenceKind).put("id", id).put("error", error).put("supplyAction", supplyAction)
+        .put("step", step).put("note", note).put("evidenceKind", evidenceKind).put("id", id).put("error", error)
+        .put("supplyAction", supplyAction).put("visitAt", visitAt)
 }
 
 internal data class DownloadedJob(val record: JSONObject, val work: JSONObject)
@@ -180,10 +190,10 @@ internal class OfflineWork(private val context: Context) {
         save(account, state)
     }
 
-    fun discardJobChanges(account: String, jobId: String, supplies: Boolean) = synchronized(lock) {
+    fun discardJobChanges(account: String, jobId: String, group: WorkGroup) = synchronized(lock) {
         val state = state(account)
         val queue = queue(state)
-        val (discarded, retained) = queue.partition { it.jobId == jobId && it.isSupply == supplies }
+        val (discarded, retained) = queue.partition { it.jobId == jobId && it.group == group }
         if (discarded.none { it.error != null }) return@synchronized
         state.put("queue", JSONArray(retained.map(PendingOperation::json)))
         save(account, state)
@@ -278,10 +288,10 @@ class JobSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         val api = ReveApi()
         var retry = false
         val queue = store.pending(account)
-        val paused = queue.filter { it.error != null }.mapTo(mutableSetOf()) { it.jobId to it.isSupply }
+        val paused = queue.filter { it.error != null }.mapTo(mutableSetOf()) { it.jobId to it.group }
         for (operation in queue) {
             val session = store.session()?.takeIf { it.account.id == account } ?: return@withContext Result.success()
-            val lane = operation.jobId to operation.isSupply
+            val lane = operation.jobId to operation.group
             if (lane in paused || !store.visible(account, operation.jobId)) continue
             try {
                 val file = if (operation.kind == "evidence") store.media(account, operation.id) else null

@@ -30,6 +30,7 @@ type jobWork struct {
 	Evidence       []workEvidence `json:"evidence"`
 	History        []workEvent    `json:"history"`
 	Supplies       jobSupplies    `json:"supplies"`
+	Visit          jobVisit       `json:"visit"`
 }
 
 type workEvidence struct {
@@ -96,10 +97,12 @@ func (a *app) readJobWork(ctx context.Context, account user, id string) (jobWork
 				ORDER BY claim.created_at,claim.id)
 				FROM worker_claims claim JOIN users worker ON worker.id=claim.worker_id
 				LEFT JOIN users manager ON manager.id=claim.resolved_by
-				WHERE claim.job_id=j.id AND ($2='manager' OR ($2='worker' AND claim.worker_id=$1))),'[]'::jsonb))
+				WHERE claim.job_id=j.id AND ($2='manager' OR ($2='worker' AND claim.worker_id=$1))),'[]'::jsonb)),
+		COALESCE((SELECT jsonb_object_agg(kind, occurred_at)
+			FROM job_visit_events WHERE job_id=j.id),'{}'::jsonb)
 		FROM jobs j JOIN properties p ON p.id=j.property_id
 		LEFT JOIN job_work w ON w.job_id=j.id WHERE `+jobVisible+` AND j.id=$3`, account.ID, account.Role, id).
-		Scan(&work.Attempt, &work.State, &work.CompletedSteps, &work.CompletedAt, &work.Evidence, &work.History, &work.Supplies)
+		Scan(&work.Attempt, &work.State, &work.CompletedSteps, &work.CompletedAt, &work.Evidence, &work.History, &work.Supplies, &work.Visit)
 	return work, err
 }
 
