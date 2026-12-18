@@ -36,13 +36,14 @@ data class Job(
     val sourceClaimJobId: String?,
     val checkoutAccessMethod: String?,
     val entryGate: EntryGate?,
-    val linkedCleaningJobs: List<LinkedCleaningJob>
+    val linkedCleaningJobs: List<LinkedTurnoverJob>,
+    val linkedCheckinJobs: List<LinkedTurnoverJob>
 )
-data class EntryGate(val state: String, val releasedBy: String?, val prerequisiteJobId: String?)
-data class LinkedCleaningJob(val id: String, val title: String)
+data class EntryGate(val state: String, val requirement: String, val releasedBy: String?, val prerequisiteJobId: String?)
+data class LinkedTurnoverJob(val id: String, val title: String)
 
 internal fun JSONObject.readEntryGate(): EntryGate? = optJSONObject("entryGate")?.let { gate ->
-    EntryGate(gate.getString("state"), gate.optString("releasedBy").ifBlank { null },
+    EntryGate(gate.getString("state"), gate.optString("requirement", "checkout"), gate.optString("releasedBy").ifBlank { null },
         gate.optString("prerequisiteJobId").ifBlank { null })
 }
 
@@ -237,10 +238,13 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
         value.optString("sourceClaimJobId").ifBlank { null },
         value.optString("checkoutAccessMethod").ifBlank { null },
         value.readEntryGate(),
-        value.optJSONArray("linkedCleaningJobs")?.records { link ->
-            LinkedCleaningJob(link.getString("id"), link.getString("title"))
-        }.orEmpty()
+        value.linkedJobs("linkedCleaningJobs"),
+        value.linkedJobs("linkedCheckinJobs")
     )
+
+    private fun JSONObject.linkedJobs(key: String) = optJSONArray(key)?.records { link ->
+        LinkedTurnoverJob(link.getString("id"), link.getString("title"))
+    }.orEmpty()
 
     private fun checklist(value: JSONObject) = ChecklistVersion(
         value.getString("id"), value.getString("templateId"), value.getString("title"),

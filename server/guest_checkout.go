@@ -10,6 +10,7 @@ import (
 
 const (
 	guestCheckoutService = "guest_checkout"
+	guestCheckinService  = "guest_checkin"
 	cleaningService      = "cleaning"
 	exceptionRelease     = "exception_release"
 )
@@ -21,7 +22,7 @@ type entryGate struct {
 	PrerequisiteJobID *string `json:"prerequisiteJobId,omitempty"`
 }
 
-type linkedCleaningJob struct {
+type linkedTurnoverJob struct {
 	ID    string `json:"id"`
 	Title string `json:"title"`
 }
@@ -34,11 +35,13 @@ const entryGateRecord = `(SELECT jsonb_strip_nulls(jsonb_build_object(
 )) FROM job_entry_status gate JOIN jobs prerequisite ON prerequisite.id=gate.prerequisite_job_id
 WHERE gate.job_id=j.id)`
 
-const linkedCleaningRecords = `COALESCE((SELECT jsonb_agg(
-	jsonb_build_object('id', cleaning.id, 'title', cleaning.title) ORDER BY cleaning.title, cleaning.id
-) FROM job_entry_requirements gate JOIN jobs cleaning ON cleaning.id=gate.job_id
-WHERE gate.prerequisite_job_id=j.id AND gate.requirement='checkout'
-	AND ($2 <> 'worker' OR cleaning.worker_id=$1)),'[]'::jsonb)`
+const linkedTurnoverRecords = `COALESCE((SELECT jsonb_agg(
+	jsonb_build_object('id', dependent.id, 'title', dependent.title) ORDER BY dependent.title, dependent.id
+) FROM job_entry_requirements gate JOIN jobs dependent ON dependent.id=gate.job_id
+WHERE gate.prerequisite_job_id=j.id AND ($2 <> 'worker' OR dependent.worker_id=$1) AND gate.requirement=`
+
+const linkedCleaningRecords = linkedTurnoverRecords + `'checkout'),'[]'::jsonb)`
+const linkedCheckinRecords = linkedTurnoverRecords + `'cleaning'),'[]'::jsonb)`
 
 func checkoutSteps(steps []checklistStep, accessMethod string) []checklistStep {
 	access := checklistStep{
@@ -85,17 +88,26 @@ func configureTurnover(ctx context.Context, tx pgx.Tx, id, service string, input
 	if input.PrerequisiteJobID == "" {
 		return nil
 	}
-	if service != cleaningService {
-		return &workFault{http.StatusBadRequest, "Only cleaning jobs can wait for guest checkout."}
+	var requirement string
+	switch service {
+	case cleaningService:
+		requirement = "checkout"
+	case guestCheckinService:
+		requirement = "cleaning"
+	default:
+		return &workFault{http.StatusBadRequest, "Only cleaning and guest check-in jobs can have a prerequisite."}
 	}
-	var prerequisite string
-	err := tx.QueryRow(ctx, `SELECT source.id FROM jobs source JOIN job_plans plan ON plan.job_id=source.id
-		WHERE source.id=$1 AND source.property_id=$2 AND plan.checkout_access_method IS NOT NULL`,
-		input.PrerequisiteJobID, input.PropertyID).Scan(&prerequisite)
-	if err != nil {
-		return err
+	result, err := tx.Exec(ctx, `INSERT INTO job_entry_requirements (job_id,prerequisite_job_id,property_id,requirement)
+		SELECT $1,source.id,source.property_id,$4 FROM jobs source
+		JOIN job_plans plan ON plan.job_id=source.id
+		JOIN checklist_versions version ON version.id=plan.checklist_version_id
+		JOIN checklist_templates template ON template.id=version.template_id
+		WHERE source.id=$2 AND source.property_id=$3 AND CASE $4
+			WHEN 'checkout' THEN plan.checkout_access_method IS NOT NULL
+			WHEN 'cleaning' THEN template.service_type='cleaning'
+		END`, id, input.PrerequisiteJobID, input.PropertyID, requirement)
+	if err == nil && result.RowsAffected() == 0 {
+		return pgx.ErrNoRows
 	}
-	_, err = tx.Exec(ctx, `INSERT INTO job_entry_requirements (job_id,prerequisite_job_id,property_id,requirement)
-		VALUES ($1,$2,$3,'checkout')`, id, prerequisite, input.PropertyID)
 	return err
 }

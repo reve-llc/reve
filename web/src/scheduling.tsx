@@ -13,6 +13,7 @@ export function scheduleDate(value: string) {
 }
 
 function serviceName(value: string) {
+  if (value === "guest_checkin") return "Guest check-in";
   const words = value.replaceAll("_", " ");
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
@@ -214,7 +215,9 @@ function ScheduleJobForm({ property, workers, templates, jobs, sourceClaimId }: 
   const navigation = useNavigate();
   const { save, saving, error } = useSave();
   const service = templates.find((template) => template.id === templateId)?.serviceType;
-  const checkoutJobs = jobs.filter((job) => job.checkoutAccessMethod);
+  const prerequisiteJobs = service === "cleaning" ? jobs.filter((job) => job.checkoutAccessMethod) :
+    service === "guest_checkin" ? jobs.filter((job) => job.checklist?.serviceType === "cleaning") : [];
+  const cleaning = service === "cleaning";
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -262,10 +265,10 @@ function ScheduleJobForm({ property, workers, templates, jobs, sourceClaimId }: 
         <option value="lockbox">Lockbox</option>
       </select>
     </label>}
-    {service === "cleaning" && checkoutJobs.length > 0 && <label>Guest checkout prerequisite
-      <select name="prerequisiteJobId" defaultValue="">
-        <option value="">None · standalone cleaning</option>
-        {checkoutJobs.map((job) => <option key={job.id} value={job.id}>{job.title}
+    {prerequisiteJobs.length > 0 && <label>{cleaning ? "Guest checkout prerequisite" : "Cleaning prerequisite"}
+      <select key={service} name="prerequisiteJobId" defaultValue="">
+        <option value="">{cleaning ? "None · standalone cleaning" : "None · standalone check-in"}</option>
+        {prerequisiteJobs.map((job) => <option key={job.id} value={job.id}>{job.title}
           {job.schedule && " · " + scheduleDate(job.schedule.scheduledAt ?? job.schedule.dueAt)}</option>)}
       </select>
     </label>}

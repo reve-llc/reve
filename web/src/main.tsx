@@ -119,12 +119,15 @@ function JobDetails({ role }: { role: User["role"] }) {
       </dl>
       <JobPlanDetails job={job} />
       {job.sourceClaimJobId && <p><Link to={`/workspace/jobs/${job.sourceClaimJobId}#claim-${job.sourceClaimId}`}>View source claim</Link></p>}
-      {!!job.linkedCleaningJobs?.length && <section className="details">
-        <h2>Linked cleaning jobs</h2>
-        <ul>{job.linkedCleaningJobs.map((cleaning) =>
-          <li key={cleaning.id}><Link to={`/workspace/jobs/${cleaning.id}`}>{cleaning.title}</Link></li>
+      {([
+        ["Linked cleaning jobs", job.linkedCleaningJobs],
+        ["Linked check-in jobs", job.linkedCheckinJobs],
+      ] as const).map(([heading, jobs]) => !!jobs?.length && <section key={heading} className="details">
+        <h2>{heading}</h2>
+        <ul>{jobs.map((linked) =>
+          <li key={linked.id}><Link to={`/workspace/jobs/${linked.id}`}>{linked.title}</Link></li>
         )}</ul>
-      </section>}
+      </section>)}
       <JobWorkView job={job} role={role} />
     </>}</RecordView>
   </>;

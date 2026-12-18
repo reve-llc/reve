@@ -320,4 +320,5 @@ func TestWorkspace(t *testing.T) {
 	verifyJobSupplies(t, do, manager, worker, owner, otherWorker)
 	verifyJobVisit(t, do, handler, manager, worker, otherWorker)
 	verifyGuestCheckout(t, do, manager, worker, otherWorker, unassigned)
+	verifyCleaningTurnover(t, do, manager, worker, otherWorker, unassigned)
 }
