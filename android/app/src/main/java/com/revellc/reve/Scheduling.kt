@@ -66,7 +66,7 @@ data class JobDraft(
     val checkoutAccessMethod: String? = null, val prerequisiteJobId: String? = null, val checkinMode: String? = null
 )
 
-private fun serviceName(value: String) =
+internal fun serviceName(value: String) =
     if (value == "guest_checkin") "Guest check-in" else value.replace('_', ' ').replaceFirstChar { it.uppercase() }
 
 private val localDateTimeFormat = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)

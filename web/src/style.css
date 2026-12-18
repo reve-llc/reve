@@ -114,3 +114,7 @@ section + section { margin-top: 1.75rem; }
 .work-history { padding-inline-start: 1.3rem; }
 .work-history li { margin-bottom: .7rem; }
 .work-history p { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.income-reference { overflow-wrap: anywhere; }
+.income-status { margin-bottom: .65rem; }
+.income-history li + li { margin-top: .65rem; }

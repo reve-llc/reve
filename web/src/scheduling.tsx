@@ -12,7 +12,7 @@ export function scheduleDate(value: string) {
   return dateTime.format(new Date(value));
 }
 
-function serviceName(value: string) {
+export function serviceName(value: string) {
   if (value === "guest_checkin") return "Guest check-in";
   const words = value.replaceAll("_", " ");
   return words.charAt(0).toUpperCase() + words.slice(1);

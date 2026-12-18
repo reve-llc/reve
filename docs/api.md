@@ -155,3 +155,20 @@ Only an assigned property owner can read or change that property's rules. A rule
 At submission, a matching category rule takes precedence over the general rule in the request's currency. An amount strictly below the selected limit is approved automatically and records `automatically_approved` with the owner who last saved the rule. An amount equal to or above the selected limit, or with no matching rule, awaits an owner decision.
 
 When a rule matches, `approvalEvaluation` contains `{ruleId, category?, limit, outcome}` for comparison against the submitted currency and amount. The outcome is `automatic` or `manual`. Both the manager and owner see those recorded terms. Rule changes affect new submissions. Existing evaluations and history survive updates, deletion, and retries.
+
+## Received income and property activity
+
+| Method and path | Request | Response |
+| --- | --- | --- |
+| `GET /properties/{id}/activity` | | `200` with recorded receipts and completed services for the property, most recent activity first. |
+| `POST /properties/{id}/income-receipts` | `{operationId, amount, currency, receivedDate, reference}` | `201` with the recorded receipt. |
+| `GET /income-receipts/{id}` | | `200` with the current receipt and its revision history. |
+| `POST /income-receipts/{id}/corrections` | `{operationId, expectedVersion, amount, currency, receivedDate, reference, reason}` | `201` with the corrected receipt. |
+
+Owners and managers can read activity and receipts for their assigned properties. Managers can record and correct income. Amounts are exact decimal strings with the precision of their ISO currency. A received date is a calendar date in `YYYY-MM-DD` format.
+
+A receipt includes `id`, `propertyId`, `propertyName`, `version`, `amount`, `currency`, `receivedDate`, `reference` and `history`. Each history entry retains the complete values, version, actor ID, actor name and recording time. Corrections append a new version and require a reason. A correction based on an outdated version returns `409`. An exact retry of a committed operation returns `200` with the current receipt. If an operation ID is reused with different data, the API returns `409`.
+
+References are unique within each property after trimming and case normalization. A receipt keeps its earlier references reserved after a correction to prevent a duplicate record from reappearing.
+
+An activity entry is either `{kind: "income_received", id, amount, currency, receivedDate, reference, version}` or `{kind: "service_completed", id, title, serviceType, completedAt}`. Receipt entries link to the receipt and use its current version. Service entries link to the job and require its saved work state to be completed. Booking projections do not create receipts or appear as received income.
