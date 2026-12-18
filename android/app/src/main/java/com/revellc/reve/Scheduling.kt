@@ -62,7 +62,8 @@ data class JobSchedule(
 data class JobDraft(
     val title: String, val propertyId: String, val workerId: String, val checklistVersionId: String,
     val accessStart: String, val accessEnd: String, val scheduledAt: String?,
-    val guestArrivalAt: String?, val leadMinutes: Int?, val sourceClaimId: String? = null
+    val guestArrivalAt: String?, val leadMinutes: Int?, val sourceClaimId: String? = null,
+    val checkoutAccessMethod: String? = null, val prerequisiteJobId: String? = null
 )
 
 private fun serviceName(value: String) = value.replace('_', ' ').replaceFirstChar { it.uppercase() }
@@ -241,6 +242,8 @@ private fun ScheduleJobForm(
     var title by remember { mutableStateOf("") }
     var worker by remember { mutableStateOf(workers.first()) }
     var template by remember { mutableStateOf(templates.first()) }
+    var checkoutAccess by remember { mutableStateOf<String?>(null) }
+    var prerequisite by remember { mutableStateOf<Job?>(null) }
     var relative by remember { mutableStateOf(false) }
     var scheduledAt by remember { mutableStateOf<String?>(null) }
     var guestArrivalAt by remember { mutableStateOf<String?>(null) }
@@ -249,10 +252,26 @@ private fun ScheduleJobForm(
     var accessEnd by remember { mutableStateOf<String?>(null) }
     val minutes = lead.toIntOrNull()
     val validTime = if (relative) guestArrivalAt != null && minutes != null && minutes > 0 else scheduledAt != null
+    val isCheckout = template.serviceType == "guest_checkout"
+    val isCleaning = template.serviceType == "cleaning"
+    val checkoutJobs = model.jobs.filter { it.checkoutAccessMethod != null }
 
     Field("Job title", title, { title = it.take(120) })
     Choice("Assigned worker", worker, workers, PropertyWorker::name, { worker = it })
     Choice("Checklist version", template, templates, { "${it.title}, version ${it.version}" }, { template = it })
+    if (isCheckout) {
+        Choice("Checkout access method", checkoutAccess, listOf(null, "concierge", "lockbox"),
+            { it?.let(::serviceName) ?: "Choose an access method" }, { checkoutAccess = it })
+    }
+    if (isCleaning && checkoutJobs.isNotEmpty()) {
+        Choice("Guest checkout prerequisite", prerequisite, listOf(null) + checkoutJobs, { checkout ->
+            if (checkout == null) "None · standalone cleaning"
+            else {
+                val time = checkout.schedule?.let { it.scheduledAt ?: it.dueAt }
+                listOfNotNull(checkout.title, time?.let(::scheduleDate)).joinToString(" · ")
+            }
+        }, { prerequisite = it })
+    }
     SectionHeading("Schedule")
     Text("Times use your device time zone (${ZoneId.systemDefault().id}).")
     Choice("Scheduling method", relative, listOf(false, true), { if (it) "Before guest arrival" else "Manual" }, { relative = it })
@@ -265,11 +284,13 @@ private fun ScheduleJobForm(
     DateTimeField("Access window start", accessStart, { accessStart = it })
     DateTimeField("Access window end", accessEnd, { accessEnd = it })
     Button(
-        enabled = !model.busy && title.isNotBlank() && validTime && accessStart != null && accessEnd != null,
+        enabled = !model.busy && title.isNotBlank() && validTime && accessStart != null && accessEnd != null &&
+            (!isCheckout || checkoutAccess != null),
         onClick = {
             model.scheduleJob(JobDraft(
                 title, property.id, worker.id, template.id, checkNotNull(accessStart), checkNotNull(accessEnd),
-                scheduledAt.takeUnless { relative }, guestArrivalAt.takeIf { relative }, minutes.takeIf { relative }, sourceClaimId
+                scheduledAt.takeUnless { relative }, guestArrivalAt.takeIf { relative }, minutes.takeIf { relative },
+                sourceClaimId, checkoutAccess.takeIf { isCheckout }, prerequisite?.id.takeIf { isCleaning }
             ))
         }
     ) { Text(if (sourceClaimId == null) "Schedule job" else "Schedule follow-up") }

@@ -57,6 +57,7 @@ private fun operationLabel(kind: String): String = when (kind) {
     "resume" -> "Resume work"
     "rework" -> "Request rework"
     "exception" -> "Record exception"
+    "exception_release" -> "Record exception and release cleaning"
     else -> kind
 }
 
@@ -78,14 +79,32 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job) {
     val pending = operations.filter { it.attempt == attempt }
     val localDone = done + pending.count { it.kind == "step" && it.step != null && it.step >= done }
     val pendingReview = pending.any { it.kind in setOf("block", "flag") }
-    val canEdit = worker && state == "in_progress" && !pendingReview && failure == null
+    val gate = work.readEntryGate()
+    val entryBlocked = gate?.state == "blocked"
+    val workerActive = worker && state == "in_progress" && !pendingReview && failure == null
+    val canEdit = workerActive && !entryBlocked
     var noteAction by rememberSaveable(job.id, attempt) { mutableStateOf<String?>(null) }
     var note by rememberSaveable(job.id, attempt) { mutableStateOf("") }
     var selectedEvidence by rememberSaveable(job.id) { mutableStateOf<String?>(null) }
 
     HorizontalDivider()
     SectionHeading("Work checklist")
-    Text(workStatus(state), style = MaterialTheme.typography.titleMedium)
+    if (gate != null) {
+        val entryStatus = when {
+            entryBlocked -> "Entry blocked · awaiting guest checkout"
+            gate.releasedBy == "exception" -> "Entry released by manager exception"
+            else -> "Entry released · guest checkout verified"
+        }
+        Text(entryStatus, style = MaterialTheme.typography.titleMedium)
+        gate.prerequisiteJobId?.let { prerequisite ->
+            TextButton(onClick = { model.open(Page.JobDetails(prerequisite), rememberCurrent = true) }) {
+                Text("View guest checkout")
+            }
+        }
+        if (entryBlocked) OutlinedButton(enabled = !model.busy, onClick = model::reload) { Text("Refresh checklist") }
+    }
+    val status = if (job.checkoutAccessMethod != null && state == "completed") "Checkout verified" else workStatus(state)
+    Text(status, style = MaterialTheme.typography.titleMedium)
     work.optString("completedAt").takeIf { it.isNotBlank() }?.let { Text("Completed ${scheduleDate(it)}") }
     if (attempt > 1) Text("Attempt $attempt")
     if (pending.isNotEmpty() && failure == null && localDone >= steps.size) {
@@ -129,8 +148,11 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job) {
     }
 
     val actions = when {
-        canEdit && localDone < steps.size -> listOf("block", "flag")
-        account.role == "manager" && state in setOf("blocked", "flagged") -> listOf("resume", "rework", "exception")
+        workerActive && localDone < steps.size -> listOf("block", "flag")
+        account.role == "manager" && state in setOf("blocked", "flagged") -> buildList {
+            addAll(listOf("resume", "rework", "exception"))
+            if (job.checkoutAccessMethod != null) add("exception_release")
+        }
         else -> emptyList()
     }
     actions.forEach { action ->
@@ -151,6 +173,7 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job) {
             "flag" -> "Flagged for review"
             "resume" -> "Work resumed"
             "rework" -> "Rework requested"
+            "exception_release" -> "Exception recorded and cleaning released"
             else -> "Exception recorded"
         }
         Detail("$kind · ${event.getString("actor")} · ${scheduleDate(event.getString("at"))}", event.getString("note"))
@@ -160,7 +183,12 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job) {
     if (action != null) AlertDialog(
         onDismissRequest = { noteAction = null; note = "" },
         title = { Text(operationLabel(action)) },
-        text = { OutlinedTextField(value = note, onValueChange = { note = it.take(2000) }, label = { Text("Reason") }) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (action == "exception_release") Text("Confirm that the guest has left and cleaning can access the property.")
+                OutlinedTextField(value = note, onValueChange = { note = it.take(2000) }, label = { Text("Reason") })
+            }
+        },
         confirmButton = {
             Button(enabled = note.isNotBlank() && !model.busy, onClick = {
                 model.submitWork(action, note = note.trim())

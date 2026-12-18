@@ -224,10 +224,12 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
                     val selectedProperty = api.property(key, next.id)
                     val availableWorkers = api.propertyWorkers(key, next.id)
                     val availableTemplates = api.templates(key)
+                    val scheduledJobs = api.jobs(key, next.id)
                     val apply = {
                         property = selectedProperty
                         workers = availableWorkers
                         templates = availableTemplates
+                        jobs = scheduledJobs
                     }
                     apply
                 }

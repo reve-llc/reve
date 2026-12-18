@@ -29,19 +29,22 @@ type property struct {
 }
 
 type job struct {
-	ID                 string             `json:"id" db:"id"`
-	Title              string             `json:"title" db:"title"`
-	PropertyID         string             `json:"propertyId" db:"property_id"`
-	PropertyName       string             `json:"propertyName" db:"property_name"`
-	AccessInstructions string             `json:"accessInstructions" db:"access_instructions"`
-	WorkerName         string             `json:"workerName" db:"worker_name"`
-	Schedule           *schedule          `json:"schedule,omitempty" db:"schedule"`
-	Checklist          *assignedChecklist `json:"checklist,omitempty" db:"checklist"`
-	WorkState          *string            `json:"workState,omitempty" db:"work_state"`
-	PickList           []supplyItem       `json:"pickList,omitempty" db:"pick_list"`
-	OpenClaims         int                `json:"openClaims,omitempty" db:"open_claims"`
-	SourceClaimJobID   *string            `json:"sourceClaimJobId,omitempty" db:"source_claim_job_id"`
-	SourceClaimID      *string            `json:"sourceClaimId,omitempty" db:"source_claim_id"`
+	ID                   string              `json:"id" db:"id"`
+	Title                string              `json:"title" db:"title"`
+	PropertyID           string              `json:"propertyId" db:"property_id"`
+	PropertyName         string              `json:"propertyName" db:"property_name"`
+	AccessInstructions   string              `json:"accessInstructions" db:"access_instructions"`
+	WorkerName           string              `json:"workerName" db:"worker_name"`
+	Schedule             *schedule           `json:"schedule,omitempty" db:"schedule"`
+	Checklist            *assignedChecklist  `json:"checklist,omitempty" db:"checklist"`
+	WorkState            *string             `json:"workState,omitempty" db:"work_state"`
+	PickList             []supplyItem        `json:"pickList,omitempty" db:"pick_list"`
+	OpenClaims           int                 `json:"openClaims,omitempty" db:"open_claims"`
+	SourceClaimJobID     *string             `json:"sourceClaimJobId,omitempty" db:"source_claim_job_id"`
+	SourceClaimID        *string             `json:"sourceClaimId,omitempty" db:"source_claim_id"`
+	CheckoutAccessMethod *string             `json:"checkoutAccessMethod,omitempty" db:"checkout_access_method"`
+	EntryGate            *entryGate          `json:"entryGate,omitempty" db:"entry_gate"`
+	LinkedCleaningJobs   []linkedCleaningJob `json:"linkedCleaningJobs,omitempty" db:"linked_cleaning_jobs"`
 }
 
 func getSession(w http.ResponseWriter, _ *http.Request, account user) {
@@ -78,9 +81,10 @@ type assignedChecklist struct {
 }
 
 // A property's exterior step runs first. Its other additions follow the template.
-const assignedSteps = `CASE WHEN plan.evidence_steps->0->>'preEntry' = 'true'
+const regularAssignedSteps = `CASE WHEN plan.evidence_steps->0->>'preEntry' = 'true'
 	THEN jsonb_build_array(plan.evidence_steps->0) || v.steps || (plan.evidence_steps - 0)
 	ELSE v.steps || plan.evidence_steps END`
+const assignedSteps = `COALESCE(plan.checkout_steps, ` + regularAssignedSteps + `)`
 
 const jobQuery = `SELECT j.id,j.title,p.id AS property_id,p.name AS property_name,
 	COALESCE(plan.access_instructions,p.access_instructions) AS access_instructions,u.name AS worker_name,
@@ -95,7 +99,9 @@ const jobQuery = `SELECT j.id,j.title,p.id AS property_id,p.name AS property_nam
 	CASE WHEN plan.job_id IS NOT NULL THEN COALESCE(work.state,'in_progress') END AS work_state,
 	COALESCE(plan.pick_list,'[]'::jsonb) AS pick_list,
 	open_claims.total AS open_claims,
-	origin.job_id AS source_claim_job_id,origin.id AS source_claim_id
+	origin.job_id AS source_claim_job_id,origin.id AS source_claim_id,
+	plan.checkout_access_method,` + entryGateRecord + ` AS entry_gate,
+	` + linkedCleaningRecords + ` AS linked_cleaning_jobs
 	FROM jobs j JOIN properties p ON p.id=j.property_id JOIN users u ON u.id=j.worker_id
 	LEFT JOIN job_plans plan ON plan.job_id=j.id LEFT JOIN checklist_versions v ON v.id=plan.checklist_version_id
 	LEFT JOIN checklist_templates t ON t.id=v.template_id LEFT JOIN job_work work ON work.job_id=j.id

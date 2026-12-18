@@ -206,12 +206,15 @@ export function PropertyChecklistPage() {
   </>;
 }
 
-function ScheduleJobForm({ property, workers, templates, sourceClaimId }: {
-  property: Property; workers: PropertyWorker[]; templates: ChecklistVersion[]; sourceClaimId?: string;
+function ScheduleJobForm({ property, workers, templates, jobs, sourceClaimId }: {
+  property: Property; workers: PropertyWorker[]; templates: ChecklistVersion[]; jobs: Job[]; sourceClaimId?: string;
 }) {
   const [relative, setRelative] = useState(false);
+  const [templateId, setTemplateId] = useState(templates[0]?.id ?? "");
   const navigation = useNavigate();
   const { save, saving, error } = useSave();
+  const service = templates.find((template) => template.id === templateId)?.serviceType;
+  const checkoutJobs = jobs.filter((job) => job.checkoutAccessMethod);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -230,6 +233,8 @@ function ScheduleJobForm({ property, workers, templates, sourceClaimId }: {
           sourceClaimId,
           workerId: fields.get("workerId"),
           checklistVersionId: fields.get("checklistVersionId"),
+          checkoutAccessMethod: fields.get("checkoutAccessMethod") || undefined,
+          prerequisiteJobId: fields.get("prerequisiteJobId") || undefined,
           accessStart: instant("accessStart"),
           accessEnd: instant("accessEnd"),
           ...(relative
@@ -246,9 +251,24 @@ function ScheduleJobForm({ property, workers, templates, sourceClaimId }: {
   return <form className="task-form" onSubmit={submit}>
     <label>Job title<input name="title" maxLength={120} required /></label>
     <label>Assigned worker<select name="workerId">{workers.map((worker) => <option value={worker.id} key={worker.id}>{worker.name}</option>)}</select></label>
-    <label>Checklist version<select name="checklistVersionId">
+    <label>Checklist version<select name="checklistVersionId" value={templateId}
+      onChange={(event) => setTemplateId(event.currentTarget.value)}>
       {templates.map((template) => <option value={template.id} key={template.id}>{template.title}, version {template.version}</option>)}
     </select></label>
+    {service === "guest_checkout" && <label>Checkout access method
+      <select name="checkoutAccessMethod" defaultValue="" required>
+        <option value="" disabled>Choose an access method</option>
+        <option value="concierge">Concierge</option>
+        <option value="lockbox">Lockbox</option>
+      </select>
+    </label>}
+    {service === "cleaning" && checkoutJobs.length > 0 && <label>Guest checkout prerequisite
+      <select name="prerequisiteJobId" defaultValue="">
+        <option value="">None · standalone cleaning</option>
+        {checkoutJobs.map((job) => <option key={job.id} value={job.id}>{job.title}
+          {job.schedule && " · " + scheduleDate(job.schedule.scheduledAt ?? job.schedule.dueAt)}</option>)}
+      </select>
+    </label>}
     <fieldset>
       <legend>Schedule</legend>
       <p className="muted">Times use your device time zone ({Intl.DateTimeFormat().resolvedOptions().timeZone}).</p>
@@ -281,7 +301,9 @@ export function ScheduleJobPage() {
       <h2>{property.name}</h2>
       <RecordView<PropertyWorker[]> path={`/properties/${id}/workers`}>{(workers) =>
         <RecordView<ChecklistVersion[]> path="/checklist-templates">{(templates) =>
-          <ScheduleJobForm property={property} workers={workers} templates={templates} sourceClaimId={sourceClaimId} />
+          <RecordView<Job[]> path={`/jobs?propertyId=${id}`}>{(jobs) =>
+            <ScheduleJobForm property={property} workers={workers} templates={templates} jobs={jobs} sourceClaimId={sourceClaimId} />
+          }</RecordView>
         }</RecordView>
       }</RecordView>
     </>}</RecordView>
