@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api, APIError, workspaceName, type Job, type Property, type User } from "./api";
 import { RecordView } from "./records";
+import { NewSpendingRequest, SpendingDetails, SpendingList } from "./spending";
 import { ChecklistTemplates, JobPlanDetails, PropertyChecklistPage, ScheduleJobPage, scheduleDate } from "./scheduling";
 import "./style.css";
 
@@ -213,6 +214,7 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
         <nav aria-label={workspaceName[user.role]}>
           {user.role !== "worker" && <NavLink to="/workspace/properties">Properties</NavLink>}
           <NavLink to="/workspace/jobs">Jobs</NavLink>
+          {user.role !== "worker" && <NavLink to="/workspace/spending">Spending</NavLink>}
           {user.role === "manager" && <NavLink to="/workspace/invitations">Invitations</NavLink>}
         </nav>
       </aside>
@@ -232,6 +234,11 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
             <Route path="jobs/schedule/:id" element={<ScheduleJobPage />} />
           </>}
           <Route path="jobs/:id" element={<JobDetails role={user.role} />} />
+          {user.role !== "worker" && <>
+            <Route path="spending" element={<SpendingList role={user.role} />} />
+            <Route path="spending/:id" element={<SpendingDetails role={user.role} />} />
+          </>}
+          {user.role === "manager" && <Route path="spending/new" element={<NewSpendingRequest />} />}
           {user.role === "manager" && <Route path="invitations" element={<>
             <h1>Invitations</h1>
             <RecordView<Property[]> path="/properties">{(properties) => <InviteForm properties={properties} />}</RecordView>

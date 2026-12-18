@@ -99,7 +99,8 @@ func (a *app) readJobWork(ctx context.Context, account user, id string) (jobWork
 				'id',claim.id,'kind',claim.kind,'items',claim.items,'note',claim.note,'worker',worker.name,
 				'createdAt',claim.created_at,'resolution',claim.resolution,'resolutionNote',claim.resolution_note,
 				'resolvedBy',manager.name,'resolvedAt',claim.resolved_at,
-				'followUpJobId',CASE WHEN $2='manager' THEN claim.follow_up_job_id END)
+				'followUpJobId',CASE WHEN $2='manager' THEN claim.follow_up_job_id END,
+				'spendingRequestId',CASE WHEN $2='manager' THEN claim.spending_request_id END)
 				ORDER BY claim.created_at,claim.id)
 				FROM worker_claims claim JOIN users worker ON worker.id=claim.worker_id
 				LEFT JOIN users manager ON manager.id=claim.resolved_by

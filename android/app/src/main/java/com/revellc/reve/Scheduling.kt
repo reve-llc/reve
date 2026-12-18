@@ -337,7 +337,7 @@ internal fun SectionHeading(text: String) {
 }
 
 @Composable
-private fun NotesField(label: String, value: String, onChange: (String) -> Unit) {
+internal fun NotesField(label: String, value: String, onChange: (String) -> Unit) {
     OutlinedTextField(
         value = value, onValueChange = onChange, label = { Text(label) },
         modifier = Modifier.fillMaxWidth(), minLines = 2

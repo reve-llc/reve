@@ -1,0 +1,172 @@
+package com.revellc.reve
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import org.json.JSONObject
+import java.util.UUID
+
+internal data class SpendingRequest(
+    val id: String,
+    val propertyName: String,
+    val category: String,
+    val amount: String,
+    val currency: String,
+    val reason: String,
+    val quote: String,
+    val jobId: String,
+    val jobTitle: String,
+    val sourceClaimId: String,
+    val status: String,
+    val history: List<SpendingEvent>
+) {
+    val displayAmount get() = "$amount $currency"
+}
+
+internal data class SpendingEvent(val kind: String, val actor: String, val note: String, val at: String)
+
+private fun spendingStatus(status: String) = when (status) {
+    "approved" -> "Approved"
+    "declined" -> "Declined"
+    "submitted" -> "Submitted"
+    else -> "Awaiting approval"
+}
+
+@Composable
+internal fun SpendingListScreen(model: WorkspaceModel) {
+    Heading("Spending")
+    if (model.account?.role == "manager") {
+        TextButton(onClick = { model.open(Page.NewSpendingRequest(), rememberCurrent = true) }) {
+            Text("New spending request")
+        }
+    }
+    if (model.spendingRequests.isEmpty() && !model.busy && model.error == null) Text("No spending requests yet.")
+    model.spendingRequests.forEach { request ->
+        RecordRow("${request.displayAmount} · ${request.category}", "${request.propertyName} · ${spendingStatus(request.status)}") {
+            model.open(Page.SpendingDetails(request.id), rememberCurrent = true)
+        }
+    }
+}
+
+@Composable
+internal fun NewSpendingScreen(model: WorkspaceModel, target: Page.NewSpendingRequest) {
+    TextButton(onClick = model::back) { Text("Back") }
+    Heading("New spending request")
+    val initial = target.propertyId?.let { id -> model.properties.find { it.id == id } }
+    if (model.properties.isEmpty() || (target.sourceClaimId != null && initial == null)) {
+        if (!model.busy && model.error == null) Text(
+            if (target.sourceClaimId == null) "You need an assigned property to request spending." else "This claim is unavailable."
+        )
+        return
+    }
+    var selectedProperty by rememberSaveable { mutableStateOf(initial?.id ?: model.properties.first().id) }
+    var selectedJob by rememberSaveable { mutableStateOf(target.jobId) }
+    var category by rememberSaveable { mutableStateOf("") }
+    var amount by rememberSaveable { mutableStateOf("") }
+    var currency by rememberSaveable { mutableStateOf("DOP") }
+    var reason by rememberSaveable { mutableStateOf("") }
+    var quote by rememberSaveable { mutableStateOf("") }
+    var previousPayload by rememberSaveable { mutableStateOf("") }
+    var operationId by rememberSaveable { mutableStateOf("") }
+
+    val property = model.properties.find { it.id == selectedProperty } ?: return
+    if (target.sourceClaimId == null) {
+        Choice("Property", property, model.properties, Property::name) {
+            selectedProperty = it.id
+            selectedJob = null
+        }
+    } else {
+        Detail("Property", property.name)
+    }
+    Field("Category", category, { category = it.take(80) })
+    Field("Amount", amount, { amount = it.take(19) }, KeyboardType.Decimal)
+    Field("Currency code", currency, { currency = it.uppercase().take(3) })
+    NotesField("Reason", reason) { reason = it.take(2000) }
+    NotesField("Quote (optional)", quote) { quote = it.take(2000) }
+    if (target.sourceClaimId == null) {
+        val jobs = model.jobs.filter { it.propertyId == property.id }
+        Choice("Related job (optional)", jobs.find { it.id == selectedJob }, listOf(null) + jobs,
+            { it?.title ?: "No related job" }) { selectedJob = it?.id }
+    } else {
+        Text("Linked to the original worker claim.")
+    }
+    Button(enabled = !model.busy && category.isNotBlank() && amount.isNotBlank() &&
+        currency.length == 3 && reason.isNotBlank(), onClick = {
+        val draft = JSONObject().put("propertyId", property.id).put("jobId", selectedJob)
+            .put("sourceClaimId", target.sourceClaimId).put("category", category.trim())
+            .put("amount", amount.trim()).put("currency", currency.trim()).put("reason", reason.trim())
+            .put("quote", quote.trim())
+        val payload = draft.toString()
+        if (payload != previousPayload) {
+            operationId = UUID.randomUUID().toString()
+            previousPayload = payload
+        }
+        model.submitSpendingRequest(draft.put("operationId", operationId))
+    }) { Text("Submit spending request") }
+}
+
+@Composable
+internal fun SpendingDetailsScreen(model: WorkspaceModel) {
+    TextButton(onClick = {
+        if (model.canGoBack()) model.back() else model.open(Page.Spending)
+    }) { Text("Back") }
+    Heading("Spending request")
+    val request = model.spendingRequest ?: return
+    Detail("Status", spendingStatus(request.status))
+    Detail("Amount", request.displayAmount)
+    Detail("Property", request.propertyName)
+    Detail("Category", request.category)
+    Detail("Reason", request.reason)
+    if (request.quote.isNotBlank()) Detail("Quote", request.quote)
+    if (request.jobId.isNotBlank()) {
+        TextButton(onClick = { model.open(Page.JobDetails(request.jobId), rememberCurrent = true) }) {
+            Text("Related job · ${request.jobTitle}")
+        }
+    }
+    if (request.sourceClaimId.isNotBlank()) {
+        TextButton(onClick = { model.open(Page.JobDetails(request.jobId, request.sourceClaimId), rememberCurrent = true) }) {
+            Text("View original claim")
+        }
+    }
+    if (model.account?.role == "owner" && request.status == "pending") SpendingDecisionButtons(model, request.id)
+    SectionHeading("History")
+    request.history.forEach { event ->
+        Detail(spendingStatus(event.kind), "${event.actor} · ${scheduleDate(event.at)}")
+        if (event.note.isNotBlank()) Text(event.note)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SpendingDecisionButtons(model: WorkspaceModel, requestId: String) {
+    var note by rememberSaveable { mutableStateOf("") }
+    var previousPayload by rememberSaveable { mutableStateOf("") }
+    var operationId by rememberSaveable { mutableStateOf("") }
+
+    fun decide(decision: String) {
+        val draft = JSONObject().put("decision", decision).put("note", note.trim())
+        val payload = draft.toString()
+        if (payload != previousPayload) {
+            operationId = UUID.randomUUID().toString()
+            previousPayload = payload
+        }
+        model.decideSpending(requestId, draft.put("operationId", operationId))
+    }
+
+    NotesField("Decision note (optional)", note) { note = it.take(2000) }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(enabled = !model.busy, onClick = { decide("approved") }) { Text("Approve request") }
+        OutlinedButton(enabled = !model.busy, onClick = { decide("declined") }) { Text("Decline request") }
+    }
+}

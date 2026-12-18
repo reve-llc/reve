@@ -138,6 +138,27 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
         return JSONArray(request("/jobs$query", token)).records { job(it) }
     }
 
+    internal suspend fun spendingRequests(token: String): List<SpendingRequest> =
+        JSONArray(request("/spending-requests", token)).records(::spendingRequest)
+
+    internal suspend fun spendingRequest(token: String, id: String): SpendingRequest =
+        spendingRequest(JSONObject(request("/spending-requests/$id", token)))
+
+    internal suspend fun createSpendingRequest(token: String, body: JSONObject): SpendingRequest =
+        spendingRequest(JSONObject(request("/spending-requests", token, "POST", body)))
+
+    internal suspend fun decideSpending(token: String, id: String, body: JSONObject): SpendingRequest =
+        spendingRequest(JSONObject(request("/spending-requests/$id/decision", token, "POST", body)))
+
+    private fun spendingRequest(value: JSONObject) = SpendingRequest(
+        value.getString("id"), value.getString("propertyName"), value.getString("category"),
+        value.getString("amount"), value.getString("currency"), value.getString("reason"), value.optString("quote"),
+        value.optString("jobId"), value.optString("jobTitle"), value.optString("sourceClaimId"), value.getString("status"),
+        value.getJSONArray("history").records {
+            SpendingEvent(it.getString("kind"), it.getString("actor"), it.optString("note"), it.getString("at"))
+        }
+    )
+
     suspend fun jobRecord(token: String, id: String) =
         JSONObject(request("/jobs/$id", token))
 

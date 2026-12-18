@@ -17,6 +17,10 @@ internal fun FixtureLink(model: WorkspaceModel, link: Uri?, close: () -> Unit) {
             model.open(Page.JobDetails(id), rememberCurrent = true)
             close()
         }
+        "spending" -> LaunchedEffect(id) {
+            model.open(Page.SpendingDetails(id), rememberCurrent = true)
+            close()
+        }
         "media" -> EvidencePreview(model, id, photo = true, close = close)
     }
 }
