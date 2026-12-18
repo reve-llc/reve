@@ -154,26 +154,6 @@ func queryJob(ctx context.Context, db jobQueryer, account user, id string) (job,
 	return pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[job])
 }
 
-type conversation struct {
-	ID         string  `json:"id"`
-	PropertyID string  `json:"propertyId"`
-	JobID      *string `json:"jobId,omitempty"`
-	Subject    string  `json:"subject"`
-}
-
-func (a *app) getConversation(w http.ResponseWriter, r *http.Request, account user) {
-	id, ok := checkedPathID(w, r)
-	if !ok {
-		return
-	}
-	var result conversation
-	err := a.db.QueryRow(r.Context(), `SELECT c.id,c.property_id,c.job_id,c.subject
-		FROM conversations c JOIN properties p ON p.id = c.property_id LEFT JOIN jobs j ON j.id = c.job_id
-		WHERE `+chatVisible+` AND c.id = $3`, account.ID, account.Role, id).
-		Scan(&result.ID, &result.PropertyID, &result.JobID, &result.Subject)
-	writeRecord(w, result, err)
-}
-
 func (a *app) getMedia(w http.ResponseWriter, r *http.Request, account user) {
 	id, ok := checkedPathID(w, r)
 	if !ok {

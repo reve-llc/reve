@@ -1,3 +1,4 @@
+import { ChatAction } from "./chat";
 import { useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, APIError, operationFor, type Job, type Property, type Role, type SpendingRequest } from "./api";
@@ -177,6 +178,9 @@ function SpendingRecord({ initial, role }: { initial: SpendingRequest; role: Rol
   }
 
   return <>
+    <div className="page-actions">
+      <ChatAction label="Discuss request" context={{ scope: "property", reference: { kind: "spending", id: request.id } }} />
+    </div>
     <dl className="details">
       <div><dt>Status</dt><dd>{spendingStatus(request)}</dd></div>
       {evaluation && <div><dt>Approval rule at submission</dt><dd>

@@ -59,8 +59,8 @@ export type PropertyActivityEntry =
   | { kind: "service_completed"; id: string; title: string; serviceType: string; completedAt: string };
 
 export type Notification = {
-  id: string; kind: "income_received" | "service_completed"; propertyId: string;
-  propertyName: string; recordId: string; title: string; createdAt: string; readAt?: string;
+  id: string; kind: "income_received" | "service_completed" | "chat_message"; propertyId: string;
+  propertyName: string; recordId: string; conversationId?: string; title: string; createdAt: string; readAt?: string;
 };
 export type NotificationPreferences = {
   incomeEnabled: boolean; serviceMode: "none" | "all" | "selected";

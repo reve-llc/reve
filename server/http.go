@@ -102,7 +102,12 @@ func (a *app) handler() http.Handler {
 	api.HandleFunc("POST /api/v1/spending-requests", a.requireAccount(a.createSpendingRequest))
 	api.HandleFunc("GET /api/v1/spending-requests/{id}", a.requireAccount(a.getSpendingRequest))
 	api.HandleFunc("POST /api/v1/spending-requests/{id}/decision", a.requireAccount(a.decideSpendingRequest))
+	api.HandleFunc("GET /api/v1/conversations", a.requireAccount(a.listConversations))
+	api.HandleFunc("POST /api/v1/conversations", a.requireAccount(a.openConversation))
 	api.HandleFunc("GET /api/v1/conversations/{id}", a.requireAccount(a.getConversation))
+	api.HandleFunc("GET /api/v1/conversations/{id}/messages", a.requireAccount(a.listChatMessages))
+	api.HandleFunc("POST /api/v1/conversations/{id}/messages", a.requireAccount(a.sendChatMessage))
+	api.HandleFunc("PUT /api/v1/conversations/{id}/read", a.requireAccount(a.readConversation))
 	api.HandleFunc("GET /api/v1/media/{id}", a.requireAccount(a.getMedia))
 	api.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) { missing(w) })
 
@@ -136,8 +141,8 @@ func (a *app) serveWeb(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Path
 	switch {
 	case path == "/", path == "/sign-in", path == "/accept-invitation", path == "/workspace",
-		path == "/workspace/properties", path == "/workspace/jobs", path == "/workspace/notifications", path == "/workspace/invitations", path == "/workspace/spending",
-		strings.HasPrefix(path, "/workspace/notifications/"), strings.HasPrefix(path, "/workspace/spending/"), strings.HasPrefix(path, "/workspace/income/"),
+		path == "/workspace/properties", path == "/workspace/jobs", path == "/workspace/notifications", path == "/workspace/chat", path == "/workspace/invitations", path == "/workspace/spending",
+		strings.HasPrefix(path, "/workspace/notifications/"), strings.HasPrefix(path, "/workspace/chat/"), strings.HasPrefix(path, "/workspace/spending/"), strings.HasPrefix(path, "/workspace/income/"),
 		strings.HasPrefix(path, "/workspace/properties/"), strings.HasPrefix(path, "/workspace/jobs/"):
 		w.Header().Set("Cache-Control", "no-cache")
 		http.ServeFile(w, r, filepath.Join(a.webDir, "index.html"))

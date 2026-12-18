@@ -190,3 +190,20 @@ An inbox item includes `id`, `kind`, `propertyId`, `propertyName`, `recordId`, `
 Preferences are saved separately for each owner and property. Defaults are `incomeEnabled: true`, `serviceMode: "none"` and an empty `serviceTypes` array. Use `all` or `none` with an empty array, or `selected` with one or more service keys. The response also includes `availableServiceTypes`. Preferences apply to future events. Pending spending requests appear under **Approvals** on the **Spending** screen independently of those settings.
 
 The original income receipt and confirmed completion of required checklist work create notifications in the same transaction as the underlying change. A retry, receipt correction, incomplete service or manager exception does not create another item. Android push delivery is optional per device and uses the same inbox item. Sign-out, opt-out and notification access revocation remove queued deliveries. An expired session cannot receive a queued push. An Android client can retry sign-out with its original credential after it expires.
+
+## Contextual chat
+
+| Method and path | Request | Response |
+| --- | --- | --- |
+| `GET /conversations` | | `200` with accessible conversations, most recently active first. |
+| `POST /conversations` | `{scope, propertyId?, reference?: {kind, id}}` | `200` with `{conversation, reference?}`. Finds or creates the thread and resolves the optional reference. |
+| `GET /conversations/{id}` | | `200` with `{id, propertyId, propertyName, jobId?, subject, unreadCount}`. |
+| `GET /conversations/{id}/messages` | Optional positive `before` sequence in the query string | `200` with `{messages, hasEarlier}`. Returns the newest 50 matching messages oldest first. |
+| `POST /conversations/{id}/messages` | `{operationId, text, reference?: {kind, id}}` | `201` for a new message. An exact replay returns `200`, and changing the same operation returns `409`. |
+| `PUT /conversations/{id}/read` | `{through}`, the sequence of a message in that thread | `204`. Advances the caller's read position without clearing newer messages. |
+
+Property threads are for the property's managers and owners. Use `scope: "property"` with the property ID or a job, completed service, spending request, or income receipt reference. Job threads are for the assigned worker and the property's managers. Use `scope: "job"` with a job, completed service, or worker claim reference. Reference keys are `job`, `service`, `spending`, `income`, and `claim`. The API resolves the property and job itself. It rejects absent or unauthorized threads and references with `404`. An existing conversation ID continues to work.
+
+A message includes `id`, `sequence`, `authorId`, `author`, `text`, `createdAt`, and an optional `reference` which includes a `label` and the source `jobId` when relevant. A reference is attached when the message is sent. Opening the thread alone leaves its history unchanged. Both clients use the same read position. The unread count excludes the viewer's own messages.
+
+A new chat message and its eligible Android push deliveries commit together. Chat push uses the existing generic notification payload and resolves the authorized conversation when opened. A chat notification includes `kind: "chat_message"` and `conversationId`. Its detail and read endpoints also accept assigned recipients in the worker and manager workspaces.

@@ -1,3 +1,4 @@
+import { ChatAction, ChatDetails, ChatInbox } from "./chat";
 import { NotificationInbox, OpenNotification, PropertyNotificationPreferences } from "./notifications";
 import { JobWorkView, workStateLabel } from "./job-work";
 import { useEffect, useState, type FormEvent } from "react";
@@ -100,6 +101,9 @@ function PropertyDetails({ role }: { role: User["role"] }) {
     <Link className="back" to="/workspace/properties">Properties</Link>
     <RecordView<Property> key={id} path={"/properties/" + encodeURIComponent(id ?? "")}>{(property) => <>
       <h1>{property.name}</h1>
+      {role !== "worker" && <div className="page-actions">
+        <ChatAction context={{ scope: "property", propertyId: property.id }} label="Property chat" />
+      </div>}
       {role === "owner" && <div className="page-actions">
         <Link to={`/workspace/properties/${property.id}/notification-preferences`}>Notification preferences</Link>
       </div>}
@@ -121,6 +125,12 @@ function JobDetails({ role }: { role: User["role"] }) {
     <Link className="back" to="/workspace/jobs">Jobs</Link>
     <RecordView<Job> key={id} path={"/jobs/" + encodeURIComponent(id ?? "")}>{(job) => <>
       <h1>{job.title}</h1>
+      <div className="page-actions">
+        {role !== "owner" && <ChatAction label="Job chat" context={{ scope: "job",
+          reference: { kind: job.workState === "completed" ? "service" : "job", id: job.id } }} />}
+        {role !== "worker" && <ChatAction label={role === "manager" ? "Discuss with owner" : "Discuss job"}
+          context={{ scope: "property", reference: { kind: job.workState === "completed" ? "service" : "job", id: job.id } }} />}
+      </div>
       <dl className="details">
         <div><dt>Property</dt><dd><Link to={"/workspace/properties/" + job.propertyId}>{job.propertyName}</Link></dd></div>
         <div><dt>Assigned worker</dt><dd>{job.workerName}</dd></div>
@@ -222,6 +232,7 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
         <nav aria-label={workspaceName[user.role]}>
           {user.role !== "worker" && <NavLink to="/workspace/properties">Properties</NavLink>}
           <NavLink to="/workspace/jobs">Jobs</NavLink>
+          <NavLink to="/workspace/chat">Chat</NavLink>
           {user.role !== "worker" && <NavLink to="/workspace/spending">Spending</NavLink>}
           {user.role === "owner" && <NavLink to="/workspace/notifications">Notifications</NavLink>}
           {user.role === "manager" && <NavLink to="/workspace/invitations">Invitations</NavLink>}
@@ -244,6 +255,8 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
             <Route path="jobs/schedule/:id" element={<ScheduleJobPage />} />
           </>}
           <Route path="jobs/:id" element={<JobDetails role={user.role} />} />
+          <Route path="chat" element={<ChatInbox />} />
+          <Route path="chat/:id" element={<ChatDetails viewerId={user.id} />} />
           {user.role !== "worker" && <>
             <Route path="income/:id" element={<IncomeDetails role={user.role} />} />
             <Route path="spending" element={<SpendingList role={user.role} />} />

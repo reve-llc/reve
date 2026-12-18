@@ -10,14 +10,15 @@ import (
 )
 
 type notification struct {
-	ID           string     `json:"id" db:"id"`
-	Kind         string     `json:"kind" db:"kind"`
-	PropertyID   string     `json:"propertyId" db:"property_id"`
-	PropertyName string     `json:"propertyName" db:"property_name"`
-	RecordID     string     `json:"recordId" db:"record_id"`
-	Title        string     `json:"title" db:"title"`
-	CreatedAt    time.Time  `json:"createdAt" db:"created_at"`
-	ReadAt       *time.Time `json:"readAt,omitempty" db:"read_at"`
+	ID             string     `json:"id" db:"id"`
+	Kind           string     `json:"kind" db:"kind"`
+	PropertyID     string     `json:"propertyId" db:"property_id"`
+	PropertyName   string     `json:"propertyName" db:"property_name"`
+	RecordID       string     `json:"recordId" db:"record_id"`
+	ConversationID *string    `json:"conversationId,omitempty" db:"conversation_id"`
+	Title          string     `json:"title" db:"title"`
+	CreatedAt      time.Time  `json:"createdAt" db:"created_at"`
+	ReadAt         *time.Time `json:"readAt,omitempty" db:"read_at"`
 }
 
 type notificationPreferenceInput struct {
@@ -41,11 +42,24 @@ func ownerNotifications(w http.ResponseWriter, account user) bool {
 	return true
 }
 
+// Chat recipients can get, acknowledge, and follow their push target without
+// expanding the owner property inbox to manager and worker accounts.
+const notificationAudience = `(n.kind <> 'chat_message' OR EXISTS (
+	SELECT FROM chat_messages message JOIN conversations thread ON thread.id=message.conversation_id
+	JOIN users recipient ON recipient.id=n.recipient_id LEFT JOIN jobs assigned ON assigned.id=thread.job_id
+	WHERE message.id=n.record_id AND (recipient.role='manager' OR
+		(recipient.role='owner' AND thread.job_id IS NULL) OR
+		(recipient.role='worker' AND assigned.worker_id=recipient.id))))`
+
 const notificationsQuery = `SELECT n.id,n.kind,n.property_id,p.name AS property_name,
-	n.record_id,CASE n.kind WHEN 'income_received' THEN 'Income received' ELSE 'Service completed' END AS title,
+	n.record_id,m.conversation_id,CASE n.kind
+		WHEN 'income_received' THEN 'Income received'
+		WHEN 'chat_message' THEN 'New chat message'
+		ELSE 'Service completed' END AS title,
 	n.created_at,n.read_at
 	FROM notifications n JOIN properties p ON p.id=n.property_id
-	WHERE n.recipient_id=$1`
+	LEFT JOIN chat_messages m ON n.kind='chat_message' AND m.id=n.record_id
+	WHERE n.recipient_id=$1 AND ` + notificationAudience
 
 func (a *app) listNotifications(w http.ResponseWriter, r *http.Request, account user) {
 	if !ownerNotifications(w, account) {
@@ -57,14 +71,11 @@ func (a *app) listNotifications(w http.ResponseWriter, r *http.Request, account 
 }
 
 func (a *app) getNotification(w http.ResponseWriter, r *http.Request, account user) {
-	if !ownerNotifications(w, account) {
-		return
-	}
 	id, ok := checkedPathID(w, r)
 	if !ok {
 		return
 	}
-	rows, err := a.db.Query(r.Context(), notificationsQuery+` AND n.id=$2`, account.ID, id)
+	rows, err := a.db.Query(r.Context(), notificationsQuery+` AND n.id=$2 AND ($3='owner' OR n.kind='chat_message')`, account.ID, id, account.Role)
 	if err != nil {
 		serverError(w, err)
 		return
@@ -74,15 +85,12 @@ func (a *app) getNotification(w http.ResponseWriter, r *http.Request, account us
 }
 
 func (a *app) readNotification(w http.ResponseWriter, r *http.Request, account user) {
-	if !ownerNotifications(w, account) {
-		return
-	}
 	id, ok := checkedPathID(w, r)
 	if !ok {
 		return
 	}
-	result, err := a.db.Exec(r.Context(), `UPDATE notifications SET read_at=COALESCE(read_at,now())
-		WHERE recipient_id=$1 AND id=$2`, account.ID, id)
+	result, err := a.db.Exec(r.Context(), `UPDATE notifications n SET read_at=COALESCE(read_at,now())
+		WHERE recipient_id=$1 AND id=$2 AND ($3='owner' OR n.kind='chat_message') AND `+notificationAudience, account.ID, id, account.Role)
 	switch {
 	case err != nil:
 		serverError(w, err)
@@ -188,10 +196,24 @@ func notifyPropertyOwners(ctx context.Context, tx pgx.Tx, propertyID, kind, reco
 				OR (pref.service_mode='selected' AND $4=ANY(pref.service_types))))
 		)
 		ON CONFLICT (recipient_id,kind,record_id) DO NOTHING RETURNING id,recipient_id
-	)
-	INSERT INTO notification_push_outbox (notification_id,device_id)
+	) `+enqueueNotificationPush, propertyID, kind, recordID, serviceType)
+	return err
+}
+
+const enqueueNotificationPush = `INSERT INTO notification_push_outbox (notification_id,device_id)
 	SELECT added.id,d.id FROM added JOIN sessions s ON s.user_id=added.recipient_id
 	JOIN android_push_devices d ON d.session_hash=s.token_hash
-	WHERE s.expires_at > now() AND d.refreshed_at > now() - interval '30 days' FOR KEY SHARE OF d`, propertyID, kind, recordID, serviceType)
+	WHERE s.expires_at > now() AND d.refreshed_at > now() - interval '30 days' FOR KEY SHARE OF d`
+
+func notifyChatAudience(ctx context.Context, tx pgx.Tx, thread conversation, authorID, messageID string) error {
+	_, err := tx.Exec(ctx, `WITH added AS (
+		INSERT INTO notifications (recipient_id,property_id,kind,record_id)
+		SELECT m.user_id,m.property_id,'chat_message',$4 FROM property_members m
+		JOIN users u ON u.id=m.user_id LEFT JOIN jobs j ON j.id=$3::uuid
+		WHERE m.property_id=$1 AND m.user_id<>$2 AND (
+			u.role='manager' OR (u.role='owner' AND j.id IS NULL) OR
+			(u.role='worker' AND j.worker_id=u.id))
+		ON CONFLICT (recipient_id,kind,record_id) DO NOTHING RETURNING id,recipient_id
+	) `+enqueueNotificationPush, thread.PropertyID, authorID, thread.JobID, messageID)
 	return err
 }

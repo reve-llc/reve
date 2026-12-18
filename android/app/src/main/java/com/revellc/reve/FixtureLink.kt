@@ -29,6 +29,10 @@ internal fun FixtureLink(model: WorkspaceModel, link: Uri?, close: () -> Unit) {
             model.open(Page.NotificationTarget(id), rememberCurrent = true)
             close()
         }
+        "conversations" -> LaunchedEffect(id) {
+            model.open(Page.ChatThread(id), rememberCurrent = true)
+            close()
+        }
         "media" -> EvidencePreview(model, id, photo = true, close = close)
     }
 }

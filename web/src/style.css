@@ -129,3 +129,33 @@ section + section { margin-top: 1.75rem; }
   width: auto;
   min-height: 0;
 }
+
+.chat-action button { margin: 0; }
+.chat-scope { margin: -.75rem 0 1.25rem; }
+.chat-messages {
+  display: grid;
+  gap: .65rem;
+  max-height: min(48vh, 34rem);
+  overflow: auto;
+  list-style: none;
+  margin: .75rem 0;
+  padding: .125rem;
+}
+.chat-messages li {
+  justify-self: start;
+  width: fit-content;
+  min-width: min(100%, 14rem);
+  max-width: min(100%, 49rem);
+  padding: .7rem .85rem;
+  border: 1px solid var(--border);
+  border-radius: .75rem;
+  background: var(--white);
+  overflow-wrap: anywhere;
+}
+.chat-messages .chat-own-message { justify-self: end; background: var(--surface); }
+.chat-message-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .75rem; margin-bottom: .35rem; }
+.chat-message-meta time { color: var(--muted); font-size: .875rem; }
+.chat-messages p { white-space: pre-wrap; }
+.chat-messages a { display: inline-flex; align-items: center; min-height: 44px; }
+.chat-composer-reference { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .85rem; }
+.chat-composer-reference a { overflow-wrap: anywhere; }

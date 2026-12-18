@@ -83,6 +83,7 @@ internal fun IncomeDetailsScreen(model: WorkspaceModel) {
     TextButton(onClick = model::back) { Text("Back") }
     Heading("Income receipt")
     val record = model.incomeReceipt ?: return
+    ChatAction(model, "Discuss receipt", "property", "income", record.id)
     val values = record.values
     var editing by rememberSaveable(record.id, record.version) { mutableStateOf(false) }
     RecordRow("Property", record.propertyName) {
