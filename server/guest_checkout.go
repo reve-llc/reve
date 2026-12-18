@@ -60,6 +60,10 @@ func checkoutSteps(steps []checklistStep, accessMethod string) []checklistStep {
 		{Title: "Inspect for damage", Instructions: "Check the areas named in the property instructions. Attach evidence before flagging damage for manager review."},
 		{Title: "Check for items left behind", Instructions: "Inspect the property for items left by guests. Document any finding that needs a manager's attention."},
 	}
+	return afterPreEntry(steps, required)
+}
+
+func afterPreEntry(steps, required []checklistStep) []checklistStep {
 	firstIndoor := 0
 	for firstIndoor < len(steps) && steps[firstIndoor].PreEntry {
 		firstIndoor++
@@ -67,23 +71,50 @@ func checkoutSteps(steps []checklistStep, accessMethod string) []checklistStep {
 	return slices.Concat(steps[:firstIndoor], required, steps[firstIndoor:])
 }
 
-func configureTurnover(ctx context.Context, tx pgx.Tx, id, service string, input scheduleJobRequest) error {
-	if service == guestCheckoutService {
+func configureGuestWorkflow(ctx context.Context, tx pgx.Tx, id, service string, input scheduleJobRequest) error {
+	if service != guestCheckoutService && input.CheckoutAccessMethod != "" {
+		return &workFault{http.StatusBadRequest, "Only guest checkout jobs use a checkout access method."}
+	}
+	if service != guestCheckinService && input.CheckinMode != "" {
+		return &workFault{http.StatusBadRequest, "Only guest check-in jobs use a check-in mode."}
+	}
+	switch service {
+	case guestCheckoutService:
 		if input.CheckoutAccessMethod != "concierge" && input.CheckoutAccessMethod != "lockbox" {
 			return &workFault{http.StatusBadRequest, "Choose concierge or lockbox access for guest checkout."}
 		}
-		var steps []checklistStep
-		err := tx.QueryRow(ctx, `SELECT `+regularAssignedSteps+` FROM job_plans plan
-			JOIN checklist_versions v ON v.id=plan.checklist_version_id WHERE plan.job_id=$1`, id).Scan(&steps)
+		steps, err := readRegularAssignedSteps(ctx, tx, id)
 		if err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `UPDATE job_plans SET checkout_access_method=$2,checkout_steps=$3::jsonb
-			WHERE job_id=$1`, id, input.CheckoutAccessMethod, checkoutSteps(steps, input.CheckoutAccessMethod)); err != nil {
+		_, err = tx.Exec(ctx, `UPDATE job_plans SET checkout_access_method=$2,checkout_steps=$3::jsonb
+			WHERE job_id=$1`, id, input.CheckoutAccessMethod, checkoutSteps(steps, input.CheckoutAccessMethod))
+		return err
+	case guestCheckinService:
+		if input.CheckinMode != "staffed" && input.CheckinMode != "self" {
+			return &workFault{http.StatusBadRequest, "Choose staffed or self check-in."}
+		}
+		steps, err := readRegularAssignedSteps(ctx, tx, id)
+		if err != nil {
 			return err
 		}
-	} else if input.CheckoutAccessMethod != "" {
-		return &workFault{http.StatusBadRequest, "Only guest checkout jobs use a checkout access method."}
+		_, err = tx.Exec(ctx, `UPDATE job_plans SET checkin_mode=$2,checkin_steps=$3::jsonb
+			WHERE job_id=$1`, id, input.CheckinMode, checkinSteps(steps, input.CheckinMode))
+		return err
+	}
+	return nil
+}
+
+func readRegularAssignedSteps(ctx context.Context, tx pgx.Tx, id string) ([]checklistStep, error) {
+	var steps []checklistStep
+	err := tx.QueryRow(ctx, `SELECT `+regularAssignedSteps+` FROM job_plans plan
+		JOIN checklist_versions v ON v.id=plan.checklist_version_id WHERE plan.job_id=$1`, id).Scan(&steps)
+	return steps, err
+}
+
+func configureTurnover(ctx context.Context, tx pgx.Tx, id, service string, input scheduleJobRequest) error {
+	if err := configureGuestWorkflow(ctx, tx, id, service, input); err != nil {
+		return err
 	}
 	if input.PrerequisiteJobID == "" {
 		return nil

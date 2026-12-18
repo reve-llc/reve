@@ -24,6 +24,16 @@ const actionLabel: Record<WorkAction, string> = {
   exception_release: "Record exception and release cleaning",
 };
 
+const checkinOutcomeLabel: Record<NonNullable<JobWork["checkinOutcome"]>, string> = {
+  staffed_handoff: "Key handoff recorded",
+  ready_for_self_checkin: "Ready for self check-in",
+};
+
+const checkinActionLabel: Record<NonNullable<Job["checkinMode"]>, string> = {
+  staffed: "Record key handoff",
+  self: "Mark ready for self check-in",
+};
+
 export function JobWorkView({ job, role }: { job: Job; role: Role }) {
   const [revision, setRevision] = useState(0);
   const path = "/jobs/" + encodeURIComponent(job.id) + "/work";
@@ -49,6 +59,8 @@ function JobWorkPanel({ path, initial, job, steps, role, refresh }: {
   const active = work.state === "in_progress";
   const reviewing = work.state === "blocked" || work.state === "flagged";
   const current = work.completedSteps;
+  const status = work.checkinOutcome ? checkinOutcomeLabel[work.checkinOutcome] :
+    job.checkoutAccessMethod && work.state === "completed" ? "Checkout verified" : workStateLabel[work.state];
   const managerActions: WorkAction[] = ["resume", "rework", "exception"];
   if (job.checkoutAccessMethod) managerActions.push("exception_release");
 
@@ -90,8 +102,7 @@ function JobWorkPanel({ path, initial, job, steps, role, refresh }: {
       {gate.prerequisiteJobId && <Link to={`/workspace/jobs/${gate.prerequisiteJobId}`}>View {prerequisite}</Link>}
     </div>}
     <div className="work-summary">
-      <p role="status"><strong>{job.checkoutAccessMethod && work.state === "completed" ?
-        "Checkout verified" : workStateLabel[work.state]}</strong> · {current} of {steps.length} steps verified
+      <p role="status"><strong>{status}</strong> · {current} of {steps.length} steps verified
         {work.completedAt && <span className="muted"> · {scheduleDate(work.completedAt)}</span>}
       </p>
       <button type="button" className="secondary" onClick={refresh} disabled={busy}>Refresh checklist</button>
@@ -103,6 +114,8 @@ function JobWorkPanel({ path, initial, job, steps, role, refresh }: {
         const ready = step.requiredEvidence?.every((kind) => evidence.some((item) => item.kind === kind)) ?? true;
         const canWork = role === "worker" && active && gate?.state !== "blocked" && index === current;
         const awaitingEntry = role === "worker" && index > current && steps[current]?.preEntry;
+        const completeLabel = index === steps.length - 1 && job.checkinMode ?
+          checkinActionLabel[job.checkinMode] : actionLabel.step;
         return <li key={index} className={index === current && active ? "current-step" : undefined}>
           <div>
             <h3>{step.title}</h3>
@@ -121,7 +134,7 @@ function JobWorkPanel({ path, initial, job, steps, role, refresh }: {
               run(() => api(path + `/evidence/${operation}?attempt=${work.attempt}&step=${index}`, { method: "PUT", body: file }))} />
             <EvidenceInput kind="video" busy={busy} send={(operation, file) =>
               run(() => api(path + `/evidence/${operation}?attempt=${work.attempt}&step=${index}`, { method: "PUT", body: file }))} />
-            <button type="button" disabled={busy || !ready} onClick={() => void mutate("step", { step: index })}>Complete step</button>
+            <button type="button" disabled={busy || !ready} onClick={() => void mutate("step", { step: index })}>{completeLabel}</button>
           </div>}
         </li>;
       })}

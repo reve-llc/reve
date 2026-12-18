@@ -27,6 +27,7 @@ type jobWork struct {
 	State          string         `json:"state"`
 	CompletedSteps int            `json:"completedSteps"`
 	CompletedAt    *time.Time     `json:"completedAt,omitempty"`
+	CheckinOutcome *string        `json:"checkinOutcome,omitempty"`
 	Evidence       []workEvidence `json:"evidence"`
 	History        []workEvent    `json:"history"`
 	Supplies       jobSupplies    `json:"supplies"`
@@ -80,6 +81,8 @@ func (a *app) readJobWork(ctx context.Context, account user, id string) (jobWork
 	var work jobWork
 	err := a.db.QueryRow(ctx, `SELECT COALESCE(w.attempt,1),COALESCE(w.state,'in_progress'),
 		COALESCE(w.completed_steps,0),w.completed_at,
+		CASE WHEN w.state='completed' THEN CASE plan.checkin_mode
+			WHEN 'staffed' THEN 'staffed_handoff' WHEN 'self' THEN 'ready_for_self_checkin' END END,
 		COALESCE((SELECT jsonb_agg(jsonb_build_object(
 			'mediaId',e.media_id,'operationId',o.operation_id,'attempt',o.attempt,
 			'step',o.step_index,'kind',o.evidence_kind) ORDER BY o.id)
@@ -103,9 +106,10 @@ func (a *app) readJobWork(ctx context.Context, account user, id string) (jobWork
 				WHERE claim.job_id=j.id AND ($2='manager' OR ($2='worker' AND claim.worker_id=$1))),'[]'::jsonb)),
 		COALESCE((SELECT jsonb_object_agg(kind, occurred_at)
 			FROM job_visit_events WHERE job_id=j.id),'{}'::jsonb),`+entryGateRecord+`
-		FROM jobs j JOIN properties p ON p.id=j.property_id
+		FROM jobs j JOIN properties p ON p.id=j.property_id LEFT JOIN job_plans plan ON plan.job_id=j.id
 		LEFT JOIN job_work w ON w.job_id=j.id WHERE `+jobVisible+` AND j.id=$3`, account.ID, account.Role, id).
-		Scan(&work.Attempt, &work.State, &work.CompletedSteps, &work.CompletedAt, &work.Evidence, &work.History, &work.Supplies, &work.Visit, &work.EntryGate)
+		Scan(&work.Attempt, &work.State, &work.CompletedSteps, &work.CompletedAt, &work.CheckinOutcome,
+			&work.Evidence, &work.History, &work.Supplies, &work.Visit, &work.EntryGate)
 	return work, err
 }
 
