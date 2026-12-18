@@ -9,10 +9,12 @@ require (
 	github.com/aws/smithy-go v1.31.2
 	github.com/jackc/pgx/v5 v5.13.0
 	golang.org/x/crypto v0.62.0
+	golang.org/x/oauth2 v0.38.0
 	golang.org/x/text v0.45.0
 )
 
 require (
+	cloud.google.com/go/compute/metadata v0.3.0 // indirect
 	github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.8.1 // indirect
 	github.com/aws/aws-sdk-go-v2/credentials v1.22.2 // indirect
 	github.com/aws/aws-sdk-go-v2/feature/ec2/imds v1.20.16 // indirect

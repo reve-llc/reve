@@ -116,6 +116,44 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
         request("/session", token, method = "DELETE")
     }
 
+    internal suspend fun notifications(token: String): List<WorkspaceNotification> =
+        JSONArray(request("/notifications", token)).records(::workspaceNotification)
+
+    internal suspend fun notification(token: String, id: String): WorkspaceNotification =
+        workspaceNotification(JSONObject(request("/notifications/$id", token)))
+
+    internal suspend fun readNotification(token: String, id: String) {
+        request("/notifications/$id/read", token, method = "PUT")
+    }
+
+    internal suspend fun notificationPreferences(token: String, propertyId: String): NotificationPreferences =
+        notificationPreferences(JSONObject(request("/properties/$propertyId/notification-preferences", token)))
+
+    internal suspend fun saveNotificationPreferences(
+        token: String, propertyId: String, draft: JSONObject
+    ): NotificationPreferences = notificationPreferences(JSONObject(
+        request("/properties/$propertyId/notification-preferences", token, "PUT", draft)
+    ))
+
+    private fun workspaceNotification(value: JSONObject) = WorkspaceNotification(
+        value.getString("id"), value.getString("kind"), value.getString("propertyName"),
+        value.getString("recordId"), value.getString("title"), value.getString("createdAt"), value.has("readAt")
+    )
+
+    private fun notificationPreferences(value: JSONObject) = NotificationPreferences(
+        value.getBoolean("incomeEnabled"), ServiceAlerts.entries.first { it.key == value.getString("serviceMode") },
+        value.getJSONArray("serviceTypes").let { types -> List(types.length(), types::getString) },
+        value.getJSONArray("availableServiceTypes").let { types -> List(types.length(), types::getString) }
+    )
+
+    suspend fun registerPush(token: String, installationId: String) {
+        request("/push-device", token, "PUT", JSONObject().put("installationId", installationId))
+    }
+
+    suspend fun removePush(token: String) {
+        request("/push-device", token, method = "DELETE")
+    }
+
     suspend fun acceptInvitation(code: String, name: String, password: String) {
         val body = JSONObject().put("token", code).put("name", name).put("password", password)
         request("/invitations/accept", method = "POST", body = body)

@@ -58,6 +58,14 @@ export type PropertyActivityEntry =
   | (ReceiptValues & { kind: "income_received"; id: string; version: number })
   | { kind: "service_completed"; id: string; title: string; serviceType: string; completedAt: string };
 
+export type Notification = {
+  id: string; kind: "income_received" | "service_completed"; propertyId: string;
+  propertyName: string; recordId: string; title: string; createdAt: string; readAt?: string;
+};
+export type NotificationPreferences = {
+  incomeEnabled: boolean; serviceMode: "none" | "all" | "selected";
+  serviceTypes: string[]; availableServiceTypes: string[];
+};
 export type ApprovalRule = { id: string; propertyId: string; currency: string; category?: string; limit: string };
 export type SpendingRequest = {
   id: string; propertyId: string; propertyName: string; jobId?: string; jobTitle?: string;

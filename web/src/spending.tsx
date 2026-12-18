@@ -22,16 +22,29 @@ export function SpendingList({ role }: { role: Role }) {
     {role === "owner" && <div className="page-actions">
       <Link to="/workspace/spending/approval-rules">Automatic approvals</Link>
     </div>}
-    <RecordView<SpendingRequest[]> path="/spending-requests">{(requests) => requests.length
-      ? <ul className="records">{requests.map((request) => <li key={request.id}>
-        <Link to={request.id}>
-          <strong>{request.amount} {request.currency} · {request.category}</strong>
-          <span>{request.propertyName} · {spendingStatus(request)}</span>
-        </Link>
-      </li>)}</ul>
-      : <p className="muted">No spending requests yet.</p>}
+    <RecordView<SpendingRequest[]> path="/spending-requests">{(requests) => role === "owner"
+      ? <>
+        <section aria-labelledby="pending-approvals">
+          <h2 id="pending-approvals">Approvals</h2>
+          <SpendingRows requests={requests.filter((request) => request.status === "pending")} empty="No pending approvals." />
+        </section>
+        <section aria-labelledby="spending-history">
+          <h2 id="spending-history">Spending history</h2>
+          <SpendingRows requests={requests.filter((request) => request.status !== "pending")} empty="No spending decisions yet." />
+        </section>
+      </>
+      : <SpendingRows requests={requests} empty="No spending requests yet." />}
     </RecordView>
   </>;
+}
+
+function SpendingRows({ requests, empty }: { requests: SpendingRequest[]; empty: string }) {
+  return requests.length ? <ul className="records">{requests.map((request) => <li key={request.id}>
+    <Link to={request.id}>
+      <strong>{request.amount} {request.currency} · {request.category}</strong>
+      <span>{request.propertyName} · {spendingStatus(request)}</span>
+    </Link>
+  </li>)}</ul> : <p className="muted">{empty}</p>;
 }
 
 export function NewSpendingRequest() {

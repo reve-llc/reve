@@ -69,9 +69,34 @@ internal class OfflineWork(private val context: Context) {
     private val directory = File(context.noBackupFilesDir, "offline-work")
     private val sessionFile = AtomicFile(File(directory, "session"))
 
-    fun session(): SignIn? = synchronized(lock) {
-        try {
-            val encrypted = sessionFile.readFully()
+    private val pushSignOuts = File(directory, "push-sign-outs")
+
+    fun session(): SignIn? = synchronized(lock) { readSession(sessionFile) }
+
+    fun setSession(value: SignIn?) = synchronized(lock) {
+        if (value == null) sessionFile.delete() else saveSession(sessionFile, value)
+    }
+
+    fun deferPushSignOut(value: SignIn) = synchronized(lock) {
+        saveSession(AtomicFile(File(pushSignOuts, UUID.randomUUID().toString())), value)
+    }
+
+    fun pendingPushSignOuts(): List<Pair<String, SignIn>> = synchronized(lock) {
+        pushSignOuts.listFiles().orEmpty().filter { notificationID.matches(it.name) }.mapNotNull { file ->
+            val record = AtomicFile(file)
+            val session = readSession(record)
+            if (session == null) record.delete()
+            session?.let { file.name to it }
+        }
+    }
+
+    fun completePushSignOut(id: String) = synchronized(lock) {
+        AtomicFile(File(pushSignOuts, id)).delete()
+    }
+
+    private fun readSession(file: AtomicFile): SignIn? {
+        return try {
+            val encrypted = file.readFully()
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.DECRYPT_MODE, sessionKey(), GCMParameterSpec(128, encrypted.copyOfRange(0, 12)))
             val value = JSONObject(cipher.doFinal(encrypted, 12, encrypted.size - 12).decodeToString())
@@ -84,16 +109,12 @@ internal class OfflineWork(private val context: Context) {
         }
     }
 
-    fun setSession(value: SignIn?) = synchronized(lock) {
-        if (value == null) {
-            sessionFile.delete()
-        } else {
-            val payload = JSONObject().put("id", value.account.id).put("name", value.account.name)
-                .put("role", value.account.role).put("token", value.token).toString().encodeToByteArray()
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.ENCRYPT_MODE, sessionKey())
-            sessionFile.commit(cipher.iv + cipher.doFinal(payload))
-        }
+    private fun saveSession(file: AtomicFile, value: SignIn) {
+        val payload = JSONObject().put("id", value.account.id).put("name", value.account.name)
+            .put("role", value.account.role).put("token", value.token).toString().encodeToByteArray()
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, sessionKey())
+        file.commit(cipher.iv + cipher.doFinal(payload))
     }
 
     fun expire(expected: SignIn) = synchronized(lock) {

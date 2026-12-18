@@ -140,8 +140,15 @@ func (a *app) setSessionCookie(w http.ResponseWriter, value string, maxAge int) 
 		SameSite: http.SameSiteStrictMode, Secure: !a.localHTTP, MaxAge: maxAge})
 }
 
-func (a *app) endSession(w http.ResponseWriter, r *http.Request, _ user) {
-	if _, err := a.db.Exec(r.Context(), `DELETE FROM sessions WHERE token_hash = $1`, tokenHash(requestToken(r))); err != nil {
+func (a *app) endSession(w http.ResponseWriter, r *http.Request) {
+	value := requestToken(r)
+	if !validToken(value) {
+		writeError(w, http.StatusUnauthorized, "Sign in to continue.")
+		return
+	}
+	// The token authorizes deletion of this single session even after it
+	// expires, so a device can complete a queued sign-out after reconnecting.
+	if _, err := a.db.Exec(r.Context(), `DELETE FROM sessions WHERE token_hash = $1`, tokenHash(value)); err != nil {
 		serverError(w, err)
 		return
 	}

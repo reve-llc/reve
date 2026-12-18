@@ -1,0 +1,197 @@
+package main
+
+import (
+	"context"
+	"net/http"
+	"slices"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
+
+type notification struct {
+	ID           string     `json:"id" db:"id"`
+	Kind         string     `json:"kind" db:"kind"`
+	PropertyID   string     `json:"propertyId" db:"property_id"`
+	PropertyName string     `json:"propertyName" db:"property_name"`
+	RecordID     string     `json:"recordId" db:"record_id"`
+	Title        string     `json:"title" db:"title"`
+	CreatedAt    time.Time  `json:"createdAt" db:"created_at"`
+	ReadAt       *time.Time `json:"readAt,omitempty" db:"read_at"`
+}
+
+type notificationPreferenceInput struct {
+	IncomeEnabled *bool    `json:"incomeEnabled"`
+	ServiceMode   string   `json:"serviceMode"`
+	ServiceTypes  []string `json:"serviceTypes"`
+}
+
+type notificationPreferences struct {
+	IncomeEnabled         bool     `json:"incomeEnabled"`
+	ServiceMode           string   `json:"serviceMode"`
+	ServiceTypes          []string `json:"serviceTypes"`
+	AvailableServiceTypes []string `json:"availableServiceTypes"`
+}
+
+func ownerNotifications(w http.ResponseWriter, account user) bool {
+	if account.Role != "owner" {
+		writeError(w, http.StatusForbidden, "Notifications are available to owners.")
+		return false
+	}
+	return true
+}
+
+const notificationsQuery = `SELECT n.id,n.kind,n.property_id,p.name AS property_name,
+	n.record_id,CASE n.kind WHEN 'income_received' THEN 'Income received' ELSE 'Service completed' END AS title,
+	n.created_at,n.read_at
+	FROM notifications n JOIN properties p ON p.id=n.property_id
+	WHERE n.recipient_id=$1`
+
+func (a *app) listNotifications(w http.ResponseWriter, r *http.Request, account user) {
+	if !ownerNotifications(w, account) {
+		return
+	}
+	rows, err := a.db.Query(r.Context(), notificationsQuery+` ORDER BY n.created_at DESC,n.id DESC`, account.ID)
+	result, err := collect(rows, err, pgx.RowToStructByName[notification])
+	writeRecord(w, result, err)
+}
+
+func (a *app) getNotification(w http.ResponseWriter, r *http.Request, account user) {
+	if !ownerNotifications(w, account) {
+		return
+	}
+	id, ok := checkedPathID(w, r)
+	if !ok {
+		return
+	}
+	rows, err := a.db.Query(r.Context(), notificationsQuery+` AND n.id=$2`, account.ID, id)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	result, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[notification])
+	writeRecord(w, result, err)
+}
+
+func (a *app) readNotification(w http.ResponseWriter, r *http.Request, account user) {
+	if !ownerNotifications(w, account) {
+		return
+	}
+	id, ok := checkedPathID(w, r)
+	if !ok {
+		return
+	}
+	result, err := a.db.Exec(r.Context(), `UPDATE notifications SET read_at=COALESCE(read_at,now())
+		WHERE recipient_id=$1 AND id=$2`, account.ID, id)
+	switch {
+	case err != nil:
+		serverError(w, err)
+	case result.RowsAffected() == 0:
+		missing(w)
+	default:
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func queryNotificationPreferences(ctx context.Context, db queryRow, propertyID, ownerID string) (notificationPreferences, error) {
+	var result notificationPreferences
+	err := db.QueryRow(ctx, `SELECT COALESCE(pref.income_enabled,true),COALESCE(pref.service_mode,'none'),
+		COALESCE(pref.service_types,'{}'::text[]),
+		ARRAY(SELECT service_type FROM (
+			VALUES ('cleaning'),('guest_checkin'),('guest_checkout')
+		) AS built_in(service_type) UNION
+			SELECT t.service_type FROM jobs j JOIN job_plans plan ON plan.job_id=j.id
+			JOIN checklist_versions v ON v.id=plan.checklist_version_id JOIN checklist_templates t ON t.id=v.template_id
+			WHERE j.property_id=m.property_id
+			UNION SELECT service_type FROM property_checklist_settings WHERE property_id=m.property_id
+			UNION SELECT unnest(pref.service_types) ORDER BY service_type)
+		FROM property_members m
+		LEFT JOIN owner_notification_preferences pref ON pref.property_id=m.property_id AND pref.user_id=m.user_id
+		WHERE m.property_id=$1 AND m.user_id=$2`, propertyID, ownerID).
+		Scan(&result.IncomeEnabled, &result.ServiceMode, &result.ServiceTypes, &result.AvailableServiceTypes)
+	return result, err
+}
+
+func (a *app) getNotificationPreferences(w http.ResponseWriter, r *http.Request, account user) {
+	if !ownerNotifications(w, account) {
+		return
+	}
+	id, ok := checkedPathID(w, r)
+	if !ok {
+		return
+	}
+	result, err := queryNotificationPreferences(r.Context(), a.db, id, account.ID)
+	writeRecord(w, result, err)
+}
+
+func (a *app) setNotificationPreferences(w http.ResponseWriter, r *http.Request, account user) {
+	if !ownerNotifications(w, account) {
+		return
+	}
+	id, ok := checkedPathID(w, r)
+	if !ok {
+		return
+	}
+	var input notificationPreferenceInput
+	if !readJSON(w, r, &input) {
+		return
+	}
+	if input.IncomeEnabled == nil || len(input.ServiceTypes) > 100 ||
+		(input.ServiceMode != "none" && input.ServiceMode != "all" && input.ServiceMode != "selected") ||
+		(input.ServiceMode == "selected") != (len(input.ServiceTypes) > 0) {
+		writeError(w, http.StatusBadRequest, "Choose income alerts and all, selected, or no service alerts.")
+		return
+	}
+	serviceTypes := make([]string, 0, len(input.ServiceTypes))
+	for _, service := range input.ServiceTypes {
+		key := serviceKey(service)
+		if !serviceTypePattern.MatchString(key) {
+			writeError(w, http.StatusBadRequest, "Choose a valid service type.")
+			return
+		}
+		serviceTypes = append(serviceTypes, key)
+	}
+	slices.Sort(serviceTypes)
+	serviceTypes = slices.Compact(serviceTypes)
+	ctx := r.Context()
+	var result notificationPreferences
+	err := pgx.BeginFunc(ctx, a.db, func(tx pgx.Tx) error {
+		changed, err := tx.Exec(ctx, `INSERT INTO owner_notification_preferences
+			(property_id,user_id,income_enabled,service_mode,service_types)
+			SELECT property_id,user_id,$3,$4,$5 FROM property_members WHERE property_id=$1 AND user_id=$2
+			ON CONFLICT (property_id,user_id) DO UPDATE SET income_enabled=excluded.income_enabled,
+				service_mode=excluded.service_mode,service_types=excluded.service_types`,
+			id, account.ID, *input.IncomeEnabled, input.ServiceMode, serviceTypes)
+		if err != nil {
+			return err
+		}
+		if changed.RowsAffected() == 0 {
+			return pgx.ErrNoRows
+		}
+		result, err = queryNotificationPreferences(ctx, tx, id, account.ID)
+		return err
+	})
+	writeRecord(w, result, err)
+}
+
+// An inbox item and its pending deliveries commit with the original event.
+// Replays use the same item, even if an owner has since changed preferences.
+func notifyPropertyOwners(ctx context.Context, tx pgx.Tx, propertyID, kind, recordID, serviceType string) error {
+	_, err := tx.Exec(ctx, `WITH added AS (
+		INSERT INTO notifications (recipient_id,property_id,kind,record_id)
+		SELECT m.user_id,m.property_id,$2,$3
+		FROM property_members m JOIN users u ON u.id=m.user_id AND u.role='owner'
+		LEFT JOIN owner_notification_preferences pref ON pref.user_id=m.user_id AND pref.property_id=m.property_id
+		WHERE m.property_id=$1 AND (
+			($2='income_received' AND COALESCE(pref.income_enabled,true))
+			OR ($2='service_completed' AND (pref.service_mode='all'
+				OR (pref.service_mode='selected' AND $4=ANY(pref.service_types))))
+		)
+		ON CONFLICT (recipient_id,kind,record_id) DO NOTHING RETURNING id,recipient_id
+	)
+	INSERT INTO notification_push_outbox (notification_id,device_id)
+	SELECT added.id,d.id FROM added JOIN sessions s ON s.user_id=added.recipient_id
+	JOIN android_push_devices d ON d.session_hash=s.token_hash
+	WHERE s.expires_at > now() AND d.refreshed_at > now() - interval '30 days' FOR KEY SHARE OF d`, propertyID, kind, recordID, serviceType)
+	return err
+}

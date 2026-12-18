@@ -87,7 +87,23 @@ func serve(ctx context.Context, db *pgxpool.Pool) error {
 	if webDir == "" {
 		webDir = "web/dist"
 	}
-	handler := (&app{db: db, objects: objects, localHTTP: localHTTP, webDir: webDir}).handler()
+	sender, err := configuredPush(ctx)
+	if err != nil {
+		return err
+	}
+	if sender != nil {
+		dispatch, stopDispatch := context.WithCancel(ctx)
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			dispatchNotifications(dispatch, db, sender)
+		}()
+		defer func() {
+			stopDispatch()
+			<-done
+		}()
+	}
+	handler := (&app{db: db, objects: objects, localHTTP: localHTTP, webDir: webDir, pushEnabled: sender != nil}).handler()
 	server := &http.Server{Addr: address, Handler: handler, ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second}
 	result := make(chan error, 1)

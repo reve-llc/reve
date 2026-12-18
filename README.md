@@ -63,6 +63,14 @@ Managers can configure required supplies and their storage locations under each 
 
 The Go API can store checklist evidence and stream private media from S3-compatible object storage. Set `REVE_MEDIA_BUCKET` and `AWS_REGION`, and supply credentials through the standard AWS SDK credential chain. Use `REVE_S3_ENDPOINT` for an S3-compatible provider such as MinIO. Block public access at the bucket and grant the API read access to workspace media and `s3:PutObject` for the `evidence/` prefix. Configure any reverse proxy to allow evidence request bodies up to 32 MiB. Use HTTPS for remote storage. The local loopback development mode also supports an HTTP endpoint and can run before a bucket is configured. Media links are authenticated API URLs scoped to property membership and job assignment.
 
+## Android push
+
+The notification inbox and property preferences work without Firebase. To enable Android push, register the Android application ID `com.revellc.reve` in a Firebase project, enable the Firebase Cloud Messaging API, and place the downloaded `google-services.json` in `android/app/` before building. The file is ignored by Git. A build without this file displays the in-app inbox and indicates that Android push is unavailable.
+
+Set `REVE_FCM_PROJECT_ID` on the Go service and provide Google Application Default Credentials with permission to send FCM messages to that project. Use the same Firebase project for the Android client and server. Keep server credentials out of the app and repository. Without a project ID the Go service runs without push delivery. [Firebase Android setup](https://firebase.google.com/docs/android/setup) and [FCM server authorization](https://firebase.google.com/docs/cloud-messaging/send/v1-api) describe the project configuration.
+
+On an Android device with Google Play services, owners can enable push under **Notifications** and grant the OS permission. System notifications show a generic message and open the authorized inbox item. The inbox retains the original record if a provider delivery fails. The server retries transient delivery failures for up to one day while the registration is active. The integration tests use a controlled sender without cloud credentials. Verify delivery on a configured device to check the live Firebase connection.
+
 ## Verify
 
 Run `go test ./...` and `npm --prefix web run build`. Set `REVE_TEST_DATABASE_URL` to a test PostgreSQL database to exercise authorization, invitations, migrations, ordered checklist completion, evidence retry and media access. The test creates and drops its own schema. Build the Android debug app with `cd android && ./gradlew :app:assembleDebug`.

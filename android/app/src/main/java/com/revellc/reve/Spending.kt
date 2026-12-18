@@ -60,8 +60,22 @@ internal fun SpendingListScreen(model: WorkspaceModel) {
             Text("Automatic approvals")
         }
     }
-    if (model.spendingRequests.isEmpty() && !model.busy && model.error == null) Text("No spending requests yet.")
-    model.spendingRequests.forEach { request ->
+    val requests = model.spendingRequests
+    val ready = !model.busy && model.error == null
+    if (model.account?.role == "owner") {
+        SectionHeading("Approvals")
+        SpendingRows(model, requests.filter { it.status == "pending" }, "No pending approvals.", ready)
+        SectionHeading("Spending history")
+        SpendingRows(model, requests.filter { it.status != "pending" }, "No spending decisions yet.", ready)
+    } else {
+        SpendingRows(model, requests, "No spending requests yet.", ready)
+    }
+}
+
+@Composable
+private fun SpendingRows(model: WorkspaceModel, requests: List<SpendingRequest>, empty: String, ready: Boolean) {
+    if (requests.isEmpty() && ready) Text(empty)
+    requests.forEach { request ->
         RecordRow("${request.displayAmount} · ${request.category}", "${request.propertyName} · ${request.displayStatus}") {
             model.open(Page.SpendingDetails(request.id), rememberCurrent = true)
         }

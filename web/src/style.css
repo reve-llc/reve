@@ -118,3 +118,14 @@ section + section { margin-top: 1.75rem; }
 .income-reference { overflow-wrap: anywhere; }
 .income-status { margin-bottom: .65rem; }
 .income-history li + li { margin-top: .65rem; }
+
+.task-form .notification-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.task-form .notification-choice input {
+  width: auto;
+  min-height: 0;
+}

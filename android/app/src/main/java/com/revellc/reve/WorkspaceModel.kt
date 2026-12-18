@@ -20,6 +20,9 @@ sealed interface Page {
     data object Properties : Page
     data object Jobs : Page
     data object Spending : Page
+    data object Notifications : Page
+    data class NotificationTarget(val id: String) : Page
+    data class NotificationPreferences(val propertyId: String) : Page
     data class SpendingDetails(val id: String) : Page
     data class ApprovalRules(val propertyId: String? = null) : Page
     data class NewSpendingRequest(val propertyId: String? = null, val jobId: String? = null, val sourceClaimId: String? = null) : Page
@@ -40,6 +43,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
     private var token: String? = restored?.token
     private var history = listOf<Page>()
     private var navigationVersion = 0
+    private var pendingPushTarget: String? = null
 
     var page by mutableStateOf<Page>(Page.SignInPage)
         private set
@@ -83,6 +87,14 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
     var invitation by mutableStateOf<Invitation?>(null)
         private set
 
+    internal var notifications by mutableStateOf<List<WorkspaceNotification>>(emptyList())
+        private set
+    internal var notificationPreferences by mutableStateOf<NotificationPreferences?>(null)
+        private set
+    internal val pushAvailable = PushNotifications.available(application)
+    internal var pushEnabled by mutableStateOf(restored?.let { PushNotifications.consent(application, it.account.id) } == true)
+        private set
+
     var templates by mutableStateOf<List<ChecklistVersion>>(emptyList())
         private set
     var publishedTemplateId by mutableStateOf<String?>(null)
@@ -98,7 +110,9 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         if (restored != null) {
             openHome(restored.account)
             scheduleSync(restored.account.id)
+            if (pushEnabled) PushNotifications.scheduleRegistration(application)
         }
+        if (pushAvailable && offline.pendingPushSignOuts().isNotEmpty()) PushNotifications.scheduleSignOut(application)
         viewModelScope.launch {
             OfflineWork.changes.collect {
                 if (account != null && offline.session() == null) {
@@ -172,6 +186,8 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         propertyActivity = emptyList()
         incomeReceipt = null
         incomeConflict = false
+        notifications = emptyList()
+        notificationPreferences = null
         invitation = null
         templates = emptyList()
         workers = emptyList()
@@ -206,6 +222,35 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
                 Page.Spending -> {
                     val result = api.spendingRequests(key)
                     val apply = { spendingRequests = result }
+                    apply
+                }
+                Page.Notifications -> {
+                    val result = api.notifications(key)
+                    val apply = { notifications = result }
+                    apply
+                }
+                is Page.NotificationTarget -> {
+                    val item = api.notification(key, next.id)
+                    val target = when (item.kind) {
+                        "income_received" -> Page.IncomeDetails(item.recordId)
+                        "service_completed" -> Page.JobDetails(item.recordId)
+                        else -> throw WorkInputError("This notification is unavailable.")
+                    }
+                    api.readNotification(key, item.id)
+                    val apply = {
+                        if (pendingPushTarget == next.id) pendingPushTarget = null
+                        history = listOf(Page.Notifications)
+                        navigate(target)
+                    }
+                    apply
+                }
+                is Page.NotificationPreferences -> {
+                    val selected = api.property(key, next.propertyId)
+                    val preferences = api.notificationPreferences(key, next.propertyId)
+                    val apply = {
+                        property = selected
+                        notificationPreferences = preferences
+                    }
                     apply
                 }
                 is Page.SpendingDetails -> {
@@ -446,14 +491,70 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    internal fun saveNotificationPreferences(draft: JSONObject) {
+        val key = token ?: return
+        val id = (page as? Page.NotificationPreferences)?.propertyId ?: return
+        runRequest {
+            val saved = api.saveNotificationPreferences(key, id, draft)
+            val apply = {
+                notificationPreferences = saved
+                status = "Notification preferences saved."
+            }
+            apply
+        }
+    }
+
+    internal fun enablePush() {
+        val key = token ?: return
+        val owner = account ?: return
+        val context = getApplication<Application>()
+        if (!pushAvailable) return
+        if (!PushNotifications.allowed(context)) {
+            pushPermissionDenied()
+            return
+        }
+        runRequest {
+            PushNotifications.withRegisteredInstallation { installation ->
+                if (token == key) api.registerPush(key, installation)
+                // Preserve consent across navigation, but never switch it to another account.
+                if (token == key) {
+                    PushNotifications.setConsent(context, owner.id)
+                    pushEnabled = true
+                }
+            }
+            val apply = { status = "Android push is on." }
+            apply
+        }
+    }
+
+    internal fun disablePush() {
+        val context = getApplication<Application>()
+        PushNotifications.setConsent(context, null)
+        pushEnabled = false
+        PushNotifications.scheduleRegistration(context)
+        status = "Android push is off on this device."
+    }
+
+    internal fun openPushNotification(id: String) {
+        pendingPushTarget = id
+        if (account != null) open(Page.NotificationTarget(id))
+    }
+
+    internal fun pushPermissionDenied() {
+        error = "Allow notifications in Android settings to enable push."
+    }
+
     fun signIn(email: String, password: String) = runRequest {
         val result = api.signIn(email, password)
         val apply = {
             offline.setSession(result)
             token = result.token
             account = result.account
-            openHome(result.account)
+            pushEnabled = PushNotifications.consent(getApplication(), result.account.id)
+            val pending = pendingPushTarget
+            if (pending == null) openHome(result.account) else open(Page.NotificationTarget(pending))
             scheduleSync(result.account.id)
+            if (pushEnabled) PushNotifications.scheduleRegistration(getApplication())
         }
         apply
     }
@@ -469,6 +570,15 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
 
     fun signOut() {
         val key = token ?: return
+        val context = getApplication<Application>()
+        val session = account?.let { SignIn(it, key) }
+        pendingPushTarget = null
+        if (pushAvailable && session != null) {
+            offline.deferPushSignOut(session)
+            clearSession()
+            PushNotifications.scheduleSignOut(context)
+            return
+        }
         clearSession()
         viewModelScope.launch {
             try {
@@ -603,6 +713,8 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
 
     private fun clearSession() {
         account?.let { WorkSync.cancel(getApplication(), it.id) }
+        if (pushAvailable) PushNotifications.setConsent(getApplication(), null, resetSeen = true)
+        pushEnabled = false
         offline.setSession(null)
         downloadedJobs = emptyList()
         token = null
@@ -625,6 +737,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
             } catch (apiError: ApiError) {
                 if (current == navigationVersion) {
                     if (apiError.status == 401 && account != null) clearSession()
+                    else if (page is Page.NotificationTarget && apiError.status in setOf(403, 404)) pendingPushTarget = null
                     else if (apiError.status in setOf(403, 404) && page is Page.JobDetails && account?.role == "worker") {
                         offline.hideJob(checkNotNull(account).id, (page as Page.JobDetails).id)
                         jobRecord = null
