@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
+
 import { api, type Job, type JobWork, type Role, type SupplyItem } from "./api";
 import { scheduleDate } from "./scheduling";
 import { SupplyRows, supplyItems, type SupplyRow } from "./supply-rows";
+
+const resolutionLabel = { resolved: "Resolved", follow_up: "Follow-up job scheduled", spending_request: "Spending request created" };
 
 type SupplyAction =
   | { kind: "pickup"; picked: number[] }
@@ -116,16 +119,18 @@ export function JobSupplies({ job, initial, role }: { job: Job; initial: JobWork
           {claim.note && <p>{claim.note}</p>}
           {!claim.resolution && <p>Open</p>}
           {claim.resolution && <p>
-            {claim.resolution === "resolved" ? "Resolved" : "Follow-up job scheduled"}
+            {resolutionLabel[claim.resolution]}
             {claim.resolvedBy && ` by ${claim.resolvedBy}`}
             {claim.resolvedAt && ` · ${scheduleDate(claim.resolvedAt)}`}
             {claim.resolutionNote && ` · ${claim.resolutionNote}`}
           </p>}
           {claim.followUpJobId && <Link to={`/workspace/jobs/${claim.followUpJobId}`}>View follow-up job</Link>}
+          {claim.spendingRequestId && <Link to={`/workspace/spending/${claim.spendingRequestId}`}>View spending request</Link>}
           {manager && !claim.resolution && <div className="work-actions">
             <button className="secondary" type="button" disabled={busy}
               onClick={() => setResolution(claim.id)}>Resolve claim</button>
             <Link to={`/workspace/jobs/schedule/${job.propertyId}?claim=${claim.id}&sourceJob=${job.id}`}>Schedule follow-up</Link>
+            <Link to={`/workspace/spending/new?propertyId=${job.propertyId}&jobId=${job.id}&claim=${claim.id}`}>Create spending request</Link>
           </div>}
           {!claim.resolution && resolution === claim.id && <form className="task-form" onSubmit={(event) => {
             event.preventDefault();

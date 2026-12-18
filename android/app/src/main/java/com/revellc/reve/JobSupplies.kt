@@ -2,6 +2,8 @@ package com.revellc.reve
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -10,11 +12,13 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import org.json.JSONArray
@@ -199,14 +203,23 @@ private fun ClaimRecord(model: WorkspaceModel, job: Job, claim: JSONObject, mana
     var resolving by rememberSaveable(id) { mutableStateOf(false) }
     var reason by rememberSaveable(id) { mutableStateOf("") }
     val resolvedAt = claim.cleanString("resolvedAt")
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    val original = (model.page as? Page.JobDetails)?.sourceClaimId == id
+    val focus = remember { BringIntoViewRequester() }
+    LaunchedEffect(original) {
+        if (original) focus.bringIntoView()
+    }
+    Column(Modifier.bringIntoViewRequester(focus), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Detail(claimName(claim.getString("kind")), "${claim.getString("worker")} · ${scheduleDate(claim.getString("createdAt"))}")
         SupplySummary(claim.optJSONArray("items"))
         claim.cleanString("note").takeIf(String::isNotBlank)?.let { Text(it) }
         val resolution = claim.cleanString("resolution")
         if (resolution.isBlank()) Text("Open")
         else {
-            val status = if (resolution == "resolved") "Resolved" else "Follow-up job scheduled"
+            val status = when (resolution) {
+                "resolved" -> "Resolved"
+                "spending_request" -> "Spending request created"
+                else -> "Follow-up job scheduled"
+            }
             val resolvedBy = claim.cleanString("resolvedBy")
             Text(listOf(status, resolvedBy, resolvedAt.takeIf(String::isNotBlank)?.let(::scheduleDate).orEmpty())
                 .filter(String::isNotBlank).joinToString(" · "))
@@ -216,11 +229,20 @@ private fun ClaimRecord(model: WorkspaceModel, job: Job, claim: JSONObject, mana
         if (followUp.isNotBlank()) {
             TextButton(onClick = { model.open(Page.JobDetails(followUp), rememberCurrent = true) }) { Text("View follow-up job") }
         }
+        val spendingRequest = claim.cleanString("spendingRequestId")
+        if (spendingRequest.isNotBlank()) {
+            TextButton(onClick = { model.open(Page.SpendingDetails(spendingRequest), rememberCurrent = true) }) {
+                Text("View spending request")
+            }
+        }
         if (manager && resolution.isBlank()) {
             OutlinedButton(enabled = !model.busy, onClick = { resolving = true }) { Text("Resolve claim") }
             TextButton(onClick = { model.open(Page.ScheduleJob(job.propertyId, id), rememberCurrent = true) }) {
                 Text("Schedule follow-up")
             }
+            TextButton(onClick = {
+                model.open(Page.NewSpendingRequest(job.propertyId, job.id, id), rememberCurrent = true)
+            }) { Text("Create spending request") }
             if (resolving) {
                 Field("Resolution reason", reason, { reason = it.take(2000) })
                 Button(enabled = !model.busy && reason.isNotBlank(), onClick = {

@@ -163,12 +163,14 @@ private fun WorkspaceNavigation(account: Account, model: WorkspaceModel) {
     val tabs = buildList {
         if (account.role != "worker") add(Page.Properties to "Properties")
         add(Page.Jobs to "Jobs")
+        if (account.role != "worker") add(Page.Spending to "Spending")
         if (account.role == "manager") add(Page.Invitations to "Invitations")
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         tabs.forEach { (destination, text) ->
             val current = when (model.page) {
                 is Page.PropertyDetails -> Page.Properties
+                is Page.SpendingDetails, is Page.NewSpendingRequest -> Page.Spending
                 is Page.JobDetails, is Page.ScheduleJob, is Page.PropertyChecklist, Page.ChecklistTemplates -> Page.Jobs
                 else -> model.page
             }
@@ -283,6 +285,9 @@ private fun WorkspacePage(model: WorkspaceModel) {
                 JobWorkScreen(model, job)
             }
         }
+        Page.Spending -> SpendingListScreen(model)
+        is Page.SpendingDetails -> SpendingDetailsScreen(model)
+        is Page.NewSpendingRequest -> NewSpendingScreen(model, model.page as Page.NewSpendingRequest)
         Page.ChecklistTemplates -> ChecklistTemplatesScreen(model)
         is Page.PropertyChecklist -> PropertyChecklistScreen(model)
         is Page.ScheduleJob -> ScheduleJobScreen(model)
@@ -333,7 +338,7 @@ private fun JobRows(model: WorkspaceModel, showProperty: Boolean = true) {
 }
 
 @Composable
-private fun RecordRow(title: String, subtitle: String? = null, open: () -> Unit) {
+internal fun RecordRow(title: String, subtitle: String? = null, open: () -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(onClick = open).heightIn(min = 48.dp).padding(vertical = 8.dp),
         verticalArrangement = Arrangement.Center
     ) {

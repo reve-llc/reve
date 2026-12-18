@@ -29,17 +29,18 @@ type supplyPickup struct {
 }
 
 type workerClaim struct {
-	ID             string       `json:"id"`
-	Kind           string       `json:"kind"`
-	Items          []supplyItem `json:"items"`
-	Note           string       `json:"note"`
-	Worker         string       `json:"worker"`
-	CreatedAt      time.Time    `json:"createdAt"`
-	Resolution     string       `json:"resolution,omitempty"`
-	ResolutionNote string       `json:"resolutionNote,omitempty"`
-	ResolvedBy     string       `json:"resolvedBy,omitempty"`
-	ResolvedAt     *time.Time   `json:"resolvedAt,omitempty"`
-	FollowUpJobID  string       `json:"followUpJobId,omitempty"`
+	ID                string       `json:"id"`
+	Kind              string       `json:"kind"`
+	Items             []supplyItem `json:"items"`
+	Note              string       `json:"note"`
+	Worker            string       `json:"worker"`
+	CreatedAt         time.Time    `json:"createdAt"`
+	Resolution        string       `json:"resolution,omitempty"`
+	ResolutionNote    string       `json:"resolutionNote,omitempty"`
+	ResolvedBy        string       `json:"resolvedBy,omitempty"`
+	ResolvedAt        *time.Time   `json:"resolvedAt,omitempty"`
+	SpendingRequestID string       `json:"spendingRequestId,omitempty"`
+	FollowUpJobID     string       `json:"followUpJobId,omitempty"`
 }
 
 type jobSupplies struct {

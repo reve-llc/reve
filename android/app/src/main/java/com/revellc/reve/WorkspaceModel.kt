@@ -19,12 +19,15 @@ sealed interface Page {
     data object AcceptInvitation : Page
     data object Properties : Page
     data object Jobs : Page
+    data object Spending : Page
+    data class SpendingDetails(val id: String) : Page
+    data class NewSpendingRequest(val propertyId: String? = null, val jobId: String? = null, val sourceClaimId: String? = null) : Page
     data object Invitations : Page
     data object ChecklistTemplates : Page
     data class PropertyChecklist(val id: String, val service: String? = null) : Page
     data class ScheduleJob(val id: String, val sourceClaimId: String? = null) : Page
     data class PropertyDetails(val id: String) : Page
-    data class JobDetails(val id: String) : Page
+    data class JobDetails(val id: String, val sourceClaimId: String? = null) : Page
 }
 
 class WorkspaceModel(application: Application) : AndroidViewModel(application) {
@@ -61,6 +64,10 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         private set
     private var jobRecord: JSONObject? = null
     var usingDownloads by mutableStateOf(false)
+        private set
+    internal var spendingRequests by mutableStateOf<List<SpendingRequest>>(emptyList())
+        private set
+    internal var spendingRequest by mutableStateOf<SpendingRequest?>(null)
         private set
     var invitation by mutableStateOf<Invitation?>(null)
         private set
@@ -148,6 +155,8 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         work = null
         pendingWork = emptyList()
         usingDownloads = false
+        spendingRequests = emptyList()
+        spendingRequest = null
         invitation = null
         templates = emptyList()
         workers = emptyList()
@@ -176,6 +185,25 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
                         }
                         usingDownloads = result == null
                         jobs = result.orEmpty()
+                    }
+                    apply
+                }
+                Page.Spending -> {
+                    val result = api.spendingRequests(key)
+                    val apply = { spendingRequests = result }
+                    apply
+                }
+                is Page.SpendingDetails -> {
+                    val result = api.spendingRequest(key, next.id)
+                    val apply = { spendingRequest = result }
+                    apply
+                }
+                is Page.NewSpendingRequest -> {
+                    val available = api.properties(key)
+                    val related = if (next.sourceClaimId == null) api.jobs(key) else emptyList()
+                    val apply = {
+                        properties = available
+                        jobs = related
                     }
                     apply
                 }
@@ -284,6 +312,34 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
             val apply = {
                 history = listOf(Page.Jobs)
                 navigate(Page.JobDetails(saved.id))
+            }
+            apply
+        }
+    }
+
+    internal fun submitSpendingRequest(draft: JSONObject) {
+        val key = token ?: return
+        runRequest {
+            val result = api.createSpendingRequest(key, draft)
+            val apply = { navigate(Page.SpendingDetails(result.id)) }
+            apply
+        }
+    }
+
+    internal fun decideSpending(id: String, draft: JSONObject) {
+        val key = token ?: return
+        runRequest {
+            var conflict: String? = null
+            val result = try {
+                api.decideSpending(key, id, draft)
+            } catch (failure: ApiError) {
+                if (failure.status != 409) throw failure
+                conflict = failure.message
+                api.spendingRequest(key, id)
+            }
+            val apply = {
+                spendingRequest = result
+                error = conflict
             }
             apply
         }

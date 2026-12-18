@@ -44,8 +44,14 @@ export type JobVisit = Partial<Record<VisitEvent, string>>;
 export type SupplyItem = { name: string; quantity: number; storageLocation?: string };
 export type WorkerClaim = {
   id: string; kind: "supplies" | "service"; items: SupplyItem[]; note: string; worker: string; createdAt: string;
-  resolution?: "resolved" | "follow_up"; resolutionNote?: string; resolvedBy?: string; resolvedAt?: string;
-  followUpJobId?: string;
+  resolution?: "resolved" | "follow_up" | "spending_request"; resolutionNote?: string; resolvedBy?: string; resolvedAt?: string;
+  followUpJobId?: string; spendingRequestId?: string;
+};
+export type SpendingRequest = {
+  id: string; propertyId: string; propertyName: string; jobId?: string; jobTitle?: string;
+  sourceClaimId?: string; category: string; amount: string; currency: string; reason: string; quote?: string;
+  status: "pending" | "approved" | "declined";
+  history: { kind: "submitted" | "approved" | "declined"; actorId: string; actor: string; note?: string; at: string }[];
 };
 export type JobWork = {
   attempt: number; state: WorkState; completedSteps: number; completedAt?: string;

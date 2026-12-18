@@ -124,3 +124,20 @@ The work response includes `supplies: {pickup?, claims}`. Pickup contains `picke
 A manager can resolve each claim once. To schedule a follow-up, choose a worker, checklist, and schedule at the source property. Job creation and closing the claim commit together. A competing resolution or follow-up returns `409` after the first outcome commits.
 
 Use a new UUID for each pickup or claim operation and keep the original payload with it. Replays return the current snapshot and cannot create a second pickup or claim. A reused ID with changed fields returns `409`. Android queues pickup and claims for downloaded jobs, retains them across restarts, and submits them when connectivity returns. Rework and checklist completion do not invalidate those actions. The web workflow requires connectivity.
+
+## Spending requests
+
+| Method and path | Request | Response |
+| --- | --- | --- |
+| `GET /spending-requests` | | `200` with the spending requests for the owner or manager's assigned properties, with pending requests first. |
+| `GET /spending-requests/{id}` | | `200` with a visible request and its history. |
+| `POST /spending-requests` | `{operationId, propertyId, category, amount, currency, reason, quote?, jobId?, sourceClaimId?}` | `201` with the manager's new request. An identical retry returns `200` with the current record. |
+| `POST /spending-requests/{id}/decision` | `{operationId, decision: "approved" or "declined", note?}` | `200` with the owner's recorded decision. An identical retry returns the current record. |
+
+Send `amount` as a positive decimal string with up to 14 whole digits and the fractional precision of the ISO currency. For example, send `"380.00"` with `"DOP"`. The API preserves the exact amount and returns a string with the currency's fractional digits. `quote` can contain the quoted terms or a vendor reference. A related job must belong to the same property.
+
+A request includes `id`, `propertyId`, `propertyName`, `category`, `amount`, `currency`, `reason`, `status`, and `history`. It can also include `quote`, `jobId`, and `jobTitle`. Status is `pending`, `approved`, or `declined`. A history event is `{kind, actorId, actor, at, note?}`. Submission adds a `submitted` event. An owner adds at most one `approved` or `declined` event. A change to the amount, currency, or scope requires a new spending request. An approval authorizes only the proposal on that record.
+
+Submit an open worker claim using `sourceClaimId`. The linked job comes from the claim. The manager can open the request from the claim's `spendingRequestId` or open the original claim from the request. Both links commit in the same transaction as the proposal. The claim shows `resolution: "spending_request"`. The worker sees that resolution on the job without a link to the financial record. The owner sees the related job without the worker claim details.
+
+Use the same operation ID and fields when retrying after an interrupted response. Reusing the ID for different fields returns `409`. If an owner already decided the request or a manager already resolved or converted the claim, another attempt with a new operation ID returns `409`. Spending forms require connectivity on both clients.
