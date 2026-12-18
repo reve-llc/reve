@@ -60,7 +60,8 @@ func (s *testStore) open(_ context.Context, key, byteRange string, head bool) (s
 	return storedObject{length: &length, body: io.NopCloser(strings.NewReader("photo"))}, nil
 }
 
-func TestWorkspace(t *testing.T) {
+func workspaceTestDatabase(t *testing.T) *pgxpool.Pool {
+	t.Helper()
 	dsn := os.Getenv("REVE_TEST_DATABASE_URL")
 	if dsn == "" {
 		t.Skip("set REVE_TEST_DATABASE_URL to exercise the PostgreSQL workspace")
@@ -91,43 +92,13 @@ func TestWorkspace(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(scoped.Close)
-	db = scoped
-	password := token()
+	return scoped
+}
 
-	for range 2 {
-		if err := migrate(ctx, db); err != nil {
-			t.Fatal(err)
-		}
-		if err := seed(ctx, db, password); err != nil {
-			t.Fatal(err)
-		}
-	}
-	const (
-		casaChat     = "30000000-0000-4000-8000-000000000001"
-		villaChat    = "30000000-0000-4000-8000-000000000002"
-		propertyChat = "30000000-0000-4000-8000-000000000003"
-		casaPhoto    = "40000000-0000-4000-8000-000000000001"
-		villaPhoto   = "40000000-0000-4000-8000-000000000002"
-	)
-	_, err = db.Exec(ctx, `INSERT INTO conversations (id,property_id,job_id,subject) VALUES
-		($1,$4,$6,'Casa job'),($2,$5,$7,'Villa job'),($3,$4,NULL,'Casa property')`,
-		casaChat, villaChat, propertyChat, casaID, villaID, casaJob, villaJob)
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, err = db.Exec(ctx, `INSERT INTO media (id,property_id,job_id,object_key,content_type) VALUES
-		($1,$3,$5,'casa/example.jpg','image/jpeg'),($2,$4,$6,'villa/example.jpg','image/jpeg')`,
-		casaPhoto, villaPhoto, casaID, villaID, casaJob, villaJob)
-	if err != nil {
-		t.Fatal(err)
-	}
-	files := t.TempDir()
-	if err := os.WriteFile(filepath.Join(files, "index.html"), []byte("<title>Reve</title>"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	objects := &testStore{}
-	handler := (&app{db: db, objects: objects, webDir: files, pushEnabled: true}).handler()
-	do := func(method, path string, body any, key string, headers map[string]string, want int) *httptest.ResponseRecorder {
+type workspaceTestRequest func(string, string, any, string, map[string]string, int) *httptest.ResponseRecorder
+
+func workspaceTestRequester(t *testing.T, handler http.Handler) workspaceTestRequest {
+	return func(method, path string, body any, key string, headers map[string]string, want int) *httptest.ResponseRecorder {
 		t.Helper()
 		var requestBody []byte
 		contentType := "application/json"
@@ -158,7 +129,10 @@ func TestWorkspace(t *testing.T) {
 		}
 		return w
 	}
-	signIn := func(email string) string {
+}
+
+func workspaceTestSignIn(t *testing.T, do workspaceTestRequest, password string) func(string) string {
+	return func(email string) string {
 		t.Helper()
 		w := do("POST", "/api/v1/native/session", map[string]string{"email": email, "password": password}, "", nil, 201)
 		var session sessionResult
@@ -167,6 +141,48 @@ func TestWorkspace(t *testing.T) {
 		}
 		return session.Token
 	}
+}
+
+func TestWorkspace(t *testing.T) {
+	db := workspaceTestDatabase(t)
+	ctx := t.Context()
+	password := token()
+
+	for range 2 {
+		if err := migrate(ctx, db); err != nil {
+			t.Fatal(err)
+		}
+		if err := seed(ctx, db, password); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const (
+		casaChat     = "30000000-0000-4000-8000-000000000001"
+		villaChat    = "30000000-0000-4000-8000-000000000002"
+		propertyChat = "30000000-0000-4000-8000-000000000003"
+		casaPhoto    = "40000000-0000-4000-8000-000000000001"
+		villaPhoto   = "40000000-0000-4000-8000-000000000002"
+	)
+	_, err := db.Exec(ctx, `INSERT INTO conversations (id,property_id,job_id,subject) VALUES
+		($1,$4,$6,'Casa job'),($2,$5,$7,'Villa job'),($3,$4,NULL,'Casa property')`,
+		casaChat, villaChat, propertyChat, casaID, villaID, casaJob, villaJob)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = db.Exec(ctx, `INSERT INTO media (id,property_id,job_id,object_key,content_type) VALUES
+		($1,$3,$5,'casa/example.jpg','image/jpeg'),($2,$4,$6,'villa/example.jpg','image/jpeg')`,
+		casaPhoto, villaPhoto, casaID, villaID, casaJob, villaJob)
+	if err != nil {
+		t.Fatal(err)
+	}
+	files := t.TempDir()
+	if err := os.WriteFile(filepath.Join(files, "index.html"), []byte("<title>Reve</title>"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	objects := &testStore{}
+	handler := (&app{db: db, objects: objects, webDir: files, pushEnabled: true}).handler()
+	do := workspaceTestRequester(t, handler)
+	signIn := workspaceTestSignIn(t, do, password)
 	get := func(path, key string, status int) *httptest.ResponseRecorder {
 		t.Helper()
 		return do("GET", path, nil, key, nil, status)
