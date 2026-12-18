@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
+import java.time.Instant
 
 sealed interface Page {
     data object SignInPage : Page
@@ -345,9 +346,20 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         return submitOperation(user, key, PendingOperation(id, 0, kind, supplyAction = payload))
     }
 
+    internal fun recordVisit(event: VisitEvent) {
+        val user = account?.takeIf { it.role == "worker" } ?: return
+        val key = token ?: return
+        val id = job?.id ?: return
+        val snapshot = work ?: return
+        if (snapshot.optJSONObject("visit")?.has(event.kind) == true ||
+            pendingWork.any { it.visitAt != null && it.kind == event.kind }) return
+        val at = Instant.ofEpochMilli(System.currentTimeMillis()).toString()
+        submitOperation(user, key, PendingOperation(id, 0, event.kind, visitAt = at))
+    }
+
     private fun submitOperation(user: Account, key: String, operation: PendingOperation): Boolean {
         val id = operation.jobId
-        if (user.role == "worker" && (operation.isSupply || downloadedJobs.any { it.id == id })) {
+        if (user.role == "worker" && (operation.group != WorkGroup.Checklist || downloadedJobs.any { it.id == id })) {
             try {
                 if (downloadedJobs.none { it.id == id }) {
                     offline.saveJob(user.id, checkNotNull(jobRecord), checkNotNull(work))
@@ -391,10 +403,10 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun discardUnsyncedWork(supplies: Boolean) {
+    internal fun discardUnsyncedWork(group: WorkGroup) {
         val user = account?.takeIf { it.role == "worker" } ?: return
         val id = job?.id ?: return
-        offline.discardJobChanges(user.id, id, supplies)
+        offline.discardJobChanges(user.id, id, group)
         reload()
     }
 

@@ -4,7 +4,7 @@ Reve helps owners, workers, and managers coordinate property service, spending a
 
 ## First release
 
-- One Android app built with Kotlin and Jetpack Compose. Workers can access downloaded jobs, record progress, and capture evidence offline. A device-local cache and upload queue sync the work when the device reconnects.
+- One Android app built with Kotlin and Jetpack Compose. Workers can access downloaded jobs, record arrival and departure, record progress, and capture evidence offline. A device-local cache and upload queue sync the work when the device reconnects.
 - One React and TypeScript web app with matching owner, worker, and manager workspaces.
 - One Go API for both clients. PostgreSQL holds operational records, and private object storage holds photos and videos. The API enforces record and media permissions for both clients.
 
@@ -66,3 +66,10 @@ The Go API can store checklist evidence and stream private media from S3-compati
 ## Verify
 
 Run `go test ./...` and `npm --prefix web run build`. Set `REVE_TEST_DATABASE_URL` to a test PostgreSQL database to exercise authorization, invitations, migrations, ordered checklist completion, evidence retry and media access. The test creates and drops its own schema. Build the Android debug app with `cd android && ./gradlew :app:assembleDebug`.
+
+To check direct fixture links on an emulator, sign in as the synthetic worker and issue an explicit intent with the fixture's job or photo ID. The debug app opens the regular authenticated job view or evidence preview.
+
+```sh
+adb shell am start -a android.intent.action.VIEW -d "reve-fixture://jobs/$FIXTURE_JOB_ID" -n com.revellc.reve/.MainActivity
+adb shell am start -a android.intent.action.VIEW -d "reve-fixture://media/$FIXTURE_PHOTO_ID" -n com.revellc.reve/.MainActivity
+```

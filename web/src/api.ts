@@ -27,6 +27,8 @@ export type EvidenceKind = "photo" | "video";
 export type ChecklistStep = { title: string; instructions: string; requiredEvidence?: EvidenceKind[]; preEntry?: boolean };
 export type WorkState = "in_progress" | "blocked" | "flagged" | "completed" | "exception";
 export type WorkAction = "step" | "block" | "flag" | "resume" | "rework" | "exception";
+export type VisitEvent = "arrival" | "departure";
+export type JobVisit = Partial<Record<VisitEvent, string>>;
 export type SupplyItem = { name: string; quantity: number; storageLocation?: string };
 export type WorkerClaim = {
   id: string; kind: "supplies" | "service"; items: SupplyItem[]; note: string; worker: string; createdAt: string;
@@ -38,6 +40,7 @@ export type JobWork = {
   evidence: { mediaId: string; operationId: string; attempt: number; step: number; kind: EvidenceKind }[];
   history: { attempt: number; kind: WorkAction; actor: string; note: string; at: string }[];
   supplies: { pickup?: { picked: number[]; confirmedAt: string }; claims: WorkerClaim[] };
+  visit: JobVisit;
 };
 export type ChecklistVersion = {
   id: string; templateId: string; title: string; serviceType: string; version: number; steps: ChecklistStep[];

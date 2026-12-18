@@ -318,4 +318,5 @@ func TestWorkspace(t *testing.T) {
 	verifyScheduling(t, do, manager, limitedManager, worker, owner, unassigned, otherWorker)
 	verifyJobWork(t, do, handler, db, objects, manager, worker, otherWorker)
 	verifyJobSupplies(t, do, manager, worker, owner, otherWorker)
+	verifyJobVisit(t, do, handler, manager, worker, otherWorker)
 }

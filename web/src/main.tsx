@@ -118,7 +118,7 @@ function JobDetails({ role }: { role: User["role"] }) {
       </dl>
       <JobPlanDetails job={job} />
       {job.sourceClaimJobId && <p><Link to={`/workspace/jobs/${job.sourceClaimJobId}#claim-${job.sourceClaimId}`}>View source claim</Link></p>}
-      {(job.checklist || role !== "owner" || !!job.pickList?.length) && <JobWorkView job={job} role={role} />}
+      <JobWorkView job={job} role={role} />
     </>}</RecordView>
   </>;
 }

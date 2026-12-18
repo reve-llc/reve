@@ -3,6 +3,8 @@ package com.revellc.reve
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.PersistableBundle
@@ -84,15 +86,28 @@ private val Palette = lightColorScheme(
 )
 
 class MainActivity : ComponentActivity() {
+    private var fixtureLink by mutableStateOf<Uri?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        fixtureLink = fixtureLink(intent)
         enableEdgeToEdge()
         setContent {
             MaterialTheme(colorScheme = Palette) {
-                WorkspaceApp(viewModel())
+                val model = viewModel<WorkspaceModel>()
+                WorkspaceApp(model)
+                if (BuildConfig.DEBUG) FixtureLink(model, fixtureLink) { fixtureLink = null }
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        fixtureLink = fixtureLink(intent)
+    }
+
+    private fun fixtureLink(intent: Intent): Uri? =
+        intent.data?.takeIf { BuildConfig.DEBUG && intent.action == Intent.ACTION_VIEW && it.scheme == "reve-fixture" }
 }
 
 @Composable
@@ -251,6 +266,7 @@ private fun WorkspacePage(model: WorkspaceModel) {
                 Detail("Access instructions", job.accessInstructions)
                 JobPlanDetails(job)
                 JobOfflineControls(model, job)
+                JobVisitScreen(model)
                 job.sourceClaimJobId?.let { source ->
                     TextButton(onClick = { model.open(Page.JobDetails(source), rememberCurrent = true) }) { Text("View source claim") }
                 }
