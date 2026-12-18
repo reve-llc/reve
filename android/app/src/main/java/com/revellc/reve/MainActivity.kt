@@ -97,7 +97,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun WorkspaceApp(model: WorkspaceModel) {
-    BackHandler(enabled = model.canGoBack()) { if (!model.signingOut) model.back() }
+    BackHandler(enabled = model.canGoBack()) { model.back() }
     val account = model.account
     Scaffold(
         topBar = {
@@ -108,7 +108,7 @@ private fun WorkspaceApp(model: WorkspaceModel) {
             ) {
                 Text("Reve", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 if (account != null) {
-                    TextButton(onClick = model::signOut, enabled = !model.busy) { Text("Sign out") }
+                    TextButton(onClick = model::signOut) { Text("Sign out") }
                 }
             }
         }
@@ -158,9 +158,9 @@ private fun WorkspaceNavigation(account: Account, model: WorkspaceModel) {
                 else -> model.page
             }
             if (current == destination) {
-                OutlinedButton(enabled = !model.signingOut, onClick = { model.open(destination) }) { Text(text) }
+                OutlinedButton(onClick = { model.open(destination) }) { Text(text) }
             } else {
-                TextButton(enabled = !model.signingOut, onClick = { model.open(destination) }) { Text(text) }
+                TextButton(onClick = { model.open(destination) }) { Text(text) }
             }
         }
     }
@@ -250,6 +250,7 @@ private fun WorkspacePage(model: WorkspaceModel) {
                 Detail("Assigned worker", job.workerName)
                 Detail("Access instructions", job.accessInstructions)
                 JobPlanDetails(job)
+                JobWorkScreen(model, job)
             }
         }
         Page.ChecklistTemplates -> ChecklistTemplatesScreen(model)
@@ -269,15 +270,29 @@ private fun WorkspacePage(model: WorkspaceModel) {
 
 @Composable
 private fun JobRows(model: WorkspaceModel, showProperty: Boolean = true) {
-    if (model.jobs.isEmpty() && !model.busy && model.error == null) Text("No assigned jobs yet.")
-    model.jobs.forEach { job ->
+    val showDownloads = showProperty && model.downloadedJobs.isNotEmpty()
+    val downloadedIds = if (showDownloads) model.downloadedJobs.map { it.id }.toSet() else emptySet()
+    val onlineJobs = model.jobs.filterNot { it.id in downloadedIds }
+    if (model.usingDownloads && model.downloadedJobs.isEmpty()) Text("No jobs downloaded. Connect to load your assignments.")
+    else if (onlineJobs.isEmpty() && !showDownloads && !model.busy && model.error == null) Text("No assigned jobs yet.")
+
+    fun subtitle(job: Job): String {
         val recordContext = if (showProperty) job.propertyName else job.workerName
         val time = job.schedule?.let { it.scheduledAt ?: it.dueAt }
-        val subtitle = if (time == null) recordContext else "$recordContext · ${scheduleDate(time)}"
-        RecordRow(job.title, subtitle) {
-            model.open(Page.JobDetails(job.id), rememberCurrent = true)
+        return listOfNotNull(recordContext, time?.let(::scheduleDate), job.workState?.let(::workStatus)).joinToString(" · ")
+    }
+
+    if (showDownloads) {
+        SectionHeading("Downloaded jobs")
+        model.downloadedJobs.forEach { job ->
+            RecordRow(job.title, subtitle(job)) { model.open(Page.JobDetails(job.id), rememberCurrent = true) }
         }
     }
+    if (showDownloads && onlineJobs.isNotEmpty()) SectionHeading("Other assignments")
+    onlineJobs.forEach { job ->
+        RecordRow(job.title, subtitle(job)) { model.open(Page.JobDetails(job.id), rememberCurrent = true) }
+    }
+
 }
 
 @Composable

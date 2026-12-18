@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { api, type ChecklistStep, type ChecklistVersion, type Job, type Property, type PropertyChecklistSettings, type PropertyWorker } from "./api";
+import { api, type ChecklistStep, type EvidenceKind, type ChecklistVersion, type Job, type Property, type PropertyChecklistSettings, type PropertyWorker } from "./api";
 import { RecordView } from "./records";
 
 const dateTime = new Intl.DateTimeFormat(undefined, {
@@ -37,21 +37,56 @@ function useSave() {
   return { save, saving, error };
 }
 
-function ChecklistEditor({ previous, onSaved }: { previous?: ChecklistVersion; onSaved: () => void }) {
-  const [steps, setSteps] = useState<(ChecklistStep & { row: number })[]>(
-    () => (previous?.steps ?? [{ title: "", instructions: "" }]).map((step, row) => ({ ...step, row })),
-  );
-  const nextRow = useRef(steps.length);
-  const { save, saving, error } = useSave();
-
-  function update(row: number, change: Partial<ChecklistStep>) {
-    setSteps((current) => current.map((step) => step.row === row ? { ...step, ...change } : step));
+function ChecklistStepsEditor({ label, steps, onChange, allowEmpty = false }: {
+  label: string; steps: ChecklistStep[]; onChange: (steps: ChecklistStep[]) => void; allowEmpty?: boolean;
+}) {
+  function update(index: number, change: Partial<ChecklistStep>) {
+    onChange(steps.map((step, i) => i === index ? { ...step, ...change } : step));
   }
+
+  function requireEvidence(step: ChecklistStep, index: number, kind: EvidenceKind, required: boolean) {
+    const existing = step.requiredEvidence ?? [];
+    const requiredEvidence = required ? [...existing, kind] : existing.filter((value) => value !== kind);
+    update(index, { requiredEvidence, preEntry: Boolean(step.preEntry && requiredEvidence.includes("photo")) });
+  }
+
+  return <fieldset className="checklist-editor">
+    <legend>{label}</legend>
+    {steps.map((step, index) => <fieldset key={index}>
+      <legend>Step {index + 1}</legend>
+      <label>Step title<input value={step.title} maxLength={120} required
+        onChange={(event) => update(index, { title: event.currentTarget.value })} /></label>
+      <label>Step instructions<textarea rows={2} value={step.instructions} maxLength={600}
+        onChange={(event) => update(index, { instructions: event.currentTarget.value })} /></label>
+      {(["photo", "video"] as const).map((kind) => <label className="check-control" key={kind}>
+        <input type="checkbox" checked={step.requiredEvidence?.includes(kind) ?? false}
+          onChange={(event) => requireEvidence(step, index, kind, event.currentTarget.checked)} />
+        Require {kind}
+      </label>)}
+      {index === 0 && <label className="check-control">
+        <input type="checkbox" checked={step.preEntry ?? false} onChange={(event) => {
+          const preEntry = event.currentTarget.checked;
+          const previous = step.requiredEvidence ?? [];
+          update(index, { preEntry, requiredEvidence: preEntry && !previous.includes("photo") ? [...previous, "photo"] : previous });
+        }} />
+        Exterior photo before entry
+      </label>}
+      {(steps.length > 1 || allowEmpty) && <button className="secondary" type="button"
+        aria-label={`Remove step ${index + 1}`} onClick={() => onChange(steps.filter((_, i) => i !== index))}>Remove step</button>}
+    </fieldset>)}
+    <button className="secondary" type="button" disabled={steps.length >= 32}
+      onClick={() => onChange([...steps, { title: "", instructions: "" }])}>Add step</button>
+  </fieldset>;
+}
+
+function ChecklistEditor({ previous, onSaved }: { previous?: ChecklistVersion; onSaved: () => void }) {
+  const [steps, setSteps] = useState<ChecklistStep[]>(previous?.steps ?? [{ title: "", instructions: "" }]);
+  const { save, saving, error } = useSave();
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const fields = Object.fromEntries(new FormData(event.currentTarget));
-    const orderedSteps = steps.map(({ title, instructions }) => ({ title, instructions }));
+    const orderedSteps = steps;
     void save(async () => {
       if (previous) {
         await api(`/checklist-templates/${previous.templateId}/versions`, {
@@ -72,23 +107,7 @@ function ChecklistEditor({ previous, onSaved }: { previous?: ChecklistVersion; o
         <label>Checklist title<input name="title" maxLength={120} required /></label>
         <label>Service type<input name="serviceType" placeholder="For example, Cleaning" maxLength={48} required /></label>
       </>}
-    <fieldset className="checklist-editor">
-      <legend>Steps</legend>
-      {steps.map((step, index) => <fieldset key={step.row}>
-        <legend>Step {index + 1}</legend>
-        <label>Step title<input value={step.title} maxLength={120} required
-          onChange={(event) => update(step.row, { title: event.currentTarget.value })} /></label>
-        <label>Step instructions<textarea rows={2} value={step.instructions} maxLength={600}
-          onChange={(event) => update(step.row, { instructions: event.currentTarget.value })} /></label>
-        {steps.length > 1 && <button className="secondary" type="button"
-          aria-label={`Remove step ${index + 1}`}
-          onClick={() => setSteps((current) => current.filter((item) => item.row !== step.row))}>Remove step</button>}
-      </fieldset>)}
-      <button className="secondary" type="button" disabled={steps.length >= 32} onClick={() => {
-        const row = nextRow.current++;
-        setSteps((current) => [...current, { row, title: "", instructions: "" }]);
-      }}>Add step</button>
-    </fieldset>
+    <ChecklistStepsEditor label="Steps" steps={steps} onChange={setSteps} />
     {error && <p className="error" role="alert">{error}</p>}
     <button disabled={saving}>{previous ? "Publish new version" : "Create checklist template"}</button>
   </form>;
@@ -121,6 +140,7 @@ function PropertyInstructionsForm({
 }: { path: string; settings: PropertyChecklistSettings }) {
   const { save, saving, error } = useSave();
   const [saved, setSaved] = useState(false);
+  const [evidenceSteps, setEvidenceSteps] = useState<ChecklistStep[]>(settings.evidenceSteps ?? []);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -129,7 +149,7 @@ function PropertyInstructionsForm({
     const instructions = String(fields.get("instructions"));
     const problemSpots = String(fields.get("problemSpots")).split("\n").map((line) => line.trim()).filter(Boolean);
     void save(async () => {
-      await api(path, { method: "PUT", body: { instructions, problemSpots } });
+      await api(path, { method: "PUT", body: { instructions, problemSpots, evidenceSteps } });
       setSaved(true);
     });
   }
@@ -140,6 +160,7 @@ function PropertyInstructionsForm({
       <textarea name="problemSpots" rows={3} defaultValue={settings.problemSpots.join("\n")} />
     </label>
     {error && <p role="alert" className="error">{error}</p>}
+    <ChecklistStepsEditor label="Property checklist steps" steps={evidenceSteps} onChange={setEvidenceSteps} allowEmpty />
     {saved && <p role="status">Instructions saved.</p>}
     <button disabled={saving}>Save instructions</button>
   </form>;
@@ -276,9 +297,6 @@ export function JobPlanDetails({ job }: { job: Job }) {
       {checklist.problemSpots.length > 0 && <div className="checklist-note">
         <h3>Recurring problem spots</h3><ul>{checklist.problemSpots.map((spot, index) => <li key={index}>{spot}</li>)}</ul>
       </div>}
-      <ol className="checklist-steps">{checklist.steps.map((step, index) => <li key={index}>
-        <strong>{step.title}</strong>{step.instructions && <p>{step.instructions}</p>}
-      </li>)}</ol>
     </section>
   </>;
 }

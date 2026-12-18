@@ -5,9 +5,13 @@ import android.app.TimePickerDialog
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -20,8 +24,10 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -33,13 +39,18 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-data class ChecklistStep(val title: String = "", val instructions: String = "")
+data class ChecklistStep(
+    val title: String = "", val instructions: String = "",
+    val requiredEvidence: List<String> = emptyList(), val preEntry: Boolean = false
+)
 data class ChecklistVersion(
     val id: String, val templateId: String, val title: String, val serviceType: String,
     val version: Int, val steps: List<ChecklistStep>
 )
 data class PropertyWorker(val id: String, val name: String)
-data class PropertyChecklistSettings(val instructions: String, val problemSpots: List<String>)
+data class PropertyChecklistSettings(
+    val instructions: String, val problemSpots: List<String>, val evidenceSteps: List<ChecklistStep> = emptyList()
+)
 data class AssignedChecklist(
     val version: ChecklistVersion, val propertyInstructions: String, val problemSpots: List<String>
 )
@@ -90,10 +101,7 @@ private data class StepRow(val id: Int, val step: ChecklistStep)
 private fun ChecklistEditor(model: WorkspaceModel, previous: ChecklistVersion?) {
     var title by remember { mutableStateOf("") }
     var service by remember { mutableStateOf("") }
-    var rows by remember { mutableStateOf(
-        (previous?.steps ?: listOf(ChecklistStep())).mapIndexed { index, step -> StepRow(index, step) }
-    ) }
-    var nextId by remember { mutableStateOf(rows.size) }
+    var steps by remember { mutableStateOf(previous?.steps ?: listOf(ChecklistStep())) }
 
     if (previous == null) {
         SectionHeading("New checklist template")
@@ -103,28 +111,66 @@ private fun ChecklistEditor(model: WorkspaceModel, previous: ChecklistVersion?) 
         SectionHeading("Update ${previous.title}")
     }
     SectionHeading("Steps")
+    ChecklistStepsEditor(steps, minimum = 1, maximum = 32) { steps = it }
+    Button(
+        enabled = !model.busy && steps.all { it.title.isNotBlank() } &&
+            (previous != null || title.isNotBlank() && service.isNotBlank()),
+        onClick = { model.saveTemplate(previous, title, service, steps) }
+    ) { Text(if (previous == null) "Create checklist template" else "Publish new version") }
+}
+
+@Composable
+private fun ChecklistStepsEditor(
+    steps: List<ChecklistStep>, minimum: Int, maximum: Int, change: (List<ChecklistStep>) -> Unit
+) {
+    var rows by remember { mutableStateOf(steps.mapIndexed { index, step -> StepRow(index, step) }) }
+    var nextId by remember { mutableStateOf(rows.size) }
+
+    fun update(next: List<StepRow>) {
+        rows = next
+        change(next.map { it.step })
+    }
+
     rows.forEachIndexed { index, row ->
         key(row.id) {
+            val step = row.step
+            fun edit(value: ChecklistStep) = update(rows.map { if (it.id == row.id) it.copy(step = value) else it })
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Step ${index + 1}", fontWeight = FontWeight.SemiBold)
-                Field("Step title", row.step.title, { value ->
-                    rows = rows.map { if (it.id == row.id) it.copy(step = it.step.copy(title = value.take(120))) else it }
-                })
-                NotesField("Step instructions", row.step.instructions, { value ->
-                    rows = rows.map { if (it.id == row.id) it.copy(step = it.step.copy(instructions = value.take(600))) else it }
-                })
-                if (rows.size > 1) TextButton(onClick = { rows = rows.filterNot { it.id == row.id } }) {
+                Field("Step title", step.title, { edit(step.copy(title = it.take(120))) })
+                NotesField("Step instructions", step.instructions) { edit(step.copy(instructions = it.take(600))) }
+                listOf("photo", "video").forEach { kind ->
+                    EvidenceCheckbox("Require $kind", kind in step.requiredEvidence, kind != "photo" || !step.preEntry) { checked ->
+                        val required = if (checked) step.requiredEvidence + kind else step.requiredEvidence - kind
+                        edit(step.copy(requiredEvidence = required))
+                    }
+                }
+                if (index == 0) EvidenceCheckbox("Exterior photo before entry", step.preEntry) { checked ->
+                    val required = if (checked) (step.requiredEvidence + "photo").distinct() else step.requiredEvidence
+                    edit(step.copy(preEntry = checked, requiredEvidence = required))
+                }
+                if (rows.size > minimum) TextButton(onClick = { update(rows.filterNot { it.id == row.id }) }) {
                     Text("Remove step ${index + 1}")
                 }
             }
         }
     }
-    OutlinedButton(enabled = rows.size < 32, onClick = { rows = rows + StepRow(nextId++, ChecklistStep()) }) { Text("Add step") }
-    Button(
-        enabled = !model.busy && rows.all { it.step.title.isNotBlank() } &&
-            (previous != null || title.isNotBlank() && service.isNotBlank()),
-        onClick = { model.saveTemplate(previous, title, service, rows.map { it.step }) }
-    ) { Text(if (previous == null) "Create checklist template" else "Publish new version") }
+    OutlinedButton(enabled = rows.size < maximum, onClick = { update(rows + StepRow(nextId++, ChecklistStep())) }) {
+        Text("Add step")
+    }
+}
+
+@Composable
+private fun EvidenceCheckbox(label: String, checked: Boolean, enabled: Boolean = true, change: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = change),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Checkbox(checked = checked, enabled = enabled, onCheckedChange = null)
+        Text(label)
+    }
 }
 
 @Composable
@@ -152,12 +198,15 @@ private fun PropertyInstructionsForm(
 ) {
     var instructions by remember { mutableStateOf(settings.instructions) }
     var spots by remember { mutableStateOf(settings.problemSpots.joinToString("\n")) }
+    var evidenceSteps by remember { mutableStateOf(settings.evidenceSteps) }
 
     NotesField("Instructions", instructions, { instructions = it.take(2000) })
     NotesField("Recurring problem spots (one per line)", spots, { spots = it })
-    Button(enabled = !model.busy, onClick = {
+    SectionHeading("Property evidence steps")
+    ChecklistStepsEditor(evidenceSteps, minimum = 0, maximum = 32) { evidenceSteps = it }
+    Button(enabled = !model.busy && evidenceSteps.all { it.title.isNotBlank() }, onClick = {
         val entries = spots.lineSequence().map(String::trim).filter(String::isNotEmpty).toList()
-        model.savePropertySettings(propertyId, service, PropertyChecklistSettings(instructions, entries))
+        model.savePropertySettings(propertyId, service, PropertyChecklistSettings(instructions, entries, evidenceSteps))
     }) { Text("Save instructions") }
 }
 
@@ -237,7 +286,7 @@ private fun DateTimeField(label: String, time: String?, onSelect: (String) -> Un
 }
 
 @Composable
-private fun SectionHeading(text: String) {
+internal fun SectionHeading(text: String) {
     Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
 }
 
@@ -266,9 +315,5 @@ internal fun JobPlanDetails(job: Job) {
         Text("Recurring problem spots", fontWeight = FontWeight.SemiBold)
         checklist.problemSpots.forEach { Text(it) }
     }
-    checklist.version.steps.forEachIndexed { index, step ->
-        val title = "${index + 1}. ${step.title}"
-        if (step.instructions.isEmpty()) Text(title, fontWeight = FontWeight.SemiBold)
-        else Detail(title, step.instructions)
-    }
+
 }

@@ -1,3 +1,4 @@
+import { JobWorkView, workStateLabel } from "./job-work";
 import { useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
@@ -79,6 +80,7 @@ function JobsList({ propertyId }: { propertyId?: string }) {
         <Link to={"/workspace/jobs/" + job.id}>
           <strong>{job.title}</strong>
           <span className="muted">{propertyId ? job.workerName : job.propertyName}</span>
+          {job.workState && job.workState !== "in_progress" && <span>{workStateLabel[job.workState]}</span>}
           {job.schedule && <span>{scheduleDate(job.schedule.scheduledAt ?? job.schedule.dueAt)}</span>}
         </Link>
       </li>)}
@@ -102,7 +104,7 @@ function PropertyDetails({ manager }: { manager: boolean }) {
   </>;
 }
 
-function JobDetails() {
+function JobDetails({ role }: { role: User["role"] }) {
   const { id } = useParams();
   return <>
     <Link className="back" to="/workspace/jobs">Jobs</Link>
@@ -114,6 +116,7 @@ function JobDetails() {
         <div><dt>Access instructions</dt><dd>{job.accessInstructions}</dd></div>
       </dl>
       <JobPlanDetails job={job} />
+      {job.checklist && <JobWorkView job={job} steps={job.checklist.steps} role={role} />}
     </>}</RecordView>
   </>;
 }
@@ -216,7 +219,7 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
             <Route path="jobs/checklist-instructions/:id" element={<PropertyChecklistPage />} />
             <Route path="jobs/schedule/:id" element={<ScheduleJobPage />} />
           </>}
-          <Route path="jobs/:id" element={<JobDetails />} />
+          <Route path="jobs/:id" element={<JobDetails role={user.role} />} />
           {user.role === "manager" && <Route path="invitations" element={<>
             <h1>Invitations</h1>
             <RecordView<Property[]> path="/properties">{(properties) => <InviteForm properties={properties} />}</RecordView>

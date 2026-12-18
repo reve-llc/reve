@@ -1,0 +1,280 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
+
+const (
+	workInProgress = "in_progress"
+	workBlocked    = "blocked"
+	workFlagged    = "flagged"
+	workCompleted  = "completed"
+	workException  = "exception"
+)
+
+type jobWork struct {
+	Attempt        int            `json:"attempt"`
+	State          string         `json:"state"`
+	CompletedSteps int            `json:"completedSteps"`
+	CompletedAt    *time.Time     `json:"completedAt,omitempty"`
+	Evidence       []workEvidence `json:"evidence"`
+	History        []workEvent    `json:"history"`
+}
+
+type workEvidence struct {
+	MediaID     string `json:"mediaId"`
+	OperationID string `json:"operationId"`
+	Attempt     int    `json:"attempt"`
+	Step        int    `json:"step"`
+	Kind        string `json:"kind"`
+}
+
+type workEvent struct {
+	Attempt int       `json:"attempt"`
+	Kind    string    `json:"kind"`
+	Actor   string    `json:"actor"`
+	Note    string    `json:"note"`
+	At      time.Time `json:"at"`
+}
+
+type workTarget struct {
+	propertyID string
+	steps      []checklistStep
+	work       jobWork
+}
+
+type workFault struct {
+	status  int
+	message string
+}
+
+func (e *workFault) Error() string { return e.message }
+
+func workConflict(message string) error { return &workFault{http.StatusConflict, message} }
+
+func (a *app) respondWork(w http.ResponseWriter, r *http.Request, account user, id string, err error) {
+	var fault *workFault
+	if errors.As(err, &fault) {
+		writeError(w, fault.status, fault.message)
+		return
+	}
+	if err != nil {
+		writeRecord(w, nil, err)
+		return
+	}
+	result, err := a.readJobWork(r.Context(), account, id)
+	writeRecord(w, result, err)
+}
+
+func (a *app) readJobWork(ctx context.Context, account user, id string) (jobWork, error) {
+	var work jobWork
+	err := a.db.QueryRow(ctx, `SELECT COALESCE(w.attempt,1),COALESCE(w.state,'in_progress'),
+		COALESCE(w.completed_steps,0),w.completed_at,
+		COALESCE((SELECT jsonb_agg(jsonb_build_object(
+			'mediaId',e.media_id,'operationId',o.operation_id,'attempt',o.attempt,
+			'step',o.step_index,'kind',o.evidence_kind) ORDER BY o.id)
+			FROM job_work_operations o JOIN job_work_evidence e ON e.operation_id=o.id
+			WHERE o.job_id=j.id AND o.accepted_at IS NOT NULL),'[]'::jsonb),
+		COALESCE((SELECT jsonb_agg(jsonb_build_object(
+			'attempt',o.attempt,'kind',o.kind,'actor',u.name,'note',o.note,'at',o.accepted_at) ORDER BY o.id)
+			FROM job_work_operations o JOIN users u ON u.id=o.actor_id
+			WHERE o.job_id=j.id AND o.accepted_at IS NOT NULL
+				AND o.kind IN ('block','flag','resume','rework','exception')),'[]'::jsonb)
+		FROM jobs j JOIN properties p ON p.id=j.property_id JOIN job_plans plan ON plan.job_id=j.id
+		LEFT JOIN job_work w ON w.job_id=j.id WHERE `+jobVisible+` AND j.id=$3`, account.ID, account.Role, id).
+		Scan(&work.Attempt, &work.State, &work.CompletedSteps, &work.CompletedAt, &work.Evidence, &work.History)
+	return work, err
+}
+
+func (a *app) getJobWork(w http.ResponseWriter, r *http.Request, account user) {
+	id, ok := checkedPathID(w, r)
+	if ok {
+		a.respondWork(w, r, account, id, nil)
+	}
+}
+
+func lockWorkTarget(ctx context.Context, tx pgx.Tx, account user, id string) (workTarget, error) {
+	var target workTarget
+	// Lock the job before reading mutable work state. Under READ COMMITTED the
+	// second statement sees the result of the previous transaction holding this lock.
+	err := tx.QueryRow(ctx, `SELECT p.id,`+assignedSteps+` FROM jobs j JOIN properties p ON p.id=j.property_id
+		JOIN job_plans plan ON plan.job_id=j.id JOIN checklist_versions v ON v.id=plan.checklist_version_id
+		WHERE `+jobVisible+` AND j.id=$3 FOR UPDATE OF j`, account.ID, account.Role, id).
+		Scan(&target.propertyID, &target.steps)
+	if err != nil {
+		return target, err
+	}
+	err = tx.QueryRow(ctx, `SELECT attempt,state,completed_steps,completed_at FROM job_work WHERE job_id=$1`, id).
+		Scan(&target.work.Attempt, &target.work.State, &target.work.CompletedSteps, &target.work.CompletedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		target.work.Attempt = 1
+		target.work.State = workInProgress
+		err = nil
+	}
+	return target, err
+}
+
+type workOperation struct {
+	id       int64
+	accepted bool
+}
+
+type operationInput struct {
+	ID      string `json:"operationId"`
+	Attempt int    `json:"attempt"`
+	Kind    string `json:"kind"`
+	Step    *int   `json:"step,omitempty"`
+	Note    string `json:"note,omitempty"`
+}
+
+func reserveWorkOperation(ctx context.Context, tx pgx.Tx, actor, job string, input operationInput, evidenceKind *string, fingerprint []byte) (workOperation, error) {
+	var operation workOperation
+	err := tx.QueryRow(ctx, `INSERT INTO job_work_operations(actor_id,operation_id,job_id,attempt,kind,fingerprint,
+		step_index,evidence_kind,note) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+		ON CONFLICT (actor_id,operation_id) DO NOTHING RETURNING id`,
+		actor, input.ID, job, input.Attempt, input.Kind, fingerprint, input.Step, evidenceKind, input.Note).Scan(&operation.id)
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return operation, err
+	}
+	var existingJob string
+	var prior []byte
+	err = tx.QueryRow(ctx, `SELECT id,job_id,fingerprint,accepted_at IS NOT NULL
+		FROM job_work_operations WHERE actor_id=$1 AND operation_id=$2`, actor, input.ID).
+		Scan(&operation.id, &existingJob, &prior, &operation.accepted)
+	if err == nil && (existingJob != job || !bytes.Equal(prior, fingerprint)) {
+		return workOperation{}, workConflict("This operation ID was already used for different work.")
+	}
+	return operation, err
+}
+
+func acceptWorkOperation(ctx context.Context, tx pgx.Tx, operationID int64) error {
+	_, err := tx.Exec(ctx, `UPDATE job_work_operations SET accepted_at=now() WHERE id=$1`, operationID)
+	return err
+}
+
+func (a *app) updateJobWork(w http.ResponseWriter, r *http.Request, account user) {
+	id, ok := checkedPathID(w, r)
+	if !ok {
+		return
+	}
+	id = strings.ToLower(id)
+	var input operationInput
+	if !readJSON(w, r, &input) {
+		return
+	}
+	input.ID = strings.ToLower(input.ID)
+	input.Note = strings.TrimSpace(input.Note)
+	roles := map[string]string{
+		"step": "worker", "block": "worker", "flag": "worker",
+		"resume": "manager", "rework": "manager", "exception": "manager",
+	}
+	role, recognized := roles[input.Kind]
+	if !recognized || !validID(input.ID) || input.Attempt <= 0 ||
+		(input.Kind == "step" && (input.Step == nil || *input.Step < 0 || input.Note != "")) ||
+		(input.Kind != "step" && (input.Step != nil || input.Note == "" || len(input.Note) > 2000)) {
+		writeError(w, http.StatusBadRequest, "Choose a valid checklist action and include a note for any report or decision.")
+		return
+	}
+	if account.Role != role {
+		writeError(w, http.StatusForbidden, "This action is unavailable in your workspace.")
+		return
+	}
+	payload, _ := json.Marshal(input)
+	fingerprint := sha256.Sum256(payload)
+	ctx := r.Context()
+	err := pgx.BeginFunc(ctx, a.db, func(tx pgx.Tx) error {
+		target, err := lockWorkTarget(ctx, tx, account, id)
+		if err != nil {
+			return err
+		}
+		operation, err := reserveWorkOperation(ctx, tx, account.ID, id, input, nil, fingerprint[:])
+		if err != nil || operation.accepted {
+			return err
+		}
+		if input.Attempt != target.work.Attempt {
+			return workConflict("The manager requested rework. Open the updated checklist.")
+		}
+		if err := applyWorkAction(ctx, tx, id, &target, input); err != nil {
+			return err
+		}
+		work := target.work
+		if _, err := tx.Exec(ctx, `INSERT INTO job_work(job_id,attempt,state,completed_steps,completed_at)
+			VALUES ($1,$2,$3,$4,CASE WHEN $3='completed' THEN now() END) ON CONFLICT (job_id) DO UPDATE
+			SET attempt=excluded.attempt,state=excluded.state,completed_steps=excluded.completed_steps,
+				completed_at=excluded.completed_at`, id, work.Attempt, work.State, work.CompletedSteps); err != nil {
+			return err
+		}
+		return acceptWorkOperation(ctx, tx, operation.id)
+	})
+	a.respondWork(w, r, account, id, err)
+}
+
+func applyWorkAction(ctx context.Context, tx pgx.Tx, job string, target *workTarget, input operationInput) error {
+	work := &target.work
+	if input.Kind == "step" || input.Kind == "block" || input.Kind == "flag" {
+		if work.State != workInProgress {
+			return workConflict("This job is no longer available for checklist work.")
+		}
+	} else if work.State != workBlocked && work.State != workFlagged {
+		return workConflict("This job is no longer waiting for a manager decision.")
+	}
+
+	switch input.Kind {
+	case "step":
+		step, err := currentWorkStep(*target, *input.Step)
+		if err != nil {
+			return err
+		}
+		var accepted []string
+		err = tx.QueryRow(ctx, `SELECT COALESCE(array_agg(DISTINCT o.evidence_kind),ARRAY[]::text[])
+			FROM job_work_operations o JOIN job_work_evidence e ON e.operation_id=o.id
+			WHERE o.job_id=$1 AND o.attempt=$2 AND o.step_index=$3 AND o.accepted_at IS NOT NULL`,
+			job, work.Attempt, *input.Step).Scan(&accepted)
+		if err != nil {
+			return err
+		}
+		for _, kind := range step.RequiredEvidence {
+			if !slices.Contains(accepted, kind) {
+				return workConflict("Submit the required evidence before completing this step.")
+			}
+		}
+		work.CompletedSteps++
+		if work.CompletedSteps == len(target.steps) {
+			work.State = workCompleted
+		}
+	case "block":
+		work.State = workBlocked
+	case "flag":
+		work.State = workFlagged
+	case "resume":
+		work.State = workInProgress
+	case "rework":
+		work.Attempt++
+		work.CompletedSteps = 0
+		work.State = workInProgress
+	case "exception":
+		work.State = workException
+	}
+	return nil
+}
+
+func currentWorkStep(target workTarget, index int) (checklistStep, error) {
+	if target.work.State != workInProgress || index != target.work.CompletedSteps ||
+		index < 0 || index >= len(target.steps) {
+		if target.work.CompletedSteps < len(target.steps) && target.steps[target.work.CompletedSteps].PreEntry {
+			return checklistStep{}, workConflict("Complete the exterior photo step before starting indoor work.")
+		}
+		return checklistStep{}, workConflict("Open the current checklist step before continuing.")
+	}
+	return target.steps[index], nil
+}

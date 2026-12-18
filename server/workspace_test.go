@@ -12,17 +12,43 @@ import (
 	"path/filepath"
 	"reflect"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type testStore struct {
-	keys []string
+	keys  []string
+	mu    sync.Mutex
+	files map[string][]byte
+}
+
+func (s *testStore) put(_ context.Context, key, _ string, body io.ReadSeeker, length int64) error {
+	content, err := io.ReadAll(body)
+	if err != nil {
+		return err
+	}
+	if int64(len(content)) != length {
+		return fmt.Errorf("received %d of %d bytes", len(content), length)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.files == nil {
+		s.files = make(map[string][]byte)
+	}
+	s.files[key] = content
+	return nil
 }
 
 func (s *testStore) open(_ context.Context, key, byteRange string, head bool) (storedObject, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.keys = append(s.keys, key)
+	if content, exists := s.files[key]; exists {
+		length := int64(len(content))
+		return storedObject{length: &length, body: io.NopCloser(bytes.NewReader(content))}, nil
+	}
 	length := int64(5)
 	if head {
 		return storedObject{length: &length}, nil
@@ -104,7 +130,12 @@ func TestWorkspace(t *testing.T) {
 	do := func(method, path string, body any, key string, headers map[string]string, want int) *httptest.ResponseRecorder {
 		t.Helper()
 		var requestBody []byte
-		if body != nil {
+		contentType := "application/json"
+		if raw, ok := body.([]byte); ok {
+			requestBody = raw
+			contentType = "application/octet-stream"
+		} else if body != nil {
+			var err error
 			requestBody, err = json.Marshal(body)
 			if err != nil {
 				t.Fatal(err)
@@ -112,7 +143,7 @@ func TestWorkspace(t *testing.T) {
 		}
 		r := httptest.NewRequest(method, path, bytes.NewReader(requestBody))
 		if body != nil {
-			r.Header.Set("Content-Type", "application/json")
+			r.Header.Set("Content-Type", contentType)
 		}
 		if key != "" {
 			r.Header.Set("Authorization", "Bearer "+key)
@@ -283,6 +314,7 @@ func TestWorkspace(t *testing.T) {
 	change["token"] = expired.Token
 	do("POST", "/api/v1/invitations/accept", change, "", nil, 400)
 
-	verifyScheduling(t, do, manager, limitedManager, worker, owner, unassigned, signIn("lucia@example.test"))
-
+	otherWorker := signIn("lucia@example.test")
+	verifyScheduling(t, do, manager, limitedManager, worker, owner, unassigned, otherWorker)
+	verifyJobWork(t, do, handler, db, objects, manager, worker, otherWorker)
 }

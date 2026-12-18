@@ -20,8 +20,10 @@ const (
 var serviceTypePattern = regexp.MustCompile(`^[a-z][a-z0-9_]{0,47}$`)
 
 type checklistStep struct {
-	Title        string `json:"title"`
-	Instructions string `json:"instructions"`
+	Title            string   `json:"title"`
+	Instructions     string   `json:"instructions"`
+	RequiredEvidence []string `json:"requiredEvidence,omitempty"`
+	PreEntry         bool     `json:"preEntry,omitempty"`
 }
 
 type checklistVersion struct {
@@ -34,8 +36,9 @@ type checklistVersion struct {
 }
 
 type propertyChecklistSettings struct {
-	Instructions string   `json:"instructions"`
-	ProblemSpots []string `json:"problemSpots"`
+	Instructions  string          `json:"instructions"`
+	ProblemSpots  []string        `json:"problemSpots"`
+	EvidenceSteps []checklistStep `json:"evidenceSteps,omitempty"`
 }
 
 type schedule struct {
@@ -79,7 +82,21 @@ func normalizeSteps(steps []checklistStep) bool {
 		step := &steps[i]
 		step.Title = strings.TrimSpace(step.Title)
 		step.Instructions = strings.TrimSpace(step.Instructions)
-		if step.Title == "" || len(step.Title) > 120 || len(step.Instructions) > 600 {
+		if step.Title == "" || len(step.Title) > 120 || len(step.Instructions) > 600 || len(step.RequiredEvidence) > 2 {
+			return false
+		}
+		photo, video := false, false
+		for _, kind := range step.RequiredEvidence {
+			switch {
+			case kind == "photo" && !photo:
+				photo = true
+			case kind == "video" && !video:
+				video = true
+			default:
+				return false
+			}
+		}
+		if step.PreEntry && (i != 0 || !photo) {
 			return false
 		}
 	}
@@ -115,7 +132,7 @@ func (a *app) createChecklistTemplate(w http.ResponseWriter, r *http.Request, ac
 	input.Title = strings.TrimSpace(input.Title)
 	input.Service = serviceKey(input.Service)
 	if input.Title == "" || len(input.Title) > 120 || !serviceTypePattern.MatchString(input.Service) || !normalizeSteps(input.Steps) {
-		writeError(w, http.StatusBadRequest, "Enter a title, a service type such as Cleaning, and 1 to 32 named steps.")
+		writeError(w, http.StatusBadRequest, "Enter a title, a service type such as Cleaning, and 1 to 32 named steps. Put any exterior photo gate first.")
 		return
 	}
 	result := checklistVersion{Title: input.Title, Service: input.Service, Version: 1, Steps: input.Steps}
@@ -229,9 +246,9 @@ func (a *app) getPropertyChecklistSettings(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	var result propertyChecklistSettings
-	err := a.db.QueryRow(r.Context(), `SELECT COALESCE(s.instructions,''),COALESCE(s.problem_spots,ARRAY[]::text[])
+	err := a.db.QueryRow(r.Context(), `SELECT COALESCE(s.instructions,''),COALESCE(s.problem_spots,ARRAY[]::text[]),COALESCE(s.evidence_steps,'[]'::jsonb)
 		FROM property_members m LEFT JOIN property_checklist_settings s ON s.property_id=m.property_id AND s.service_type=$3
-		WHERE m.user_id=$1 AND m.property_id=$2`, account.ID, propertyID, service).Scan(&result.Instructions, &result.ProblemSpots)
+		WHERE m.user_id=$1 AND m.property_id=$2`, account.ID, propertyID, service).Scan(&result.Instructions, &result.ProblemSpots, &result.EvidenceSteps)
 	writeRecord(w, result, err)
 }
 
@@ -241,7 +258,7 @@ func (a *app) savePropertyChecklistSettings(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	var input propertyChecklistSettings
-	if !readJSON(w, r, &input) {
+	if !readJSONLimit(w, r, &input, 64<<10) {
 		return
 	}
 	input.Instructions = strings.TrimSpace(input.Instructions)
@@ -259,12 +276,22 @@ func (a *app) savePropertyChecklistSettings(w http.ResponseWriter, r *http.Reque
 			return
 		}
 	}
-	err := a.db.QueryRow(r.Context(), `INSERT INTO property_checklist_settings(property_id,service_type,instructions,problem_spots)
-		SELECT m.property_id,$3,$4,$5 FROM property_members m WHERE m.user_id=$1 AND m.property_id=$2
+	if len(input.EvidenceSteps) > 0 && !normalizeSteps(input.EvidenceSteps) {
+		writeError(w, http.StatusBadRequest, "Enter valid property steps and put any exterior photo gate first.")
+		return
+	}
+	var evidence any
+	if input.EvidenceSteps != nil {
+		evidence = input.EvidenceSteps
+	}
+	err := a.db.QueryRow(r.Context(), `INSERT INTO property_checklist_settings(property_id,service_type,instructions,problem_spots,evidence_steps)
+		SELECT m.property_id,$3,$4,$5,COALESCE($6::jsonb,'[]'::jsonb)
+		FROM property_members m WHERE m.user_id=$1 AND m.property_id=$2
 		ON CONFLICT (property_id,service_type) DO UPDATE
-		SET instructions=excluded.instructions,problem_spots=excluded.problem_spots
-		RETURNING instructions,problem_spots`, account.ID, propertyID, service, input.Instructions, input.ProblemSpots).
-		Scan(&input.Instructions, &input.ProblemSpots)
+		SET instructions=excluded.instructions,problem_spots=excluded.problem_spots,
+		    evidence_steps=COALESCE($6::jsonb,property_checklist_settings.evidence_steps)
+		RETURNING instructions,problem_spots,evidence_steps`, account.ID, propertyID, service, input.Instructions, input.ProblemSpots, evidence).
+		Scan(&input.Instructions, &input.ProblemSpots, &input.EvidenceSteps)
 	writeRecord(w, input, err)
 }
 
@@ -316,7 +343,8 @@ func (a *app) scheduleJob(w http.ResponseWriter, r *http.Request, account user) 
 		var id string
 		err := tx.QueryRow(ctx, `WITH assignment AS (
 			SELECT p.id AS property_id,u.id AS worker_id,v.id AS version_id,p.access_instructions,
-				COALESCE(s.instructions,'') AS instructions,COALESCE(s.problem_spots,ARRAY[]::text[]) AS problem_spots
+				COALESCE(s.instructions,'') AS instructions,COALESCE(s.problem_spots,ARRAY[]::text[]) AS problem_spots,
+				COALESCE(s.evidence_steps,'[]'::jsonb) AS evidence_steps
 			FROM properties p
 			JOIN property_members m ON m.property_id=p.id AND m.user_id=$1
 			JOIN property_members worker ON worker.property_id=p.id AND worker.user_id=$3
@@ -330,9 +358,9 @@ func (a *app) scheduleJob(w http.ResponseWriter, r *http.Request, account user) 
 			SELECT property_id,worker_id,$4 FROM assignment RETURNING id
 		)
 		INSERT INTO job_plans(job_id,checklist_version_id,access_start,access_end,scheduled_at,guest_arrival_at,
-			lead_minutes,due_at,access_instructions,property_instructions,problem_spots)
+			lead_minutes,due_at,access_instructions,property_instructions,problem_spots,evidence_steps)
 		SELECT created.id,assignment.version_id,$6,$7,$8,$9,$10,$11,assignment.access_instructions,
-			assignment.instructions,assignment.problem_spots
+			assignment.instructions,assignment.problem_spots,assignment.evidence_steps
 		FROM created CROSS JOIN assignment RETURNING job_id`,
 			account.ID, input.PropertyID, input.WorkerID, input.Title, input.ChecklistVersionID,
 			input.AccessStart.UTC(), input.AccessEnd.UTC(), utcTime(input.ScheduledAt), utcTime(input.GuestArrivalAt),

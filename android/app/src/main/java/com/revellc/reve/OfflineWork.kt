@@ -1,0 +1,309 @@
+package com.revellc.reve
+
+import android.content.Context
+import android.net.Uri
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.AtomicFile
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import androidx.work.workDataOf
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.io.FileNotFoundException
+import java.io.IOException
+import java.security.KeyStore
+import java.util.UUID
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+internal const val MAX_EVIDENCE_BYTES = 32L * 1024 * 1024
+
+internal data class PendingOperation(
+    val jobId: String,
+    val attempt: Int,
+    val kind: String,
+    val step: Int? = null,
+    val note: String? = null,
+    val evidenceKind: String? = null,
+    val id: String = UUID.randomUUID().toString(),
+    val error: String? = null
+) {
+    constructor(value: JSONObject) : this(
+        value.getString("jobId"), value.getInt("attempt"), value.getString("kind"),
+        value.optInt("step").takeIf { value.has("step") }, value.optString("note").ifBlank { null },
+        value.optString("evidenceKind").ifBlank { null }, value.getString("id"),
+        value.optString("error").ifBlank { null }
+    )
+
+    fun json() = JSONObject().put("jobId", jobId).put("attempt", attempt).put("kind", kind)
+        .put("step", step).put("note", note).put("evidenceKind", evidenceKind).put("id", id).put("error", error)
+}
+
+internal data class DownloadedJob(val record: JSONObject, val work: JSONObject)
+
+internal class OfflineWork(private val context: Context) {
+    private val directory = File(context.noBackupFilesDir, "offline-work")
+    private val sessionFile = AtomicFile(File(directory, "session"))
+
+    fun session(): SignIn? = synchronized(lock) {
+        try {
+            val encrypted = sessionFile.readFully()
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, sessionKey(), GCMParameterSpec(128, encrypted.copyOfRange(0, 12)))
+            val value = JSONObject(cipher.doFinal(encrypted, 12, encrypted.size - 12).decodeToString())
+            SignIn(Account(value.getString("id"), value.getString("name"), value.getString("role")), value.getString("token"))
+        } catch (_: FileNotFoundException) {
+            null
+        } catch (_: Exception) {
+            // The platform can invalidate a key. Same-account sign-in restores access to drafts.
+            null
+        }
+    }
+
+    fun setSession(value: SignIn?) = synchronized(lock) {
+        if (value == null) {
+            sessionFile.delete()
+        } else {
+            val payload = JSONObject().put("id", value.account.id).put("name", value.account.name)
+                .put("role", value.account.role).put("token", value.token).toString().encodeToByteArray()
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.ENCRYPT_MODE, sessionKey())
+            sessionFile.commit(cipher.iv + cipher.doFinal(payload))
+        }
+    }
+
+    fun expire(expected: SignIn) = synchronized(lock) {
+        if (session() == expected) {
+            setSession(null)
+            changes.value += 1
+        }
+    }
+
+    private fun sessionKey(): SecretKey {
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        val existing = store.getKey(SESSION_KEY, null) as? SecretKey
+        if (existing != null) return existing
+        return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run {
+            init(KeyGenParameterSpec.Builder(SESSION_KEY, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build())
+            generateKey()
+        }
+    }
+
+    fun jobs(account: String): List<DownloadedJob> = synchronized(lock) {
+        val records = state(account).getJSONObject("jobs")
+        records.keys().asSequence().map { records.getJSONObject(it) }.filterNot { it.optBoolean("unavailable") }.map {
+            DownloadedJob(it.getJSONObject("record"), it.getJSONObject("work"))
+        }.toList()
+    }
+
+    fun reconcileAssignments(account: String, visible: Set<String>) = synchronized(lock) {
+        val state = state(account)
+        val jobs = state.getJSONObject("jobs")
+        var changed = false
+        for (id in jobs.keys()) {
+            val job = jobs.getJSONObject(id)
+            val revoked = id !in visible
+            if (job.optBoolean("unavailable") != revoked) {
+                job.put("unavailable", revoked)
+                changed = true
+            }
+        }
+        if (changed) save(account, state)
+    }
+
+    fun hideJob(account: String, id: String) = synchronized(lock) {
+        val state = state(account)
+        state.getJSONObject("jobs").optJSONObject(id)?.let {
+            it.put("unavailable", true)
+            save(account, state)
+        }
+    }
+
+    fun visible(account: String, id: String): Boolean = synchronized(lock) {
+        state(account).getJSONObject("jobs").optJSONObject(id)?.optBoolean("unavailable") != true
+    }
+
+    fun pending(account: String): List<PendingOperation> = synchronized(lock) {
+        queue(state(account))
+    }
+
+    fun saveJob(account: String, record: JSONObject, work: JSONObject, expectedRevision: Int? = null) = synchronized(lock) {
+        if (expectedRevision != null && changes.value != expectedRevision) return@synchronized
+        val state = state(account)
+        val jobs = state.getJSONObject("jobs")
+        val job = record.getString("id")
+        if (expectedRevision == null || jobs.has(job)) {
+            jobs.put(job, JSONObject().put("record", record).put("work", work))
+            save(account, state)
+        }
+    }
+
+    fun append(account: String, operation: PendingOperation) = synchronized(lock) {
+        if (session()?.account?.id != account) throw IOException("Sign in again to save this work.")
+        val state = state(account)
+        val job = state.getJSONObject("jobs").optJSONObject(operation.jobId)
+        if (job == null || job.optBoolean("unavailable")) throw IOException("Download an available job before using offline work.")
+        state.getJSONArray("queue").put(operation.json())
+        save(account, state)
+    }
+
+    fun acknowledge(account: String, operation: PendingOperation, work: JSONObject) = synchronized(lock) {
+        val state = state(account)
+        val queue = queue(state)
+        if (queue.none { it.id == operation.id }) return@synchronized
+        state.getJSONObject("jobs").optJSONObject(operation.jobId)?.put("work", work)
+        state.put("queue", JSONArray(queue.filter { it.id != operation.id }.map(PendingOperation::json)))
+        save(account, state)
+        if (operation.kind == "evidence") media(account, operation.id).delete()
+    }
+
+    fun reject(account: String, operation: PendingOperation, message: String) = synchronized(lock) {
+        val state = state(account)
+        val queue = queue(state).map { if (it.id == operation.id) it.copy(error = message) else it }
+        state.put("queue", JSONArray(queue.map(PendingOperation::json)))
+        save(account, state)
+    }
+
+    fun discardJobChanges(account: String, jobId: String) = synchronized(lock) {
+        val state = state(account)
+        val queue = queue(state)
+        if (queue.none { it.jobId == jobId && it.error != null }) return@synchronized
+        state.put("queue", JSONArray(queue.filter { it.jobId != jobId }.map(PendingOperation::json)))
+        save(account, state)
+        queue.filter { it.jobId == jobId && it.kind == "evidence" }.forEach { media(account, it.id).delete() }
+    }
+
+    fun media(account: String, id: String) = File(accountDirectory(account), UUID.fromString(id).toString())
+
+    suspend fun stageEvidence(account: String, operation: PendingOperation, uri: Uri) = withContext(Dispatchers.IO) {
+        val destination = media(account, operation.id)
+        destination.parentFile?.mkdirs()
+        try {
+            val source = context.contentResolver.openInputStream(uri) ?: throw IOException("Could not open the selected file.")
+            source.use { input ->
+                destination.outputStream().use { output ->
+                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                    var size = 0L
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        size += count
+                        if (size > MAX_EVIDENCE_BYTES) throw IOException("Evidence is limited to 32 MiB per file.")
+                        output.write(buffer, 0, count)
+                    }
+                    if (size == 0L) throw IOException("The selected file is empty.")
+                    output.fd.sync()
+                }
+            }
+            append(account, operation)
+        } catch (failure: Exception) {
+            destination.delete()
+            throw failure
+        }
+    }
+
+    private fun queue(state: JSONObject): List<PendingOperation> = state.getJSONArray("queue").let { values ->
+        List(values.length()) { PendingOperation(values.getJSONObject(it)) }
+    }
+
+    private fun accountDirectory(account: String) = File(directory, UUID.fromString(account).toString())
+
+    private fun state(account: String): JSONObject = try {
+        JSONObject(stateFile(account).readFully().decodeToString())
+    } catch (_: FileNotFoundException) {
+        JSONObject().put("jobs", JSONObject()).put("queue", JSONArray())
+    }
+
+    private fun stateFile(account: String) = AtomicFile(File(accountDirectory(account), "work.json"))
+
+    private fun save(account: String, state: JSONObject) {
+        stateFile(account).commit(state.toString().encodeToByteArray())
+        changes.value += 1
+    }
+
+    private fun AtomicFile.commit(bytes: ByteArray) {
+        val stream = startWrite()
+        try {
+            stream.write(bytes)
+            finishWrite(stream)
+        } catch (failure: Exception) {
+            failWrite(stream)
+            throw failure
+        }
+    }
+
+    companion object {
+        private const val SESSION_KEY = "reve-offline-session"
+        private val lock = Any()
+        val changes = MutableStateFlow(0)
+    }
+}
+
+internal object WorkSync {
+    private fun uniqueName(accountId: String) = "reve-work-$accountId"
+
+    fun schedule(context: Context, accountId: String) {
+        val request = OneTimeWorkRequestBuilder<JobSyncWorker>()
+            .setInputData(workDataOf("account" to accountId))
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
+        WorkManager.getInstance(context).enqueueUniqueWork(uniqueName(accountId), ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+    }
+
+    fun cancel(context: Context, accountId: String) {
+        WorkManager.getInstance(context).cancelUniqueWork(uniqueName(accountId))
+    }
+}
+
+class JobSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+        val account = inputData.getString("account") ?: return@withContext Result.failure()
+        val store = OfflineWork(applicationContext)
+        val api = ReveApi()
+        var retry = false
+        val queue = store.pending(account)
+        val jobsWithErrors = queue.filter { it.error != null }.mapTo(mutableSetOf()) { it.jobId }
+        for (operation in queue) {
+            val session = store.session()?.takeIf { it.account.id == account } ?: return@withContext Result.success()
+            if (operation.jobId in jobsWithErrors) continue
+            try {
+                val file = if (operation.kind == "evidence") store.media(account, operation.id) else null
+                if (file != null && !file.isFile) {
+                    store.reject(account, operation, "This evidence file is unavailable on this device.")
+                    jobsWithErrors.add(operation.jobId)
+                    continue
+                }
+                val work = api.sendOperation(session.token, operation, file)
+                store.acknowledge(account, operation, work)
+            } catch (failure: ApiError) {
+                if (failure.status == 401) {
+                    store.expire(session)
+                    return@withContext Result.success()
+                }
+                if (failure.status >= 500 || failure.status in setOf(408, 425, 429)) retry = true
+                else {
+                    if (failure.status in setOf(403, 404)) store.hideJob(account, operation.jobId)
+                    store.reject(account, operation, failure.message ?: "This change could not be synced.")
+                }
+                jobsWithErrors.add(operation.jobId)
+            } catch (_: IOException) {
+                retry = true
+                jobsWithErrors.add(operation.jobId)
+            }
+        }
+        if (retry) Result.retry() else Result.success()
+    }
+}

@@ -27,6 +27,7 @@ type storedObject struct {
 
 type objectStore interface {
 	open(ctx context.Context, key, byteRange string, head bool) (storedObject, error)
+	put(ctx context.Context, key, contentType string, body io.ReadSeeker, length int64) error
 }
 
 type s3Store struct {
@@ -83,6 +84,13 @@ func (s *s3Store) open(ctx context.Context, key, byteRange string, head bool) (s
 		return storedObject{}, classifyObjectError(err)
 	}
 	return storedObject{body: result.Body, length: result.ContentLength, contentRange: aws.ToString(result.ContentRange)}, nil
+}
+
+func (s *s3Store) put(ctx context.Context, key, contentType string, body io.ReadSeeker, length int64) error {
+	_, err := s.client.PutObject(ctx, &s3.PutObjectInput{
+		Bucket: &s.bucket, Key: &key, ContentType: &contentType, Body: body, ContentLength: &length,
+	})
+	return err
 }
 
 func classifyObjectError(err error) error {

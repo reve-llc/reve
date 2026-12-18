@@ -1,6 +1,6 @@
 # Workspace API
 
-Both clients use the same HTTPS API at `/api/v1`. Responses are JSON except for empty `204` responses and media bytes. Request bodies use `Content-Type: application/json`. Record IDs are UUIDs. Times are RFC 3339 timestamps.
+Both clients use the same HTTPS API at `/api/v1`. Responses are JSON except for empty `204` responses and media bytes. JSON request bodies use `Content-Type: application/json`. Record IDs are UUIDs. Times are RFC 3339 timestamps.
 
 ## Sessions
 
@@ -11,7 +11,7 @@ Both clients use the same HTTPS API at `/api/v1`. Responses are JSON except for 
 | `GET /session` | | `200 {user}` |
 | `DELETE /session` | | `204`. Ends the server session and clears the browser cookie. |
 
-A user is `{id, email, name, role}`. Roles are `owner`, `worker` and `manager`. Session credentials are opaque, expire in 12 hours and are stored hashed on the server. Android retains its credential in memory. A browser cannot read an authenticated response across origins.
+A user is `{id, email, name, role}`. Roles are `owner`, `worker` and `manager`. Session credentials are opaque, expire in 12 hours and are stored hashed on the server. Android encrypts its current credential with an Android Keystore key to restore the signed-in workspace after a restart. Signing out clears the active device credential. A browser cannot read an authenticated response across origins.
 
 ## Properties and jobs
 
@@ -48,20 +48,37 @@ Errors include `{error}` with a message ready to show. Other API statuses includ
 
 ## Job scheduling and checklists
 
-Managers can reuse their checklist templates across assigned properties. A template has a title and service type. Creating a template publishes version 1. Each later publication adds an immutable version. The template list returns the latest version of each template. Each step contains a title and optional instructions and is ordered by position within its version.
+Managers can reuse their checklist templates across assigned properties. A template has a title and service type. Creating a template publishes version 1. Each later publication adds an immutable version. The template list returns the latest version of each template. Each step is `{title, instructions?, requiredEvidence?, preEntry?}` and runs in the order it appears. `requiredEvidence` may include `photo`, `video`, both, or neither. Only the first step of a template or property list may set `preEntry: true`, and that step must require a photo.
 
 | Method and path | Request | Response |
 | --- | --- | --- |
 | `GET /checklist-templates` | | Latest version of each template authored by the signed-in manager |
-| `POST /checklist-templates` | `{title, serviceType, steps: [{title, instructions}]}` | `201` with the first version |
-| `POST /checklist-templates/{id}/versions` | `{previousVersion, steps: [{title, instructions}]}` | `201` with the new version. A stale previous version returns `409`. |
+| `POST /checklist-templates` | `{title, serviceType, steps}` | `201` with the first version |
+| `POST /checklist-templates/{id}/versions` | `{previousVersion, steps}` | `201` with the new version. A stale previous version returns `409`. |
 | `GET /properties/{id}/workers` | | An array of eligible property workers `{id, name}` |
-| `GET /properties/{id}/checklist-settings/{service}` | | `{instructions, problemSpots}`, empty before configuration |
-| `PUT /properties/{id}/checklist-settings/{service}` | `{instructions, problemSpots: [string]}` | `200` with the saved instructions and recurring problem spots |
+| `GET /properties/{id}/checklist-settings/{service}` | | `{instructions, problemSpots, evidenceSteps?}`, empty before configuration |
+| `PUT /properties/{id}/checklist-settings/{service}` | `{instructions, problemSpots: [string], evidenceSteps?: [step]}` | `200` with the saved settings. Omit `evidenceSteps` to keep the current steps or send an empty array to clear them. |
 | `POST /jobs` | `{title, propertyId, workerId, checklistVersionId, accessStart, accessEnd, scheduledAt}` or the same fields with `guestArrivalAt` and `leadMinutes` in place of `scheduledAt` | `201` with the assigned job |
 
 Checklist versions are `{id, templateId, title, serviceType, version, steps}`. A service type entered as `Guest checkout` is stored as `guest_checkout`. Property checklist instructions belong to the property and service type, and managers assigned to that property can update them.
 
-A scheduled job adds `schedule` and `checklist` to the job response. A schedule contains `accessStart` and `accessEnd`. Manual schedules also contain `scheduledAt` within that window. Arrival-relative schedules contain `guestArrivalAt`, a positive `leadMinutes`, and a server-computed `dueAt`. Clients display those timestamps in the device time zone. The assigned checklist includes its exact version plus `propertyInstructions` and `problemSpots` as captured at assignment. The job also preserves the property's access instructions from assignment. Jobs created before scheduling was introduced have no schedule or assigned checklist.
+A scheduled job adds `schedule` and `checklist` to the job response. A schedule contains `accessStart` and `accessEnd`. Manual schedules also contain `scheduledAt` within that window. Arrival-relative schedules contain `guestArrivalAt`, a positive `leadMinutes`, and a server-computed `dueAt`. Clients display those timestamps in the device time zone. The assigned checklist includes its exact template version plus the steps, `propertyInstructions` and `problemSpots` captured at assignment. A configured property exterior step comes first, followed by the template steps and then any remaining property steps. Later property or template edits apply to new assignments. The job also preserves the property's access instructions from assignment. Jobs created before scheduling was introduced have no schedule or assigned checklist.
 
 Managers can only schedule an eligible worker at an assigned property. A worker can see the scheduled job through the existing job list and details after assignment. Existing property, conversation, and media boundaries also apply to scheduled jobs.
+
+
+## Checklist work and evidence
+
+| Method and path | Request | Response |
+| --- | --- | --- |
+| `GET /jobs/{id}/work` | | `200` with the current checklist progress, accepted evidence and review history for a visible scheduled job |
+| `POST /jobs/{id}/work` | `{operationId, attempt, kind, step?, note?}` | `200` with updated work. The assigned worker may complete a step, report a blocker or flag a job. An assigned manager may resume, request rework or record an exception. |
+| `PUT /jobs/{id}/work/evidence/{operationId}?attempt={attempt}&step={step}` | Raw JPEG, PNG, MP4 or WebM bytes, up to 32 MiB | `200` with current work after the evidence is stored and linked to the job. Only the assigned worker may upload. |
+
+Work is `{attempt, state, completedSteps, completedAt?, evidence, history}`. Scheduled job records also include `workState`. Work starts at attempt 1 and step indexes start at 0. `completedSteps` counts the uninterrupted sequence of server-verified steps. Each evidence entry is `{mediaId, operationId, attempt, step, kind}`. Use the authenticated media endpoint to read the bytes. Each history entry is `{attempt, kind, actor, note, at}`.
+
+Workers send `step` with its index to complete the current step after all required media has cleared upload. The API rejects attempts to work on a later step before an exterior step clears. The last valid step moves the job to `completed` and sets `completedAt`. Workers send `block` or `flag` with a note to pause work and bring the job to manager review. Managers can send `resume` to continue the current attempt or `rework` to start a fresh attempt with earlier evidence and review history retained. An `exception` records the manager's reason and resolves the review with no routine completion timestamp. Each manager action requires a note.
+
+Generate a new UUID for each operation and persist it with the original payload. After an interruption, resend the same operation ID, original fields and original file bytes. Retry returns the current work snapshot for an accepted operation. Reusing the ID with changed content, sending steps out of order or submitting against an outdated attempt returns `409`. Evidence gets a private storage key tied to its reservation. The same bytes can be written again after a database failure, so one reservation creates at most one visible evidence record. Unsupported formats return `415`, oversized uploads return `413`, and transient failures can be retried with the same operation ID.
+
+Workers can download an assigned job in the Android app before losing connectivity. Android persists progress and original files in app-private, account-scoped storage. Queued items display as pending until accepted by the server. The queue resumes when connectivity returns and after app restarts. If the session expires, sign back into the same account to resume its queue. A rejected operation pauses later changes for that job and leaves other assignments eligible to sync. Open the affected job to review or discard its unsynced changes. Browser checklist work requires connectivity.
