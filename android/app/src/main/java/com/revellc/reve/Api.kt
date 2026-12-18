@@ -4,13 +4,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
 
 private const val API_ROOT = "/api/v1"
 
-data class Account(val name: String, val role: String) {
+data class Account(val id: String, val name: String, val role: String) {
     val workspaceName: String
         get() = when (role) {
             "manager" -> "Manager workspace"
@@ -28,7 +29,8 @@ data class Job(
     val accessInstructions: String,
     val workerName: String,
     val schedule: JobSchedule?,
-    val checklist: AssignedChecklist?
+    val checklist: AssignedChecklist?,
+    val workState: String?
 )
 data class SignIn(val account: Account, val token: String)
 data class Invitation(val token: String, val expiresAt: String)
@@ -40,7 +42,9 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
         path: String,
         token: String? = null,
         method: String = "GET",
-        body: JSONObject? = null
+        body: JSONObject? = null,
+        upload: File? = null,
+        download: File? = null
     ): String = withContext(Dispatchers.IO) {
         if (baseUrl.isBlank()) {
             throw IOException("The workspace address is unavailable in this build.")
@@ -52,12 +56,19 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
             connection.instanceFollowRedirects = false
             connection.connectTimeout = 10_000
             connection.readTimeout = 15_000
-            connection.setRequestProperty("Accept", "application/json")
+            connection.setRequestProperty("Accept", if (download == null) "application/json" else "*/*")
             token?.let { connection.setRequestProperty("Authorization", "Bearer $it") }
             if (body != null) {
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "application/json")
                 connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            }
+            if (upload != null) {
+                connection.doOutput = true
+                connection.readTimeout = 120_000
+                connection.setRequestProperty("Content-Type", "application/octet-stream")
+                connection.setFixedLengthStreamingMode(upload.length())
+                upload.inputStream().use { source -> connection.outputStream.use { source.copyTo(it) } }
             }
             val status = connection.responseCode
             if (status !in 200..299) {
@@ -65,7 +76,14 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
                 val message = runCatching { JSONObject(detail.orEmpty()).getString("error") }.getOrNull()
                 throw ApiError(status, message ?: "Could not load this page. Try again.")
             }
-            if (status == 204) "" else connection.inputStream.bufferedReader().use { it.readText() }
+            when {
+                status == 204 -> ""
+                download != null -> {
+                    connection.inputStream.use { source -> download.outputStream().use { source.copyTo(it) } }
+                    ""
+                }
+                else -> connection.inputStream.bufferedReader().use { it.readText() }
+            }
         } finally {
             connection.disconnect()
         }
@@ -75,7 +93,7 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
         val payload = JSONObject().put("email", email).put("password", password)
         val result = JSONObject(request("/native/session", method = "POST", body = payload))
         val user = result.getJSONObject("user")
-        return SignIn(Account(user.getString("name"), user.getString("role")), result.getString("token"))
+        return SignIn(Account(user.getString("id"), user.getString("name"), user.getString("role")), result.getString("token"))
     }
 
     suspend fun signOut(token: String) {
@@ -104,17 +122,33 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
         return JSONArray(request("/jobs$query", token)).records { job(it) }
     }
 
-    suspend fun job(token: String, id: String): Job =
-        job(JSONObject(request("/jobs/$id", token)))
+    suspend fun jobRecord(token: String, id: String) =
+        JSONObject(request("/jobs/$id", token))
+
+    suspend fun workRecord(token: String, id: String) =
+        JSONObject(request("/jobs/$id/work", token))
+
+    internal suspend fun sendOperation(token: String, operation: PendingOperation, file: File? = null): JSONObject {
+        val path = "/jobs/${operation.jobId}/work"
+        if (operation.kind == "evidence") {
+            val target = "$path/evidence/${operation.id}?attempt=${operation.attempt}&step=${operation.step}"
+            return JSONObject(request(target, token, "PUT", upload = requireNotNull(file)))
+        }
+        val body = JSONObject().put("operationId", operation.id).put("attempt", operation.attempt)
+            .put("kind", operation.kind).put("step", operation.step).put("note", operation.note)
+        return JSONObject(request(path, token, "POST", body))
+    }
+
+    suspend fun evidence(token: String, mediaId: String, file: File) {
+        request("/media/$mediaId", token, download = file)
+    }
 
     suspend fun templates(token: String): List<ChecklistVersion> =
         JSONArray(request("/checklist-templates", token)).records(::checklist)
 
     suspend fun saveTemplate(token: String, previous: ChecklistVersion?, title: String, service: String,
                              steps: List<ChecklistStep>): ChecklistVersion {
-        val body = JSONObject().put("steps", JSONArray(steps.map { step ->
-            JSONObject().put("title", step.title).put("instructions", step.instructions)
-        }))
+        val body = JSONObject().put("steps", JSONArray(steps.map(::stepRecord)))
         val path = if (previous == null) {
             body.put("title", title).put("serviceType", service)
             "/checklist-templates"
@@ -137,6 +171,7 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
                                      value: PropertyChecklistSettings): PropertyChecklistSettings {
         val body = JSONObject().put("instructions", value.instructions)
             .put("problemSpots", JSONArray(value.problemSpots))
+            .put("evidenceSteps", JSONArray(value.evidenceSteps.map(::stepRecord)))
         return settings(JSONObject(request("/properties/$propertyId/checklist-settings/$service", token, "PUT", body)))
     }
 
@@ -153,7 +188,7 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
         value.getString("id"), value.getString("name"), value.getString("accessInstructions")
     )
 
-    private fun job(value: JSONObject) = Job(
+    internal fun job(value: JSONObject) = Job(
         value.getString("id"), value.getString("title"), value.getString("propertyId"),
         value.getString("propertyName"), value.getString("accessInstructions"), value.getString("workerName"),
         value.optJSONObject("schedule")?.let { schedule ->
@@ -169,18 +204,29 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
                 checklist(assigned), assigned.getString("propertyInstructions"),
                 assigned.getJSONArray("problemSpots").strings()
             )
-        }
+        },
+        value.optString("workState").ifBlank { null }
     )
 
     private fun checklist(value: JSONObject) = ChecklistVersion(
         value.getString("id"), value.getString("templateId"), value.getString("title"),
         value.getString("serviceType"), value.getInt("version"),
-        value.getJSONArray("steps").records { ChecklistStep(it.getString("title"), it.getString("instructions")) }
+        value.getJSONArray("steps").records(::step)
     )
 
     private fun settings(value: JSONObject) = PropertyChecklistSettings(
-        value.getString("instructions"), value.getJSONArray("problemSpots").strings()
+        value.getString("instructions"), value.getJSONArray("problemSpots").strings(),
+        value.optJSONArray("evidenceSteps")?.records(::step).orEmpty()
     )
+
+    private fun step(value: JSONObject) = ChecklistStep(
+        value.getString("title"), value.getString("instructions"),
+        value.optJSONArray("requiredEvidence")?.strings().orEmpty(), value.optBoolean("preEntry")
+    )
+
+    private fun stepRecord(value: ChecklistStep) =
+        JSONObject().put("title", value.title).put("instructions", value.instructions)
+            .put("requiredEvidence", JSONArray(value.requiredEvidence)).put("preEntry", value.preEntry)
 
     private fun JSONArray.strings(): List<String> = List(length()) { getString(it) }
 

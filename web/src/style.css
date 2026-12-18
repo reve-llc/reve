@@ -96,3 +96,21 @@ section + section { margin-top: 1.75rem; }
 .checklist-note p, .checklist-steps p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .checklist-steps { padding-inline-start: 1.5rem; }
 .checklist-steps li + li { margin-top: .65rem; }
+
+.check-control { display: flex; align-items: center; gap: .55rem; width: fit-content; min-height: 44px; }
+.check-control input { width: 1.125rem; min-height: 0; height: 1.125rem; margin: 0; accent-color: var(--ink); }
+.work-summary, .work-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .7rem 1rem; }
+.work-summary { justify-content: space-between; padding-block: .5rem; }
+.work-steps { padding-inline-start: 1.5rem; }
+.work-steps > li { padding: .85rem .75rem; border-top: 1px solid var(--border); }
+.work-steps p { margin-top: .35rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.work-steps h3, .job-work h3 { font-size: 1rem; margin: 0; }
+.work-steps .current-step { background: var(--surface); }
+.work-actions { margin-block: .8rem .2rem; align-items: start; }
+.work-actions > div { width: min(100%, 16rem); min-width: 0; }
+.work-actions input { max-width: 100%; }
+.work-actions button { margin-top: .35rem; }
+.evidence-link { display: inline-block; margin: .3rem .6rem .15rem 0; padding: .25rem 0; }
+.work-history { padding-inline-start: 1.3rem; }
+.work-history li { margin-bottom: .7rem; }
+.work-history p { white-space: pre-wrap; overflow-wrap: anywhere; }

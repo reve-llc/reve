@@ -37,6 +37,7 @@ type job struct {
 	WorkerName         string             `json:"workerName" db:"worker_name"`
 	Schedule           *schedule          `json:"schedule,omitempty" db:"schedule"`
 	Checklist          *assignedChecklist `json:"checklist,omitempty" db:"checklist"`
+	WorkState          *string            `json:"workState,omitempty" db:"work_state"`
 }
 
 func getSession(w http.ResponseWriter, _ *http.Request, account user) {
@@ -72,6 +73,11 @@ type assignedChecklist struct {
 	ProblemSpots         []string `json:"problemSpots"`
 }
 
+// A property's exterior step runs first. Its other additions follow the template.
+const assignedSteps = `CASE WHEN plan.evidence_steps->0->>'preEntry' = 'true'
+	THEN jsonb_build_array(plan.evidence_steps->0) || v.steps || (plan.evidence_steps - 0)
+	ELSE v.steps || plan.evidence_steps END`
+
 const jobQuery = `SELECT j.id,j.title,p.id AS property_id,p.name AS property_name,
 	COALESCE(plan.access_instructions,p.access_instructions) AS access_instructions,u.name AS worker_name,
 	CASE WHEN plan.job_id IS NOT NULL THEN jsonb_strip_nulls(jsonb_build_object(
@@ -80,11 +86,12 @@ const jobQuery = `SELECT j.id,j.title,p.id AS property_id,p.name AS property_nam
 	)) END AS schedule,
 	CASE WHEN plan.job_id IS NOT NULL THEN jsonb_build_object(
 		'id',v.id,'templateId',t.id,'title',t.title,'serviceType',t.service_type,'version',v.version,
-		'steps',v.steps,'propertyInstructions',plan.property_instructions,'problemSpots',plan.problem_spots
-	) END AS checklist
+		'steps',` + assignedSteps + `,'propertyInstructions',plan.property_instructions,'problemSpots',plan.problem_spots
+	) END AS checklist,
+	CASE WHEN plan.job_id IS NOT NULL THEN COALESCE(work.state,'in_progress') END AS work_state
 	FROM jobs j JOIN properties p ON p.id=j.property_id JOIN users u ON u.id=j.worker_id
 	LEFT JOIN job_plans plan ON plan.job_id=j.id LEFT JOIN checklist_versions v ON v.id=plan.checklist_version_id
-	LEFT JOIN checklist_templates t ON t.id=v.template_id
+	LEFT JOIN checklist_templates t ON t.id=v.template_id LEFT JOIN job_work work ON work.job_id=j.id
 	WHERE ` + jobVisible
 
 func (a *app) listJobs(w http.ResponseWriter, r *http.Request, account user) {
@@ -98,7 +105,7 @@ func (a *app) listJobs(w http.ResponseWriter, r *http.Request, account user) {
 		query += ` AND p.id = $3`
 		args = append(args, selected)
 	}
-	rows, err := a.db.Query(r.Context(), query+` ORDER BY p.name, j.title, j.id`, args...)
+	rows, err := a.db.Query(r.Context(), query+` ORDER BY CASE WHEN $2='manager' AND work.state IN ('blocked','flagged') THEN 0 ELSE 1 END, p.name, j.title, j.id`, args...)
 	result, err := collect(rows, err, pgx.RowToStructByName[job])
 	if err != nil {
 		serverError(w, err)

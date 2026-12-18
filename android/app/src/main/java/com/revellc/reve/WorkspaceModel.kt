@@ -1,12 +1,17 @@
 package com.revellc.reve
 
+import android.app.Application
+import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import org.json.JSONObject
+import java.io.File
+import java.io.IOException
 
 sealed interface Page {
     data object SignInPage : Page
@@ -21,21 +26,21 @@ sealed interface Page {
     data class JobDetails(val id: String) : Page
 }
 
-class WorkspaceModel : ViewModel() {
+class WorkspaceModel(application: Application) : AndroidViewModel(application) {
     private val api = ReveApi()
-    private var token: String? = null
+    private val offline = OfflineWork(application)
+    private val restored = offline.session()
+    private var token: String? = restored?.token
     private var history = listOf<Page>()
     private var navigationVersion = 0
 
     var page by mutableStateOf<Page>(Page.SignInPage)
         private set
-    var account by mutableStateOf<Account?>(null)
+    var account by mutableStateOf(restored?.account)
         private set
     var error by mutableStateOf<String?>(null)
         private set
     var status by mutableStateOf<String?>(null)
-        private set
-    var signingOut by mutableStateOf(false)
         private set
     var busy by mutableStateOf(false)
         private set
@@ -46,6 +51,15 @@ class WorkspaceModel : ViewModel() {
     var property by mutableStateOf<Property?>(null)
         private set
     var job by mutableStateOf<Job?>(null)
+        private set
+    internal var work by mutableStateOf<JSONObject?>(null)
+        private set
+    internal var pendingWork by mutableStateOf<List<PendingOperation>>(emptyList())
+        private set
+    internal var downloadedJobs by mutableStateOf<List<Job>>(emptyList())
+        private set
+    private var jobRecord: JSONObject? = null
+    var usingDownloads by mutableStateOf(false)
         private set
     var invitation by mutableStateOf<Invitation?>(null)
         private set
@@ -61,14 +75,52 @@ class WorkspaceModel : ViewModel() {
     var settingsService by mutableStateOf<String?>(null)
         private set
 
+    init {
+        if (restored != null) {
+            openHome(restored.account)
+            scheduleSync(restored.account.id)
+        }
+        viewModelScope.launch {
+            OfflineWork.changes.collect {
+                if (account != null && offline.session() == null) {
+                    clearSession()
+                    error = "Sign in to sync your saved work."
+                } else refreshOfflineView()
+            }
+        }
+    }
+
+    private fun openHome(user: Account) =
+        open(if (user.role == "owner") Page.Properties else Page.Jobs)
+
+    private fun refreshOfflineView() {
+        val user = account ?: return
+        if (user.role != "worker") return
+        val downloaded = offline.jobs(user.id)
+        downloadedJobs = downloaded.map { api.job(it.record).copy(workState = it.work.getString("state")) }
+        val id = (page as? Page.JobDetails)?.id
+        pendingWork = offline.pending(user.id).filter { it.jobId == id }
+        val saved = downloaded.firstOrNull { it.record.getString("id") == id }
+        if (saved == null) {
+            if (id != null && job?.id == id && pendingWork.any { it.error != null && !offline.visible(user.id, id) }) {
+                job = null
+                jobRecord = null
+                work = null
+                error = "This job is no longer assigned to you."
+            }
+            return
+        }
+        jobRecord = saved.record
+        job = api.job(saved.record)
+        work = saved.work
+    }
+
     fun open(next: Page, rememberCurrent: Boolean = false) {
-        if (signingOut) return
         if (rememberCurrent) history = history + page else history = emptyList()
         navigate(next)
     }
 
     fun back() {
-        if (signingOut) return
         val previous = history.lastOrNull() ?: return
         history = history.dropLast(1)
         navigate(previous)
@@ -88,6 +140,10 @@ class WorkspaceModel : ViewModel() {
         jobs = emptyList()
         property = null
         job = null
+        jobRecord = null
+        work = null
+        pendingWork = emptyList()
+        usingDownloads = false
         invitation = null
         templates = emptyList()
         workers = emptyList()
@@ -95,6 +151,11 @@ class WorkspaceModel : ViewModel() {
         settingsService = null
         publishedTemplateId = null
         val key = token ?: return
+        val viewer = account ?: return
+        refreshOfflineView()
+        val cachedRecord = jobRecord
+        val cachedWork = work
+        val cacheRevision = OfflineWork.changes.value
         runRequest {
             when (next) {
                 Page.Properties, Page.Invitations -> {
@@ -103,13 +164,38 @@ class WorkspaceModel : ViewModel() {
                     apply
                 }
                 Page.Jobs -> {
-                    val result = api.jobs(key)
-                    val apply = { jobs = result }
+                    val result = if (viewer.role == "worker") offlineFallback { api.jobs(key) } else api.jobs(key)
+                    val apply = {
+                        if (viewer.role == "worker" && result != null) {
+                            offline.reconcileAssignments(viewer.id, result.map { it.id }.toSet())
+                            refreshOfflineView()
+                        }
+                        usingDownloads = result == null
+                        jobs = result.orEmpty()
+                    }
                     apply
                 }
                 is Page.JobDetails -> {
-                    val result = api.job(key, next.id)
-                    val apply = { job = result }
+                    val fetch = suspend {
+                        val record = api.jobRecord(key, next.id)
+                        val result = api.job(record)
+                        Triple(record, result, if (result.checklist == null) null else api.workRecord(key, next.id))
+                    }
+                    val remote = if (cachedRecord == null) fetch() else offlineFallback(fetch)
+                    val apply = {
+                        usingDownloads = remote == null
+                        if (remote != null) {
+                            val (record, result, snapshot) = remote
+                            if (viewer.role == "worker" && cachedWork != null && snapshot != null) {
+                                offline.saveJob(viewer.id, record, snapshot, expectedRevision = cacheRevision)
+                                refreshOfflineView()
+                            } else {
+                                jobRecord = record
+                                job = result
+                                work = snapshot
+                            }
+                        }
+                    }
                     apply
                 }
                 Page.ChecklistTemplates -> {
@@ -200,9 +286,11 @@ class WorkspaceModel : ViewModel() {
     fun signIn(email: String, password: String) = runRequest {
         val result = api.signIn(email, password)
         val apply = {
+            offline.setSession(result)
             token = result.token
             account = result.account
-            open(if (result.account.role == "owner") Page.Properties else Page.Jobs)
+            openHome(result.account)
+            scheduleSync(result.account.id)
         }
         apply
     }
@@ -218,20 +306,97 @@ class WorkspaceModel : ViewModel() {
 
     fun signOut() {
         val key = token ?: return
-        if (busy) return
-        signingOut = true
-        runRequest {
+        clearSession()
+        viewModelScope.launch {
             try {
                 api.signOut(key)
-            } catch (error: ApiError) {
-                if (error.status != 401) throw error
-            } finally {
-                signingOut = false
+            } catch (_: IOException) {
+                // Device sign-out also works when the service cannot be reached.
             }
-            val apply = { clearSession() }
+        }
+    }
+
+    fun downloadJob() {
+        val record = jobRecord ?: return
+        val snapshot = work ?: return
+        val user = account?.takeIf { it.role == "worker" } ?: return
+        offline.saveJob(user.id, record, snapshot)
+        refreshOfflineView()
+        status = "Job downloaded."
+    }
+
+    internal fun submitWork(kind: String, step: Int? = null, note: String? = null) {
+        val user = account ?: return
+        val key = token ?: return
+        val id = job?.id ?: return
+        val snapshot = work ?: return
+        val operation = PendingOperation(id, snapshot.getInt("attempt"), kind, step, note)
+        if (user.role == "worker" && downloadedJobs.any { it.id == id }) {
+            try {
+                offline.append(user.id, operation)
+                refreshOfflineView()
+                scheduleSync(user.id)
+            } catch (failure: IOException) {
+                error = failure.message
+            }
+        } else {
+            runRequest {
+                val result = api.sendOperation(key, operation)
+                val apply = { work = result }
+                apply
+            }
+        }
+    }
+
+    fun attachWork(step: Int, kind: String, uri: Uri, capture: File?, expectedJobId: String) {
+        val user = account?.takeIf { it.role == "worker" } ?: return
+        val id = job?.id?.takeIf { it == expectedJobId } ?: return
+        val snapshot = work ?: return
+        val record = jobRecord ?: return
+        runRequest {
+            val operation = PendingOperation(id, snapshot.getInt("attempt"), "evidence", step, evidenceKind = kind)
+            try {
+                if (downloadedJobs.none { it.id == id }) offline.saveJob(user.id, record, snapshot)
+                offline.stageEvidence(user.id, operation, uri)
+            } catch (failure: IOException) {
+                throw WorkInputError(failure.message ?: "Could not save this file.")
+            } finally {
+                capture?.delete()
+            }
+            scheduleSync(user.id)
+            val apply = { refreshOfflineView() }
             apply
         }
     }
+
+    fun discardUnsyncedWork() {
+        val user = account?.takeIf { it.role == "worker" } ?: return
+        val id = job?.id ?: return
+        offline.discardJobChanges(user.id, id)
+        reload()
+    }
+
+    fun retryWorkSync() {
+        account?.let { scheduleSync(it.id) }
+    }
+
+    suspend fun evidenceFile(mediaId: String, file: File) {
+        api.evidence(token ?: throw IOException("Sign in to view evidence."), mediaId, file)
+    }
+
+    private fun scheduleSync(accountId: String) {
+        if (offline.pending(accountId).any { it.error == null }) WorkSync.schedule(getApplication(), accountId)
+    }
+
+    private suspend fun <T> offlineFallback(fetch: suspend () -> T): T? = try {
+        fetch()
+    } catch (failure: ApiError) {
+        if (failure.status >= 500) null else throw failure
+    } catch (_: IOException) {
+        null
+    }
+
+    private class WorkInputError(message: String) : IOException(message)
 
     fun invite(email: String, role: String, property: Property) {
         val key = token ?: return
@@ -244,6 +409,9 @@ class WorkspaceModel : ViewModel() {
     }
 
     private fun clearSession() {
+        account?.let { WorkSync.cancel(getApplication(), it.id) }
+        offline.setSession(null)
+        downloadedJobs = emptyList()
         token = null
         account = null
         open(Page.SignInPage)
@@ -264,8 +432,17 @@ class WorkspaceModel : ViewModel() {
             } catch (apiError: ApiError) {
                 if (current == navigationVersion) {
                     if (apiError.status == 401 && account != null) clearSession()
+                    else if (apiError.status in setOf(403, 404) && page is Page.JobDetails && account?.role == "worker") {
+                        offline.hideJob(checkNotNull(account).id, (page as Page.JobDetails).id)
+                        jobRecord = null
+                        job = null
+                        work = null
+                        pendingWork = emptyList()
+                    }
                     error = apiError.message
                 }
+            } catch (failure: WorkInputError) {
+                if (current == navigationVersion) error = failure.message
             } catch (failure: Exception) {
                 if (current == navigationVersion) {
                     error = if (BuildConfig.API_URL.isBlank()) "The workspace address is unavailable in this build."

@@ -9,6 +9,7 @@ export type Job = {
   accessInstructions: string;
   workerName: string;
   schedule?: JobSchedule;
+  workState?: WorkState;
   checklist?: ChecklistVersion & PropertyChecklistSettingsForJob;
 };
 
@@ -18,11 +19,19 @@ export type JobSchedule = {
 } & ({ scheduledAt: string; dueAt?: never; guestArrivalAt?: never } | {
   dueAt: string; scheduledAt?: never; guestArrivalAt: string; leadMinutes: number;
 });
-export type ChecklistStep = { title: string; instructions: string };
+export type EvidenceKind = "photo" | "video";
+export type ChecklistStep = { title: string; instructions: string; requiredEvidence?: EvidenceKind[]; preEntry?: boolean };
+export type WorkState = "in_progress" | "blocked" | "flagged" | "completed" | "exception";
+export type WorkAction = "step" | "block" | "flag" | "resume" | "rework" | "exception";
+export type JobWork = {
+  attempt: number; state: WorkState; completedSteps: number; completedAt?: string;
+  evidence: { mediaId: string; operationId: string; attempt: number; step: number; kind: EvidenceKind }[];
+  history: { attempt: number; kind: WorkAction; actor: string; note: string; at: string }[];
+};
 export type ChecklistVersion = {
   id: string; templateId: string; title: string; serviceType: string; version: number; steps: ChecklistStep[];
 };
-export type PropertyChecklistSettings = { instructions: string; problemSpots: string[] };
+export type PropertyChecklistSettings = { instructions: string; problemSpots: string[]; evidenceSteps?: ChecklistStep[] };
 type PropertyChecklistSettingsForJob = { propertyInstructions: string; problemSpots: string[] };
 export type PropertyWorker = { id: string; name: string };
 
@@ -46,8 +55,10 @@ export async function api<T>(
   try {
     response = await fetch("/api/v1" + path, {
       method,
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: body === undefined ? undefined : {
+        "Content-Type": body instanceof Blob ? body.type || "application/octet-stream" : "application/json",
+      },
+      body: body instanceof Blob ? body : body === undefined ? undefined : JSON.stringify(body),
       signal,
     });
   } catch (error) {
