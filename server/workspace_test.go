@@ -322,5 +322,7 @@ func TestWorkspace(t *testing.T) {
 	verifyGuestCheckout(t, do, manager, worker, otherWorker, unassigned)
 	verifyCleaningTurnover(t, do, manager, worker, otherWorker, unassigned)
 	verifyGuestCheckin(t, do, db, manager, worker, otherWorker)
-	verifySpending(t, handler, do, manager, limitedManager, worker, owner, signIn("elena@example.test"))
+	otherOwner := signIn("elena@example.test")
+	verifySpending(t, handler, do, manager, limitedManager, worker, owner, otherOwner)
+	verifyApprovalRules(t, handler, do, manager, worker, owner, otherOwner)
 }

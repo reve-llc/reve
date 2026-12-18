@@ -4,7 +4,14 @@ import { api, APIError, type Job, type Property, type Role, type SpendingRequest
 import { RecordView } from "./records";
 import { scheduleDate } from "./scheduling";
 
-const statusLabel = { pending: "Awaiting approval", approved: "Approved", declined: "Declined" };
+const statusLabel = {
+  pending: "Awaiting approval", approved: "Approved", declined: "Declined",
+  submitted: "Submitted", automatically_approved: "Automatically approved",
+};
+
+function spendingStatus(request: SpendingRequest) {
+  return statusLabel[request.approvalEvaluation?.outcome === "automatic" ? "automatically_approved" : request.status];
+}
 
 function operationFor(previous: { payload: string; id: string } | undefined, data: object) {
   const payload = JSON.stringify(data);
@@ -17,11 +24,14 @@ export function SpendingList({ role }: { role: Role }) {
     {role === "manager" && <div className="page-actions">
       <Link to="/workspace/spending/new">New spending request</Link>
     </div>}
+    {role === "owner" && <div className="page-actions">
+      <Link to="/workspace/spending/approval-rules">Automatic approvals</Link>
+    </div>}
     <RecordView<SpendingRequest[]> path="/spending-requests">{(requests) => requests.length
       ? <ul className="records">{requests.map((request) => <li key={request.id}>
         <Link to={request.id}>
           <strong>{request.amount} {request.currency} · {request.category}</strong>
-          <span>{request.propertyName} · {statusLabel[request.status]}</span>
+          <span>{request.propertyName} · {spendingStatus(request)}</span>
         </Link>
       </li>)}</ul>
       : <p className="muted">No spending requests yet.</p>}
@@ -130,6 +140,7 @@ function SpendingRecord({ initial, role }: { initial: SpendingRequest; role: Rol
   const operation = useRef<{ payload: string; id: string }>(undefined);
   const inFlight = useRef(false);
   const path = "/spending-requests/" + request.id;
+  const evaluation = request.approvalEvaluation;
 
   async function decide(decision: "approved" | "declined") {
     if (inFlight.current) return;
@@ -159,7 +170,11 @@ function SpendingRecord({ initial, role }: { initial: SpendingRequest; role: Rol
 
   return <>
     <dl className="details">
-      <div><dt>Status</dt><dd>{statusLabel[request.status]}</dd></div>
+      <div><dt>Status</dt><dd>{spendingStatus(request)}</dd></div>
+      {evaluation && <div><dt>Approval rule at submission</dt><dd>
+        {evaluation.outcome === "automatic" ? "Below" : "At or above"} the{" "}
+        {evaluation.category ? `${evaluation.category} category` : "general"} limit of {evaluation.limit} {request.currency}.
+      </dd></div>}
       <div><dt>Amount</dt><dd>{request.amount} {request.currency}</dd></div>
       <div><dt>Property</dt><dd>{request.propertyName}</dd></div>
       <div><dt>Category</dt><dd>{request.category}</dd></div>
@@ -185,7 +200,7 @@ function SpendingRecord({ initial, role }: { initial: SpendingRequest; role: Rol
       <h2>History</h2>
       <ul className="work-history">
         {request.history.map((event) => <li key={event.kind}>
-          <strong>{event.kind === "submitted" ? "Submitted" : statusLabel[event.kind]}</strong>
+          <strong>{statusLabel[event.kind]}</strong>
           <small>{event.actor} · {scheduleDate(event.at)}</small>
           {event.note && <p>{event.note}</p>}
         </li>)}

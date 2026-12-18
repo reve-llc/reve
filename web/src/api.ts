@@ -47,11 +47,13 @@ export type WorkerClaim = {
   resolution?: "resolved" | "follow_up" | "spending_request"; resolutionNote?: string; resolvedBy?: string; resolvedAt?: string;
   followUpJobId?: string; spendingRequestId?: string;
 };
+export type ApprovalRule = { id: string; propertyId: string; currency: string; category?: string; limit: string };
 export type SpendingRequest = {
   id: string; propertyId: string; propertyName: string; jobId?: string; jobTitle?: string;
   sourceClaimId?: string; category: string; amount: string; currency: string; reason: string; quote?: string;
   status: "pending" | "approved" | "declined";
-  history: { kind: "submitted" | "approved" | "declined"; actorId: string; actor: string; note?: string; at: string }[];
+  approvalEvaluation?: { ruleId: string; category?: string; limit: string; outcome: "automatic" | "manual" };
+  history: { kind: "submitted" | "approved" | "declined" | "automatically_approved"; actorId: string; actor: string; note?: string; at: string }[];
 };
 export type JobWork = {
   attempt: number; state: WorkState; completedSteps: number; completedAt?: string;

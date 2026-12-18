@@ -136,8 +136,22 @@ Use a new UUID for each pickup or claim operation and keep the original payload 
 
 Send `amount` as a positive decimal string with up to 14 whole digits and the fractional precision of the ISO currency. For example, send `"380.00"` with `"DOP"`. The API preserves the exact amount and returns a string with the currency's fractional digits. `quote` can contain the quoted terms or a vendor reference. A related job must belong to the same property.
 
-A request includes `id`, `propertyId`, `propertyName`, `category`, `amount`, `currency`, `reason`, `status`, and `history`. It can also include `quote`, `jobId`, and `jobTitle`. Status is `pending`, `approved`, or `declined`. A history event is `{kind, actorId, actor, at, note?}`. Submission adds a `submitted` event. An owner adds at most one `approved` or `declined` event. A change to the amount, currency, or scope requires a new spending request. An approval authorizes only the proposal on that record.
+A request includes `id`, `propertyId`, `propertyName`, `category`, `amount`, `currency`, `reason`, `status`, and `history`. It can also include `quote`, `jobId`, and `jobTitle`. Status is `pending`, `approved`, or `declined`. A history event is `{kind, actorId, actor, at, note?}`. Submission adds a `submitted` event. The request can have one decision event: `approved`, `declined`, or `automatically_approved`. A change to the amount, currency, or scope requires a new spending request. An approval authorizes only the proposal on that record.
 
 Submit an open worker claim using `sourceClaimId`. The linked job comes from the claim. The manager can open the request from the claim's `spendingRequestId` or open the original claim from the request. Both links commit in the same transaction as the proposal. The claim shows `resolution: "spending_request"`. The worker sees that resolution on the job without a link to the financial record. The owner sees the related job without the worker claim details.
 
 Use the same operation ID and fields when retrying after an interrupted response. Reusing the ID for different fields returns `409`. If an owner already decided the request or a manager already resolved or converted the claim, another attempt with a new operation ID returns `409`. Spending forms require connectivity on both clients.
+
+### Automatic approvals
+
+| Method and path | Request | Response |
+| --- | --- | --- |
+| `GET /properties/{id}/approval-rules` | | `200` with the property's rules, including an empty array before configuration. |
+| `PUT /properties/{id}/approval-rules` | `{currency, category?, limit}` | `200` with the saved rule. Saving the same scope updates its limit and keeps its ID. |
+| `DELETE /properties/{id}/approval-rules/{ruleId}` | | `204` when the rule is removed. |
+
+Only an assigned property owner can read or change that property's rules. A rule is `{id, propertyId, currency, category?, limit}`. Omit the category for a general limit. Category matching ignores differences in case and extra whitespace. Limits use the same decimal string format as request amounts.
+
+At submission, a matching category rule takes precedence over the general rule in the request's currency. An amount strictly below the selected limit is approved automatically and records `automatically_approved` with the owner who last saved the rule. An amount equal to or above the selected limit, or with no matching rule, awaits an owner decision.
+
+When a rule matches, `approvalEvaluation` contains `{ruleId, category?, limit, outcome}` for comparison against the submitted currency and amount. The outcome is `automatic` or `manual`. Both the manager and owner see those recorded terms. Rule changes affect new submissions. Existing evaluations and history survive updates, deletion, and retries.

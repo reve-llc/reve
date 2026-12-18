@@ -170,7 +170,7 @@ private fun WorkspaceNavigation(account: Account, model: WorkspaceModel) {
         tabs.forEach { (destination, text) ->
             val current = when (model.page) {
                 is Page.PropertyDetails -> Page.Properties
-                is Page.SpendingDetails, is Page.NewSpendingRequest -> Page.Spending
+                is Page.SpendingDetails, is Page.NewSpendingRequest, is Page.ApprovalRules -> Page.Spending
                 is Page.JobDetails, is Page.ScheduleJob, is Page.PropertyChecklist, Page.ChecklistTemplates -> Page.Jobs
                 else -> model.page
             }
@@ -288,6 +288,7 @@ private fun WorkspacePage(model: WorkspaceModel) {
         Page.Spending -> SpendingListScreen(model)
         is Page.SpendingDetails -> SpendingDetailsScreen(model)
         is Page.NewSpendingRequest -> NewSpendingScreen(model, model.page as Page.NewSpendingRequest)
+        is Page.ApprovalRules -> ApprovalRulesScreen(model)
         Page.ChecklistTemplates -> ChecklistTemplatesScreen(model)
         is Page.PropertyChecklist -> PropertyChecklistScreen(model)
         is Page.ScheduleJob -> ScheduleJobScreen(model)

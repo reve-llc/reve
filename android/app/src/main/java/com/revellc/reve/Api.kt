@@ -141,6 +141,20 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
     internal suspend fun spendingRequests(token: String): List<SpendingRequest> =
         JSONArray(request("/spending-requests", token)).records(::spendingRequest)
 
+    internal suspend fun approvalRules(token: String, propertyId: String): List<ApprovalRule> =
+        JSONArray(request("/properties/$propertyId/approval-rules", token)).records(::approvalRule)
+
+    internal suspend fun saveApprovalRule(token: String, propertyId: String, draft: JSONObject): ApprovalRule =
+        approvalRule(JSONObject(request("/properties/$propertyId/approval-rules", token, "PUT", draft)))
+
+    internal suspend fun removeApprovalRule(token: String, propertyId: String, ruleId: String) {
+        request("/properties/$propertyId/approval-rules/$ruleId", token, "DELETE")
+    }
+
+    private fun approvalRule(value: JSONObject) = ApprovalRule(
+        value.getString("id"), value.getString("currency"), value.optString("category"), value.getString("limit")
+    )
+
     internal suspend fun spendingRequest(token: String, id: String): SpendingRequest =
         spendingRequest(JSONObject(request("/spending-requests/$id", token)))
 
@@ -156,6 +170,9 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
         value.optString("jobId"), value.optString("jobTitle"), value.optString("sourceClaimId"), value.getString("status"),
         value.getJSONArray("history").records {
             SpendingEvent(it.getString("kind"), it.getString("actor"), it.optString("note"), it.getString("at"))
+        },
+        value.optJSONObject("approvalEvaluation")?.let {
+            ApprovalEvaluation(it.optString("category"), it.getString("limit"), it.getString("outcome"))
         }
     )
 
