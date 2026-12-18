@@ -33,8 +33,19 @@ data class Job(
     val workState: String?,
     val pickList: List<SupplyItem>,
     val openClaims: Int,
-    val sourceClaimJobId: String?
+    val sourceClaimJobId: String?,
+    val checkoutAccessMethod: String?,
+    val entryGate: EntryGate?,
+    val linkedCleaningJobs: List<LinkedCleaningJob>
 )
+data class EntryGate(val state: String, val releasedBy: String?, val prerequisiteJobId: String?)
+data class LinkedCleaningJob(val id: String, val title: String)
+
+internal fun JSONObject.readEntryGate(): EntryGate? = optJSONObject("entryGate")?.let { gate ->
+    EntryGate(gate.getString("state"), gate.optString("releasedBy").ifBlank { null },
+        gate.optString("prerequisiteJobId").ifBlank { null })
+}
+
 data class SignIn(val account: Account, val token: String)
 data class Invitation(val token: String, val expiresAt: String)
 
@@ -192,6 +203,8 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
             .put("workerId", value.workerId).put("checklistVersionId", value.checklistVersionId)
             .put("accessStart", value.accessStart).put("accessEnd", value.accessEnd)
             .put("sourceClaimId", value.sourceClaimId)
+            .put("checkoutAccessMethod", value.checkoutAccessMethod)
+            .put("prerequisiteJobId", value.prerequisiteJobId)
         if (value.scheduledAt != null) body.put("scheduledAt", value.scheduledAt)
         else body.put("guestArrivalAt", value.guestArrivalAt).put("leadMinutes", value.leadMinutes)
         return job(JSONObject(request("/jobs", token, "POST", body)))
@@ -221,7 +234,12 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
         value.optString("workState").ifBlank { null },
         value.optJSONArray("pickList")?.records(::SupplyItem).orEmpty(),
         value.optInt("openClaims"),
-        value.optString("sourceClaimJobId").ifBlank { null }
+        value.optString("sourceClaimJobId").ifBlank { null },
+        value.optString("checkoutAccessMethod").ifBlank { null },
+        value.readEntryGate(),
+        value.optJSONArray("linkedCleaningJobs")?.records { link ->
+            LinkedCleaningJob(link.getString("id"), link.getString("title"))
+        }.orEmpty()
     )
 
     private fun checklist(value: JSONObject) = ChecklistVersion(

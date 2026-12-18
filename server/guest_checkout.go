@@ -1,0 +1,101 @@
+package main
+
+import (
+	"context"
+	"net/http"
+	"slices"
+
+	"github.com/jackc/pgx/v5"
+)
+
+const (
+	guestCheckoutService = "guest_checkout"
+	cleaningService      = "cleaning"
+	exceptionRelease     = "exception_release"
+)
+
+type entryGate struct {
+	State             string  `json:"state"`
+	Requirement       string  `json:"requirement"`
+	ReleasedBy        *string `json:"releasedBy,omitempty"`
+	PrerequisiteJobID *string `json:"prerequisiteJobId,omitempty"`
+}
+
+type linkedCleaningJob struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
+}
+
+// The prerequisite's identity follows the same assignment rule as a direct job lookup.
+const entryGateRecord = `(SELECT jsonb_strip_nulls(jsonb_build_object(
+	'state', CASE WHEN gate.released_by IS NULL THEN 'blocked' ELSE 'released' END,
+	'requirement', gate.requirement, 'releasedBy', gate.released_by,
+	'prerequisiteJobId', CASE WHEN $2 <> 'worker' OR prerequisite.worker_id=$1 THEN prerequisite.id END
+)) FROM job_entry_status gate JOIN jobs prerequisite ON prerequisite.id=gate.prerequisite_job_id
+WHERE gate.job_id=j.id)`
+
+const linkedCleaningRecords = `COALESCE((SELECT jsonb_agg(
+	jsonb_build_object('id', cleaning.id, 'title', cleaning.title) ORDER BY cleaning.title, cleaning.id
+) FROM job_entry_requirements gate JOIN jobs cleaning ON cleaning.id=gate.job_id
+WHERE gate.prerequisite_job_id=j.id AND gate.requirement='checkout'
+	AND ($2 <> 'worker' OR cleaning.worker_id=$1)),'[]'::jsonb)`
+
+func checkoutSteps(steps []checklistStep, accessMethod string) []checklistStep {
+	access := checklistStep{
+		Title:        "Confirm concierge key return",
+		Instructions: "Confirm that the concierge received the key and can provide it to the next worker.",
+	}
+	if accessMethod == "lockbox" {
+		access = checklistStep{
+			Title:        "Check gate and lockbox",
+			Instructions: "Confirm the gate works, the key is inside the lockbox, and the lockbox secures correctly. Report a blocker if access fails.",
+		}
+	}
+	required := []checklistStep{
+		{Title: "Confirm vacancy", Instructions: "Verify that the guests have left. Report a blocker if a guest is still present."},
+		access,
+		{Title: "Inspect for damage", Instructions: "Check the areas named in the property instructions. Attach evidence before flagging damage for manager review."},
+		{Title: "Check for items left behind", Instructions: "Inspect the property for items left by guests. Document any finding that needs a manager's attention."},
+	}
+	firstIndoor := 0
+	for firstIndoor < len(steps) && steps[firstIndoor].PreEntry {
+		firstIndoor++
+	}
+	return slices.Concat(steps[:firstIndoor], required, steps[firstIndoor:])
+}
+
+func configureTurnover(ctx context.Context, tx pgx.Tx, id, service string, input scheduleJobRequest) error {
+	if service == guestCheckoutService {
+		if input.CheckoutAccessMethod != "concierge" && input.CheckoutAccessMethod != "lockbox" {
+			return &workFault{http.StatusBadRequest, "Choose concierge or lockbox access for guest checkout."}
+		}
+		var steps []checklistStep
+		err := tx.QueryRow(ctx, `SELECT `+regularAssignedSteps+` FROM job_plans plan
+			JOIN checklist_versions v ON v.id=plan.checklist_version_id WHERE plan.job_id=$1`, id).Scan(&steps)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE job_plans SET checkout_access_method=$2,checkout_steps=$3::jsonb
+			WHERE job_id=$1`, id, input.CheckoutAccessMethod, checkoutSteps(steps, input.CheckoutAccessMethod)); err != nil {
+			return err
+		}
+	} else if input.CheckoutAccessMethod != "" {
+		return &workFault{http.StatusBadRequest, "Only guest checkout jobs use a checkout access method."}
+	}
+	if input.PrerequisiteJobID == "" {
+		return nil
+	}
+	if service != cleaningService {
+		return &workFault{http.StatusBadRequest, "Only cleaning jobs can wait for guest checkout."}
+	}
+	var prerequisite string
+	err := tx.QueryRow(ctx, `SELECT source.id FROM jobs source JOIN job_plans plan ON plan.job_id=source.id
+		WHERE source.id=$1 AND source.property_id=$2 AND plan.checkout_access_method IS NOT NULL`,
+		input.PrerequisiteJobID, input.PropertyID).Scan(&prerequisite)
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `INSERT INTO job_entry_requirements (job_id,prerequisite_job_id,property_id,requirement)
+		VALUES ($1,$2,$3,'checkout')`, id, prerequisite, input.PropertyID)
+	return err
+}

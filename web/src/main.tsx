@@ -81,6 +81,7 @@ function JobsList({ propertyId }: { propertyId?: string }) {
           <strong>{job.title}</strong>
           <span className="muted">{propertyId ? job.workerName : job.propertyName}</span>
           {job.workState && job.workState !== "in_progress" && <span>{workStateLabel[job.workState]}</span>}
+          {job.entryGate && <span>{job.entryGate.state === "blocked" ? "Entry blocked" : "Entry released"}</span>}
           {!!job.openClaims && <span>{job.openClaims} open {job.openClaims === 1 ? "claim" : "claims"}</span>}
           {job.schedule && <span>{scheduleDate(job.schedule.scheduledAt ?? job.schedule.dueAt)}</span>}
         </Link>
@@ -118,6 +119,12 @@ function JobDetails({ role }: { role: User["role"] }) {
       </dl>
       <JobPlanDetails job={job} />
       {job.sourceClaimJobId && <p><Link to={`/workspace/jobs/${job.sourceClaimJobId}#claim-${job.sourceClaimId}`}>View source claim</Link></p>}
+      {!!job.linkedCleaningJobs?.length && <section className="details">
+        <h2>Linked cleaning jobs</h2>
+        <ul>{job.linkedCleaningJobs.map((cleaning) =>
+          <li key={cleaning.id}><Link to={`/workspace/jobs/${cleaning.id}`}>{cleaning.title}</Link></li>
+        )}</ul>
+      </section>}
       <JobWorkView job={job} role={role} />
     </>}</RecordView>
   </>;

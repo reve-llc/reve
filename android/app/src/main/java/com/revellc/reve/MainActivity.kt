@@ -270,6 +270,12 @@ private fun WorkspacePage(model: WorkspaceModel) {
                 job.sourceClaimJobId?.let { source ->
                     TextButton(onClick = { model.open(Page.JobDetails(source), rememberCurrent = true) }) { Text("View source claim") }
                 }
+                if (job.linkedCleaningJobs.isNotEmpty()) SectionHeading("Linked cleaning jobs")
+                job.linkedCleaningJobs.forEach { cleaning ->
+                    TextButton(onClick = { model.open(Page.JobDetails(cleaning.id), rememberCurrent = true) }) {
+                        Text(cleaning.title)
+                    }
+                }
                 JobSuppliesScreen(model, job)
                 JobWorkScreen(model, job)
             }
@@ -305,13 +311,15 @@ private fun JobRows(model: WorkspaceModel, showProperty: Boolean = true) {
             1 -> "1 open claim"
             else -> "${job.openClaims} open claims"
         }
-        return listOfNotNull(recordContext, time?.let(::scheduleDate), job.workState?.let(::workStatus), claims).joinToString(" · ")
+        val gate = job.entryGate?.let { if (it.state == "blocked") "Entry blocked" else "Entry released" }
+        return listOfNotNull(recordContext, time?.let(::scheduleDate), job.workState?.let(::workStatus), gate, claims).joinToString(" · ")
     }
 
     if (showDownloads) {
         SectionHeading("Downloaded jobs")
         model.downloadedJobs.forEach { job ->
-            RecordRow(job.title, subtitle(job)) { model.open(Page.JobDetails(job.id), rememberCurrent = true) }
+            val latest = model.jobs.firstOrNull { it.id == job.id } ?: job
+            RecordRow(latest.title, subtitle(latest)) { model.open(Page.JobDetails(job.id), rememberCurrent = true) }
         }
     }
     if (showDownloads && onlineJobs.isNotEmpty()) SectionHeading("Other assignments")

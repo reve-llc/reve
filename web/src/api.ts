@@ -15,6 +15,9 @@ export type Job = {
   sourceClaimId?: string;
   sourceClaimJobId?: string;
   checklist?: ChecklistVersion & PropertyChecklistSettingsForJob;
+  checkoutAccessMethod?: "concierge" | "lockbox";
+  entryGate?: EntryGate;
+  linkedCleaningJobs?: { id: string; title: string }[];
 };
 
 export type JobSchedule = {
@@ -26,7 +29,13 @@ export type JobSchedule = {
 export type EvidenceKind = "photo" | "video";
 export type ChecklistStep = { title: string; instructions: string; requiredEvidence?: EvidenceKind[]; preEntry?: boolean };
 export type WorkState = "in_progress" | "blocked" | "flagged" | "completed" | "exception";
-export type WorkAction = "step" | "block" | "flag" | "resume" | "rework" | "exception";
+export type WorkAction = "step" | "block" | "flag" | "resume" | "rework" | "exception" | "exception_release";
+export type EntryGate = {
+  state: "blocked" | "released";
+  requirement: "checkout";
+  releasedBy?: "verification" | "exception";
+  prerequisiteJobId?: string;
+};
 export type VisitEvent = "arrival" | "departure";
 export type JobVisit = Partial<Record<VisitEvent, string>>;
 export type SupplyItem = { name: string; quantity: number; storageLocation?: string };
@@ -41,6 +50,7 @@ export type JobWork = {
   history: { attempt: number; kind: WorkAction; actor: string; note: string; at: string }[];
   supplies: { pickup?: { picked: number[]; confirmedAt: string }; claims: WorkerClaim[] };
   visit: JobVisit;
+  entryGate?: EntryGate;
 };
 export type ChecklistVersion = {
   id: string; templateId: string; title: string; serviceType: string; version: number; steps: ChecklistStep[];

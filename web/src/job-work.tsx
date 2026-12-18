@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { api, type ChecklistStep, type EvidenceKind, type Job, type JobWork, type Role, type WorkAction, type WorkState } from "./api";
 import { JobSupplies } from "./job-supplies";
 import { JobVisitPanel } from "./job-visit";
@@ -20,6 +21,7 @@ const actionLabel: Record<WorkAction, string> = {
   resume: "Clear and resume",
   rework: "Request rework",
   exception: "Record exception",
+  exception_release: "Record exception and release cleaning",
 };
 
 export function JobWorkView({ job, role }: { job: Job; role: Role }) {
@@ -29,22 +31,25 @@ export function JobWorkView({ job, role }: { job: Job; role: Role }) {
   return <RecordView<JobWork> key={revision} path={path}>{(initial) => <>
     <JobVisitPanel jobId={job.id} initial={initial.visit} worker={role === "worker"} />
     <JobSupplies job={job} initial={initial.supplies} role={role} />
-    {steps && <JobWorkPanel path={path} initial={initial} steps={steps} role={role}
+    {steps && <JobWorkPanel path={path} initial={initial} job={job} steps={steps} role={role}
       refresh={() => setRevision((value) => value + 1)} />}
   </>}</RecordView>;
 }
 
-function JobWorkPanel({ path, initial, steps, role, refresh }: {
-  path: string; initial: JobWork; steps: ChecklistStep[]; role: Role; refresh: () => void;
+function JobWorkPanel({ path, initial, job, steps, role, refresh }: {
+  path: string; initial: JobWork; job: Job; steps: ChecklistStep[]; role: Role; refresh: () => void;
 }) {
   const [work, setWork] = useState(initial);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [action, setAction] = useState<WorkAction>();
   const outstanding = useRef({ key: "", id: "" });
+  const gate = work.entryGate;
   const active = work.state === "in_progress";
   const reviewing = work.state === "blocked" || work.state === "flagged";
   const current = work.completedSteps;
+  const managerActions: WorkAction[] = ["resume", "rework", "exception"];
+  if (job.checkoutAccessMethod) managerActions.push("exception_release");
 
   async function run(request: () => Promise<JobWork>) {
     if (busy) return false;
@@ -78,8 +83,14 @@ function JobWorkPanel({ path, initial, steps, role, refresh }: {
   }
 
   return <section className="job-work" aria-label="Job checklist">
+    {gate && <div>
+      <p role="status">{gate.state === "blocked" ? "Entry blocked · awaiting guest checkout" :
+        gate.releasedBy === "exception" ? "Entry released by manager exception" : "Entry released · guest checkout verified"}</p>
+      {gate.prerequisiteJobId && <Link to={`/workspace/jobs/${gate.prerequisiteJobId}`}>View guest checkout</Link>}
+    </div>}
     <div className="work-summary">
-      <p role="status"><strong>{workStateLabel[work.state]}</strong> · {current} of {steps.length} steps verified
+      <p role="status"><strong>{job.checkoutAccessMethod && work.state === "completed" ?
+        "Checkout verified" : workStateLabel[work.state]}</strong> · {current} of {steps.length} steps verified
         {work.completedAt && <span className="muted"> · {scheduleDate(work.completedAt)}</span>}
       </p>
       <button type="button" className="secondary" onClick={refresh} disabled={busy}>Refresh checklist</button>
@@ -89,12 +100,13 @@ function JobWorkPanel({ path, initial, steps, role, refresh }: {
       {steps.map((step, index) => {
         const evidence = work.evidence.filter((item) => item.step === index && item.attempt === work.attempt);
         const ready = step.requiredEvidence?.every((kind) => evidence.some((item) => item.kind === kind)) ?? true;
-        const canWork = role === "worker" && active && index === current;
+        const canWork = role === "worker" && active && gate?.state !== "blocked" && index === current;
         const awaitingEntry = role === "worker" && index > current && steps[current]?.preEntry;
         return <li key={index} className={index === current && active ? "current-step" : undefined}>
           <div>
             <h3>{step.title}</h3>
-            <span className="muted">{index < current ? "Verified" : index === current && active ? "Current step" : "Pending"}
+            <span className="muted">{index < current ? "Verified" :
+              index === current && active && gate?.state !== "blocked" ? "Current step" : "Pending"}
               {step.preEntry && " · Before entry"}
             </span>
           </div>
@@ -115,11 +127,12 @@ function JobWorkPanel({ path, initial, steps, role, refresh }: {
     </ol>
     {((role === "worker" && active) || (role === "manager" && reviewing)) &&
       <div className="work-actions">
-        {(role === "worker" ? ["block", "flag"] as const : ["resume", "rework", "exception"] as const).map((kind) =>
+        {(role === "worker" ? ["block", "flag"] as const : managerActions).map((kind) =>
           <button type="button" key={kind} className="secondary" disabled={busy} aria-expanded={action === kind}
             onClick={() => setAction(kind)}>{actionLabel[kind]}</button>)}
       </div>}
     {action && <form className="task-form" onSubmit={report}>
+      {action === "exception_release" && <p>Confirm that the guest has left and cleaning can access the property.</p>}
       <label>{actionLabel[action]} notes<textarea key={action} name="note" rows={3} maxLength={2000} required /></label>
       <button disabled={busy}>{actionLabel[action]}</button>
     </form>}

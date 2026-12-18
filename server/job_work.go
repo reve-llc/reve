@@ -31,6 +31,7 @@ type jobWork struct {
 	History        []workEvent    `json:"history"`
 	Supplies       jobSupplies    `json:"supplies"`
 	Visit          jobVisit       `json:"visit"`
+	EntryGate      *entryGate     `json:"entryGate,omitempty"`
 }
 
 type workEvidence struct {
@@ -50,9 +51,11 @@ type workEvent struct {
 }
 
 type workTarget struct {
-	propertyID string
-	steps      []checklistStep
-	work       jobWork
+	propertyID   string
+	steps        []checklistStep
+	work         jobWork
+	checkout     bool
+	entryBlocked bool
 }
 
 type workFault struct {
@@ -86,7 +89,7 @@ func (a *app) readJobWork(ctx context.Context, account user, id string) (jobWork
 			'attempt',o.attempt,'kind',o.kind,'actor',u.name,'note',o.note,'at',o.accepted_at) ORDER BY o.id)
 			FROM job_work_operations o JOIN users u ON u.id=o.actor_id
 			WHERE o.job_id=j.id AND o.accepted_at IS NOT NULL
-				AND o.kind IN ('block','flag','resume','rework','exception')),'[]'::jsonb),
+			AND o.kind IN ('block','flag','resume','rework','exception','exception_release')),'[]'::jsonb),
 		jsonb_build_object('pickup',(SELECT jsonb_build_object('picked',picked,'confirmedAt',confirmed_at)
 			FROM job_supply_pickups WHERE job_id=j.id),'claims',
 			COALESCE((SELECT jsonb_agg(jsonb_build_object(
@@ -99,10 +102,10 @@ func (a *app) readJobWork(ctx context.Context, account user, id string) (jobWork
 				LEFT JOIN users manager ON manager.id=claim.resolved_by
 				WHERE claim.job_id=j.id AND ($2='manager' OR ($2='worker' AND claim.worker_id=$1))),'[]'::jsonb)),
 		COALESCE((SELECT jsonb_object_agg(kind, occurred_at)
-			FROM job_visit_events WHERE job_id=j.id),'{}'::jsonb)
+			FROM job_visit_events WHERE job_id=j.id),'{}'::jsonb),`+entryGateRecord+`
 		FROM jobs j JOIN properties p ON p.id=j.property_id
 		LEFT JOIN job_work w ON w.job_id=j.id WHERE `+jobVisible+` AND j.id=$3`, account.ID, account.Role, id).
-		Scan(&work.Attempt, &work.State, &work.CompletedSteps, &work.CompletedAt, &work.Evidence, &work.History, &work.Supplies, &work.Visit)
+		Scan(&work.Attempt, &work.State, &work.CompletedSteps, &work.CompletedAt, &work.Evidence, &work.History, &work.Supplies, &work.Visit, &work.EntryGate)
 	return work, err
 }
 
@@ -117,10 +120,12 @@ func lockWorkTarget(ctx context.Context, tx pgx.Tx, account user, id string) (wo
 	var target workTarget
 	// Lock the job before reading mutable work state. Under READ COMMITTED the
 	// second statement sees the result of the previous transaction holding this lock.
-	err := tx.QueryRow(ctx, `SELECT p.id,`+assignedSteps+` FROM jobs j JOIN properties p ON p.id=j.property_id
+	err := tx.QueryRow(ctx, `SELECT p.id,`+assignedSteps+`,plan.checkout_access_method IS NOT NULL,
+		EXISTS (SELECT 1 FROM job_entry_status gate WHERE gate.job_id=j.id AND gate.released_by IS NULL)
+		FROM jobs j JOIN properties p ON p.id=j.property_id
 		JOIN job_plans plan ON plan.job_id=j.id JOIN checklist_versions v ON v.id=plan.checklist_version_id
 		WHERE `+jobVisible+` AND j.id=$3 FOR UPDATE OF j`, account.ID, account.Role, id).
-		Scan(&target.propertyID, &target.steps)
+		Scan(&target.propertyID, &target.steps, &target.checkout, &target.entryBlocked)
 	if err != nil {
 		return target, err
 	}
@@ -186,7 +191,7 @@ func (a *app) updateJobWork(w http.ResponseWriter, r *http.Request, account user
 	input.Note = strings.TrimSpace(input.Note)
 	roles := map[string]string{
 		"step": "worker", "block": "worker", "flag": "worker",
-		"resume": "manager", "rework": "manager", "exception": "manager",
+		"resume": "manager", "rework": "manager", "exception": "manager", exceptionRelease: "manager",
 	}
 	role, recognized := roles[input.Kind]
 	if !recognized || !validID(input.ID) || input.Attempt <= 0 ||
@@ -272,6 +277,11 @@ func applyWorkAction(ctx context.Context, tx pgx.Tx, job string, target *workTar
 		work.Attempt++
 		work.CompletedSteps = 0
 		work.State = workInProgress
+	case exceptionRelease:
+		if !target.checkout {
+			return workConflict("Only guest checkout can release cleaning by exception.")
+		}
+		work.State = workException
 	case "exception":
 		work.State = workException
 	}
@@ -279,6 +289,9 @@ func applyWorkAction(ctx context.Context, tx pgx.Tx, job string, target *workTar
 }
 
 func currentWorkStep(target workTarget, index int) (checklistStep, error) {
+	if target.entryBlocked {
+		return checklistStep{}, workConflict("Wait for the server to confirm that entry is released.")
+	}
 	if target.work.State != workInProgress || index != target.work.CompletedSteps ||
 		index < 0 || index >= len(target.steps) {
 		if target.work.CompletedSteps < len(target.steps) && target.steps[target.work.CompletedSteps].PreEntry {

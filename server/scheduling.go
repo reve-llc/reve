@@ -52,16 +52,18 @@ type schedule struct {
 }
 
 type scheduleJobRequest struct {
-	Title              string     `json:"title"`
-	PropertyID         string     `json:"propertyId"`
-	WorkerID           string     `json:"workerId"`
-	ChecklistVersionID string     `json:"checklistVersionId"`
-	AccessStart        time.Time  `json:"accessStart"`
-	AccessEnd          time.Time  `json:"accessEnd"`
-	ScheduledAt        *time.Time `json:"scheduledAt"`
-	GuestArrivalAt     *time.Time `json:"guestArrivalAt"`
-	LeadMinutes        *int       `json:"leadMinutes"`
-	SourceClaimID      string     `json:"sourceClaimId,omitempty"`
+	Title                string     `json:"title"`
+	PropertyID           string     `json:"propertyId"`
+	WorkerID             string     `json:"workerId"`
+	ChecklistVersionID   string     `json:"checklistVersionId"`
+	AccessStart          time.Time  `json:"accessStart"`
+	AccessEnd            time.Time  `json:"accessEnd"`
+	ScheduledAt          *time.Time `json:"scheduledAt"`
+	GuestArrivalAt       *time.Time `json:"guestArrivalAt"`
+	LeadMinutes          *int       `json:"leadMinutes"`
+	SourceClaimID        string     `json:"sourceClaimId,omitempty"`
+	CheckoutAccessMethod string     `json:"checkoutAccessMethod,omitempty"`
+	PrerequisiteJobID    string     `json:"prerequisiteJobId,omitempty"`
 }
 
 func requireManager(w http.ResponseWriter, account user) bool {
@@ -347,6 +349,10 @@ func (a *app) scheduleJob(w http.ResponseWriter, r *http.Request, account user) 
 		writeError(w, http.StatusBadRequest, "Choose a valid source claim.")
 		return
 	}
+	if input.PrerequisiteJobID != "" && !validID(input.PrerequisiteJobID) {
+		writeError(w, http.StatusBadRequest, "Choose a valid prerequisite job.")
+		return
+	}
 	dueAt, message := input.dueTime()
 	if message != "" {
 		writeError(w, http.StatusBadRequest, message)
@@ -360,9 +366,9 @@ func (a *app) scheduleJob(w http.ResponseWriter, r *http.Request, account user) 
 				return err
 			}
 		}
-		var id string
+		var id, service string
 		err := tx.QueryRow(ctx, `WITH assignment AS (
-			SELECT p.id AS property_id,u.id AS worker_id,v.id AS version_id,p.access_instructions,
+			SELECT p.id AS property_id,u.id AS worker_id,v.id AS version_id,t.service_type,p.access_instructions,
 				COALESCE(s.instructions,'') AS instructions,COALESCE(s.problem_spots,ARRAY[]::text[]) AS problem_spots,
 				COALESCE(s.evidence_steps,'[]'::jsonb) AS evidence_steps,COALESCE(s.supplies,'[]'::jsonb) AS supplies
 			FROM properties p
@@ -376,16 +382,21 @@ func (a *app) scheduleJob(w http.ResponseWriter, r *http.Request, account user) 
 		), created AS (
 			INSERT INTO jobs(property_id,worker_id,title)
 			SELECT property_id,worker_id,$4 FROM assignment RETURNING id
+		), planned AS (
+			INSERT INTO job_plans(job_id,checklist_version_id,access_start,access_end,scheduled_at,guest_arrival_at,
+				lead_minutes,due_at,access_instructions,property_instructions,problem_spots,evidence_steps,pick_list)
+			SELECT created.id,assignment.version_id,$6,$7,$8,$9,$10,$11,assignment.access_instructions,
+				assignment.instructions,assignment.problem_spots,assignment.evidence_steps,assignment.supplies
+			FROM created CROSS JOIN assignment RETURNING job_id
 		)
-		INSERT INTO job_plans(job_id,checklist_version_id,access_start,access_end,scheduled_at,guest_arrival_at,
-			lead_minutes,due_at,access_instructions,property_instructions,problem_spots,evidence_steps,pick_list)
-		SELECT created.id,assignment.version_id,$6,$7,$8,$9,$10,$11,assignment.access_instructions,
-			assignment.instructions,assignment.problem_spots,assignment.evidence_steps,assignment.supplies
-		FROM created CROSS JOIN assignment RETURNING job_id`,
+		SELECT planned.job_id,assignment.service_type FROM planned CROSS JOIN assignment`,
 			account.ID, input.PropertyID, input.WorkerID, input.Title, input.ChecklistVersionID,
 			input.AccessStart.UTC(), input.AccessEnd.UTC(), utcTime(input.ScheduledAt), utcTime(input.GuestArrivalAt),
-			input.LeadMinutes, utcTime(dueAt)).Scan(&id)
+			input.LeadMinutes, utcTime(dueAt)).Scan(&id, &service)
 		if err != nil {
+			return err
+		}
+		if err := configureTurnover(ctx, tx, id, service, input); err != nil {
 			return err
 		}
 		if input.SourceClaimID != "" {
