@@ -2,7 +2,7 @@ name: Verify
 
 on:
   push:
-    branches: [main]
+    branches: [main, prod]
   pull_request:
 
 permissions:
@@ -81,3 +81,93 @@ jobs:
           printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "$sdk_root" "$sdk_root" >> "$GITHUB_ENV"
       - run: ./gradlew --no-daemon :app:assembleDebug
         working-directory: android
+
+  deploy:
+    name: Deploy to Cloud Run
+    if: github.event_name == 'push' && github.ref == 'refs/heads/prod'
+    needs: [api, web, android]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: reve-cloud-run-prod
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        shell: bash
+    env:
+      GCP_PROJECT: reve-rentals-pilot
+      GCP_REGION: us-east1
+      REGISTRY: us-east1-docker.pkg.dev
+      IMAGE_REPOSITORY: us-east1-docker.pkg.dev/reve-rentals-pilot/reve/workspace
+    steps:
+      - name: Check the production branch
+        id: branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/prod" --jq '.object.sha')"
+          if [[ "$latest" == "$GITHUB_SHA" ]]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "A newer commit is on prod. Skipping this deployment."
+          fi
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: steps.branch.outputs.current == 'true'
+        with:
+          persist-credentials: false
+
+      - name: Build the container image
+        id: build
+        if: steps.branch.outputs.current == 'true'
+        run: |
+          tag="$IMAGE_REPOSITORY:$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          docker build --platform=linux/amd64 --tag "$tag" .
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Authenticate to Google Cloud
+        id: auth
+        if: steps.branch.outputs.current == 'true'
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          project_id: ${{ env.GCP_PROJECT }}
+          workload_identity_provider: projects/626266857646/locations/global/workloadIdentityPools/github-actions/providers/reve-prod
+          service_account: reve-deployer@reve-rentals-pilot.iam.gserviceaccount.com
+          token_format: access_token
+
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+        if: steps.branch.outputs.current == 'true'
+
+      - name: Publish the image and deploy
+        if: steps.branch.outputs.current == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDSDK_AUTH_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          IMAGE_TAG: ${{ steps.build.outputs.tag }}
+        run: |
+          latest="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/prod" --jq '.object.sha')"
+          if [[ "$latest" != "$GITHUB_SHA" ]]; then
+            echo "A newer commit is on prod. Skipping this deployment."
+            exit 0
+          fi
+
+          printf '%s' "$CLOUDSDK_AUTH_ACCESS_TOKEN" | docker login --username oauth2accesstoken --password-stdin "$REGISTRY"
+          docker push "$IMAGE_TAG"
+          digest="$(gcloud artifacts docker images describe "$IMAGE_TAG" --project="$GCP_PROJECT" --format='value(image_summary.digest)')"
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          image="$IMAGE_REPOSITORY@$digest"
+
+          gcloud run jobs update reve-migrate --image="$image" --project="$GCP_PROJECT" --region="$GCP_REGION" --quiet
+          gcloud run jobs execute reve-migrate --wait --project="$GCP_PROJECT" --region="$GCP_REGION" --quiet
+          gcloud run services update reve-pilot --image="$image" --deploy-health-check --project="$GCP_PROJECT" --region="$GCP_REGION" --quiet
+
+          gcloud run services describe reve-pilot --project="$GCP_PROJECT" --region="$GCP_REGION" --format=json |
+            jq -er --arg image "$image" '
+              .status.latestReadyRevisionName as $revision
+              | select(.spec.template.spec.containers[0].image == $image)
+              | select($revision != null and $revision == .status.latestCreatedRevisionName)
+              | select(any(.status.traffic[]; .revisionName == $revision and .percent == 100))
+              | "Serving revision: \($revision)"'

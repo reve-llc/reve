@@ -16,7 +16,15 @@ Use the dedicated pilot project and its own billing account. Keep Cloud Run rest
 
 4. Create a Cloud Storage bucket with public access prevention and uniform bucket-level access. Give the serving service account `roles/storage.objectViewer` on the bucket and `roles/storage.objectUser` with a condition that restricts it to object resource names under `evidence/`. Replacing an object requires both create and delete permissions. Cloud Run supplies the credentials for the serving service account automatically.
 
-## Migrate and deploy
+## Automatic deployments
+
+A push to `prod` runs the API, Web, and Android checks before deploying to Cloud Run. To release verified work from `main`, promote it to `prod`. Pull requests and pushes to `main` run verification.
+
+GitHub Actions uses Workload Identity Federation to impersonate `reve-deployer`. The provider accepts pushes to `prod` from the repository's Verify workflow. The deployment identity can publish images to the pilot repository, update the existing service and migration job, and use their service accounts.
+
+The workflow publishes an image, runs the migration job with its digest, and updates the Web service after migration succeeds. It keeps the service's existing configuration and checks that the new revision receives traffic. The serving version remains in place if migrations fail. Make migrations compatible with the currently serving revision because it continues to serve while migrations run.
+
+## First deployment and manual recovery
 
 Build the Docker image from the tested commit as `linux/amd64` and push it to the pilot's Artifact Registry. Use the pushed digest for both the job and the service. Set the following values in the deployment shell.
 
