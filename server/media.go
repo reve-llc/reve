@@ -41,8 +41,19 @@ func configuredStore(ctx context.Context, local bool) (objectStore, error) {
 		if local {
 			return nil, nil
 		}
-		return nil, errors.New("set REVE_MEDIA_BUCKET to a private S3-compatible bucket")
+		return nil, errors.New("set REVE_MEDIA_BUCKET to a private media bucket")
 	}
+	switch os.Getenv("REVE_MEDIA_BACKEND") {
+	case "gcs":
+		return newGCSStore(ctx, bucket)
+	case "", "s3":
+		return newS3Store(ctx, bucket, local)
+	default:
+		return nil, errors.New("REVE_MEDIA_BACKEND must be s3 or gcs")
+	}
+}
+
+func newS3Store(ctx context.Context, bucket string, local bool) (objectStore, error) {
 	endpoint := os.Getenv("REVE_S3_ENDPOINT")
 	if endpoint != "" {
 		address, err := url.Parse(endpoint)
