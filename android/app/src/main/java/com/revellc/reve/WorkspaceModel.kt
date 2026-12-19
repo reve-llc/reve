@@ -43,7 +43,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
     private val offline = OfflineWork(application)
     private val restored = offline.session()
     private var token: String? = restored?.token
-    private var history = listOf<Page>()
+    private var history by mutableStateOf(emptyList<Page>())
     private var navigationVersion = 0
     private var pendingPushTarget: String? = null
 
