@@ -22,6 +22,8 @@ Open a pull request into `master`. After the API, web, and Android checks pass, 
 
 GitHub Actions uses Workload Identity Federation to impersonate `reve-deployer`. Restrict the provider to `pull_request_target` runs of `reve-llc/reve/.github/workflows/verify.yml` on `refs/heads/master`, with the repository and owner IDs pinned. The deployment job runs only after a pull request is merged into `master` and checks that its merge commit is still the branch tip. The deployment identity can publish images to the pilot repository, update the existing service and migration job, and use their service accounts.
 
+The GitHub ruleset for `master` requires a PR and passing checks. The `prod` ruleset allows only deploy keys to update the branch. Keep one write-enabled deploy key for the release workflow. Store its private key in Secret Manager as `reve-prod-github-deploy-key` and grant `reve-deployer` access to that secret. Other deploy keys should be read-only.
+
 The workflow publishes an image, runs the migration job with its digest, and updates the web service after migration succeeds. Once the expected revision receives all traffic, GitHub Actions fast-forwards `prod` to the deployed commit. The serving version and `prod` remain in place if migrations fail. Make migrations compatible with the current revision because it continues to serve while migrations run.
 
 To recover from a transient failure, rerun the failed workflow while the merge commit is still at the tip of `master`. If a newer pull request has merged, follow the release run for that commit.

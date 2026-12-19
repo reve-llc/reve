@@ -110,7 +110,7 @@ jobs:
       group: reve-cloud-run-prod
       cancel-in-progress: false
     permissions:
-      contents: write
+      contents: read
       id-token: write
     defaults:
       run:
@@ -181,6 +181,16 @@ jobs:
             exit 0
           fi
 
+          umask 077
+          deploy_key="$RUNNER_TEMP/reve-prod-deploy-key"
+          known_hosts="$RUNNER_TEMP/reve-github-known-hosts"
+          trap 'for file in "$deploy_key" "$known_hosts"; do if [[ -e "$file" ]]; then unlink "$file"; fi; done' EXIT
+          gcloud secrets versions access latest --secret=reve-prod-github-deploy-key \
+            --project="$GCP_PROJECT" --out-file="$deploy_key"
+          printf '%s\n' 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$known_hosts"
+          export GIT_SSH_COMMAND="ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$known_hosts -i $deploy_key"
+          git ls-remote --exit-code "git@github.com:$GITHUB_REPOSITORY.git" refs/heads/prod > /dev/null
+
           printf '%s' "$CLOUDSDK_AUTH_ACCESS_TOKEN" | docker login --username oauth2accesstoken --password-stdin "$REGISTRY"
           docker push "$IMAGE_TAG"
           digest="$(gcloud artifacts docker images describe "$IMAGE_TAG" --project="$GCP_PROJECT" --format='value(image_summary.digest)')"
@@ -199,5 +209,4 @@ jobs:
               | select(any(.status.traffic[]; .revisionName == $revision and .percent == 100))
               | "Serving revision: \($revision)"'
 
-          gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/prod" \
-            -f sha="$CHECKOUT_SHA" -F force=false --jq '.object.sha'
+          git push "git@github.com:$GITHUB_REPOSITORY.git" "$CHECKOUT_SHA:refs/heads/prod"
