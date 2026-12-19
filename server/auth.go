@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"net/http"
@@ -92,6 +93,12 @@ func (a *app) startSession(w http.ResponseWriter, r *http.Request) {
 	email := strings.ToLower(strings.TrimSpace(input.Email))
 	if !validEmail(email) || !validPassword(input.Password) {
 		writeError(w, http.StatusUnauthorized, "Incorrect email or password.")
+		return
+	}
+	if !a.allowAuthAttempts(w, r,
+		authBudget{bucket: "password", limit: 120, window: time.Minute},
+		authBudget{bucket: "email:" + hex.EncodeToString(tokenHash(email)), limit: 12, window: 5 * time.Minute},
+	) {
 		return
 	}
 	var account user
@@ -217,6 +224,9 @@ func (a *app) acceptInvitation(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimSpace(input.Name)
 	if !validToken(input.Token) || len(name) > 160 || !validPassword(input.Password) {
 		writeError(w, http.StatusBadRequest, "Enter an invitation code and a password of 12 to 72 bytes.")
+		return
+	}
+	if !a.allowAuthAttempts(w, r, authBudget{bucket: "invitation", limit: 60, window: time.Minute}) {
 		return
 	}
 	ctx := r.Context()
