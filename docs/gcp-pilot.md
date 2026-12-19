@@ -20,7 +20,7 @@ Use the dedicated pilot project and its own billing account. Keep Cloud Run rest
 
 Open a pull request into `master`. After the API, web, and Android checks pass, merge it through GitHub. The merge runs those checks on the resulting `master` commit before releasing it. Follow the [repository release rules](../AGENT.md).
 
-GitHub Actions uses Workload Identity Federation to impersonate `reve-deployer`. Restrict the provider to `pull_request_target` runs of `reve-llc/reve/.github/workflows/verify.yml` on `refs/heads/master`, with the repository and owner IDs pinned. The deployment job runs only after a pull request is merged into `master` and checks that its merge commit is still the branch tip. The deployment identity can publish images to the pilot repository, update the existing service and migration job, and use their service accounts.
+GitHub Actions uses Workload Identity Federation to impersonate `reve-deployer`. Restrict the provider to `push` runs of `reve-llc/reve/.github/workflows/verify.yml` on `refs/heads/master`, with the repository and owner IDs pinned. Before deployment, the job verifies that a pull request merged the exact commit into `master` and that the commit is still the branch tip. The deployment identity can publish images to the pilot repository, update the existing service and migration job, and use their service accounts.
 
 The GitHub ruleset for `master` requires a PR and passing checks. The `prod` ruleset allows only deploy keys to update the branch. Keep one write-enabled deploy key for the release workflow. Store its private key in Secret Manager as `reve-prod-github-deploy-key` and grant `reve-deployer` access to that secret. Other deploy keys should be read-only.
 
