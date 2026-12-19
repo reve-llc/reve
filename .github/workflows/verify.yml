@@ -141,6 +141,7 @@ jobs:
         if: steps.branch.outputs.current == 'true'
         with:
           ref: ${{ github.sha }}
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Build the container image
@@ -186,7 +187,11 @@ jobs:
             --project="$GCP_PROJECT" --out-file="$deploy_key"
           printf '%s\n' 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$known_hosts"
           export GIT_SSH_COMMAND="ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$known_hosts -i $deploy_key"
-          git ls-remote --exit-code "git@github.com:$GITHUB_REPOSITORY.git" refs/heads/prod > /dev/null
+          git fetch --no-tags "git@github.com:$GITHUB_REPOSITORY.git" refs/heads/prod
+          if ! git merge-base --is-ancestor FETCH_HEAD "$GITHUB_SHA"; then
+            echo "::error::The local Git history cannot fast-forward prod."
+            exit 1
+          fi
 
           printf '%s' "$CLOUDSDK_AUTH_ACCESS_TOKEN" | docker login --username oauth2accesstoken --password-stdin "$REGISTRY"
           docker push "$IMAGE_TAG"
