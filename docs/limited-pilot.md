@@ -26,6 +26,8 @@ cd android
 
 Use the approved HTTPS host, PostgreSQL database, private media bucket, and real property record. Follow the hosted settings in [README](../README.md#permissions-and-storage). Run migrations with the migration role. Keep synthetic seeding disabled in the hosted database.
 
+For the Google Cloud deployment, follow the [Cloud Run setup](gcp-pilot.md).
+
 Build the Web bundle and Go service from the tested commit. Start the service behind HTTPS with the production database and private media store. In a fresh database, provision the approved property and its verified access instructions through the authorized operator process. Use that property’s UUID with `reve invite-manager EMAIL PROPERTY_ID`. The manager can invite the approved owner and worker from the workspace. Share invitations privately.
 
 Verify the Web sign-in and assigned property with a pilot account. Check an authorized evidence download and confirm that a signed-out session cannot open the same record. Record the deployed commit, host, and the access and media results without including credentials or invitation codes.
