@@ -63,4 +63,4 @@ gcloud --account="$account" --project="$project" run services update reve-pilot 
   --region="$region" --no-invoker-iam-check
 ```
 
-Open `/sign-in` in a fresh browser without Google Cloud credentials. Check that an invited user can sign in with their email and password and that a browser without a Reve session cannot load the properties API.
+Open `/` in a fresh browser without Google Cloud credentials. Check that demo listings load, **Sign in** opens on the same origin, and the invited account opens the workspace for its role. Confirm that a browser without a Reve session cannot load the workspace properties API.
