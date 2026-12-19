@@ -3,20 +3,14 @@ name: Verify
 on:
   pull_request:
     branches: [master]
-  pull_request_target:
+  push:
     branches: [master]
-    types: [closed]
 
 permissions:
   contents: read
 
-# The release event uses the trusted base workflow and the merged commit, never the PR head.
-env:
-  CHECKOUT_SHA: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.merge_commit_sha || github.sha }}
-
 jobs:
   api:
-    if: github.event_name == 'pull_request' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -37,7 +31,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.CHECKOUT_SHA }}
           persist-credentials: false
       - uses: actions/setup-go@v5
         with:
@@ -45,7 +38,6 @@ jobs:
       - run: go test ./...
 
   web:
-    if: github.event_name == 'pull_request' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -53,7 +45,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.CHECKOUT_SHA }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -64,12 +55,10 @@ jobs:
       - run: npm run build
 
   android:
-    if: github.event_name == 'pull_request' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.CHECKOUT_SHA }}
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -102,7 +91,7 @@ jobs:
 
   deploy:
     name: Deploy to Cloud Run
-    if: github.event_name == 'pull_request_target' && github.event.pull_request.merged == true && github.ref == 'refs/heads/master'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     needs: [api, web, android]
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -111,6 +100,7 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: read
+      pull-requests: read
       id-token: write
     defaults:
       run:
@@ -126,14 +116,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          [[ "$CHECKOUT_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
           latest="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq '.object.sha')"
-          if [[ "$latest" != "$CHECKOUT_SHA" ]]; then
+          if [[ "$latest" != "$GITHUB_SHA" ]]; then
             echo "The release commit is no longer the tip of master. Skipping deployment."
             exit 0
           fi
+          if ! gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls?per_page=100" |
+            jq -e --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" '
+              any(.[][]; .merged_at != null and .base.ref == "master" and
+                .base.repo.full_name == $repo and .merge_commit_sha == $sha)' > /dev/null; then
+            echo "::error::The release commit must come from a pull request merged into master."
+            exit 1
+          fi
           production="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/prod" --jq '.object.sha')"
-          relation="$(gh api "repos/$GITHUB_REPOSITORY/compare/$production...$CHECKOUT_SHA" --jq .status)"
+          relation="$(gh api "repos/$GITHUB_REPOSITORY/compare/$production...$GITHUB_SHA" --jq .status)"
           if [[ "$relation" != ahead && "$relation" != identical ]]; then
             echo "::error::The release commit cannot fast-forward prod."
             exit 1
@@ -143,15 +140,15 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         if: steps.branch.outputs.current == 'true'
         with:
-          ref: ${{ env.CHECKOUT_SHA }}
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Build the container image
         id: build
         if: steps.branch.outputs.current == 'true'
         run: |
-          [[ "$(git rev-parse HEAD)" == "$CHECKOUT_SHA" ]]
-          tag="$IMAGE_REPOSITORY:$CHECKOUT_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          tag="$IMAGE_REPOSITORY:$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           docker build --platform=linux/amd64 --tag "$tag" .
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
@@ -176,7 +173,7 @@ jobs:
           IMAGE_TAG: ${{ steps.build.outputs.tag }}
         run: |
           latest="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq '.object.sha')"
-          if [[ "$latest" != "$CHECKOUT_SHA" ]]; then
+          if [[ "$latest" != "$GITHUB_SHA" ]]; then
             echo "The release commit is no longer the tip of master. Skipping deployment."
             exit 0
           fi
@@ -209,4 +206,4 @@ jobs:
               | select(any(.status.traffic[]; .revisionName == $revision and .percent == 100))
               | "Serving revision: \($revision)"'
 
-          git push "git@github.com:$GITHUB_REPOSITORY.git" "$CHECKOUT_SHA:refs/heads/prod"
+          git push "git@github.com:$GITHUB_REPOSITORY.git" "$GITHUB_SHA:refs/heads/prod"
