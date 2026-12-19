@@ -18,11 +18,13 @@ Use the dedicated pilot project and its own billing account. Keep Cloud Run rest
 
 ## Automatic deployments
 
-A push to `prod` runs the API, Web, and Android checks before deploying to Cloud Run. To release verified work from `main`, promote it to `prod`. Pull requests and pushes to `main` run verification.
+Open a pull request into `master`. After the API, web, and Android checks pass, merge it through GitHub. The merge runs those checks on the resulting `master` commit before releasing it. Follow the [repository release rules](../AGENT.md).
 
-GitHub Actions uses Workload Identity Federation to impersonate `reve-deployer`. The provider accepts pushes to `prod` from the repository's Verify workflow. The deployment identity can publish images to the pilot repository, update the existing service and migration job, and use their service accounts.
+GitHub Actions uses Workload Identity Federation to impersonate `reve-deployer`. Restrict the provider to `pull_request_target` runs of `reve-llc/reve/.github/workflows/verify.yml` on `refs/heads/master`, with the repository and owner IDs pinned. The deployment job runs only after a pull request is merged into `master` and checks that its merge commit is still the branch tip. The deployment identity can publish images to the pilot repository, update the existing service and migration job, and use their service accounts.
 
-The workflow publishes an image, runs the migration job with its digest, and updates the Web service after migration succeeds. It keeps the service's existing configuration and checks that the new revision receives traffic. The serving version remains in place if migrations fail. Make migrations compatible with the currently serving revision because it continues to serve while migrations run.
+The workflow publishes an image, runs the migration job with its digest, and updates the web service after migration succeeds. Once the expected revision receives all traffic, GitHub Actions fast-forwards `prod` to the deployed commit. The serving version and `prod` remain in place if migrations fail. Make migrations compatible with the current revision because it continues to serve while migrations run.
+
+To recover from a transient failure, rerun the failed workflow while the merge commit is still at the tip of `master`. If a newer pull request has merged, follow the release run for that commit.
 
 ## First deployment and manual recovery
 

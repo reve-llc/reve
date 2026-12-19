@@ -1,15 +1,22 @@
 name: Verify
 
 on:
-  push:
-    branches: [main, prod]
   pull_request:
+    branches: [master]
+  pull_request_target:
+    branches: [master]
+    types: [closed]
 
 permissions:
   contents: read
 
+# The release event uses the trusted base workflow and the merged commit, never the PR head.
+env:
+  CHECKOUT_SHA: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.merge_commit_sha || github.sha }}
+
 jobs:
   api:
+    if: github.event_name == 'pull_request' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -29,18 +36,25 @@ jobs:
       REVE_TEST_DATABASE_URL: postgres://reve:reve-ci@127.0.0.1:5432/reve_test?sslmode=disable
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CHECKOUT_SHA }}
+          persist-credentials: false
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
       - run: go test ./...
 
   web:
+    if: github.event_name == 'pull_request' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: web
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CHECKOUT_SHA }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -50,9 +64,13 @@ jobs:
       - run: npm run build
 
   android:
+    if: github.event_name == 'pull_request' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CHECKOUT_SHA }}
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -84,7 +102,7 @@ jobs:
 
   deploy:
     name: Deploy to Cloud Run
-    if: github.event_name == 'push' && github.ref == 'refs/heads/prod'
+    if: github.event_name == 'pull_request_target' && github.event.pull_request.merged == true && github.ref == 'refs/heads/master'
     needs: [api, web, android]
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -92,7 +110,7 @@ jobs:
       group: reve-cloud-run-prod
       cancel-in-progress: false
     permissions:
-      contents: read
+      contents: write
       id-token: write
     defaults:
       run:
@@ -103,28 +121,37 @@ jobs:
       REGISTRY: us-east1-docker.pkg.dev
       IMAGE_REPOSITORY: us-east1-docker.pkg.dev/reve-rentals-pilot/reve/workspace
     steps:
-      - name: Check the production branch
+      - name: Validate the release commit
         id: branch
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          latest="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/prod" --jq '.object.sha')"
-          if [[ "$latest" == "$GITHUB_SHA" ]]; then
-            echo "current=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "A newer commit is on prod. Skipping this deployment."
+          [[ "$CHECKOUT_SHA" =~ ^[0-9a-f]{40}$ ]]
+          latest="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq '.object.sha')"
+          if [[ "$latest" != "$CHECKOUT_SHA" ]]; then
+            echo "The release commit is no longer the tip of master. Skipping deployment."
+            exit 0
           fi
+          production="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/prod" --jq '.object.sha')"
+          relation="$(gh api "repos/$GITHUB_REPOSITORY/compare/$production...$CHECKOUT_SHA" --jq .status)"
+          if [[ "$relation" != ahead && "$relation" != identical ]]; then
+            echo "::error::The release commit cannot fast-forward prod."
+            exit 1
+          fi
+          echo "current=true" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         if: steps.branch.outputs.current == 'true'
         with:
+          ref: ${{ env.CHECKOUT_SHA }}
           persist-credentials: false
 
       - name: Build the container image
         id: build
         if: steps.branch.outputs.current == 'true'
         run: |
-          tag="$IMAGE_REPOSITORY:$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          [[ "$(git rev-parse HEAD)" == "$CHECKOUT_SHA" ]]
+          tag="$IMAGE_REPOSITORY:$CHECKOUT_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           docker build --platform=linux/amd64 --tag "$tag" .
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
@@ -148,9 +175,9 @@ jobs:
           CLOUDSDK_AUTH_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
           IMAGE_TAG: ${{ steps.build.outputs.tag }}
         run: |
-          latest="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/prod" --jq '.object.sha')"
-          if [[ "$latest" != "$GITHUB_SHA" ]]; then
-            echo "A newer commit is on prod. Skipping this deployment."
+          latest="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq '.object.sha')"
+          if [[ "$latest" != "$CHECKOUT_SHA" ]]; then
+            echo "The release commit is no longer the tip of master. Skipping deployment."
             exit 0
           fi
 
@@ -171,3 +198,6 @@ jobs:
               | select($revision != null and $revision == .status.latestCreatedRevisionName)
               | select(any(.status.traffic[]; .revisionName == $revision and .percent == 100))
               | "Serving revision: \($revision)"'
+
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/prod" \
+            -f sha="$CHECKOUT_SHA" -F force=false --jq '.object.sha'
