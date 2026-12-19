@@ -57,7 +57,7 @@ Use Go 1.26 or later, PostgreSQL 18, Node.js 22 or later and npm. Android also r
 
 The [workspace API contract](docs/api.md) defines role access, sessions, invitations, and the shared record shapes. Managers create owner and worker invitations in **Invitations**. An operator can bootstrap or extend manager access with `go run ./server invite-manager EMAIL PROPERTY_ID`. Share the returned code privately. The recipient enters it under **Accept invitation**, then signs in with the invited email.
 
-For a hosted environment, run migrations with a migration role and run the API with a separate role limited to the application's tables. Keep `REVE_LOCAL_HTTP` unset, put the Go service behind an HTTPS reverse proxy and preserve the incoming Host header. Configure sign-in rate limits at that proxy. Build a hosted Android app with `-PreveApiUrl=https://<your-workspace-host>`.
+For a hosted environment, run migrations with a migration role and run the API with a separate role limited to the application's tables. Keep `REVE_LOCAL_HTTP` unset, put the Go service behind an HTTPS reverse proxy and preserve the incoming Host header. Reve shares sign-in and invitation attempt limits across instances through PostgreSQL. Build a hosted Android app with `-PreveApiUrl=https://<your-workspace-host>`.
 
 Managers can configure required supplies and their storage locations under each property's checklist instructions. The assigned job keeps a copy of that pick list. Workers can confirm pickup, send supply and extra-service claims, and submit queued claims after Android reconnects. Managers can resolve claims or schedule linked follow-up jobs from job details.
 

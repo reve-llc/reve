@@ -1,6 +1,6 @@
 # Google Cloud pilot setup
 
-Use the dedicated pilot project and its own billing account. Keep Cloud Run restricted to operators during setup. The public HTTPS entry point for Web and Android must apply the sign-in rate limits described in [README](../README.md#permissions-and-storage).
+Use the dedicated pilot project and its own billing account. Keep Cloud Run restricted to operators during setup. For workspace access, expose the HTTPS service and let Reve authenticate accounts and enforce property permissions.
 
 ## Provision the pilot resources
 
@@ -55,3 +55,12 @@ gcloud --account="$account" --project="$project" run deploy reve-pilot \
 ```
 
 With an operator account that has `roles/run.invoker`, run `gcloud run services proxy` for `reve-pilot` under the same account, project, and region. Use the proxy to check that `/api/v1/health` returns `204`, `/sign-in` loads, and `/api/v1/properties` returns `401` without a Reve session. Before admitting testers, verify an authorized upload, an exact retry, and a range download with the actual storage backend. Then complete the [hosted Web pilot checks](limited-pilot.md#hosted-web-pilot).
+
+After the authentication checks pass, allow browsers to reach Reve's sign-in page.
+
+```sh
+gcloud --account="$account" --project="$project" run services update reve-pilot \
+  --region="$region" --no-invoker-iam-check
+```
+
+Open `/sign-in` in a fresh browser without Google Cloud credentials. Check that an invited user can sign in with their email and password and that a browser without a Reve session cannot load the properties API.
