@@ -63,6 +63,8 @@ Managers can configure required supplies and their storage locations under each 
 
 The Go API can store checklist evidence and stream private media from S3-compatible object storage. Set `REVE_MEDIA_BUCKET` and `AWS_REGION`, and supply credentials through the standard AWS SDK credential chain. Use `REVE_S3_ENDPOINT` for an S3-compatible provider such as MinIO. Block public access at the bucket and grant the API read access to workspace media and `s3:PutObject` for the `evidence/` prefix. Configure any reverse proxy to allow evidence request bodies up to 32 MiB. Use HTTPS for remote storage. The local loopback development mode also supports an HTTP endpoint and can run before a bucket is configured. Media links are authenticated API URLs scoped to property membership and job assignment.
 
+For Google Cloud Storage, set `REVE_MEDIA_BACKEND=gcs` and `REVE_MEDIA_BUCKET`. The API uses Google Application Default Credentials. Grant its service identity read access to the private bucket and permission to create and replace objects under `evidence/`. See the [Cloud Run setup](docs/gcp-pilot.md) for the pilot configuration.
+
 ## Android push
 
 The notification inbox and property preferences work without Firebase. To enable Android push, register the Android application ID `com.revellc.reve` in a Firebase project, enable the Firebase Cloud Messaging API, and place the downloaded `google-services.json` in `android/app/` before building. The file is ignored by Git. A build without this file displays the in-app inbox and indicates that Android push is unavailable.
