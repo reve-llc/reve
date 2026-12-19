@@ -10,6 +10,7 @@ import { NewSpendingRequest, SpendingDetails, SpendingList } from "./spending";
 import { ApprovalRules } from "./approval-rules";
 import { IncomeDetails, NewIncomeReceipt, PropertyActivity } from "./property-activity";
 import { ChecklistTemplates, JobPlanDetails, PropertyChecklistPage, ScheduleJobPage, scheduleDate } from "./scheduling";
+import { RentalDetails, RentalListings, RentalsHeader, type Section } from "./rentals/site";
 import "./style.css";
 
 function notice(error: unknown) {
@@ -45,7 +46,7 @@ function AuthPage({ accept = false, onSignIn }: { accept?: boolean; onSignIn: (u
 
   return (
     <div className="auth-page">
-      <header className="auth-header"><div className="wordmark">Reve</div></header>
+        <RentalsHeader />
       <main className="auth-content">
         <h1>{accept ? "Accept invitation" : "Sign in to Reve"}</h1>
         {accept && <p>Enter the code you received. If you already use Reve, enter your current password.</p>}
@@ -209,7 +210,7 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
     <div className="workspace">
       <header className="topbar">
         <Link to={home} className="wordmark">Reve</Link>
-        <div className="account"><span>{user.name}</span><button
+        <div className="account"><Link to="/">Rentals</Link><span>{user.name}</span><button
           className="secondary"
           disabled={signingOut}
           onClick={async () => {
@@ -242,8 +243,10 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
         {signOutError && <p className="error" role="alert">{signOutError}</p>}
         <Routes>
           <Route index element={<Navigate replace to={home} />} />
-          <Route path="properties" element={<Properties />} />
-          <Route path="properties/:id" element={<PropertyDetails role={user.role} />} />
+          {user.role !== "worker" && <>
+            <Route path="properties" element={<Properties />} />
+            <Route path="properties/:id" element={<PropertyDetails role={user.role} />} />
+          </>}
           <Route path="jobs" element={<><h1>Jobs</h1>
             {user.role === "manager" && <div className="page-actions"><Link to="/workspace/jobs/checklists">Checklist templates</Link></div>}
             <JobsList />
@@ -284,6 +287,7 @@ function App() {
   const [state, setState] = useState<{ user: User | null; ready: boolean; error?: string }>({ user: null, ready: false });
   const [attempt, setAttempt] = useState(0);
   const location = useLocation();
+  const navigate = useNavigate();
 
   useEffect(() => {
     const abort = new AbortController();
@@ -299,17 +303,29 @@ function App() {
   }, [attempt]);
 
   const onSignIn = (user: User) => setState({ user, ready: true });
-  if (!state.ready) return <main className="notice"><p role="status">Loading Reve…</p></main>;
-  if (state.error) return <main className="notice"><p role="alert" className="error">{state.error}</p>
-    <button onClick={() => setAttempt(attempt + 1)}>Try again</button></main>;
-  if (state.user) return <Routes>
-    <Route path="/workspace/*" element={<Workspace user={state.user} onSignOut={() => setState({ user: null, ready: true })} />} />
-    <Route path="*" element={<Navigate replace to="/workspace" />} />
-  </Routes>;
+  const sessionStatus = !state.ready ? <main className="notice"><p role="status">Loading Reve…</p></main>
+    : state.error ? <main className="notice"><p role="alert" className="error">{state.error}</p>
+      <button onClick={() => setAttempt(attempt + 1)}>Try again</button></main> : null;
+  const signedIn = state.user !== null;
   return <Routes>
-    <Route path="/sign-in" element={<AuthPage key="sign-in" onSignIn={onSignIn} />} />
-    <Route path="/accept-invitation" element={<AuthPage key="accept" accept onSignIn={onSignIn} />} />
-    <Route path="*" element={<Navigate replace to="/sign-in" state={{ from: location.pathname.startsWith("/workspace/") ? location.pathname : undefined }} />} />
+    <Route path="/" element={<RentalListings section="stays" signedIn={signedIn} />} />
+    {(["stays", "living", "properties"] as const satisfies readonly Section[]).map(section => <Route key={section} path={section}>
+      <Route index element={<RentalListings key={section} section={section} signedIn={signedIn} />} />
+      <Route path="property/:id" element={<RentalDetails section={section} signedIn={signedIn} />} />
+    </Route>)}
+    <Route path="/sign-in" element={sessionStatus ?? (signedIn
+      ? <Navigate replace to="/workspace" />
+      : <AuthPage key="sign-in" onSignIn={onSignIn} />)} />
+    <Route path="/accept-invitation" element={sessionStatus ?? (signedIn
+      ? <Navigate replace to="/workspace" />
+      : <AuthPage key="accept" accept onSignIn={onSignIn} />)} />
+    <Route path="/workspace/*" element={sessionStatus ?? (state.user
+      ? <Workspace user={state.user} onSignOut={() => {
+        setState({ user: null, ready: true });
+        navigate("/", { replace: true });
+      }} />
+      : <Navigate replace to="/sign-in" state={{ from: location.pathname + location.search + location.hash }} />)} />
+    <Route path="*" element={<><RentalsHeader signedIn={signedIn} /><main className="notice"><h1>Page not found</h1></main></>} />
   </Routes>;
 }
 

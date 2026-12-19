@@ -1,0 +1,155 @@
+import { useState } from "react";
+import { Link, NavLink, useParams, useSearchParams } from "react-router-dom";
+import { listings, type Listing } from "./catalog";
+import heroDesktop from "./hero-photo-1280.avif";
+import heroMobile from "./hero-photo-mobile-640.avif";
+import "../rentals.css";
+
+const sections = {
+  stays: { label: "Stays", heading: "Find your island stay", price: "nightly", unit: "night" },
+  living: { label: "Long stays", heading: "Find a place to settle in", price: "monthly", unit: "month" },
+  properties: { label: "For sale", heading: "Properties for sale", price: "sale", unit: "" },
+} as const;
+
+export type Section = keyof typeof sections;
+
+const destinations = [...new Set(listings.map(listing => listing.location))].sort();
+const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+
+export function RentalsHeader({ signedIn = false }: { signedIn?: boolean }) {
+  return <header className="rentals-header">
+    <div className="rentals-width rentals-navigation">
+      <Link to="/" className="rentals-logo" aria-label="Reve Rentals home">reve rentals</Link>
+      <nav aria-label="Rental listings">
+        {Object.entries(sections).map(([id, section]) => <NavLink key={id} to={`/${id}`}>{section.label}</NavLink>)}
+      </nav>
+      <NavLink className="rentals-sign-in" to={signedIn ? "/workspace" : "/sign-in"}>{signedIn ? "My workspace" : "Sign in"}</NavLink>
+    </div>
+  </header>;
+}
+
+function nightCount(start: string, end: string) {
+  return (Date.parse(end) - Date.parse(start)) / 86_400_000;
+}
+
+function arrivalToday() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Santo_Domingo", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(new Date());
+}
+
+function priceLabel(listing: Listing, section: Section) {
+  const { price, unit } = sections[section];
+  const amount = listing.prices[price];
+  return amount === undefined ? "" : `${currency.format(amount)} USD${unit ? ` / ${unit}` : ""}`;
+}
+
+function Filters({ section }: { section: Section }) {
+  const [search, setSearch] = useSearchParams();
+  const [error, setError] = useState("");
+  const today = arrivalToday();
+  return <form className="rentals-filter" onChange={() => setError("")} onSubmit={event => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const start = String(data.get("start") ?? "");
+    const end = String(data.get("end") ?? "");
+    if ((start || end) && (!start || !end || nightCount(start, end) <= 0)) {
+      setError("Choose a check-out date after check-in.");
+      return;
+    }
+    const next = new URLSearchParams();
+    for (const [key, value] of data) {
+      if (typeof value === "string" && value) next.set(key, value);
+    }
+    setSearch(next);
+  }}>
+    <label>Destination<select name="location" defaultValue={search.get("location") ?? ""}>
+      <option value="">All destinations</option>
+      {destinations.map(destination => <option key={destination}>{destination}</option>)}
+    </select></label>
+    {section === "stays" && <>
+      <label>Check-in<input type="date" name="start" min={today} defaultValue={search.get("start") ?? ""} /></label>
+      <label>Check-out<input type="date" name="end" min={today} defaultValue={search.get("end") ?? ""} /></label>
+      <label>Guests<select name="guests" defaultValue={search.get("guests") ?? ""}>
+        <option value="">Any group size</option>
+        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(count => <option key={count} value={count}>{count}</option>)}
+      </select></label>
+    </>}
+    <button type="submit">{section === "stays" ? "Find your stay" : "Find properties"}</button>
+    {error && <p role="alert" className="error">{error}</p>}
+  </form>;
+}
+
+export function RentalListings({ section, signedIn }: { section: Section; signedIn: boolean }) {
+  const [search] = useSearchParams();
+  const location = search.get("location");
+  const guests = Number(search.get("guests")) || 0;
+  const listingsToShow = listings.filter(listing => listing.prices[sections[section].price] !== undefined &&
+    (!location || listing.location === location) && (section !== "stays" || listing.guests >= guests));
+  return <div className="rentals-site">
+    <RentalsHeader signedIn={signedIn} />
+    <main>
+      {section === "stays" ? <div className="rentals-hero">
+        <picture>
+          <source media="(max-width: 640px)" srcSet={heroMobile} />
+          <img src={heroDesktop} alt="" fetchPriority="high" width="1280" height="720" />
+        </picture>
+        <div className="rentals-width rentals-hero-copy"><h1>Make room for<br /> island time.</h1></div>
+      </div> : <div className="rentals-width rentals-collection-title"><h1>{sections[section].heading}</h1></div>}
+      <div className="rentals-width rentals-content">
+        <Filters key={`${section}:${search}`} section={section} />
+        <section className="rentals-collection" aria-labelledby="rentals-collection-heading">
+          <div className="rentals-collection-intro">
+            <h2 id="rentals-collection-heading">{section === "stays" ? "Vacation rentals" : sections[section].label}</h2>
+            <p>Demo listings and prices in the Dominican Republic.</p>
+          </div>
+          {listingsToShow.length ? <div className="rentals-grid">
+            {listingsToShow.map(listing => <article key={listing.id}>
+              <Link aria-label={`View ${listing.name}`} to={{ pathname: `/${section}/property/${listing.id}`, search: search.toString() }}>
+                <img src={listing.image} alt="" loading="lazy" width="720" height="480" />
+                <div className="rentals-listing-copy">
+                  <p className="rentals-place">{listing.location}</p>
+                  <h3>{listing.name}</h3>
+                  {listing.bedrooms > 0 && <p>{listing.bedrooms} bedrooms · {listing.baths} baths</p>}
+                  <p className="rentals-price">{priceLabel(listing, section)}</p>
+                </div>
+              </Link>
+            </article>)}
+          </div> : <p className="rentals-empty">No demo listings match these filters. Try another destination or group size.</p>}
+        </section>
+      </div>
+    </main>
+  </div>;
+}
+
+export function RentalDetails({ section, signedIn }: { section: Section; signedIn: boolean }) {
+  const { id } = useParams();
+  const [search] = useSearchParams();
+  const listing = listings.find(item => item.id === id && item.prices[sections[section].price] !== undefined);
+  const start = search.get("start") ?? "";
+  const end = search.get("end") ?? "";
+  const nights = nightCount(start, end);
+  const showEstimate = section === "stays" && start >= arrivalToday() && Number.isInteger(nights) && nights > 0;
+  return <div className="rentals-site">
+    <RentalsHeader signedIn={signedIn} />
+    <main className="rentals-width rentals-detail">
+      <Link className="back" to={{ pathname: `/${section}`, search: search.toString() }}>Back to {sections[section].label.toLowerCase()}</Link>
+      {listing ? <>
+        <h1>{listing.name}</h1>
+        <p className="rentals-place">{listing.location}</p>
+        <div className="rentals-detail-grid">
+          <img src={listing.image} alt={listing.name} width="720" height="480" />
+          <div>
+            <p className="rentals-price">{priceLabel(listing, section)}</p>
+            {showEstimate && <p>{nights} {nights === 1 ? "night" : "nights"} · {currency.format(nights * (listing.prices.nightly ?? 0))} USD estimated</p>}
+            <p>{listing.description}</p>
+            {listing.bedrooms > 0 && <p>{listing.guests} guests · {listing.bedrooms} bedrooms · {listing.baths} baths</p>}
+            <h2>Property features</h2>
+            <ul>{listing.amenities.map(amenity => <li key={amenity}>{amenity}</li>)}</ul>
+            <p className="rentals-place">Demo listing. Rates and dates are for illustration.</p>
+          </div>
+        </div>
+      </> : <h1>Listing not found</h1>}
+    </main>
+  </div>;
+}
