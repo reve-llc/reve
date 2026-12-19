@@ -1,0 +1,14 @@
+**
+!go.mod
+!go.sum
+!server/
+!server/**
+server/**/*_test.go
+!web/
+!web/index.html
+!web/package.json
+!web/package-lock.json
+!web/tsconfig.json
+!web/vite.config.js
+!web/src/
+!web/src/**
