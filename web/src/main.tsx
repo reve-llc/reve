@@ -35,7 +35,6 @@ function AuthPage({ accept = false, onSignIn }: { accept?: boolean; onSignIn: (u
       } else {
         const session = await api<{ user: User }>("/session", { method: "POST", body: fields });
         onSignIn(session.user);
-        navigation(location.state?.from ?? "/workspace", { replace: true });
       }
     } catch (error) {
       setError(notice(error));
@@ -314,7 +313,7 @@ function App() {
       <Route path="property/:id" element={<RentalDetails section={section} signedIn={signedIn} />} />
     </Route>)}
     <Route path="/sign-in" element={sessionStatus ?? (signedIn
-      ? <Navigate replace to="/workspace" />
+      ? <Navigate replace to={location.state?.from ?? "/workspace"} />
       : <AuthPage key="sign-in" onSignIn={onSignIn} />)} />
     <Route path="/accept-invitation" element={sessionStatus ?? (signedIn
       ? <Navigate replace to="/workspace" />
