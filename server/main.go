@@ -79,6 +79,10 @@ func serve(ctx context.Context, db *pgxpool.Pool) error {
 			return errors.New("REVE_LOCAL_HTTP=1 requires a loopback REVE_ADDR")
 		}
 	}
+	googleSignIn, err := configuredGoogleSignIn(ctx, localHTTP)
+	if err != nil {
+		return err
+	}
 	objects, err := configuredStore(ctx, localHTTP)
 	if err != nil {
 		return err
@@ -103,7 +107,7 @@ func serve(ctx context.Context, db *pgxpool.Pool) error {
 			<-done
 		}()
 	}
-	handler := (&app{db: db, objects: objects, localHTTP: localHTTP, webDir: webDir, pushEnabled: sender != nil}).handler()
+	handler := (&app{db: db, objects: objects, localHTTP: localHTTP, webDir: webDir, pushEnabled: sender != nil, google: googleSignIn}).handler()
 	server := &http.Server{Addr: address, Handler: handler, ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second}
 	result := make(chan error, 1)

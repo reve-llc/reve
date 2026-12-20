@@ -11,17 +11,56 @@ import { ApprovalRules } from "./approval-rules";
 import { IncomeDetails, NewIncomeReceipt, PropertyActivity } from "./property-activity";
 import { ChecklistTemplates, JobPlanDetails, PropertyChecklistPage, ScheduleJobPage, scheduleDate } from "./scheduling";
 import { RentalDetails, RentalListings, RentalsHeader, type Section } from "./rentals/site";
+import googleButton from "./google-sign-in.png?no-inline";
 import "./style.css";
 
 function notice(error: unknown) {
   return error instanceof Error ? error.message : "Something went wrong. Try again.";
 }
 
+function workspaceReturnPath(candidate: string | null) {
+  if (candidate?.startsWith("/workspace")) {
+    const target = new URL(candidate, window.location.origin);
+    if (target.origin === window.location.origin && (target.pathname === "/workspace" || target.pathname.startsWith("/workspace/"))) {
+      return target.pathname + target.search + target.hash;
+    }
+  }
+  return "/workspace";
+}
+
 function AuthPage({ accept = false, onSignIn }: { accept?: boolean; onSignIn: (user: User) => void }) {
   const navigation = useNavigate();
   const location = useLocation();
+  const query = new URLSearchParams(location.search);
+  const googleStatus = accept ? null : query.get("google");
+  const confirmingGoogle = googleStatus === "confirm";
+  const returnTo = workspaceReturnPath(location.state?.from ?? query.get("returnTo"));
+  const [googleEnabled, setGoogleEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (accept) return;
+    const abort = new AbortController();
+    api<{ enabled: boolean }>("/session/google", { signal: abort.signal }).then(
+      ({ enabled }) => setGoogleEnabled(enabled),
+      () => {},
+    );
+    return () => abort.abort();
+  }, [accept]);
+
+  async function startGoogleSignIn() {
+    setBusy(true);
+    setError("");
+    try {
+      const { url } = await api<{ url: string }>("/session/google", { method: "POST", body: { returnTo } });
+      window.location.assign(url);
+    } catch (error) {
+      setError(notice(error));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,7 +72,8 @@ function AuthPage({ accept = false, onSignIn }: { accept?: boolean; onSignIn: (u
         await api("/invitations/accept", { method: "POST", body: fields });
         navigation("/sign-in", { state: { accepted: true }, replace: true });
       } else {
-        const session = await api<{ user: User }>("/session", { method: "POST", body: fields });
+        const path = confirmingGoogle ? "/session/google/link" : "/session";
+        const session = await api<{ user: User }>(path, { method: "POST", body: fields });
         onSignIn(session.user);
       }
     } catch (error) {
@@ -50,6 +90,9 @@ function AuthPage({ accept = false, onSignIn }: { accept?: boolean; onSignIn: (u
         <h1>{accept ? "Accept invitation" : "Sign in to Reve"}</h1>
         {accept && <p>Enter the code you received. If you already use Reve, enter your current password.</p>}
         {location.state?.accepted && <p role="status">Invitation accepted. Sign in with the invited email address.</p>}
+        {googleStatus === "cancelled" && <p role="status">Google sign-in was cancelled.</p>}
+        {googleStatus === "rejected" && <p className="error" role="alert">Google sign-in failed. Use the Google account for your invited email address, or sign in with your Reve password.</p>}
+        {confirmingGoogle && <p role="status">Enter your Reve email and password once to link this Google account.</p>}
         <form onSubmit={submit}>
           {accept ? <>
             <label>Invitation code<input name="token" autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} required /></label>
@@ -57,8 +100,12 @@ function AuthPage({ accept = false, onSignIn }: { accept?: boolean; onSignIn: (u
           </> : <label>Email address<input type="email" name="email" autoComplete="username" required /></label>}
           <label>Password<input name="password" type="password" autoComplete={accept ? "new-password" : "current-password"} required /></label>
           {error && <p role="alert" className="error">{error}</p>}
-          <button disabled={busy}>{busy ? "Please wait…" : accept ? "Accept invitation" : "Sign in"}</button>
+          <button disabled={busy}>{busy ? "Please wait…" : accept ? "Accept invitation" : confirmingGoogle ? "Link Google account" : "Sign in"}</button>
         </form>
+        {googleEnabled && !confirmingGoogle && <button className="google-sign-in" type="button" disabled={busy} onClick={startGoogleSignIn}>
+          <img src={googleButton} width="180" height="40" alt="Sign in with Google" />
+        </button>}
+        {confirmingGoogle && <Link to="/sign-in" state={{ from: returnTo }} replace onClick={() => setError("")}>Sign in without linking Google</Link>}
         <p className="auth-link"><Link to={accept ? "/sign-in" : "/accept-invitation"}>{accept ? "Back to sign in" : "Accept an invitation"}</Link></p>
       </main>
     </div>
@@ -313,7 +360,7 @@ function App() {
       <Route path="property/:id" element={<RentalDetails section={section} signedIn={signedIn} />} />
     </Route>)}
     <Route path="/sign-in" element={sessionStatus ?? (signedIn
-      ? <Navigate replace to={location.state?.from ?? "/workspace"} />
+      ? <Navigate replace to={workspaceReturnPath(location.state?.from ?? new URLSearchParams(location.search).get("returnTo"))} />
       : <AuthPage key="sign-in" onSignIn={onSignIn} />)} />
     <Route path="/accept-invitation" element={sessionStatus ?? (signedIn
       ? <Navigate replace to="/workspace" />
