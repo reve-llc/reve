@@ -33,7 +33,8 @@ func verifyScheduling(t *testing.T,
 		t.Fatal("manager saw another manager's reusable templates")
 	}
 
-	original := propertyChecklistSettings{Instructions: "Ask the concierge for the supply key.", ProblemSpots: []string{"Balcony drain"}}
+	original := propertyChecklistSettings{Instructions: "Ask the concierge for the supply key.", ProblemSpots: []string{"Balcony drain"},
+		Fulfillment: &fulfillmentPolicy{Mode: "storage_only"}}
 	do("PUT", settingsPath, original, worker, nil, 403)
 	do("PUT", "/api/v1/properties/"+villaID+"/checklist-settings/cleaning", original, limitedManager, nil, 404)
 	do("PUT", settingsPath, original, manager, nil, 200)

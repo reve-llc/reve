@@ -79,6 +79,7 @@ func (a *app) respondWork(w http.ResponseWriter, r *http.Request, account user, 
 
 func (a *app) readJobWork(ctx context.Context, account user, id string) (jobWork, error) {
 	var work jobWork
+	var policy fulfillmentPolicy
 	err := a.db.QueryRow(ctx, `SELECT COALESCE(w.attempt,1),COALESCE(w.state,'in_progress'),
 		COALESCE(w.completed_steps,0),w.completed_at,
 		CASE WHEN w.state='completed' THEN CASE plan.checkin_mode
@@ -93,24 +94,16 @@ func (a *app) readJobWork(ctx context.Context, account user, id string) (jobWork
 			FROM job_work_operations o JOIN users u ON u.id=o.actor_id
 			WHERE o.job_id=j.id AND o.accepted_at IS NOT NULL
 			AND o.kind IN ('block','flag','resume','rework','exception','exception_release')),'[]'::jsonb),
-		jsonb_build_object('pickup',(SELECT jsonb_build_object('picked',picked,'confirmedAt',confirmed_at)
-			FROM job_supply_pickups WHERE job_id=j.id),'claims',
-			COALESCE((SELECT jsonb_agg(jsonb_build_object(
-				'id',claim.id,'kind',claim.kind,'items',claim.items,'note',claim.note,'worker',worker.name,
-				'createdAt',claim.created_at,'resolution',claim.resolution,'resolutionNote',claim.resolution_note,
-				'resolvedBy',manager.name,'resolvedAt',claim.resolved_at,
-				'followUpJobId',CASE WHEN $2='manager' THEN claim.follow_up_job_id END,
-				'spendingRequestId',CASE WHEN $2='manager' THEN claim.spending_request_id END)
-				ORDER BY claim.created_at,claim.id)
-				FROM worker_claims claim JOIN users worker ON worker.id=claim.worker_id
-				LEFT JOIN users manager ON manager.id=claim.resolved_by
-				WHERE claim.job_id=j.id AND ($2='manager' OR ($2='worker' AND claim.worker_id=$1))),'[]'::jsonb)),
+		`+jobSupplySnapshot+`,
 		COALESCE((SELECT jsonb_object_agg(kind, occurred_at)
-			FROM job_visit_events WHERE job_id=j.id),'{}'::jsonb),`+entryGateRecord+`
+			FROM job_visit_events WHERE job_id=j.id),'{}'::jsonb),`+entryGateRecord+`,p.fulfillment_policy
 		FROM jobs j JOIN properties p ON p.id=j.property_id LEFT JOIN job_plans plan ON plan.job_id=j.id
 		LEFT JOIN job_work w ON w.job_id=j.id WHERE `+jobVisible+` AND j.id=$3`, account.ID, account.Role, id).
 		Scan(&work.Attempt, &work.State, &work.CompletedSteps, &work.CompletedAt, &work.CheckinOutcome,
-			&work.Evidence, &work.History, &work.Supplies, &work.Visit, &work.EntryGate)
+			&work.Evidence, &work.History, &work.Supplies, &work.Visit, &work.EntryGate, &policy)
+	if err == nil {
+		work.Supplies.applyPurchaseEligibility(policy)
+	}
 	return work, err
 }
 
@@ -261,6 +254,17 @@ func applyWorkAction(ctx context.Context, tx pgx.Tx, job string, target *workTar
 		return workConflict("This job is no longer waiting for a manager decision.")
 	}
 
+	if input.Kind == "resume" || input.Kind == "rework" || input.Kind == "step" {
+		var blocked bool
+		err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM worker_claims
+			WHERE job_id=$1 AND blocks_readiness AND resolution IS NULL)`, job).Scan(&blocked)
+		if err != nil {
+			return err
+		}
+		if blocked {
+			return workConflict("Complete the readiness-blocking supply or repair claim before continuing.")
+		}
+	}
 	switch input.Kind {
 	case "step":
 		step, err := currentWorkStep(*target, *input.Step)
@@ -317,4 +321,31 @@ func currentWorkStep(target workTarget, index int) (checklistStep, error) {
 		return checklistStep{}, workConflict("Open the current checklist step before continuing.")
 	}
 	return target.steps[index], nil
+}
+
+func blockForFulfillment(ctx context.Context, tx pgx.Tx, account user, job, operationID string) error {
+	target, err := lockWorkTarget(ctx, tx, account, job)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && target.work.State != workInProgress) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	input := operationInput{ID: operationID, Attempt: target.work.Attempt, Kind: "block",
+		Note: "A supply or repair claim blocks property readiness."}
+	payload, _ := json.Marshal(input)
+	fingerprint := sha256.Sum256(payload)
+	operation, err := reserveWorkOperation(ctx, tx, account.ID, job, input, nil, fingerprint[:])
+	if err != nil || operation.accepted {
+		return err
+	}
+	if err := applyWorkAction(ctx, tx, job, &target, input); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO job_work(job_id,attempt,state,completed_steps)
+		VALUES ($1,$2,$3,$4) ON CONFLICT (job_id) DO UPDATE SET state=excluded.state`,
+		job, target.work.Attempt, target.work.State, target.work.CompletedSteps); err != nil {
+		return err
+	}
+	return acceptWorkOperation(ctx, tx, operation.id)
 }

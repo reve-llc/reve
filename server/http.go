@@ -100,6 +100,7 @@ func (a *app) handler() http.Handler {
 	api.HandleFunc("GET /api/v1/jobs/{id}", a.requireAccount(a.getJob))
 	api.HandleFunc("POST /api/v1/jobs/{id}/visit", a.requireAccount(a.recordJobVisit))
 	api.HandleFunc("POST /api/v1/jobs/{id}/supplies", a.requireAccount(a.updateJobSupplies))
+	api.HandleFunc("PUT /api/v1/jobs/{id}/supplies/photo/{operation}", a.requireAccount(a.uploadFulfillmentPhoto))
 	api.HandleFunc("GET /api/v1/jobs/{id}/work", a.requireAccount(a.getJobWork))
 	api.HandleFunc("POST /api/v1/jobs/{id}/work", a.requireAccount(a.updateJobWork))
 	api.HandleFunc("PUT /api/v1/jobs/{id}/work/evidence/{operation}", a.requireAccount(a.uploadJobEvidence))

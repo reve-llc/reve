@@ -57,13 +57,14 @@ export function NewSpendingRequest() {
     <Link className="back" to={sourceClaim && jobId ? `/workspace/jobs/${jobId}#claim-${sourceClaim}` : "/workspace/spending"}>Back</Link>
     <h1>New spending request</h1>
     <RecordView<Property[]> path="/properties">{(properties) =>
-      <SpendingForm key={query.toString()} properties={properties} propertyId={propertyId} jobId={jobId} sourceClaim={sourceClaim} />}
+      <SpendingForm key={query.toString()} properties={properties} propertyId={propertyId} jobId={jobId} sourceClaim={sourceClaim}
+        workerPurchase={query.get("purchase") === "worker"} repair={query.get("repair") === "true"} />}
     </RecordView>
   </>;
 }
 
-function SpendingForm({ properties, propertyId, jobId, sourceClaim }: {
-  properties: Property[]; propertyId: string; jobId: string; sourceClaim: string;
+function SpendingForm({ properties, propertyId, jobId, sourceClaim, workerPurchase, repair }: {
+  properties: Property[]; propertyId: string; jobId: string; sourceClaim: string; workerPurchase: boolean; repair: boolean;
 }) {
   const initial = properties.find((property) => property.id === propertyId);
   const [property, setProperty] = useState(initial?.id ?? properties[0]?.id ?? "");
@@ -79,7 +80,7 @@ function SpendingForm({ properties, propertyId, jobId, sourceClaim }: {
     if (inFlight.current) return;
     const fields = new FormData(event.currentTarget);
     const draft = {
-      propertyId: property, jobId: job, sourceClaimId: sourceClaim,
+      propertyId: property, jobId: job, sourceClaimId: sourceClaim, workerPurchase,
       category: String(fields.get("category")).trim(),
       amount: String(fields.get("amount")).trim(),
       currency: String(fields.get("currency")).trim().toUpperCase(),
@@ -116,7 +117,8 @@ function SpendingForm({ properties, propertyId, jobId, sourceClaim }: {
     <label>Amount<input name="amount" required inputMode="decimal" maxLength={19} /></label>
     <label>Currency code<input name="currency" required maxLength={3} autoCapitalize="characters" defaultValue="DOP" /></label>
     <label>Reason<textarea name="reason" required rows={3} maxLength={2000} /></label>
-    <label>Quote (optional)<textarea name="quote" rows={2} maxLength={2000} /></label>
+    {workerPurchase && <p>The worker can purchase eligible items once this proposal is approved.</p>}
+    <label>{repair ? "Technician quote" : "Quote (optional)"}<textarea name="quote" rows={2} maxLength={2000} required={repair} /></label>
     {sourceClaim
       ? <p>Linked to the <Link to={`/workspace/jobs/${jobId}#claim-${sourceClaim}`}>original worker claim</Link>.</p>
       : <RecordView<Job[]> path={"/jobs?propertyId=" + property}>{(jobs) =>
@@ -191,6 +193,7 @@ function SpendingRecord({ initial, role }: { initial: SpendingRequest; role: Rol
       <div><dt>Property</dt><dd>{request.propertyName}</dd></div>
       <div><dt>Category</dt><dd>{request.category}</dd></div>
       <div><dt>Reason</dt><dd>{request.reason}</dd></div>
+      {request.workerPurchase && <div><dt>Fulfillment</dt><dd>Worker purchase</dd></div>}
       {request.quote && <div><dt>Quote</dt><dd>{request.quote}</dd></div>}
       {request.jobId && <div><dt>Related job</dt><dd>
         <Link to={"/workspace/jobs/" + request.jobId}>{request.jobTitle}</Link>

@@ -36,10 +36,11 @@ type checklistVersion struct {
 }
 
 type propertyChecklistSettings struct {
-	Instructions  string          `json:"instructions"`
-	ProblemSpots  []string        `json:"problemSpots"`
-	EvidenceSteps []checklistStep `json:"evidenceSteps,omitempty"`
-	Supplies      []supplyItem    `json:"supplies,omitempty"`
+	Instructions  string             `json:"instructions"`
+	ProblemSpots  []string           `json:"problemSpots"`
+	EvidenceSteps []checklistStep    `json:"evidenceSteps,omitempty"`
+	Supplies      []supplyItem       `json:"supplies,omitempty"`
+	Fulfillment   *fulfillmentPolicy `json:"fulfillment,omitempty"`
 }
 
 type schedule struct {
@@ -255,9 +256,9 @@ func (a *app) getPropertyChecklistSettings(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	var result propertyChecklistSettings
-	err := a.db.QueryRow(r.Context(), `SELECT COALESCE(s.instructions,''),COALESCE(s.problem_spots,ARRAY[]::text[]),COALESCE(s.evidence_steps,'[]'::jsonb),COALESCE(s.supplies,'[]'::jsonb)
-		FROM property_members m LEFT JOIN property_checklist_settings s ON s.property_id=m.property_id AND s.service_type=$3
-		WHERE m.user_id=$1 AND m.property_id=$2`, account.ID, propertyID, service).Scan(&result.Instructions, &result.ProblemSpots, &result.EvidenceSteps, &result.Supplies)
+	err := a.db.QueryRow(r.Context(), `SELECT COALESCE(s.instructions,''),COALESCE(s.problem_spots,ARRAY[]::text[]),COALESCE(s.evidence_steps,'[]'::jsonb),COALESCE(s.supplies,'[]'::jsonb),p.fulfillment_policy
+		FROM property_members m JOIN properties p ON p.id=m.property_id LEFT JOIN property_checklist_settings s ON s.property_id=m.property_id AND s.service_type=$3
+		WHERE m.user_id=$1 AND m.property_id=$2`, account.ID, propertyID, service).Scan(&result.Instructions, &result.ProblemSpots, &result.EvidenceSteps, &result.Supplies, &result.Fulfillment)
 	writeRecord(w, result, err)
 }
 
@@ -293,6 +294,10 @@ func (a *app) savePropertyChecklistSettings(w http.ResponseWriter, r *http.Reque
 		writeError(w, http.StatusBadRequest, "Enter a name, storage location, and positive whole quantity for up to 32 supply items.")
 		return
 	}
+	if input.Fulfillment != nil && !input.Fulfillment.valid() {
+		writeError(w, http.StatusBadRequest, "Enter a valid fulfillment mode, eligible item names, currency, and positive purchase cap.")
+		return
+	}
 	var supplies any
 	if input.Supplies != nil {
 		supplies = input.Supplies
@@ -301,15 +306,22 @@ func (a *app) savePropertyChecklistSettings(w http.ResponseWriter, r *http.Reque
 	if input.EvidenceSteps != nil {
 		evidence = input.EvidenceSteps
 	}
-	err := a.db.QueryRow(r.Context(), `INSERT INTO property_checklist_settings(property_id,service_type,instructions,problem_spots,evidence_steps,supplies)
-		SELECT m.property_id,$3,$4,$5,COALESCE($6::jsonb,'[]'::jsonb),COALESCE($7::jsonb,'[]'::jsonb)
-		FROM property_members m WHERE m.user_id=$1 AND m.property_id=$2
+	err := a.db.QueryRow(r.Context(), `WITH property_policy AS (
+		UPDATE properties p SET fulfillment_policy=COALESCE($8::jsonb,p.fulfillment_policy)
+		FROM property_members m WHERE p.id=m.property_id AND m.user_id=$1 AND p.id=$2
+		RETURNING p.id,p.fulfillment_policy
+	), settings AS (
+		INSERT INTO property_checklist_settings(property_id,service_type,instructions,problem_spots,evidence_steps,supplies)
+		SELECT m.id,$3,$4,$5,COALESCE($6::jsonb,'[]'::jsonb),COALESCE($7::jsonb,'[]'::jsonb)
+		FROM property_policy m
 		ON CONFLICT (property_id,service_type) DO UPDATE
 		SET instructions=excluded.instructions,problem_spots=excluded.problem_spots,
 		    evidence_steps=COALESCE($6::jsonb,property_checklist_settings.evidence_steps),
 		    supplies=COALESCE($7::jsonb,property_checklist_settings.supplies)
-		RETURNING instructions,problem_spots,evidence_steps,supplies`, account.ID, propertyID, service, input.Instructions, input.ProblemSpots, evidence, supplies).
-		Scan(&input.Instructions, &input.ProblemSpots, &input.EvidenceSteps, &input.Supplies)
+		RETURNING instructions,problem_spots,evidence_steps,supplies
+	) SELECT settings.*,property_policy.fulfillment_policy FROM settings CROSS JOIN property_policy`,
+		account.ID, propertyID, service, input.Instructions, input.ProblemSpots, evidence, supplies, input.Fulfillment).
+		Scan(&input.Instructions, &input.ProblemSpots, &input.EvidenceSteps, &input.Supplies, &input.Fulfillment)
 	writeRecord(w, input, err)
 }
 
@@ -366,9 +378,34 @@ func (a *app) scheduleJob(w http.ResponseWriter, r *http.Request, account user) 
 	var result job
 	err := pgx.BeginFunc(r.Context(), a.db, func(tx pgx.Tx) error {
 		ctx := r.Context()
+		var claim fulfillmentClaim
 		if input.SourceClaimID != "" {
-			if err := lockWorkerClaim(ctx, tx, account.ID, input.PropertyID, input.SourceClaimID, nil); err != nil {
+			var member bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM property_members WHERE property_id=$1 AND user_id=$2)`,
+				input.PropertyID, account.ID).Scan(&member); err != nil {
 				return err
+			}
+			if !member {
+				return pgx.ErrNoRows
+			}
+			var err error
+			claim, err = lockFulfillmentClaim(ctx, tx, input.PropertyID, input.SourceClaimID)
+			if err != nil {
+				return err
+			}
+			if claim.Resolution != "" || claim.FollowUp != "" {
+				return workConflict("This claim already has a resolution or a follow-up.")
+			}
+			if claim.Tracked && claim.Spending != "" {
+				var purchase bool
+				if err := tx.QueryRow(ctx, `SELECT worker_purchase FROM spending_requests WHERE id=$1`, claim.Spending).Scan(&purchase); err != nil {
+					return err
+				}
+				if !purchase {
+					if err := requireApprovedSpending(ctx, tx, claim.Spending); err != nil {
+						return err
+					}
+				}
 			}
 		}
 		var id, service string
@@ -405,8 +442,13 @@ func (a *app) scheduleJob(w http.ResponseWriter, r *http.Request, account user) 
 			return err
 		}
 		if input.SourceClaimID != "" {
-			if _, err = tx.Exec(ctx, `UPDATE worker_claims SET resolution='follow_up',follow_up_job_id=$2,
-				resolved_by=$3,resolved_at=now() WHERE id=$1`, input.SourceClaimID, id, account.ID); err != nil {
+			if claim.Tracked {
+				err = assignFulfillment(ctx, tx, claim, input, id, service)
+			} else {
+				_, err = tx.Exec(ctx, `UPDATE worker_claims SET resolution='follow_up',follow_up_job_id=$2,
+					resolved_by=$3,resolved_at=now() WHERE id=$1`, input.SourceClaimID, id, account.ID)
+			}
+			if err != nil {
 				return err
 			}
 		}

@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { api, type ChecklistStep, type EvidenceKind, type ChecklistVersion, type Job, type Property, type PropertyChecklistSettings, type PropertyWorker } from "./api";
+import { api, type ChecklistStep, type EvidenceKind, type FulfillmentPolicy, type ChecklistVersion, type Job, type Property, type PropertyChecklistSettings, type PropertyWorker } from "./api";
 import { SupplyRows, supplyItems, type SupplyRow } from "./supply-rows";
 import { RecordView } from "./records";
 
@@ -142,6 +142,7 @@ function PropertyInstructionsForm({
 }: { path: string; settings: PropertyChecklistSettings }) {
   const { save, saving, error } = useSave();
   const [saved, setSaved] = useState(false);
+  const [mode, setMode] = useState<FulfillmentPolicy["mode"]>(settings.fulfillment?.mode ?? "storage_only");
   const [evidenceSteps, setEvidenceSteps] = useState<ChecklistStep[]>(settings.evidenceSteps ?? []);
   const [supplies, setSupplies] = useState<SupplyRow[]>(
     () => (settings.supplies ?? []).map((item) => ({ ...item, quantity: String(item.quantity) })),
@@ -153,8 +154,14 @@ function PropertyInstructionsForm({
     const fields = new FormData(event.currentTarget);
     const instructions = String(fields.get("instructions"));
     const problemSpots = String(fields.get("problemSpots")).split("\n").map((line) => line.trim()).filter(Boolean);
+    const fulfillment: FulfillmentPolicy = { mode, storage: String(fields.get("storage")).trim() };
+    if (mode === "capped_purchase") {
+      fulfillment.eligibleItems = String(fields.get("eligibleItems")).split("\n").map((item) => item.trim()).filter(Boolean);
+      fulfillment.cap = String(fields.get("cap")).trim();
+      fulfillment.currency = String(fields.get("currency")).trim();
+    }
     void save(async () => {
-      await api(path, { method: "PUT", body: { instructions, problemSpots, evidenceSteps, supplies: supplyItems(supplies) } });
+      await api(path, { method: "PUT", body: { instructions, problemSpots, evidenceSteps, supplies: supplyItems(supplies), fulfillment } });
       setSaved(true);
     });
   }
@@ -170,8 +177,25 @@ function PropertyInstructionsForm({
       <legend>Storage pick list</legend>
       <SupplyRows rows={supplies} setRows={setSupplies} storage />
     </fieldset>
-    {saved && <p role="status">Instructions saved.</p>}
-    <button disabled={saving}>Save instructions</button>
+    <fieldset className="checklist-editor">
+      <legend>Supply fulfillment for this property</legend>
+      <label>Fulfillment policy
+        <select value={mode} onChange={(event) => setMode(event.currentTarget.value as FulfillmentPolicy["mode"])}>
+          <option value="storage_only">Storage only</option>
+          <option value="capped_purchase">Storage first, then capped worker purchases</option>
+        </select>
+      </label>
+      <label>Default storage for unlisted items<input name="storage" maxLength={160} defaultValue={settings.fulfillment?.storage} /></label>
+      {mode === "capped_purchase" && <>
+        <label>Eligible items (one item name per line)
+          <textarea name="eligibleItems" rows={3} required defaultValue={settings.fulfillment?.eligibleItems?.join("\n")} />
+        </label>
+        <label>Purchase cap per shortage claim<input name="cap" inputMode="decimal" required defaultValue={settings.fulfillment?.cap} /></label>
+        <label>Currency code<input name="currency" maxLength={3} required defaultValue={settings.fulfillment?.currency} /></label>
+      </>}
+    </fieldset>
+    {saved && <p role="status">Property settings saved.</p>}
+    <button disabled={saving}>Save property settings</button>
   </form>;
 }
 

@@ -162,7 +162,8 @@ func (a *app) getMedia(w http.ResponseWriter, r *http.Request, account user) {
 	var key, contentType string
 	err := a.db.QueryRow(r.Context(), `SELECT media.object_key,media.content_type
 		FROM media JOIN properties p ON p.id = media.property_id LEFT JOIN jobs j ON j.id = media.job_id
-		WHERE `+mediaVisible+` AND media.id = $3`, account.ID, account.Role, id).Scan(&key, &contentType)
+		WHERE `+mediaVisible+` AND media.id = $3
+		AND (media.private_to_worker IS NULL OR $2='manager' OR media.private_to_worker=$1)`, account.ID, account.Role, id).Scan(&key, &contentType)
 	if err != nil {
 		writeRecord(w, nil, err)
 		return

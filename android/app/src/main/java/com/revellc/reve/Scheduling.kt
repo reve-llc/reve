@@ -33,6 +33,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import org.json.JSONArray
+import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -50,8 +52,20 @@ data class ChecklistVersion(
 data class PropertyWorker(val id: String, val name: String)
 data class PropertyChecklistSettings(
     val instructions: String, val problemSpots: List<String>, val evidenceSteps: List<ChecklistStep> = emptyList(),
-    val supplies: List<SupplyItem> = emptyList()
+    val supplies: List<SupplyItem> = emptyList(), val fulfillment: FulfillmentPolicy? = null
 )
+data class FulfillmentPolicy(
+    val mode: String = "storage_only", val storage: String = "", val eligibleItems: List<String> = emptyList(),
+    val cap: String = "", val currency: String = ""
+) {
+    constructor(value: JSONObject) : this(
+        value.getString("mode"), value.optString("storage"),
+        value.optJSONArray("eligibleItems")?.let { items -> List(items.length()) { items.getString(it) } }.orEmpty(),
+        value.optString("cap"), value.optString("currency")
+    )
+    fun json() = JSONObject().put("mode", mode).put("storage", storage)
+        .put("eligibleItems", JSONArray(eligibleItems)).put("cap", cap).put("currency", currency)
+}
 data class AssignedChecklist(
     val version: ChecklistVersion, val propertyInstructions: String, val problemSpots: List<String>
 )
@@ -203,6 +217,13 @@ private fun PropertyInstructionsForm(
     var spots by remember { mutableStateOf(settings.problemSpots.joinToString("\n")) }
     var evidenceSteps by remember { mutableStateOf(settings.evidenceSteps) }
     var supplies by remember { mutableStateOf(settings.supplies.map(::SupplyDraft)) }
+    val policy = settings.fulfillment ?: FulfillmentPolicy()
+    var mode by remember { mutableStateOf(policy.mode) }
+    var storage by remember { mutableStateOf(policy.storage) }
+    var eligible by remember { mutableStateOf(policy.eligibleItems.joinToString("\n")) }
+    var cap by remember { mutableStateOf(policy.cap) }
+    var currency by remember { mutableStateOf(policy.currency) }
+    val capped = mode == "capped_purchase"
 
     NotesField("Instructions", instructions, { instructions = it.take(2000) })
     NotesField("Recurring problem spots (one per line)", spots, { spots = it })
@@ -210,11 +231,24 @@ private fun PropertyInstructionsForm(
     ChecklistStepsEditor(evidenceSteps, minimum = 0, maximum = 32) { evidenceSteps = it }
     SectionHeading("Storage pick list")
     SupplyRows(supplies, { supplies = it }, storage = true)
+    SectionHeading("Supply fulfillment for this property")
+    Choice("Fulfillment policy", mode, listOf("storage_only", "capped_purchase"),
+        { if (it == "storage_only") "Storage only" else "Storage first, then capped worker purchases" }) { mode = it }
+    Field("Default storage for unlisted items", storage, { storage = it.take(160) })
+    if (capped) {
+        NotesField("Eligible items (one item name per line)", eligible) { eligible = it }
+        Field("Purchase cap per shortage claim", cap, { cap = it.take(19) }, KeyboardType.Decimal)
+        Field("Currency code", currency, { currency = it.uppercase().take(3) })
+    }
     Button(enabled = !model.busy && evidenceSteps.all { it.title.isNotBlank() } &&
-        supplies.all { it.valid(storage = true) }, onClick = {
-        val entries = spots.lineSequence().map(String::trim).filter(String::isNotEmpty).toList()
-        model.savePropertySettings(propertyId, service, PropertyChecklistSettings(instructions, entries, evidenceSteps, supplies.map(SupplyDraft::item)))
-    }) { Text("Save instructions") }
+        supplies.all { it.valid(storage = true) } && (!capped || (eligible.isNotBlank() && cap.isNotBlank() && currency.length == 3)),
+        onClick = {
+            val entries = spots.lineSequence().map(String::trim).filter(String::isNotEmpty).toList()
+            val items = if (capped) eligible.lineSequence().map(String::trim).filter(String::isNotEmpty).toList() else emptyList()
+            val fulfillment = FulfillmentPolicy(mode, storage, items, if (capped) cap else "", if (capped) currency else "")
+            model.savePropertySettings(propertyId, service,
+                PropertyChecklistSettings(instructions, entries, evidenceSteps, supplies.map(SupplyDraft::item), fulfillment))
+        }) { Text("Save property settings") }
 }
 
 @Composable

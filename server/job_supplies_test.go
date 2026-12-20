@@ -100,13 +100,9 @@ func verifyJobSupplies(t *testing.T,
 		t.Fatal("owner saw worker claims")
 	}
 
-	resolved := send(7, "resolve", manager, map[string]any{
+	send(7, "resolve", manager, map[string]any{
 		"claimId": first.Claims[0].ID, "note": "Move extra linen from the laundry.",
-	}, 200).Supplies.Claims[0]
-	if resolved.Resolution != "resolved" || resolved.ResolvedBy == "" || resolved.ResolvedAt == nil ||
-		resolved.ResolutionNote != "Move extra linen from the laundry." {
-		t.Fatalf("unexpected direct resolution: %+v", resolved)
-	}
+	}, 409)
 
 	draft["title"], draft["sourceClaimId"], draft["propertyId"] = "Balcony follow-up", claimID, villaID
 	do("POST", jobsPath, draft, manager, nil, 404)
@@ -125,7 +121,7 @@ func verifyJobSupplies(t *testing.T,
 	if got := finished.Supplies.Claims[1]; got.Resolution != "follow_up" || got.FollowUpJobID != followUp.ID {
 		t.Fatalf("missing link to created follow-up: %+v", got)
 	}
-	if got := getScheduledJob(t, do("GET", jobPath, nil, manager, nil, 200)).OpenClaims; got != 0 {
+	if got := getScheduledJob(t, do("GET", jobPath, nil, manager, nil, 200)).OpenClaims; got != 1 {
 		t.Fatalf("manager open claim count after outcomes = %d", got)
 	}
 
