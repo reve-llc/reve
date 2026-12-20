@@ -33,7 +33,9 @@ func verifyScheduling(t *testing.T,
 		t.Fatal("manager saw another manager's reusable templates")
 	}
 
-	original := propertyChecklistSettings{Instructions: "Ask the concierge for the supply key.", ProblemSpots: []string{"Balcony drain"}}
+	entry := "Collect the key from the concierge."
+	original := propertyChecklistSettings{AccessInstructions: &entry, Instructions: "Ask the concierge for the supply key.", ProblemSpots: []string{"Balcony drain"},
+		Fulfillment: &fulfillmentPolicy{Mode: "storage_only"}}
 	do("PUT", settingsPath, original, worker, nil, 403)
 	do("PUT", "/api/v1/properties/"+villaID+"/checklist-settings/cleaning", original, limitedManager, nil, 404)
 	do("PUT", settingsPath, original, manager, nil, 200)
@@ -106,10 +108,11 @@ func verifyScheduling(t *testing.T,
 	if v2.Version != 2 || v1.ID == v2.ID {
 		t.Fatalf("unexpected version 2: %+v", v2)
 	}
-	changed := propertyChecklistSettings{Instructions: "Call the manager for access."}
+	updatedEntry := "Use the lockbox by the gate."
+	changed := propertyChecklistSettings{AccessInstructions: &updatedEntry, Instructions: "Call the manager for access."}
 	do("PUT", settingsPath, changed, manager, nil, 200)
 	existing := getScheduledJob(t, do("GET", jobsPath+"/"+manual.ID, nil, worker, nil, 200))
-	if !reflect.DeepEqual(existing.Checklist, manual.Checklist) {
+	if !reflect.DeepEqual(existing.Checklist, manual.Checklist) || existing.AccessInstructions != entry {
 		t.Fatalf("old job checklist changed after publication: %+v", existing.Checklist)
 	}
 
@@ -119,6 +122,9 @@ func verifyScheduling(t *testing.T,
 	do("POST", jobsPath, input, manager, nil, 400)
 	delete(input, "scheduledAt")
 	relative := getScheduledJob(t, do("POST", jobsPath, input, manager, nil, 201))
+	if relative.AccessInstructions != updatedEntry {
+		t.Fatalf("new job did not receive the updated entry instructions: %q", relative.AccessInstructions)
+	}
 	if relative.Schedule == nil || relative.Schedule.ScheduledAt != nil || relative.Schedule.DueAt == nil ||
 		!relative.Schedule.DueAt.Equal(time.Date(2026, 12, 21, 14, 30, 0, 0, time.UTC)) {
 		t.Fatalf("relative scheduling result: %+v", relative.Schedule)

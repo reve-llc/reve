@@ -44,6 +44,8 @@ internal data class PendingOperation(
     val supplyAction: JSONObject? = null,
     val visitAt: String? = null
 ) {
+    val hasUpload get() = evidenceKind != null
+
     val group: WorkGroup get() = when {
         supplyAction != null -> WorkGroup.Supplies
         visitAt == null -> WorkGroup.Checklist
@@ -201,7 +203,7 @@ internal class OfflineWork(private val context: Context) {
         state.getJSONObject("jobs").optJSONObject(operation.jobId)?.put("work", work)
         state.put("queue", JSONArray(queue.filter { it.id != operation.id }.map(PendingOperation::json)))
         save(account, state)
-        if (operation.kind == "evidence") media(account, operation.id).delete()
+        if (operation.hasUpload) media(account, operation.id).delete()
     }
 
     fun reject(account: String, operation: PendingOperation, message: String) = synchronized(lock) {
@@ -218,7 +220,7 @@ internal class OfflineWork(private val context: Context) {
         if (discarded.none { it.error != null }) return@synchronized
         state.put("queue", JSONArray(retained.map(PendingOperation::json)))
         save(account, state)
-        discarded.filter { it.kind == "evidence" }.forEach { media(account, it.id).delete() }
+        discarded.filter { it.hasUpload }.forEach { media(account, it.id).delete() }
     }
 
     fun media(account: String, id: String) = File(accountDirectory(account), UUID.fromString(id).toString())
@@ -315,7 +317,7 @@ class JobSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             val lane = operation.jobId to operation.group
             if (lane in paused || !store.visible(account, operation.jobId)) continue
             try {
-                val file = if (operation.kind == "evidence") store.media(account, operation.id) else null
+                val file = if (operation.hasUpload) store.media(account, operation.id) else null
                 if (file != null && !file.isFile) {
                     store.reject(account, operation, "This evidence file is unavailable on this device.")
                     paused.add(lane)

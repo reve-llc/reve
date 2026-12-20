@@ -27,7 +27,10 @@ sealed interface Page {
     data class NotificationPreferences(val propertyId: String) : Page
     data class SpendingDetails(val id: String) : Page
     data class ApprovalRules(val propertyId: String? = null) : Page
-    data class NewSpendingRequest(val propertyId: String? = null, val jobId: String? = null, val sourceClaimId: String? = null) : Page
+    data class NewSpendingRequest(
+        val propertyId: String? = null, val jobId: String? = null, val sourceClaimId: String? = null,
+        val workerPurchase: Boolean = false, val repair: Boolean = false
+    ) : Page
     data object Invitations : Page
     data object ChecklistTemplates : Page
     data class PropertyChecklist(val id: String, val service: String? = null) : Page
@@ -799,12 +802,24 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun attachWork(step: Int, kind: String, uri: Uri, capture: File?, expectedJobId: String) {
-        val user = account?.takeIf { it.role == "worker" } ?: return
-        val id = job?.id?.takeIf { it == expectedJobId } ?: return
-        val snapshot = work ?: return
-        val record = jobRecord ?: return
+        val attempt = work?.getInt("attempt") ?: return
+        stageWorkMedia(PendingOperation(expectedJobId, attempt, "evidence", step, evidenceKind = kind), uri, capture)
+    }
+
+    internal fun attachClaimPhoto(kind: String, payload: JSONObject, uri: Uri, capture: File?, jobId: String) {
+        stageWorkMedia(PendingOperation(jobId, 0, kind, evidenceKind = "photo", supplyAction = payload), uri, capture)
+    }
+
+    private fun stageWorkMedia(operation: PendingOperation, uri: Uri, capture: File?) {
+        val user = account?.takeIf { it.role == "worker" }
+        val snapshot = work
+        val record = jobRecord
+        val id = operation.jobId
+        if (user == null || snapshot == null || record == null || job?.id != id) {
+            capture?.delete()
+            return
+        }
         runRequest {
-            val operation = PendingOperation(id, snapshot.getInt("attempt"), "evidence", step, evidenceKind = kind)
             try {
                 if (downloadedJobs.none { it.id == id }) offline.saveJob(user.id, record, snapshot)
                 offline.stageEvidence(user.id, operation, uri)

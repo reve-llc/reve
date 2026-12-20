@@ -37,19 +37,26 @@ const checkinActionLabel: Record<NonNullable<Job["checkinMode"]>, string> = {
 export function JobWorkView({ job, role }: { job: Job; role: Role }) {
   const [revision, setRevision] = useState(0);
   const path = "/jobs/" + encodeURIComponent(job.id) + "/work";
-  const steps = job.checklist?.steps;
-  return <RecordView<JobWork> key={revision} path={path}>{(initial) => <>
-    <JobVisitPanel jobId={job.id} initial={initial.visit} worker={role === "worker"} />
-    <JobSupplies job={job} initial={initial.supplies} role={role} />
-    {steps && <JobWorkPanel path={path} initial={initial} job={job} steps={steps} role={role}
-      refresh={() => setRevision((value) => value + 1)} />}
-  </>}</RecordView>;
+  return <RecordView<JobWork> key={revision} path={path}>{(initial) =>
+    <JobWorkContent initial={initial} path={path} job={job} role={role} refresh={() => setRevision((value) => value + 1)} />
+  }</RecordView>;
 }
 
-function JobWorkPanel({ path, initial, job, steps, role, refresh }: {
-  path: string; initial: JobWork; job: Job; steps: ChecklistStep[]; role: Role; refresh: () => void;
+function JobWorkContent({ initial, path, job, role, refresh }: {
+  initial: JobWork; path: string; job: Job; role: Role; refresh: () => void;
 }) {
   const [work, setWork] = useState(initial);
+  const steps = job.checklist?.steps;
+  return <>
+    <JobVisitPanel jobId={job.id} initial={work.visit} worker={role === "worker"} />
+    <JobSupplies job={job} work={work} role={role} onChange={setWork} />
+    {steps && <JobWorkPanel path={path} work={work} setWork={setWork} job={job} steps={steps} role={role} refresh={refresh} />}
+  </>;
+}
+
+function JobWorkPanel({ path, work, setWork, job, steps, role, refresh }: {
+  path: string; work: JobWork; setWork: (value: JobWork) => void; job: Job; steps: ChecklistStep[]; role: Role; refresh: () => void;
+}) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [action, setAction] = useState<WorkAction>();

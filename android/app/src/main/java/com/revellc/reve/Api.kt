@@ -1,5 +1,7 @@
 package com.revellc.reve
 
+import android.net.Uri
+
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -60,7 +62,8 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
         method: String = "GET",
         body: JSONObject? = null,
         upload: File? = null,
-        download: File? = null
+        download: File? = null,
+        claimNote: String? = null
     ): String = withContext(Dispatchers.IO) {
         if (baseUrl.isBlank()) {
             throw IOException("The workspace address is unavailable in this build.")
@@ -74,6 +77,7 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
             connection.readTimeout = 15_000
             connection.setRequestProperty("Accept", if (download == null) "application/json" else "*/*")
             token?.let { connection.setRequestProperty("Authorization", "Bearer $it") }
+            claimNote?.let { connection.setRequestProperty("X-Reve-Claim-Note", Uri.encode(it)) }
             if (body != null) {
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "application/json")
@@ -279,7 +283,7 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
         },
         value.optJSONObject("approvalEvaluation")?.let {
             ApprovalEvaluation(it.optString("category"), it.getString("limit"), it.getString("outcome"))
-        }
+        }, value.optBoolean("workerPurchase")
     )
 
     suspend fun jobRecord(token: String, id: String) =
@@ -295,6 +299,21 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
             return JSONObject(request("$path/visit", token, "POST", body))
         }
         operation.supplyAction?.let { action ->
+            if (operation.hasUpload) {
+                val target = Uri.parse("$path/supplies/photo/${operation.id}").buildUpon()
+                    .appendQueryParameter("kind", operation.kind)
+                if (operation.kind == "receipt") {
+                    listOf("claimId", "amount", "currency").forEach { key ->
+                        target.appendQueryParameter(key, action.getString(key))
+                    }
+                    val quantities = action.getJSONArray("picked")
+                    for (i in 0 until quantities.length()) target.appendQueryParameter("quantity", quantities.getInt(i).toString())
+                } else {
+                    target.appendQueryParameter("blocksReadiness", action.optBoolean("blocksReadiness").toString())
+                }
+                return JSONObject(request(target.build().toString(), token, "PUT", upload = requireNotNull(file),
+                    claimNote = action.optString("note").takeIf(String::isNotBlank)))
+            }
             val body = JSONObject(action.toString()).put("operationId", operation.id).put("kind", operation.kind)
             return JSONObject(request("$path/supplies", token, "POST", body))
         }
@@ -341,6 +360,8 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
             .put("problemSpots", JSONArray(value.problemSpots))
             .put("evidenceSteps", JSONArray(value.evidenceSteps.map(::stepRecord)))
             .put("supplies", JSONArray(value.supplies.map(SupplyItem::json)))
+            .put("fulfillment", value.fulfillment?.json())
+            .put("accessInstructions", value.accessInstructions)
         return settings(JSONObject(request("/properties/$propertyId/checklist-settings/$service", token, "PUT", body)))
     }
 
@@ -402,7 +423,9 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
     private fun settings(value: JSONObject) = PropertyChecklistSettings(
         value.getString("instructions"), value.getJSONArray("problemSpots").strings(),
         value.optJSONArray("evidenceSteps")?.records(::step).orEmpty(),
-        value.optJSONArray("supplies")?.records(::SupplyItem).orEmpty()
+        value.optJSONArray("supplies")?.records(::SupplyItem).orEmpty(),
+        value.optJSONObject("fulfillment")?.let(::FulfillmentPolicy),
+        value.optString("accessInstructions").takeUnless { value.isNull("accessInstructions") }
     )
 
     private fun step(value: JSONObject) = ChecklistStep(

@@ -2,10 +2,12 @@ package com.revellc.reve
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -18,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -105,154 +108,320 @@ private fun discardDescription(group: WorkGroup) = when (group) {
 
 @Composable
 internal fun JobSuppliesScreen(model: WorkspaceModel, job: Job) {
-    val account = model.account ?: return
     val work = model.work ?: return
-    val supplies = work.optJSONObject("supplies")
-    val worker = account.role == "worker"
-    val manager = account.role == "manager"
+    val role = model.account?.role ?: return
+    val supplies = work.optJSONObject("supplies") ?: return
     val pending = model.pendingWork.filter { it.group == WorkGroup.Supplies }
     val editable = !model.busy && pending.none { it.error != null }
+    val canDeliver = work.readEntryGate()?.state != "blocked"
     if (job.pickList.isNotEmpty()) {
-        val pickup = supplies?.optJSONObject("pickup")?.optJSONArray("picked")
-        val queued = pending.firstOrNull { it.kind == "pickup" && it.error == null }?.supplyAction?.optJSONArray("picked")
-        PickList(job, pickup, queued, worker && editable) { picked ->
-            model.submitSupply("pickup", JSONObject().put("picked", JSONArray(picked)))
+        val pickup = supplies.optJSONObject("pickup")
+        val queuedPickup = pending.firstOrNull { it.kind == "pickup" && it.error == null }?.supplyAction
+        val picked = pickup?.optJSONArray("picked") ?: queuedPickup?.optJSONArray("picked")
+        val delivered = pickup?.optJSONArray("delivered")
+        HorizontalDivider()
+        SectionHeading("Storage pick list")
+        job.pickList.forEachIndexed { index, item ->
+            Detail(item.name, "${item.storageLocation} · Required ${item.quantity}")
+            if (picked != null) Text("Picked ${picked.getInt(index)} · Delivered ${delivered.quantity(index)}")
+        }
+        if (queuedPickup != null) Text("Pickup pending sync")
+        if (role == "worker" && picked == null) {
+            var blocks by rememberSaveable(job.id) { mutableStateOf(false) }
+            ReadinessCheck(blocks) { blocks = it }
+            QuantityFields(job.id, job.pickList, job.pickList.map(SupplyItem::quantity),
+                "Picked", "Confirm pickup", editable, initialPickup = true) { values ->
+                model.submitSupply("pickup", JSONObject().put("picked", JSONArray(values)).put("blocksReadiness", blocks))
+            }
+        }
+        if (role == "worker" && picked != null && canDeliver && pending.none { it.kind == "delivery" }) {
+            QuantityFields(job.id, job.pickList, job.pickList.indices.map { picked.quantity(it) - delivered.quantity(it) },
+                "Delivered", "Confirm storage delivery", editable) { values ->
+                model.submitSupply("delivery", JSONObject().put("picked", JSONArray(values)))
+            }
         }
     }
-    if (!worker && !manager) return
+    if (role !in listOf("worker", "manager")) return
     HorizontalDivider()
     SectionHeading("Worker claims")
-    if (worker) {
-        WorkerClaimForm(job.id, editable) { kind, payload -> model.submitSupply(kind, payload) }
-        pending.filter { it.kind in listOf("supplies", "service") && it.error == null }.forEach { operation ->
-            val action = operation.supplyAction
+    if (role == "worker") {
+        WorkerClaimForm(model, job.id, editable)
+        pending.filter { it.error == null && it.kind in listOf("supplies", "repair", "service") }.forEach { operation ->
             Text("${claimName(operation.kind)} pending sync")
-            SupplySummary(action?.optJSONArray("items"))
-            action?.optString("note")?.takeIf(String::isNotBlank)?.let { Text(it) }
+            operation.supplyAction?.optJSONArray("items")?.let { values ->
+                for (index in 0 until values.length()) {
+                    val item = SupplyItem(values.getJSONObject(index))
+                    Text("${item.quantity} × ${item.name}")
+                }
+            }
+            operation.supplyAction?.optString("note")?.takeIf(String::isNotBlank)?.let { Text(it) }
         }
     }
-    val claims = supplies?.optJSONArray("claims")
-    if (claims != null && claims.length() == 0 && pending.none { it.error == null && it.kind != "pickup" }) {
+    val claims = supplies.optJSONArray("claims") ?: return
+    if (claims.length() == 0 && pending.none { it.kind in listOf("supplies", "repair", "service") && it.error == null }) {
         Text("No claims for this job.")
     }
-    if (claims != null) for (index in 0 until claims.length()) {
-        ClaimRecord(model, job, claims.getJSONObject(index), manager)
+    for (index in 0 until claims.length()) {
+        ClaimRecord(model, job, claims.getJSONObject(index), role, supplies.optString("mode"),
+            pending, editable, canDeliver, work.optString("state") == "completed")
     }
 }
 
 @Composable
-private fun PickList(job: Job, pickup: JSONArray?, queued: JSONArray?, editable: Boolean, onConfirm: (List<Int>) -> Unit) {
-    var quantities by remember(job.id, job.pickList) { mutableStateOf(List(job.pickList.size) { "" }) }
-    val picked = pickup ?: queued
-    HorizontalDivider()
-    SectionHeading("Storage pick list")
-    if (picked == null && editable) Text("Enter the quantities you picked up. Any shortage goes to your manager.")
-    job.pickList.forEachIndexed { index, item ->
-        Detail(item.name, "${item.storageLocation} · Required ${item.quantity}")
-        if (picked != null) Text("Picked ${picked.getInt(index)}")
-        else if (editable) Field("Picked quantity for ${item.name}", quantities[index], { quantity ->
-            quantities = quantities.mapIndexed { i, previous -> if (i == index) quantity.filter(Char::isDigit).take(5) else previous }
-        }, KeyboardType.Number)
-    }
-    if (queued != null) Text("Pickup pending sync")
-    if (picked == null && editable) {
-        val valid = quantities.indices.all { index -> quantities[index].toIntOrNull() in 0..job.pickList[index].quantity }
-        Button(enabled = valid, onClick = { onConfirm(quantities.map(String::toInt)) }) { Text("Confirm pickup") }
+private fun ReadinessCheck(blocks: Boolean, onChange: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(checked = blocks, onCheckedChange = onChange)
+        Text("This prevents guest readiness")
     }
 }
 
 @Composable
-private fun WorkerClaimForm(jobId: String, editable: Boolean, onSubmit: (String, JSONObject) -> Boolean) {
+private fun QuantityFields(
+    id: String, items: List<SupplyItem>, limits: List<Int>, label: String, action: String, editable: Boolean,
+    initialPickup: Boolean = false, onSubmit: (List<Int>) -> Boolean
+) {
+    if (!initialPickup && limits.none { it > 0 }) return
+    val defaults = List(items.size) { if (initialPickup) "" else "0" }
+    var quantities by remember(id, action, limits) { mutableStateOf(defaults) }
+    items.forEachIndexed { index, item ->
+        if (limits[index] > 0) {
+            Field("$label · ${item.name} (up to ${limits[index]})", quantities[index], { quantity ->
+                quantities = quantities.mapIndexed { i, previous -> if (i == index) quantity.filter(Char::isDigit).take(5) else previous }
+            }, KeyboardType.Number)
+        }
+    }
+    val valid = quantities.indices.all { quantities[it].toIntOrNull() in 0..limits[it] } &&
+        (initialPickup || quantities.any { (it.toIntOrNull() ?: 0) > 0 })
+    OutlinedButton(enabled = editable && valid, onClick = {
+        if (onSubmit(quantities.map(String::toInt))) quantities = defaults
+    }) { Text(action) }
+}
+
+@Composable
+private fun WorkerClaimForm(model: WorkspaceModel, jobId: String, editable: Boolean) {
     var form by rememberSaveable(jobId) { mutableStateOf<String?>(null) }
     var note by rememberSaveable(jobId) { mutableStateOf("") }
+    var blocks by rememberSaveable(jobId) { mutableStateOf(false) }
     var items by remember(jobId) { mutableStateOf(listOf(SupplyDraft())) }
 
-    OutlinedButton(enabled = editable, onClick = { form = "supplies"; note = "" }) { Text("Request supplies") }
-    OutlinedButton(enabled = editable, onClick = { form = "service"; note = "" }) { Text("Request extra service") }
+    fun choose(kind: String?) {
+        form = kind
+        note = ""
+        blocks = false
+        items = listOf(SupplyDraft())
+    }
+    OutlinedButton(enabled = editable, onClick = { choose("supplies") }) { Text("Request supplies") }
+    OutlinedButton(enabled = editable, onClick = { choose("repair") }) { Text("Report a repair") }
+    OutlinedButton(enabled = editable, onClick = { choose("service") }) { Text("Request extra service") }
     val kind = form ?: return
     if (kind == "supplies") SupplyRows(items, { items = it })
-    Field(if (kind == "service") "Service description" else "Notes (optional)", note, { note = it.take(2000) })
-    val valid = if (kind == "service") note.isNotBlank() else items.all { it.valid(storage = false) }
-    Button(enabled = editable && valid, onClick = {
-        val payload = JSONObject().put("note", note.trim())
-        if (kind == "supplies") payload.put("items", JSONArray(items.map { it.item().json() }))
-        if (onSubmit(kind, payload)) {
-            form = null
-            note = ""
-            items = listOf(SupplyDraft())
-        }
-    }) { Text("Send claim") }
-    TextButton(onClick = { form = null }) { Text("Cancel") }
-}
-
-private fun claimName(kind: String) = if (kind == "supplies") "Supply claim" else "Extra service claim"
-
-@Composable
-private fun SupplySummary(items: JSONArray?) {
-    if (items == null) return
-    for (index in 0 until items.length()) {
-        val item = SupplyItem(items.getJSONObject(index))
-        val storage = item.storageLocation.takeIf(String::isNotBlank)?.let { " · $it" }.orEmpty()
-        Text("${item.quantity} × ${item.name}$storage")
+    val description = when (kind) {
+        "service" -> "Service description"
+        "repair" -> "Repair description"
+        else -> "Notes (optional)"
     }
+    Field(description, note, { note = it.take(2000) })
+    if (kind != "service") ReadinessCheck(blocks) { blocks = it }
+    fun payload() = JSONObject().put("note", note.trim()).put("blocksReadiness", blocks).apply {
+        if (kind == "supplies") put("items", JSONArray(items.map { it.item().json() }))
+    }
+    val valid = if (kind == "supplies") items.all { it.valid(storage = false) } else note.isNotBlank()
+    Button(enabled = editable && valid, onClick = {
+        if (model.submitSupply(kind, payload())) choose(null)
+    }) { Text(if (kind == "repair") "Send without a photo" else "Send claim") }
+    if (kind == "repair") {
+        Text("Adding a photo sends the repair request.")
+        JobMediaControls(jobId, kind, listOf("photo"), editable && valid) { _, uri, capture ->
+            model.attachClaimPhoto(kind, payload(), uri, capture, jobId)
+            choose(null)
+        }
+    }
+    TextButton(onClick = { choose(null) }) { Text("Cancel") }
+}
+
+private fun claimName(kind: String) = when (kind) {
+    "supplies" -> "Supply claim"
+    "repair" -> "Repair request"
+    else -> "Extra service claim"
 }
 
 @Composable
-private fun ClaimRecord(model: WorkspaceModel, job: Job, claim: JSONObject, manager: Boolean) {
+private fun ClaimRecord(
+    model: WorkspaceModel, job: Job, claim: JSONObject, role: String, mode: String, pending: List<PendingOperation>,
+    editable: Boolean, canDeliver: Boolean, completed: Boolean
+) {
     val id = claim.getString("id")
+    val kind = claim.getString("kind")
     var resolving by rememberSaveable(id) { mutableStateOf(false) }
     var reason by rememberSaveable(id) { mutableStateOf("") }
-    val resolvedAt = claim.cleanString("resolvedAt")
+    val manager = role == "manager"
+    val source = !claim.optBoolean("linked")
+    val tracked = claim.optBoolean("tracked")
     val original = (model.page as? Page.JobDetails)?.sourceClaimId == id
     val focus = remember { BringIntoViewRequester() }
     LaunchedEffect(original) {
         if (original) focus.bringIntoView()
     }
+    val resolution = claim.cleanString("resolution")
+    val followUp = claim.cleanString("followUpJobId")
+    val spendStatus = claim.cleanString("spendingStatus")
+    val spending = claim.cleanString("spendingRequestId")
+    val purchase = claim.optJSONObject("purchase")
+    val reimbursement = claim.optJSONObject("reimbursement")
+    val items = claim.getJSONArray("items").let { values -> List(values.length()) { SupplyItem(values.getJSONObject(it)) } }
+    val picked = claim.optJSONArray("picked")
+    val purchased = claim.optJSONArray("purchased")
+    val delivered = claim.optJSONArray("delivered")
+    val ownPending = pending.filter { it.supplyAction?.optString("claimId") == id }
+    fun action(kind: String, quantities: List<Int>? = null): Boolean {
+        val payload = JSONObject().put("claimId", id)
+        if (quantities != null) payload.put("picked", JSONArray(quantities))
+        return model.submitSupply(kind, payload)
+    }
+
     Column(Modifier.bringIntoViewRequester(focus), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Detail(claimName(claim.getString("kind")), "${claim.getString("worker")} · ${scheduleDate(claim.getString("createdAt"))}")
-        SupplySummary(claim.optJSONArray("items"))
+        Detail(claimName(kind), "${claim.getString("worker")} · ${scheduleDate(claim.getString("createdAt"))}")
+        items.forEachIndexed { index, item ->
+            val storage = item.storageLocation.takeIf(String::isNotBlank)?.let { " · $it" }.orEmpty()
+            Text("${item.quantity} × ${item.name}$storage")
+            if (tracked) {
+                val purchasedText = if (purchased.quantity(index) > 0) " · Purchased ${purchased.quantity(index)}" else ""
+                Text("Picked ${picked.quantity(index)}$purchasedText · Delivered ${delivered.quantity(index)}")
+            }
+        }
         claim.cleanString("note").takeIf(String::isNotBlank)?.let { Text(it) }
-        val resolution = claim.cleanString("resolution")
-        if (resolution.isBlank()) Text("Open")
-        else {
+        ClaimPhoto(model, claim.cleanString("problemPhotoId"), "View problem photo")
+        if (resolution.isBlank()) {
+            Text(if (claim.optBoolean("blocksReadiness")) "Open · Blocks guest readiness" else "Open")
+        } else {
             val status = when (resolution) {
                 "resolved" -> "Resolved"
                 "spending_request" -> "Spending request created"
                 else -> "Follow-up job scheduled"
             }
-            val resolvedBy = claim.cleanString("resolvedBy")
-            Text(listOf(status, resolvedBy, resolvedAt.takeIf(String::isNotBlank)?.let(::scheduleDate).orEmpty())
-                .filter(String::isNotBlank).joinToString(" · "))
+            val resolvedAt = claim.cleanString("resolvedAt").takeIf(String::isNotBlank)?.let(::scheduleDate).orEmpty()
+            Text(listOf(status, claim.cleanString("resolvedBy"), resolvedAt).filter(String::isNotBlank).joinToString(" · "))
             claim.cleanString("resolutionNote").takeIf(String::isNotBlank)?.let { Text(it) }
         }
-        val followUp = claim.cleanString("followUpJobId")
-        if (followUp.isNotBlank()) {
+        val spendingText = when (spendStatus) {
+            "pending" -> "Awaiting spending approval"
+            "approved" -> "Spending approved"
+            "declined" -> "Spending declined"
+            else -> ""
+        }
+        if (spendingText.isNotEmpty()) Text(spendingText)
+        if (followUp.isNotBlank() && source) {
             TextButton(onClick = { model.open(Page.JobDetails(followUp), rememberCurrent = true) }) { Text("View follow-up job") }
         }
-        val spendingRequest = claim.cleanString("spendingRequestId")
-        if (spendingRequest.isNotBlank()) {
-            TextButton(onClick = { model.open(Page.SpendingDetails(spendingRequest), rememberCurrent = true) }) {
-                Text("View spending request")
+        if (spending.isNotBlank()) {
+            TextButton(onClick = { model.open(Page.SpendingDetails(spending), rememberCurrent = true) }) { Text("View spending request") }
+        }
+        if (source) ChatAction(model, "Discuss claim", "job", "claim", id)
+        if (purchase?.optString("status") == "authorized" && reimbursement == null) {
+            Text("Purchase authorized up to ${purchase.getString("limit")} ${purchase.getString("currency")}.")
+        }
+        if (purchase?.optString("status") == "unavailable" && reimbursement == null) {
+            Text("Worker purchase unavailable. Check with your manager.")
+        }
+        if (reimbursement != null) {
+            val paid = reimbursement.cleanString("paidAt")
+            val reviewed = reimbursement.cleanString("reviewedAt").isNotEmpty()
+            val status = if (paid.isNotEmpty()) "Repaid ${scheduleDate(paid)}" else if (reviewed) "Awaiting repayment" else "Receipt awaiting review"
+            Text("${reimbursement.getString("amount")} ${reimbursement.getString("currency")} · $status")
+            ClaimPhoto(model, reimbursement.cleanString("receiptId"), "View receipt photo")
+            if (manager && source && paid.isEmpty()) {
+                OutlinedButton(enabled = editable, onClick = { action(if (reviewed) "record_repayment" else "review_receipt") }) {
+                    Text(if (reviewed) "Record repayment made" else "Mark receipt reviewed")
+                }
             }
         }
-        ChatAction(model, "Discuss claim", "job", "claim", id)
-        if (manager && resolution.isBlank()) {
-            OutlinedButton(enabled = !model.busy, onClick = { resolving = true }) { Text("Resolve claim") }
-            TextButton(onClick = { model.open(Page.ScheduleJob(job.propertyId, id), rememberCurrent = true) }) {
-                Text("Schedule follow-up")
+        if (manager && source && resolution.isBlank() && followUp.isBlank()) {
+            if (!tracked) OutlinedButton(enabled = editable, onClick = { resolving = true }) { Text("Resolve claim") }
+            if (spendStatus.isBlank() || spendStatus == "approved" || purchase != null) {
+                TextButton(onClick = { model.open(Page.ScheduleJob(job.propertyId, id), rememberCurrent = true) }) {
+                    Text(if (kind == "repair") "Schedule technician" else if (tracked) "Schedule storage replenishment" else "Schedule follow-up")
+                }
             }
-            TextButton(onClick = {
-                model.open(Page.NewSpendingRequest(job.propertyId, job.id, id), rememberCurrent = true)
-            }) { Text("Create spending request") }
+            if (spendStatus.isBlank() || spendStatus == "declined") {
+                TextButton(onClick = {
+                    model.open(Page.NewSpendingRequest(job.propertyId, job.id, id, repair = kind == "repair"), rememberCurrent = true)
+                }) { Text("Create spending request") }
+                if (tracked && kind == "supplies" && mode == "capped_purchase") {
+                    if (claim.optBoolean("storageShort")) {
+                        TextButton(onClick = {
+                            model.open(Page.NewSpendingRequest(job.propertyId, job.id, id, workerPurchase = true), rememberCurrent = true)
+                        }) { Text("Authorize worker purchase") }
+                    } else OutlinedButton(enabled = editable, onClick = { action("storage_short") }) { Text("Confirm storage shortage") }
+                }
+            }
             if (resolving) {
                 Field("Resolution reason", reason, { reason = it.take(2000) })
-                Button(enabled = !model.busy && reason.isNotBlank(), onClick = {
+                Button(enabled = editable && reason.isNotBlank(), onClick = {
                     model.submitSupply("resolve", JSONObject().put("claimId", id).put("note", reason.trim()))
                 }) { Text("Save resolution") }
                 TextButton(onClick = { resolving = false }) { Text("Cancel") }
             }
         }
+        if (role == "worker" && resolution.isBlank() && tracked && claim.optBoolean("assignedHere")) {
+            if (kind == "repair" && !source) {
+                Button(enabled = editable && completed && ownPending.none { it.kind == "repair_complete" },
+                    onClick = { action("repair_complete") }) { Text("Confirm repair completed") }
+            }
+            if (kind == "supplies") {
+                val queuedPickup = ownPending.firstOrNull { it.kind == "claim_pickup" }?.supplyAction?.optJSONArray("picked")
+                val queuedPurchase = ownPending.firstOrNull { it.kind == "receipt" }?.supplyAction?.optJSONArray("picked")
+                if (!source && queuedPickup == null) {
+                    QuantityFields(id, items, items.indices.map { items[it].quantity - picked.quantity(it) - purchased.quantity(it) },
+                        "Picked", "Confirm replenishment pickup", editable) { action("claim_pickup", it) }
+                }
+                if (purchase?.optString("status") == "authorized" && reimbursement == null && queuedPurchase == null) {
+                    ReceiptForm(model, job.id, id, items, purchase, editable)
+                }
+                if (canDeliver && ownPending.none { it.kind == "claim_delivery" }) {
+                    val limits = items.indices.map {
+                        picked.quantity(it) + purchased.quantity(it) + queuedPickup.quantity(it) + queuedPurchase.quantity(it) - delivered.quantity(it)
+                    }
+                    QuantityFields(id, items, limits, "Delivered", "Confirm delivery", editable) { action("claim_delivery", it) }
+                }
+            }
+        }
+        if (ownPending.any { it.error == null }) Text("Updates pending sync")
     }
 }
 
+@Composable
+private fun ReceiptForm(
+    model: WorkspaceModel, job: String, claim: String, items: List<SupplyItem>, purchase: JSONObject, editable: Boolean
+) {
+    var amount by rememberSaveable(claim) { mutableStateOf("") }
+    var quantities by remember(claim) { mutableStateOf(List(items.size) { "0" }) }
+    val currency = purchase.getString("currency")
+    val eligible = purchase.getJSONArray("eligible")
+    items.forEachIndexed { index, item ->
+        if (eligible.optBoolean(index)) {
+            Field("Purchased · ${item.name} (up to ${item.quantity})", quantities[index], { quantity ->
+                quantities = quantities.mapIndexed { i, previous -> if (i == index) quantity.filter(Char::isDigit).take(5) else previous }
+            }, KeyboardType.Number)
+        }
+    }
+    Field("Receipt total in $currency", amount, { amount = it.take(19) }, KeyboardType.Decimal)
+    val valid = quantities.indices.all { quantities[it].toIntOrNull() in 0..items[it].quantity } &&
+        quantities.any { (it.toIntOrNull() ?: 0) > 0 } && amount.isNotBlank()
+    Text("Add the receipt photo to send the purchase for review.")
+    JobMediaControls(job, claim, listOf("photo"), editable && valid) { _, uri, capture ->
+        val payload = JSONObject().put("claimId", claim).put("amount", amount.trim()).put("currency", currency)
+            .put("picked", JSONArray(quantities.map(String::toInt)))
+        model.attachClaimPhoto("receipt", payload, uri, capture, job)
+    }
+}
+
+@Composable
+private fun ClaimPhoto(model: WorkspaceModel, id: String, label: String) {
+    if (id.isBlank()) return
+    var preview by rememberSaveable(id) { mutableStateOf(false) }
+    TextButton(onClick = { preview = true }) { Text(label) }
+    if (preview) EvidencePreview(model, id, photo = true) { preview = false }
+}
+
 private fun JSONObject.cleanString(key: String) = if (isNull(key)) "" else optString(key)
+private fun JSONArray?.quantity(index: Int) = this?.optInt(index) ?: 0

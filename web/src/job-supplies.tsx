@@ -1,29 +1,35 @@
-import { ChatAction } from "./chat";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 
-import { api, type Job, type JobWork, type Role, type SupplyItem } from "./api";
+import { api, type Job, type JobWork, type Role, type SupplyItem, type WorkerClaim } from "./api";
+import { ChatAction } from "./chat";
 import { scheduleDate } from "./scheduling";
 import { SupplyRows, supplyItems, type SupplyRow } from "./supply-rows";
 
 const resolutionLabel = { resolved: "Resolved", follow_up: "Follow-up job scheduled", spending_request: "Spending request created" };
+const claimLabel = { supplies: "Supply claim", service: "Extra service claim", repair: "Repair request" };
+const spendingLabel = { pending: "Awaiting spending approval", approved: "Spending approved", declined: "Spending declined" };
 
 type SupplyAction =
-  | { kind: "pickup"; picked: number[] }
-  | { kind: "supplies"; items: SupplyItem[]; note: string }
+  | { kind: "pickup"; picked: number[]; blocksReadiness: boolean }
+  | { kind: "delivery" | "claim_pickup" | "claim_delivery"; picked: number[]; claimId?: string }
+  | { kind: "supplies"; items: SupplyItem[]; note: string; blocksReadiness: boolean }
   | { kind: "service"; note: string }
-  | { kind: "resolve"; claimId: string; note: string };
+  | { kind: "repair"; note: string; blocksReadiness: boolean }
+  | { kind: "receipt"; claimId: string; currency: string; amount: string; picked: number[] }
+  | { kind: "resolve"; claimId: string; note: string }
+  | { kind: "repair_complete" | "storage_short" | "review_receipt" | "record_repayment"; claimId: string };
 
-export function JobSupplies({ job, initial, role }: { job: Job; initial: JobWork["supplies"]; role: Role }) {
-  const [supplies, setSupplies] = useState(initial);
-  const [form, setForm] = useState<"supplies" | "service">();
+export function JobSupplies({ job, work, role, onChange }: { job: Job; work: JobWork; role: Role; onChange: (work: JobWork) => void }) {
+  const { supplies } = work;
+  const [form, setForm] = useState<WorkerClaim["kind"]>();
   const [resolution, setResolution] = useState<string>();
   const [rows, setRows] = useState<SupplyRow[]>([{ name: "", quantity: "1" }]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const pending = useRef(false);
-  const operation = useRef<{ key: string; id: string } | undefined>(undefined);
+  const operation = useRef<{ key: string; id: string; file?: File } | undefined>(undefined);
   const pickList = job.pickList ?? [];
   const worker = role === "worker";
   const manager = role === "manager";
@@ -33,28 +39,46 @@ export function JobSupplies({ job, initial, role }: { job: Job; initial: JobWork
     if (target.startsWith("claim-")) document.getElementById(target)?.scrollIntoView();
   }, []);
 
-  async function send(action: SupplyAction) {
+  async function send(action: SupplyAction, file?: File) {
     if (pending.current) return;
     pending.current = true;
     setBusy(true);
     setError("");
     setStatus("");
     const key = JSON.stringify(action);
-    const current = operation.current?.key === key ? operation.current : { key, id: crypto.randomUUID() };
+    const current = operation.current?.key === key && operation.current.file === file ?
+      operation.current : { key, id: crypto.randomUUID(), file };
     operation.current = current;
     try {
-      const result = await api<JobWork>(`/jobs/${job.id}/supplies`, {
-        method: "POST", body: { operationId: current.id, ...action },
-      });
-      setSupplies(result.supplies);
-      if (action.kind === "pickup") setStatus("Pickup confirmed.");
-      else if (action.kind === "resolve") {
-        setResolution(undefined);
-        setStatus("Claim resolved.");
+      const path = `/jobs/${job.id}/supplies`;
+      let result: JobWork;
+      if (file && (action.kind === "receipt" || action.kind === "repair")) {
+        const query = new URLSearchParams({ kind: action.kind });
+        if (action.kind === "receipt") {
+          query.set("claimId", action.claimId);
+          query.set("amount", action.amount);
+          query.set("currency", action.currency);
+          action.picked.forEach((quantity) => query.append("quantity", String(quantity)));
+        } else {
+          query.set("blocksReadiness", String(action.blocksReadiness));
+        }
+        result = await api<JobWork>(`${path}/photo/${current.id}?${query}`, {
+          method: "PUT", body: file,
+          headers: action.kind === "repair" ? { "X-Reve-Claim-Note": encodeURIComponent(action.note) } : undefined,
+        });
       } else {
+        result = await api<JobWork>(path, { method: "POST", body: { operationId: current.id, ...action } });
+      }
+      onChange(result);
+      if (action.kind === "supplies" || action.kind === "service" || action.kind === "repair") {
         setForm(undefined);
         setRows([{ name: "", quantity: "1" }]);
         setStatus("Claim sent.");
+      } else if (action.kind === "resolve") {
+        setResolution(undefined);
+        setStatus("Claim resolved.");
+      } else {
+        setStatus("Saved.");
       }
       operation.current = undefined;
     } catch (failure) {
@@ -67,43 +91,48 @@ export function JobSupplies({ job, initial, role }: { job: Job; initial: JobWork
 
   function submitClaim(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const note = String(new FormData(event.currentTarget).get("note") ?? "").trim();
-    if (form === "supplies") void send({ kind: form, items: supplyItems(rows), note });
+    const fields = new FormData(event.currentTarget);
+    const note = String(fields.get("note") ?? "").trim();
+    const blocksReadiness = fields.has("blocksReadiness");
+    if (form === "supplies") void send({ kind: form, items: supplyItems(rows), note, blocksReadiness });
     if (form === "service") void send({ kind: form, note });
+    if (form === "repair") {
+      const photo = fields.get("photo");
+      void send({ kind: form, note, blocksReadiness }, photo instanceof File && photo.size ? photo : undefined);
+    }
   }
 
   if (!pickList.length && !worker && !manager) return null;
   return <section aria-label="Supplies and claims">
-    {!!pickList.length && <form className="task-form" onSubmit={(event) => {
-      event.preventDefault();
-      const amounts = new FormData(event.currentTarget).getAll("picked").map(Number);
-      void send({ kind: "pickup", picked: amounts });
-    }}>
+    {!!pickList.length && <section className="task-form">
       <h2>Storage pick list</h2>
-      {worker && !supplies.pickup && <p>Enter the quantities you picked up. Any shortage goes to your manager.</p>}
-      {pickList.map((item, index) => <fieldset key={index}>
-        <legend>{item.name}</legend>
-        <p>{item.storageLocation} · Required {item.quantity}</p>
-        {supplies.pickup ? <p>Picked {supplies.pickup.picked[index]}</p> : worker &&
-          <label>Picked quantity for {item.name}
-            <input name="picked" type="number" min={0} max={item.quantity} required />
-          </label>}
-      </fieldset>)}
-      {worker && !supplies.pickup && <button disabled={busy}>Confirm pickup</button>}
-    </form>}
+      <ul>{pickList.map((item, index) => <li key={index}>
+        <strong>{item.name}</strong> · {item.storageLocation} · Required {item.quantity}
+        {supplies.pickup && <> · Picked {supplies.pickup.picked[index]} · Delivered {supplies.pickup.delivered?.[index] ?? 0}</>}
+      </li>)}</ul>
+      {worker && !supplies.pickup && <QuantityForm items={pickList} limits={pickList.map((item) => item.quantity)} action="Confirm pickup"
+        label="Picked" busy={busy} pickup onSubmit={(picked, fields) => send({
+          kind: "pickup", picked, blocksReadiness: fields.has("blocksReadiness"),
+        })} />}
+      {worker && supplies.pickup && work.entryGate?.state !== "blocked" && <QuantityForm items={pickList}
+        limits={supplies.pickup.picked.map((value, i) => value - (supplies.pickup?.delivered?.[i] ?? 0))}
+        label="Delivered" action="Confirm storage delivery" busy={busy} onSubmit={(picked) => send({ kind: "delivery", picked })} />}
+    </section>}
     {(worker || manager) && <section id="worker-claims" className="job-work">
       <h2>Worker claims</h2>
       {worker && <div className="work-actions">
-        <button className="secondary" type="button" disabled={busy} aria-expanded={form === "supplies"}
-          onClick={() => setForm("supplies")}>Request supplies</button>
-        <button className="secondary" type="button" disabled={busy} aria-expanded={form === "service"}
-          onClick={() => setForm("service")}>Request extra service</button>
+        {(["supplies", "repair", "service"] as const).map((kind) => <button key={kind}
+          className="secondary" type="button" disabled={busy} aria-expanded={form === kind} onClick={() => setForm(kind)}>
+          {{ supplies: "Request supplies", repair: "Report a repair", service: "Request extra service" }[kind]}
+        </button>)}
       </div>}
       {form && <form key={form} className="task-form" onSubmit={submitClaim}>
         {form === "supplies" && <SupplyRows rows={rows} setRows={setRows} />}
-        <label>{form === "service" ? "Service description" : "Notes (optional)"}
-          <textarea name="note" rows={2} maxLength={2000} required={form === "service"} />
+        <label>{{ supplies: "Notes (optional)", service: "Service description", repair: "Repair description" }[form]}
+          <textarea name="note" rows={2} maxLength={2000} required={form !== "supplies"} />
         </label>
+        {form === "repair" && <label>Problem photo (optional)<input name="photo" type="file" accept="image/jpeg,image/png" /></label>}
+        {form !== "service" && <ReadinessCheckbox />}
         <div className="work-actions">
           <button disabled={busy}>Send claim</button>
           <button type="button" className="secondary" disabled={busy} onClick={() => setForm(undefined)}>Cancel</button>
@@ -111,46 +140,136 @@ export function JobSupplies({ job, initial, role }: { job: Job; initial: JobWork
       </form>}
       {!supplies.claims.length && <p className="muted">No claims for this job.</p>}
       {!!supplies.claims.length && <ul className="work-history">
-        {supplies.claims.map((claim) => <li key={claim.id} id={`claim-${claim.id}`}>
-          <strong>{claim.kind === "supplies" ? "Supply claim" : "Extra service claim"}</strong>
-          <small>{claim.worker} · {scheduleDate(claim.createdAt)}</small>
-          {!!claim.items.length && <ul>{claim.items.map((item, index) => <li key={index}>
-            {item.quantity} × {item.name}{item.storageLocation && ` · ${item.storageLocation}`}
-          </li>)}</ul>}
-          {claim.note && <p>{claim.note}</p>}
-          {!claim.resolution && <p>Open</p>}
-          {claim.resolution && <p>
-            {resolutionLabel[claim.resolution]}
-            {claim.resolvedBy && ` by ${claim.resolvedBy}`}
-            {claim.resolvedAt && ` · ${scheduleDate(claim.resolvedAt)}`}
-            {claim.resolutionNote && ` · ${claim.resolutionNote}`}
-          </p>}
-          {claim.followUpJobId && <Link to={`/workspace/jobs/${claim.followUpJobId}`}>View follow-up job</Link>}
-          {claim.spendingRequestId && <Link to={`/workspace/spending/${claim.spendingRequestId}`}>View spending request</Link>}
-          <div className="work-actions">
-            <ChatAction label="Discuss claim" context={{ scope: "job", reference: { kind: "claim", id: claim.id } }} />
-          </div>
-          {manager && !claim.resolution && <div className="work-actions">
-            <button className="secondary" type="button" disabled={busy}
-              onClick={() => setResolution(claim.id)}>Resolve claim</button>
-            <Link to={`/workspace/jobs/schedule/${job.propertyId}?claim=${claim.id}&sourceJob=${job.id}`}>Schedule follow-up</Link>
-            <Link to={`/workspace/spending/new?propertyId=${job.propertyId}&jobId=${job.id}&claim=${claim.id}`}>Create spending request</Link>
-          </div>}
-          {!claim.resolution && resolution === claim.id && <form className="task-form" onSubmit={(event) => {
-            event.preventDefault();
-            const note = String(new FormData(event.currentTarget).get("reason") ?? "").trim();
-            void send({ kind: "resolve", claimId: claim.id, note });
-          }}>
-            <label>Resolution reason<textarea name="reason" rows={2} required maxLength={2000} /></label>
+        {supplies.claims.map((claim) => {
+          const source = !claim.linked;
+          const open = !claim.resolution;
+          const pendingSpending = claim.spendingStatus && claim.spendingStatus !== "declined";
+          const newSpending = `/workspace/spending/new?propertyId=${job.propertyId}&jobId=${job.id}&claim=${claim.id}`;
+          return <li key={claim.id} id={`claim-${claim.id}`}>
+            <strong>{claimLabel[claim.kind]}</strong>
+            <small className="claim-meta">{claim.worker} · {scheduleDate(claim.createdAt)}</small>
+            {!!claim.items.length && <ul>{claim.items.map((item, index) => <li key={index}>
+              {item.quantity} × {item.name}{item.storageLocation && ` · ${item.storageLocation}`}
+              {claim.tracked && <> · Picked {claim.picked?.[index] ?? 0}
+                {!!claim.purchased?.[index] && ` · Purchased ${claim.purchased[index]}`}
+                {" · Delivered "}{claim.delivered?.[index] ?? 0}</>}
+            </li>)}</ul>}
+            {claim.note && <p>{claim.note}</p>}
+            {claim.problemPhotoId && <PhotoLink id={claim.problemPhotoId} label="View problem photo" />}
+            <p>{claim.resolution ? resolutionLabel[claim.resolution] : "Open"}
+              {claim.resolvedBy && ` by ${claim.resolvedBy}`}
+              {claim.resolvedAt && ` · ${scheduleDate(claim.resolvedAt)}`}
+              {claim.resolutionNote && ` · ${claim.resolutionNote}`}
+              {open && claim.blocksReadiness && " · Blocks guest readiness"}
+              {claim.spendingStatus && ` · ${spendingLabel[claim.spendingStatus]}`}
+            </p>
+            {claim.purchase?.status === "authorized" && !claim.reimbursement &&
+              <p>Purchase authorized up to {claim.purchase.limit} {claim.purchase.currency}.</p>}
+            {claim.purchase?.status === "unavailable" && !claim.reimbursement && <p>Worker purchase unavailable. Check with your manager.</p>}
+            {claim.reimbursement && <div>
+              <p>{claim.reimbursement.amount} {claim.reimbursement.currency} · {claim.reimbursement.paidAt
+                ? `Repaid ${scheduleDate(claim.reimbursement.paidAt)}`
+                : claim.reimbursement.reviewedAt ? "Awaiting repayment" : "Receipt awaiting review"}</p>
+              <PhotoLink id={claim.reimbursement.receiptId} label="View receipt photo" />
+              {manager && source && !claim.reimbursement.paidAt && <div className="work-actions">
+                <button type="button" className="secondary" disabled={busy} onClick={() => void send({
+                  kind: claim.reimbursement?.reviewedAt ? "record_repayment" : "review_receipt", claimId: claim.id,
+                })}>{claim.reimbursement.reviewedAt ? "Record repayment made" : "Mark receipt reviewed"}</button>
+              </div>}
+            </div>}
             <div className="work-actions">
-              <button disabled={busy}>Save resolution</button>
-              <button type="button" className="secondary" disabled={busy} onClick={() => setResolution(undefined)}>Cancel</button>
+              {claim.followUpJobId && source && <Link to={`/workspace/jobs/${claim.followUpJobId}`}>View follow-up job</Link>}
+              {claim.spendingRequestId && <Link to={`/workspace/spending/${claim.spendingRequestId}`}>View spending request</Link>}
+              {source && <ChatAction label="Discuss claim" context={{ scope: "job", reference: { kind: "claim", id: claim.id } }} />}
             </div>
-          </form>}
-        </li>)}
+            {manager && source && open && !claim.followUpJobId && <div className="work-actions">
+              {!claim.tracked && <button className="secondary" type="button" disabled={busy}
+                onClick={() => setResolution(claim.id)}>Resolve claim</button>}
+              {!claim.spendingStatus || claim.spendingStatus === "approved" || claim.purchase ? <Link
+                to={`/workspace/jobs/schedule/${job.propertyId}?claim=${claim.id}&sourceJob=${job.id}`}>
+                {claim.kind === "repair" ? "Schedule technician" : claim.tracked ? "Schedule storage replenishment" : "Schedule follow-up"}
+              </Link> : null}
+              {!pendingSpending && <Link to={newSpending + (claim.kind === "repair" ? "&repair=true" : "")}>Create spending request</Link>}
+              {claim.tracked && claim.kind === "supplies" && supplies.mode === "capped_purchase" && !pendingSpending &&
+                (claim.storageShort ? <Link to={newSpending + "&purchase=worker"}>Authorize worker purchase</Link>
+                  : <button type="button" className="secondary" disabled={busy}
+                    onClick={() => void send({ kind: "storage_short", claimId: claim.id })}>Confirm storage shortage</button>)}
+            </div>}
+            {worker && open && claim.tracked && claim.assignedHere &&
+              <WorkerFulfillment claim={claim} work={work} busy={busy} send={send} />}
+            {open && resolution === claim.id && <form className="task-form" onSubmit={(event) => {
+              event.preventDefault();
+              const note = String(new FormData(event.currentTarget).get("reason") ?? "").trim();
+              void send({ kind: "resolve", claimId: claim.id, note });
+            }}>
+              <label>Resolution reason<textarea name="reason" rows={2} required maxLength={2000} /></label>
+              <div className="work-actions">
+                <button disabled={busy}>Save resolution</button>
+                <button type="button" className="secondary" disabled={busy} onClick={() => setResolution(undefined)}>Cancel</button>
+              </div>
+            </form>}
+          </li>;
+        })}
       </ul>}
     </section>}
     {status && <p role="status">{status}</p>}
     {error && <p role="alert" className="error">{error}</p>}
   </section>;
+}
+
+function PhotoLink({ id, label }: { id: string; label: string }) {
+  return <a className="evidence-link" href={`/api/v1/media/${id}`} target="_blank" rel="noreferrer">{label}</a>;
+}
+
+function ReadinessCheckbox() {
+  return <label className="notification-choice"><input name="blocksReadiness" type="checkbox" /> This prevents guest readiness</label>;
+}
+
+function QuantityForm({ items, limits, label, action, busy, pickup, children, onSubmit }: {
+  items: SupplyItem[]; limits: number[]; label: string; action: string; busy: boolean; pickup?: boolean;
+  children?: React.ReactNode; onSubmit: (picked: number[], fields: FormData) => void;
+}) {
+  if (!pickup && !limits.some((quantity) => quantity > 0)) return null;
+  return <form className="task-form" onSubmit={(event) => {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const picked = items.map((_, index) => Number(fields.get(`quantity-${index}`)));
+    if (pickup || picked.some((value) => value > 0)) onSubmit(picked, fields);
+  }}>
+    {items.map((item, index) => (pickup || limits[index] > 0) && <label key={index}>{label} · {item.name} (up to {limits[index]})
+      <input name={`quantity-${index}`} type="number" min={0} max={limits[index]} defaultValue={pickup ? undefined : 0} required />
+    </label>)}
+    {pickup && <ReadinessCheckbox />}
+    {children}
+    <button disabled={busy}>{action}</button>
+  </form>;
+}
+
+function WorkerFulfillment({ claim, work, busy, send }: {
+  claim: WorkerClaim; work: JobWork; busy: boolean; send: (action: SupplyAction, photo?: File) => Promise<void>;
+}) {
+  const claimId = claim.id;
+  if (claim.kind === "repair") {
+    return claim.linked && <button type="button" disabled={busy || work.state !== "completed"}
+      onClick={() => void send({ kind: "repair_complete", claimId })}>Confirm repair completed</button>;
+  }
+  return <>
+    {claim.linked && <QuantityForm key={JSON.stringify(claim.picked)} items={claim.items}
+      limits={claim.items.map((item, i) => item.quantity - (claim.picked?.[i] ?? 0) - (claim.purchased?.[i] ?? 0))}
+      label="Picked" action="Confirm replenishment pickup" busy={busy} onSubmit={(picked) => send({ kind: "claim_pickup", claimId, picked })} />}
+    {claim.purchase?.status === "authorized" && !claim.reimbursement && <QuantityForm items={claim.items}
+      limits={claim.items.map((item, i) => claim.purchase?.eligible[i] ? item.quantity : 0)} label="Purchased" action="Submit receipt" busy={busy}
+      onSubmit={(picked, fields) => {
+        const photo = fields.get("receipt");
+        if (photo instanceof File && photo.size && claim.purchase) void send({
+          kind: "receipt", claimId, currency: claim.purchase.currency, amount: String(fields.get("amount")).trim(), picked,
+        }, photo);
+      }}>
+      <label>Receipt total in {claim.purchase.currency}<input name="amount" inputMode="decimal" required /></label>
+      <label>Receipt photo<input name="receipt" type="file" accept="image/jpeg,image/png" required /></label>
+    </QuantityForm>}
+    {work.entryGate?.state !== "blocked" && <QuantityForm key={JSON.stringify(claim.delivered)} items={claim.items}
+      limits={claim.items.map((_, i) => (claim.picked?.[i] ?? 0) + (claim.purchased?.[i] ?? 0) - (claim.delivered?.[i] ?? 0))}
+      label="Delivered" action="Confirm delivery" busy={busy} onSubmit={(picked) => send({ kind: "claim_delivery", claimId, picked })} />}
+  </>;
 }

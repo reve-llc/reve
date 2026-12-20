@@ -56,8 +56,8 @@ Managers can reuse their checklist templates across assigned properties. A templ
 | `POST /checklist-templates` | `{title, serviceType, steps}` | `201` with the first version |
 | `POST /checklist-templates/{id}/versions` | `{previousVersion, steps}` | `201` with the new version. A stale previous version returns `409`. |
 | `GET /properties/{id}/workers` | | An array of eligible property workers `{id, name}` |
-| `GET /properties/{id}/checklist-settings/{service}` | | `{instructions, problemSpots, evidenceSteps?, supplies?}`, empty before configuration |
-| `PUT /properties/{id}/checklist-settings/{service}` | `{instructions, problemSpots: [string], evidenceSteps?: [step], supplies?: [supply]}` | `200` with the saved settings. For `evidenceSteps` and `supplies`, omit the field to keep its current value or send an empty array to clear it. |
+| `GET /properties/{id}/checklist-settings/{service}` | | `{accessInstructions, fulfillment, instructions, problemSpots, evidenceSteps?, supplies?}` |
+| `PUT /properties/{id}/checklist-settings/{service}` | `{instructions, problemSpots: [string], accessInstructions?, fulfillment?, evidenceSteps?: [step], supplies?: [supply]}` | `200` with the saved settings. Omit optional fields to keep their current values. An empty array clears `evidenceSteps` or `supplies`. |
 | `POST /jobs` | `{title, propertyId, workerId, checklistVersionId, accessStart, accessEnd, scheduledAt}` or the same fields with `guestArrivalAt` and `leadMinutes` in place of `scheduledAt` | `201` with the assigned job |
 
 Checklist versions are `{id, templateId, title, serviceType, version, steps}`. The service types `Guest checkout` and `Guest check-in` are stored as `guest_checkout` and `guest_checkin`. Property checklist instructions belong to the property and service type, and managers assigned to that property can update them. A configured supply is `{name, quantity, storageLocation}`, with a positive whole quantity and a storage location for each row.
@@ -107,23 +107,28 @@ The job work response includes `visit: {arrival?, departure?}` with the saved ev
 
 Android saves both visit events and their captured timestamps in the job's offline queue. A downloaded job shows each event as **Pending sync** until the server accepts it. The server stores one time per event and the Android app then shows **Synced**. Web records events online. Departure records when the worker left. The checklist and required evidence still determine service completion.
 
-## Supply pickup and worker claims
+## Supply fulfillment and repairs
 
-| Method and path | Request | Response |
+Managers set `fulfillment` in the existing property checklist settings with `PUT /properties/{id}/checklist-settings/{service}`. The policy applies across the property. Omitting it preserves the current policy. The default is `{"mode":"storage_only"}`. Both modes accept `storage` as the designated location for supplies absent from the assigned pick list. `capped_purchase` also requires `eligibleItems` (item names), `cap` (a positive decimal string per claim) and `currency`. Managers can also set property-wide `accessInstructions` from these settings. Entry instructions, checklist steps and pick lists are pinned when jobs are scheduled. Purchase authorization and receipt acceptance use the current policy.
+
+| Method and path | Request | Result |
 | --- | --- | --- |
-| `POST /jobs/{id}/supplies` | `{operationId, kind: "pickup", picked: [integer]}` | `200` with current job work. Submits the quantities picked in the same order as the pinned `pickList`. |
-| `POST /jobs/{id}/supplies` | `{operationId, kind: "supplies", items: [{name, quantity}], note?}` | `200` with current job work including the supply claim. |
-| `POST /jobs/{id}/supplies` | `{operationId, kind: "service", note}` | `200` with current job work including the extra-service claim. |
-| `POST /jobs/{id}/supplies` | `{operationId, kind: "resolve", claimId, note}` | `200` with current job work including the manager's resolution. |
-| `POST /jobs` | The usual scheduling request plus `sourceClaimId` | `201` with the newly assigned follow-up job. The source claim closes and retains the follow-up link. |
+| `POST /jobs/{id}/supplies` | `{operationId, kind: "pickup", picked: [integer], blocksReadiness?}` | Record the quantities picked from storage in the job's pick-list order. Any shortage opens a supply claim. |
+| `POST /jobs/{id}/supplies` | `{operationId, kind: "delivery", picked: [integer]}` | Record additional quantities delivered from the original pick list, up to the amounts picked. |
+| `POST /jobs/{id}/supplies` | `{operationId, kind: "supplies", items: [{name, quantity}], note?, blocksReadiness?}` | Open an independent supply claim. |
+| `POST /jobs/{id}/supplies` | `{operationId, kind: "repair", note, blocksReadiness?}` | Open a repair request without a photo. |
+| `PUT /jobs/{id}/supplies/photo/{operationId}?kind=repair&blocksReadiness=true` | Raw JPEG or PNG, up to 32 MiB. Send the URI-encoded repair description in `X-Reve-Claim-Note`. | Open a repair request with a private photo. |
+| `POST /jobs/{id}/supplies` | `{operationId, kind: "storage_short", claimId}` | A manager confirms that storage cannot cover an independently reported shortage. Pickup shortages already have this confirmation. |
+| `POST /jobs` | Scheduling request plus `sourceClaimId` | Assign a storage replenishment or technician visit. Use a scheduled time for repairs. When a manager has requested repair spending, approval is required before scheduling. |
+| `POST /jobs/{id}/supplies` | `{operationId, kind: "claim_pickup" or "claim_delivery", claimId, picked: [integer]}` | Confirm additional quantities in the claim's item order. Storage replenishment pickup uses the assigned follow-up job. Delivery cannot exceed the amounts picked or purchased. |
+| `PUT /jobs/{id}/supplies/photo/{operationId}?kind=receipt&claimId=…&amount=…&currency=…&quantity=…` | Raw JPEG or PNG, up to 32 MiB. Repeat `quantity` in claim item order. | Submit one private receipt and open a reimbursement for an authorized worker purchase. Use zero for items outside the authorization. |
+| `POST /jobs/{id}/supplies` | `{operationId, kind: "repair_complete", claimId}` | The assigned technician confirms the repair after completing the follow-up checklist. |
+| `POST /jobs/{id}/supplies` | `{operationId, kind: "review_receipt" or "record_repayment", claimId}` | A manager records receipt review, then repayment made outside Reve. |
+| `POST /jobs/{id}/supplies` | `{operationId, kind: "service", note}` or `{operationId, kind: "resolve", claimId, note}` | Submit an extra-service claim or resolve an older claim or extra-service claim. |
 
-Workers can confirm the picked quantity once per job. Enter a whole number from zero to the required quantity for every row. A pickup and its calculated shortage claim commit together. Workers can file independent supply and extra-service claims on any assigned job, including older jobs without a configured pick list. Checklist completion and claim handling are independent. Supply rows and claim quantities describe the job's needs. Stock-on-hand accounting is deferred.
+Supply actions and photo uploads return `200` with current work. `work.supplies` includes the policy mode, original pickup and delivery quantities, and claims. Tracked supply and repair claims stay open through approval and scheduling. A partially delivered supply claim closes only after all items reach the property. The assigned follow-up worker can see and confirm the linked work. Managers can view both the spending and follow-up links. Only the submitting worker and assigned property managers can read receipt media and reimbursement details. Readiness-blocking claims use the checklist blocker flow and hold linked guest check-in until fulfillment and cleaning are complete.
 
-The work response includes `supplies: {pickup?, claims}`. Pickup contains `picked` and `confirmedAt`. A claim contains `id`, `kind`, `items`, `note`, `worker`, and `createdAt`. Resolved claims add `resolution` (`resolved` or `follow_up`), `resolvedBy`, `resolvedAt`, and a resolution note when supplied. Assigned managers see open-claim counts on job records. They can also see `followUpJobId` on claims and `sourceClaimId` and `sourceClaimJobId` on linked jobs. Workers see their own claims on their assignments.
-
-A manager can resolve each claim once. To schedule a follow-up, choose a worker, checklist, and schedule at the source property. Job creation and closing the claim commit together. A competing resolution or follow-up returns `409` after the first outcome commits.
-
-Use a new UUID for each pickup or claim operation and keep the original payload with it. Replays return the current snapshot and cannot create a second pickup or claim. A reused ID with changed fields returns `409`. Android queues pickup and claims for downloaded jobs, retains them across restarts, and submits them when connectivity returns. Rework and checklist completion do not invalidate those actions. The web workflow requires connectivity.
+Use a new UUID for each action. Retain the same UUID, fields, and photo bytes on retry. An identical retry returns current work. A reused ID with changed fields or bytes returns `409`. Android keeps the original photo and queued actions in account-scoped private storage. Receipt and delivery submissions resume on reconnect. A stale purchase cannot bypass current storage-only rules. Web actions require connectivity.
 
 ## Spending requests
 
@@ -131,16 +136,16 @@ Use a new UUID for each pickup or claim operation and keep the original payload 
 | --- | --- | --- |
 | `GET /spending-requests` | | `200` with the spending requests for the owner or manager's assigned properties, with pending requests first. |
 | `GET /spending-requests/{id}` | | `200` with a visible request and its history. |
-| `POST /spending-requests` | `{operationId, propertyId, category, amount, currency, reason, quote?, jobId?, sourceClaimId?}` | `201` with the manager's new request. An identical retry returns `200` with the current record. |
+| `POST /spending-requests` | `{operationId, propertyId, category, amount, currency, reason, quote?, jobId?, sourceClaimId?, workerPurchase?}` | `201` with the manager's new request. An identical retry returns `200` with the current record. |
 | `POST /spending-requests/{id}/decision` | `{operationId, decision: "approved" or "declined", note?}` | `200` with the owner's recorded decision. An identical retry returns the current record. |
 
 Send `amount` as a positive decimal string with up to 14 whole digits and the fractional precision of the ISO currency. For example, send `"380.00"` with `"DOP"`. The API preserves the exact amount and returns a string with the currency's fractional digits. `quote` can contain the quoted terms or a vendor reference. A related job must belong to the same property.
 
 A request includes `id`, `propertyId`, `propertyName`, `category`, `amount`, `currency`, `reason`, `status`, and `history`. It can also include `quote`, `jobId`, and `jobTitle`. Status is `pending`, `approved`, or `declined`. A history event is `{kind, actorId, actor, at, note?}`. Submission adds a `submitted` event. The request can have one decision event: `approved`, `declined`, or `automatically_approved`. A change to the amount, currency, or scope requires a new spending request. An approval authorizes only the proposal on that record.
 
-Submit an open worker claim using `sourceClaimId`. The linked job comes from the claim. The manager can open the request from the claim's `spendingRequestId` or open the original claim from the request. Both links commit in the same transaction as the proposal. The claim shows `resolution: "spending_request"`. The worker sees that resolution on the job without a link to the financial record. The owner sees the related job without the worker claim details.
+Use `sourceClaimId` to link a spending request to an open worker claim. The manager can open either record from the other. A tracked repair proposal requires a quote. Set `workerPurchase: true` for a worker to buy eligible supplies after a confirmed storage shortage. The server captures which items the proposal can cover, enforces the property's purchase cap, and waits for the applicable spending decision. A receipt must meet both the approved proposal and the current policy. A new proposal can replace a declined proposal on an open tracked claim while keeping the prior request in spending history. Extra-service and older claim conversions retain the existing resolution behavior. Owners see the related job without worker claim details.
 
-Use the same operation ID and fields when retrying after an interrupted response. Reusing the ID for different fields returns `409`. If an owner already decided the request or a manager already resolved or converted the claim, another attempt with a new operation ID returns `409`. Spending forms require connectivity on both clients.
+Use the same operation ID and fields when retrying after an interrupted response. Reusing the ID for different fields returns `409`. Spending forms require connectivity on both clients.
 
 ### Automatic approvals
 

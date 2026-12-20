@@ -13,6 +13,7 @@ import (
 )
 
 type spendingRequest struct {
+	WorkerPurchase     bool                `json:"workerPurchase,omitempty" db:"worker_purchase"`
 	ID                 string              `json:"id" db:"id"`
 	PropertyID         string              `json:"propertyId" db:"property_id"`
 	PropertyName       string              `json:"propertyName" db:"property_name"`
@@ -38,15 +39,16 @@ type spendingEvent struct {
 }
 
 type spendingDraft struct {
-	OperationID   string `json:"operationId"`
-	PropertyID    string `json:"propertyId"`
-	JobID         string `json:"jobId"`
-	SourceClaimID string `json:"sourceClaimId"`
-	Category      string `json:"category"`
-	Amount        string `json:"amount"`
-	Currency      string `json:"currency"`
-	Reason        string `json:"reason"`
-	Quote         string `json:"quote"`
+	WorkerPurchase bool   `json:"workerPurchase,omitempty"`
+	OperationID    string `json:"operationId"`
+	PropertyID     string `json:"propertyId"`
+	JobID          string `json:"jobId"`
+	SourceClaimID  string `json:"sourceClaimId"`
+	Category       string `json:"category"`
+	Amount         string `json:"amount"`
+	Currency       string `json:"currency"`
+	Reason         string `json:"reason"`
+	Quote          string `json:"quote"`
 }
 
 type spendingDecision struct {
@@ -87,6 +89,9 @@ func (draft *spendingDraft) normalize() string {
 	draft.PropertyID = strings.ToLower(draft.PropertyID)
 	draft.JobID = strings.ToLower(draft.JobID)
 	draft.SourceClaimID = strings.ToLower(draft.SourceClaimID)
+	if draft.WorkerPurchase && draft.SourceClaimID == "" {
+		return "Choose the supply claim for this worker purchase."
+	}
 	draft.Category = strings.Join(strings.Fields(draft.Category), " ")
 	draft.Reason = strings.TrimSpace(draft.Reason)
 	draft.Quote = strings.TrimSpace(draft.Quote)
@@ -108,8 +113,8 @@ func (draft *spendingDraft) normalize() string {
 
 const spendingQuery = `SELECT request.id,p.id AS property_id,p.name AS property_name,
 	COALESCE(j.id::text,'') AS job_id,COALESCE(j.title,'') AS job_title,
-	COALESCE(claim.id::text,'') AS source_claim_id,
-	request.category,request.amount::text AS amount,request.currency,request.reason,request.quote,
+	COALESCE(claim.id::text,legacy.id::text,'') AS source_claim_id,
+	request.worker_purchase,request.category,request.amount::text AS amount,request.currency,request.reason,request.quote,
 	COALESCE(decision.decision,'pending') AS status,
 	CASE WHEN request.approval_rule_id IS NOT NULL THEN jsonb_strip_nulls(jsonb_build_object(
 		'ruleId',request.approval_rule_id,'category',NULLIF(request.approval_rule_category,''),
@@ -124,7 +129,8 @@ const spendingQuery = `SELECT request.id,p.id AS property_id,p.name AS property_
 	FROM spending_requests request JOIN properties p ON p.id=request.property_id
 	JOIN users author ON author.id=request.requested_by
 	LEFT JOIN jobs j ON j.id=request.job_id
-	LEFT JOIN worker_claims claim ON claim.spending_request_id=request.id AND $2='manager'
+	LEFT JOIN worker_claims claim ON claim.id=request.fulfillment_claim_id AND $2='manager'
+	LEFT JOIN worker_claims legacy ON legacy.spending_request_id=request.id AND NOT legacy.tracked AND $2='manager'
 	LEFT JOIN spending_decisions decision ON decision.request_id=request.id
 	LEFT JOIN users owner ON owner.id=decision.decided_by
 	WHERE $2 IN ('manager','owner') AND ` + propertyMember
@@ -173,14 +179,18 @@ func (a *app) createSpendingRequest(w http.ResponseWriter, r *http.Request, acco
 	err := pgx.BeginFunc(ctx, a.db, func(tx pgx.Tx) error {
 		if draft.SourceClaimID != "" {
 			var sourceJob string
-			err := tx.QueryRow(ctx, `SELECT claim.job_id FROM worker_claims claim
+			var tracked bool
+			err := tx.QueryRow(ctx, `SELECT claim.job_id,claim.tracked FROM worker_claims claim
 				JOIN property_members m ON m.property_id=claim.property_id AND m.user_id=$1
-				WHERE claim.property_id=$2 AND claim.id=$3`, account.ID, draft.PropertyID, draft.SourceClaimID).Scan(&sourceJob)
+				WHERE claim.property_id=$2 AND claim.id=$3`, account.ID, draft.PropertyID, draft.SourceClaimID).Scan(&sourceJob, &tracked)
 			if err != nil {
 				return err
 			}
 			if draft.JobID != "" && draft.JobID != sourceJob {
 				return pgx.ErrNoRows
+			}
+			if draft.WorkerPurchase && !tracked {
+				return workConflict("Only a tracked supply claim can authorize a worker purchase.")
 			}
 			draft.JobID = sourceJob
 		}
@@ -188,9 +198,10 @@ func (a *app) createSpendingRequest(w http.ResponseWriter, r *http.Request, acco
 		var automatic bool
 		err := tx.QueryRow(ctx, `INSERT INTO spending_requests(
 			property_id,job_id,requested_by,operation_id,category,amount,currency,reason,quote,
-			approval_rule_id,approval_rule_category,approval_rule_limit,approval_rule_owner)
+			approval_rule_id,approval_rule_category,approval_rule_limit,approval_rule_owner,worker_purchase,fulfillment_claim_id)
 			SELECT m.property_id,$3,$1,$4,$5,$6::text::numeric,$7,$8,$9,
-				rule.id,rule.category,rule.amount_limit,rule.configured_by
+				rule.id,rule.category,rule.amount_limit,rule.configured_by,$10,
+				(SELECT id FROM worker_claims WHERE id=$11 AND tracked)
 			FROM property_members m
 			LEFT JOIN LATERAL (
 				SELECT id,category,amount_limit,configured_by FROM spending_approval_rules
@@ -201,7 +212,7 @@ func (a *app) createSpendingRequest(w http.ResponseWriter, r *http.Request, acco
 				AND ($3::uuid IS NULL OR EXISTS(SELECT FROM jobs j WHERE j.id=$3 AND j.property_id=m.property_id))
 			ON CONFLICT (requested_by,operation_id) DO NOTHING RETURNING id,COALESCE(amount < approval_rule_limit,false)`,
 			account.ID, draft.PropertyID, optionalID(draft.JobID), draft.OperationID,
-			draft.Category, draft.Amount, draft.Currency, draft.Reason, draft.Quote).Scan(&id, &automatic)
+			draft.Category, draft.Amount, draft.Currency, draft.Reason, draft.Quote, draft.WorkerPurchase, optionalID(draft.SourceClaimID)).Scan(&id, &automatic)
 		if errors.Is(err, pgx.ErrNoRows) {
 			result, err = collectSpending(ctx, tx, ` AND request.requested_by=$1 AND request.operation_id=$3`,
 				account.ID, account.Role, draft.OperationID)
@@ -215,13 +226,25 @@ func (a *app) createSpendingRequest(w http.ResponseWriter, r *http.Request, acco
 			return err
 		}
 		if draft.SourceClaimID != "" {
-			// The request's job FK holds its row before we lock the claim, matching direct resolution's lock order.
-			if err := lockWorkerClaim(ctx, tx, account.ID, draft.PropertyID, draft.SourceClaimID, &draft.JobID); err != nil {
+			claim, err := lockFulfillmentClaim(ctx, tx, draft.PropertyID, draft.SourceClaimID)
+			if err != nil {
 				return err
 			}
-			if _, err = tx.Exec(ctx, `UPDATE worker_claims SET resolution='spending_request',spending_request_id=$2,
-				resolved_by=$3,resolved_at=now() WHERE id=$1`, draft.SourceClaimID, id, account.ID); err != nil {
-				return err
+			if claim.Resolution != "" || claim.FollowUp != "" {
+				return workConflict("This claim already has a resolution or a follow-up.")
+			}
+			if claim.Tracked {
+				if err := linkFulfillmentSpending(ctx, tx, draft, claim, id); err != nil {
+					return err
+				}
+			} else {
+				if draft.WorkerPurchase {
+					return workConflict("Only a tracked supply claim can authorize a worker purchase.")
+				}
+				if _, err := tx.Exec(ctx, `UPDATE worker_claims SET resolution='spending_request',spending_request_id=$2,
+					resolved_by=$3,resolved_at=now() WHERE id=$1`, draft.SourceClaimID, id, account.ID); err != nil {
+					return err
+				}
 			}
 		}
 		if automatic {
@@ -250,7 +273,7 @@ func optionalID(id string) *string {
 
 func (draft spendingDraft) matches(saved spendingRequest) bool {
 	return draft.PropertyID == saved.PropertyID && draft.JobID == saved.JobID &&
-		draft.SourceClaimID == saved.SourceClaimID && draft.Category == saved.Category &&
+		draft.SourceClaimID == saved.SourceClaimID && draft.WorkerPurchase == saved.WorkerPurchase && draft.Category == saved.Category &&
 		draft.Amount == saved.Amount && draft.Currency == saved.Currency && draft.Reason == saved.Reason && draft.Quote == saved.Quote
 }
 
@@ -301,4 +324,31 @@ func (a *app) decideSpendingRequest(w http.ResponseWriter, r *http.Request, acco
 		return nil
 	})
 	writeRecord(w, result, err)
+}
+
+func linkFulfillmentSpending(ctx context.Context, tx pgx.Tx, draft spendingDraft, claim fulfillmentClaim, id string) error {
+	if claim.Spending != "" {
+		var declined bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM spending_decisions
+			WHERE request_id=$1 AND decision='declined')`, claim.Spending).Scan(&declined); err != nil {
+			return err
+		}
+		if !declined {
+			return workConflict("This claim already has a pending or approved spending proposal.")
+		}
+	}
+	if claim.Kind == "repair" && draft.Quote == "" {
+		return workConflict("Include the technician's quote with the repair spending proposal.")
+	}
+	if draft.WorkerPurchase {
+		eligible, err := workerPurchaseItems(ctx, tx, draft.PropertyID, claim, draft.Amount, draft.Currency)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE spending_requests SET purchase_eligible=$2::jsonb WHERE id=$1`, id, eligible); err != nil {
+			return err
+		}
+	}
+	_, err := tx.Exec(ctx, `UPDATE worker_claims SET spending_request_id=$2 WHERE id=$1`, draft.SourceClaimID, id)
+	return err
 }

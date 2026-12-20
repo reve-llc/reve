@@ -30,7 +30,8 @@ internal data class SpendingRequest(
     val sourceClaimId: String,
     val status: String,
     val history: List<SpendingEvent>,
-    val approvalEvaluation: ApprovalEvaluation?
+    val approvalEvaluation: ApprovalEvaluation?,
+    val workerPurchase: Boolean
 ) {
     val displayAmount get() = "$amount $currency"
     val displayStatus get() = spendingStatus(if (approvalEvaluation?.outcome == "automatic") "automatically_approved" else status)
@@ -116,7 +117,8 @@ internal fun NewSpendingScreen(model: WorkspaceModel, target: Page.NewSpendingRe
     Field("Amount", amount, { amount = it.take(19) }, KeyboardType.Decimal)
     Field("Currency code", currency, { currency = it.uppercase().take(3) })
     NotesField("Reason", reason) { reason = it.take(2000) }
-    NotesField("Quote (optional)", quote) { quote = it.take(2000) }
+    if (target.workerPurchase) Text("The worker can buy eligible items once this proposal is approved.")
+    NotesField(if (target.repair) "Technician quote" else "Quote (optional)", quote) { quote = it.take(2000) }
     if (target.sourceClaimId == null) {
         val jobs = model.jobs.filter { it.propertyId == property.id }
         Choice("Related job (optional)", jobs.find { it.id == selectedJob }, listOf(null) + jobs,
@@ -125,11 +127,11 @@ internal fun NewSpendingScreen(model: WorkspaceModel, target: Page.NewSpendingRe
         Text("Linked to the original worker claim.")
     }
     Button(enabled = !model.busy && category.isNotBlank() && amount.isNotBlank() &&
-        currency.length == 3 && reason.isNotBlank(), onClick = {
+        currency.length == 3 && reason.isNotBlank() && (!target.repair || quote.isNotBlank()), onClick = {
         val draft = JSONObject().put("propertyId", property.id).put("jobId", selectedJob)
             .put("sourceClaimId", target.sourceClaimId).put("category", category.trim())
             .put("amount", amount.trim()).put("currency", currency.trim()).put("reason", reason.trim())
-            .put("quote", quote.trim())
+            .put("quote", quote.trim()).put("workerPurchase", target.workerPurchase)
         val payload = draft.toString()
         if (payload != previousPayload) {
             operationId = UUID.randomUUID().toString()
@@ -157,6 +159,7 @@ internal fun SpendingDetailsScreen(model: WorkspaceModel) {
     Detail("Property", request.propertyName)
     Detail("Category", request.category)
     Detail("Reason", request.reason)
+    if (request.workerPurchase) Detail("Fulfillment", "Worker purchase")
     if (request.quote.isNotBlank()) Detail("Quote", request.quote)
     if (request.jobId.isNotBlank()) {
         TextButton(onClick = { model.open(Page.JobDetails(request.jobId), rememberCurrent = true) }) {

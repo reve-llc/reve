@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.ClipData
 import android.content.Intent
 import android.graphics.BitmapFactory
+import android.net.Uri
 import android.provider.MediaStore
 import android.widget.MediaController
 import android.widget.VideoView
@@ -216,12 +217,22 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job) {
 
 @Composable
 private fun EvidenceControls(model: WorkspaceModel, jobId: String, step: Int, kinds: List<String>) {
+    JobMediaControls(jobId, step.toString(), kinds, !model.busy) { kind, uri, capture ->
+        model.attachWork(step, kind, uri, capture, jobId)
+    }
+}
+
+@Composable
+internal fun JobMediaControls(
+    jobId: String, target: String, kinds: List<String>, enabled: Boolean,
+    onMedia: (String, Uri, File?) -> Unit
+) {
     val context = LocalContext.current
-    var kind by rememberSaveable(jobId, step) { mutableStateOf<String?>(null) }
-    var captureName by rememberSaveable(jobId, step) { mutableStateOf<String?>(null) }
-    var captureError by rememberSaveable(jobId, step) { mutableStateOf<String?>(null) }
+    var kind by rememberSaveable(jobId, target) { mutableStateOf<String?>(null) }
+    var captureName by rememberSaveable(jobId, target) { mutableStateOf<String?>(null) }
+    var captureError by rememberSaveable(jobId, target) { mutableStateOf<String?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        kind?.let { format -> uri?.let { model.attachWork(step, format, it, null, jobId) } }
+        kind?.let { format -> uri?.let { onMedia(format, it, null) } }
     }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val file = captureName?.let { File(File(context.cacheDir, "capture"), it) }
@@ -229,7 +240,7 @@ private fun EvidenceControls(model: WorkspaceModel, jobId: String, step: Int, ki
         if (result.resultCode == Activity.RESULT_OK && file != null && format != null) {
             val uri = if (file.length() > 0) FileProvider.getUriForFile(context, "${context.packageName}.capture", file)
                 else result.data?.data
-            if (uri != null) model.attachWork(step, format, uri, file, jobId)
+            if (uri != null) onMedia(format, uri, file)
             else {
                 file.delete()
                 captureError = "The camera did not save a file."
@@ -239,7 +250,7 @@ private fun EvidenceControls(model: WorkspaceModel, jobId: String, step: Int, ki
     }
 
     kinds.forEach { format ->
-        OutlinedButton(enabled = !model.busy, onClick = {
+        OutlinedButton(enabled = enabled, onClick = {
             val photo = format == "photo"
             val file = File(File(context.cacheDir, "capture").apply { mkdirs() },
                 UUID.randomUUID().toString() + if (photo) ".jpg" else ".mp4")
@@ -262,7 +273,7 @@ private fun EvidenceControls(model: WorkspaceModel, jobId: String, step: Int, ki
                 captureError = "Camera unavailable. Choose a saved $format."
             }
         }) { Text(if (format == "photo") "Take photo" else "Record video") }
-        TextButton(enabled = !model.busy, onClick = {
+        TextButton(enabled = enabled, onClick = {
             kind = format
             captureError = null
             picker.launch(if (format == "photo") arrayOf("image/jpeg", "image/png") else arrayOf("video/mp4", "video/webm"))

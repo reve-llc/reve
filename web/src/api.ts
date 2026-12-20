@@ -42,10 +42,18 @@ export type EntryGate = {
 export type VisitEvent = "arrival" | "departure";
 export type JobVisit = Partial<Record<VisitEvent, string>>;
 export type SupplyItem = { name: string; quantity: number; storageLocation?: string };
+export type FulfillmentPolicy = {
+  mode: "storage_only" | "capped_purchase"; storage?: string; eligibleItems?: string[]; cap?: string; currency?: string;
+};
 export type WorkerClaim = {
-  id: string; kind: "supplies" | "service"; items: SupplyItem[]; note: string; worker: string; createdAt: string;
+  id: string; kind: "supplies" | "service" | "repair"; items: SupplyItem[]; note: string; worker: string; createdAt: string;
   resolution?: "resolved" | "follow_up" | "spending_request"; resolutionNote?: string; resolvedBy?: string; resolvedAt?: string;
   followUpJobId?: string; spendingRequestId?: string;
+  tracked?: boolean; linked?: boolean; assignedHere?: boolean; storageShort?: boolean; blocksReadiness?: boolean;
+  picked?: number[]; delivered?: number[]; purchased?: number[]; problemPhotoId?: string;
+  spendingStatus?: "pending" | "approved" | "declined";
+  purchase?: { eligible: boolean[]; currency: string; limit: string; status: "pending" | "declined" | "authorized" | "unavailable" };
+  reimbursement?: { amount: string; currency: string; receiptId: string; submittedAt: string; reviewedAt?: string; paidAt?: string };
 };
 export type ReceiptValues = {
   amount: string; currency: string; receivedDate: string; reference: string;
@@ -69,7 +77,7 @@ export type NotificationPreferences = {
 export type ApprovalRule = { id: string; propertyId: string; currency: string; category?: string; limit: string };
 export type SpendingRequest = {
   id: string; propertyId: string; propertyName: string; jobId?: string; jobTitle?: string;
-  sourceClaimId?: string; category: string; amount: string; currency: string; reason: string; quote?: string;
+  sourceClaimId?: string; workerPurchase?: boolean; category: string; amount: string; currency: string; reason: string; quote?: string;
   status: "pending" | "approved" | "declined";
   approvalEvaluation?: { ruleId: string; category?: string; limit: string; outcome: "automatic" | "manual" };
   history: { kind: "submitted" | "approved" | "declined" | "automatically_approved"; actorId: string; actor: string; note?: string; at: string }[];
@@ -79,14 +87,14 @@ export type JobWork = {
   checkinOutcome?: "staffed_handoff" | "ready_for_self_checkin";
   evidence: { mediaId: string; operationId: string; attempt: number; step: number; kind: EvidenceKind }[];
   history: { attempt: number; kind: WorkAction; actor: string; note: string; at: string }[];
-  supplies: { pickup?: { picked: number[]; confirmedAt: string }; claims: WorkerClaim[] };
+  supplies: { mode: FulfillmentPolicy["mode"]; pickup?: { picked: number[]; delivered?: number[]; confirmedAt: string }; claims: WorkerClaim[] };
   visit: JobVisit;
   entryGate?: EntryGate;
 };
 export type ChecklistVersion = {
   id: string; templateId: string; title: string; serviceType: string; version: number; steps: ChecklistStep[];
 };
-export type PropertyChecklistSettings = { instructions: string; problemSpots: string[]; evidenceSteps?: ChecklistStep[]; supplies?: SupplyItem[] };
+export type PropertyChecklistSettings = { accessInstructions?: string; instructions: string; problemSpots: string[]; evidenceSteps?: ChecklistStep[]; supplies?: SupplyItem[]; fulfillment?: FulfillmentPolicy };
 type PropertyChecklistSettingsForJob = { propertyInstructions: string; problemSpots: string[] };
 export type PropertyWorker = { id: string; name: string };
 
@@ -109,14 +117,15 @@ export class APIError extends Error {
 
 export async function api<T>(
   path: string,
-  { method = "GET", body, signal }: { method?: string; body?: unknown; signal?: AbortSignal } = {},
+  { method = "GET", body, signal, headers }: { method?: string; body?: unknown; signal?: AbortSignal; headers?: Record<string, string> } = {},
 ): Promise<T> {
   let response: Response;
   try {
     response = await fetch("/api/v1" + path, {
       method,
-      headers: body === undefined ? undefined : {
-        "Content-Type": body instanceof Blob ? body.type || "application/octet-stream" : "application/json",
+      headers: {
+        ...(body === undefined ? {} : { "Content-Type": body instanceof Blob ? body.type || "application/octet-stream" : "application/json" }),
+        ...headers,
       },
       body: body instanceof Blob ? body : body === undefined ? undefined : JSON.stringify(body),
       signal,
