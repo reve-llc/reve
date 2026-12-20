@@ -94,7 +94,7 @@ export type JobWork = {
 export type ChecklistVersion = {
   id: string; templateId: string; title: string; serviceType: string; version: number; steps: ChecklistStep[];
 };
-export type PropertyChecklistSettings = { instructions: string; problemSpots: string[]; evidenceSteps?: ChecklistStep[]; supplies?: SupplyItem[]; fulfillment?: FulfillmentPolicy };
+export type PropertyChecklistSettings = { accessInstructions?: string; instructions: string; problemSpots: string[]; evidenceSteps?: ChecklistStep[]; supplies?: SupplyItem[]; fulfillment?: FulfillmentPolicy };
 type PropertyChecklistSettingsForJob = { propertyInstructions: string; problemSpots: string[] };
 export type PropertyWorker = { id: string; name: string };
 

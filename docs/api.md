@@ -109,7 +109,7 @@ Android saves both visit events and their captured timestamps in the job's offli
 
 ## Supply fulfillment and repairs
 
-Managers set `fulfillment` in the existing property checklist settings with `PUT /properties/{id}/checklist-settings/{service}`. The policy applies across the property. Omitting it preserves the current policy. The default is `{"mode":"storage_only"}`. Both modes accept `storage` as the designated location for supplies absent from the assigned pick list. `capped_purchase` also requires `eligibleItems` (item names), `cap` (a positive decimal string per claim) and `currency`. Checklist steps and pick lists are pinned when jobs are scheduled. Purchase authorization and receipt acceptance use the current policy.
+Managers set `fulfillment` in the existing property checklist settings with `PUT /properties/{id}/checklist-settings/{service}`. The policy applies across the property. Omitting it preserves the current policy. The default is `{"mode":"storage_only"}`. Both modes accept `storage` as the designated location for supplies absent from the assigned pick list. `capped_purchase` also requires `eligibleItems` (item names), `cap` (a positive decimal string per claim) and `currency`. Managers can also set property-wide `accessInstructions` from these settings. Entry instructions, checklist steps and pick lists are pinned when jobs are scheduled. Purchase authorization and receipt acceptance use the current policy.
 
 | Method and path | Request | Result |
 | --- | --- | --- |

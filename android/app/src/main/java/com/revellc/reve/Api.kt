@@ -361,6 +361,7 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
             .put("evidenceSteps", JSONArray(value.evidenceSteps.map(::stepRecord)))
             .put("supplies", JSONArray(value.supplies.map(SupplyItem::json)))
             .put("fulfillment", value.fulfillment?.json())
+            .put("accessInstructions", value.accessInstructions)
         return settings(JSONObject(request("/properties/$propertyId/checklist-settings/$service", token, "PUT", body)))
     }
 
@@ -423,7 +424,8 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
         value.getString("instructions"), value.getJSONArray("problemSpots").strings(),
         value.optJSONArray("evidenceSteps")?.records(::step).orEmpty(),
         value.optJSONArray("supplies")?.records(::SupplyItem).orEmpty(),
-        value.optJSONObject("fulfillment")?.let(::FulfillmentPolicy)
+        value.optJSONObject("fulfillment")?.let(::FulfillmentPolicy),
+        value.optString("accessInstructions").takeUnless { value.isNull("accessInstructions") }
     )
 
     private fun step(value: JSONObject) = ChecklistStep(

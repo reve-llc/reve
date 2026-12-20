@@ -152,6 +152,7 @@ function PropertyInstructionsForm({
     event.preventDefault();
     setSaved(false);
     const fields = new FormData(event.currentTarget);
+    const accessInstructions = String(fields.get("accessInstructions"));
     const instructions = String(fields.get("instructions"));
     const problemSpots = String(fields.get("problemSpots")).split("\n").map((line) => line.trim()).filter(Boolean);
     const fulfillment: FulfillmentPolicy = { mode, storage: String(fields.get("storage")).trim() };
@@ -161,13 +162,16 @@ function PropertyInstructionsForm({
       fulfillment.currency = String(fields.get("currency")).trim();
     }
     void save(async () => {
-      await api(path, { method: "PUT", body: { instructions, problemSpots, evidenceSteps, supplies: supplyItems(supplies), fulfillment } });
+      await api(path, { method: "PUT", body: { accessInstructions, instructions, problemSpots, evidenceSteps, supplies: supplyItems(supplies), fulfillment } });
       setSaved(true);
     });
   }
 
   return <form className="task-form" onSubmit={submit} onChange={() => setSaved(false)}>
-    <label>Instructions<textarea name="instructions" rows={3} maxLength={2000} defaultValue={settings.instructions} /></label>
+    <label>Property entry instructions
+      <textarea name="accessInstructions" rows={3} maxLength={2000} defaultValue={settings.accessInstructions} />
+    </label>
+    <label>Checklist instructions<textarea name="instructions" rows={3} maxLength={2000} defaultValue={settings.instructions} /></label>
     <label>Recurring problem spots <span className="muted">(one per line)</span>
       <textarea name="problemSpots" rows={3} defaultValue={settings.problemSpots.join("\n")} />
     </label>

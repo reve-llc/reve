@@ -52,7 +52,7 @@ data class ChecklistVersion(
 data class PropertyWorker(val id: String, val name: String)
 data class PropertyChecklistSettings(
     val instructions: String, val problemSpots: List<String>, val evidenceSteps: List<ChecklistStep> = emptyList(),
-    val supplies: List<SupplyItem> = emptyList(), val fulfillment: FulfillmentPolicy? = null
+    val supplies: List<SupplyItem> = emptyList(), val fulfillment: FulfillmentPolicy? = null, val accessInstructions: String? = null
 )
 data class FulfillmentPolicy(
     val mode: String = "storage_only", val storage: String = "", val eligibleItems: List<String> = emptyList(),
@@ -214,6 +214,7 @@ private fun PropertyInstructionsForm(
     model: WorkspaceModel, propertyId: String, service: String, settings: PropertyChecklistSettings
 ) {
     var instructions by remember { mutableStateOf(settings.instructions) }
+    var entry by remember { mutableStateOf(settings.accessInstructions.orEmpty()) }
     var spots by remember { mutableStateOf(settings.problemSpots.joinToString("\n")) }
     var evidenceSteps by remember { mutableStateOf(settings.evidenceSteps) }
     var supplies by remember { mutableStateOf(settings.supplies.map(::SupplyDraft)) }
@@ -225,7 +226,8 @@ private fun PropertyInstructionsForm(
     var currency by remember { mutableStateOf(policy.currency) }
     val capped = mode == "capped_purchase"
 
-    NotesField("Instructions", instructions, { instructions = it.take(2000) })
+    NotesField("Property entry instructions", entry, { entry = it.take(2000) })
+    NotesField("Checklist instructions", instructions, { instructions = it.take(2000) })
     NotesField("Recurring problem spots (one per line)", spots, { spots = it })
     SectionHeading("Property evidence steps")
     ChecklistStepsEditor(evidenceSteps, minimum = 0, maximum = 32) { evidenceSteps = it }
@@ -247,7 +249,7 @@ private fun PropertyInstructionsForm(
             val items = if (capped) eligible.lineSequence().map(String::trim).filter(String::isNotEmpty).toList() else emptyList()
             val fulfillment = FulfillmentPolicy(mode, storage, items, if (capped) cap else "", if (capped) currency else "")
             model.savePropertySettings(propertyId, service,
-                PropertyChecklistSettings(instructions, entries, evidenceSteps, supplies.map(SupplyDraft::item), fulfillment))
+                PropertyChecklistSettings(instructions, entries, evidenceSteps, supplies.map(SupplyDraft::item), fulfillment, entry))
         }) { Text("Save property settings") }
 }
 

@@ -36,11 +36,12 @@ type checklistVersion struct {
 }
 
 type propertyChecklistSettings struct {
-	Instructions  string             `json:"instructions"`
-	ProblemSpots  []string           `json:"problemSpots"`
-	EvidenceSteps []checklistStep    `json:"evidenceSteps,omitempty"`
-	Supplies      []supplyItem       `json:"supplies,omitempty"`
-	Fulfillment   *fulfillmentPolicy `json:"fulfillment,omitempty"`
+	AccessInstructions *string            `json:"accessInstructions,omitempty"`
+	Instructions       string             `json:"instructions"`
+	ProblemSpots       []string           `json:"problemSpots"`
+	EvidenceSteps      []checklistStep    `json:"evidenceSteps,omitempty"`
+	Supplies           []supplyItem       `json:"supplies,omitempty"`
+	Fulfillment        *fulfillmentPolicy `json:"fulfillment,omitempty"`
 }
 
 type schedule struct {
@@ -256,9 +257,9 @@ func (a *app) getPropertyChecklistSettings(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	var result propertyChecklistSettings
-	err := a.db.QueryRow(r.Context(), `SELECT COALESCE(s.instructions,''),COALESCE(s.problem_spots,ARRAY[]::text[]),COALESCE(s.evidence_steps,'[]'::jsonb),COALESCE(s.supplies,'[]'::jsonb),p.fulfillment_policy
+	err := a.db.QueryRow(r.Context(), `SELECT COALESCE(s.instructions,''),COALESCE(s.problem_spots,ARRAY[]::text[]),COALESCE(s.evidence_steps,'[]'::jsonb),COALESCE(s.supplies,'[]'::jsonb),p.fulfillment_policy,p.access_instructions
 		FROM property_members m JOIN properties p ON p.id=m.property_id LEFT JOIN property_checklist_settings s ON s.property_id=m.property_id AND s.service_type=$3
-		WHERE m.user_id=$1 AND m.property_id=$2`, account.ID, propertyID, service).Scan(&result.Instructions, &result.ProblemSpots, &result.EvidenceSteps, &result.Supplies, &result.Fulfillment)
+		WHERE m.user_id=$1 AND m.property_id=$2`, account.ID, propertyID, service).Scan(&result.Instructions, &result.ProblemSpots, &result.EvidenceSteps, &result.Supplies, &result.Fulfillment, &result.AccessInstructions)
 	writeRecord(w, result, err)
 }
 
@@ -272,6 +273,13 @@ func (a *app) savePropertyChecklistSettings(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	input.Instructions = strings.TrimSpace(input.Instructions)
+	if input.AccessInstructions != nil {
+		*input.AccessInstructions = strings.TrimSpace(*input.AccessInstructions)
+		if len(*input.AccessInstructions) > 2000 {
+			writeError(w, http.StatusBadRequest, "Use up to 2,000 bytes of entry instructions.")
+			return
+		}
+	}
 	if input.ProblemSpots == nil {
 		input.ProblemSpots = []string{}
 	}
@@ -307,9 +315,10 @@ func (a *app) savePropertyChecklistSettings(w http.ResponseWriter, r *http.Reque
 		evidence = input.EvidenceSteps
 	}
 	err := a.db.QueryRow(r.Context(), `WITH property_policy AS (
-		UPDATE properties p SET fulfillment_policy=COALESCE($8::jsonb,p.fulfillment_policy)
+		UPDATE properties p SET fulfillment_policy=COALESCE($8::jsonb,p.fulfillment_policy),
+			access_instructions=COALESCE($9,p.access_instructions)
 		FROM property_members m WHERE p.id=m.property_id AND m.user_id=$1 AND p.id=$2
-		RETURNING p.id,p.fulfillment_policy
+		RETURNING p.id,p.fulfillment_policy,p.access_instructions
 	), settings AS (
 		INSERT INTO property_checklist_settings(property_id,service_type,instructions,problem_spots,evidence_steps,supplies)
 		SELECT m.id,$3,$4,$5,COALESCE($6::jsonb,'[]'::jsonb),COALESCE($7::jsonb,'[]'::jsonb)
@@ -319,9 +328,9 @@ func (a *app) savePropertyChecklistSettings(w http.ResponseWriter, r *http.Reque
 		    evidence_steps=COALESCE($6::jsonb,property_checklist_settings.evidence_steps),
 		    supplies=COALESCE($7::jsonb,property_checklist_settings.supplies)
 		RETURNING instructions,problem_spots,evidence_steps,supplies
-	) SELECT settings.*,property_policy.fulfillment_policy FROM settings CROSS JOIN property_policy`,
-		account.ID, propertyID, service, input.Instructions, input.ProblemSpots, evidence, supplies, input.Fulfillment).
-		Scan(&input.Instructions, &input.ProblemSpots, &input.EvidenceSteps, &input.Supplies, &input.Fulfillment)
+	) SELECT settings.*,property_policy.fulfillment_policy,property_policy.access_instructions FROM settings CROSS JOIN property_policy`,
+		account.ID, propertyID, service, input.Instructions, input.ProblemSpots, evidence, supplies, input.Fulfillment, input.AccessInstructions).
+		Scan(&input.Instructions, &input.ProblemSpots, &input.EvidenceSteps, &input.Supplies, &input.Fulfillment, &input.AccessInstructions)
 	writeRecord(w, input, err)
 }
 
