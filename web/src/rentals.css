@@ -49,6 +49,39 @@
 .rentals-listing-copy h3 { font-size: 1.38rem; line-height: 1.2; margin: .22rem 0 .46rem; }
 .rentals-price { margin-top: .85rem; font-weight: 730; }
 .rentals-empty { padding-block: .8rem; }
+.rentals-pilot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.5rem clamp(1rem, 5vw, 4.5rem);
+  margin-top: clamp(2.4rem, 5vw, 4.5rem);
+  padding: clamp(1.15rem, 4vw, 2.75rem);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--white);
+  scroll-margin-top: 1rem;
+}
+.rentals-pilot h2 { font-size: clamp(1.65rem, 3vw, 2.35rem); letter-spacing: -.025em; margin-bottom: .4rem; }
+.rentals-pilot p, .rentals-pilot dd { color: var(--muted); }
+.rentals-pilot-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 1rem; margin-top: 1rem; }
+.rentals-pilot-actions a, .rentals-pilot-download a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  text-underline-offset: .2em;
+}
+.rentals-pilot-actions .rentals-pilot-primary {
+  padding: .5rem .9rem;
+  border-radius: .5rem;
+  background: var(--ink);
+  color: var(--white);
+  text-decoration: none;
+}
+.rentals-pilot-actions .rentals-pilot-primary:hover { background: var(--hover); }
+.rentals-pilot-roles { display: grid; gap: .75rem; margin: 0; }
+.rentals-pilot-roles dt { font-weight: 750; }
+.rentals-pilot-roles dd { margin: .1rem 0 0; }
+.rentals-pilot-download { grid-column: 1 / -1; border-top: 1px solid var(--border); padding-top: .45rem; }
 .rentals-detail { padding-top: 1.7rem; }
 .rentals-detail-grid { display: grid; grid-template-columns: 3fr 2fr; align-items: start; gap: clamp(1.4rem, 4vw, 3.25rem); margin-top: 1.35rem; }
 .rentals-detail-grid img { border-radius: 12px; }
@@ -72,7 +105,7 @@
   .rentals-filter label { flex-basis: 7rem; }
   .rentals-filter input[type="date"] { padding-inline: .4rem; font-size: .9rem; }
   .rentals-filter label:first-child, .rentals-filter button { flex-basis: 100%; }
-  .rentals-grid, .rentals-detail-grid { grid-template-columns: minmax(0, 1fr); }
+  .rentals-grid, .rentals-detail-grid, .rentals-pilot { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 380px) {
   .rentals-hero h1 { font-size: 2.55rem; }
