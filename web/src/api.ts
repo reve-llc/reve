@@ -1,5 +1,5 @@
 export type Role = "manager" | "owner" | "worker";
-export type User = { id: string; email: string; name: string; role: Role };
+export type User = { id: string; email: string; name: string; role: Role; roles?: Role[] };
 export type Property = { id: string; name: string; accessInstructions: string };
 type LinkedTurnoverJob = { id: string; title: string };
 export type Job = {
@@ -115,6 +115,12 @@ export class APIError extends Error {
   }
 }
 
+let workspaceProfile: string | undefined;
+
+export function setWorkspaceProfile(user: User | null) {
+  workspaceProfile = user?.id;
+}
+
 export async function api<T>(
   path: string,
   { method = "GET", body, signal, headers }: { method?: string; body?: unknown; signal?: AbortSignal; headers?: Record<string, string> } = {},
@@ -125,6 +131,7 @@ export async function api<T>(
       method,
       headers: {
         ...(body === undefined ? {} : { "Content-Type": body instanceof Blob ? body.type || "application/octet-stream" : "application/json" }),
+        ...(workspaceProfile ? { "X-Reve-Profile": workspaceProfile } : {}),
         ...headers,
       },
       body: body instanceof Blob ? body : body === undefined ? undefined : JSON.stringify(body),

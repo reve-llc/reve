@@ -49,10 +49,6 @@ type job struct {
 	LinkedCheckinJobs    []linkedTurnoverJob `json:"linkedCheckinJobs,omitempty" db:"linked_checkin_jobs"`
 }
 
-func getSession(w http.ResponseWriter, _ *http.Request, account user) {
-	writeJSON(w, http.StatusOK, sessionResult{User: account})
-}
-
 func (a *app) listProperties(w http.ResponseWriter, r *http.Request, account user) {
 	rows, err := a.db.Query(r.Context(), `SELECT p.id, p.name, p.access_instructions FROM properties p
 		WHERE `+propertyVisible+` ORDER BY p.name, p.id`, account.ID, account.Role)

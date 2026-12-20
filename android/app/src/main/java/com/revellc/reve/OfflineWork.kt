@@ -102,7 +102,7 @@ internal class OfflineWork(private val context: Context) {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.DECRYPT_MODE, sessionKey(), GCMParameterSpec(128, encrypted.copyOfRange(0, 12)))
             val value = JSONObject(cipher.doFinal(encrypted, 12, encrypted.size - 12).decodeToString())
-            SignIn(Account(value.getString("id"), value.getString("name"), value.getString("role")), value.getString("token"))
+            SignIn(value.account(), value.getString("token"))
         } catch (_: FileNotFoundException) {
             null
         } catch (_: Exception) {
@@ -113,7 +113,8 @@ internal class OfflineWork(private val context: Context) {
 
     private fun saveSession(file: AtomicFile, value: SignIn) {
         val payload = JSONObject().put("id", value.account.id).put("name", value.account.name)
-            .put("role", value.account.role).put("token", value.token).toString().encodeToByteArray()
+            .put("role", value.account.role).put("roles", JSONArray(value.account.roles))
+            .put("token", value.token).toString().encodeToByteArray()
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, sessionKey())
         file.commit(cipher.iv + cipher.doFinal(payload))

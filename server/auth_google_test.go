@@ -219,6 +219,7 @@ func TestGoogleSignIn(t *testing.T) {
 		}
 	}
 	invite(email, "owner", true)
+	invite(email, "manager", true)
 	invite(otherEmail, "worker", true)
 	invite("reve-pilot-pending@gmail.com", "owner", false)
 
@@ -298,6 +299,8 @@ func TestGoogleSignIn(t *testing.T) {
 	request(http.MethodGet, "/api/v1/properties/"+propertyID, "", http.StatusOK, session)
 	request(http.MethodGet, "/api/v1/properties/"+otherPropertyID, "", http.StatusNotFound, session)
 	assertOutcome(callback(gmail, gmail.browser), "rejected")
+	switched := request(http.MethodPost, "/api/v1/session/role", `{"role":"manager"}`, http.StatusOK, session)
+	assertRole(findCookie(switched, sessionCookie), "manager", email)
 
 	renamed := start("renamed-owner@gmail.com", "google-owner", nil)
 	assertRole(findCookie(callback(renamed, renamed.browser), sessionCookie), "owner", email)

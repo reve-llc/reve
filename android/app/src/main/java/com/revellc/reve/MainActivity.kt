@@ -136,7 +136,7 @@ private fun WorkspaceApp(model: WorkspaceModel) {
             ) {
                 Text("Reve", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 if (account != null) {
-                    TextButton(onClick = model::signOut) { Text("Sign out") }
+                    TextButton(onClick = model::signOut, enabled = !model.switchingRole) { Text("Sign out") }
                 }
             }
         }
@@ -148,8 +148,12 @@ private fun WorkspaceApp(model: WorkspaceModel) {
             ) {
                 if (account != null) {
                     Text(account.name, style = MaterialTheme.typography.bodyMedium, color = Muted)
-                    Text(account.workspaceName, style = MaterialTheme.typography.titleMedium)
-                    WorkspaceNavigation(account, model)
+                    if (account.roles.size > 1) {
+                        WorkspacePicker(account, model)
+                    } else {
+                        Text(account.workspaceName, style = MaterialTheme.typography.titleMedium)
+                    }
+                    if (!model.switchingRole) WorkspaceNavigation(account, model)
                 }
                 model.error?.let {
                     Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error)
@@ -162,9 +166,32 @@ private fun WorkspaceApp(model: WorkspaceModel) {
                     key(model.page) {
                         AuthForm(model, accepting = model.page == Page.AcceptInvitation)
                     }
+                } else if (model.switchingRole) {
+                    Text("Switching workspace…", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 } else {
-                    key(model.page) { WorkspacePage(model) }
+                    key(account.id, model.page) { WorkspacePage(model) }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WorkspacePicker(account: Account, model: WorkspaceModel) {
+    var expanded by remember(account.id) { mutableStateOf(false) }
+    Box {
+        OutlinedButton(onClick = { expanded = true }, enabled = !model.busy && !model.switchingRole) {
+            Text("Switch workspace · ${account.workspaceName}")
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            for (role in account.roles.filter { it != account.role }) {
+                DropdownMenuItem(
+                    text = { Text(workspaceName(role)) },
+                    onClick = {
+                        expanded = false
+                        model.switchRole(role)
+                    },
+                )
             }
         }
     }

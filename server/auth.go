@@ -25,10 +25,12 @@ var dummyPasswordHash, _ = bcrypt.GenerateFromPassword([]byte("invalid-account-s
 var errInvitation = errors.New("invitation is invalid or unavailable")
 
 type user struct {
-	ID    string `json:"id"`
-	Email string `json:"email"`
-	Name  string `json:"name"`
-	Role  string `json:"role"`
+	ID      string   `json:"id"`
+	Email   string   `json:"email"`
+	Name    string   `json:"name"`
+	Role    string   `json:"role"`
+	Roles   []string `json:"roles,omitempty"`
+	loginID string
 }
 
 type sessionResult struct {
@@ -76,9 +78,11 @@ func (a *app) authenticate(r *http.Request) (user, error) {
 		return user{}, pgx.ErrNoRows
 	}
 	var account user
-	err := a.db.QueryRow(r.Context(), `SELECT u.id, u.email, u.name, u.role
-		FROM sessions s JOIN users u ON s.user_id = u.id WHERE s.token_hash = $1 AND s.expires_at > now()`,
-		tokenHash(value)).Scan(&account.ID, &account.Email, &account.Name, &account.Role)
+	err := a.db.QueryRow(r.Context(), `SELECT u.id, login.email, login.name, u.role, login.id
+		FROM sessions s JOIN users u ON s.user_id = u.id
+		JOIN users login ON login.id = COALESCE(u.login_id, u.id)
+		WHERE s.token_hash = $1 AND s.expires_at > now()`,
+		tokenHash(value)).Scan(&account.ID, &account.Email, &account.Name, &account.Role, &account.loginID)
 	return account, err
 }
 
@@ -123,12 +127,16 @@ func (a *app) startSession(w http.ResponseWriter, r *http.Request) {
 	}
 
 	value := token()
+	account.loginID = account.ID
 	ctx := r.Context()
 	err = pgx.BeginFunc(ctx, a.db, func(tx pgx.Tx) error {
 		if linkGoogle {
 			if err := a.completeGoogleLink(r, tx, account); err != nil {
 				return err
 			}
+		}
+		if err := account.loadRoles(ctx, tx); err != nil {
+			return err
 		}
 		return storeSession(r, tx, account.ID, value)
 	})
@@ -155,7 +163,8 @@ func (a *app) startSession(w http.ResponseWriter, r *http.Request) {
 func storeSession(r *http.Request, tx pgx.Tx, accountID, value string) error {
 	ctx := r.Context()
 	if previous := requestToken(r); validToken(previous) {
-		if _, err := tx.Exec(ctx, `DELETE FROM sessions WHERE token_hash = $1 AND user_id = $2`, tokenHash(previous), accountID); err != nil {
+		if _, err := tx.Exec(ctx, `DELETE FROM sessions s USING users u
+			WHERE s.token_hash = $1 AND s.user_id = u.id AND COALESCE(u.login_id, u.id) = $2`, tokenHash(previous), accountID); err != nil {
 			return err
 		}
 	}
@@ -288,8 +297,16 @@ func (a *app) acceptInvitation(w http.ResponseWriter, r *http.Request) {
 			}
 		case err != nil:
 			return err
-		case existingRole != role || bcrypt.CompareHashAndPassword(existingHash, []byte(input.Password)) != nil:
+		case bcrypt.CompareHashAndPassword(existingHash, []byte(input.Password)) != nil:
 			return errInvitation
+		}
+		if existingRole != "" && existingRole != role {
+			err = tx.QueryRow(ctx, `INSERT INTO users (login_id,name,role)
+				SELECT id,name,$2 FROM users WHERE id = $1
+				ON CONFLICT (login_id,role) DO UPDATE SET name = excluded.name RETURNING id`, id, role).Scan(&id)
+			if err != nil {
+				return err
+			}
 		}
 		_, err = tx.Exec(ctx, `INSERT INTO property_members (property_id,user_id) VALUES ($1,$2) ON CONFLICT DO NOTHING`, property, id)
 		return err

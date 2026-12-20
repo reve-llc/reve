@@ -35,6 +35,8 @@ func (a *app) requireAccount(next accountHandler) http.HandlerFunc {
 			writeError(w, http.StatusUnauthorized, "Sign in to continue.")
 		case err != nil:
 			serverError(w, err)
+		case r.Header.Get("X-Reve-Profile") != "" && r.Header.Get("X-Reve-Profile") != account.ID:
+			writeError(w, http.StatusConflict, "Your workspace changed. Reload this page to continue.")
 		default:
 			next(w, r, account)
 		}
@@ -65,8 +67,10 @@ func (a *app) handler() http.Handler {
 	})
 	api.HandleFunc("POST /api/v1/session", limitAuth(a.startSession))
 	api.HandleFunc("POST /api/v1/native/session", limitAuth(a.startSession))
-	api.HandleFunc("GET /api/v1/session", a.requireAccount(getSession))
+	api.HandleFunc("GET /api/v1/session", a.requireAccount(a.getSession))
 	api.HandleFunc("DELETE /api/v1/session", a.endSession)
+	api.HandleFunc("POST /api/v1/session/role", a.requireAccount(a.switchRole))
+	api.HandleFunc("POST /api/v1/native/session/role", a.requireAccount(a.switchRole))
 	api.HandleFunc("GET /api/v1/session/google", a.googleSignInStatus)
 	api.HandleFunc("POST /api/v1/session/google", limitAuth(a.startGoogleSignIn))
 	api.HandleFunc("GET /api/v1/session/google/callback", a.finishGoogleSignIn)
