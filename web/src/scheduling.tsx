@@ -182,7 +182,7 @@ function PropertyInstructionsForm({
       <label>Fulfillment policy
         <select value={mode} onChange={(event) => setMode(event.currentTarget.value as FulfillmentPolicy["mode"])}>
           <option value="storage_only">Storage only</option>
-          <option value="capped_purchase">Storage first, then capped worker purchases</option>
+          <option value="capped_purchase">Storage + capped purchases</option>
         </select>
       </label>
       <label>Default storage for unlisted items<input name="storage" maxLength={160} defaultValue={settings.fulfillment?.storage} /></label>

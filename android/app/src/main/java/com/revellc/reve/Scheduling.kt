@@ -233,7 +233,7 @@ private fun PropertyInstructionsForm(
     SupplyRows(supplies, { supplies = it }, storage = true)
     SectionHeading("Supply fulfillment for this property")
     Choice("Fulfillment policy", mode, listOf("storage_only", "capped_purchase"),
-        { if (it == "storage_only") "Storage only" else "Storage first, then capped worker purchases" }) { mode = it }
+        { if (it == "storage_only") "Storage only" else "Storage + capped purchases" }) { mode = it }
     Field("Default storage for unlisted items", storage, { storage = it.take(160) })
     if (capped) {
         NotesField("Eligible items (one item name per line)", eligible) { eligible = it }

@@ -147,7 +147,7 @@ export function JobSupplies({ job, work, role, onChange }: { job: Job; work: Job
           const newSpending = `/workspace/spending/new?propertyId=${job.propertyId}&jobId=${job.id}&claim=${claim.id}`;
           return <li key={claim.id} id={`claim-${claim.id}`}>
             <strong>{claimLabel[claim.kind]}</strong>
-            <small>{claim.worker} · {scheduleDate(claim.createdAt)}</small>
+            <small className="claim-meta">{claim.worker} · {scheduleDate(claim.createdAt)}</small>
             {!!claim.items.length && <ul>{claim.items.map((item, index) => <li key={index}>
               {item.quantity} × {item.name}{item.storageLocation && ` · ${item.storageLocation}`}
               {claim.tracked && <> · Picked {claim.picked?.[index] ?? 0}
