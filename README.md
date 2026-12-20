@@ -35,7 +35,7 @@ Use Go 1.26 or later, PostgreSQL 18, Node.js 22 or later and npm. Android also r
 
    Sign in as `manager@example.test` to view and invite users to both properties. All five synthetic accounts use the local test password. Repeating the seed preserves existing records and passwords.
 
-3. Build the web app and start the Go service. Open [Reve Rentals](http://127.0.0.1:8080) to browse the public demo listings or select **Sign in** to open the workspace for your account's role.
+3. Build the web app and start the Go service. Open [Reve Rentals](http://127.0.0.1:8080) to browse the public demo listings or select **Sign in** to open the workspace for your account's role. If you have more than one role, use the workspace selector after signing in. Each role uses the properties assigned to that role.
 
    ```sh
    npm --prefix web ci

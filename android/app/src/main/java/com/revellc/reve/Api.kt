@@ -13,13 +13,21 @@ import java.net.URI
 
 private const val API_ROOT = "/api/v1"
 
-data class Account(val id: String, val name: String, val role: String) {
-    val workspaceName: String
-        get() = when (role) {
-            "manager" -> "Manager workspace"
-            "owner" -> "Owner workspace"
-            else -> "Worker workspace"
-        }
+data class Account(val id: String, val name: String, val role: String, val roles: List<String> = listOf(role)) {
+    val workspaceName: String get() = workspaceName(role)
+}
+
+internal fun workspaceName(role: String): String = when (role) {
+    "manager" -> "Manager workspace"
+    "owner" -> "Owner workspace"
+    else -> "Worker workspace"
+}
+
+internal fun JSONObject.account(): Account {
+    val role = getString("role")
+    val roles = optJSONArray("roles")
+    return Account(getString("id"), getString("name"), role,
+        roles?.let { List(it.length(), it::getString) } ?: listOf(role))
 }
 
 data class Property(val id: String, val name: String, val accessInstructions: String)
@@ -112,8 +120,15 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
     suspend fun signIn(email: String, password: String): SignIn {
         val payload = JSONObject().put("email", email).put("password", password)
         val result = JSONObject(request("/native/session", method = "POST", body = payload))
-        val user = result.getJSONObject("user")
-        return SignIn(Account(user.getString("id"), user.getString("name"), user.getString("role")), result.getString("token"))
+        return SignIn(result.getJSONObject("user").account(), result.getString("token"))
+    }
+
+    suspend fun session(token: String): Account =
+        JSONObject(request("/session", token)).getJSONObject("user").account()
+
+    suspend fun switchRole(token: String, role: String): SignIn {
+        val result = JSONObject(request("/native/session/role", token, "POST", JSONObject().put("role", role)))
+        return SignIn(result.getJSONObject("user").account(), result.getString("token"))
     }
 
     suspend fun signOut(token: String) {

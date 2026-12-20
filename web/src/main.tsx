@@ -4,7 +4,7 @@ import { JobWorkView, workStateLabel } from "./job-work";
 import { useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
-import { api, APIError, workspaceName, type Job, type Property, type User } from "./api";
+import { api, APIError, setWorkspaceProfile, workspaceName, type Job, type Property, type User } from "./api";
 import { RecordView } from "./records";
 import { NewSpendingRequest, SpendingDetails, SpendingList } from "./spending";
 import { ApprovalRules } from "./approval-rules";
@@ -249,25 +249,38 @@ function InviteForm({ properties }: { properties: Property[] }) {
 }
 
 function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
-  const [signOutError, setSignOutError] = useState("");
+  const [sessionError, setSessionError] = useState("");
+  const [switching, setSwitching] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const home = user.role === "owner" ? "/workspace/properties" : "/workspace/jobs";
+  async function switchRole(role: User["role"]) {
+    setSessionError("");
+    setSwitching(true);
+    try {
+      await api("/session/role", { method: "POST", body: { role } });
+      window.location.replace("/workspace");
+    } catch (error) {
+      setSessionError(notice(error));
+      setSwitching(false);
+    }
+  }
+
   return (
     <div className="workspace">
       <header className="topbar">
         <Link to={home} className="wordmark">Reve</Link>
         <div className="account"><Link to="/">Rentals</Link><span>{user.name}</span><button
           className="secondary"
-          disabled={signingOut}
+          disabled={signingOut || switching}
           onClick={async () => {
-            setSignOutError("");
+            setSessionError("");
             setSigningOut(true);
             try {
               await api("/session", { method: "DELETE" });
               onSignOut();
             } catch (error) {
               if (error instanceof APIError && error.status === 401) onSignOut();
-              else setSignOutError(notice(error));
+              else setSessionError(notice(error));
             } finally {
               setSigningOut(false);
             }
@@ -275,7 +288,12 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
         >{signingOut ? "Signing out…" : "Sign out"}</button></div>
       </header>
       <aside className="sidebar">
-        <p>{workspaceName[user.role]}</p>
+        {user.roles && user.roles.length > 1
+          ? <label>Workspace<select value={user.role} disabled={signingOut || switching}
+            onChange={(event) => void switchRole(event.target.value as User["role"])}>
+            {user.roles.map(role => <option key={role} value={role}>{workspaceName[role]}</option>)}
+          </select></label>
+          : <p>{workspaceName[user.role]}</p>}
         <nav aria-label={workspaceName[user.role]}>
           {user.role !== "worker" && <NavLink to="/workspace/properties">Properties</NavLink>}
           <NavLink to="/workspace/jobs">Jobs</NavLink>
@@ -286,7 +304,7 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
         </nav>
       </aside>
       <main className="workspace-content">
-        {signOutError && <p className="error" role="alert">{signOutError}</p>}
+        {sessionError && <p className="error" role="alert">{sessionError}</p>}
         <Routes>
           <Route index element={<Navigate replace to={home} />} />
           {user.role !== "worker" && <>
@@ -338,7 +356,10 @@ function App() {
   useEffect(() => {
     const abort = new AbortController();
     api<{ user: User }>("/session", { signal: abort.signal }).then(
-      ({ user }) => setState({ user, ready: true }),
+      ({ user }) => {
+        setWorkspaceProfile(user);
+        setState({ user, ready: true });
+      },
       (error) => {
         if (abort.signal.aborted) return;
         if (error instanceof APIError && error.status === 401) setState({ user: null, ready: true });
@@ -348,7 +369,10 @@ function App() {
     return () => abort.abort();
   }, [attempt]);
 
-  const onSignIn = (user: User) => setState({ user, ready: true });
+  const onSignIn = (user: User) => {
+    setWorkspaceProfile(user);
+    setState({ user, ready: true });
+  };
   const sessionStatus = !state.ready ? <main className="notice"><p role="status">Loading Reve…</p></main>
     : state.error ? <main className="notice"><p role="alert" className="error">{state.error}</p>
       <button onClick={() => setAttempt(attempt + 1)}>Try again</button></main> : null;
@@ -367,6 +391,7 @@ function App() {
       : <AuthPage key="accept" accept onSignIn={onSignIn} />)} />
     <Route path="/workspace/*" element={sessionStatus ?? (state.user
       ? <Workspace user={state.user} onSignOut={() => {
+        setWorkspaceProfile(null);
         setState({ user: null, ready: true });
         navigate("/", { replace: true });
       }} />

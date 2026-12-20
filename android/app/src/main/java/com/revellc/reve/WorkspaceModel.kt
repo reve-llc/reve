@@ -122,15 +122,30 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
     var settingsService by mutableStateOf<String?>(null)
         private set
 
+    var switchingRole by mutableStateOf(false)
+        private set
+
     init {
         if (restored != null) {
             openHome(restored.account)
+            viewModelScope.launch {
+                try {
+                    val current = api.session(restored.token)
+                    if (token == restored.token && account?.id == current.id && !switchingRole) {
+                        offline.setSession(SignIn(current, restored.token))
+                        account = current
+                    }
+                } catch (_: IOException) {
+                    // An offline restart can still show the last signed-in workspace.
+                }
+            }
             scheduleSync(restored.account.id)
             if (pushEnabled) PushNotifications.scheduleRegistration(application)
         }
         if (pushAvailable && offline.pendingPushSignOuts().isNotEmpty()) PushNotifications.scheduleSignOut(application)
         viewModelScope.launch {
             OfflineWork.changes.collect {
+                if (switchingRole) return@collect
                 if (account != null && offline.session() == null) {
                     clearSession()
                     error = "Sign in to sync your saved work."
@@ -168,6 +183,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun open(next: Page, rememberCurrent: Boolean = false) {
+        if (switchingRole) return
         if (rememberCurrent) history = history + page else history = emptyList()
         navigate(next)
     }
@@ -178,7 +194,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         navigate(previous)
     }
 
-    fun canGoBack() = history.isNotEmpty()
+    fun canGoBack() = !switchingRole && history.isNotEmpty()
 
     fun reload() = navigate(page)
 
@@ -696,17 +712,48 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
 
     fun signIn(email: String, password: String) = runRequest {
         val result = api.signIn(email, password)
-        val apply = {
-            offline.setSession(result)
-            token = result.token
-            account = result.account
-            pushEnabled = PushNotifications.consent(getApplication(), result.account.id)
-            val pending = pendingPushTarget
-            if (pending == null) openHome(result.account) else open(Page.NotificationTarget(pending))
-            scheduleSync(result.account.id)
-            if (pushEnabled) PushNotifications.scheduleRegistration(getApplication())
-        }
+        val apply = { installSession(result) }
         apply
+    }
+
+    fun switchRole(role: String) {
+        val current = account ?: return
+        val key = token ?: return
+        if (busy || switchingRole || role == current.role || role !in current.roles) return
+        switchingRole = true
+        error = null
+        status = null
+        WorkSync.cancel(getApplication(), current.id)
+        viewModelScope.launch {
+            try {
+                val result = api.switchRole(key, role)
+                switchingRole = false
+                downloadedJobs = emptyList()
+                pendingPushTarget = null
+                installSession(result)
+            } catch (failure: ApiError) {
+                switchingRole = false
+                if (failure.status == 401) clearSession() else scheduleSync(current.id)
+                error = failure.message
+            } catch (_: IOException) {
+                switchingRole = false
+                scheduleSync(current.id)
+                error = "Could not switch workspace. Check your connection and try again."
+            } finally {
+                switchingRole = false
+            }
+        }
+    }
+
+    private fun installSession(result: SignIn) {
+        offline.setSession(result)
+        token = result.token
+        account = result.account
+        pushEnabled = PushNotifications.consent(getApplication(), result.account.id)
+        val pending = pendingPushTarget
+        if (pending == null) openHome(result.account) else open(Page.NotificationTarget(pending))
+        scheduleSync(result.account.id)
+        if (pushEnabled) PushNotifications.scheduleRegistration(getApplication())
     }
 
     fun acceptInvitation(code: String, name: String, password: String) = runRequest {
@@ -719,6 +766,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun signOut() {
+        if (switchingRole) return
         val key = token ?: return
         val context = getApplication<Application>()
         val session = account?.let { SignIn(it, key) }

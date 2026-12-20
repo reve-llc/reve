@@ -55,6 +55,7 @@ button.google-sign-in { display: inline-grid; place-items: center; padding: 0; b
 .account button { flex: none; }
 .sidebar { padding: 1.5rem 1rem; background: var(--surface); border-right: 1px solid var(--border); }
 .sidebar p { margin: 0 .6rem .75rem; font-size: .875rem; font-weight: 600; }
+.sidebar label { margin: 0 .6rem .75rem; font-size: .875rem; }
 .sidebar nav { display: flex; flex-direction: column; gap: .25rem; }
 .sidebar a { display: flex; align-items: center; padding: .55rem .65rem; min-height: 44px; border-radius: .45rem; text-decoration: none; }
 .sidebar a:hover, .sidebar a[aria-current="page"] { background: var(--selected); }
