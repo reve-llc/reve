@@ -45,6 +45,9 @@ section + section { margin-top: 1.75rem; }
 .auth-content > p { margin-block: .5rem; color: var(--muted); }
 .auth-link { padding-top: .5rem; }
 .auth-link a { display: inline-block; padding-block: .65rem; color: var(--ink); }
+button.google-sign-in { display: inline-grid; place-items: center; padding: 0; border: 0; background: none; }
+.google-sign-in:hover:not(:disabled) img { filter: brightness(.96); }
+.auth-content > p.error { color: var(--error); }
 .workspace { display: grid; grid-template-columns: 15rem minmax(0, 1fr); grid-template-rows: auto 1fr; min-height: 100vh; }
 .topbar { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; }
 .account { display: flex; align-items: center; gap: .75rem; min-width: 0; }

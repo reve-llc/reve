@@ -22,6 +22,7 @@ type app struct {
 	localHTTP   bool
 	pushEnabled bool
 	webDir      string
+	google      *googleSignIn
 }
 
 type accountHandler func(http.ResponseWriter, *http.Request, user)
@@ -66,6 +67,10 @@ func (a *app) handler() http.Handler {
 	api.HandleFunc("POST /api/v1/native/session", limitAuth(a.startSession))
 	api.HandleFunc("GET /api/v1/session", a.requireAccount(getSession))
 	api.HandleFunc("DELETE /api/v1/session", a.endSession)
+	api.HandleFunc("GET /api/v1/session/google", a.googleSignInStatus)
+	api.HandleFunc("POST /api/v1/session/google", limitAuth(a.startGoogleSignIn))
+	api.HandleFunc("GET /api/v1/session/google/callback", a.finishGoogleSignIn)
+	api.HandleFunc("POST /api/v1/session/google/link", limitAuth(a.startSession))
 	api.HandleFunc("POST /api/v1/invitations", a.requireAccount(a.createInvitation))
 	api.HandleFunc("POST /api/v1/invitations/accept", limitAuth(a.acceptInvitation))
 	api.HandleFunc("GET /api/v1/notifications", a.requireAccount(a.listNotifications))

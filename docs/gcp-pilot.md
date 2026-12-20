@@ -68,3 +68,27 @@ gcloud --account="$account" --project="$project" run services update reve-pilot 
 ```
 
 Open `/` in a fresh browser without Google Cloud credentials. Check that demo listings load, **Sign in** opens on the same origin, and the invited account opens the workspace for its role. Confirm that a browser without a Reve session cannot load the workspace properties API.
+
+## Google sign-in
+
+Reve can use Google on the web after an invited user accepts their Reve invitation. Google uses the account's verified email for the first link and a stable Google account ID on subsequent sign-ins. For addresses whose mailboxes Google does not manage, the user confirms the link once with their Reve password. Their existing role and property assignments still apply.
+
+1. In [Google Auth Platform](https://console.cloud.google.com/auth/overview), configure the pilot's branding and audience. Use the approved pilot test users while the OAuth app is in testing. Create a **Web application** OAuth client. For the current hosted pilot, register this exact authorized redirect URI:
+
+   ```text
+   https://reve-pilot-2eyqh2nvsa-ue.a.run.app/api/v1/session/google/callback
+   ```
+
+   For a different deployment, use its canonical HTTPS workspace origin with the same callback path. The server requests only `openid` and `email`. It does not need an authorized JavaScript origin.
+2. Store the OAuth client ID and secret in Secret Manager as `reve-google-oauth-client-id` and `reve-google-oauth-client-secret`. Grant the serving service account `roles/secretmanager.secretAccessor` on these two secrets. Keep access limited to the serving account and authorized operators.
+3. After the Google sign-in version is live, update the Cloud Run service. Set `origin` to the workspace origin without a trailing slash and substitute the active numeric secret versions for `1`. Keep the existing database and media configuration in place.
+
+   ```sh
+   gcloud --account="$account" --project="$project" run services update reve-pilot \
+     --region="$region" --update-env-vars="REVE_GOOGLE_ORIGIN=$origin" \
+     --update-secrets="REVE_GOOGLE_CLIENT_ID=reve-google-oauth-client-id:1,REVE_GOOGLE_CLIENT_SECRET=reve-google-oauth-client-secret:1"
+   ```
+
+4. In a fresh browser, open a protected workspace link and sign in with an accepted pilot account's matching Google email. Confirm the requested record opens and the account has its original role and property access. Sign out and repeat to verify the link. Cancel an authorization, then try a Google test account that has no Reve invitation. Confirm both attempts return to sign-in without a workspace session. Sign in with email and password to verify the existing option.
+
+To turn the feature off, remove `REVE_GOOGLE_ORIGIN`, `REVE_GOOGLE_CLIENT_ID`, and `REVE_GOOGLE_CLIENT_SECRET` from the Cloud Run service in the same update. Email and password remain available with or without Google. The automatic image-only release preserves the existing service configuration.

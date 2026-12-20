@@ -83,6 +83,11 @@ func (a *app) authenticate(r *http.Request) (user, error) {
 }
 
 func (a *app) startSession(w http.ResponseWriter, r *http.Request) {
+	linkGoogle := r.URL.Path == googleLinkPath
+	if linkGoogle && !a.googleAvailable(r) {
+		missing(w)
+		return
+	}
 	var input struct {
 		Email    string `json:"email"`
 		Password string `json:"password"`
@@ -120,15 +125,17 @@ func (a *app) startSession(w http.ResponseWriter, r *http.Request) {
 	value := token()
 	ctx := r.Context()
 	err = pgx.BeginFunc(ctx, a.db, func(tx pgx.Tx) error {
-		if previous := requestToken(r); validToken(previous) {
-			if _, err := tx.Exec(ctx, `DELETE FROM sessions WHERE token_hash = $1 AND user_id = $2`, tokenHash(previous), account.ID); err != nil {
+		if linkGoogle {
+			if err := a.completeGoogleLink(r, tx, account); err != nil {
 				return err
 			}
 		}
-		_, err := tx.Exec(ctx, `INSERT INTO sessions (token_hash,user_id,expires_at) VALUES ($1,$2,$3)`,
-			tokenHash(value), account.ID, time.Now().Add(sessionLife))
-		return err
+		return storeSession(r, tx, account.ID, value)
 	})
+	if errors.Is(err, errGoogleLink) {
+		writeError(w, http.StatusUnauthorized, "Could not link this Google account. Start Google sign-in again, or use your Reve password to sign in.")
+		return
+	}
 	if err != nil {
 		serverError(w, err)
 		return
@@ -137,9 +144,24 @@ func (a *app) startSession(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == "/api/v1/native/session" {
 		result.Token = value
 	} else {
+		if linkGoogle {
+			a.setGoogleCookie(w, googleLinkCookie, "", -1)
+		}
 		a.setSessionCookie(w, value, int(sessionLife.Seconds()))
 	}
 	writeJSON(w, http.StatusCreated, result)
+}
+
+func storeSession(r *http.Request, tx pgx.Tx, accountID, value string) error {
+	ctx := r.Context()
+	if previous := requestToken(r); validToken(previous) {
+		if _, err := tx.Exec(ctx, `DELETE FROM sessions WHERE token_hash = $1 AND user_id = $2`, tokenHash(previous), accountID); err != nil {
+			return err
+		}
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO sessions (token_hash,user_id,expires_at) VALUES ($1,$2,$3)`,
+		tokenHash(value), accountID, time.Now().Add(sessionLife))
+	return err
 }
 
 func (a *app) setSessionCookie(w http.ResponseWriter, value string, maxAge int) {
