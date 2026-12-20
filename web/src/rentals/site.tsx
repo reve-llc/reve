@@ -15,6 +15,7 @@ export type Section = keyof typeof sections;
 
 const destinations = [...new Set(listings.map(listing => listing.location))].sort();
 const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+const androidDownload = "https://github.com/reve-llc/reve/releases/download/android-pilot-v0.1.0/Reve-Rentals-0.1.0.apk";
 
 export function RentalsHeader({ signedIn = false }: { signedIn?: boolean }) {
   return <header className="rentals-header">
@@ -22,10 +23,35 @@ export function RentalsHeader({ signedIn = false }: { signedIn?: boolean }) {
       <Link to="/" className="rentals-logo" aria-label="Reve Rentals home">reve rentals</Link>
       <nav aria-label="Rental listings">
         {Object.entries(sections).map(([id, section]) => <NavLink key={id} to={`/${id}`}>{section.label}</NavLink>)}
+        <a href="/#pilot">Pilot</a>
       </nav>
       <NavLink className="rentals-sign-in" to={signedIn ? "/workspace" : "/sign-in"}>{signedIn ? "My workspace" : "Sign in"}</NavLink>
     </div>
   </header>;
+}
+
+function PilotAccess({ signedIn }: { signedIn: boolean }) {
+  return <section id="pilot" className="rentals-pilot" aria-labelledby="rentals-pilot-heading">
+    <div>
+      <h2 id="rentals-pilot-heading">Reve operations pilot</h2>
+      <p>Try property operations at Casa Maré and Villa Jacaranda with an invited account.</p>
+      <div className="rentals-pilot-actions">
+        <Link className="rentals-pilot-primary" to={signedIn ? "/workspace" : "/sign-in"}>
+          {signedIn ? "Open workspace" : "Sign in to workspace"}
+        </Link>
+        {!signedIn && <Link to="/accept-invitation">Accept an invitation</Link>}
+      </div>
+    </div>
+    <dl className="rentals-pilot-roles">
+      <div><dt>Managers</dt><dd>Schedule check-in, check-out, and cleaning. Review evidence, supply claims, and spending.</dd></div>
+      <div><dt>Owners</dt><dd>Follow property activity, view service and income alerts, and decide spending requests.</dd></div>
+      <div><dt>Workers</dt><dd>Record arrivals and departures, complete checklists, and submit photos and supply claims.</dd></div>
+    </dl>
+    <div className="rentals-pilot-download">
+      <a href={androidDownload}>Download the Android pilot app</a>
+      <p>APK for Android 8.0 or later. Sign in with the same account you use on the web.</p>
+    </div>
+  </section>;
 }
 
 function nightCount(start: string, end: string) {
@@ -117,6 +143,7 @@ export function RentalListings({ section, signedIn }: { section: Section; signed
             </article>)}
           </div> : <p className="rentals-empty">No demo listings match these filters. Try another destination or group size.</p>}
         </section>
+        {section === "stays" && <PilotAccess signedIn={signedIn} />}
       </div>
     </main>
   </div>;
