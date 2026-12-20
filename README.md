@@ -8,7 +8,7 @@ Reve helps owners, workers, and managers coordinate property service, spending a
 - One React and TypeScript web app with matching owner, worker, and manager workspaces.
 - One Go API for both clients. PostgreSQL holds operational records, and private object storage holds photos and videos. The API enforces record and media permissions for both clients.
 
-The [Reve operations pilot](https://github.com/reve-llc/reve/issues/11) tracks the build order and release checks. The pilot targets Android internal testing and web access at one managed property after the workflow passes verification with two synthetic properties. See the [limited pilot runbook](docs/limited-pilot.md) for verification and rollout.
+The [Reve operations pilot](https://github.com/reve-llc/reve/issues/11) tracks the build order and release checks. After workflow verification, the limited pilot uses Android internal testing and a hosted web workspace with two demo properties, Casa Maré and Villa Jacaranda. Real property onboarding follows in a later phase. See the [limited pilot runbook](docs/limited-pilot.md) for verification and rollout.
 
 ## Run the workspace locally
 
