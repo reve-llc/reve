@@ -56,8 +56,8 @@ Managers can reuse their checklist templates across assigned properties. A templ
 | `POST /checklist-templates` | `{title, serviceType, steps}` | `201` with the first version |
 | `POST /checklist-templates/{id}/versions` | `{previousVersion, steps}` | `201` with the new version. A stale previous version returns `409`. |
 | `GET /properties/{id}/workers` | | An array of eligible property workers `{id, name}` |
-| `GET /properties/{id}/checklist-settings/{service}` | | `{instructions, problemSpots, evidenceSteps?, supplies?}`, empty before configuration |
-| `PUT /properties/{id}/checklist-settings/{service}` | `{instructions, problemSpots: [string], evidenceSteps?: [step], supplies?: [supply]}` | `200` with the saved settings. For `evidenceSteps` and `supplies`, omit the field to keep its current value or send an empty array to clear it. |
+| `GET /properties/{id}/checklist-settings/{service}` | | `{accessInstructions, fulfillment, instructions, problemSpots, evidenceSteps?, supplies?}` |
+| `PUT /properties/{id}/checklist-settings/{service}` | `{instructions, problemSpots: [string], accessInstructions?, fulfillment?, evidenceSteps?: [step], supplies?: [supply]}` | `200` with the saved settings. Omit optional fields to keep their current values. An empty array clears `evidenceSteps` or `supplies`. |
 | `POST /jobs` | `{title, propertyId, workerId, checklistVersionId, accessStart, accessEnd, scheduledAt}` or the same fields with `guestArrivalAt` and `leadMinutes` in place of `scheduledAt` | `201` with the assigned job |
 
 Checklist versions are `{id, templateId, title, serviceType, version, steps}`. The service types `Guest checkout` and `Guest check-in` are stored as `guest_checkout` and `guest_checkin`. Property checklist instructions belong to the property and service type, and managers assigned to that property can update them. A configured supply is `{name, quantity, storageLocation}`, with a positive whole quantity and a storage location for each row.
