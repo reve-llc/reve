@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link, NavLink, useParams, useSearchParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, NavLink, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { listings, type Listing } from "./catalog";
 import heroDesktop from "./hero-photo-1280.avif";
 import heroMobile from "./hero-photo-mobile-640.avif";
@@ -31,7 +31,14 @@ export function RentalsHeader({ signedIn = false }: { signedIn?: boolean }) {
 }
 
 function PilotAccess({ signedIn }: { signedIn: boolean }) {
-  return <section id="pilot" className="rentals-pilot" aria-labelledby="rentals-pilot-heading">
+  const { hash } = useLocation();
+  const section = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (hash === "#pilot") section.current?.scrollIntoView();
+  }, [hash]);
+
+  return <section ref={section} id="pilot" className="rentals-pilot" aria-labelledby="rentals-pilot-heading">
     <div>
       <h2 id="rentals-pilot-heading">Reve operations pilot</h2>
       <p>Try property operations at Casa Maré and Villa Jacaranda with an invited account.</p>
