@@ -158,20 +158,6 @@
           "oklch(95% 0.0025 220)"
         ]
       },
-      "mast-line": {
-        "role": "neutral",
-        "displayName": "Sea mist",
-        "tonalRamp": [
-          "oklch(15% 0.0109 220)",
-          "oklch(25% 0.0218 220)",
-          "oklch(36% 0.0327 220)",
-          "oklch(47% 0.0401 220)",
-          "oklch(58% 0.0436 220)",
-          "oklch(69% 0.0401 220)",
-          "oklch(82% 0.0279 220)",
-          "oklch(95% 0.0105 220)"
-        ]
-      },
       "warning": {
         "role": "tertiary",
         "displayName": "Rust",
@@ -408,20 +394,6 @@
           "oklch(69% 0.0193 228)",
           "oklch(82% 0.0134 228)",
           "oklch(95% 0.0050 228)"
-        ]
-      },
-      "dark-mast-line": {
-        "role": "neutral",
-        "displayName": "Steel blue",
-        "tonalRamp": [
-          "oklch(15% 0.0117 224)",
-          "oklch(25% 0.0234 224)",
-          "oklch(36% 0.0351 224)",
-          "oklch(47% 0.0430 224)",
-          "oklch(58% 0.0467 224)",
-          "oklch(69% 0.0430 224)",
-          "oklch(82% 0.0299 224)",
-          "oklch(95% 0.0112 224)"
         ]
       },
       "dark-warning": {
