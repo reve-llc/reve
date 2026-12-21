@@ -1,0 +1,260 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-21T18:04:16+00:00",
+  "title": "Reve Android · Service Handover",
+  "extensions": {
+    "colorMeta": {
+      "surface": {
+        "displayName": "Warm ivory",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.006 90)",
+          "oklch(25% 0.011 90)",
+          "oklch(36% 0.016 90)",
+          "oklch(47% 0.020 90)",
+          "oklch(58% 0.020 90)",
+          "oklch(69% 0.017 90)",
+          "oklch(82% 0.011 90)",
+          "oklch(95% 0.005 90)"
+        ]
+      },
+      "panel": {
+        "displayName": "Warm white",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.004 90)",
+          "oklch(25% 0.008 90)",
+          "oklch(36% 0.011 90)",
+          "oklch(47% 0.014 90)",
+          "oklch(58% 0.014 90)",
+          "oklch(69% 0.012 90)",
+          "oklch(82% 0.008 90)",
+          "oklch(95% 0.004 90)"
+        ]
+      },
+      "ink": {
+        "displayName": "Ink purple",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.014 295)",
+          "oklch(25% 0.026 295)",
+          "oklch(36% 0.038 295)",
+          "oklch(47% 0.047 295)",
+          "oklch(58% 0.047 295)",
+          "oklch(69% 0.040 295)",
+          "oklch(82% 0.026 295)",
+          "oklch(95% 0.012 295)"
+        ]
+      },
+      "secondary": {
+        "displayName": "Muted ink",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.012 310)",
+          "oklch(25% 0.023 310)",
+          "oklch(36% 0.033 310)",
+          "oklch(47% 0.041 310)",
+          "oklch(58% 0.041 310)",
+          "oklch(69% 0.035 310)",
+          "oklch(82% 0.023 310)",
+          "oklch(95% 0.010 310)"
+        ]
+      },
+      "mast": {
+        "displayName": "Plum app bar",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.017 304)",
+          "oklch(25% 0.032 304)",
+          "oklch(36% 0.046 304)",
+          "oklch(47% 0.058 304)",
+          "oklch(58% 0.058 304)",
+          "oklch(69% 0.049 304)",
+          "oklch(82% 0.032 304)",
+          "oklch(95% 0.015 304)"
+        ]
+      },
+      "active": {
+        "displayName": "Action violet",
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15% 0.042 305)",
+          "oklch(25% 0.076 305)",
+          "oklch(36% 0.111 305)",
+          "oklch(47% 0.139 305)",
+          "oklch(58% 0.139 305)",
+          "oklch(69% 0.118 305)",
+          "oklch(82% 0.076 305)",
+          "oklch(95% 0.035 305)"
+        ]
+      },
+      "active-ink": {
+        "displayName": "White",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.000 0)",
+          "oklch(25% 0.000 0)",
+          "oklch(36% 0.000 0)",
+          "oklch(47% 0.000 0)",
+          "oklch(58% 0.000 0)",
+          "oklch(69% 0.000 0)",
+          "oklch(82% 0.000 0)",
+          "oklch(95% 0.000 0)"
+        ]
+      },
+      "selected": {
+        "displayName": "Selection lavender",
+        "role": "secondary",
+        "tonalRamp": [
+          "oklch(15% 0.015 305)",
+          "oklch(25% 0.027 305)",
+          "oklch(36% 0.039 305)",
+          "oklch(47% 0.049 305)",
+          "oklch(58% 0.049 305)",
+          "oklch(69% 0.042 305)",
+          "oklch(82% 0.027 305)",
+          "oklch(95% 0.012 305)"
+        ]
+      },
+      "warning": {
+        "displayName": "Terracotta",
+        "role": "status",
+        "tonalRamp": [
+          "oklch(15% 0.041 38)",
+          "oklch(25% 0.075 38)",
+          "oklch(36% 0.109 38)",
+          "oklch(47% 0.136 38)",
+          "oklch(58% 0.136 38)",
+          "oklch(69% 0.116 38)",
+          "oklch(82% 0.075 38)",
+          "oklch(95% 0.034 38)"
+        ]
+      },
+      "ready": {
+        "displayName": "Green",
+        "role": "status",
+        "tonalRamp": [
+          "oklch(15% 0.021 169)",
+          "oklch(25% 0.038 169)",
+          "oklch(36% 0.055 169)",
+          "oklch(47% 0.069 169)",
+          "oklch(58% 0.069 169)",
+          "oklch(69% 0.059 169)",
+          "oklch(82% 0.038 169)",
+          "oklch(95% 0.017 169)"
+        ]
+      },
+      "outline": {
+        "role": "neutral",
+        "displayName": "Control outline"
+      }
+    },
+    "typographyMeta": {
+      "screen-title": {
+        "displayName": "Screen title",
+        "purpose": "Names the current destination."
+      },
+      "section-title": {
+        "displayName": "Section title",
+        "purpose": "Names a group of jobs or controls."
+      },
+      "status": {
+        "displayName": "Job status",
+        "purpose": "Labels the state in queue, handover, or detail."
+      }
+    },
+    "shadows": [
+      {
+        "name": "phone-preview-frame",
+        "value": "0 22px 65px var(--shadow)",
+        "purpose": "Lifts the phone preview above the browser backdrop."
+      }
+    ],
+    "motion": [
+      {
+        "name": "role-picker",
+        "value": "160ms ease-out",
+        "purpose": "Reveals the workspace picker when motion is allowed."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "small-phone-insets",
+        "value": "350px"
+      },
+      {
+        "name": "browser-preview-frame",
+        "value": "465px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Schedules a job or confirms a form.",
+      "html": "<button class=\"ds-control\">Schedule job</button>",
+      "css": ".ds-control { min-height:48px; padding:6px 16px; border:1px solid var(--active,#653a98); border-radius:24px; font:inherit; font-weight:720; cursor:pointer }.ds-control { color:var(--active-ink,#fff);background:var(--active,#653a98) }.ds-control:hover { filter:brightness(.91) }.ds-control:focus-visible { outline:2px solid var(--focus,#8546ba); outline-offset:3px }"
+    },
+    {
+      "name": "Secondary button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Presents an adjacent action.",
+      "html": "<button class=\"ds-control\">Dark appearance</button>",
+      "css": ".ds-control { min-height:48px; padding:6px 16px; border:1px solid var(--active,#653a98); border-radius:24px; font:inherit; font-weight:720; cursor:pointer }.ds-control { color:var(--active,#653a98);background:transparent }.ds-control:hover { background:var(--rail,#f1edf5) }.ds-control:focus-visible { outline:2px solid var(--focus,#8546ba); outline-offset:3px }"
+    },
+    {
+      "name": "Form input",
+      "kind": "input",
+      "refersTo": "form-input",
+      "description": "Pairs an explicit label with an editable value.",
+      "html": "<label class=\"ds-label\">Job title<input class=\"ds-control\" value=\"Turnover cleaning\"></label>",
+      "css": ".ds-label { display:grid; gap:4px; font-weight:650 }.ds-control { min-height:48px; padding:8px; font:inherit; border:1px solid var(--outline,#827588); border-radius:8px; background:var(--surface,#fbf9f3);color:var(--ink,#262239) }.ds-control:focus-visible { outline:2px solid var(--focus,#8546ba); outline-offset:3px }"
+    },
+    {
+      "name": "Selected destination",
+      "kind": "nav",
+      "refersTo": "nav-selected",
+      "description": "Marks the active tab in the bottom navigation.",
+      "html": "<button class=\"ds-control\" aria-current=\"page\"><span class=\"ds-icon\"><svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M16 3v4M8 3v4M3 10h18m-13 5h2m4 0h2\"/></svg></span>Jobs</button>",
+      "css": ".ds-control{min-width:70px;min-height:62px;display:grid;justify-items:center;align-content:center;gap:3px;border:0;border-radius:8px;background:transparent;color:var(--ink,#262239);font:inherit;font-size:.75rem;font-weight:750}.ds-control:focus-visible{outline:2px solid var(--focus,#8546ba);outline-offset:3px}.ds-icon{width:52px;min-height:28px;display:grid;place-items:center;border-radius:17px;color:var(--ink,#262239);background:var(--selected,#e9def7)}"
+    },
+    {
+      "name": "Blocked status",
+      "kind": "chip",
+      "description": "Names the job state alongside its symbol.",
+      "html": "<span class=\"ds-status\"><svg viewBox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" aria-hidden=\"true\"><rect x=\"5\" y=\"10\" width=\"14\" height=\"11\" rx=\"2\"/><path d=\"M8 10V7a4 4 0 1 1 8 0v3m-4 4v3\"/></svg>Blocked</span>",
+      "css": ".ds-status { display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:6px;font-size:.8rem;font-weight:710;line-height:1.14;color:var(--warning,#842e13);background:var(--warning-bg,#fae2d4) }"
+    },
+    {
+      "name": "Check-in dependency",
+      "kind": "card",
+      "refersTo": "handover-note",
+      "description": "States what must happen before check-in can proceed.",
+      "html": "<p class=\"ds-note\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" aria-hidden=\"true\"><rect x=\"5\" y=\"10\" width=\"14\" height=\"11\" rx=\"2\"/><path d=\"M8 10V7a4 4 0 1 1 8 0v3m-4 4v3\"/></svg>Check-in is blocked until cleaning is complete.</p>",
+      "css": ".ds-note{display:flex;align-items:center;gap:10px;margin:0;padding:12px;border-radius:12px;font-weight:650;line-height:1.35;color:var(--warning,#842e13);background:var(--warning-bg,#fae2d4)}.ds-note svg{flex:none}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Service Handover",
+    "overview": "Service Handover is the default Android design. A person opening a job should see the property, the current state and the next available action together. Managers can trace a blocked arrival to the work it depends on. Workers can distinguish a saved step from a confirmed one. Owners can review the amount and reason before deciding.",
+    "keyCharacteristics": [
+      "Show the current role and offer the picker when more than one is available.",
+      "Job status appears next to the relevant job and uses explicit words.",
+      "Property images identify the location at the point of use."
+    ],
+    "rules": [],
+    "dos": [
+      "Do name the property and status in every queue row.",
+      "Do place the reason for a blocked job next to the steps that resolve it.",
+      "Do keep the workspace name visible while navigating between screens.",
+      "Do give the job queue, property list, and guest handover individual screens."
+    ],
+    "donts": [
+      "Do not infer readiness from pending sync.",
+      "Do not use color alone to indicate status."
+    ]
+  }
+}

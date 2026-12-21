@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -60,7 +59,7 @@ private fun PropertyThumbnail(id: String) {
         else -> null
     }
     val size = Modifier.size(width = 76.dp, height = 56.dp)
-    val shape = RoundedCornerShape(8.dp)
+    val shape = MaterialTheme.shapes.small
     if (image != null) {
         Image(painterResource(image), contentDescription = null, size.clip(shape), contentScale = ContentScale.Crop)
     } else {

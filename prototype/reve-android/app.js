@@ -1,0 +1,469 @@
+"use strict";
+
+const icons = {
+  down: '<path d="m6 9 6 6 6-6"/>',
+  next: '<path d="m9 6 6 6-6 6"/>',
+  back: '<path d="M19 12H5m7-7-7 7 7 7"/>',
+  arrow: '<path d="M5 12h14m-7-7 7 7-7 7"/>',
+  jobs: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-13 5h2m4 0h2"/>',
+  properties: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Zm6 11v-6h6v6"/>',
+  chat: '<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8zM8 11h8"/>',
+  more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/>',
+  check: '<path d="m5 12 5 5L20 7"/>',
+  active: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+  scheduled: '<circle cx="12" cy="12" r="7"/>',
+  blocked: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/>',
+  spending: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18m-13 5h3"/>',
+  invitation: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  checklist: '<path d="M8 4H5v17h14V4h-3m-8 0V2h8v4H8zm1 10 2 2 4-4"/>',
+};
+const icon = (name, size = 21) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg>`;
+
+const properties = {
+  mare: { name: "Casa Maré", image: "assets/listing-mare-720.avif", access: "Sign in with the concierge. Collect and return the unit key at the desk." },
+  villa: { name: "Villa Jacaranda", image: "assets/listing-jacaranda-720.avif", access: "Use the front gate and the lockbox. Confirm the lockbox is closed before leaving." },
+};
+const jobs = [
+  { id: "checkout", property: "mare", title: "Guest checkout", time: "10:00", status: "done", assignee: "Lucía Vega" },
+  { id: "clean", property: "mare", title: "Turnover cleaning", time: "11:30", status: "active", assignee: "Alex Rivera" },
+  { id: "lockbox", property: "villa", title: "Lockbox check", time: "14:30", status: "scheduled", assignee: "Alex Rivera" },
+  { id: "checkin", property: "mare", title: "Staffed check-in", time: "15:00", status: "blocked", assignee: "Alex Rivera" },
+];
+const labels = { done: "Complete", active: "In progress", scheduled: "Scheduled", blocked: "Blocked", ready: "Ready" };
+const checklist = ["Change bed linen", "Restock towels and supplies", "Check the entry and return the key"];
+const selectedChecks = new Set([0]);
+const requests = [
+  { id: "lock", property: "villa", title: "Replace lockbox latch", amount: "RD$2,400", status: "Pending", note: "The latch sticks when the cover closes. Replace it before the next arrival." },
+];
+const threads = [
+  { id: "job-clean", job: "clean", title: "Casa Maré turnover", category: "Job chat", messages: [{ from: "Lucía Vega", text: "Checkout is complete. The concierge has the key." }] },
+  { id: "property-villa", title: "Villa Jacaranda", category: "Property chat", messages: [{ from: "Lucía Vega", text: "The replacement latch is available this afternoon." }] },
+];
+
+function openThread(id) {
+  const existing = threads.find(thread => thread.id === id);
+  if (existing) return existing;
+  const isJob = id.startsWith("job-");
+  const job = isJob ? jobs.find(item => item.id === id.slice(4)) : null;
+  const property = properties[job ? job.property : id.slice("property-".length)];
+  const thread = { id, job: job?.id, title: job ? `${job.title} · ${property.name}` : property.name,
+    category: isJob ? "Job chat" : "Property chat", messages: [] };
+  threads.push(thread);
+  return thread;
+}
+const sections = {
+  Manager: [["jobs", "Jobs", "jobs"], ["properties", "Properties", "properties"], ["chat", "Chat", "chat"], ["more", "More", "more"]],
+  Owner: [["properties", "Properties", "properties"], ["jobs", "Jobs", "jobs"], ["spending", "Spending", "spending"], ["chat", "Chat", "chat"], ["more", "More", "more"]],
+  Worker: [["jobs", "My jobs", "jobs"], ["chat", "Chat", "chat"], ["more", "More", "more"]],
+};
+const roleDescriptions = { Manager: "Coordinate jobs and properties", Owner: "Review activity and spending", Worker: "Complete assigned work" };
+const screen = document.querySelector("#screen");
+const navigation = document.querySelector("#navigation");
+const roleTrigger = document.querySelector("#role-trigger");
+const roleOptions = document.querySelector("#role-options");
+const notice = document.querySelector("#notice");
+
+const state = { role: "Manager", page: "jobs", detail: "", property: "all", attention: false, trail: [] };
+let noticeTimer;
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
+}
+
+function statusIcon(state) {
+  return state === "done" || state === "ready" ? "check" : state;
+}
+
+function status(job, flagged = false) {
+  const symbol = statusIcon(job.status);
+  return `<span class="status status--${job.status} ${flagged ? "status-label" : ""}">${icon(symbol, 15)}${labels[job.status]}</span>`;
+}
+
+function heading(title, supporting = "", action = "") {
+  return `<div class="screen-header"><h1>${escapeHTML(title)}</h1>${action}
+    ${supporting ? `<p>${escapeHTML(supporting)}</p>` : ""}</div>`;
+}
+
+function link(label, page, detail = "", className = "detail-link", symbol = "arrow") {
+  return `<button type="button" class="${className}" data-page="${page}" data-detail="${detail}">${escapeHTML(label)}${symbol ? icon(symbol, 18) : ""}</button>`;
+}
+
+function backButton() {
+  return `<button class="detail-link back" data-action="back">${icon("back", 18)}Back</button>`;
+}
+
+function row({ title, meta = "", figure, symbol, page, detail, time }) {
+  return `<li class="entry">
+    <button class="entry-button" data-page="${page}" data-detail="${detail}">
+      ${time ? `<span class="entry-time">${escapeHTML(time)}</span>` : `<span class="entry-icon">${icon(symbol, 18)}</span>`}
+      <span class="entry-info"><strong>${escapeHTML(title)}</strong><span class="entry-meta">${escapeHTML(meta)}${figure ?? ""}</span></span>
+      ${icon("next", 16)}
+    </button>
+  </li>`;
+}
+
+function jobRow(job) {
+  return row({ title: job.title, meta: properties[job.property].name,
+    figure: status(job), page: "job", detail: job.id, time: job.time });
+}
+
+function openJobs() {
+  return jobs.filter(job => state.role !== "Worker" || job.assignee === "Alex Rivera")
+    .sort((a, b) => a.time.localeCompare(b.time));
+}
+
+function handoverPage() {
+  const ordered = ["checkout", "clean", "checkin"].map(id => jobs.find(job => job.id === id));
+  const arrival = ordered.at(-1);
+  const blocked = arrival.status === "blocked";
+  const canOpen = job => job.id !== "checkin" && (state.role !== "Worker" || job.assignee === "Alex Rivera");
+  const steps = ordered.map(job => {
+    const step = `<span class="step-mark status--${job.status}">${icon(statusIcon(job.status), 18)}</span>
+      <span class="step-label">${job.title}<small class="status status--${job.status}">${labels[job.status]}</small></span>
+      <span class="step-time">${job.time}</span>`;
+    return `<li>${canOpen(job)
+      ? `<button type="button" class="step" data-page="job" data-detail="${job.id}">${step}${icon("next", 16)}</button>`
+      : `<div class="step">${step}</div>`}</li>`;
+  }).join("");
+  return `${backButton()}${heading("Guest handover", `Casa Maré · Arrival at ${arrival.time}`)}
+    <p class="handover-note ${blocked ? "blocked" : "ready"}">
+      ${icon(blocked ? "blocked" : "check", 20)}
+      ${blocked ? "Check-in is blocked until cleaning is complete." : "Cleaning is complete. Check-in can proceed."}
+    </p>
+    <ol class="steps entries" aria-label="Linked jobs">${steps}</ol>`;
+}
+
+function filters() {
+  return `<div class="filters">
+    <div class="select-wrap"><select aria-label="Filter jobs by property" id="property-filter">
+      <option value="all">All properties</option>
+      ${Object.entries(properties).map(([id, item]) => `<option value="${id}" ${state.property === id ? "selected" : ""}>${item.name}</option>`).join("")}
+    </select>${icon("down", 16)}</div>
+    <button class="filter" type="button" data-action="filter" aria-pressed="${state.attention}">Needs attention</button>
+  </div>`;
+}
+
+function jobsPage() {
+  const list = openJobs().filter(job => !state.attention || job.status === "blocked")
+    .filter(job => state.property === "all" || job.property === state.property);
+  const schedule = state.role === "Manager" ? link("Schedule job", "schedule", "", "button", "") : "";
+  return `${heading(state.role === "Worker" ? "My jobs" : "Jobs", "Monday, 21 December", schedule)}
+    ${filters()}
+    ${list.length ? `<ul class="entries" aria-label="Today’s jobs">${list.map(jobRow).join("")}</ul>` :
+      '<div class="empty"><strong>No jobs match these filters.</strong><p>Choose all properties or turn off Needs attention.</p><button class="detail-link" data-action="clear">Clear filters</button></div>'}`;
+}
+
+function propertiesPage() {
+  return `${heading("Properties")}<ul class="entries" aria-label="Your properties">
+    ${Object.entries(properties).map(([id, property]) => `<li class="entry">
+      <button type="button" class="entry-button property-row" data-page="property" data-detail="${id}">
+        <img src="${property.image}" alt="" width="76" height="56">
+        <strong>${property.name}</strong>${icon("next", 16)}
+      </button>
+    </li>`).join("")}</ul>`;
+}
+
+function cleaningPage(job) {
+  return `${backButton()}${heading(job.title, `${properties[job.property].name} · ${job.time}`)}
+    <h2>Cleaning checklist</h2>
+    <p class="subtle checklist-count">${selectedChecks.size} of ${checklist.length} complete</p>
+    <div class="checklist">${checklist.map((item, index) => `<label>
+      <input type="checkbox" data-check="${index}" ${selectedChecks.has(index) ? "checked" : ""} ${job.status === "done" ? "disabled" : ""}>
+      <span>${item}</span></label>`).join("")}</div>
+    <div class="action-row"><button class="button" data-action="complete-clean"
+      ${selectedChecks.size !== checklist.length || job.status === "done" ? "disabled" : ""}>${job.status === "done" ? "Cleaning complete" : "Complete cleaning"}</button></div>
+    <div class="detail-links">
+      ${link("Job details", "job-info", job.id)}
+      ${link("Open job chat", "thread", `job-${job.id}`)}
+    </div>`;
+}
+
+function jobDetail(job) {
+  const property = properties[job.property];
+  return `${backButton()}${heading(job.title, `${property.name} · ${job.time}`)}
+    <div class="bar">${status(job, true)}
+      ${job.status === "blocked" ? '<p>Waiting for turnover cleaning</p>' : ""}
+    </div>
+    ${job.id === "checkin" ? `<div class="action-row">${link("View guest handover", "handover", "", "button", "")}</div>` : ""}
+    <dl class="dl job-info">
+      <div><dt>Assigned worker</dt><dd>${escapeHTML(job.assignee)}</dd></div>
+      <div><dt>Access instructions</dt><dd>${property.access}</dd></div>
+    </dl>
+    ${state.role !== "Owner" ? link("Open job chat", "thread", `job-${job.id}`) : ""}`;
+}
+
+function propertyDetail(id, property) {
+  return `${backButton()}${heading(property.name)}
+    <dl class="dl"><div><dt>Access instructions</dt><dd>${property.access}</dd></div></dl>
+    <div class="detail-links">
+      ${link("View property jobs", "property-jobs", id)}
+      ${link("Property chat", "thread", `property-${id}`)}
+      ${state.role === "Manager" ? link("Schedule job", "schedule", id) : ""}
+    </div>`;
+}
+
+function propertyJobsPage(id) {
+  const list = openJobs().filter(job => job.property === id);
+  return `${backButton()}${heading("Property jobs", properties[id].name)}
+    <ul class="entries" aria-label="Property jobs">${list.map(jobRow).join("")}</ul>`;
+}
+
+function spendingPage() {
+  return `${state.role === "Manager" ? backButton() : ""}${heading("Spending", "Requests for your properties")}<ul class="entries">
+    ${requests.map(request => row({ title: request.title, meta: `${properties[request.property].name} · ${request.amount} · ${request.status}`, symbol: "spending", page: "request", detail: request.id })).join("")}</ul>`;
+}
+
+function requestDetail(request) {
+  return `${backButton()}${heading("Spending request", properties[request.property].name)}
+    <section class="action-panel"><h2>${request.amount}</h2><p class="subtle">${request.status}</p><p><strong>${request.title}</strong></p><p>${request.note}</p>
+      ${state.role === "Owner" && request.status === "Pending" ? `<div class="action-row">
+      <button class="button" data-action="approve">Approve request</button>
+      <button class="button secondary" data-action="decline">Decline request</button>
+      </div>` : ""}</section>`;
+}
+
+function chatPage() {
+  const visibleJobs = new Set(openJobs().map(job => job.id));
+  const visibleThreads = threads.filter(thread => thread.job
+    ? state.role !== "Owner" && visibleJobs.has(thread.job)
+    : state.role !== "Worker");
+  return `${heading("Chat", "Conversations linked to your work")}<ul class="entries">
+    ${visibleThreads.map(thread => row({ title: thread.title, meta: thread.messages.at(-1)?.text || "No messages yet",
+      symbol: "chat", page: "thread", detail: thread.id })).join("")}</ul>`;
+}
+
+function threadPage(thread) {
+  return `${backButton()}${heading(thread.title, thread.category)}
+    <div class="messages" aria-label="Messages">${thread.messages.map(message => `<div class="message ${message.from === "You" ? "message-own" : ""}">
+      <p>${escapeHTML(message.text)}</p><small>${message.from}</small></div>`).join("")}</div>
+    <form class="form" data-form="message">
+      <label>Message<input name="message" required maxlength="250" autocomplete="off"></label>
+      <button class="button" type="submit">Send</button>
+    </form>`;
+}
+
+function alertsPage() {
+  return `${backButton()}${heading("Notifications", "Recent activity for your properties")}<ul class="entries">
+    ${row({ title: "Checkout complete", meta: "Casa Maré · Today, 10:20", symbol: "check", page: "job", detail: "checkout" })}
+    ${row({ title: "Spending request received", meta: "Villa Jacaranda · Lockbox latch", symbol: "spending", page: "request", detail: "lock" })}
+  </ul>`;
+}
+
+function morePage() {
+  const destinations = state.role === "Manager" ? [
+    ["Spending", "Track requests for your properties", "spending", "spending"],
+    ["Invitations", "Invite an owner or worker to a property", "invitation", "invitations"],
+    ["Checklist templates", "Review the steps assigned to a job", "checklist", "templates"],
+  ] : state.role === "Owner" ? [["Notifications", "Review recent property activity", "bell", "updates"]] : [];
+  return `${heading("More")}
+    ${destinations.length ? `<ul class="entries">${destinations.map(([title, meta, symbol, page]) => row({ title, meta, symbol, page, detail: "" })).join("")}</ul>` : ""}
+    <div class="action-row"><button class="button secondary" data-action="theme" aria-pressed="${document.documentElement.dataset.theme === "dark"}">Dark appearance</button></div>
+    `;
+}
+
+function schedulePage() {
+  return `${backButton()}${heading("Schedule job")}
+    <section class="action-panel"><form class="form" data-form="schedule">
+      <label>Property<select name="property">${Object.entries(properties).map(([id, property]) => `<option value="${id}" ${id === state.detail ? "selected" : ""}>${property.name}</option>`).join("")}</select></label>
+      <label>Job title<input name="title" required maxlength="75"></label>
+      <label>Worker<select name="assignee"><option>Alex Rivera</option><option>Lucía Vega</option></select></label>
+      <label>Start time<input name="time" type="time" required></label>
+      <button class="button" type="submit">Add to today’s queue</button>
+    </form></section>`;
+}
+
+function invitationsPage() {
+  return `${backButton()}${heading("Invitations")}
+    <section class="action-panel"><form class="form" data-form="invite">
+      <label>Email address<input name="email" type="email" required maxlength="150"></label>
+      <label>Role<select name="role"><option>Worker</option><option>Owner</option></select></label>
+      <label>Property<select name="property">${Object.entries(properties).map(([id, property]) => `<option value="${id}">${property.name}</option>`).join("")}</select></label>
+      <button class="button" type="submit">Preview invitation</button>
+      <p id="invitation-result" class="subtle" role="status" hidden></p>
+    </form></section>`;
+}
+
+function templatesPage() {
+  return `${backButton()}${heading("Checklist templates")}
+    <section class="action-panel"><h2>Turnover cleaning</h2>
+      <ol class="dl">${checklist.map((item, index) => `<li>${index + 1}. ${item}</li>`).join("")}</ol>
+    </section>`;
+}
+
+const renderers = {
+  jobs: jobsPage, properties: propertiesPage, chat: chatPage, updates: alertsPage, more: morePage,
+  spending: spendingPage, schedule: schedulePage, invitations: invitationsPage, templates: templatesPage,
+  job: () => {
+    const job = jobs.find(item => item.id === state.detail);
+    return state.role === "Worker" && job.id === "clean" ? cleaningPage(job) : jobDetail(job);
+  },
+  "job-info": () => jobDetail(jobs.find(job => job.id === state.detail)),
+  handover: handoverPage,
+  "property-jobs": () => propertyJobsPage(state.detail),
+  property: () => propertyDetail(state.detail, properties[state.detail]),
+  request: () => requestDetail(requests.find(request => request.id === state.detail)),
+  thread: () => threadPage(openThread(state.detail)),
+};
+
+function render() {
+  const destinations = sections[state.role];
+  navigation.hidden = !destinations.some(([id]) => id === state.page);
+  navigation.innerHTML = destinations.map(([id, title, symbol]) => `<button class="nav-item" data-nav="${id}" ${state.page === id ? 'aria-current="page"' : ""}>
+    <span class="nav-icon">${icon(symbol)}</span><span>${title}</span></button>`).join("");
+  screen.innerHTML = renderers[state.page]();
+  document.querySelector("#active-role").textContent = state.role;
+  roleTrigger.setAttribute("aria-label", `Switch workspace, ${state.role} selected`);
+  roleOptions.innerHTML = Object.keys(sections).map(role => `<button class="role-option" type="button" data-role="${role}" aria-pressed="${state.role === role}">
+    <span>${role}</span><small>${roleDescriptions[role]}</small>${state.role === role ? icon("check", 17) : ""}</button>`).join("");
+}
+
+function positionScreen(scrollTop = 0) {
+  screen.scrollTop = scrollTop;
+  if (!initializing) screen.focus({ preventScroll: true });
+}
+
+function openPage(page, detail = "", top = false) {
+  notice.textContent = "";
+  if (top) state.trail = [];
+  else state.trail.push([state.page, state.detail, screen.scrollTop]);
+  state.page = page;
+  state.detail = detail;
+  render();
+  positionScreen();
+}
+
+function goBack() {
+  const [page, detail, scrollTop] = state.trail.pop() ?? [sections[state.role][0][0], "", 0];
+  Object.assign(state, { page, detail });
+  render();
+  positionScreen(scrollTop);
+}
+
+function message(text) {
+  clearTimeout(noticeTimer);
+  notice.textContent = text;
+  noticeTimer = setTimeout(() => { notice.textContent = ""; }, 3500);
+}
+
+function hideRoles(focus = false) {
+  roleOptions.hidden = true;
+  roleTrigger.setAttribute("aria-expanded", "false");
+  if (focus) roleTrigger.focus();
+}
+
+roleTrigger.addEventListener("click", () => {
+  if (!roleOptions.hidden) return hideRoles();
+  roleOptions.hidden = false;
+  roleTrigger.setAttribute("aria-expanded", "true");
+  roleOptions.querySelector('[aria-pressed="true"]').focus();
+});
+document.querySelector("#role-arrow").innerHTML = icon("down", 16);
+
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!event.target.closest(".role-control")) hideRoles();
+  if (!button) return;
+  const { role, nav, page, detail, action } = button.dataset;
+  if (role) {
+    hideRoles();
+    if (role === state.role) return roleTrigger.focus();
+    Object.assign(state, { role, page: sections[role][0][0], detail: "", property: "all", attention: false, trail: [] });
+    render();
+    positionScreen();
+  } else if (nav) openPage(nav, "", true);
+  else if (page) openPage(page, detail);
+  else if (action === "back") goBack();
+  else if (action === "clear") {
+    state.property = "all";
+    state.attention = false;
+    render();
+    positionScreen();
+  } else if (action === "filter") {
+    state.attention = !state.attention;
+    render();
+    screen.querySelector('[data-action="filter"]').focus({ preventScroll: true });
+  } else if (action === "complete-clean") {
+    jobs.find(job => job.id === "clean").status = "done";
+    jobs.find(job => job.id === "checkin").status = "ready";
+    render();
+    screen.focus({ preventScroll: true });
+    message("Cleaning complete. Check-in can proceed.");
+  } else if (action === "approve" || action === "decline") {
+    requests.find(request => request.id === state.detail).status = action === "approve" ? "Approved" : "Declined";
+    render();
+    screen.focus({ preventScroll: true });
+    message(action === "approve" ? "Request approved" : "Request declined");
+  } else if (action === "theme") {
+    const isDark = document.documentElement.dataset.theme === "dark";
+    document.documentElement.dataset.theme = isDark ? "light" : "dark";
+    button.setAttribute("aria-pressed", String(!isDark));
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !roleOptions.hidden) hideRoles(true);
+  if (event.key === "Escape" && roleOptions.hidden && state.trail.length && !event.target.closest(".role-control")) goBack();
+});
+screen.addEventListener("change", ({ target }) => {
+  if (target.id === "property-filter") {
+    state.property = target.value;
+    render();
+    screen.querySelector("#property-filter").focus({ preventScroll: true });
+  } else if (target.hasAttribute("data-check")) {
+    const index = Number(target.dataset.check);
+    if (target.checked) selectedChecks.add(index);
+    else selectedChecks.delete(index);
+    render();
+    screen.querySelector(`[data-check="${index}"]`).focus({ preventScroll: true });
+  }
+});
+screen.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const form = new FormData(event.target);
+  const values = Object.fromEntries(form.entries());
+  if (event.target.dataset.form === "message" && values.message.trim()) {
+    openThread(state.detail).messages.push({ from: "You", text: values.message.trim() });
+    render();
+    screen.querySelector('input[name="message"]').focus();
+    message("Added to this preview");
+  } else if (event.target.dataset.form === "schedule" && values.title.trim()) {
+    jobs.push({ ...values, title: values.title.trim(), id: `demo-${jobs.length}`, status: "scheduled" });
+    state.property = "all";
+    state.attention = false;
+    openPage("jobs", "", true);
+    message("Job added to today’s queue");
+  } else if (event.target.dataset.form === "invite") {
+    const result = screen.querySelector("#invitation-result");
+    result.textContent = `Invitation preview for ${values.email} as ${values.role} at ${properties[values.property].name}. No message was sent.`;
+    result.hidden = false;
+  }
+});
+
+// Named starting points let the comparison open both designs at the same task.
+let initializing = true;
+const preview = new URLSearchParams(location.search);
+const root = document.documentElement;
+root.dataset.design = preview.get("design") === "orchard" ? "orchard" : "handover";
+root.dataset.theme = preview.get("theme") === "dark" ? "dark" : "light";
+render();
+switch (preview.get("scene")) {
+  case "handover":
+    openPage("job", "checkin");
+    openPage("handover");
+    break;
+  case "worker":
+    state.role = "Worker";
+    openPage("job", "clean");
+    break;
+  case "owner":
+    state.role = "Owner";
+    openPage("spending", "", true);
+    openPage("request", "lock");
+    break;
+  case "properties":
+    state.role = "Owner";
+    openPage("properties", "", true);
+    break;
+}
+initializing = false;

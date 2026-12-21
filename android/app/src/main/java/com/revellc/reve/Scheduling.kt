@@ -37,6 +37,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -85,8 +86,11 @@ internal fun serviceName(value: String) =
 
 private val localDateTimeFormat = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
 
+// Older Android versions only accept Z in Instant.parse. The API also sends numeric offsets.
+internal fun apiInstant(time: String): Instant = OffsetDateTime.parse(time).toInstant()
+
 internal fun scheduleDate(time: String): String =
-    localDateTimeFormat.withZone(ZoneId.systemDefault()).format(Instant.parse(time))
+    localDateTimeFormat.withZone(ZoneId.systemDefault()).format(apiInstant(time))
 
 @Composable
 internal fun ChecklistTemplatesScreen(model: WorkspaceModel) {
@@ -355,7 +359,7 @@ private fun DateTimeField(label: String, time: String?, onSelect: (String) -> Un
     val context = LocalContext.current
     OutlinedButton(onClick = {
         val zone = ZoneId.systemDefault()
-        val selected = time?.let { LocalDateTime.ofInstant(Instant.parse(it), zone) } ?: LocalDateTime.now(zone)
+        val selected = time?.let { LocalDateTime.ofInstant(apiInstant(it), zone) } ?: LocalDateTime.now(zone)
         DatePickerDialog(context, { _, year, month, day ->
             TimePickerDialog(context, { _, hour, minute ->
                 val value = LocalDateTime.of(year, month + 1, day, hour, minute)

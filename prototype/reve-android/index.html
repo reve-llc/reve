@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="color-scheme" content="light dark">
+  <title>Reve · Android interface</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232e2540'/%3E%3Cpath d='M5 17 16 6l11 11M9 25l7-7 7 7' stroke='%23dfc7fc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#screen">Skip to workspace</a>
+  <div class="app">
+    <header class="app-bar">
+      <div class="brand" aria-label="Reve">
+        <svg width="31" height="31" aria-hidden="true" viewBox="0 0 32 32"><path d="M3 17.3 16 5l13 12.3v8.1H3z" fill="currentColor" opacity=".25"/><path d="M3 17.3 16 5l13 12.3M8.2 24.8l7.8-7.4 7.8 7.4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.25"/></svg>
+        <span>Reve</span>
+      </div>
+      <div class="app-tools">
+        <span class="demo-label">Sample data</span>
+        <div class="role-control">
+          <button id="role-trigger" class="role-trigger" type="button" aria-expanded="false" aria-controls="role-options">
+            <span id="active-role">Manager</span><span id="role-arrow" aria-hidden="true"></span>
+          </button>
+          <div id="role-options" class="role-options" hidden></div>
+        </div>
+      </div>
+    </header>
+    <main id="screen" class="screen" tabindex="-1"></main>
+    <nav id="navigation" class="navigation" aria-label="Workspace"></nav>
+    <div id="notice" class="notice" role="status" aria-live="polite"></div>
+  </div>
+</body>
+</html>

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -116,7 +115,7 @@ internal fun ChatThreadScreen(model: WorkspaceModel, target: Page.ChatThread) {
         ) {
             items(messages, key = ChatMessage::id) { message ->
                 val mine = message.authorId == model.account?.id
-                val shape = RoundedCornerShape(12.dp)
+                val shape = MaterialTheme.shapes.medium
                 Column(
                     Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
                         .background(if (mine) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface, shape)

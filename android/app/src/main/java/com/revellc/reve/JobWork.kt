@@ -98,7 +98,7 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job) {
             gate.releasedBy == "exception" -> "Entry released by manager exception"
             else -> "Entry released · $prerequisiteLabel verified"
         }
-        Text(entryStatus, style = MaterialTheme.typography.titleMedium)
+        PhoneNotice(entryStatus, if (entryBlocked) NoticeKind.Blocked else NoticeKind.Ready)
         gate.prerequisiteJobId?.let { prerequisite ->
             TextButton(onClick = { model.open(Page.JobDetails(prerequisite), rememberCurrent = true) }) {
                 Text("View $prerequisiteLabel")
@@ -114,8 +114,15 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job) {
     Text(status, style = MaterialTheme.typography.titleMedium)
     work.optString("completedAt").takeIf { it.isNotBlank() }?.let { Text("Completed ${scheduleDate(it)}") }
     if (attempt > 1) Text("Attempt $attempt")
-    if (pending.isNotEmpty() && failure == null && localDone >= steps.size) {
-        Text("Checklist submitted locally. Awaiting server confirmation.")
+    if (worker) {
+        when {
+            failure != null -> PhoneNotice("Sync failed. Open Job details to review unsynced work.", NoticeKind.Blocked)
+            pending.isNotEmpty() -> PhoneNotice("Saved on this phone. Waiting to sync.", NoticeKind.Info)
+            model.usingDownloads -> PhoneNotice("Working from a downloaded checklist.", NoticeKind.Info)
+        }
+        if (pending.isNotEmpty() || failure != null) {
+            PhoneLink("Review sync in job details") { model.open(Page.JobDetails(job.id), rememberCurrent = true) }
+        }
     }
 
     steps.forEachIndexed { index, step ->

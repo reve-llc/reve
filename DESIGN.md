@@ -1,0 +1,162 @@
+---
+name: Reve Android · Service Handover
+description: Job coordination and property handover for Manager, Owner, and Worker.
+colors:
+  surface: "#fbf9f3"
+  panel: "#fffdf9"
+  ink: "#262239"
+  secondary: "#5c5267"
+  mast: "#2e2540"
+  mast-ink: "#f9f5ff"
+  mast-secondary: "#e2d7ef"
+  mast-line: "#9380a4"
+  brand: "#dfc7fc"
+  line: "#dcd4df"
+  rail: "#f1edf5"
+  active: "#653a98"
+  active-ink: "#ffffff"
+  selected: "#e9def7"
+  warning: "#842e13"
+  warning-bg: "#fae2d4"
+  ready: "#205a48"
+  ready-bg: "#e0efe5"
+  outline: "#827588"
+  dark-surface: "#262130"
+  dark-panel: "#302938"
+  dark-rail: "#2b2435"
+  dark-ink: "#f7edf9"
+  dark-secondary: "#d3bed5"
+  dark-line: "#54475f"
+  dark-active: "#d8b6fa"
+  dark-active-ink: "#322043"
+  dark-selected: "#463359"
+  dark-mast: "#191420"
+  dark-mast-ink: "#f9f2fe"
+  dark-mast-line: "#897398"
+  dark-warning: "#ffc0a5"
+  dark-warning-bg: "#54291c"
+  dark-ready: "#ade4c9"
+  dark-ready-bg: "#233e32"
+  dark-brand: "#dfc7fc"
+  dark-outline: "#a192aa"
+typography:
+  screen-title:
+    fontFamily: "Hanken, Roboto, system-ui, sans-serif"
+    fontSize: "2.24rem"
+    fontWeight: 740
+    lineHeight: 1.06
+    letterSpacing: "-.038em"
+  section-title:
+    fontFamily: "Hanken, Roboto, system-ui, sans-serif"
+    fontSize: "1.43rem"
+    fontWeight: 720
+    lineHeight: 1.18
+    letterSpacing: "-.023em"
+  status:
+    fontFamily: "Hanken, Roboto, system-ui, sans-serif"
+    fontSize: ".8rem"
+    fontWeight: 710
+    lineHeight: 1.14
+  body:
+    fontFamily: "Hanken, Roboto, system-ui, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.5
+  orchard-screen-title:
+    fontFamily: "Bitter, serif"
+    fontSize: "2rem"
+    fontWeight: 700
+    lineHeight: 1.1875
+rounded:
+  filter: "10px"
+  control: "24px"
+  handover-note: "12px"
+  preview-frame: "22px"
+  panel: "14px"
+  input: "8px"
+spacing:
+  filter-gap: "8px"
+  screen-inset: "16px"
+  screen-inset-small: "12px"
+components:
+  button-primary:
+    backgroundColor: "{colors.active}"
+    textColor: "{colors.active-ink}"
+    rounded: "{rounded.control}"
+    padding: "6px 16px"
+  button-secondary:
+    textColor: "{colors.active}"
+    rounded: "{rounded.control}"
+    padding: "6px 16px"
+  form-input:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.input}"
+    padding: "8px"
+  nav-selected:
+    backgroundColor: "{colors.selected}"
+    textColor: "{colors.ink}"
+  action-panel:
+    backgroundColor: "{colors.panel}"
+    rounded: "{rounded.panel}"
+    padding: "17px"
+  handover-note:
+    backgroundColor: "{colors.warning-bg}"
+    textColor: "{colors.warning}"
+    rounded: "{rounded.handover-note}"
+    padding: "12px"
+---
+
+# Service Handover
+
+## Overview
+
+Service Handover is the default Android design. A person opening a job should see the property, the current state and the next available action together. Managers can trace a blocked arrival to the work it depends on. Workers can distinguish a saved step from a confirmed one. Owners can review the amount and reason before deciding.
+
+The [screen guide](docs/android-design.md) applies to both designs. [Orchard](docs/orchard/DESIGN.md) owns the alternate identity. The Orchard title token above registers its bundled font for Impeccable when scanning the shared prototype. Use Hanken Grotesk throughout Service Handover.
+
+## Colors
+
+- **Plum and ivory** frame the workspace. Use `mast` and `mast-ink` for the app bar, `surface` and `ink` for the reading area, and `secondary` for supporting text.
+- **Violet** (`active`) identifies primary actions, links and work in progress. The lavender `selected` background marks active destinations. The lighter `rail` separates navigation and informational messages from the page.
+- **Terracotta** (`warning`) marks a block, flag or error. **Green** (`ready`) signals readiness or completion. Pair each with its matching background on notices. Always say what happened in text.
+- Map `line` to dividers and the stronger `outline` to interactive boundaries. Use the corresponding `dark-` tokens for dark appearance. Android applies these pairs through `PhoneColors.material`.
+
+## Typography
+
+Use the bundled Hanken Grotesk family. The frontmatter describes browser equivalents. In Compose use the following roles, in scalable sp.
+
+| Role | Size / line height | Weight | Use |
+| --- | --- | --- | --- |
+| headlineMedium | 36 / 39 | 700 | One page title with −1.15 sp tracking |
+| headlineSmall | 24 / 32 | 700 | Reve wordmark |
+| titleLarge | 22 / 28 | 700 | Section or requested amount |
+| titleMedium | 16 / 24 | 700 | Record title |
+| bodyLarge / bodyMedium | 16 / 24 or 14 / 20 | 400 | Instructions and context |
+| labelMedium | 12 / 16 | 600 or 700 | State, tab or tabular time |
+
+## Layout
+
+Center a single scrolling column up to 440 dp wide. Inset both sides by 16 dp, reduced to 12 dp through 350 dp. Keep 12 dp between page elements and 8 dp between related actions. Place the schedule action beside Jobs when it fits. Wrap filters and metadata before cutting off their labels. Protect the keyboard and system bar insets.
+
+## Elevation & Depth
+
+Separate flat list rows with fine dividers. A light panel groups one decision. Tinted notices keep the reason for a block close to the affected task. Reserve elevation for transient Material menus and dialogs. The browser frame shadow belongs to the preview.
+
+## Shapes
+
+Use pill actions, 10 dp filters, 8 dp inputs and thumbnails, 12 dp notices and chat bubbles, and 14 dp decision panels. The selected destination uses a capsule behind its icon. Keep row edges square.
+
+## Components
+
+- **Queue** — Lead with a 43 dp minimum time column. A bold title sits above property and status. Add a claim count or download state on its own line. Make the entire row tappable.
+- **Guest handover** — Pair arrival time with the property, follow with the gate explanation and connect the linked jobs vertically in sequence. Only actionable steps carry a chevron.
+- **Checklist** — Show the count, entry condition and sync state separately. Keep evidence actions with the current step. Use neutral notices for pending sync.
+- **Spending** — Show property, amount, status, category and reason before decision controls. Fill the approval button and outline decline. Preserve quote, rule, notes and history where available.
+- **Forms and navigation** — Keep persistent field labels, visible focus, Material press feedback and named controls. Use an outlined picker for multiple roles and show the current role as text for one role. Respect the platform animation settings.
+
+## Do's and Don'ts
+
+- Do show why work is blocked and where the user can go next.
+- Do keep the role and property visible when context changes.
+- Don't announce readiness from an unsynced checklist step.
+- Don't use color alone, hide currency or place several unrelated tasks inside one card.

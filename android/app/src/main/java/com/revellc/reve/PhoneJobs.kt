@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -48,7 +47,7 @@ private val dayLabel = DateTimeFormatter.ofPattern("EEEE, d MMMM")
 private val clockLabel = DateTimeFormatter.ofPattern("HH:mm")
 
 private val Job.startTime: Instant?
-    get() = (schedule?.scheduledAt ?: schedule?.dueAt)?.let(Instant::parse)
+    get() = (schedule?.scheduledAt ?: schedule?.dueAt)?.let(::apiInstant)
 
 private fun Job.listStatus() = when {
     workState == "completed" -> JobStatus.Complete
@@ -57,6 +56,7 @@ private fun Job.listStatus() = when {
     workState == "flagged" -> JobStatus.Flagged
     entryGate?.state == "released" && checkinMode != null -> JobStatus.Ready
     workState == "in_progress" && startTime?.isAfter(Instant.now()) != true -> JobStatus.InProgress
+    startTime == null -> JobStatus.Unscheduled
     else -> JobStatus.Scheduled
 }
 
@@ -66,6 +66,7 @@ private enum class JobStatus(val label: String, val icon: Int) {
     Flagged("Flagged", R.drawable.workspace_blocked),
     Ready("Ready", R.drawable.workspace_check),
     InProgress("In progress", R.drawable.workspace_active),
+    Unscheduled("Unscheduled", R.drawable.workspace_scheduled),
     Scheduled("Scheduled", R.drawable.workspace_scheduled),
     Exception("Exception", R.drawable.workspace_scheduled)
 }
@@ -138,7 +139,7 @@ internal fun JobsPage(model: WorkspaceModel, propertyName: String? = null) {
                 OutlinedButton(
                     onClick = { filterOpen = true },
                     modifier = Modifier.heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = filterShape
                 ) {
                     Text(selected?.propertyName ?: "All properties", Modifier.widthIn(max = 172.dp))
                     Box(Modifier.padding(start = 8.dp)) { PhoneIcon(R.drawable.workspace_down, 16) }
@@ -154,6 +155,7 @@ internal fun JobsPage(model: WorkspaceModel, propertyName: String? = null) {
                 }
             }
             FilterChip(
+                shape = filterShape,
                 selected = attention,
                 onClick = { attention = !attention },
                 label = { Text("Needs attention") },
@@ -166,12 +168,19 @@ internal fun JobsPage(model: WorkspaceModel, propertyName: String? = null) {
         (activeFilter == null || job.propertyId == activeFilter) &&
             (!attention || job.openClaims > 0 || job.listStatus() in setOf(JobStatus.Blocked, JobStatus.Flagged))
     }
+    if (root && model.usingDownloads) {
+        PhoneNotice("Showing downloaded jobs. Reconnect to refresh assignments.", NoticeKind.Info)
+        TextButton(onClick = model::reload, enabled = !model.busy) { Text("Refresh jobs") }
+    }
     if (shown.isEmpty() && !model.busy && model.error == null) {
         Text(when {
             model.usingDownloads && all.isEmpty() -> "No jobs downloaded. Connect to load your assignments."
             all.isEmpty() -> "No assigned jobs yet."
             else -> "No jobs match these filters."
         })
+        if (all.isNotEmpty() && root) {
+            TextButton(onClick = { propertyId = null; attention = false }) { Text("Clear filters") }
+        }
     }
     val byDay = shown.sortedBy(Job::startTime).groupBy { it.startTime?.atZone(zone)?.toLocalDate() }
     val upcoming = byDay.keys.filterNotNull().filter { it >= today }.sorted()
@@ -215,8 +224,7 @@ private fun PhoneJobRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(time.orEmpty(), Modifier.widthIn(min = 43.dp), style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (time != null) QueueTime(time)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(job.title, style = MaterialTheme.typography.titleMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -232,39 +240,39 @@ private fun PhoneJobRow(
 }
 
 @Composable
+private fun QueueTime(time: String) {
+    val orchard = LocalPhoneDesign.current == PhoneDesign.Orchard
+    val style = if (orchard) MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum")
+        else MaterialTheme.typography.labelMedium
+    Text(
+        time, Modifier.widthIn(min = if (orchard) 52.dp else 43.dp),
+        style = style, fontWeight = FontWeight.Bold,
+        color = if (orchard) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
+
+@Composable
 internal fun GuestHandoverScreen(model: WorkspaceModel) {
     PhoneBack(model)
     Heading("Guest handover")
     val checkin = model.handoverJobs.lastOrNull() ?: return
-    val arrival = checkin.schedule?.guestArrivalAt?.let(Instant::parse) ?: checkin.startTime
+    val arrival = checkin.schedule?.guestArrivalAt?.let(::apiInstant) ?: checkin.startTime
     Text(listOfNotNull(checkin.propertyName, arrival?.let {
         "Arrival at " + clockLabel.withZone(ZoneId.systemDefault()).format(it)
     }).joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant)
     val gate = checkin.entryGate ?: return
     val blocked = gate.state == "blocked"
     val cleaning = model.handoverJobs.firstOrNull { it.id == gate.prerequisiteJobId }
-    val colors = LocalPhoneColors.current
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = if (blocked) colors.blockedSurface else colors.readySurface,
-        contentColor = if (blocked) colors.blocked else colors.ready
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically
-        ) {
-            PhoneIcon(if (blocked) R.drawable.workspace_blocked else R.drawable.workspace_check, 20)
-            Text(
-                when {
-                    blocked && gate.requirement == "cleaning" && cleaning?.workState != "completed" ->
-                        "Check-in is blocked until cleaning is complete."
-                    blocked -> "Check-in is blocked until the property is ready."
-                    gate.releasedBy == "exception" -> "Check-in was released by a manager exception."
-                    else -> "Cleaning is complete. Check-in can proceed."
-                }, style = MaterialTheme.typography.titleSmall
-            )
-        }
-    }
+    PhoneNotice(
+        when {
+            blocked && gate.requirement == "cleaning" && cleaning?.workState != "completed" ->
+                "Check-in is blocked until cleaning is complete."
+            blocked -> "Check-in is blocked until the property is ready."
+            gate.releasedBy == "exception" -> "Check-in was released by a manager exception."
+            else -> "Cleaning is complete. Check-in can proceed."
+        },
+        if (blocked) NoticeKind.Blocked else NoticeKind.Ready
+    )
     val line = MaterialTheme.colorScheme.outlineVariant
     Column {
         HorizontalDivider()
@@ -295,8 +303,7 @@ internal fun GuestHandoverScreen(model: WorkspaceModel) {
                     Text(status.label, style = MaterialTheme.typography.labelMedium, color = status.ink())
                 }
                 job.startTime?.let {
-                    Text(clockLabel.withZone(ZoneId.systemDefault()).format(it),
-                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    QueueTime(clockLabel.withZone(ZoneId.systemDefault()).format(it))
                 }
                 if (linked) PhoneIcon(R.drawable.workspace_next, 16, MaterialTheme.colorScheme.onSurfaceVariant)
                 else Spacer(Modifier.width(16.dp))
@@ -337,7 +344,7 @@ private fun JobOverview(model: WorkspaceModel, job: Job, chatKind: String) {
     val gate = model.work?.readEntryGate() ?: job.entryGate
     if (gate?.state == "blocked") {
         val waiting = if (gate.requirement == "cleaning") "turnover readiness" else "guest checkout"
-        Text("Waiting for $waiting", color = MaterialTheme.colorScheme.error)
+        PhoneNotice("Waiting for $waiting", NoticeKind.Blocked)
     }
     if (job.checkinMode != null && gate != null) {
         Button(onClick = { model.open(Page.GuestHandover(job.id), rememberCurrent = true) }) {

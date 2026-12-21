@@ -18,6 +18,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -52,7 +55,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -84,12 +86,19 @@ class MainActivity : ComponentActivity() {
             val tablet = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 windowManager.maximumWindowMetrics.bounds.let { minOf(it.width(), it.height()) / density >= 600 }
             } else smallestWidth >= 600
-            RevePhoneTheme(darkAppearance) {
+            var design by remember {
+                val saved = preferences.getString("design", null)
+                mutableStateOf(PhoneDesign.entries.find { it.name == saved } ?: PhoneDesign.ServiceHandover)
+            }
+            RevePhoneTheme(design, darkAppearance) {
                 if (tablet) {
                     PhoneOnlyScreen()
                 } else {
                     val model = viewModel<WorkspaceModel>()
-                    WorkspaceApp(model, darkAppearance) { dark ->
+                    WorkspaceApp(model, darkAppearance, setDesign = {
+                        design = it
+                        preferences.edit().putString("design", it.name).apply()
+                    }) { dark ->
                         darkOverride = dark
                         preferences.edit().putBoolean("dark", dark).apply()
                     }
@@ -165,7 +174,9 @@ internal fun Field(
 }
 
 @Composable
-internal fun WorkspacePage(model: WorkspaceModel, darkAppearance: Boolean, setDarkAppearance: (Boolean) -> Unit) {
+internal fun WorkspacePage(
+    model: WorkspaceModel, darkAppearance: Boolean, setDesign: (PhoneDesign) -> Unit, setDarkAppearance: (Boolean) -> Unit
+) {
     when (val page = model.page) {
         Page.Properties -> PropertyListScreen(model)
         Page.ScheduleProperty -> PropertyListScreen(model, scheduling = true)
@@ -186,7 +197,7 @@ internal fun WorkspacePage(model: WorkspaceModel, darkAppearance: Boolean, setDa
         }
         is Page.JobDetails -> FocusedJobScreen(model, page)
         is Page.GuestHandover -> GuestHandoverScreen(model)
-        Page.More -> MoreScreen(model, darkAppearance, setDarkAppearance)
+        Page.More -> MoreScreen(model, darkAppearance, setDesign, setDarkAppearance)
         Page.Chat -> ChatInbox(model)
         is Page.ChatThread -> ChatThreadScreen(model, page)
         Page.Spending -> {
@@ -227,11 +238,19 @@ internal fun WorkspacePage(model: WorkspaceModel, darkAppearance: Boolean, setDa
 
 @Composable
 internal fun RecordRow(title: String, subtitle: String? = null, open: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clickable(onClick = open).heightIn(min = 48.dp).padding(vertical = 8.dp),
-        verticalArrangement = Arrangement.Center
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = open)
+            .heightIn(min = 64.dp).padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            subtitle?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        PhoneIcon(R.drawable.workspace_next, 16, MaterialTheme.colorScheme.onSurfaceVariant)
     }
     HorizontalDivider()
 }
@@ -277,7 +296,7 @@ private fun InvitationResult(invitation: Invitation) {
     var copied by remember(invitation.token) { mutableStateOf(false) }
     val expires = remember(invitation.expiresAt) {
         DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-            .withZone(ZoneId.systemDefault()).format(Instant.parse(invitation.expiresAt))
+            .withZone(ZoneId.systemDefault()).format(apiInstant(invitation.expiresAt))
     }
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

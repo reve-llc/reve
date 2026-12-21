@@ -56,10 +56,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalConfiguration
 
 @Composable
-internal fun WorkspaceApp(model: WorkspaceModel, darkAppearance: Boolean, setDarkAppearance: (Boolean) -> Unit) {
+private fun screenInset() = if (LocalConfiguration.current.screenWidthDp <= 350) compactInset else phoneInset
+
+@Composable
+internal fun WorkspaceApp(
+    model: WorkspaceModel, darkAppearance: Boolean, setDesign: (PhoneDesign) -> Unit, setDarkAppearance: (Boolean) -> Unit
+) {
     BackHandler(enabled = model.canGoBack(), onBack = model::back)
     val account = model.account
     val tabs = if (account != null && !model.switchingRole) workspaceTabs(account.role) else emptyList()
@@ -67,7 +72,12 @@ internal fun WorkspaceApp(model: WorkspaceModel, darkAppearance: Boolean, setDar
     Scaffold(
         modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { PhoneAppBar(account, model) },
+        topBar = {
+            Column {
+                PhoneAppBar(account, model)
+                if (model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+        },
         bottomBar = {
             if (tabs.any { it.page == model.page }) PhoneNavigation(tabs, model)
         }
@@ -75,25 +85,46 @@ internal fun WorkspaceApp(model: WorkspaceModel, darkAppearance: Boolean, setDar
         Box(Modifier.fillMaxSize().padding(insets).imePadding(), contentAlignment = Alignment.TopCenter) {
             val pageContent: @Composable () -> Unit = {
                 Column(
-                    Modifier.widthIn(max = 440.dp).fillMaxWidth().verticalScroll(rememberScrollState())
-                        .padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 24.dp),
+                    Modifier.widthIn(max = phoneWidth).fillMaxWidth().verticalScroll(rememberScrollState())
+                        .padding(start = screenInset(), end = screenInset(), top = 18.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     model.error?.let {
-                        Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error)
+                        PhoneNotice(it, NoticeKind.Blocked)
                     }
-                    model.status?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+                    model.status?.let { PhoneNotice(it, NoticeKind.Info) }
                     when {
                         account == null -> AuthForm(model, accepting = model.page == Page.AcceptInvitation)
                         model.switchingRole -> Text("Switching workspace…", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                        else -> WorkspacePage(model, darkAppearance, setDarkAppearance)
+                        else -> WorkspacePage(model, darkAppearance, setDesign, setDarkAppearance)
                     }
-                    if (model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
             }
             if (model.page == Page.Jobs) savedJobs.SaveableStateProvider("jobs", pageContent)
             else key(account?.id, model.page) { pageContent() }
         }
+    }
+}
+
+internal enum class NoticeKind { Blocked, Ready, Info }
+
+@Composable
+internal fun PhoneNotice(message: String, kind: NoticeKind) {
+    val colors = LocalPhoneColors.current
+    val scheme = MaterialTheme.colorScheme
+    val (surface, ink, icon) = when (kind) {
+        NoticeKind.Blocked -> Triple(colors.blockedSurface, colors.blocked, R.drawable.workspace_blocked)
+        NoticeKind.Ready -> Triple(colors.readySurface, colors.ready, R.drawable.workspace_check)
+        NoticeKind.Info -> Triple(scheme.surfaceVariant, scheme.onSurfaceVariant, null)
+    }
+    Row(
+        Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }
+            .background(surface, MaterialTheme.shapes.medium).padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (icon != null) PhoneIcon(icon, 20, ink)
+        Text(message, style = MaterialTheme.typography.titleSmall, color = ink)
     }
 }
 
@@ -118,13 +149,13 @@ private fun PhoneAppBar(account: Account?, model: WorkspaceModel?) {
         contentAlignment = Alignment.Center
     ) {
         Row(
-            Modifier.widthIn(max = 440.dp).fillMaxWidth().heightIn(min = 60.dp)
-                .padding(horizontal = 16.dp, vertical = 4.dp),
+            Modifier.widthIn(max = phoneWidth).fillMaxWidth().heightIn(min = 60.dp)
+                .padding(horizontal = screenInset(), vertical = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                PhoneIcon(R.drawable.workspace_brand, 26, Color(0xFFDFC7FC))
+                PhoneIcon(R.drawable.workspace_brand, 26, colors.brand)
                 Text("Reve", color = colors.mastInk, style = MaterialTheme.typography.headlineSmall)
             }
             if (account != null && model != null) WorkspacePicker(account, model)
@@ -201,11 +232,17 @@ private fun PhoneNavigation(tabs: List<WorkspaceTab>, model: WorkspaceModel) {
     val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().background(scheme.surfaceVariant).navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         HorizontalDivider(color = scheme.outlineVariant)
-        Row(Modifier.widthIn(max = 440.dp).fillMaxWidth().selectableGroup().padding(horizontal = 4.dp)) {
+        Row(Modifier.widthIn(max = phoneWidth).fillMaxWidth().selectableGroup().padding(horizontal = 4.dp)) {
             tabs.forEach { tab ->
                 val selected = tab.page == model.page
+                // Leave space for the two long owner labels on compact phones.
+                val weight = when (tab.page) {
+                    Page.Properties -> 1.55f
+                    Page.Spending -> 1.45f
+                    else -> 1f
+                }
                 Column(
-                    Modifier.weight(1f).heightIn(min = 65.dp)
+                    Modifier.weight(weight).heightIn(min = 65.dp)
                         .selectable(selected, role = Role.Tab, onClick = { if (!selected) model.open(tab.page) })
                         .padding(horizontal = 2.dp, vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -215,13 +252,12 @@ private fun PhoneNavigation(tabs: List<WorkspaceTab>, model: WorkspaceModel) {
                         Modifier.size(width = 50.dp, height = 28.dp)
                             .background(if (selected) scheme.primaryContainer else Color.Transparent, CircleShape),
                         contentAlignment = Alignment.Center
-                    ) { PhoneIcon(tab.icon, 20, if (selected) scheme.primary else scheme.onSurfaceVariant) }
+                    ) { PhoneIcon(tab.icon, 20, if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant) }
                     Text(
                         tab.label,
                         style = MaterialTheme.typography.labelMedium,
                         color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
-                        fontSize = 12.sp,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold
                     )
                 }
@@ -244,16 +280,20 @@ internal fun PhoneBack(model: WorkspaceModel, fallback: Page = Page.Jobs) {
 }
 
 @Composable
-internal fun MoreScreen(model: WorkspaceModel, darkAppearance: Boolean, setDarkAppearance: (Boolean) -> Unit) {
+internal fun MoreScreen(
+    model: WorkspaceModel, darkAppearance: Boolean, setDesign: (PhoneDesign) -> Unit, setDarkAppearance: (Boolean) -> Unit
+) {
     Heading("More")
     when (model.account?.role) {
         "manager" -> {
-            PhoneLink("Spending") { model.open(Page.Spending, rememberCurrent = true) }
-            PhoneLink("Invitations") { model.open(Page.Invitations, rememberCurrent = true) }
-            PhoneLink("Checklist templates") { model.open(Page.ChecklistTemplates, rememberCurrent = true) }
+            RecordRow("Spending", "Track requests for your properties") { model.open(Page.Spending, rememberCurrent = true) }
+            RecordRow("Invitations", "Invite an owner or worker to a property") { model.open(Page.Invitations, rememberCurrent = true) }
+            RecordRow("Checklist templates", "Review the steps assigned to a job") { model.open(Page.ChecklistTemplates, rememberCurrent = true) }
         }
-        "owner" -> PhoneLink("Notifications") { model.open(Page.Notifications, rememberCurrent = true) }
+        "owner" -> RecordRow("Notifications", "Review recent property activity") { model.open(Page.Notifications, rememberCurrent = true) }
     }
+    SectionHeading("Appearance")
+    Choice("Design", LocalPhoneDesign.current, PhoneDesign.entries, PhoneDesign::label, setDesign)
     TextButton(onClick = { setDarkAppearance(!darkAppearance) }) {
         Text(if (darkAppearance) "Use light appearance" else "Use dark appearance")
     }

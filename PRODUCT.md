@@ -1,0 +1,31 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+android
+
+## Users
+
+Property managers coordinate scheduled service, check-ins, staffing and follow-ups. Workers carry out assigned jobs at properties and record their progress. Owners review activity and make spending decisions for assigned properties.
+
+## Product Purpose
+
+Reve keeps property work, job evidence, spending requests, received income and messages in one property operations workspace. The Android app and web workspace use the same records and access rules.
+
+## Operating Context
+
+Managers can link checkout, cleaning and check-in work. A linked prerequisite can block entry. Workers can download jobs and save supported updates while offline. Queued work syncs after reconnecting. Owners can receive notifications for property activity.
+
+## Capabilities and Constraints
+
+One sign-in can have Manager, Owner and Worker roles. The current role controls navigation, property memberships and job permissions. Preserve the difference between a job's work phase, a readiness block and a sync state. The existing Android implementation uses Kotlin and Jetpack Compose.
+
+## Evidence on Hand
+
+The limited pilot uses Casa Maré and Villa Jacaranda. Existing documentation includes the Android workflow in README.md and the pilot in docs/limited-pilot.md. The browser comparison uses illustrative records from the original Android draft. The production web app is outside these phone design rules.
+
+## Design Scope
+
+Design for Android phones. Give Manager, Owner and Worker equal attention. Service Handover is the default and Orchard is an optional appearance. Both use the same records and actions. Keep the job queue, property list, guest handover, and spending decisions on separate screens.
