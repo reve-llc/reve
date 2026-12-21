@@ -40,10 +40,9 @@ colors:
 typography:
   screen-title:
     fontFamily: "Hanken, Roboto, system-ui, sans-serif"
-    fontSize: "2.24rem"
-    fontWeight: 740
-    lineHeight: 1.06
-    letterSpacing: "-.038em"
+    fontSize: "1rem"
+    fontWeight: 700
+    lineHeight: 1.5
   section-title:
     fontFamily: "Hanken, Roboto, system-ui, sans-serif"
     fontSize: "1.43rem"
@@ -62,9 +61,9 @@ typography:
     lineHeight: 1.5
   orchard-screen-title:
     fontFamily: "Bitter, serif"
-    fontSize: "2rem"
+    fontSize: "1rem"
     fontWeight: 700
-    lineHeight: 1.1875
+    lineHeight: 1.5
 rounded:
   filter: "10px"
   control: "24px"
@@ -125,16 +124,15 @@ Use the bundled Hanken Grotesk family. The frontmatter describes browser equival
 
 | Role | Size / line height | Weight | Use |
 | --- | --- | --- | --- |
-| headlineMedium | 36 / 39 | 700 | One page title with −1.15 sp tracking |
 | headlineSmall | 24 / 32 | 700 | Reve wordmark |
 | titleLarge | 22 / 28 | 700 | Section or requested amount |
-| titleMedium | 16 / 24 | 700 | Record title |
+| titleMedium | 16 / 24 | 700 | Top bar page title and record titles |
 | bodyLarge / bodyMedium | 16 / 24 or 14 / 20 | 400 | Instructions and context |
 | labelMedium | 12 / 16 | 600 or 700 | State, tab or tabular time |
 
 ## Layout
 
-Center a single scrolling column up to 440 dp wide. Inset both sides by 16 dp, reduced to 12 dp through 350 dp. Keep 12 dp between page elements and 8 dp between related actions. Place the schedule action beside Jobs when it fits. Wrap filters and metadata before cutting off their labels. Protect the keyboard and system bar insets.
+Center a single scrolling column up to 440 dp wide. Inset both sides by 16 dp, reduced to 12 dp through 350 dp. Keep 12 dp between page elements and 8 dp between related actions. Place the schedule action beside the date when it fits. Wrap filters and metadata before cutting off their labels. Protect the keyboard and system bar insets.
 
 ## Elevation & Depth
 
@@ -148,9 +146,9 @@ Use pill actions, 10 dp filters, 8 dp inputs and thumbnails, 12 dp notices and c
 
 - **Queue** — Lead with a 43 dp minimum time column. A bold title sits above property and status. Add a claim count or download state on its own line. Make the entire row tappable.
 - **Guest handover** — Pair arrival time with the property, follow with the gate explanation and connect the linked jobs vertically in sequence. Only actionable steps carry a chevron.
-- **Guided walkthrough** — Show one stop, where to stand and the manager’s chosen photo or playable video. Keep the example above the live camera and the new take. Offer one primary action at a time, with Retake secondary. Never offer a gallery picker. Separate entry restrictions and pending sync from step progress. Only a manager can replace the reference from a completed visit.
+- **Guided walkthrough** — Show one stop, where to stand and the manager’s chosen photo or playable video. Keep the example above the live camera and the new take. Pin Back, the current action and Job options to the bottom above system navigation. Scroll the instructions and example independently. During capture and review, keep Cancel or Retake beside the primary action at the bottom. Never offer a gallery picker. Separate entry restrictions and pending sync from step progress. Only a manager can replace the reference from a completed visit.
 - **Spending** — Show property, amount, status, category and reason before decision controls. Fill the approval button and outline decline. Preserve quote, rule, notes and history where available.
-- **Forms and navigation** — Keep persistent field labels, visible focus, Material press feedback and named controls. Keep only the Reve mark and name in the app bar. Show **More → Role** for accounts with multiple roles. Mark the active role and offer only assigned roles. Respect the platform animation settings.
+- **Forms and navigation** — Keep persistent field labels, visible focus, Material press feedback and named controls. Place the page title opposite Reve in the top bar. Allow two lines and keep the full title accessible. Show it once. Show **More → Role** for accounts with multiple roles. Mark the active role and offer only assigned roles. Respect the platform animation settings.
 
 ## Do's and Don'ts
 

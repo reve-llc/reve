@@ -64,7 +64,6 @@ internal fun ChatAction(model: WorkspaceModel, label: String, scope: String,
 @Composable
 internal fun ChatInbox(model: WorkspaceModel) {
     RefreshChat(model)
-    Heading("Chat")
     if (model.account?.role != "owner") AndroidPushControl(model)
     if (model.conversations == null && model.error != null) {
         TextButton(onClick = model::reload) { Text("Try again") }
@@ -89,7 +88,6 @@ internal fun ChatThreadScreen(model: WorkspaceModel, target: Page.ChatThread) {
     }
     RefreshChat(model)
     val lifetime = LocalLifecycleOwner.current.lifecycle
-    Heading(thread.subject)
     Text(if (thread.jobId == null) "Property chat" else "Job chat · ${thread.propertyName}", color = MaterialTheme.colorScheme.onSurfaceVariant)
 
     val messages = history.messages

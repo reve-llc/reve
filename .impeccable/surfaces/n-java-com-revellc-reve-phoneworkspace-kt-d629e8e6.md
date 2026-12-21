@@ -17,10 +17,10 @@ Mode: Operate
 
 **STORY** — A worker finishes cleaning. The manager sees whether the check-in can proceed. An owner reviews the cost of a repair.
 
-**FIRST VIEWPORT** — Keep only the Reve mark and name in the app bar. Show **More → Role** for accounts with multiple roles. Mark the active role and offer only assigned roles. Below the screen title, show the job date and filters, the current stop and its reference or the owner's property rows. Schedule sits beside Jobs when it fits. Keep the active destination visible. Follow native motion settings.
+**FIRST VIEWPORT** — Place the page title opposite Reve in the top bar. Allow two lines and keep the full title accessible. Show it once. Show **More → Role** for accounts with multiple roles. Mark the active role and offer only assigned roles. Below the screen title, show the job date and filters, the current stop and its reference or the owner's property rows. Schedule job sits beside the date when it fits. Keep the active destination visible. Follow native motion settings.
 
 **FORM** — Use Service Handover (seed:efc14e1e645c96dc) for all Android roles in daylight and after dark. Keep Orchard in the browser comparison only.
 
 **FINISH** — unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
 
-**WALKTHROUGH** — Verify one stop and one primary action at a time. Show where to stand with the manager’s chosen example before and during live capture and review. Test both a still and a playable clip. No picker or automatic replacement. The prototype must label its simulated feed.
+**WALKTHROUGH** — Verify one stop and one primary action at a time. Pin Back, the current action and Job options to the bottom above system navigation. Scroll the instructions and example independently. During capture and review, keep Cancel or Retake beside the primary action at the bottom. Show where to stand with the manager’s chosen example before and during live capture and review. Test both a still and a playable clip. No picker or automatic replacement. The prototype must label its simulated feed.

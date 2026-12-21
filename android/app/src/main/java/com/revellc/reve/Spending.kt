@@ -57,7 +57,6 @@ private fun spendingStatus(status: String) = when (status) {
 
 @Composable
 internal fun SpendingListScreen(model: WorkspaceModel) {
-    Heading("Spending")
     if (model.account?.role == "manager") {
         TextButton(onClick = { model.open(Page.NewSpendingRequest(), rememberCurrent = true) }) {
             Text("New spending request")
@@ -93,7 +92,6 @@ private fun SpendingRows(model: WorkspaceModel, requests: List<SpendingRequest>,
 @Composable
 internal fun NewSpendingScreen(model: WorkspaceModel, target: Page.NewSpendingRequest) {
     TextButton(onClick = model::back) { Text("Back") }
-    Heading("New spending request")
     val initial = target.propertyId?.let { id -> model.properties.find { it.id == id } }
     if (model.properties.isEmpty() || (target.sourceClaimId != null && initial == null)) {
         if (!model.busy && model.error == null) Text(
@@ -151,7 +149,6 @@ internal fun NewSpendingScreen(model: WorkspaceModel, target: Page.NewSpendingRe
 @Composable
 internal fun SpendingDetailsScreen(model: WorkspaceModel) {
     PhoneBack(model, Page.Spending)
-    Heading("Spending request")
     val request = model.spendingRequest ?: return
     Text(request.propertyName, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Surface(

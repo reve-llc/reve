@@ -39,9 +39,9 @@ colors:
 typography:
   screen-title:
     fontFamily: "Bitter, serif"
-    fontSize: "2rem"
+    fontSize: "1rem"
     fontWeight: 700
-    lineHeight: 1.1875
+    lineHeight: 1.5
     letterSpacing: "-.018em"
   section-title:
     fontFamily: "Bitter, serif"
@@ -142,13 +142,13 @@ In dark appearance switch every role to its `dark-` counterpart. Action blue bec
 
 ## Typography
 
-Use Bitter Bold for Reve, screen titles (32sp with 38sp line height and −0.6sp tracking), section headings and request amounts. Use Hanken Grotesk for rows, controls and body copy.
+Use Bitter Bold for Reve, screen titles (16sp with 24sp line height), section headings and request amounts. Use Hanken Grotesk for rows, controls and body copy.
 
 **The Time Column Rule.** Give each queue time at least 52dp and use bold tabular figures. Keep the same weight and color when the time moves to the right of a handover step.
 
 ## Layout
 
-Center one scrolling column (440dp maximum). Use 16dp side insets, reduced to 12dp at widths up to 350dp. Leave 12dp between sections. Let filters wrap. At a font scale of 1.5 or above, put Schedule job below Jobs.
+Center one scrolling column (440dp maximum). Use 16dp side insets, reduced to 12dp at widths up to 350dp. Leave 12dp between sections. Let filters wrap. Let Schedule job wrap below the date when it needs more space.
 
 ## Elevation & Depth
 
@@ -160,9 +160,9 @@ Use pill buttons, circular handover markers and rounded rectangles for property 
 
 ## Components
 
-- **Navigation.** Keep only the Reve mark and name in the app bar. Show **More → Role** for accounts with multiple roles. Mark the active role and offer only assigned roles. Highlight the current tab with a capsule behind its icon (50 × 28dp) and a bold label. Details use Back.
+- **Navigation.** Place the page title opposite Reve in the top bar. Allow two lines and keep the full title accessible. Show it once. Show **More → Role** for accounts with multiple roles. Mark the active role and offer only assigned roles. Highlight the current tab with a capsule behind its icon (50 × 28dp) and a bold label. Details use Back.
 - **Manager.** Lead each job row with the time. On Guest handover, explain entry readiness above the linked steps. Connect their markers with a fine vertical line.
-- **Guided walkthrough** — Show one stop, where to stand and the manager’s chosen photo or playable video. Keep the example above the live camera and the new take. Offer one primary action at a time, with Retake secondary. Never offer a gallery picker. Separate entry restrictions and pending sync from step progress. Only a manager can replace the reference from a completed visit.
+- **Guided walkthrough** — Show one stop, where to stand and the manager’s chosen photo or playable video. Keep the example above the live camera and the new take. Pin Back, the current action and Job options to the bottom above system navigation. Scroll the instructions and example independently. During capture and review, keep Cancel or Retake beside the primary action at the bottom. Never offer a gallery picker. Separate entry restrictions and pending sync from step progress. Only a manager can replace the reference from a completed visit.
 - **Owner.** Pair property names with cropped thumbnails (76 × 56dp) or a house icon. Give the spending summary 16dp of padding. On a pending request, follow the decision note with a filled Approve request button and an outlined Decline request button.
 - **Fields.** Use labeled, outlined fields. The prototype shows keyboard focus with a 2px outline offset by 3px.
 

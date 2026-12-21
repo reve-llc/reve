@@ -1,19 +1,24 @@
 package com.revellc.reve
 
-import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -21,16 +26,23 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.File
 import java.io.IOException
+import org.json.JSONArray
+import org.json.JSONObject
 
 internal fun workStatus(state: String): String = when (state) {
     "blocked" -> "Blocked · manager review"
@@ -52,8 +64,9 @@ private fun operationLabel(kind: String): String = when (kind) {
 
 private fun JSONArray.entries() = List(length()) { getJSONObject(it) }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun JobWorkScreen(model: WorkspaceModel, job: Job) {
+internal fun JobWorkScreen(model: WorkspaceModel, job: Job, guide: Walkthrough?) {
     val steps = job.checklist?.version?.steps ?: return
     val work = model.work ?: return
     val account = model.account ?: return
@@ -63,22 +76,17 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job) {
     val done = work.getInt("completedSteps")
     val evidence = work.getJSONArray("evidence").entries()
     val history = work.getJSONArray("history").entries()
-    val operations = model.pendingWork.filter { it.group == WorkGroup.Checklist }
-    val failure = operations.firstOrNull { it.error != null }
-    val pending = operations.filter { it.attempt == attempt }
-    val localDone = done + pending.count { it.kind == "step" && it.step != null && it.step >= done }
-    val pendingReview = pending.any { it.kind in setOf("block", "flag") }
+    val failure = guide?.failure
+    val pending = guide?.pending.orEmpty()
     val gate = work.readEntryGate()
     val entryBlocked = gate?.state == "blocked"
-    val workerActive = worker && state == "in_progress" && !pendingReview && failure == null
-    val canEdit = workerActive && !entryBlocked
     var noteAction by rememberSaveable(job.id, attempt) { mutableStateOf<String?>(null) }
     var note by rememberSaveable(job.id, attempt) { mutableStateOf("") }
     var selectedEvidence by rememberSaveable(job.id) { mutableStateOf<String?>(null) }
 
     val cleaning = job.checklist.version.serviceType == "cleaning"
     val reference = work.optJSONObject("reference")
-    val current = steps.getOrNull(localDone)
+    val current = guide?.step
     if (!worker) {
         SectionHeading(if (cleaning) "Cleaning checklist" else "Work checklist")
         Text("$done of ${steps.size} complete", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -91,12 +99,12 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job) {
             else -> "Entry released · $prerequisiteLabel verified"
         }
         PhoneNotice(entryStatus, if (entryBlocked) NoticeKind.Blocked else NoticeKind.Ready)
-        gate.prerequisiteJobId?.let { prerequisite ->
+        if (!worker) gate.prerequisiteJobId?.let { prerequisite ->
             TextButton(onClick = { model.open(Page.JobDetails(prerequisite), rememberCurrent = true) }) {
                 Text("View $prerequisiteLabel")
             }
         }
-        if (entryBlocked) OutlinedButton(enabled = !model.busy, border = controlBorder(!model.busy), onClick = model::reload) { Text("Refresh checklist") }
+        if (entryBlocked && !worker) OutlinedButton(enabled = !model.busy, border = controlBorder(!model.busy), onClick = model::reload) { Text("Refresh checklist") }
     }
     val status = when (work.optString("checkinOutcome")) {
         "staffed_handoff" -> "Key handoff recorded"
@@ -108,45 +116,17 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job) {
     if (attempt > 1) Text("Attempt $attempt")
     if (worker) {
         when {
-            failure != null -> PhoneNotice("Sync failed. Open Job details to review unsynced work.", NoticeKind.Blocked)
+            failure != null -> PhoneNotice("Sync failed. Open Job options, then Job details to review unsynced work.", NoticeKind.Blocked)
             pending.isNotEmpty() -> PhoneNotice(
                 if (current == null) "All steps saved on this phone. Waiting for confirmation."
                 else "Saved on this phone. Waiting to sync.", NoticeKind.Info
             )
             model.usingDownloads -> PhoneNotice("Working from a downloaded checklist.", NoticeKind.Info)
         }
-        if (failure != null) {
-            PhoneLink("Review sync in job details") { model.open(Page.JobDetails(job.id), rememberCurrent = true) }
-        }
     }
 
-    var options by rememberSaveable(job.id, attempt, localDone) { mutableStateOf(false) }
-    if (worker && current != null && canEdit) {
-        val completeLabel = when (job.checkinMode.takeIf { localDone == steps.lastIndex }) {
-            "staffed" -> "Record key handoff"
-            "self" -> "Mark ready for self check-in"
-            else -> when {
-                localDone < steps.lastIndex -> "Complete step and continue"
-                cleaning -> "Complete cleaning"
-                else -> "Finish walkthrough"
-            }
-        }
-        key(job.id, attempt, localDone) {
-            val received = evidence.filter { it.getInt("attempt") == attempt && it.getInt("step") == localDone }
-            val queued = pending.filter { it.kind == "evidence" && it.step == localDone }
-            val captured = received.map { it.getString("kind") } + queued.mapNotNull { it.evidenceKind }
-            WorkerStop(model, job.id, attempt, localDone, steps.size, current, reference, captured, completeLabel)
-        }
-    }
-    if (worker) {
-        TextButton(onClick = { options = !options }) { Text(if (options) "Hide options" else "Job options") }
-        if (options) {
-            PhoneLink("Job details") { model.open(Page.JobDetails(job.id), rememberCurrent = true) }
-            if (!model.usingDownloads) {
-                ChatAction(model, "Open job chat", "job", if (state == "completed") "service" else "job", job.id)
-            }
-        }
-    } else {
+    if (guide != null && current != null && guide.canEdit) WorkerStop(guide, current)
+    if (!worker) {
         PhoneLink("Job details") { model.open(Page.JobDetails(job.id), rememberCurrent = true) }
         if (account.role == "manager" && state == "completed" && evidence.any { it.getInt("attempt") == attempt }) {
             ReferenceEditor(model, job.id, steps, reference)
@@ -166,27 +146,25 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job) {
         }
     }
 
-    if (!worker || options) {
+    val reviewControls: @Composable () -> Unit = {
         evidence.filter { it.getInt("attempt") == attempt }.forEach { item ->
             val title = steps[item.getInt("step")].title
             TextButton(onClick = { selectedEvidence = item.getString("mediaId") }) {
                 Text("View ${item.getString("kind")} · $title")
             }
         }
-    }
-    val actions = when {
-        workerActive && options && localDone < steps.size -> listOf("block", "flag")
-        account.role == "manager" && state in setOf("blocked", "flagged") -> buildList {
-            addAll(listOf("resume", "rework", "exception"))
-            if (job.checkoutAccessMethod != null) add("exception_release")
+        val actions = when {
+            guide?.active == true && current != null -> listOf("block", "flag")
+            account.role == "manager" && state in setOf("blocked", "flagged") -> buildList {
+                addAll(listOf("resume", "rework", "exception"))
+                if (job.checkoutAccessMethod != null) add("exception_release")
+            }
+            else -> emptyList()
         }
-        else -> emptyList()
-    }
-    actions.forEach { action ->
-        OutlinedButton(enabled = !model.busy, border = controlBorder(!model.busy), onClick = { noteAction = action }) { Text(operationLabel(action)) }
-    }
+        actions.forEach { action ->
+            OutlinedButton(enabled = !model.busy, border = controlBorder(!model.busy), onClick = { noteAction = action }) { Text(operationLabel(action)) }
+        }
 
-    if (!worker || options) {
         val earlier = evidence.filter { it.getInt("attempt") != attempt }
         if (earlier.isNotEmpty()) SectionHeading("Evidence from earlier attempts")
         earlier.forEach { item ->
@@ -205,6 +183,37 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job) {
                 else -> "Exception recorded"
             }
             Detail("$kind · ${event.getString("actor")} · ${scheduleDate(event.getString("at"))}", event.getString("note"))
+        }
+    }
+
+    if (!worker) reviewControls()
+    if (guide != null && guide.options) {
+        ModalBottomSheet(onDismissRequest = { guide.options = false }) {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                SectionHeading("Job options")
+                if (guide.canEdit && guide.required.isEmpty()) {
+                    if (guide.kind != null) {
+                        TextButton(onClick = { guide.chooseExtra(null) }) { Text("Cancel extra capture") }
+                    } else {
+                        listOf("photo", "video").filterNot { it in guide.captured }.forEach { kind ->
+                            TextButton(onClick = { guide.chooseExtra(kind) }) { Text("Add $kind") }
+                        }
+                    }
+                }
+                PhoneLink("Job details") { model.open(Page.JobDetails(job.id), rememberCurrent = true) }
+                gate?.prerequisiteJobId?.let { prerequisite ->
+                    PhoneLink(if (gate.requirement == "cleaning") "View cleaning" else "View guest checkout") {
+                        model.open(Page.JobDetails(prerequisite), rememberCurrent = true)
+                    }
+                }
+                if (!model.usingDownloads) {
+                    ChatAction(model, "Open job chat", "job", if (state == "completed") "service" else "job", job.id)
+                }
+                reviewControls()
+            }
         }
     }
 
@@ -238,62 +247,124 @@ private fun ChecklistStep.defaultPosition(): String = position.ifBlank {
     else "Stand facing the area named in this step. Step back until the whole area fits in view."
 }
 
-@Composable
-private fun WorkerStop(
-    model: WorkspaceModel, jobId: String, attempt: Int, index: Int, count: Int, step: ChecklistStep,
-    reference: JSONObject?, captured: List<String>, completeLabel: String
+// The step and the bottom bar must agree even while local captures are syncing.
+internal class Walkthrough(
+    val page: Page.JobDetails, job: Job?, work: JSONObject?, operations: List<PendingOperation>,
+    extra: String?, val chooseExtra: (String?) -> Unit
 ) {
-    val examples = reference?.optJSONArray("examples")?.entries().orEmpty().filter { it.getInt("step") == index }
-    val position = reference?.optJSONArray("positions")?.optString(index).orEmpty().ifBlank { step.defaultPosition() }
-    val required = (step.requiredEvidence + examples.map { it.getString("kind") }).distinct()
-    val next = required.firstOrNull { it !in captured }
-    var extra by remember { mutableStateOf<String?>(null) }
-    val kind = next ?: extra?.takeUnless { it in captured }
-    Text("Step ${index + 1} of $count", Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    val attempt = work?.optInt("attempt") ?: 0
+    private val done = work?.optInt("completedSteps") ?: 0
+    val failure = operations.firstOrNull { it.error != null }
+    val pending = operations.filter { it.attempt == attempt }
+    val index = done + pending.count { it.kind == "step" && it.step != null && it.step >= done }
+    val active = work?.optString("state") == "in_progress" && failure == null &&
+        pending.none { it.kind in setOf("block", "flag") }
+    val blocked = work?.readEntryGate()?.state == "blocked"
+    private val version = job?.checklist?.version
+    val count = version?.steps?.size ?: 0
+    val step = version?.steps?.getOrNull(index)
+    val canEdit = active && !blocked && step != null
+    private val reference = work?.optJSONObject("reference")
+    private val examples = reference?.optJSONArray("examples")?.entries().orEmpty().filter { it.getInt("step") == index }
+    val position = reference?.optJSONArray("positions")?.optString(index).orEmpty().ifBlank { step?.defaultPosition().orEmpty() }
+    val captured = (work?.optJSONArray("evidence")?.entries().orEmpty()
+        .filter { it.getInt("attempt") == attempt && it.getInt("step") == index }.map { it.getString("kind") } +
+        pending.filter { it.kind == "evidence" && it.step == index }.mapNotNull { it.evidenceKind }).distinct()
+    val required = (step?.requiredEvidence.orEmpty() + examples.map { it.getString("kind") }).distinct()
+    val kind = required.firstOrNull { it !in captured } ?: extra?.takeIf { required.isEmpty() && it !in captured }
+    val exampleId = examples.firstOrNull { it.getString("kind") == kind }?.getString("mediaId")
+    var options by mutableStateOf(false)
+    var example by mutableStateOf<File?>(null)
+    var failed by mutableStateOf(false)
+    val completeLabel = when {
+        index + 1 < count -> "Complete step and continue"
+        job?.checkinMode == "staffed" -> "Record key handoff"
+        job?.checkinMode == "self" -> "Mark ready for self check-in"
+        version?.serviceType == "cleaning" -> "Complete cleaning"
+        else -> "Finish walkthrough"
+    }
+}
+
+@Composable
+internal fun rememberWalkthrough(model: WorkspaceModel): Walkthrough? {
+    val page = model.page as? Page.JobDetails ?: return null
+    if (page.jobSection != JobSection.Checklist || model.account?.role != "worker" || model.switchingRole) return null
+    val work = model.work
+    val operations = model.pendingWork.filter { it.group == WorkGroup.Checklist }
+    val attempt = work?.optInt("attempt")
+    val done = work?.optInt("completedSteps")
+    val extra = remember(page, attempt, done, operations.count { it.kind == "step" }) { mutableStateOf<String?>(null) }
+    val guide = remember(page, model.job, work, operations, extra.value) {
+        Walkthrough(page, model.job, work, operations, extra.value) { extra.value = it }
+    }
+    LaunchedEffect(guide) {
+        val media = guide.exampleId ?: return@LaunchedEffect
+        if (!guide.canEdit) return@LaunchedEffect
+        try {
+            guide.example = model.referenceFile(page.id, media)
+        } catch (_: IOException) {
+            guide.failed = true
+        }
+    }
+    return guide
+}
+
+@Composable
+internal fun WalkthroughActions(model: WorkspaceModel, guide: Walkthrough) {
+    Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+        HorizontalDivider()
+        Row(
+            Modifier.widthIn(max = phoneWidth).fillMaxWidth().padding(horizontal = screenInset(), vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
+        ) {
+            PhoneBack(model)
+            val kind = guide.kind
+            when {
+                model.work == null && model.error != null -> Button(
+                    enabled = !model.busy, modifier = Modifier.weight(1f), onClick = model::reload
+                ) { Text("Try again") }
+                guide.blocked || guide.failed -> Button(enabled = !model.busy, modifier = Modifier.weight(1f), onClick = model::reload) {
+                    Text(if (guide.failed) "Retry reference" else "Refresh checklist")
+                }
+                !guide.canEdit -> Spacer(Modifier.weight(1f))
+                kind != null -> key(guide.page, guide.attempt, guide.index, kind) {
+                    Column(Modifier.weight(1f)) {
+                        LiveCapture(kind, guide.position, !model.busy && (guide.exampleId == null || guide.example != null), guide.example) {
+                            model.attachWork(guide.index, kind, it, guide.page.id, guide.attempt)
+                        }
+                    }
+                }
+                else -> Button(enabled = !model.busy, modifier = Modifier.weight(1f),
+                    onClick = { model.submitWork("step", guide.index) }) { Text(guide.completeLabel) }
+            }
+            if (model.work != null) IconButton(
+                onClick = { guide.options = true },
+                modifier = Modifier.semantics { contentDescription = "Job options" }
+            ) { PhoneIcon(R.drawable.workspace_more, 24, MaterialTheme.colorScheme.primary) }
+        }
+    }
+}
+
+@Composable
+private fun WorkerStop(guide: Walkthrough, step: ChecklistStep) {
+    Text("Step ${guide.index + 1} of ${guide.count}", Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
     SectionHeading(step.title)
     if (step.preEntry) Text("Before entry", color = LocalPhoneColors.current.blocked)
-    Detail("Where to stand", position)
+    Detail("Where to stand", guide.position)
     if (step.instructions.isNotBlank()) Text(step.instructions)
-    if (captured.isNotEmpty()) Text("Captured · ${captured.distinct().joinToString()}")
+    if (guide.captured.isNotEmpty()) Text("Captured · ${guide.captured.joinToString()}")
+    val kind = guide.kind
     if (kind != null) key(kind) {
-        val exampleId = examples.firstOrNull { it.getString("kind") == kind }?.getString("mediaId")
-        var example by remember(exampleId) { mutableStateOf<File?>(null) }
-        var failed by remember(exampleId) { mutableStateOf(false) }
-        LaunchedEffect(exampleId) {
-            if (exampleId == null) return@LaunchedEffect
-            failed = false
-            try {
-                example = model.referenceFile(jobId, exampleId)
-            } catch (_: IOException) {
-                failed = true
-            }
-        }
+        val file = guide.example
         when {
-            exampleId == null -> Text("No reference $kind yet. Follow the position above.")
-            failed -> TextButton(onClick = { model.reload() }) { Text("Reference unavailable · Retry") }
-            example == null -> Text("Loading reference $kind…")
+            guide.exampleId == null -> Text("No reference $kind yet. Follow the position above.")
+            guide.failed -> Text("Reference unavailable. Check your connection and try again.")
+            file == null -> Text("Loading reference $kind…")
             else -> {
                 Text(if (kind == "photo") "Match this photo" else "Match this video · Tap to play",
                     style = MaterialTheme.typography.titleMedium)
-                ShotPreview(checkNotNull(example), kind, "Reference $kind", Modifier.fillMaxWidth().height(176.dp))
-            }
-        }
-        LiveCapture(kind, position, !model.busy && (exampleId == null || example != null), example) {
-            model.attachWork(index, kind, it, jobId, attempt)
-        }
-        if (next == null) TextButton(onClick = { extra = null }) { Text("Cancel extra capture") }
-    } else {
-        Button(enabled = !model.busy, modifier = Modifier.fillMaxWidth(),
-            onClick = { model.submitWork("step", index) }) { Text(completeLabel) }
-        if (required.isEmpty()) {
-            var expanded by remember { mutableStateOf(false) }
-            val optional = listOf("photo", "video").filterNot { it in captured }
-            if (optional.isNotEmpty()) {
-                TextButton(onClick = { expanded = !expanded }) { Text("Add evidence") }
-                if (expanded) optional.forEach { format ->
-                    TextButton(onClick = { extra = format; expanded = false }) { Text("Add $format") }
-                }
+                ShotPreview(file, kind, "Reference $kind", Modifier.fillMaxWidth().height(176.dp))
             }
         }
     }

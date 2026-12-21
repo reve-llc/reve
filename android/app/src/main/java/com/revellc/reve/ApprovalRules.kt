@@ -22,7 +22,6 @@ internal data class ApprovalRule(val id: String, val currency: String, val categ
 @Composable
 internal fun ApprovalRulesScreen(model: WorkspaceModel) {
     TextButton(onClick = model::back) { Text("Back to spending") }
-    Heading("Automatic approvals")
     val property = model.property
     if (property == null) {
         if (!model.busy && model.error == null) Text("No properties available.")

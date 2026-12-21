@@ -59,6 +59,8 @@ const sections = {
 };
 const roleDescriptions = { Manager: "Coordinate jobs and properties", Owner: "Review activity and spending", Worker: "Complete assigned work" };
 const screen = document.querySelector("#screen");
+const walkActions = document.querySelector(".walk-actions");
+const pageTitle = document.querySelector("#page-title");
 const navigation = document.querySelector("#navigation");
 const notice = document.querySelector("#notice");
 
@@ -79,8 +81,9 @@ function status(job, flagged = false) {
 }
 
 function heading(title, supporting = "", action = "") {
-  return `<div class="screen-header"><h1>${escapeHTML(title)}</h1>${action}
-    ${supporting ? `<p>${escapeHTML(supporting)}</p>` : ""}</div>`;
+  pageTitle.textContent = title;
+  if (!supporting && !action) return "";
+  return `<div class="screen-header">${supporting ? `<p>${escapeHTML(supporting)}</p>` : ""}${action}</div>`;
 }
 
 function link(label, page, detail = "", className = "detail-link", symbol = "arrow") {
@@ -180,8 +183,22 @@ function cleaningPage(job) {
     review: "Use " + kind,
     saved: photo ? "Complete step and continue" : "Complete cleaning",
   };
-  const header = backButton() + heading(job.title, properties[job.property].name + " · " + job.time);
-  if (job.status === "done") return header + '<p role="status">Cleaning complete. Check-in can proceed.</p>';
+  const header = heading(job.title, properties[job.property].name + " · " + job.time);
+  const options = `<details class="job-menu">
+    <summary aria-label="Job options" title="Job options">${icon("more", 24)}</summary>
+    <div class="detail-links">
+      ${link("Job details", "job-info", job.id)}
+      ${link("Open job chat", "thread", "job-" + job.id)}
+    </div>
+  </details>`;
+  walkActions.hidden = false;
+  if (job.status === "done") {
+    walkActions.innerHTML = backButton() + options;
+    return header + '<p role="status">Cleaning complete. Check-in can proceed.</p>';
+  }
+  walkActions.innerHTML = `
+    ${camera ? `<button class="detail-link" data-action="walk-back">${phase === "review" ? "Retake" : "Cancel"}</button>` : backButton()}
+    <button class="button" data-action="walk-next">${next[phase]}</button>${camera ? "" : options}`;
   return `${camera ? "" : header}
     <section class="walkthrough ${camera ? "camera" : ""}">
       <p class="walk-progress">Step ${walk.step + 1} of 2 · Camera simulation</p>
@@ -191,14 +208,6 @@ function cleaningPage(job) {
         <div><strong>Match this ${kind}</strong>${media("Reference " + kind)}</div>`}
       ${camera ? `<div><strong>${phase === "review" ? "Your " + kind : phase === "recording" ? "Recording" : "Live camera"}</strong>
         ${media("Simulated " + kind, phase === "recording")}</div>` : ""}
-      <div class="walk-actions">
-        ${camera ? `<button class="detail-link" data-action="walk-back">${phase === "review" ? "Retake" : "Cancel"}</button>` : ""}
-        <button class="button" data-action="walk-next">${next[phase]}</button>
-      </div>
-      ${camera ? "" : `<details><summary>Job options</summary><div class="detail-links">
-        ${link("Job details", "job-info", job.id)}
-        ${link("Open job chat", "thread", "job-" + job.id)}
-      </div></details>`}
     </section>`;
 }
 
@@ -346,6 +355,8 @@ function render() {
   navigation.hidden = !destinations.some(([id]) => id === state.page);
   navigation.innerHTML = destinations.map(([id, title, symbol]) => `<button class="nav-item" data-nav="${id}" ${state.page === id ? 'aria-current="page"' : ""}>
     <span class="nav-icon">${icon(symbol)}</span><span>${title}</span></button>`).join("");
+  walkActions.hidden = true;
+  walkActions.replaceChildren();
   screen.innerHTML = renderers[state.page]();
 }
 
@@ -377,8 +388,8 @@ function message(text) {
   noticeTimer = setTimeout(() => { notice.textContent = ""; }, 3500);
 }
 
-function closeRolePicker() {
-  const picker = screen.querySelector(".role-picker[open]");
+function closePicker() {
+  const picker = document.querySelector(".role-picker[open], .job-menu[open]");
   if (!picker) return false;
   picker.open = false;
   picker.querySelector("summary").focus();
@@ -386,11 +397,14 @@ function closeRolePicker() {
 }
 
 document.addEventListener("click", (event) => {
+  if (!event.target.closest(".job-menu") && walkActions.querySelector(".job-menu[open]")) {
+    walkActions.querySelector(".job-menu").open = false;
+  }
   const button = event.target.closest("button");
   if (!button) return;
   const { role, nav, page, detail, action } = button.dataset;
   if (role) {
-    if (role === state.role) return closeRolePicker();
+    if (role === state.role) return closePicker();
     Object.assign(state, { role, page: sections[role][0][0], detail: "", property: "all", attention: false, trail: [] });
     render();
     positionScreen();
@@ -433,7 +447,7 @@ document.addEventListener("click", (event) => {
 });
 
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !closeRolePicker() && state.trail.length) goBack();
+  if (event.key === "Escape" && !closePicker() && state.trail.length) goBack();
 });
 screen.addEventListener("change", ({ target }) => {
   if (target.id === "property-filter") {

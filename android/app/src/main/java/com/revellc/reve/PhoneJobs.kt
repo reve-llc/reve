@@ -34,7 +34,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -107,27 +106,17 @@ internal fun JobsPage(model: WorkspaceModel, propertyName: String? = null) {
     var filterOpen by rememberSaveable { mutableStateOf(false) }
 
     if (!root) PhoneBack(model, Page.Properties)
-    val heading = when {
-        !root -> "Property jobs"
-        role == "worker" -> "My jobs"
-        else -> "Jobs"
-    }
-    val scheduleAction: @Composable () -> Unit = {
-        Button(onClick = { model.open(Page.ScheduleProperty, rememberCurrent = true) }) { Text("Schedule job") }
-    }
-    if (root && role == "manager" && LocalDensity.current.fontScale < 1.5f) {
-        Row(
-            Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Heading(heading, Modifier.weight(1f))
-            scheduleAction()
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(propertyName ?: dayLabel.format(today), Modifier.align(Alignment.CenterVertically),
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (root && role == "manager") {
+            Button(onClick = { model.open(Page.ScheduleProperty, rememberCurrent = true) }) { Text("Schedule job") }
         }
-    } else {
-        Heading(heading)
-        if (root && role == "manager") scheduleAction()
     }
-    Text(propertyName ?: dayLabel.format(today), color = MaterialTheme.colorScheme.onSurfaceVariant)
 
     val downloaded = model.downloadedJobs.takeIf { root && role == "worker" }.orEmpty().associateBy(Job::id)
     val all = (model.jobs + downloaded.values).distinctBy(Job::id)
@@ -253,7 +242,6 @@ private fun QueueTime(time: String) {
 @Composable
 internal fun GuestHandoverScreen(model: WorkspaceModel) {
     PhoneBack(model)
-    Heading("Guest handover")
     val checkin = model.handoverJobs.lastOrNull() ?: return
     val arrival = checkin.schedule?.guestArrivalAt?.let(::apiInstant) ?: checkin.startTime
     Text(listOfNotNull(checkin.propertyName, arrival?.let {
@@ -311,23 +299,21 @@ internal fun GuestHandoverScreen(model: WorkspaceModel) {
     }
 }
 
+internal val Page.JobDetails.jobSection: JobSection
+    get() = if (sourceClaimId != null) JobSection.Supplies else section
+
 @Composable
-internal fun FocusedJobScreen(model: WorkspaceModel, page: Page.JobDetails) {
-    PhoneBack(model)
+internal fun FocusedJobScreen(model: WorkspaceModel, page: Page.JobDetails, guide: Walkthrough? = null) {
+    if (guide == null) PhoneBack(model)
     val job = model.job ?: return
-    val section = if (page.sourceClaimId != null) JobSection.Supplies else page.section
+    val section = page.jobSection
     val chatKind = if ((model.work?.optString("state") ?: job.workState) == "completed") "service" else "job"
-    Heading(when (section) {
-        JobSection.Checklist, JobSection.Overview -> job.title
-        JobSection.Supplies -> "Supplies and claims"
-        JobSection.Visit -> "Visit"
-    })
     val date = job.startTime?.let { scheduleDate(it.toString()) }
     val supporting = if (section == JobSection.Supplies || section == JobSection.Visit) job.title else job.propertyName
     Text(listOfNotNull(supporting, date).joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant)
     when (section) {
         JobSection.Overview -> JobOverview(model, job, chatKind)
-        JobSection.Checklist -> JobWorkScreen(model, job)
+        JobSection.Checklist -> JobWorkScreen(model, job, guide)
         JobSection.Supplies -> JobSuppliesScreen(model, job)
         JobSection.Visit -> JobVisitScreen(model)
     }

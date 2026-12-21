@@ -47,6 +47,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -55,7 +57,40 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalConfiguration
 
 @Composable
-private fun screenInset() = if (LocalConfiguration.current.screenWidthDp <= 350) compactInset else phoneInset
+internal fun screenInset() = if (LocalConfiguration.current.screenWidthDp <= 350) compactInset else phoneInset
+
+private fun WorkspaceModel.pageTitle(): String = when (val current = page) {
+    Page.SignInPage -> "Sign in"
+    Page.AcceptInvitation -> "Accept invitation"
+    Page.Properties -> "Properties"
+    Page.Jobs -> if (account?.role == "worker") "My jobs" else "Jobs"
+    Page.Chat -> "Chat"
+    is Page.ChatThread -> conversation?.subject ?: "Chat"
+    Page.Spending -> "Spending"
+    Page.Notifications -> "Notifications"
+    Page.More -> "More"
+    Page.ScheduleProperty -> "Choose a property"
+    is Page.NotificationTarget -> "Notification"
+    is Page.NotificationPreferences -> "Notification preferences"
+    is Page.SpendingDetails -> "Spending request"
+    is Page.ApprovalRules -> "Automatic approvals"
+    is Page.NewSpendingRequest -> "New spending request"
+    Page.Invitations -> "Invitations"
+    Page.ChecklistTemplates -> "Checklist templates"
+    is Page.PropertyChecklist -> "Property checklist instructions"
+    is Page.ScheduleJob -> if (current.sourceClaimId == null) "Schedule job" else "Schedule a follow-up job"
+    is Page.PropertyDetails -> property?.name ?: "Property"
+    is Page.PropertyJobs -> "Property jobs"
+    is Page.PropertyActivity -> "Property activity"
+    is Page.NewIncomeReceipt -> "Record received income"
+    is Page.IncomeDetails -> "Income receipt"
+    is Page.JobDetails -> when (current.jobSection) {
+        JobSection.Overview, JobSection.Checklist -> job?.title ?: "Job"
+        JobSection.Supplies -> "Supplies and claims"
+        JobSection.Visit -> "Visit"
+    }
+    is Page.GuestHandover -> "Guest handover"
+}
 
 @Composable
 internal fun WorkspaceApp(
@@ -63,6 +98,7 @@ internal fun WorkspaceApp(
 ) {
     BackHandler(enabled = model.canGoBack(), onBack = model::back)
     val account = model.account
+    val guide = rememberWalkthrough(model)
     val tabs = if (account != null && !model.switchingRole) workspaceTabs(account.role) else emptyList()
     val savedJobs = key(account?.id) { rememberSaveableStateHolder() }
     Scaffold(
@@ -70,12 +106,13 @@ internal fun WorkspaceApp(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Column {
-                PhoneAppBar()
+                PhoneAppBar(model.pageTitle())
                 if (model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
         },
         bottomBar = {
-            if (tabs.any { it.page == model.page }) PhoneNavigation(tabs, model)
+            if (guide != null) WalkthroughActions(model, guide)
+            else if (tabs.any { it.page == model.page }) PhoneNavigation(tabs, model)
         }
     ) { insets ->
         Box(Modifier.fillMaxSize().padding(insets).imePadding(), contentAlignment = Alignment.TopCenter) {
@@ -92,12 +129,13 @@ internal fun WorkspaceApp(
                     when {
                         account == null -> AuthForm(model, accepting = model.page == Page.AcceptInvitation)
                         model.switchingRole -> Text("Switching workspace…", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                        guide != null -> FocusedJobScreen(model, guide.page, guide)
                         else -> WorkspacePage(model, darkAppearance, setDarkAppearance)
                     }
                 }
             }
             if (model.page == Page.Jobs) savedJobs.SaveableStateProvider("jobs", pageContent)
-            else key(account?.id, model.page) { pageContent() }
+            else key(account?.id, model.page, guide?.attempt, guide?.index) { pageContent() }
         }
     }
 }
@@ -126,19 +164,18 @@ internal fun PhoneNotice(message: String, kind: NoticeKind) {
 
 @Composable
 internal fun PhoneOnlyScreen() {
-    Scaffold(topBar = { PhoneAppBar() }) { insets ->
+    Scaffold(topBar = { PhoneAppBar("Use Reve on a phone") }) { insets ->
         Column(
             Modifier.fillMaxSize().padding(insets).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Heading("Use Reve on a phone")
             Text("Open the Android app on a phone or sign in to the web workspace.")
         }
     }
 }
 
 @Composable
-private fun PhoneAppBar() {
+private fun PhoneAppBar(title: String) {
     val colors = LocalPhoneColors.current
     Box(
         Modifier.fillMaxWidth().background(colors.mast).statusBarsPadding(),
@@ -152,6 +189,11 @@ private fun PhoneAppBar() {
         ) {
             PhoneIcon(R.drawable.workspace_brand, 26, colors.brand)
             Text("Reve", color = colors.mastInk, style = MaterialTheme.typography.headlineSmall)
+            Text(
+                title, Modifier.weight(1f).padding(start = 8.dp).semantics { heading() },
+                color = colors.mastInk, style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -261,7 +303,6 @@ internal fun MoreScreen(
     model: WorkspaceModel, darkAppearance: Boolean, setDarkAppearance: (Boolean) -> Unit
 ) {
     val account = model.account ?: return
-    Heading("More")
     if (account.roles.size > 1) RolePicker(account, model)
     when (account.role) {
         "manager" -> {

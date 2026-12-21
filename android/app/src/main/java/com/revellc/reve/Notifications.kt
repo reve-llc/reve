@@ -43,7 +43,6 @@ internal data class NotificationPreferences(
 
 @Composable
 internal fun NotificationInbox(model: WorkspaceModel) {
-    Heading("Notifications")
     AndroidPushControl(model)
     if (!model.busy && model.error == null && model.notifications.isEmpty()) Text("No notifications yet.")
     model.notifications.forEach { item ->
@@ -79,7 +78,6 @@ internal fun AndroidPushControl(model: WorkspaceModel) {
 @Composable
 internal fun NotificationPreferenceScreen(model: WorkspaceModel) {
     TextButton(onClick = model::back) { Text("Back to property") }
-    Heading("Notification preferences")
     val property = model.property ?: return
     val preferences = model.notificationPreferences ?: return
     SectionHeading(property.name)

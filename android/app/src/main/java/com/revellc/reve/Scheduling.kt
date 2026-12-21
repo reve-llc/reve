@@ -97,7 +97,6 @@ internal fun ChecklistTemplatesScreen(model: WorkspaceModel) {
     var selectedId by remember { mutableStateOf<String?>(null) }
     val previous = model.templates.find { it.templateId == selectedId }
     PhoneBack(model, Page.More)
-    Heading("Checklist templates")
     model.templates.forEach { template ->
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(template.title, fontWeight = FontWeight.SemiBold)
@@ -198,7 +197,6 @@ private fun EvidenceCheckbox(label: String, checked: Boolean, enabled: Boolean =
 @Composable
 internal fun PropertyChecklistScreen(model: WorkspaceModel) {
     TextButton(onClick = model::back) { Text("Property") }
-    Heading("Property checklist instructions")
     val property = model.property ?: return
     SectionHeading(property.name)
     val service = model.settingsService
@@ -262,7 +260,6 @@ private fun PropertyInstructionsForm(
 internal fun ScheduleJobScreen(model: WorkspaceModel) {
     val sourceClaimId = (model.page as? Page.ScheduleJob)?.sourceClaimId
     PhoneBack(model)
-    Heading(if (sourceClaimId == null) "Schedule job" else "Schedule a follow-up job")
     val property = model.property ?: return
     SectionHeading(property.name)
     if (model.workers.isEmpty()) {

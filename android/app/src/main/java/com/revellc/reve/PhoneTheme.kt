@@ -120,10 +120,6 @@ private val hanken = FontFamily(
 
 private val defaults = Typography()
 private val phoneTypography = Typography(
-    headlineMedium = defaults.headlineMedium.copy(
-        fontFamily = hanken, fontSize = 36.sp, lineHeight = 39.sp,
-        letterSpacing = (-1.15).sp, fontWeight = FontWeight.Bold
-    ),
     headlineSmall = defaults.headlineSmall.copy(fontFamily = hanken, fontWeight = FontWeight.Bold),
     titleLarge = defaults.titleLarge.copy(fontFamily = hanken, fontWeight = FontWeight.Bold),
     titleMedium = defaults.titleMedium.copy(fontFamily = hanken, fontWeight = FontWeight.Bold),

@@ -47,7 +47,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -121,18 +120,12 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-internal fun Heading(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
-}
-
-@Composable
 internal fun AuthForm(model: WorkspaceModel, accepting: Boolean) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
 
-    Heading(if (accepting) "Accept invitation" else "Sign in to Reve")
     if (accepting) {
         Text("Enter the code you received. If you already use Reve, enter your current password.")
         Field("Invitation code", code, { code = it })
@@ -182,7 +175,6 @@ internal fun WorkspacePage(
         }
         is Page.PropertyActivity -> {
             PhoneBack(model, Page.Properties)
-            Heading("Property activity")
             model.property?.let {
                 Text(it.name, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 PropertyActivityScreen(model)
@@ -218,7 +210,6 @@ internal fun WorkspacePage(
         is Page.ScheduleJob -> ScheduleJobScreen(model)
         Page.Invitations -> {
             PhoneBack(model, Page.More)
-            Heading("Invitations")
             if (model.properties.isNotEmpty()) InviteForm(model, model.properties)
             else if (!model.busy && model.error == null) Text("You need an assigned property before you can create an invitation.")
         }

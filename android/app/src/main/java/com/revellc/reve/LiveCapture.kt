@@ -267,10 +267,10 @@ private fun CaptureScreen(kind: String, position: String, example: File?, close:
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (review && result != null) {
                     TextButton(onClick = { result.delete(); output = null; review = false }) { Text("Retake") }
-                    Button(onClick = { output = null; use(result) }) { Text("Use $kind") }
+                    Button(modifier = Modifier.weight(1f), onClick = { output = null; use(result) }) { Text("Use $kind") }
                 } else {
                     TextButton(onClick = close) { Text("Cancel") }
-                    Button(enabled = ready && !saving, onClick = ::capture) {
+                    Button(modifier = Modifier.weight(1f), enabled = ready && !saving, onClick = ::capture) {
                         Text(when {
                             saving -> "Saving…"
                             photo -> "Take photo"

@@ -21,8 +21,8 @@ The browser prototype covers the Android phone shell and the daily work of Manag
 
 **SIGNATURE MOVE** — The check-in job opens a dedicated three-step guest handover. Completing cleaning in the Worker flow updates readiness in Manager.
 
-**SYSTEM** — A brand-only top bar, More → Role for multiple roles, bottom tabs on main screens, scannable rows, status words and symbols, visible focus and a dark scheme.
+**SYSTEM** — Page title opposite Reve in the top bar, More → Role for multiple roles, bottom tabs on main screens, scannable rows, status words and symbols, visible focus and a dark scheme.
 
 **MUST HOLD** — Account role controls available actions. Data is illustrative and all mutations stay in the browser. Keep the property and a human-readable status attached to each job. Give Jobs, Properties, and Guest handover individual screens.
 
-**WALKTHROUGH** — Verify one stop and one primary action at a time. Show where to stand with the manager’s chosen example before and during live capture and review. Test both a still and a playable clip. No picker or automatic replacement. The prototype must label its simulated feed.
+**WALKTHROUGH** — Verify one stop and one primary action at a time. Pin Back, the current action and Job options to the bottom above system navigation. Scroll the instructions and example independently. During capture and review, keep Cancel or Retake beside the primary action at the bottom. Show where to stand with the manager’s chosen example before and during live capture and review. Test both a still and a playable clip. No picker or automatic replacement. The prototype must label its simulated feed.

@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun PropertyListScreen(model: WorkspaceModel, scheduling: Boolean = false) {
     if (scheduling) PhoneBack(model)
-    Heading(if (scheduling) "Choose a property" else "Properties")
     if (model.properties.isEmpty() && !model.busy && model.error == null) {
         Text("Your assigned properties will appear here.")
     }
@@ -76,7 +75,6 @@ internal fun PhonePropertyDetails(model: WorkspaceModel) {
     val role = model.account?.role
     PhoneBack(model, if (role == "worker") Page.Jobs else Page.Properties)
     val property = model.property ?: return
-    Heading(property.name)
     Detail("Access instructions", property.accessInstructions)
     PhoneLink("View property jobs") { model.open(Page.PropertyJobs(property.id), rememberCurrent = true) }
     if (role != "worker") {

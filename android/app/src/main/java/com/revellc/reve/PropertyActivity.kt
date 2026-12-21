@@ -71,7 +71,6 @@ internal fun PropertyActivityScreen(model: WorkspaceModel) {
 @Composable
 internal fun NewIncomeReceiptScreen(model: WorkspaceModel) {
     TextButton(onClick = model::back) { Text("Back") }
-    Heading("Record received income")
     val property = model.property ?: return
     Text(property.name)
     IncomeForm(model) { draft -> model.recordIncome(property.id, draft) }
@@ -80,7 +79,6 @@ internal fun NewIncomeReceiptScreen(model: WorkspaceModel) {
 @Composable
 internal fun IncomeDetailsScreen(model: WorkspaceModel) {
     TextButton(onClick = model::back) { Text("Back") }
-    Heading("Income receipt")
     val record = model.incomeReceipt ?: return
     ChatAction(model, "Discuss receipt", "property", "income", record.id)
     val values = record.values
