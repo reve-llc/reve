@@ -48,7 +48,6 @@ private fun receivedDate(value: String): String =
 
 @Composable
 internal fun PropertyActivityScreen(model: WorkspaceModel) {
-    SectionHeading("Property activity")
     if (model.propertyActivity.isEmpty()) Text("Received income and completed services will appear here.")
     model.propertyActivity.forEach { entry ->
         when (entry) {

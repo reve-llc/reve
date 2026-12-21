@@ -14,6 +14,8 @@ import java.io.File
 import java.io.IOException
 import java.time.Instant
 
+enum class JobSection { Overview, Checklist, Supplies, Visit }
+
 sealed interface Page {
     data object SignInPage : Page
     data object AcceptInvitation : Page
@@ -23,6 +25,8 @@ sealed interface Page {
     data class ChatThread(val id: String, val reference: ChatReference? = null) : Page
     data object Spending : Page
     data object Notifications : Page
+    data object More : Page
+    data object ScheduleProperty : Page
     data class NotificationTarget(val id: String) : Page
     data class NotificationPreferences(val propertyId: String) : Page
     data class SpendingDetails(val id: String) : Page
@@ -36,9 +40,12 @@ sealed interface Page {
     data class PropertyChecklist(val id: String, val service: String? = null) : Page
     data class ScheduleJob(val id: String, val sourceClaimId: String? = null) : Page
     data class PropertyDetails(val id: String) : Page
+    data class PropertyJobs(val id: String) : Page
+    data class PropertyActivity(val id: String) : Page
     data class NewIncomeReceipt(val propertyId: String) : Page
     data class IncomeDetails(val id: String) : Page
-    data class JobDetails(val id: String, val sourceClaimId: String? = null) : Page
+    data class JobDetails(val id: String, val sourceClaimId: String? = null, val section: JobSection = JobSection.Overview) : Page
+    data class GuestHandover(val checkinId: String) : Page
 }
 
 class WorkspaceModel(application: Application) : AndroidViewModel(application) {
@@ -67,6 +74,8 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
     var property by mutableStateOf<Property?>(null)
         private set
     var job by mutableStateOf<Job?>(null)
+        private set
+    internal var handoverJobs by mutableStateOf<List<Job>>(emptyList())
         private set
     internal var work by mutableStateOf<JSONObject?>(null)
         private set
@@ -208,6 +217,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         jobs = emptyList()
         property = null
         job = null
+        handoverJobs = emptyList()
         jobRecord = null
         work = null
         pendingWork = emptyList()
@@ -235,13 +245,14 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         publishedTemplateId = null
         val key = token ?: return
         val viewer = account ?: return
+        if (next == Page.More) return
         refreshOfflineView()
         val cachedRecord = jobRecord
         val cachedWork = work
         val cacheRevision = OfflineWork.changes.value
         runRequest {
             when (next) {
-                Page.Properties, Page.Invitations -> {
+                Page.Properties, Page.Invitations, Page.ScheduleProperty -> {
                     val result = api.properties(key)
                     val apply = { properties = result }
                     apply
@@ -356,6 +367,15 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
                     }
                     apply
                 }
+                is Page.GuestHandover -> {
+                    val cached = downloadedJobs.associateBy(Job::id)
+                    val remote = suspend { guestHandover(next.checkinId) { id -> api.job(api.jobRecord(key, id)) } }
+                    val result = if (viewer.role == "worker" && next.checkinId in cached) {
+                        offlineFallback(remote) ?: guestHandover(next.checkinId) { cached[it] }
+                    } else remote()
+                    val apply = { handoverJobs = result }
+                    apply
+                }
                 Page.ChecklistTemplates -> {
                     val result = api.templates(key)
                     val apply = { templates = result }
@@ -389,11 +409,23 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
                 }
                 is Page.PropertyDetails -> {
                     val result = api.property(key, next.id)
+                    val apply = { property = result }
+                    apply
+                }
+                is Page.PropertyJobs -> {
+                    val result = api.property(key, next.id)
                     val related = api.jobs(key, next.id)
-                    val activity = if (viewer.role == "worker") emptyList() else api.propertyActivity(key, next.id)
                     val apply = {
                         property = result
                         jobs = related
+                    }
+                    apply
+                }
+                is Page.PropertyActivity -> {
+                    val result = api.property(key, next.id)
+                    val activity = api.propertyActivity(key, next.id)
+                    val apply = {
+                        property = result
                         propertyActivity = activity
                     }
                     apply
@@ -448,8 +480,14 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         runRequest {
             val saved = api.scheduleJob(key, draft)
             val apply = {
-                history = listOf(Page.Jobs)
-                navigate(Page.JobDetails(saved.id))
+                if (draft.sourceClaimId == null) {
+                    history = emptyList()
+                    navigate(Page.Jobs)
+                    status = "Job added to the queue."
+                } else {
+                    history = listOf(Page.Jobs)
+                    navigate(Page.JobDetails(saved.id))
+                }
             }
             apply
         }
@@ -899,6 +937,21 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
 
     private fun scheduleSync(accountId: String) {
         if (offline.pending(accountId).any { it.error == null }) WorkSync.schedule(getApplication(), accountId)
+    }
+
+    private suspend fun guestHandover(checkinId: String, fetch: suspend (String) -> Job?): List<Job> {
+        val checkin = fetch(checkinId) ?: return emptyList()
+        suspend fun prerequisite(job: Job, requirement: String): Job? {
+            val id = job.entryGate?.takeIf { it.requirement == requirement }?.prerequisiteJobId ?: return null
+            return try {
+                fetch(id)?.takeIf { it.propertyId == checkin.propertyId }
+            } catch (failure: ApiError) {
+                if (failure.status in setOf(403, 404)) null else throw failure
+            }
+        }
+        val cleaning = prerequisite(checkin, "cleaning")
+        val checkout = cleaning?.let { prerequisite(it, "checkout") }
+        return listOfNotNull(checkout, cleaning, checkin).distinctBy(Job::id)
     }
 
     private suspend fun <T> offlineFallback(fetch: suspend () -> T): T? = try {
