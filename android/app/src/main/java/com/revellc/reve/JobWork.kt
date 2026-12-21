@@ -104,7 +104,7 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job) {
                 Text("View $prerequisiteLabel")
             }
         }
-        if (entryBlocked) OutlinedButton(enabled = !model.busy, onClick = model::reload) { Text("Refresh checklist") }
+        if (entryBlocked) OutlinedButton(enabled = !model.busy, border = controlBorder(!model.busy), onClick = model::reload) { Text("Refresh checklist") }
     }
     val status = when (work.optString("checkinOutcome")) {
         "staffed_handoff" -> "Key handoff recorded"
@@ -132,7 +132,7 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job) {
         val kinds = accepted.map { it.getString("kind") }.toSet()
         val waiting = pending.filter { it.kind == "evidence" && it.step == index }
         val waitingKinds = waiting.mapNotNull { it.evidenceKind }.toSet()
-        Column(verticalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.padding(vertical = 6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 6.dp)) {
             Text("${index + 1}. ${step.title}", style = MaterialTheme.typography.titleSmall)
             when {
                 index < done -> Text("Complete")
@@ -175,7 +175,7 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job) {
         else -> emptyList()
     }
     actions.forEach { action ->
-        OutlinedButton(enabled = !model.busy, onClick = { noteAction = action }) { Text(operationLabel(action)) }
+        OutlinedButton(enabled = !model.busy, border = controlBorder(!model.busy), onClick = { noteAction = action }) { Text(operationLabel(action)) }
     }
 
     val earlier = evidence.filter { it.getInt("attempt") != attempt }
@@ -258,7 +258,7 @@ internal fun JobMediaControls(
     }
 
     kinds.forEach { format ->
-        OutlinedButton(enabled = enabled, onClick = {
+        OutlinedButton(enabled = enabled, border = controlBorder(enabled), onClick = {
             val photo = format == "photo"
             val file = File(File(context.cacheDir, "capture").apply { mkdirs() },
                 UUID.randomUUID().toString() + if (photo) ".jpg" else ".mp4")

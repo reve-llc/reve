@@ -1,5 +1,6 @@
 package com.revellc.reve
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +27,12 @@ internal enum class PhoneDesign(val label: String) {
 }
 
 internal val LocalPhoneDesign = staticCompositionLocalOf { PhoneDesign.ServiceHandover }
+@Composable
+internal fun controlBorder(enabled: Boolean = true): BorderStroke {
+    val scheme = MaterialTheme.colorScheme
+    return BorderStroke(1.dp, if (enabled) scheme.outline else scheme.onSurface.copy(alpha = 0.12f))
+}
+
 internal val filterShape = RoundedCornerShape(10.dp)
 private val phoneShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),

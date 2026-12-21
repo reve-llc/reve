@@ -281,7 +281,7 @@ private fun InviteForm(model: WorkspaceModel, properties: List<Property>) {
 internal fun <T> Choice(label: String, selected: T, values: List<T>, name: (T) -> String, select: (T) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton(onClick = { expanded = true }) { Text("$label: " + name(selected)) }
+        OutlinedButton(onClick = { expanded = true }, border = controlBorder()) { Text("$label: " + name(selected)) }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             values.forEach { value ->
                 DropdownMenuItem(text = { Text(name(value)) }, onClick = { select(value); expanded = false })

@@ -210,8 +210,10 @@ private fun SpendingDecisionButtons(model: WorkspaceModel, requestId: String) {
     }
 
     NotesField("Decision note (optional)", note) { note = it.take(2000) }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(enabled = !model.busy, onClick = { decide("approved") }) { Text("Approve request") }
-        OutlinedButton(enabled = !model.busy, onClick = { decide("declined") }) { Text("Decline request") }
+        OutlinedButton(
+            enabled = !model.busy, border = controlBorder(!model.busy), onClick = { decide("declined") }
+        ) { Text("Decline request") }
     }
 }

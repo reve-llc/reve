@@ -134,11 +134,12 @@ internal fun JobsPage(model: WorkspaceModel, propertyName: String? = null) {
     if (root) {
         val properties = all.distinctBy(Job::propertyId).sortedBy(Job::propertyName)
         val selected = properties.firstOrNull { it.propertyId == propertyId }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Box {
                 OutlinedButton(
                     onClick = { filterOpen = true },
                     modifier = Modifier.heightIn(min = 48.dp),
+                    border = controlBorder(),
                     shape = filterShape
                 ) {
                     Text(selected?.propertyName ?: "All properties", Modifier.widthIn(max = 172.dp))
@@ -156,6 +157,7 @@ internal fun JobsPage(model: WorkspaceModel, propertyName: String? = null) {
             }
             FilterChip(
                 shape = filterShape,
+                border = controlBorder(),
                 selected = attention,
                 onClick = { attention = !attention },
                 label = { Text("Needs attention") },
