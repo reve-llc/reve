@@ -92,7 +92,7 @@ internal fun scheduleDate(time: String): String =
 internal fun ChecklistTemplatesScreen(model: WorkspaceModel) {
     var selectedId by remember { mutableStateOf<String?>(null) }
     val previous = model.templates.find { it.templateId == selectedId }
-    TextButton(onClick = model::back) { Text("Jobs") }
+    PhoneBack(model, Page.More)
     Heading("Checklist templates")
     model.templates.forEach { template ->
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -256,8 +256,8 @@ private fun PropertyInstructionsForm(
 @Composable
 internal fun ScheduleJobScreen(model: WorkspaceModel) {
     val sourceClaimId = (model.page as? Page.ScheduleJob)?.sourceClaimId
-    TextButton(onClick = model::back) { Text(if (sourceClaimId == null) "Property" else "Source claim") }
-    Heading(if (sourceClaimId == null) "Schedule a job" else "Schedule a follow-up job")
+    PhoneBack(model)
+    Heading(if (sourceClaimId == null) "Schedule job" else "Schedule a follow-up job")
     val property = model.property ?: return
     SectionHeading(property.name)
     if (model.workers.isEmpty()) {

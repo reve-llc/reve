@@ -88,8 +88,9 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job) {
     var note by rememberSaveable(job.id, attempt) { mutableStateOf("") }
     var selectedEvidence by rememberSaveable(job.id) { mutableStateOf<String?>(null) }
 
-    HorizontalDivider()
-    SectionHeading("Work checklist")
+    val cleaning = job.checklist.version.serviceType == "cleaning"
+    SectionHeading(if (cleaning) "Cleaning checklist" else "Work checklist")
+    Text("${localDone.coerceIn(0, steps.size)} of ${steps.size} complete", color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (gate != null) {
         val prerequisiteLabel = if (gate.requirement == "cleaning") "cleaning" else "guest checkout"
         val entryStatus = when {
@@ -147,7 +148,7 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job) {
                 val completeLabel = when (job.checkinMode.takeIf { index == steps.lastIndex }) {
                     "staffed" -> "Record key handoff"
                     "self" -> "Mark ready for self check-in"
-                    else -> "Complete step"
+                    else -> if (cleaning && index == steps.lastIndex) "Complete cleaning" else "Complete step"
                 }
                 EvidenceControls(model, job.id, index, attachKinds)
                 Button(

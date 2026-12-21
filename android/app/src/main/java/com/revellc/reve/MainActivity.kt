@@ -4,32 +4,24 @@ import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.PersistableBundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -39,26 +31,22 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -69,23 +57,6 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-private val Forest = Color(0xFF113B36)
-private val Surface = Color(0xFFF4F7F4)
-private val Muted = Color(0xFF4E655D)
-private val Palette = lightColorScheme(
-    primary = Forest,
-    onPrimary = Color.White,
-    surface = Color.White,
-    onSurface = Forest,
-    onSurfaceVariant = Muted,
-    surfaceVariant = Surface,
-    primaryContainer = Color(0xFFDCEBE2),
-    onPrimaryContainer = Forest,
-    outline = Color(0xFF859A90),
-    outlineVariant = Color(0xFFD7E3DA),
-    error = Color(0xFF922E26)
-)
-
 class MainActivity : ComponentActivity() {
     private var fixtureLink by mutableStateOf<Uri?>(null)
     private var notificationLink by mutableStateOf<String?>(null)
@@ -94,17 +65,41 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         fixtureLink = fixtureLink(intent)
         notificationLink = notificationLink(intent)
-        enableEdgeToEdge()
+        val preferences = getSharedPreferences("appearance", MODE_PRIVATE)
+        val statusBar = SystemBarStyle.dark(Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = statusBar)
         setContent {
-            MaterialTheme(colorScheme = Palette) {
-                val model = viewModel<WorkspaceModel>()
-                WorkspaceApp(model)
-                LaunchedEffect(notificationLink) {
-                    val id = notificationLink ?: return@LaunchedEffect
-                    model.openPushNotification(id)
-                    notificationLink = null
+            val systemDark = isSystemInDarkTheme()
+            var darkOverride by remember {
+                mutableStateOf(if (preferences.contains("dark")) preferences.getBoolean("dark", false) else null)
+            }
+            val darkAppearance = darkOverride ?: systemDark
+            LaunchedEffect(darkAppearance) {
+                val navigationBar = if (darkAppearance) SystemBarStyle.dark(Color.TRANSPARENT)
+                else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                enableEdgeToEdge(statusBarStyle = statusBar, navigationBarStyle = navigationBar)
+            }
+            val density = LocalDensity.current.density
+            val smallestWidth = LocalConfiguration.current.smallestScreenWidthDp
+            val tablet = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                windowManager.maximumWindowMetrics.bounds.let { minOf(it.width(), it.height()) / density >= 600 }
+            } else smallestWidth >= 600
+            RevePhoneTheme(darkAppearance) {
+                if (tablet) {
+                    PhoneOnlyScreen()
+                } else {
+                    val model = viewModel<WorkspaceModel>()
+                    WorkspaceApp(model, darkAppearance) { dark ->
+                        darkOverride = dark
+                        preferences.edit().putBoolean("dark", dark).apply()
+                    }
+                    LaunchedEffect(notificationLink) {
+                        val id = notificationLink ?: return@LaunchedEffect
+                        model.openPushNotification(id)
+                        notificationLink = null
+                    }
+                    if (BuildConfig.DEBUG) FixtureLink(model, fixtureLink) { fixtureLink = null }
                 }
-                if (BuildConfig.DEBUG) FixtureLink(model, fixtureLink) { fixtureLink = null }
             }
         }
     }
@@ -124,117 +119,12 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun WorkspaceApp(model: WorkspaceModel) {
-    BackHandler(enabled = model.canGoBack()) { model.back() }
-    val account = model.account
-    Scaffold(
-        topBar = {
-            Row(
-                Modifier.fillMaxWidth().background(Surface).statusBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Reve", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                if (account != null) {
-                    TextButton(onClick = model::signOut, enabled = !model.switchingRole) { Text("Sign out") }
-                }
-            }
-        }
-    ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding).imePadding(), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = 680.dp).fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                if (account != null) {
-                    Text(account.name, style = MaterialTheme.typography.bodyMedium, color = Muted)
-                    if (account.roles.size > 1) {
-                        WorkspacePicker(account, model)
-                    } else {
-                        Text(account.workspaceName, style = MaterialTheme.typography.titleMedium)
-                    }
-                    if (!model.switchingRole) WorkspaceNavigation(account, model)
-                }
-                model.error?.let {
-                    Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error)
-                }
-                model.status?.let {
-                    Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                }
-                if (model.busy) Text("Loading…", color = Muted)
-                if (account == null) {
-                    key(model.page) {
-                        AuthForm(model, accepting = model.page == Page.AcceptInvitation)
-                    }
-                } else if (model.switchingRole) {
-                    Text("Switching workspace…", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                } else {
-                    key(account.id, model.page) { WorkspacePage(model) }
-                }
-            }
-        }
-    }
+internal fun Heading(text: String, modifier: Modifier = Modifier) {
+    Text(text, modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
 }
 
 @Composable
-private fun WorkspacePicker(account: Account, model: WorkspaceModel) {
-    var expanded by remember(account.id) { mutableStateOf(false) }
-    Box {
-        OutlinedButton(onClick = { expanded = true }, enabled = !model.busy && !model.switchingRole) {
-            Text("Switch workspace · ${account.workspaceName}")
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            for (role in account.roles.filter { it != account.role }) {
-                DropdownMenuItem(
-                    text = { Text(workspaceName(role)) },
-                    onClick = {
-                        expanded = false
-                        model.switchRole(role)
-                    },
-                )
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun WorkspaceNavigation(account: Account, model: WorkspaceModel) {
-    val tabs = buildList {
-        if (account.role != "worker") add(Page.Properties to "Properties")
-        add(Page.Jobs to "Jobs")
-        add(Page.Chat to "Chat")
-        if (account.role != "worker") add(Page.Spending to "Spending")
-        if (account.role == "owner") add(Page.Notifications to "Notifications")
-        if (account.role == "manager") add(Page.Invitations to "Invitations")
-    }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        tabs.forEach { (destination, text) ->
-            val current = when (model.page) {
-                is Page.PropertyDetails, is Page.IncomeDetails, is Page.NewIncomeReceipt, is Page.NotificationPreferences -> Page.Properties
-                is Page.NotificationTarget -> if (account.role == "owner") Page.Notifications else Page.Chat
-                is Page.ChatThread -> Page.Chat
-                is Page.SpendingDetails, is Page.NewSpendingRequest, is Page.ApprovalRules -> Page.Spending
-                is Page.JobDetails, is Page.ScheduleJob, is Page.PropertyChecklist, Page.ChecklistTemplates -> Page.Jobs
-                else -> model.page
-            }
-            if (current == destination) {
-                OutlinedButton(onClick = { model.open(destination) }) { Text(text) }
-            } else {
-                TextButton(onClick = { model.open(destination) }) { Text(text) }
-            }
-        }
-    }
-    HorizontalDivider()
-}
-
-@Composable
-internal fun Heading(text: String) {
-    Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
-}
-
-@Composable
-private fun AuthForm(model: WorkspaceModel, accepting: Boolean) {
+internal fun AuthForm(model: WorkspaceModel, accepting: Boolean) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
@@ -275,85 +165,38 @@ internal fun Field(
 }
 
 @Composable
-private fun WorkspacePage(model: WorkspaceModel) {
-    when (model.page) {
-        Page.Properties -> {
-            Heading("Properties")
-            if (model.properties.isEmpty() && !model.busy && model.error == null) Text("Your assigned properties will appear here.")
-            model.properties.forEach { property ->
-                RecordRow(property.name) { model.open(Page.PropertyDetails(property.id), rememberCurrent = true) }
-            }
+internal fun WorkspacePage(model: WorkspaceModel, darkAppearance: Boolean, setDarkAppearance: (Boolean) -> Unit) {
+    when (val page = model.page) {
+        Page.Properties -> PropertyListScreen(model)
+        Page.ScheduleProperty -> PropertyListScreen(model, scheduling = true)
+        Page.Jobs -> JobsPage(model)
+        is Page.PropertyDetails -> PhonePropertyDetails(model)
+        is Page.PropertyJobs -> {
+            val property = model.property
+            if (property != null) JobsPage(model, property.name)
+            else PhoneBack(model, Page.Properties)
         }
-        Page.Jobs -> {
-            Heading("Jobs")
-            if (model.account?.role == "manager") {
-                TextButton(onClick = { model.open(Page.ChecklistTemplates, rememberCurrent = true) }) { Text("Checklist templates") }
-            }
-            JobRows(model)
-        }
-        is Page.PropertyDetails -> {
-            TextButton(onClick = model::back) { Text(if (model.account?.role == "worker") "Jobs" else "Back") }
+        is Page.PropertyActivity -> {
+            PhoneBack(model, Page.Properties)
+            Heading("Property activity")
             model.property?.let {
-                Heading(it.name)
-                if (model.account?.role != "worker") ChatAction(model, "Property chat", "property", propertyId = it.id)
-                if (model.account?.role == "owner") {
-                    TextButton(onClick = { model.open(Page.NotificationPreferences(it.id), rememberCurrent = true) }) {
-                        Text("Notification preferences")
-                    }
-                }
-                if (model.account?.role == "manager") {
-                    TextButton(onClick = { model.open(Page.NewIncomeReceipt(it.id), rememberCurrent = true) }) {
-                        Text("Record received income")
-                    }
-                    TextButton(onClick = { model.open(Page.ScheduleJob(it.id), rememberCurrent = true) }) { Text("Schedule a job") }
-                    TextButton(onClick = { model.open(Page.PropertyChecklist(it.id), rememberCurrent = true) }) {
-                        Text("Property checklist instructions")
-                    }
-                }
-                Detail("Access instructions", it.accessInstructions)
-                if (model.account?.role != "worker") PropertyActivityScreen(model)
-                Text("Jobs", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                JobRows(model, showProperty = false)
+                Text(it.name, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                PropertyActivityScreen(model)
             }
         }
-        is Page.JobDetails -> {
-            TextButton(onClick = model::back) { Text("Back") }
-            model.job?.let { job ->
-                Heading(job.title)
-                if (!model.usingDownloads) {
-                    val kind = if ((model.work?.optString("state") ?: job.workState) == "completed") "service" else "job"
-                    if (model.account?.role != "owner") ChatAction(model, "Job chat", "job", kind, job.id)
-                    if (model.account?.role != "worker") {
-                        val label = if (model.account?.role == "manager") "Discuss with owner" else "Discuss job"
-                        ChatAction(model, label, "property", kind, job.id)
-                    }
-                }
-                RecordRow("Property", job.propertyName) { model.open(Page.PropertyDetails(job.propertyId), rememberCurrent = true) }
-                Detail("Assigned worker", job.workerName)
-                Detail("Access instructions", job.accessInstructions)
-                JobPlanDetails(job)
-                JobOfflineControls(model, job)
-                JobVisitScreen(model)
-                job.sourceClaimJobId?.let { source ->
-                    TextButton(onClick = { model.open(Page.JobDetails(source), rememberCurrent = true) }) { Text("View source claim") }
-                }
-                listOf("Linked cleaning jobs" to job.linkedCleaningJobs, "Linked check-in jobs" to job.linkedCheckinJobs)
-                    .forEach { (heading, jobs) ->
-                        if (jobs.isNotEmpty()) SectionHeading(heading)
-                        jobs.forEach { linked ->
-                            TextButton(onClick = { model.open(Page.JobDetails(linked.id), rememberCurrent = true) }) {
-                                Text(linked.title)
-                            }
-                        }
-                    }
-                JobSuppliesScreen(model, job)
-                JobWorkScreen(model, job)
-            }
-        }
+        is Page.JobDetails -> FocusedJobScreen(model, page)
+        is Page.GuestHandover -> GuestHandoverScreen(model)
+        Page.More -> MoreScreen(model, darkAppearance, setDarkAppearance)
         Page.Chat -> ChatInbox(model)
-        is Page.ChatThread -> ChatThreadScreen(model, model.page as Page.ChatThread)
-        Page.Spending -> SpendingListScreen(model)
-        Page.Notifications -> NotificationInbox(model)
+        is Page.ChatThread -> ChatThreadScreen(model, page)
+        Page.Spending -> {
+            if (model.account?.role != "owner") PhoneBack(model, Page.More)
+            SpendingListScreen(model)
+        }
+        Page.Notifications -> {
+            PhoneBack(model, Page.More)
+            NotificationInbox(model)
+        }
         is Page.NotificationPreferences -> NotificationPreferenceScreen(model)
         is Page.NotificationTarget -> {
             TextButton(onClick = { model.open(if (model.account?.role == "owner") Page.Notifications else Page.Chat) }) {
@@ -364,12 +207,13 @@ private fun WorkspacePage(model: WorkspaceModel) {
         is Page.SpendingDetails -> SpendingDetailsScreen(model)
         is Page.NewIncomeReceipt -> NewIncomeReceiptScreen(model)
         is Page.IncomeDetails -> IncomeDetailsScreen(model)
-        is Page.NewSpendingRequest -> NewSpendingScreen(model, model.page as Page.NewSpendingRequest)
+        is Page.NewSpendingRequest -> NewSpendingScreen(model, page)
         is Page.ApprovalRules -> ApprovalRulesScreen(model)
         Page.ChecklistTemplates -> ChecklistTemplatesScreen(model)
         is Page.PropertyChecklist -> PropertyChecklistScreen(model)
         is Page.ScheduleJob -> ScheduleJobScreen(model)
         Page.Invitations -> {
+            PhoneBack(model, Page.More)
             Heading("Invitations")
             if (model.properties.isNotEmpty()) InviteForm(model, model.properties)
             else if (!model.busy && model.error == null) Text("You need an assigned property before you can create an invitation.")
@@ -382,46 +226,12 @@ private fun WorkspacePage(model: WorkspaceModel) {
 }
 
 @Composable
-private fun JobRows(model: WorkspaceModel, showProperty: Boolean = true) {
-    val showDownloads = showProperty && model.downloadedJobs.isNotEmpty()
-    val downloadedIds = if (showDownloads) model.downloadedJobs.map { it.id }.toSet() else emptySet()
-    val onlineJobs = model.jobs.filterNot { it.id in downloadedIds }
-    if (model.usingDownloads && model.downloadedJobs.isEmpty()) Text("No jobs downloaded. Connect to load your assignments.")
-    else if (onlineJobs.isEmpty() && !showDownloads && !model.busy && model.error == null) Text("No assigned jobs yet.")
-
-    fun subtitle(job: Job): String {
-        val recordContext = if (showProperty) job.propertyName else job.workerName
-        val time = job.schedule?.let { it.scheduledAt ?: it.dueAt }
-        val claims = when (job.openClaims) {
-            0 -> null
-            1 -> "1 open claim"
-            else -> "${job.openClaims} open claims"
-        }
-        val gate = job.entryGate?.let { if (it.state == "blocked") "Entry blocked" else "Entry released" }
-        return listOfNotNull(recordContext, time?.let(::scheduleDate), job.workState?.let(::workStatus), gate, claims).joinToString(" · ")
-    }
-
-    if (showDownloads) {
-        SectionHeading("Downloaded jobs")
-        model.downloadedJobs.forEach { job ->
-            val latest = model.jobs.firstOrNull { it.id == job.id } ?: job
-            RecordRow(latest.title, subtitle(latest)) { model.open(Page.JobDetails(job.id), rememberCurrent = true) }
-        }
-    }
-    if (showDownloads && onlineJobs.isNotEmpty()) SectionHeading("Other assignments")
-    onlineJobs.forEach { job ->
-        RecordRow(job.title, subtitle(job)) { model.open(Page.JobDetails(job.id), rememberCurrent = true) }
-    }
-
-}
-
-@Composable
 internal fun RecordRow(title: String, subtitle: String? = null, open: () -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(onClick = open).heightIn(min = 48.dp).padding(vertical = 8.dp),
         verticalArrangement = Arrangement.Center
     ) {
         Text(title, style = MaterialTheme.typography.titleMedium)
-        subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Muted) }
+        subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
     HorizontalDivider()
 }
@@ -469,7 +279,7 @@ private fun InvitationResult(invitation: Invitation) {
         DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
             .withZone(ZoneId.systemDefault()).format(Instant.parse(invitation.expiresAt))
     }
-    Card(colors = CardDefaults.cardColors(containerColor = Surface)) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Invitation created", style = MaterialTheme.typography.titleLarge)
             Text("Share this code privately with the invited person. It can be used once and expires $expires.")

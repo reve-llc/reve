@@ -81,7 +81,7 @@ internal fun ChatInbox(model: WorkspaceModel) {
 
 @Composable
 internal fun ChatThreadScreen(model: WorkspaceModel, target: Page.ChatThread) {
-    TextButton(onClick = { model.open(Page.Chat) }) { Text("Back to chat") }
+    PhoneBack(model, Page.Chat)
     val thread = model.conversation
     val history = model.chatPage
     if (thread == null || history == null) {
