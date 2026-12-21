@@ -37,13 +37,14 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 data class ChecklistStep(
     val title: String = "", val instructions: String = "",
-    val requiredEvidence: List<String> = emptyList(), val preEntry: Boolean = false
+    val requiredEvidence: List<String> = listOf("photo"), val preEntry: Boolean = false, val position: String = ""
 )
 data class ChecklistVersion(
     val id: String, val templateId: String, val title: String, val serviceType: String,
@@ -77,7 +78,8 @@ data class JobDraft(
     val title: String, val propertyId: String, val workerId: String, val checklistVersionId: String,
     val accessStart: String, val accessEnd: String, val scheduledAt: String?,
     val guestArrivalAt: String?, val leadMinutes: Int?, val sourceClaimId: String? = null,
-    val checkoutAccessMethod: String? = null, val prerequisiteJobId: String? = null, val checkinMode: String? = null
+    val checkoutAccessMethod: String? = null, val prerequisiteJobId: String? = null, val checkinMode: String? = null,
+    val instructions: String? = null
 )
 
 internal fun serviceName(value: String) =
@@ -85,15 +87,17 @@ internal fun serviceName(value: String) =
 
 private val localDateTimeFormat = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
 
+// Older Android versions only accept Z in Instant.parse. The API also sends numeric offsets.
+internal fun apiInstant(time: String): Instant = OffsetDateTime.parse(time).toInstant()
+
 internal fun scheduleDate(time: String): String =
-    localDateTimeFormat.withZone(ZoneId.systemDefault()).format(Instant.parse(time))
+    localDateTimeFormat.withZone(ZoneId.systemDefault()).format(apiInstant(time))
 
 @Composable
 internal fun ChecklistTemplatesScreen(model: WorkspaceModel) {
     var selectedId by remember { mutableStateOf<String?>(null) }
     val previous = model.templates.find { it.templateId == selectedId }
     PhoneBack(model, Page.More)
-    Heading("Checklist templates")
     model.templates.forEach { template ->
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(template.title, fontWeight = FontWeight.SemiBold)
@@ -155,16 +159,14 @@ private fun ChecklistStepsEditor(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Step ${index + 1}", fontWeight = FontWeight.SemiBold)
                 Field("Step title", step.title, { edit(step.copy(title = it.take(120))) })
+                NotesField("Where to stand and what to frame", step.position) { edit(step.copy(position = it.take(300))) }
                 NotesField("Step instructions", step.instructions) { edit(step.copy(instructions = it.take(600))) }
-                listOf("photo", "video").forEach { kind ->
-                    EvidenceCheckbox("Require $kind", kind in step.requiredEvidence, kind != "photo" || !step.preEntry) { checked ->
-                        val required = if (checked) step.requiredEvidence + kind else step.requiredEvidence - kind
-                        edit(step.copy(requiredEvidence = required))
-                    }
+                Choice("Capture", step.requiredEvidence.firstOrNull() ?: "photo",
+                    if (step.preEntry) listOf("photo") else listOf("photo", "video"), ::serviceName) { kind ->
+                    edit(step.copy(requiredEvidence = listOf(kind)))
                 }
                 if (index == 0) EvidenceCheckbox("Exterior photo before entry", step.preEntry) { checked ->
-                    val required = if (checked) (step.requiredEvidence + "photo").distinct() else step.requiredEvidence
-                    edit(step.copy(preEntry = checked, requiredEvidence = required))
+                    edit(step.copy(preEntry = checked, requiredEvidence = listOf("photo")))
                 }
                 if (rows.size > minimum) TextButton(onClick = { update(rows.filterNot { it.id == row.id }) }) {
                     Text("Remove step ${index + 1}")
@@ -193,7 +195,6 @@ private fun EvidenceCheckbox(label: String, checked: Boolean, enabled: Boolean =
 @Composable
 internal fun PropertyChecklistScreen(model: WorkspaceModel) {
     TextButton(onClick = model::back) { Text("Property") }
-    Heading("Property checklist instructions")
     val property = model.property ?: return
     SectionHeading(property.name)
     val service = model.settingsService
@@ -257,31 +258,34 @@ private fun PropertyInstructionsForm(
 internal fun ScheduleJobScreen(model: WorkspaceModel) {
     val sourceClaimId = (model.page as? Page.ScheduleJob)?.sourceClaimId
     PhoneBack(model)
-    Heading(if (sourceClaimId == null) "Schedule job" else "Schedule a follow-up job")
     val property = model.property ?: return
     SectionHeading(property.name)
     if (model.workers.isEmpty()) {
         Text("Invite a worker to ${property.name} before scheduling a job.")
         return
     }
-    if (model.templates.isEmpty()) {
+    var task by remember { mutableStateOf(model.templates.isEmpty() && sourceClaimId == null) }
+    if (sourceClaimId == null) Choice("Job type", task, listOf(false, true), { if (it) "Task" else "Workflow" }) { task = it }
+    if (!task && model.templates.isEmpty()) {
         TextButton(onClick = { model.open(Page.ChecklistTemplates, rememberCurrent = true) }) { Text("Create a checklist template") }
         return
     }
-    ScheduleJobForm(model, property, model.workers, model.templates, sourceClaimId)
+    ScheduleJobForm(model, property, model.workers, model.templates, sourceClaimId, task)
 }
 
 @Composable
 private fun ScheduleJobForm(
     model: WorkspaceModel, property: Property, workers: List<PropertyWorker>, templates: List<ChecklistVersion>,
-    sourceClaimId: String?
+    sourceClaimId: String?, task: Boolean
 ) {
+    var instructions by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
     var worker by remember { mutableStateOf(workers.first()) }
-    var template by remember { mutableStateOf(templates.first()) }
+    var selected by remember { mutableStateOf(templates.firstOrNull()) }
+    val template = selected.takeUnless { task }
     var checkoutAccess by remember { mutableStateOf<String?>(null) }
-    var checkinMode by remember(template.serviceType) { mutableStateOf<String?>(null) }
-    var prerequisite by remember(template.serviceType) { mutableStateOf<Job?>(null) }
+    var checkinMode by remember(template?.serviceType) { mutableStateOf<String?>(null) }
+    var prerequisite by remember(template?.serviceType) { mutableStateOf<Job?>(null) }
     var relative by remember { mutableStateOf(false) }
     var scheduledAt by remember { mutableStateOf<String?>(null) }
     var guestArrivalAt by remember { mutableStateOf<String?>(null) }
@@ -290,10 +294,10 @@ private fun ScheduleJobForm(
     var accessEnd by remember { mutableStateOf<String?>(null) }
     val minutes = lead.toIntOrNull()
     val validTime = if (relative) guestArrivalAt != null && minutes != null && minutes > 0 else scheduledAt != null
-    val isCheckout = template.serviceType == "guest_checkout"
-    val isCheckin = template.serviceType == "guest_checkin"
-    val isCleaning = template.serviceType == "cleaning"
-    val prerequisiteJobs = when (template.serviceType) {
+    val isCheckout = template?.serviceType == "guest_checkout"
+    val isCheckin = template?.serviceType == "guest_checkin"
+    val isCleaning = template?.serviceType == "cleaning"
+    val prerequisiteJobs = when (template?.serviceType) {
         "cleaning" -> model.jobs.filter { it.checkoutAccessMethod != null }
         "guest_checkin" -> model.jobs.filter { it.checklist?.version?.serviceType == "cleaning" }
         else -> emptyList()
@@ -301,7 +305,10 @@ private fun ScheduleJobForm(
 
     Field("Job title", title, { title = it.take(120) })
     Choice("Assigned worker", worker, workers, PropertyWorker::name, { worker = it })
-    Choice("Checklist version", template, templates, { "${it.title}, version ${it.version}" }, { template = it })
+    if (task) {
+        NotesField("Task instructions", instructions) { instructions = it.take(2000) }
+        Text("Workers can add a live photo or video before marking the task done.")
+    } else Choice("Workflow", checkNotNull(template), templates, { "${it.title}, version ${it.version}" }) { selected = it }
     if (isCheckout) {
         Choice("Checkout access method", checkoutAccess, listOf(null, "concierge", "lockbox"),
             { it?.let(::serviceName) ?: "Choose an access method" }, { checkoutAccess = it })
@@ -342,20 +349,20 @@ private fun ScheduleJobForm(
             (!isCheckout || checkoutAccess != null) && (!isCheckin || checkinMode != null),
         onClick = {
             model.scheduleJob(JobDraft(
-                title, property.id, worker.id, template.id, checkNotNull(accessStart), checkNotNull(accessEnd),
+                title, property.id, worker.id, template?.id.orEmpty(), checkNotNull(accessStart), checkNotNull(accessEnd),
                 scheduledAt.takeUnless { relative }, guestArrivalAt.takeIf { relative }, minutes.takeIf { relative },
-                sourceClaimId, checkoutAccess.takeIf { isCheckout }, prerequisite?.id, checkinMode.takeIf { isCheckin }
+                sourceClaimId, checkoutAccess.takeIf { isCheckout }, prerequisite?.id, checkinMode.takeIf { isCheckin },
+                instructions.takeIf { task }
             ))
         }
     ) { Text(if (sourceClaimId == null) "Schedule job" else "Schedule follow-up") }
 }
 
 @Composable
-private fun DateTimeField(label: String, time: String?, onSelect: (String) -> Unit) {
+internal fun DateTimeField(label: String, time: String?, onSelect: (String) -> Unit, zone: ZoneId = ZoneId.systemDefault()) {
     val context = LocalContext.current
     OutlinedButton(onClick = {
-        val zone = ZoneId.systemDefault()
-        val selected = time?.let { LocalDateTime.ofInstant(Instant.parse(it), zone) } ?: LocalDateTime.now(zone)
+        val selected = time?.let { LocalDateTime.ofInstant(apiInstant(it), zone) } ?: LocalDateTime.now(zone)
         DatePickerDialog(context, { _, year, month, day ->
             TimePickerDialog(context, { _, hour, minute ->
                 val value = LocalDateTime.of(year, month + 1, day, hour, minute)
@@ -363,7 +370,7 @@ private fun DateTimeField(label: String, time: String?, onSelect: (String) -> Un
             }, selected.hour, selected.minute, DateFormat.is24HourFormat(context)).show()
         }, selected.year, selected.monthValue - 1, selected.dayOfMonth).show()
     }) {
-        Text(if (time == null) label else "$label · ${scheduleDate(time)}")
+        Text(if (time == null) label else "$label · ${localDateTimeFormat.withZone(zone).format(apiInstant(time))}")
     }
 }
 
@@ -390,6 +397,10 @@ internal fun JobPlanDetails(job: Job) {
     Detail(if (schedule.scheduledAt != null) "Scheduled time" else "Due time", scheduleDate(time))
     schedule.guestArrivalAt?.let { Detail("Guest arrival", scheduleDate(it)) }
     Detail("Access window", "${scheduleDate(schedule.accessStart)} – ${scheduleDate(schedule.accessEnd)}")
+    if (job.task) {
+        checklist.version.steps.firstOrNull()?.instructions?.takeIf { it.isNotBlank() }?.let { Detail("Instructions", it) }
+        return
+    }
     SectionHeading("${checklist.version.title}, version ${checklist.version.version}")
     Text(serviceName(checklist.version.serviceType))
     if (checklist.propertyInstructions.isNotEmpty()) Detail("Property instructions", checklist.propertyInstructions)

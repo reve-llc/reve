@@ -9,6 +9,7 @@ import { RecordView } from "./records";
 import { NewSpendingRequest, SpendingDetails, SpendingList } from "./spending";
 import { ApprovalRules } from "./approval-rules";
 import { IncomeDetails, NewIncomeReceipt, PropertyActivity } from "./property-activity";
+import { AssignJob, JobProfiles, PropertySchedule } from "./job-profiles";
 import { ChecklistTemplates, JobPlanDetails, PropertyChecklistPage, ScheduleJobPage, scheduleDate } from "./scheduling";
 import { RentalDetails, RentalListings, RentalsHeader, type Section } from "./rentals/site";
 import googleButton from "./google-sign-in.png?no-inline";
@@ -132,6 +133,9 @@ function JobsList({ propertyId }: { propertyId?: string }) {
         <Link to={"/workspace/jobs/" + job.id}>
           <strong>{job.title}</strong>
           <span className="muted">{propertyId ? job.workerName : job.propertyName}</span>
+          {job.unassigned && !propertyId && <span>Unassigned</span>}
+          {job.kind === "task" && <span>Task</span>}
+          {job.automatic && <span>Automatic</span>}
           {job.workState && job.workState !== "in_progress" && <span>{workStateLabel[job.workState]}</span>}
           {job.entryGate && <span>{job.entryGate.state === "blocked" ? "Entry blocked" : "Entry released"}</span>}
           {!!job.openClaims && <span>{job.openClaims} open {job.openClaims === 1 ? "claim" : "claims"}</span>}
@@ -157,6 +161,7 @@ function PropertyDetails({ role }: { role: User["role"] }) {
       {role === "manager" && <div className="page-actions">
         <Link to={`/workspace/income/new/${property.id}`}>Record received income</Link>
         <Link to={`/workspace/jobs/schedule/${property.id}`}>Schedule a job</Link>
+        <Link to={`/workspace/properties/${property.id}/schedule`}>Automatic jobs and stays</Link>
         <Link to={`/workspace/jobs/checklist-instructions/${property.id}`}>Property checklist instructions</Link>
       </div>}
       <section className="details"><h2>Access instructions</h2><p>{property.accessInstructions}</p></section>
@@ -172,30 +177,43 @@ function JobDetails({ role }: { role: User["role"] }) {
     <Link className="back" to="/workspace/jobs">Jobs</Link>
     <RecordView<Job> key={id} path={"/jobs/" + encodeURIComponent(id ?? "")}>{(job) => <>
       <h1>{job.title}</h1>
-      <div className="page-actions">
-        {role !== "owner" && <ChatAction label="Job chat" context={{ scope: "job",
-          reference: { kind: job.workState === "completed" ? "service" : "job", id: job.id } }} />}
-        {role !== "worker" && <ChatAction label={role === "manager" ? "Discuss with owner" : "Discuss job"}
-          context={{ scope: "property", reference: { kind: job.workState === "completed" ? "service" : "job", id: job.id } }} />}
-      </div>
-      <dl className="details">
-        <div><dt>Property</dt><dd><Link to={"/workspace/properties/" + job.propertyId}>{job.propertyName}</Link></dd></div>
-        <div><dt>Assigned worker</dt><dd>{job.workerName}</dd></div>
-        <div><dt>Access instructions</dt><dd>{job.accessInstructions}</dd></div>
-      </dl>
-      <JobPlanDetails job={job} />
-      {job.sourceClaimJobId && <p><Link to={`/workspace/jobs/${job.sourceClaimJobId}#claim-${job.sourceClaimId}`}>View source claim</Link></p>}
-      {([
-        ["Linked cleaning jobs", job.linkedCleaningJobs],
-        ["Linked check-in jobs", job.linkedCheckinJobs],
-      ] as const).map(([heading, jobs]) => !!jobs?.length && <section key={heading} className="details">
-        <h2>{heading}</h2>
-        <ul>{jobs.map((linked) =>
-          <li key={linked.id}><Link to={`/workspace/jobs/${linked.id}`}>{linked.title}</Link></li>
-        )}</ul>
-      </section>)}
-      <JobWorkView job={job} role={role} />
+      {role === "worker" && job.checklist ? <>
+        <p>{job.propertyName}</p>
+        <JobWorkView job={job} role={role} />
+        <details><summary>Job details and chat</summary><JobContext job={job} role={role} /></details>
+      </> : <>
+        <JobContext job={job} role={role} />
+        <JobWorkView job={job} role={role} />
+      </>}
     </>}</RecordView>
+  </>;
+}
+
+function JobContext({ job, role }: { job: Job; role: User["role"] }) {
+  return <>
+    <div className="page-actions">
+      {role !== "owner" && <ChatAction label="Job chat" context={{ scope: "job",
+        reference: { kind: job.workState === "completed" ? "service" : "job", id: job.id } }} />}
+      {role !== "worker" && <ChatAction label={role === "manager" ? "Discuss with owner" : "Discuss job"}
+        context={{ scope: "property", reference: { kind: job.workState === "completed" ? "service" : "job", id: job.id } }} />}
+    </div>
+    <dl className="details">
+      <div><dt>Property</dt><dd><Link to={"/workspace/properties/" + job.propertyId}>{job.propertyName}</Link></dd></div>
+      <div><dt>Assigned worker</dt><dd>{job.workerName}</dd></div>
+      <div><dt>Access instructions</dt><dd>{job.accessInstructions}</dd></div>
+    </dl>
+    {job.unassigned && role === "manager" && <AssignJob job={job} />}
+    <JobPlanDetails job={job} />
+    {job.sourceClaimJobId && <p><Link to={`/workspace/jobs/${job.sourceClaimJobId}#claim-${job.sourceClaimId}`}>View source claim</Link></p>}
+    {([
+      ["Linked cleaning jobs", job.linkedCleaningJobs],
+      ["Linked check-in jobs", job.linkedCheckinJobs],
+    ] as const).map(([heading, jobs]) => !!jobs?.length && <section key={heading} className="details">
+      <h2>{heading}</h2>
+      <ul>{jobs.map((linked) =>
+        <li key={linked.id}><Link to={`/workspace/jobs/${linked.id}`}>{linked.title}</Link></li>
+      )}</ul>
+    </section>)}
   </>;
 }
 
@@ -312,11 +330,13 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
             <Route path="properties/:id" element={<PropertyDetails role={user.role} />} />
           </>}
           <Route path="jobs" element={<><h1>Jobs</h1>
-            {user.role === "manager" && <div className="page-actions"><Link to="/workspace/jobs/checklists">Checklist templates</Link></div>}
+            {user.role === "manager" && <div className="page-actions"><Link to="/workspace/jobs/profiles">Job profiles</Link><Link to="/workspace/jobs/checklists">Checklist templates</Link></div>}
             <JobsList />
           </>} />
           {user.role === "manager" && <>
             <Route path="income/new/:id" element={<NewIncomeReceipt />} />
+            <Route path="jobs/profiles" element={<JobProfiles />} />
+            <Route path="properties/:id/schedule" element={<PropertySchedule />} />
             <Route path="jobs/checklists" element={<ChecklistTemplates />} />
             <Route path="jobs/checklist-instructions/:id" element={<PropertyChecklistPage />} />
             <Route path="jobs/schedule/:id" element={<ScheduleJobPage />} />

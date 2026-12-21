@@ -18,6 +18,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -44,7 +47,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -52,7 +54,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -119,18 +120,12 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-internal fun Heading(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
-}
-
-@Composable
 internal fun AuthForm(model: WorkspaceModel, accepting: Boolean) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
 
-    Heading(if (accepting) "Accept invitation" else "Sign in to Reve")
     if (accepting) {
         Text("Enter the code you received. If you already use Reve, enter your current password.")
         Field("Invitation code", code, { code = it })
@@ -165,7 +160,9 @@ internal fun Field(
 }
 
 @Composable
-internal fun WorkspacePage(model: WorkspaceModel, darkAppearance: Boolean, setDarkAppearance: (Boolean) -> Unit) {
+internal fun WorkspacePage(
+    model: WorkspaceModel, darkAppearance: Boolean, setDarkAppearance: (Boolean) -> Unit
+) {
     when (val page = model.page) {
         Page.Properties -> PropertyListScreen(model)
         Page.ScheduleProperty -> PropertyListScreen(model, scheduling = true)
@@ -178,7 +175,6 @@ internal fun WorkspacePage(model: WorkspaceModel, darkAppearance: Boolean, setDa
         }
         is Page.PropertyActivity -> {
             PhoneBack(model, Page.Properties)
-            Heading("Property activity")
             model.property?.let {
                 Text(it.name, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 PropertyActivityScreen(model)
@@ -209,12 +205,13 @@ internal fun WorkspacePage(model: WorkspaceModel, darkAppearance: Boolean, setDa
         is Page.IncomeDetails -> IncomeDetailsScreen(model)
         is Page.NewSpendingRequest -> NewSpendingScreen(model, page)
         is Page.ApprovalRules -> ApprovalRulesScreen(model)
+        Page.JobProfiles -> JobProfilesScreen(model)
+        is Page.Automation -> PropertyAutomationScreen(model)
         Page.ChecklistTemplates -> ChecklistTemplatesScreen(model)
         is Page.PropertyChecklist -> PropertyChecklistScreen(model)
         is Page.ScheduleJob -> ScheduleJobScreen(model)
         Page.Invitations -> {
             PhoneBack(model, Page.More)
-            Heading("Invitations")
             if (model.properties.isNotEmpty()) InviteForm(model, model.properties)
             else if (!model.busy && model.error == null) Text("You need an assigned property before you can create an invitation.")
         }
@@ -227,11 +224,19 @@ internal fun WorkspacePage(model: WorkspaceModel, darkAppearance: Boolean, setDa
 
 @Composable
 internal fun RecordRow(title: String, subtitle: String? = null, open: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clickable(onClick = open).heightIn(min = 48.dp).padding(vertical = 8.dp),
-        verticalArrangement = Arrangement.Center
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = open)
+            .heightIn(min = 64.dp).padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            subtitle?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        PhoneIcon(R.drawable.workspace_next, 16, MaterialTheme.colorScheme.onSurfaceVariant)
     }
     HorizontalDivider()
 }
@@ -262,7 +267,7 @@ private fun InviteForm(model: WorkspaceModel, properties: List<Property>) {
 internal fun <T> Choice(label: String, selected: T, values: List<T>, name: (T) -> String, select: (T) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton(onClick = { expanded = true }) { Text("$label: " + name(selected)) }
+        OutlinedButton(onClick = { expanded = true }, border = controlBorder()) { Text("$label: " + name(selected)) }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             values.forEach { value ->
                 DropdownMenuItem(text = { Text(name(value)) }, onClick = { select(value); expanded = false })
@@ -277,7 +282,7 @@ private fun InvitationResult(invitation: Invitation) {
     var copied by remember(invitation.token) { mutableStateOf(false) }
     val expires = remember(invitation.expiresAt) {
         DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-            .withZone(ZoneId.systemDefault()).format(Instant.parse(invitation.expiresAt))
+            .withZone(ZoneId.systemDefault()).format(apiInstant(invitation.expiresAt))
     }
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

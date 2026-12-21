@@ -1,6 +1,6 @@
 # Reve property operations
 
-Reve helps owners, workers, and managers coordinate property service, spending approvals, and received income. The existing Reve demo is the design and workflow reference for the first release.
+Reve helps owners, workers, and managers coordinate property service, spending approvals, and received income. The [Android design guide](docs/android-design.md) covers Service Handover, the app’s single visual identity, along with role flows and the Impeccable review checklist. The [prototype](prototype/index.html) compares it with the Orchard concept. The existing Reve demo remains the workflow reference for the first release.
 
 ## First release
 
@@ -60,6 +60,12 @@ The [workspace API contract](docs/api.md) defines role access, sessions, invitat
 For a hosted environment, run migrations with a migration role and run the API with a separate role limited to the application's tables. Keep `REVE_LOCAL_HTTP` unset, put the Go service behind an HTTPS reverse proxy and preserve the incoming Host header. Reve shares sign-in and invitation attempt limits across instances through PostgreSQL. Build a hosted Android app with `-PreveApiUrl=https://<your-workspace-host>`.
 
 Managers can configure required supplies and their storage locations under each property's checklist instructions. The assigned job keeps a copy of that pick list. Workers can confirm pickup, send supply and extra-service claims, and submit queued claims after Android reconnects. Managers can resolve claims or schedule linked follow-up jobs from job details.
+
+Choose **Workflow** to assign an ordered checklist or **Task** for instructions with optional live evidence. To schedule either automatically, open **More → Job profiles** on Android or **Jobs → Job profiles** on the web. Add a guest or recurring rule to Default. Open **Properties → a property → Automatic jobs and stays** to enter stays, set workers or select another profile. See [job profiles and timing](docs/api.md#automatic-jobs) for the scheduler and deployment behavior.
+
+For a [guided walkthrough](docs/android-design.md#guided-walkthrough), schedule the same checklist version at the same property. Each step requires exactly one live photo or one live video. Accepting it advances to the next step or finishes the visit. A manager opens the completed job’s checklist, checks the media for private details, selects **Set as reference**, confirms where to stand at every stop and saves. Later workers see one stop at a time with its example. To change the guide, open another completed visit and choose **Replace reference**. Completing a visit never changes the guide automatically.
+
+Android and web use the live camera for evidence, repair photos and receipts. Allow camera access and use HTTPS or localhost in the browser. Video recording is silent and stops after 20 seconds or at the size limit. Workers can retake a capture before using it. There is no gallery or file picker.
 
 The Go API can store checklist evidence and stream private media from S3-compatible object storage. Set `REVE_MEDIA_BUCKET` and `AWS_REGION`, and supply credentials through the standard AWS SDK credential chain. Use `REVE_S3_ENDPOINT` for an S3-compatible provider such as MinIO. Block public access at the bucket and grant the API read access to workspace media and `s3:PutObject` for the `evidence/` prefix. Configure any reverse proxy to allow evidence request bodies up to 32 MiB. Use HTTPS for remote storage. The local loopback development mode also supports an HTTP endpoint and can run before a bucket is configured. Media links are authenticated API URLs scoped to property membership and job assignment.
 

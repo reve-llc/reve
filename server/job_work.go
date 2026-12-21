@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"slices"
 	"strings"
 	"time"
 
@@ -23,16 +22,17 @@ const (
 )
 
 type jobWork struct {
-	Attempt        int            `json:"attempt"`
-	State          string         `json:"state"`
-	CompletedSteps int            `json:"completedSteps"`
-	CompletedAt    *time.Time     `json:"completedAt,omitempty"`
-	CheckinOutcome *string        `json:"checkinOutcome,omitempty"`
-	Evidence       []workEvidence `json:"evidence"`
-	History        []workEvent    `json:"history"`
-	Supplies       jobSupplies    `json:"supplies"`
-	Visit          jobVisit       `json:"visit"`
-	EntryGate      *entryGate     `json:"entryGate,omitempty"`
+	Attempt        int                   `json:"attempt"`
+	State          string                `json:"state"`
+	CompletedSteps int                   `json:"completedSteps"`
+	CompletedAt    *time.Time            `json:"completedAt,omitempty"`
+	CheckinOutcome *string               `json:"checkinOutcome,omitempty"`
+	Reference      *walkthroughReference `json:"reference,omitempty"`
+	Evidence       []workEvidence        `json:"evidence"`
+	History        []workEvent           `json:"history"`
+	Supplies       jobSupplies           `json:"supplies"`
+	Visit          jobVisit              `json:"visit"`
+	EntryGate      *entryGate            `json:"entryGate,omitempty"`
 }
 
 type workEvidence struct {
@@ -52,6 +52,7 @@ type workEvent struct {
 }
 
 type workTarget struct {
+	task         bool
 	propertyID   string
 	steps        []checklistStep
 	work         jobWork
@@ -81,7 +82,7 @@ func (a *app) readJobWork(ctx context.Context, account user, id string) (jobWork
 	var work jobWork
 	var policy fulfillmentPolicy
 	err := a.db.QueryRow(ctx, `SELECT COALESCE(w.attempt,1),COALESCE(w.state,'in_progress'),
-		COALESCE(w.completed_steps,0),w.completed_at,
+		COALESCE(w.completed_steps,0),w.completed_at,`+referenceRecord+`,
 		CASE WHEN w.state='completed' THEN CASE plan.checkin_mode
 			WHEN 'staffed' THEN 'staffed_handoff' WHEN 'self' THEN 'ready_for_self_checkin' END END,
 		COALESCE((SELECT jsonb_agg(jsonb_build_object(
@@ -98,8 +99,8 @@ func (a *app) readJobWork(ctx context.Context, account user, id string) (jobWork
 		COALESCE((SELECT jsonb_object_agg(kind, occurred_at)
 			FROM job_visit_events WHERE job_id=j.id),'{}'::jsonb),`+entryGateRecord+`,p.fulfillment_policy
 		FROM jobs j JOIN properties p ON p.id=j.property_id LEFT JOIN job_plans plan ON plan.job_id=j.id
-		LEFT JOIN job_work w ON w.job_id=j.id WHERE `+jobVisible+` AND j.id=$3`, account.ID, account.Role, id).
-		Scan(&work.Attempt, &work.State, &work.CompletedSteps, &work.CompletedAt, &work.CheckinOutcome,
+		LEFT JOIN checklist_versions v ON v.id=plan.checklist_version_id `+referenceJoin+` LEFT JOIN job_work w ON w.job_id=j.id WHERE `+jobVisible+` AND j.id=$3`, account.ID, account.Role, id).
+		Scan(&work.Attempt, &work.State, &work.CompletedSteps, &work.CompletedAt, &work.Reference, &work.CheckinOutcome,
 			&work.Evidence, &work.History, &work.Supplies, &work.Visit, &work.EntryGate, &policy)
 	if err == nil {
 		work.Supplies.applyPurchaseEligibility(policy)
@@ -118,12 +119,12 @@ func lockWorkTarget(ctx context.Context, tx pgx.Tx, account user, id string) (wo
 	var target workTarget
 	// Lock the job before reading mutable work state. Under READ COMMITTED the
 	// second statement sees the result of the previous transaction holding this lock.
-	err := tx.QueryRow(ctx, `SELECT p.id,`+assignedSteps+`,plan.checkout_access_method IS NOT NULL,
+	err := tx.QueryRow(ctx, `SELECT p.id,plan.task_instructions IS NOT NULL,`+assignedSteps+`,`+referenceRecord+`,plan.checkout_access_method IS NOT NULL,
 		EXISTS (SELECT 1 FROM job_entry_status gate WHERE gate.job_id=j.id AND gate.released_by IS NULL)
 		FROM jobs j JOIN properties p ON p.id=j.property_id
-		JOIN job_plans plan ON plan.job_id=j.id JOIN checklist_versions v ON v.id=plan.checklist_version_id
-		WHERE `+jobVisible+` AND j.id=$3 FOR UPDATE OF j`, account.ID, account.Role, id).
-		Scan(&target.propertyID, &target.steps, &target.checkout, &target.entryBlocked)
+		JOIN job_plans plan ON plan.job_id=j.id LEFT JOIN checklist_versions v ON v.id=plan.checklist_version_id
+		`+referenceJoin+` WHERE `+jobVisible+` AND j.id=$3 FOR UPDATE OF j`, account.ID, account.Role, id).
+		Scan(&target.propertyID, &target.task, &target.steps, &target.work.Reference, &target.checkout, &target.entryBlocked)
 	if err != nil {
 		return target, err
 	}
@@ -220,28 +221,44 @@ func (a *app) updateJobWork(w http.ResponseWriter, r *http.Request, account user
 		if err := applyWorkAction(ctx, tx, id, &target, input); err != nil {
 			return err
 		}
-		work := target.work
-		if _, err := tx.Exec(ctx, `INSERT INTO job_work(job_id,attempt,state,completed_steps,completed_at)
-			VALUES ($1,$2,$3,$4,CASE WHEN $3='completed' THEN now() END) ON CONFLICT (job_id) DO UPDATE
-			SET attempt=excluded.attempt,state=excluded.state,completed_steps=excluded.completed_steps,
-				completed_at=excluded.completed_at`, id, work.Attempt, work.State, work.CompletedSteps); err != nil {
+		if err := saveWork(ctx, tx, id, target); err != nil {
 			return err
-		}
-		if work.State == workCompleted {
-			var serviceType string
-			err := tx.QueryRow(ctx, `SELECT t.service_type FROM job_plans plan
-				JOIN checklist_versions v ON v.id=plan.checklist_version_id JOIN checklist_templates t ON t.id=v.template_id
-				WHERE plan.job_id=$1`, id).Scan(&serviceType)
-			if err != nil {
-				return err
-			}
-			if err := notifyPropertyOwners(ctx, tx, target.propertyID, "service_completed", id, serviceType); err != nil {
-				return err
-			}
 		}
 		return acceptWorkOperation(ctx, tx, operation.id)
 	})
 	a.respondWork(w, r, account, id, err)
+}
+
+func saveWork(ctx context.Context, tx pgx.Tx, id string, target workTarget) error {
+	work := target.work
+	if _, err := tx.Exec(ctx, `INSERT INTO job_work(job_id,attempt,state,completed_steps,completed_at)
+			VALUES ($1,$2,$3,$4,CASE WHEN $3='completed' THEN now() END) ON CONFLICT (job_id) DO UPDATE
+			SET attempt=excluded.attempt,state=excluded.state,completed_steps=excluded.completed_steps,
+				completed_at=excluded.completed_at`, id, work.Attempt, work.State, work.CompletedSteps); err != nil {
+		return err
+	}
+	if work.State == workCompleted {
+		var serviceType string
+		err := tx.QueryRow(ctx, `SELECT COALESCE(t.service_type,'task') FROM job_plans plan
+				LEFT JOIN checklist_versions v ON v.id=plan.checklist_version_id LEFT JOIN checklist_templates t ON t.id=v.template_id
+				WHERE plan.job_id=$1`, id).Scan(&serviceType)
+		if err != nil {
+			return err
+		}
+		if err := notifyPropertyOwners(ctx, tx, target.propertyID, "service_completed", id, serviceType); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func hasCapture(ctx context.Context, tx pgx.Tx, job string, attempt, index int, kind string) (bool, error) {
+	var found bool
+	err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM job_work_operations o
+ JOIN job_work_evidence e ON e.operation_id=o.id
+ WHERE o.job_id=$1 AND o.attempt=$2 AND o.step_index=$3 AND o.evidence_kind=$4
+ AND o.accepted_at IS NOT NULL)`, job, attempt, index, kind).Scan(&found)
+	return found, err
 }
 
 func applyWorkAction(ctx context.Context, tx pgx.Tx, job string, target *workTarget, input operationInput) error {
@@ -271,17 +288,17 @@ func applyWorkAction(ctx context.Context, tx pgx.Tx, job string, target *workTar
 		if err != nil {
 			return err
 		}
-		var accepted []string
-		err = tx.QueryRow(ctx, `SELECT COALESCE(array_agg(DISTINCT o.evidence_kind),ARRAY[]::text[])
-			FROM job_work_operations o JOIN job_work_evidence e ON e.operation_id=o.id
-			WHERE o.job_id=$1 AND o.attempt=$2 AND o.step_index=$3 AND o.accepted_at IS NOT NULL`,
-			job, work.Attempt, *input.Step).Scan(&accepted)
-		if err != nil {
-			return err
-		}
-		for _, kind := range step.RequiredEvidence {
-			if !slices.Contains(accepted, kind) {
-				return workConflict("Submit the required evidence before completing this step.")
+		if !target.task {
+			if len(step.RequiredEvidence) != 1 {
+				return workConflict("Refresh the workflow before continuing.")
+			}
+			kind := step.RequiredEvidence[0]
+			accepted, err := hasCapture(ctx, tx, job, input.Attempt, *input.Step, kind)
+			if err != nil {
+				return err
+			}
+			if !accepted {
+				return workConflict("Capture a " + kind + " for this step.")
 			}
 		}
 		work.CompletedSteps++

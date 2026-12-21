@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -27,7 +26,6 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun PropertyListScreen(model: WorkspaceModel, scheduling: Boolean = false) {
     if (scheduling) PhoneBack(model)
-    Heading(if (scheduling) "Choose a property" else "Properties")
     if (model.properties.isEmpty() && !model.busy && model.error == null) {
         Text("Your assigned properties will appear here.")
     }
@@ -60,7 +58,7 @@ private fun PropertyThumbnail(id: String) {
         else -> null
     }
     val size = Modifier.size(width = 76.dp, height = 56.dp)
-    val shape = RoundedCornerShape(8.dp)
+    val shape = MaterialTheme.shapes.small
     if (image != null) {
         Image(painterResource(image), contentDescription = null, size.clip(shape), contentScale = ContentScale.Crop)
     } else {
@@ -77,7 +75,6 @@ internal fun PhonePropertyDetails(model: WorkspaceModel) {
     val role = model.account?.role
     PhoneBack(model, if (role == "worker") Page.Jobs else Page.Properties)
     val property = model.property ?: return
-    Heading(property.name)
     Detail("Access instructions", property.accessInstructions)
     PhoneLink("View property jobs") { model.open(Page.PropertyJobs(property.id), rememberCurrent = true) }
     if (role != "worker") {
@@ -89,6 +86,7 @@ internal fun PhonePropertyDetails(model: WorkspaceModel) {
     }
     if (role == "manager") {
         PhoneLink("Schedule job") { model.open(Page.ScheduleJob(property.id), rememberCurrent = true) }
+        PhoneLink("Automatic jobs and stays") { model.open(Page.Automation(property.id), rememberCurrent = true) }
         PhoneLink("Record received income") { model.open(Page.NewIncomeReceipt(property.id), rememberCurrent = true) }
         PhoneLink("Property checklist instructions") { model.open(Page.PropertyChecklist(property.id), rememberCurrent = true) }
     }

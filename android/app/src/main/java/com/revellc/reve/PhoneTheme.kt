@@ -1,5 +1,8 @@
 package com.revellc.reve
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -7,75 +10,107 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
+internal val phoneWidth = 440.dp
+internal val phoneInset = 16.dp
+internal val compactInset = 12.dp
+
+@Composable
+internal fun controlBorder(enabled: Boolean = true): BorderStroke {
+    val scheme = MaterialTheme.colorScheme
+    return BorderStroke(1.dp, if (enabled) scheme.outline else scheme.onSurface.copy(alpha = 0.12f))
+}
+
+internal val filterShape = RoundedCornerShape(10.dp)
+private val phoneShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(14.dp)
+)
 
 @Immutable
 internal data class PhoneColors(
+    val surface: Color,
+    val panel: Color,
+    val rail: Color,
+    val ink: Color,
+    val secondary: Color,
+    val line: Color,
+    val active: Color,
+    val activeInk: Color,
+    val selected: Color,
     val mast: Color,
     val mastInk: Color,
-    val mastOutline: Color,
     val blocked: Color,
     val blockedSurface: Color,
     val ready: Color,
-    val readySurface: Color
-)
+    val readySurface: Color,
+    val brand: Color,
+    val outline: Color
+) {
+    fun material(dark: Boolean) = (if (dark) darkColorScheme() else lightColorScheme()).copy(
+        primary = active, onPrimary = activeInk,
+        primaryContainer = selected, onPrimaryContainer = ink,
+        secondaryContainer = selected, onSecondaryContainer = ink,
+        background = surface, onBackground = ink,
+        surface = surface, onSurface = ink,
+        surfaceVariant = rail, onSurfaceVariant = secondary,
+        surfaceContainer = rail, surfaceContainerLow = panel,
+        outline = outline, outlineVariant = line,
+        error = blocked, errorContainer = blockedSurface, onErrorContainer = blocked
+    )
+}
 
-private val lightPhone = PhoneColors(
-    Color(0xFF2E2540), Color(0xFFF9F5FF), Color(0xFF9380A4),
-    Color(0xFF842E13), Color(0xFFFAE2D4), Color(0xFF205A48), Color(0xFFE0EFE5)
-)
-
-private val darkPhone = PhoneColors(
-    Color(0xFF191420), Color(0xFFF9F2FE), Color(0xFF897398),
-    Color(0xFFFFC0A5), Color(0xFF54291C), Color(0xFFADE4C9), Color(0xFF233E32)
-)
-
-internal val LocalPhoneColors = staticCompositionLocalOf { lightPhone }
-
-private val light = lightColorScheme(
-    primary = Color(0xFF653A98),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFE9DEF7),
-    onPrimaryContainer = Color(0xFF262239),
-    background = Color(0xFFFBF9F3),
-    onBackground = Color(0xFF262239),
+private val handoverLight = PhoneColors(
     surface = Color(0xFFFBF9F3),
-    onSurface = Color(0xFF262239),
-    surfaceVariant = Color(0xFFF1EDF5),
-    onSurfaceVariant = Color(0xFF5C5267),
-    surfaceContainer = Color(0xFFF1EDF5),
-    surfaceContainerLow = Color(0xFFFFFDF9),
-    outline = Color(0xFF928698),
-    outlineVariant = Color(0xFFDCD4DF),
-    error = lightPhone.blocked,
-    errorContainer = lightPhone.blockedSurface,
-    onErrorContainer = lightPhone.blocked
+    panel = Color(0xFFFFFDF9),
+    rail = Color(0xFFF1EDF5),
+    ink = Color(0xFF262239),
+    secondary = Color(0xFF5C5267),
+    line = Color(0xFFDCD4DF),
+    active = Color(0xFF653A98),
+    activeInk = Color(0xFFFFFFFF),
+    selected = Color(0xFFE9DEF7),
+    mast = Color(0xFF2E2540),
+    mastInk = Color(0xFFF9F5FF),
+    blocked = Color(0xFF842E13),
+    blockedSurface = Color(0xFFFAE2D4),
+    ready = Color(0xFF205A48),
+    readySurface = Color(0xFFE0EFE5),
+    brand = Color(0xFFDFC7FC),
+    outline = Color(0xFF827588)
 )
 
-private val dark = darkColorScheme(
-    primary = Color(0xFFD8B6FA),
-    onPrimary = Color(0xFF322043),
-    primaryContainer = Color(0xFF463359),
-    onPrimaryContainer = Color(0xFFF7EDF9),
-    background = Color(0xFF262130),
-    onBackground = Color(0xFFF7EDF9),
+private val handoverDark = PhoneColors(
     surface = Color(0xFF262130),
-    onSurface = Color(0xFFF7EDF9),
-    surfaceVariant = Color(0xFF2B2435),
-    onSurfaceVariant = Color(0xFFD3BED5),
-    surfaceContainer = Color(0xFF2B2435),
-    surfaceContainerLow = Color(0xFF302938),
-    outline = Color(0xFFA192AA),
-    outlineVariant = Color(0xFF54475F),
-    error = darkPhone.blocked,
-    errorContainer = darkPhone.blockedSurface,
-    onErrorContainer = darkPhone.blocked
+    panel = Color(0xFF302938),
+    rail = Color(0xFF2B2435),
+    ink = Color(0xFFF7EDF9),
+    secondary = Color(0xFFD3BED5),
+    line = Color(0xFF54475F),
+    active = Color(0xFFD8B6FA),
+    activeInk = Color(0xFF322043),
+    selected = Color(0xFF463359),
+    mast = Color(0xFF191420),
+    mastInk = Color(0xFFF9F2FE),
+    blocked = Color(0xFFFFC0A5),
+    blockedSurface = Color(0xFF54291C),
+    ready = Color(0xFFADE4C9),
+    readySurface = Color(0xFF233E32),
+    brand = Color(0xFFDFC7FC),
+    outline = Color(0xFFA192AA)
 )
+
+internal val LocalPhoneColors = staticCompositionLocalOf { handoverLight }
 
 private val hanken = FontFamily(
     Font(R.font.hanken_regular, FontWeight.Normal),
@@ -85,10 +120,6 @@ private val hanken = FontFamily(
 
 private val defaults = Typography()
 private val phoneTypography = Typography(
-    headlineMedium = defaults.headlineMedium.copy(
-        fontFamily = hanken, fontSize = 36.sp, lineHeight = 39.sp,
-        letterSpacing = (-1.15).sp, fontWeight = FontWeight.Bold
-    ),
     headlineSmall = defaults.headlineSmall.copy(fontFamily = hanken, fontWeight = FontWeight.Bold),
     titleLarge = defaults.titleLarge.copy(fontFamily = hanken, fontWeight = FontWeight.Bold),
     titleMedium = defaults.titleMedium.copy(fontFamily = hanken, fontWeight = FontWeight.Bold),
@@ -97,13 +128,19 @@ private val phoneTypography = Typography(
     bodyMedium = defaults.bodyMedium.copy(fontFamily = hanken),
     bodySmall = defaults.bodySmall.copy(fontFamily = hanken),
     labelLarge = defaults.labelLarge.copy(fontFamily = hanken, fontWeight = FontWeight.Bold, letterSpacing = 0.sp),
-    labelMedium = defaults.labelMedium.copy(fontFamily = hanken, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
+    labelMedium = defaults.labelMedium.copy(fontFamily = hanken, fontFeatureSettings = "tnum", fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
     labelSmall = defaults.labelSmall.copy(fontFamily = hanken, letterSpacing = 0.sp)
 )
 
 @Composable
 internal fun RevePhoneTheme(darkAppearance: Boolean, content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalPhoneColors provides if (darkAppearance) darkPhone else lightPhone) {
-        MaterialTheme(colorScheme = if (darkAppearance) dark else light, typography = phoneTypography, content = content)
+    val colors = if (darkAppearance) handoverDark else handoverLight
+    CompositionLocalProvider(LocalPhoneColors provides colors) {
+        MaterialTheme(
+            colorScheme = remember(colors) { colors.material(darkAppearance) },
+            typography = phoneTypography,
+            shapes = phoneShapes,
+            content = content
+        )
     }
 }

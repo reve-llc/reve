@@ -17,10 +17,15 @@ func verifyScheduling(t *testing.T,
 	const jobsPath = "/api/v1/jobs"
 	settingsPath := "/api/v1/properties/" + casaID + "/checklist-settings/cleaning"
 	workersPath := "/api/v1/properties/" + casaID + "/workers"
-	steps := []checklistStep{{Title: "Kitchen", Instructions: "Wipe the counter."}, {Title: "Balcony"}}
+	steps := []checklistStep{{Title: "Kitchen", Instructions: "Wipe the counter.", RequiredEvidence: []string{"photo"}}, {Title: "Balcony", RequiredEvidence: []string{"photo"}}}
 	body := map[string]any{"title": "Turnover cleaning", "serviceType": "Cleaning", "steps": steps}
 	do("POST", templatesPath, body, owner, nil, 403)
 	do("GET", templatesPath, nil, worker, nil, 403)
+	for _, bad := range [][]string{nil, {}, {"photo", "video"}, {"video", "photo"}, {"video", "video"}, {"audio"}} {
+		invalid := []checklistStep{{Title: "Invalid", RequiredEvidence: bad}}
+		do("POST", templatesPath, map[string]any{"title": "Invalid", "serviceType": "Cleaning", "steps": invalid}, manager, nil, 400)
+		do("PUT", settingsPath, map[string]any{"evidenceSteps": invalid}, manager, nil, 400)
+	}
 	result := do("POST", templatesPath, body, manager, nil, 201)
 	var v1 checklistVersion
 	decodeSchedulingResponse(t, result, &v1)
@@ -100,7 +105,7 @@ func verifyScheduling(t *testing.T,
 	do("GET", jobsPath+"/"+manual.ID, nil, otherWorker, nil, 404)
 
 	versionPath := templatesPath + "/" + v1.TemplateID + "/versions"
-	versionInput := map[string]any{"previousVersion": 1, "steps": []checklistStep{{Title: "New kitchen instructions"}}}
+	versionInput := map[string]any{"previousVersion": 1, "steps": []checklistStep{{Title: "New kitchen instructions", RequiredEvidence: []string{"photo"}}}}
 	do("POST", versionPath, versionInput, limitedManager, nil, 404)
 	var v2 checklistVersion
 	decodeSchedulingResponse(t, do("POST", versionPath, versionInput, manager, nil, 201), &v2)

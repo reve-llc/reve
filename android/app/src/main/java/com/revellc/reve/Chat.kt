@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -65,7 +64,6 @@ internal fun ChatAction(model: WorkspaceModel, label: String, scope: String,
 @Composable
 internal fun ChatInbox(model: WorkspaceModel) {
     RefreshChat(model)
-    Heading("Chat")
     if (model.account?.role != "owner") AndroidPushControl(model)
     if (model.conversations == null && model.error != null) {
         TextButton(onClick = model::reload) { Text("Try again") }
@@ -90,7 +88,6 @@ internal fun ChatThreadScreen(model: WorkspaceModel, target: Page.ChatThread) {
     }
     RefreshChat(model)
     val lifetime = LocalLifecycleOwner.current.lifecycle
-    Heading(thread.subject)
     Text(if (thread.jobId == null) "Property chat" else "Job chat · ${thread.propertyName}", color = MaterialTheme.colorScheme.onSurfaceVariant)
 
     val messages = history.messages
@@ -116,7 +113,7 @@ internal fun ChatThreadScreen(model: WorkspaceModel, target: Page.ChatThread) {
         ) {
             items(messages, key = ChatMessage::id) { message ->
                 val mine = message.authorId == model.account?.id
-                val shape = RoundedCornerShape(12.dp)
+                val shape = MaterialTheme.shapes.medium
                 Column(
                     Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
                         .background(if (mine) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface, shape)

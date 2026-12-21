@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -28,6 +27,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -35,7 +35,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -48,24 +47,28 @@ private val dayLabel = DateTimeFormatter.ofPattern("EEEE, d MMMM")
 private val clockLabel = DateTimeFormatter.ofPattern("HH:mm")
 
 private val Job.startTime: Instant?
-    get() = (schedule?.scheduledAt ?: schedule?.dueAt)?.let(Instant::parse)
+    get() = (schedule?.scheduledAt ?: schedule?.dueAt)?.let(::apiInstant)
 
 private fun Job.listStatus() = when {
+    unassigned -> JobStatus.Unassigned
     workState == "completed" -> JobStatus.Complete
     workState == "exception" -> JobStatus.Exception
     entryGate?.state == "blocked" || workState == "blocked" -> JobStatus.Blocked
     workState == "flagged" -> JobStatus.Flagged
     entryGate?.state == "released" && checkinMode != null -> JobStatus.Ready
     workState == "in_progress" && startTime?.isAfter(Instant.now()) != true -> JobStatus.InProgress
+    startTime == null -> JobStatus.Unscheduled
     else -> JobStatus.Scheduled
 }
 
 private enum class JobStatus(val label: String, val icon: Int) {
+    Unassigned("Unassigned", R.drawable.workspace_blocked),
     Complete("Complete", R.drawable.workspace_check),
     Blocked("Blocked", R.drawable.workspace_blocked),
     Flagged("Flagged", R.drawable.workspace_blocked),
     Ready("Ready", R.drawable.workspace_check),
     InProgress("In progress", R.drawable.workspace_active),
+    Unscheduled("Unscheduled", R.drawable.workspace_scheduled),
     Scheduled("Scheduled", R.drawable.workspace_scheduled),
     Exception("Exception", R.drawable.workspace_scheduled)
 }
@@ -73,7 +76,7 @@ private enum class JobStatus(val label: String, val icon: Int) {
 @Composable
 private fun JobStatus.ink(): Color = when (this) {
     JobStatus.Complete, JobStatus.Ready -> LocalPhoneColors.current.ready
-    JobStatus.Blocked, JobStatus.Flagged -> LocalPhoneColors.current.blocked
+    JobStatus.Unassigned, JobStatus.Blocked, JobStatus.Flagged -> LocalPhoneColors.current.blocked
     JobStatus.InProgress -> MaterialTheme.colorScheme.primary
     else -> MaterialTheme.colorScheme.onSurfaceVariant
 }
@@ -106,39 +109,30 @@ internal fun JobsPage(model: WorkspaceModel, propertyName: String? = null) {
     var filterOpen by rememberSaveable { mutableStateOf(false) }
 
     if (!root) PhoneBack(model, Page.Properties)
-    val heading = when {
-        !root -> "Property jobs"
-        role == "worker" -> "My jobs"
-        else -> "Jobs"
-    }
-    val scheduleAction: @Composable () -> Unit = {
-        Button(onClick = { model.open(Page.ScheduleProperty, rememberCurrent = true) }) { Text("Schedule job") }
-    }
-    if (root && role == "manager" && LocalDensity.current.fontScale < 1.5f) {
-        Row(
-            Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Heading(heading, Modifier.weight(1f))
-            scheduleAction()
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(propertyName ?: dayLabel.format(today), Modifier.align(Alignment.CenterVertically),
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (root && role == "manager") {
+            Button(onClick = { model.open(Page.ScheduleProperty, rememberCurrent = true) }) { Text("Schedule job") }
         }
-    } else {
-        Heading(heading)
-        if (root && role == "manager") scheduleAction()
     }
-    Text(propertyName ?: dayLabel.format(today), color = MaterialTheme.colorScheme.onSurfaceVariant)
 
     val downloaded = model.downloadedJobs.takeIf { root && role == "worker" }.orEmpty().associateBy(Job::id)
     val all = (model.jobs + downloaded.values).distinctBy(Job::id)
     if (root) {
         val properties = all.distinctBy(Job::propertyId).sortedBy(Job::propertyName)
         val selected = properties.firstOrNull { it.propertyId == propertyId }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Box {
                 OutlinedButton(
                     onClick = { filterOpen = true },
                     modifier = Modifier.heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(10.dp)
+                    border = controlBorder(),
+                    shape = filterShape
                 ) {
                     Text(selected?.propertyName ?: "All properties", Modifier.widthIn(max = 172.dp))
                     Box(Modifier.padding(start = 8.dp)) { PhoneIcon(R.drawable.workspace_down, 16) }
@@ -154,6 +148,8 @@ internal fun JobsPage(model: WorkspaceModel, propertyName: String? = null) {
                 }
             }
             FilterChip(
+                shape = filterShape,
+                border = controlBorder(),
                 selected = attention,
                 onClick = { attention = !attention },
                 label = { Text("Needs attention") },
@@ -164,7 +160,11 @@ internal fun JobsPage(model: WorkspaceModel, propertyName: String? = null) {
     val activeFilter = propertyId?.takeIf { id -> all.any { it.propertyId == id } }
     val shown = all.filter { job ->
         (activeFilter == null || job.propertyId == activeFilter) &&
-            (!attention || job.openClaims > 0 || job.listStatus() in setOf(JobStatus.Blocked, JobStatus.Flagged))
+            (!attention || job.unassigned || job.openClaims > 0 || job.listStatus() in setOf(JobStatus.Blocked, JobStatus.Flagged))
+    }
+    if (root && model.usingDownloads) {
+        PhoneNotice("Showing downloaded jobs. Reconnect to refresh assignments.", NoticeKind.Info)
+        TextButton(onClick = model::reload, enabled = !model.busy) { Text("Refresh jobs") }
     }
     if (shown.isEmpty() && !model.busy && model.error == null) {
         Text(when {
@@ -172,6 +172,9 @@ internal fun JobsPage(model: WorkspaceModel, propertyName: String? = null) {
             all.isEmpty() -> "No assigned jobs yet."
             else -> "No jobs match these filters."
         })
+        if (all.isNotEmpty() && root) {
+            TextButton(onClick = { propertyId = null; attention = false }) { Text("Clear filters") }
+        }
     }
     val byDay = shown.sortedBy(Job::startTime).groupBy { it.startTime?.atZone(zone)?.toLocalDate() }
     val upcoming = byDay.keys.filterNotNull().filter { it >= today }.sorted()
@@ -190,7 +193,7 @@ internal fun JobsPage(model: WorkspaceModel, propertyName: String? = null) {
                 val claims = job.openClaims.takeIf { it > 0 }?.let { if (it == 1) "1 open claim" else "$it open claims" }
                 PhoneJobRow(
                     job = job, time = time, status = status, showProperty = root,
-                    context = listOfNotNull("Downloaded".takeIf { job.id in downloaded }, claims).joinToString(" · "),
+                    context = listOfNotNull("Task".takeIf { job.task }, "Automatic".takeIf { job.automatic }, "Downloaded".takeIf { job.id in downloaded }, claims).joinToString(" · "),
                     onOpen = {
                         val section = if (role == "worker" && job.checklist != null && job.checkinMode == null) {
                             JobSection.Checklist
@@ -215,8 +218,7 @@ private fun PhoneJobRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(time.orEmpty(), Modifier.widthIn(min = 43.dp), style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (time != null) QueueTime(time)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(job.title, style = MaterialTheme.typography.titleMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -232,39 +234,35 @@ private fun PhoneJobRow(
 }
 
 @Composable
+private fun QueueTime(time: String) {
+    Text(
+        time, Modifier.widthIn(min = 43.dp),
+        style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
+
+@Composable
 internal fun GuestHandoverScreen(model: WorkspaceModel) {
     PhoneBack(model)
-    Heading("Guest handover")
     val checkin = model.handoverJobs.lastOrNull() ?: return
-    val arrival = checkin.schedule?.guestArrivalAt?.let(Instant::parse) ?: checkin.startTime
+    val arrival = checkin.schedule?.guestArrivalAt?.let(::apiInstant) ?: checkin.startTime
     Text(listOfNotNull(checkin.propertyName, arrival?.let {
         "Arrival at " + clockLabel.withZone(ZoneId.systemDefault()).format(it)
     }).joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant)
     val gate = checkin.entryGate ?: return
     val blocked = gate.state == "blocked"
     val cleaning = model.handoverJobs.firstOrNull { it.id == gate.prerequisiteJobId }
-    val colors = LocalPhoneColors.current
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = if (blocked) colors.blockedSurface else colors.readySurface,
-        contentColor = if (blocked) colors.blocked else colors.ready
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically
-        ) {
-            PhoneIcon(if (blocked) R.drawable.workspace_blocked else R.drawable.workspace_check, 20)
-            Text(
-                when {
-                    blocked && gate.requirement == "cleaning" && cleaning?.workState != "completed" ->
-                        "Check-in is blocked until cleaning is complete."
-                    blocked -> "Check-in is blocked until the property is ready."
-                    gate.releasedBy == "exception" -> "Check-in was released by a manager exception."
-                    else -> "Cleaning is complete. Check-in can proceed."
-                }, style = MaterialTheme.typography.titleSmall
-            )
-        }
-    }
+    PhoneNotice(
+        when {
+            blocked && gate.requirement == "cleaning" && cleaning?.workState != "completed" ->
+                "Check-in is blocked until cleaning is complete."
+            blocked -> "Check-in is blocked until the property is ready."
+            gate.releasedBy == "exception" -> "Check-in was released by a manager exception."
+            else -> "Cleaning is complete. Check-in can proceed."
+        },
+        if (blocked) NoticeKind.Blocked else NoticeKind.Ready
+    )
     val line = MaterialTheme.colorScheme.outlineVariant
     Column {
         HorizontalDivider()
@@ -295,8 +293,7 @@ internal fun GuestHandoverScreen(model: WorkspaceModel) {
                     Text(status.label, style = MaterialTheme.typography.labelMedium, color = status.ink())
                 }
                 job.startTime?.let {
-                    Text(clockLabel.withZone(ZoneId.systemDefault()).format(it),
-                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    QueueTime(clockLabel.withZone(ZoneId.systemDefault()).format(it))
                 }
                 if (linked) PhoneIcon(R.drawable.workspace_next, 16, MaterialTheme.colorScheme.onSurfaceVariant)
                 else Spacer(Modifier.width(16.dp))
@@ -305,27 +302,21 @@ internal fun GuestHandoverScreen(model: WorkspaceModel) {
     }
 }
 
+internal val Page.JobDetails.jobSection: JobSection
+    get() = if (sourceClaimId != null) JobSection.Supplies else section
+
 @Composable
-internal fun FocusedJobScreen(model: WorkspaceModel, page: Page.JobDetails) {
-    PhoneBack(model)
+internal fun FocusedJobScreen(model: WorkspaceModel, page: Page.JobDetails, guide: Walkthrough? = null) {
+    if (guide == null) PhoneBack(model)
     val job = model.job ?: return
-    val section = if (page.sourceClaimId != null) JobSection.Supplies else page.section
+    val section = page.jobSection
     val chatKind = if ((model.work?.optString("state") ?: job.workState) == "completed") "service" else "job"
-    Heading(when (section) {
-        JobSection.Checklist, JobSection.Overview -> job.title
-        JobSection.Supplies -> "Supplies and claims"
-        JobSection.Visit -> "Visit"
-    })
     val date = job.startTime?.let { scheduleDate(it.toString()) }
     val supporting = if (section == JobSection.Supplies || section == JobSection.Visit) job.title else job.propertyName
     Text(listOfNotNull(supporting, date).joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant)
     when (section) {
         JobSection.Overview -> JobOverview(model, job, chatKind)
-        JobSection.Checklist -> {
-            JobWorkScreen(model, job)
-            PhoneLink("Job details") { model.open(Page.JobDetails(job.id), rememberCurrent = true) }
-            if (!model.usingDownloads && model.account?.role == "worker") ChatAction(model, "Open job chat", "job", chatKind, job.id)
-        }
+        JobSection.Checklist -> JobWorkScreen(model, job, guide)
         JobSection.Supplies -> JobSuppliesScreen(model, job)
         JobSection.Visit -> JobVisitScreen(model)
     }
@@ -337,17 +328,24 @@ private fun JobOverview(model: WorkspaceModel, job: Job, chatKind: String) {
     val gate = model.work?.readEntryGate() ?: job.entryGate
     if (gate?.state == "blocked") {
         val waiting = if (gate.requirement == "cleaning") "turnover readiness" else "guest checkout"
-        Text("Waiting for $waiting", color = MaterialTheme.colorScheme.error)
+        PhoneNotice("Waiting for $waiting", NoticeKind.Blocked)
     }
     if (job.checkinMode != null && gate != null) {
         Button(onClick = { model.open(Page.GuestHandover(job.id), rememberCurrent = true) }) {
             Text("View guest handover")
         }
     }
-    Detail("Assigned worker", job.workerName)
+    if (job.unassigned && model.account?.role == "manager") {
+        if (model.workers.isEmpty()) PhoneNotice("Invite a worker to this property to assign the job.", NoticeKind.Blocked)
+        else {
+            var selected by remember { mutableStateOf<PropertyWorker?>(null) }
+            Choice("Worker", selected, listOf(null) + model.workers, { it?.name ?: "Choose a worker" }) { selected = it }
+            Button(enabled = !model.busy && selected != null, onClick = { selected?.let(model::assignJob) }) { Text("Assign job") }
+        }
+    } else Detail("Assigned worker", job.workerName)
     Detail("Access instructions", job.accessInstructions)
     if (job.checklist != null) {
-        PhoneLink("Work checklist") { model.open(Page.JobDetails(job.id, section = JobSection.Checklist), rememberCurrent = true) }
+        PhoneLink(if (job.task) "Task and evidence" else "Work checklist") { model.open(Page.JobDetails(job.id, section = JobSection.Checklist), rememberCurrent = true) }
     }
     if (model.work != null) {
         PhoneLink("Visit") { model.open(Page.JobDetails(job.id, section = JobSection.Visit), rememberCurrent = true) }

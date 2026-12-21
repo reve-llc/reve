@@ -1,0 +1,661 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-21T21:00:57+00:00",
+  "title": "Design System for Reve Android · Orchard",
+  "extensions": {
+    "colorMeta": {
+      "surface": {
+        "role": "neutral",
+        "displayName": "Pale sky",
+        "tonalRamp": [
+          "oklch(15% 0.0023 232)",
+          "oklch(25% 0.0046 232)",
+          "oklch(36% 0.0069 232)",
+          "oklch(47% 0.0084 232)",
+          "oklch(58% 0.0092 232)",
+          "oklch(69% 0.0084 232)",
+          "oklch(82% 0.0059 232)",
+          "oklch(95% 0.0022 232)"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "White",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0)",
+          "oklch(25% 0.0000 0)",
+          "oklch(36% 0.0000 0)",
+          "oklch(47% 0.0000 0)",
+          "oklch(58% 0.0000 0)",
+          "oklch(69% 0.0000 0)",
+          "oklch(82% 0.0000 0)",
+          "oklch(95% 0.0000 0)"
+        ]
+      },
+      "rail": {
+        "role": "neutral",
+        "displayName": "Blue grey",
+        "tonalRamp": [
+          "oklch(15% 0.0046 227)",
+          "oklch(25% 0.0093 227)",
+          "oklch(36% 0.0139 227)",
+          "oklch(47% 0.0171 227)",
+          "oklch(58% 0.0186 227)",
+          "oklch(69% 0.0171 227)",
+          "oklch(82% 0.0119 227)",
+          "oklch(95% 0.0045 227)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink blue",
+        "tonalRamp": [
+          "oklch(15% 0.0118 239)",
+          "oklch(25% 0.0236 239)",
+          "oklch(36% 0.0355 239)",
+          "oklch(47% 0.0435 239)",
+          "oklch(58% 0.0473 239)",
+          "oklch(69% 0.0435 239)",
+          "oklch(82% 0.0303 239)",
+          "oklch(95% 0.0113 239)"
+        ]
+      },
+      "secondary": {
+        "role": "neutral",
+        "displayName": "Slate",
+        "tonalRamp": [
+          "oklch(15% 0.0094 230)",
+          "oklch(25% 0.0188 230)",
+          "oklch(36% 0.0282 230)",
+          "oklch(47% 0.0346 230)",
+          "oklch(58% 0.0376 230)",
+          "oklch(69% 0.0346 230)",
+          "oklch(82% 0.0241 230)",
+          "oklch(95% 0.0090 230)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Mist blue",
+        "tonalRamp": [
+          "oklch(15% 0.0067 228)",
+          "oklch(25% 0.0133 228)",
+          "oklch(36% 0.0200 228)",
+          "oklch(47% 0.0246 228)",
+          "oklch(58% 0.0267 228)",
+          "oklch(69% 0.0246 228)",
+          "oklch(82% 0.0171 228)",
+          "oklch(95% 0.0064 228)"
+        ]
+      },
+      "active": {
+        "role": "primary",
+        "displayName": "Deep teal",
+        "tonalRamp": [
+          "oklch(15% 0.0203 226)",
+          "oklch(25% 0.0405 226)",
+          "oklch(36% 0.0608 226)",
+          "oklch(47% 0.0746 226)",
+          "oklch(58% 0.0811 226)",
+          "oklch(69% 0.0746 226)",
+          "oklch(82% 0.0519 226)",
+          "oklch(95% 0.0195 226)"
+        ]
+      },
+      "active-ink": {
+        "role": "primary",
+        "displayName": "White on teal",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0)",
+          "oklch(25% 0.0000 0)",
+          "oklch(36% 0.0000 0)",
+          "oklch(47% 0.0000 0)",
+          "oklch(58% 0.0000 0)",
+          "oklch(69% 0.0000 0)",
+          "oklch(82% 0.0000 0)",
+          "oklch(95% 0.0000 0)"
+        ]
+      },
+      "selected": {
+        "role": "primary",
+        "displayName": "Pear green",
+        "tonalRamp": [
+          "oklch(15% 0.0337 120)",
+          "oklch(25% 0.0674 120)",
+          "oklch(36% 0.1012 120)",
+          "oklch(47% 0.1241 120)",
+          "oklch(58% 0.1349 120)",
+          "oklch(69% 0.1241 120)",
+          "oklch(82% 0.0863 120)",
+          "oklch(95% 0.0324 120)"
+        ]
+      },
+      "mast": {
+        "role": "neutral",
+        "displayName": "Deep blue",
+        "tonalRamp": [
+          "oklch(15% 0.0128 232)",
+          "oklch(25% 0.0257 232)",
+          "oklch(36% 0.0385 232)",
+          "oklch(47% 0.0472 232)",
+          "oklch(58% 0.0513 232)",
+          "oklch(69% 0.0472 232)",
+          "oklch(82% 0.0329 232)",
+          "oklch(95% 0.0123 232)"
+        ]
+      },
+      "mast-ink": {
+        "role": "neutral",
+        "displayName": "Cloud white",
+        "tonalRamp": [
+          "oklch(15% 0.0026 220)",
+          "oklch(25% 0.0052 220)",
+          "oklch(36% 0.0078 220)",
+          "oklch(47% 0.0095 220)",
+          "oklch(58% 0.0103 220)",
+          "oklch(69% 0.0095 220)",
+          "oklch(82% 0.0066 220)",
+          "oklch(95% 0.0025 220)"
+        ]
+      },
+      "warning": {
+        "role": "tertiary",
+        "displayName": "Rust",
+        "tonalRamp": [
+          "oklch(15% 0.0348 30)",
+          "oklch(25% 0.0696 30)",
+          "oklch(36% 0.1045 30)",
+          "oklch(47% 0.1281 30)",
+          "oklch(58% 0.1393 30)",
+          "oklch(69% 0.1281 30)",
+          "oklch(82% 0.0891 30)",
+          "oklch(95% 0.0334 30)"
+        ]
+      },
+      "warning-bg": {
+        "role": "tertiary",
+        "displayName": "Peach",
+        "tonalRamp": [
+          "oklch(15% 0.0078 40)",
+          "oklch(25% 0.0156 40)",
+          "oklch(36% 0.0234 40)",
+          "oklch(47% 0.0287 40)",
+          "oklch(58% 0.0312 40)",
+          "oklch(69% 0.0287 40)",
+          "oklch(82% 0.0199 40)",
+          "oklch(95% 0.0075 40)"
+        ]
+      },
+      "ready": {
+        "role": "secondary",
+        "displayName": "Forest green",
+        "tonalRamp": [
+          "oklch(15% 0.0198 167)",
+          "oklch(25% 0.0397 167)",
+          "oklch(36% 0.0595 167)",
+          "oklch(47% 0.0730 167)",
+          "oklch(58% 0.0793 167)",
+          "oklch(69% 0.0730 167)",
+          "oklch(82% 0.0508 167)",
+          "oklch(95% 0.0190 167)"
+        ]
+      },
+      "ready-bg": {
+        "role": "secondary",
+        "displayName": "Mint",
+        "tonalRamp": [
+          "oklch(15% 0.0094 167)",
+          "oklch(25% 0.0187 167)",
+          "oklch(36% 0.0281 167)",
+          "oklch(47% 0.0344 167)",
+          "oklch(58% 0.0374 167)",
+          "oklch(69% 0.0344 167)",
+          "oklch(82% 0.0239 167)",
+          "oklch(95% 0.0090 167)"
+        ]
+      },
+      "brand": {
+        "role": "primary",
+        "displayName": "Pear mark",
+        "tonalRamp": [
+          "oklch(15% 0.0337 120)",
+          "oklch(25% 0.0674 120)",
+          "oklch(36% 0.1012 120)",
+          "oklch(47% 0.1241 120)",
+          "oklch(58% 0.1349 120)",
+          "oklch(69% 0.1241 120)",
+          "oklch(82% 0.0863 120)",
+          "oklch(95% 0.0324 120)"
+        ]
+      },
+      "outline": {
+        "role": "neutral",
+        "displayName": "Steel",
+        "tonalRamp": [
+          "oklch(15% 0.0097 220)",
+          "oklch(25% 0.0194 220)",
+          "oklch(36% 0.0291 220)",
+          "oklch(47% 0.0357 220)",
+          "oklch(58% 0.0388 220)",
+          "oklch(69% 0.0357 220)",
+          "oklch(82% 0.0248 220)",
+          "oklch(95% 0.0093 220)"
+        ]
+      },
+      "dark-surface": {
+        "role": "neutral",
+        "displayName": "Midnight blue",
+        "tonalRamp": [
+          "oklch(15% 0.0081 232)",
+          "oklch(25% 0.0161 232)",
+          "oklch(36% 0.0242 232)",
+          "oklch(47% 0.0297 232)",
+          "oklch(58% 0.0323 232)",
+          "oklch(69% 0.0297 232)",
+          "oklch(82% 0.0206 232)",
+          "oklch(95% 0.0077 232)"
+        ]
+      },
+      "dark-panel": {
+        "role": "neutral",
+        "displayName": "Dark teal",
+        "tonalRamp": [
+          "oklch(15% 0.0100 228)",
+          "oklch(25% 0.0201 228)",
+          "oklch(36% 0.0301 228)",
+          "oklch(47% 0.0369 228)",
+          "oklch(58% 0.0401 228)",
+          "oklch(69% 0.0369 228)",
+          "oklch(82% 0.0257 228)",
+          "oklch(95% 0.0096 228)"
+        ]
+      },
+      "dark-rail": {
+        "role": "neutral",
+        "displayName": "Deep blue grey",
+        "tonalRamp": [
+          "oklch(15% 0.0098 233)",
+          "oklch(25% 0.0196 233)",
+          "oklch(36% 0.0294 233)",
+          "oklch(47% 0.0360 233)",
+          "oklch(58% 0.0392 233)",
+          "oklch(69% 0.0360 233)",
+          "oklch(82% 0.0251 233)",
+          "oklch(95% 0.0094 233)"
+        ]
+      },
+      "dark-ink": {
+        "role": "neutral",
+        "displayName": "Ice blue",
+        "tonalRamp": [
+          "oklch(15% 0.0052 228)",
+          "oklch(25% 0.0105 228)",
+          "oklch(36% 0.0157 228)",
+          "oklch(47% 0.0193 228)",
+          "oklch(58% 0.0210 228)",
+          "oklch(69% 0.0193 228)",
+          "oklch(82% 0.0134 228)",
+          "oklch(95% 0.0050 228)"
+        ]
+      },
+      "dark-secondary": {
+        "role": "neutral",
+        "displayName": "Pale slate",
+        "tonalRamp": [
+          "oklch(15% 0.0082 224)",
+          "oklch(25% 0.0164 224)",
+          "oklch(36% 0.0247 224)",
+          "oklch(47% 0.0303 224)",
+          "oklch(58% 0.0329 224)",
+          "oklch(69% 0.0303 224)",
+          "oklch(82% 0.0210 224)",
+          "oklch(95% 0.0079 224)"
+        ]
+      },
+      "dark-line": {
+        "role": "neutral",
+        "displayName": "Slate blue",
+        "tonalRamp": [
+          "oklch(15% 0.0108 231)",
+          "oklch(25% 0.0217 231)",
+          "oklch(36% 0.0325 231)",
+          "oklch(47% 0.0399 231)",
+          "oklch(58% 0.0434 231)",
+          "oklch(69% 0.0399 231)",
+          "oklch(82% 0.0278 231)",
+          "oklch(95% 0.0104 231)"
+        ]
+      },
+      "dark-active": {
+        "role": "primary",
+        "displayName": "Sky blue",
+        "tonalRamp": [
+          "oklch(15% 0.0197 225)",
+          "oklch(25% 0.0393 225)",
+          "oklch(36% 0.0590 225)",
+          "oklch(47% 0.0723 225)",
+          "oklch(58% 0.0786 225)",
+          "oklch(69% 0.0723 225)",
+          "oklch(82% 0.0503 225)",
+          "oklch(95% 0.0189 225)"
+        ]
+      },
+      "dark-active-ink": {
+        "role": "primary",
+        "displayName": "Ink on sky",
+        "tonalRamp": [
+          "oklch(15% 0.0134 231)",
+          "oklch(25% 0.0267 231)",
+          "oklch(36% 0.0401 231)",
+          "oklch(47% 0.0492 231)",
+          "oklch(58% 0.0534 231)",
+          "oklch(69% 0.0492 231)",
+          "oklch(82% 0.0342 231)",
+          "oklch(95% 0.0128 231)"
+        ]
+      },
+      "dark-selected": {
+        "role": "primary",
+        "displayName": "Olive",
+        "tonalRamp": [
+          "oklch(15% 0.0219 131)",
+          "oklch(25% 0.0438 131)",
+          "oklch(36% 0.0657 131)",
+          "oklch(47% 0.0805 131)",
+          "oklch(58% 0.0875 131)",
+          "oklch(69% 0.0805 131)",
+          "oklch(82% 0.0560 131)",
+          "oklch(95% 0.0210 131)"
+        ]
+      },
+      "dark-mast": {
+        "role": "neutral",
+        "displayName": "Midnight",
+        "tonalRamp": [
+          "oklch(15% 0.0071 229)",
+          "oklch(25% 0.0143 229)",
+          "oklch(36% 0.0214 229)",
+          "oklch(47% 0.0263 229)",
+          "oklch(58% 0.0286 229)",
+          "oklch(69% 0.0263 229)",
+          "oklch(82% 0.0183 229)",
+          "oklch(95% 0.0069 229)"
+        ]
+      },
+      "dark-mast-ink": {
+        "role": "neutral",
+        "displayName": "Ice blue",
+        "tonalRamp": [
+          "oklch(15% 0.0052 228)",
+          "oklch(25% 0.0105 228)",
+          "oklch(36% 0.0157 228)",
+          "oklch(47% 0.0193 228)",
+          "oklch(58% 0.0210 228)",
+          "oklch(69% 0.0193 228)",
+          "oklch(82% 0.0134 228)",
+          "oklch(95% 0.0050 228)"
+        ]
+      },
+      "dark-warning": {
+        "role": "tertiary",
+        "displayName": "Salmon",
+        "tonalRamp": [
+          "oklch(15% 0.0206 30)",
+          "oklch(25% 0.0412 30)",
+          "oklch(36% 0.0618 30)",
+          "oklch(47% 0.0758 30)",
+          "oklch(58% 0.0823 30)",
+          "oklch(69% 0.0758 30)",
+          "oklch(82% 0.0527 30)",
+          "oklch(95% 0.0198 30)"
+        ]
+      },
+      "dark-warning-bg": {
+        "role": "tertiary",
+        "displayName": "Dark brick",
+        "tonalRamp": [
+          "oklch(15% 0.0188 26)",
+          "oklch(25% 0.0376 26)",
+          "oklch(36% 0.0564 26)",
+          "oklch(47% 0.0692 26)",
+          "oklch(58% 0.0752 26)",
+          "oklch(69% 0.0692 26)",
+          "oklch(82% 0.0481 26)",
+          "oklch(95% 0.0181 26)"
+        ]
+      },
+      "dark-ready": {
+        "role": "secondary",
+        "displayName": "Seafoam",
+        "tonalRamp": [
+          "oklch(15% 0.0190 168)",
+          "oklch(25% 0.0380 168)",
+          "oklch(36% 0.0570 168)",
+          "oklch(47% 0.0699 168)",
+          "oklch(58% 0.0759 168)",
+          "oklch(69% 0.0699 168)",
+          "oklch(82% 0.0486 168)",
+          "oklch(95% 0.0182 168)"
+        ]
+      },
+      "dark-ready-bg": {
+        "role": "secondary",
+        "displayName": "Dark pine",
+        "tonalRamp": [
+          "oklch(15% 0.0123 177)",
+          "oklch(25% 0.0247 177)",
+          "oklch(36% 0.0370 177)",
+          "oklch(47% 0.0454 177)",
+          "oklch(58% 0.0494 177)",
+          "oklch(69% 0.0454 177)",
+          "oklch(82% 0.0316 177)",
+          "oklch(95% 0.0118 177)"
+        ]
+      },
+      "dark-brand": {
+        "role": "primary",
+        "displayName": "Pear mark",
+        "tonalRamp": [
+          "oklch(15% 0.0337 120)",
+          "oklch(25% 0.0674 120)",
+          "oklch(36% 0.1012 120)",
+          "oklch(47% 0.1241 120)",
+          "oklch(58% 0.1349 120)",
+          "oklch(69% 0.1241 120)",
+          "oklch(82% 0.0863 120)",
+          "oklch(95% 0.0324 120)"
+        ]
+      },
+      "dark-outline": {
+        "role": "neutral",
+        "displayName": "Light steel",
+        "tonalRamp": [
+          "oklch(15% 0.0101 220)",
+          "oklch(25% 0.0202 220)",
+          "oklch(36% 0.0303 220)",
+          "oklch(47% 0.0372 220)",
+          "oklch(58% 0.0404 220)",
+          "oklch(69% 0.0372 220)",
+          "oklch(82% 0.0259 220)",
+          "oklch(95% 0.0097 220)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "screen-title": {
+        "displayName": "Screen title",
+        "purpose": "Identifies the current page in the top bar."
+      },
+      "section-title": {
+        "displayName": "Section title",
+        "purpose": "Section heading and request amount"
+      },
+      "time": {
+        "displayName": "Time",
+        "purpose": "Queue and handover times"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Paragraphs and supporting text"
+      },
+      "status": {
+        "displayName": "Status",
+        "purpose": "Job state beside its icon"
+      }
+    },
+    "shadows": [
+      {
+        "name": "role-menu",
+        "value": "0 8px 24px var(--shadow, #00000019)",
+        "purpose": "Role menu"
+      },
+      {
+        "name": "notice",
+        "value": "0 5px 22px var(--shadow, #00000019)",
+        "purpose": "Temporary feedback"
+      },
+      {
+        "name": "phone-frame",
+        "value": "0 22px 65px var(--shadow, #00000019)",
+        "purpose": "Wide browser preview"
+      }
+    ],
+    "motion": [
+      {
+        "name": "settle",
+        "value": "160ms ease-out",
+        "purpose": "Open the prototype role menu when reduced motion is off."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact-insets",
+        "value": "350px"
+      },
+      {
+        "name": "compact-filters",
+        "value": "375px"
+      },
+      {
+        "name": "preview-frame",
+        "value": "(min-width: 465px) and (min-height: 530px)"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Owner decision on a pending request.",
+      "html": "<button type=\"button\" class=\"ds-primary\">Approve request</button>",
+      "css": ".ds-primary{cursor:pointer;min-height:48px;padding:6px 16px;border-radius:24px;border:1px solid var(--active, #005770);font:720 1rem Hanken, Roboto, system-ui, sans-serif;background:var(--active, #005770);color:var(--active-ink, #ffffff)}.ds-primary:hover:not(:disabled),.ds-primary:active:not(:disabled){filter:brightness(.91)}.ds-primary:focus-visible{outline:2px solid var(--active, #005770);outline-offset:3px}.ds-primary:disabled{opacity:.66;cursor:default}"
+    },
+    {
+      "name": "Secondary button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Owner decision on a pending request.",
+      "html": "<button type=\"button\" class=\"ds-secondary\">Decline request</button>",
+      "css": ".ds-secondary{cursor:pointer;min-height:48px;padding:6px 16px;border-radius:24px;border:1px solid var(--active, #005770);font:720 1rem Hanken, Roboto, system-ui, sans-serif;background:transparent;color:var(--active, #005770)}.ds-secondary:hover:not(:disabled),.ds-secondary:active:not(:disabled){background:var(--rail, #deedf4)}.ds-secondary:focus-visible{outline:2px solid var(--active, #005770);outline-offset:3px}.ds-secondary:disabled{opacity:.66;cursor:default}"
+    },
+    {
+      "name": "Job title",
+      "kind": "input",
+      "refersTo": "form-input",
+      "description": "Labeled scheduling field.",
+      "html": "<label class=\"ds-field\">Job title<input required maxlength=\"75\" value=\"Lockbox check\"></label>",
+      "css": ".ds-field{display:grid;gap:4px;color:var(--ink, #122e40);font:650 1rem Hanken, Roboto, system-ui, sans-serif}.ds-field input{min-width:0;min-height:48px;padding:8px;border:1px solid var(--outline, #587781);border-radius:8px;background:var(--surface, #f0f7fb);color:var(--ink, #122e40);font:inherit;caret-color:var(--active, #005770)}.ds-field input:focus-visible{outline:2px solid var(--active, #005770);outline-offset:3px}"
+    },
+    {
+      "name": "Selected filter",
+      "kind": "chip",
+      "refersTo": "filter-selected",
+      "description": "The queue is filtered to jobs that need attention.",
+      "html": "<button class=\"ds-filter\" type=\"button\" aria-pressed=\"true\">Needs attention</button>",
+      "css": ".ds-filter{min-height:48px;padding:4px 11px;border-radius:10px;border:1px solid var(--outline, #587781);background:var(--panel, #ffffff);color:var(--ink, #122e40);cursor:pointer;font:690 .84rem Hanken, Roboto, system-ui, sans-serif}.ds-filter[aria-pressed=\"true\"]{background:var(--selected, #d7f187);border-color:var(--active, #005770)}.ds-filter:hover,.ds-filter:active{border-color:var(--active, #005770)}.ds-filter:focus-visible{outline:2px solid var(--active, #005770);outline-offset:3px}"
+    },
+    {
+      "name": "Worker navigation",
+      "kind": "nav",
+      "refersTo": "nav-selected",
+      "description": "The current destination pairs a capsule with a bold label.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Workspace\"><button type=\"button\" aria-current=\"page\"><span><svg aria-hidden=\"true\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M16 3v4M8 3v4M3 10h18m-13 5h2m4 0h2\"/></svg></span>My jobs</button><button type=\"button\" ><span><svg aria-hidden=\"true\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8zM8 11h8\"/></svg></span>Chat</button><button type=\"button\" ><span><svg aria-hidden=\"true\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"5\" cy=\"12\" r=\"1\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/></svg></span>More</button></nav>",
+      "css": ".ds-nav{display:flex;background:var(--rail, #deedf4);border-top:1px solid var(--line, #b9ced8);padding:3px 4px}.ds-nav button{cursor:pointer;background:transparent;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:3px 1px;min-height:62px;border:0;border-radius:8px;color:var(--secondary, #425c69);font:640 .75rem Hanken, Roboto, system-ui, sans-serif}.ds-nav span{display:grid;place-items:center;width:min(52px,100%);min-height:28px;border-radius:17px}.ds-nav button:hover,.ds-nav button:active,.ds-nav [aria-current]{color:var(--ink, #122e40)}.ds-nav [aria-current]{font-weight:750}.ds-nav [aria-current] span{background:var(--selected, #d7f187)}.ds-nav button:focus-visible{outline:2px solid var(--active, #005770);outline-offset:3px}"
+    },
+    {
+      "name": "Job row",
+      "kind": "custom",
+      "refersTo": "queue-time",
+      "description": "Time, job, property and progress on one tappable row.",
+      "html": "<button type=\"button\" class=\"ds-job\"><time>11:30</time><span><strong>Turnover cleaning</strong><small>Casa Maré <b><svg aria-hidden=\"true\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"8\"/><path d=\"M12 8v4l3 2\"/></svg>In progress</b></small></span><svg aria-hidden=\"true\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m9 6 6 6-6 6\"/></svg></button>",
+      "css": ".ds-job{cursor:pointer;display:grid;grid-template-columns:3.25em minmax(0,1fr) 16px;align-items:start;text-align:left;gap:10px;padding:10px 2px;width:100%;min-height:64px;border:0;border-block:1px solid var(--line, #b9ced8);color:var(--ink, #122e40);background:var(--surface, #f0f7fb);font:1rem Hanken, Roboto, system-ui, sans-serif}.ds-job time{font-weight:700;font-variant-numeric:tabular-nums;color:var(--active, #005770);padding-top:1px}.ds-job strong{overflow-wrap:anywhere}.ds-job small{display:flex;align-items:center;gap:5px 9px;flex-wrap:wrap;color:var(--secondary, #425c69);font-size:.84rem;margin-top:4px}.ds-job b{display:inline-flex;align-items:center;gap:5px;font-size:.8rem;font-weight:710;line-height:1.14;color:var(--active, #005770)}.ds-job>svg{align-self:center;color:var(--secondary, #425c69)}.ds-job:hover,.ds-job:active{background:var(--rail, #deedf4)}.ds-job:focus-visible{outline:2px solid var(--active, #005770);outline-offset:3px}"
+    },
+    {
+      "name": "Handover warning",
+      "kind": "custom",
+      "refersTo": "handover-note",
+      "description": "Entry status above the linked steps.",
+      "html": "<div role=\"status\" class=\"ds-warning\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"5\" y=\"10\" width=\"14\" height=\"11\" rx=\"2\"/><path d=\"M8 10V7a4 4 0 1 1 8 0v3m-4 4v3\"/></svg>Check-in is blocked until cleaning is complete.</div>",
+      "css": ".ds-warning{display:flex;gap:10px;align-items:center;border-radius:12px;padding:12px;background:var(--warning-bg, #ffe5dc);color:var(--warning, #932d20);font:650 1rem/1.35 Hanken, Roboto, system-ui, sans-serif}.ds-warning svg{flex:none}"
+    },
+    {
+      "name": "Handover ready",
+      "kind": "custom",
+      "refersTo": "handover-note-ready",
+      "description": "Entry status above the linked steps.",
+      "html": "<div role=\"status\" class=\"ds-ready\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m5 12 5 5L20 7\"/></svg>Cleaning is complete. Check-in can proceed.</div>",
+      "css": ".ds-ready{display:flex;gap:10px;align-items:center;border-radius:12px;padding:12px;background:var(--ready-bg, #d3f2e4);color:var(--ready, #125b44);font:650 1rem/1.35 Hanken, Roboto, system-ui, sans-serif}.ds-ready svg{flex:none}"
+    },
+    {
+      "name": "Spending summary",
+      "kind": "card",
+      "refersTo": "action-panel",
+      "description": "Amount and reason before the owner decides.",
+      "html": "<section class=\"ds-request\"><h2>RD$2,400</h2><p>Pending</p><p><strong>Replace lockbox latch</strong></p><p>The latch sticks when the cover closes. Replace it before the next arrival.</p></section>",
+      "css": ".ds-request{padding:17px;border-radius:14px;border:1px solid var(--line, #b9ced8);background:var(--panel, #ffffff);color:var(--ink, #122e40);font:1rem/1.5 Hanken, Roboto, system-ui, sans-serif}.ds-request h2{margin:0;font:700 1.375rem/1.18 Bitter,serif;letter-spacing:-.018em}.ds-request p{margin:6px 0 0}.ds-request p:first-of-type{color:var(--secondary, #425c69)}"
+    },
+    {
+      "name": "Guided photo stop",
+      "kind": "card",
+      "description": "Show the whole reference above the live camera and again during review. Pin Back, the current action and Job options to the bottom above system navigation. Scroll the instructions and example independently. During capture and review, keep Cancel or Retake beside the primary action at the bottom. Accepting the one required photo or video advances the workflow immediately.",
+      "html": "<section class=\"ds-stop\"><small>Step 1 of 2</small><strong>Terrace seating</strong><div>Stand in the doorway. Keep the sofa on the left.</div><figure><figcaption>Match this photo</figcaption><svg viewBox=\"0 0 300 100\" role=\"img\" aria-label=\"Example framing with the sofa on the left and railing on the right\"><path fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" d=\"M2 2H298V98H2Z M4 66H130V90H4 M13 66V39H118V66 M131 45H298 M150 45V98 M220 45V98 M286 45V98\"/></svg></figure><footer><button>Back</button><button>Take photo</button><button aria-label=\"Job options\"><svg aria-hidden=\"true\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><circle cx=\"5\" cy=\"12\" r=\"1.5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\"/><circle cx=\"19\" cy=\"12\" r=\"1.5\"/></svg></button></footer></section>",
+      "css": ".ds-stop{display:grid;gap:12px;max-width:390px;color:var(--ink);background:var(--surface);padding:16px}.ds-stop small{color:var(--active);font-weight:700}.ds-stop figure{margin:0}.ds-stop figure svg{display:block;width:100%}.ds-stop button{color:var(--active-ink);background:var(--active);min-height:48px;border:none;border-radius:24px;font:inherit}.ds-stop footer{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:8px}.ds-stop footer button:nth-child(2){flex:1}.ds-stop footer button:not(:nth-child(2)){background:transparent;color:var(--active);min-width:48px}"
+    },
+    {
+      "name": "Automatic job rule",
+      "kind": "custom",
+      "description": "Name the job, when it runs and who receives it. Show the active profile above the rules.",
+      "html": "<button class=\"ds-rule\"><strong>Turnover cleaning</strong><span>30 min after guest checkout</span><span>Workflow · Property worker</span></button>",
+      "css": ".ds-rule{display:grid;gap:4px;text-align:left;width:100%;min-height:48px;font:inherit;padding:12px 0;background:var(--surface);color:var(--ink);border:none;border-bottom:1px solid var(--line)}.ds-rule span{color:var(--secondary)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Orchard",
+    "overview": "The Manager can scan a day by time, the Worker can find the current step, and the Owner can spot the amount under review. Bold serif headings identify the screen. Closely spaced rows keep the work and its status together.\n\nPreview Orchard in the [browser comparison](../../prototype/index.html). It explores the same [role flows](../android-design.md) as [Service Handover](../../DESIGN.md), the only design in the Android app. The colors and measurements below describe the concept. Frontmatter dimensions and type use CSS units.",
+    "keyCharacteristics": [
+      "A pear green house mark sits beside Reve on a dark blue bar.",
+      "Bold tabular times align across the job queue and handover steps.",
+      "An icon and a short label identify each job state.",
+      "Place the page title opposite Reve in the top bar. Allow two lines and keep the full title accessible. Show it once. Show More → Role for accounts with multiple roles. Mark the active role and offer only assigned roles."
+    ],
+    "rules": [
+      {
+        "name": "The Time Column Rule",
+        "body": "Give each queue time at least 52dp and use bold tabular figures. Keep the same weight and color when the time moves to the right of a handover step.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do keep text labels visible when an icon changes color.",
+      "Do preserve the time column when a job title wraps.",
+      "Keep the fixed reference and standing directions in view during live capture and review.",
+      "Offer optional live evidence on a task and keep Done available without a capture."
+    ],
+    "donts": [
+      "Don't use a selected filter to indicate that entry is ready.",
+      "Don't treat a locally saved step as confirmation that it has synced.",
+      "Never offer a file picker or count the example as new evidence."
+    ]
+  }
+}

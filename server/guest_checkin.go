@@ -3,22 +3,13 @@ package main
 import "slices"
 
 func checkinSteps(steps []checklistStep, mode string) []checklistStep {
-	final := checklistStep{
-		Title:        "Record access handoff",
-		Instructions: "Follow the property's key handoff instructions. Record the handoff after the key has been accepted, or report a blocker if it cannot be completed.",
-	}
+	final := photoStop("Record access handoff", "Stand outside facing the entrance. Keep guests and keys out of view.", "Photograph the entrance after the guest accepts the key. Report a blocker if handoff fails.")
 	if mode == "self" {
-		steps = afterPreEntry(steps, []checklistStep{{
-			Title:        "Check gate and lockbox",
-			Instructions: "Confirm the gate works, the key is inside the lockbox, and the lockbox opens and secures correctly. Report a blocker if access fails.",
-		}})
-		final = checklistStep{
-			Title:        "Record self check-in readiness",
-			Instructions: "Confirm the guest can enter using the verified access setup.",
-		}
+		steps = afterPreEntry(steps, lockboxStops())
+		final = photoStop("Record self check-in readiness", "Stand outside facing the secured entrance. Keep codes and keys out of view.", "Photograph the entrance once the guest can enter.")
 	}
 	return slices.Concat(steps, []checklistStep{
-		{Title: "Confirm property readiness", Instructions: "Check that the property is ready for the guest. Report a blocker if a readiness check fails."},
+		photoStop("Confirm property readiness", "Stand inside the main doorway facing the prepared room.", "Photograph the room when it is ready. Report a blocker if it is not ready."),
 		final,
 	})
 }

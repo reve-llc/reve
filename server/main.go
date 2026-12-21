@@ -28,7 +28,7 @@ func run(args []string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if len(args) == 0 || (len(args) != 1 && (len(args) != 3 || args[0] != "invite-manager")) {
-		return errors.New("usage: reve migrate | seed | serve | invite-manager EMAIL PROPERTY_ID")
+		return errors.New("usage: reve migrate | seed | serve | schedule | invite-manager EMAIL PROPERTY_ID")
 	}
 	dbURL := os.Getenv("DATABASE_URL")
 	if dbURL == "" {
@@ -60,10 +60,12 @@ func run(args []string) error {
 			return err
 		}
 		return json.NewEncoder(os.Stdout).Encode(invite)
+	case "schedule":
+		return runSchedules(ctx, db, time.Now().UTC())
 	case "serve":
 		return serve(ctx, db)
 	default:
-		return errors.New("usage: reve migrate | seed | serve | invite-manager EMAIL PROPERTY_ID")
+		return errors.New("usage: reve migrate | seed | serve | schedule | invite-manager EMAIL PROPERTY_ID")
 	}
 }
 
@@ -107,6 +109,10 @@ func serve(ctx context.Context, db *pgxpool.Pool) error {
 			<-done
 		}()
 	}
+	scheduler, stopScheduler := context.WithCancel(ctx)
+	stopped := make(chan struct{})
+	go func() { defer close(stopped); dispatchSchedules(scheduler, db) }()
+	defer func() { stopScheduler(); <-stopped }()
 	handler := (&app{db: db, objects: objects, localHTTP: localHTTP, webDir: webDir, pushEnabled: sender != nil, google: googleSignIn}).handler()
 	server := &http.Server{Addr: address, Handler: handler, ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second}

@@ -57,7 +57,7 @@ func verifyJobWork(t *testing.T,
 	t.Helper()
 	settingsPath := "/api/v1/properties/" + casaID + "/checklist-settings/cleaning"
 	settings := map[string]any{"evidenceSteps": []checklistStep{
-		{Title: "Exterior before entry", PreEntry: true, RequiredEvidence: []string{"photo"}},
+		{Title: "Exterior before entry", Position: "Stand outside the gate.", PreEntry: true, RequiredEvidence: []string{"photo"}},
 		{Title: "Recurring drain issue", RequiredEvidence: []string{"photo"}},
 	}}
 	do("PUT", settingsPath, settings, manager, nil, 200)
@@ -80,10 +80,12 @@ func verifyJobWork(t *testing.T,
 		"scheduledAt": "2026-12-21T09:30:00-04:00",
 	}
 	job := getScheduledJob(t, do("POST", "/api/v1/jobs", input, manager, nil, 201))
-	if steps := job.Checklist.Steps; len(steps) != 3 || !steps[0].PreEntry || steps[1].Title != "Kitchen" ||
+	if steps := job.Checklist.Steps; len(steps) != 3 || !steps[0].PreEntry || steps[0].Position != "Stand outside the gate." || steps[1].Title != "Kitchen" ||
 		steps[2].Title != "Recurring drain issue" {
 		t.Fatalf("assigned steps = %+v", steps)
 	}
+	samePlan := getScheduledJob(t, do("POST", "/api/v1/jobs", input, manager, nil, 201))
+	referencePath := "/api/v1/jobs/" + samePlan.ID + "/work"
 	do("PUT", settingsPath, map[string]any{"evidenceSteps": []checklistStep{}}, manager, nil, 200)
 
 	path := "/api/v1/jobs/" + job.ID + "/work"
@@ -150,6 +152,12 @@ func verifyJobWork(t *testing.T,
 	if len(first.Evidence) != 1 || first.State != workInProgress || first.CompletedAt != nil {
 		t.Fatalf("evidence did not settle once: %+v", first)
 	}
+	do("PUT", uploadPath(91, 1, outside), changed, worker, nil, 409)
+	var before jobWork
+	decodeSchedulingResponse(t, do("GET", referencePath, nil, worker, nil, 200), &before)
+	if before.Reference != nil {
+		t.Fatal("unfinished work supplied a reference")
+	}
 	mediaPath := "/api/v1/media/" + first.Evidence[0].MediaID
 	do("GET", mediaPath, nil, otherWorker, nil, 404)
 	if stored := do("GET", mediaPath, nil, manager, nil, 200).Body.Bytes(); !bytes.Equal(stored, photo) {
@@ -168,8 +176,28 @@ func verifyJobWork(t *testing.T,
 	}
 	update(manager, "exception", 7, 1, nil, "Should not replace a completion.", 409)
 
+	selection := map[string]any{"positions": []string{"Outside the gate", "At the kitchen door", "Beside the sink"}}
+	do("PUT", path+"/reference", selection, worker, nil, 403)
+	do("PUT", referencePath+"/reference", selection, manager, nil, 409)
+	do("PUT", path+"/reference", map[string]any{"positions": []string{"one"}}, manager, nil, 409)
+	do("PUT", path+"/reference", selection, manager, nil, 200)
+	examplePath := referencePath + "/reference/" + first.Evidence[0].MediaID
+	do("GET", examplePath, nil, otherWorker, nil, 404)
+	do("GET", examplePath, nil, worker, nil, 200)
+	var next jobWork
+	decodeSchedulingResponse(t, do("GET", referencePath, nil, worker, nil, 200), &next)
+	if next.Reference == nil || len(next.Reference.Examples) != 3 || next.Reference.Examples[0].MediaID != first.Evidence[0].MediaID || len(next.Evidence) != 0 {
+		t.Fatalf("expected framing photos separate from current evidence, got %+v", next)
+	}
+	do("GET", referencePath, nil, otherWorker, nil, 404)
+	do("POST", referencePath, operationInput{operationID(33), 1, "step", &outside, ""}, worker, nil, 409)
 	second := getScheduledJob(t, do("POST", "/api/v1/jobs", input, manager, nil, 201))
 	path = "/api/v1/jobs/" + second.ID + "/work"
+	var changedPlan jobWork
+	decodeSchedulingResponse(t, do("GET", path, nil, worker, nil, 200), &changedPlan)
+	if changedPlan.Reference != nil {
+		t.Fatal("reordered steps must not inherit mismatched photos")
+	}
 	do("PUT", uploadPath(11, 1, 0), photo, worker, nil, 200)
 	update(worker, "block", 12, 1, nil, "Door was locked.", 200)
 	update(worker, "exception", 13, 1, nil, "Do not allow.", 403)
@@ -182,5 +210,113 @@ func verifyJobWork(t *testing.T,
 	exception := update(manager, "exception", 17, 2, nil, "Owner is arranging repairs.", 200)
 	if exception.State != workException || exception.CompletedAt != nil || len(exception.History) != 4 {
 		t.Fatalf("manager exception = %+v", exception)
+	}
+}
+
+func TestFixedWalkthroughAcrossWorkers(t *testing.T) {
+	db := workspaceTestDatabase(t)
+	ctx := t.Context()
+	if err := migrate(ctx, db); err != nil {
+		t.Fatal(err)
+	}
+	password := token()
+	if err := seed(ctx, db, password); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `INSERT INTO property_members(property_id,user_id)
+		SELECT $1,id FROM users WHERE email='lucia@example.test'`, casaID); err != nil {
+		t.Fatal(err)
+	}
+	server := &app{db: db, objects: &testStore{}, localHTTP: true}
+	do := workspaceTestRequester(t, server.handler())
+	signIn := workspaceTestSignIn(t, do, password)
+	manager, first, next := signIn("manager@example.test"), signIn("mateo@example.test"), signIn("lucia@example.test")
+	owner := signIn("ines@example.test")
+	var template checklistVersion
+	decodeSchedulingResponse(t, do("POST", "/api/v1/checklist-templates", map[string]any{
+		"title": "Repeat visit", "serviceType": "Cleaning",
+		"steps": []checklistStep{{Title: "Terrace", RequiredEvidence: []string{"photo"}}, {Title: "Pool", RequiredEvidence: []string{"video"}}},
+	}, manager, nil, 201), &template)
+	schedule := func(email string) string {
+		t.Helper()
+		var workerID string
+		if err := db.QueryRow(ctx, "SELECT id FROM users WHERE email=$1", email).Scan(&workerID); err != nil {
+			t.Fatal(err)
+		}
+		job := getScheduledJob(t, do("POST", "/api/v1/jobs", map[string]any{
+			"title": "Walkthrough", "propertyId": casaID, "workerId": workerID, "checklistVersionId": template.ID,
+			"accessStart": "2026-12-21T09:00:00-04:00", "accessEnd": "2026-12-21T11:00:00-04:00",
+			"scheduledAt": "2026-12-21T09:30:00-04:00",
+		}, manager, nil, 201))
+		return "/api/v1/jobs/" + job.ID + "/work"
+	}
+	read := func(path, actor string) jobWork {
+		var result jobWork
+		decodeSchedulingResponse(t, do("GET", path, nil, actor, nil, 200), &result)
+		return result
+	}
+	complete := func(path, actor string, n int) {
+		t.Helper()
+		id := func(i int) string { return fmt.Sprintf("bc100000-0000-4000-8000-%012x", n+i) }
+		take := func(i, step int, data []byte, status int) jobWork {
+			t.Helper()
+			response := do("PUT", fmt.Sprintf("%s/evidence/%s?attempt=1&step=%d&advance=true", path, id(i), step), data, actor, nil, status)
+			var work jobWork
+			if status == 200 {
+				decodeSchedulingResponse(t, response, &work)
+			}
+			return work
+		}
+		photo := evidenceJPEG(t, color.Black)
+		video := []byte("\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom")
+		take(1, 0, video, 409)
+		take(2, 1, video, 409)
+		for range 2 {
+			saved := take(3, 0, photo, 200)
+			if saved.CompletedSteps != 1 || len(saved.Evidence) != 1 || saved.State != workInProgress {
+				t.Fatalf("photo did not advance exactly once: %+v", saved)
+			}
+		}
+		take(4, 0, photo, 409)
+		take(5, 1, photo, 409)
+		saved := take(6, 1, video, 200)
+		if saved.CompletedSteps != 2 || len(saved.Evidence) != 2 || saved.State != workCompleted {
+			t.Fatalf("video did not finish: %+v", saved)
+		}
+	}
+	original := schedule("mateo@example.test")
+	complete(original, first, 10)
+	selectJob := func(path string) {
+		do("PUT", path+"/reference", map[string]any{"positions": []string{"Stand by the door.", "Stand beside the pool."}}, manager, nil, 200)
+	}
+	selectJob(original)
+	repeat := schedule("lucia@example.test")
+	work := read(repeat, next)
+	if work.Reference == nil || len(work.Reference.Examples) != 2 || work.Reference.Positions[0] != "Stand by the door." {
+		t.Fatalf("missing reference: %+v", work)
+	}
+	if read(repeat, owner).Reference != nil {
+		t.Fatal("owner received a worker guide")
+	}
+	do("GET", original, nil, next, nil, 404)
+	for _, example := range work.Reference.Examples {
+		do("GET", "/api/v1/media/"+example.MediaID, nil, next, nil, 404)
+		url := repeat + "/reference/" + example.MediaID
+		do("GET", url, nil, owner, nil, 404)
+		out := do("GET", url, nil, next, nil, 200)
+		if example.Kind == "photo" && !bytes.Equal(out.Body.Bytes(), evidenceJPEG(t, color.Black)) {
+			t.Fatal("expected matching photo")
+		}
+	}
+	complete(repeat, next, 20)
+	if !read(original, manager).Reference.IsSource || read(repeat, next).Reference.IsSource {
+		t.Fatal("completion replaced the reference")
+	}
+	selectJob(repeat)
+	if !read(repeat, manager).Reference.IsSource || read(original, first).Reference.IsSource {
+		t.Fatal("manager replacement failed")
+	}
+	for _, example := range work.Reference.Examples {
+		do("GET", repeat+"/reference/"+example.MediaID, nil, next, nil, 404)
 	}
 }

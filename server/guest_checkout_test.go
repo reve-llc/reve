@@ -21,7 +21,7 @@ func verifyGuestCheckout(t *testing.T,
 	}, manager, nil, 201), &checkoutTemplate)
 	decodeSchedulingResponse(t, do("POST", "/api/v1/checklist-templates", map[string]any{
 		"title": "Cleaning after checkout", "serviceType": "cleaning",
-		"steps": []checklistStep{{Title: "Clean the rooms"}},
+		"steps": []checklistStep{{Title: "Clean the rooms", RequiredEvidence: []string{"photo"}}},
 	}, manager, nil, 201), &cleaningTemplate)
 	do("PUT", "/api/v1/properties/"+casaID+"/checklist-settings/guest_checkout", map[string]any{
 		"evidenceSteps": []checklistStep{{Title: "Exterior photo", RequiredEvidence: []string{"photo"}, PreEntry: true}},
@@ -128,9 +128,7 @@ func verifyGuestCheckout(t *testing.T,
 	upload(casaCleaning, otherCasaWorker, zero, 409)
 	post(casaCheckout, mateo, "step", &one, "", "", 409)
 	for index := range steps[:len(steps)-1] {
-		if steps[index].PreEntry {
-			upload(casaCheckout, mateo, index, 200)
-		}
+		upload(casaCheckout, mateo, index, 200)
 		post(casaCheckout, mateo, "step", &index, "", "", 200)
 	}
 	last := len(steps) - 1
@@ -144,6 +142,7 @@ func verifyGuestCheckout(t *testing.T,
 		t.Fatalf("checkout did not verify: %+v", verified)
 	}
 	checkGate(casaCleaning, otherCasaWorker, "verification")
+	upload(casaCleaning, otherCasaWorker, 0, 200)
 	post(casaCleaning, otherCasaWorker, "step", &zero, "", "", 200)
 
 	lateCheckout := schedule("Late guest checkout", casaID, "Mateo Cruz", checkoutTemplate.ID, "concierge", "", 201)
@@ -164,19 +163,24 @@ func verifyGuestCheckout(t *testing.T,
 
 	villaCheckout := schedule("Villa checkout", villaID, "Lucía Vega", checkoutTemplate.ID, "lockbox", "", 201)
 	villaCleaning := schedule("Villa cleaning", villaID, "Lucía Vega", cleaningTemplate.ID, "", villaCheckout.ID, 201)
-	if villaCheckout.Checklist.Steps[1].Title != "Check gate and lockbox" {
+	if villaCheckout.Checklist.Steps[1].Title != "Check the gate" || villaCheckout.Checklist.Steps[2].Title != "Check the lockbox" {
 		t.Fatal("Villa checkout did not use lockbox instructions")
 	}
+	upload(villaCheckout, lucia, 0, 200)
 	post(villaCheckout, lucia, "step", &zero, "", "", 200)
 	post(villaCheckout, lucia, "block", nil, "Lockbox would not secure", "", 200)
 	checkGate(villaCleaning, manager, "")
 	post(villaCheckout, manager, "resume", nil, "Worker will check the lockbox again", "", 200)
 	checkGate(villaCleaning, manager, "")
+	upload(villaCheckout, lucia, 1, 200)
 	post(villaCheckout, lucia, "step", &one, "", "", 200)
-	damageStep := 2
+	lockbox := 2
+	upload(villaCheckout, lucia, lockbox, 200)
+	post(villaCheckout, lucia, "step", &lockbox, "", "", 200)
+	damageStep := 3
 	damageWork := upload(villaCheckout, lucia, damageStep, 200)
 	post(villaCheckout, lucia, "flag", nil, "Patio damage found", "", 200)
-	media := "/api/v1/media/" + damageWork.Evidence[0].MediaID
+	media := "/api/v1/media/" + damageWork.Evidence[damageStep].MediaID
 	do("GET", media, nil, manager, nil, 200)
 	do("GET", media, nil, mateo, nil, 404)
 	post(villaCheckout, manager, "exception", nil, "Cleaning must wait for damage assessment", "", 200)

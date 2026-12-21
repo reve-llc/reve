@@ -1,7 +1,6 @@
 package com.revellc.reve
 
 import android.app.Application
-import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -9,6 +8,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
@@ -36,6 +38,8 @@ sealed interface Page {
         val workerPurchase: Boolean = false, val repair: Boolean = false
     ) : Page
     data object Invitations : Page
+    data object JobProfiles : Page
+    data class Automation(val id: String) : Page
     data object ChecklistTemplates : Page
     data class PropertyChecklist(val id: String, val service: String? = null) : Page
     data class ScheduleJob(val id: String, val sourceClaimId: String? = null) : Page
@@ -120,6 +124,10 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
     internal var pushEnabled by mutableStateOf(restored?.let { PushNotifications.consent(application, it.account.id) } == true)
         private set
 
+    internal var profiles by mutableStateOf<List<JobProfile>>(emptyList())
+        private set
+    internal var automation by mutableStateOf<JSONObject?>(null)
+        private set
     var templates by mutableStateOf<List<ChecklistVersion>>(emptyList())
         private set
     var publishedTemplateId by mutableStateOf<String?>(null)
@@ -238,6 +246,8 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         notifications = emptyList()
         notificationPreferences = null
         invitation = null
+        profiles = emptyList()
+        automation = null
         templates = emptyList()
         workers = emptyList()
         settings = null
@@ -351,8 +361,11 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
                         Triple(record, result, api.workRecord(key, next.id))
                     }
                     val remote = if (cachedRecord == null) fetch() else offlineFallback(fetch)
+                    val choices = if (viewer.role == "manager" && remote?.second?.unassigned == true)
+                        api.propertyWorkers(key, remote.second.propertyId) else emptyList()
                     val apply = {
                         usingDownloads = remote == null
+                        workers = choices
                         if (remote != null) {
                             val (record, result, snapshot) = remote
                             if (viewer.role == "worker" && cachedWork != null) {
@@ -374,6 +387,21 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
                         offlineFallback(remote) ?: guestHandover(next.checkinId) { cached[it] }
                     } else remote()
                     val apply = { handoverJobs = result }
+                    apply
+                }
+                Page.JobProfiles, is Page.Automation -> {
+                    val items = api.profiles(key)
+                    val available = api.templates(key)
+                    val place = (next as? Page.Automation)?.let { api.property(key, it.id) }
+                    val staff = if (place != null) api.propertyWorkers(key, place.id) else api.profileWorkers(key)
+                    val config = place?.let { api.automation(key, it.id) }
+                    val apply = {
+                        profiles = items
+                        property = place
+                        workers = staff
+                        templates = available
+                        automation = config
+                    }
                     apply
                 }
                 Page.ChecklistTemplates -> {
@@ -470,6 +498,44 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
             val apply = {
                 settings = saved
                 status = "Instructions saved."
+            }
+            apply
+        }
+    }
+
+    internal fun saveProfile(profile: JobProfile) {
+        val key = token ?: return
+        runRequest {
+            val result = api.saveProfile(key, profile)
+            val apply = {
+                profiles = profiles.filterNot { it.name == result.name } + result
+                status = "Saved ${result.name}. Changes apply to future jobs."
+            }
+            apply
+        }
+    }
+
+    internal fun saveAutomation(value: JSONObject) {
+        val key = token ?: return
+        val id = property?.id ?: return
+        runRequest {
+            val saved = api.automation(key, id, value)
+            val apply = {
+                automation = saved
+                status = "Property schedule saved."
+            }
+            apply
+        }
+    }
+
+    internal fun assignJob(worker: PropertyWorker) {
+        val key = token ?: return
+        val id = job?.id ?: return
+        runRequest {
+            val saved = api.assign(key, id, worker.id)
+            val apply = {
+                job = saved
+                status = "Assigned to ${saved.workerName}."
             }
             apply
         }
@@ -831,7 +897,26 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         val user = account?.takeIf { it.role == "worker" } ?: return
         offline.saveJob(user.id, record, snapshot)
         refreshOfflineView()
-        status = "Job downloaded."
+        val examples = snapshot.optJSONObject("reference")?.optJSONArray("examples")
+        if (examples == null) {
+            status = "Job downloaded."
+            return
+        }
+        val jobId = record.getString("id")
+        runRequest {
+            var missing = false
+            for (index in 0 until examples.length()) {
+                try {
+                    referenceFile(jobId, examples.getJSONObject(index).getString("mediaId"))
+                } catch (_: IOException) {
+                    missing = true
+                }
+            }
+            val apply = {
+                status = if (missing) "Job downloaded. Some examples need a connection." else "Job and examples downloaded."
+            }
+            apply
+        }
     }
 
     internal fun submitWork(kind: String, step: Int? = null, note: String? = null) {
@@ -887,32 +972,73 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         return true
     }
 
-    fun attachWork(step: Int, kind: String, uri: Uri, capture: File?, expectedJobId: String) {
-        val attempt = work?.getInt("attempt") ?: return
-        stageWorkMedia(PendingOperation(expectedJobId, attempt, "evidence", step, evidenceKind = kind), uri, capture)
+    fun selectReference(positions: List<String>) {
+        val key = token ?: return
+        val id = job?.id ?: return
+        runRequest {
+            val result = api.selectReference(key, id, positions)
+            val apply = {
+                work = result
+                status = "Reference walkthrough saved."
+            }
+            apply
+        }
     }
 
-    internal fun attachClaimPhoto(kind: String, payload: JSONObject, uri: Uri, capture: File?, jobId: String) {
-        stageWorkMedia(PendingOperation(jobId, 0, kind, evidenceKind = "photo", supplyAction = payload), uri, capture)
+    // Offline references live in a private cache, separate from pending captures.
+    // Use a distinct file for each assigned job and selected piece of media.
+    suspend fun referenceFile(jobId: String, mediaId: String): File {
+        val viewer = account ?: throw IOException()
+        val key = token ?: throw IOException()
+        val offlineOnly = usingDownloads
+        return withContext(Dispatchers.IO) {
+            val dir = File(getApplication<Application>().cacheDir, "references/${viewer.id}/$jobId")
+            val file = File(dir, java.util.UUID.fromString(mediaId).toString())
+            if (!file.isFile) {
+                if (offlineOnly) throw IOException()
+                dir.mkdirs()
+                val tmp = File.createTempFile("loading", ".tmp", dir)
+                try {
+                    api.reference(key, jobId, mediaId, tmp)
+                    if (tmp.length() == 0L || !tmp.renameTo(file)) throw IOException()
+                } finally {
+                    tmp.delete()
+                }
+            }
+            file
+        }
     }
 
-    private fun stageWorkMedia(operation: PendingOperation, uri: Uri, capture: File?) {
+    internal fun attachWork(step: Int, kind: String, capture: File, expectedJobId: String, attempt: Int) {
+        if (work?.optInt("attempt") != attempt) {
+            capture.delete()
+            return
+        }
+        val operation = if (job?.task == true) "evidence" else "capture"
+        stageWorkMedia(PendingOperation(expectedJobId, attempt, operation, step, evidenceKind = kind), capture)
+    }
+
+    internal fun attachClaimPhoto(kind: String, payload: JSONObject, capture: File, jobId: String) {
+        stageWorkMedia(PendingOperation(jobId, 0, kind, evidenceKind = "photo", supplyAction = payload), capture)
+    }
+
+    private fun stageWorkMedia(operation: PendingOperation, capture: File) {
         val user = account?.takeIf { it.role == "worker" }
         val snapshot = work
         val record = jobRecord
         val id = operation.jobId
-        if (user == null || snapshot == null || record == null || job?.id != id) {
-            capture?.delete()
+        if (busy || user == null || snapshot == null || record == null || job?.id != id) {
+            capture.delete()
             return
         }
         runRequest {
             try {
                 if (downloadedJobs.none { it.id == id }) offline.saveJob(user.id, record, snapshot)
-                offline.stageEvidence(user.id, operation, uri)
+                offline.stageEvidence(user.id, operation, capture)
             } catch (failure: IOException) {
                 throw WorkInputError(failure.message ?: "Could not save this file.")
             } finally {
-                capture?.delete()
+                capture.delete()
             }
             scheduleSync(user.id)
             val apply = { refreshOfflineView() }

@@ -48,7 +48,7 @@ Errors include `{error}` with a message ready to show. Other API statuses includ
 
 ## Job scheduling and checklists
 
-Managers can reuse their checklist templates across assigned properties. A template has a title and service type. Creating a template publishes version 1. Each later publication adds an immutable version. The template list returns the latest version of each template. Each step is `{title, instructions?, requiredEvidence?, preEntry?}` and runs in the order it appears. `requiredEvidence` may include `photo`, `video`, both, or neither. Only the first step of a template or property list may set `preEntry: true`, and that step must require a photo.
+Managers can reuse their checklist templates across assigned properties. A template has a title and service type. Creating a template publishes version 1. Each later publication adds an immutable version. The template list returns the latest version of each template. Each step is `{title, instructions?, position?, requiredEvidence, preEntry?}` and runs in the order it appears. Set `requiredEvidence` to exactly `["photo"]` or `["video"]`. Missing, empty, repeated and mixed types return `400`. Use two steps for a photo and a video. Only the first step of a template or property list may set `preEntry: true`, and that step must require a photo.
 
 | Method and path | Request | Response |
 | --- | --- | --- |
@@ -67,6 +67,33 @@ A scheduled job adds `schedule` and `checklist` to the job response. A schedule 
 Managers can only schedule an eligible worker at an assigned property. A worker can see the scheduled job through the existing job list and details after assignment. Existing property, conversation, and media boundaries also apply to scheduled jobs.
 
 
+## Automatic jobs
+
+A scheduled job has `kind` set to `workflow` or `task`. Manual `POST /jobs` defaults to workflow. For a task, send `kind: "task"` and optional `instructions` instead of a checklist version. Keep the same property, worker, time and access fields. Tasks have no template, entry prerequisite, reference walkthrough or required evidence. For sync compatibility their work record exposes one completion action at step 0, with empty checklist IDs and version 0. Optional photos and videos use the existing evidence operation before completion.
+
+Only managers can read and write the following configuration. Each manager owns their profiles and property settings. A property uses that manager’s **Default** profile until another is selected. The override replaces the full rule set. Saving Default also covers future properties. A profile with no rules creates no jobs. The clients use stable UUIDs for rules and stays and send the whole document on save. Start at revision 0, then send the last returned revision. Stale writes return `409`.
+
+| Method and path | Contract |
+| --- | --- |
+| `GET /job-profiles` | Profiles with Default first, initially empty |
+| `PUT /job-profiles` | Save one `{name, revision, zone, rules}`. Names identify profiles. Use an IANA time zone and up to 64 rules. |
+| `GET /job-profiles/workers` | Eligible named workers across the manager’s properties |
+| `GET` or `PUT /properties/{id}/automation` | Read or replace `{revision, profile, zone, assignments, stays}`. Empty profile inherits Default. Empty zone inherits the profile zone. |
+| `PUT /jobs/{id}/assignment` | Assign an unassigned job with `{workerId}`. The worker must belong to the property. An unavailable job or worker returns `409`. |
+
+Each rule has `id`, `title`, `kind`, `trigger`, `assignment` and `windowMinutes` (1–10080). The trigger sets both job time and access start. Workflow rules specify `templateId` and any required `checkinMode` or `checkoutAccessMethod`. Task rules accept `instructions`. Use the latest published workflow when generating a job. The property may override the workflow with another template of the same service type. The resulting job keeps its own version, instructions, evidence requirements and supplies. Scheduling alone creates no entry dependencies.
+
+| Trigger | Settings |
+| --- | --- |
+| `checkin` or `checkout` | `offsetMinutes` from −525600 to 525600. Negative runs before the event, zero at the event, positive after it. Stays use `{id, checkin, checkout}` with RFC 3339 timestamps. |
+| `daily` | Local `time` as `HH:MM` |
+| `weekly` | Local `time` and `day` from 1 (Monday) to 7 (Sunday) |
+| `monthly` | Local `time` and `day` from 1 to 31. Short months use their last day. |
+
+Calendar rules skip a nonexistent local time and fire once for a repeated time. The property’s `assignments` maps each service type (or `@task` for tasks) to `{workerId, templateId?}`. A rule using `assignment: "property"` looks up that worker. Use `"worker"` with a rule-level `workerId` to name a worker or `"unassigned"` to defer assignment. Missing or ineligible workers produce an unassigned job. Generated jobs return `automatic: true`. Workers cannot open an `unassigned: true` job until assigned.
+
+**Runtime.** After migration 019, `reve serve` checks at startup and every minute while running. `reve schedule` runs one sweep with the same database. For deployments that suspend CPU or scale to zero, schedule that command externally every minute for on-time dispatch. Without a running scheduler, delayed events are processed on the next sweep. Configuration changes apply prospectively. Removing a stay or rule stops future triggers and leaves existing jobs intact. Each manager, property, profile and rule can generate at most one job per stay ID or local recurrence date. The server records the occurrence and job in the same transaction as the last checked time.
+
 ## Checklist work and evidence
 
 | Method and path | Request | Response |
@@ -75,9 +102,24 @@ Managers can only schedule an eligible worker at an assigned property. A worker 
 | `POST /jobs/{id}/work` | `{operationId, attempt, kind, step?, note?}` | `200` with updated work. The assigned worker may complete a step, report a blocker or flag a job. An assigned manager may resume, request rework or record an exception. |
 | `PUT /jobs/{id}/work/evidence/{operationId}?attempt={attempt}&step={step}` | Raw JPEG, PNG, MP4 or WebM bytes, up to 32 MiB | `200` with current work after the evidence is stored and linked to the job. Only the assigned worker may upload. |
 
-Work is `{attempt, state, completedSteps, completedAt?, checkinOutcome?, evidence, history, supplies, visit, entryGate?}`. Scheduled job records also include `workState`. Work starts at attempt 1 and step indexes start at 0. `completedSteps` counts the uninterrupted sequence of server-verified steps. Each evidence entry is `{mediaId, operationId, attempt, step, kind}`. Use the authenticated media endpoint to read the bytes. Each history entry is `{attempt, kind, actor, note, at}`.
+Work is `{attempt, state, completedSteps, completedAt?, checkinOutcome?, evidence, history, supplies, visit, entryGate?, reference?}`. Scheduled job records also include `workState`. Work starts at attempt 1 and step indexes start at 0. `completedSteps` counts the uninterrupted sequence of server-verified steps. Each evidence entry is `{mediaId, operationId, attempt, step, kind}`. Use the authenticated media endpoint to read the bytes. Each history entry is `{attempt, kind, actor, note, at}`.
 
-Workers send `step` with its index to complete the current step after all required media has cleared upload. The API rejects attempts to work on a later step before an exterior step clears. The last valid step moves the job to `completed` and sets `completedAt`. Workers send `block` or `flag` with a note to pause work and bring the job to manager review. Managers can send `resume` to continue the current attempt or `rework` to start a fresh attempt with earlier evidence and review history retained. An `exception` records the manager's reason and resolves the review with no routine completion timestamp. Each manager action requires a note.
+A step’s optional `position` describes where to stand and what to frame. Both clients capture live media and send the resulting bytes. The API validates the format, scope and operation order. It cannot attest to the camera that produced a file.
+
+| Method and path | Request | Result |
+| --- | --- | --- |
+| `PUT /jobs/{id}/work/reference` | `{positions: [string]}` with one nonblank direction per assigned step, each up to 300 characters | A property manager selects or replaces the reference using a completed job with checklist media. Returns updated work. |
+| `GET /jobs/{id}/work/reference/{mediaId}` | Use the **destination** job ID. Byte ranges are supported. | The assigned worker or property manager may read a selected example. A mismatched job or media ID returns `404`. |
+
+The reference belongs to a property and checklist version. Only the same ordered assigned steps match, including property and guest workflow additions. A visible match adds `reference: {isSource, positions, examples: [{step, kind, mediaId}]}` for workers and managers. The manager’s selection fixes one matching photo or video per step from the completed attempt. Receipts, claim photos and earlier attempts stay outside the guide. Access to an example confers no access to the original assignment.
+
+A reference never adds a second capture. Each workflow step accepts one new file of the specified type for the current job and attempt. A wrong type or a second distinct submission returns `409`. Retake before saving. Online clients see a replacement on their next work refresh. Downloaded jobs use their saved snapshot until refreshed. The API checks current requirements when queued work syncs.
+
+Android and web append `&advance=true` to the evidence request for workflow jobs. Saving a photo or video commits the capture and advances the workflow in one transaction. Retry with the same operation ID, bytes and advance setting. Android can queue this operation offline. A task still uses a separate Done action. Older clients may send a separate `step` operation for a capture already saved without automatic advancement.
+
+Migration 020 keeps historical evidence and step indexes. An old step with no type becomes a photo step. A mixed step keeps the first type, except that exterior entry always requires a photo. Existing guides share only examples matching the chosen kind.
+
+The API rejects attempts to work on a later step before an exterior step clears. The last valid step moves the job to `completed` and sets `completedAt`. Workers send `block` or `flag` with a note to pause work and bring the job to manager review. Managers can send `resume` to continue the current attempt or `rework` to start a fresh attempt with earlier evidence and review history retained. An `exception` records the manager's reason and resolves the review with no routine completion timestamp. Each manager action requires a note.
 
 Generate a new UUID for each operation and persist it with the original payload. After an interruption, resend the same operation ID, original fields and original file bytes. Retry returns the current work snapshot for an accepted operation. Reusing the ID with changed content, sending steps out of order or submitting against an outdated attempt returns `409`. Evidence gets a private storage key tied to its reservation. The same bytes can be written again after a database failure, so one reservation creates at most one visible evidence record. Unsupported formats return `415`, oversized uploads return `413`, and transient failures can be retried with the same operation ID.
 
@@ -93,7 +135,7 @@ Finishing checkout with all required evidence releases cleaning with `releasedBy
 
 Cleaning uses the assigned checklist version, property instructions, and pick list. Standalone cleaning uses the scheduled access window and property access instructions. For linked turnover, only server-verified completion of the cleaning checklist and its required evidence releases check-in. A manager can resolve a cleaning review with an exception, which leaves check-in blocked. Cleaning lists `linkedCheckinJobs` for the check-in records the viewer can open.
 
-Use a `guest_checkin` checklist version and set `checkinMode` to `staffed` or `self` when scheduling. A staffed job ends with the worker recording the key handoff according to the property's instructions. A self check-in job adds a gate and lockbox check after any planned exterior evidence, and ends with the worker confirming the guest can enter. Both modes keep the assigned property steps and evidence and require the worker to confirm property readiness.
+Use a `guest_checkin` checklist version and set `checkinMode` to `staffed` or `self` when scheduling. A staffed job ends with the worker recording the key handoff according to the property's instructions. A self check-in job adds separate photo stops for the gate and lockbox after any planned exterior evidence, and ends with the worker confirming the guest can enter. Both modes keep the assigned property steps and evidence and require the worker to confirm property readiness.
 
 The accepted final step sets `completedAt` and returns `checkinOutcome: "staffed_handoff"` or `"ready_for_self_checkin"`. Android shows the submission as pending until the server accepts it. Workers report failed access, readiness or handoff through the existing blocker and review flow. An exception carries the manager's decision without a successful check-in outcome. Check-in jobs already assigned before the mode was introduced retain their original checklist and progress.
 

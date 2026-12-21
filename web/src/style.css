@@ -164,3 +164,17 @@ button.google-sign-in { display: inline-grid; place-items: center; padding: 0; b
 .chat-messages a { display: inline-flex; align-items: center; min-height: 44px; }
 .chat-composer-reference { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .85rem; }
 .chat-composer-reference a { overflow-wrap: anywhere; }
+
+.current-stop { display: grid; justify-items: start; gap: .75rem; margin-block: 1rem; overflow-wrap: anywhere; }
+.current-stop h3 { font-size: 1.4rem; }
+.capture-pair { display: flex; align-items: start; gap: 1rem; flex-wrap: wrap; width: 100%; }
+.capture-pair > * { flex: 1 1 16rem; min-width: 0; }
+.live-capture { display: grid; justify-items: start; gap: .5rem; }
+.capture-pair :is(img, video), .live-capture :is(img, video) {
+  display: block;
+  width: 100%;
+  max-height: 32dvh;
+  object-fit: contain;
+  background: var(--surface);
+}
+.job-work summary { cursor: pointer; padding-block: .75rem; }

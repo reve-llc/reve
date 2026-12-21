@@ -1,5 +1,12 @@
 package com.revellc.reve
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -50,7 +57,6 @@ private fun spendingStatus(status: String) = when (status) {
 
 @Composable
 internal fun SpendingListScreen(model: WorkspaceModel) {
-    Heading("Spending")
     if (model.account?.role == "manager") {
         TextButton(onClick = { model.open(Page.NewSpendingRequest(), rememberCurrent = true) }) {
             Text("New spending request")
@@ -86,7 +92,6 @@ private fun SpendingRows(model: WorkspaceModel, requests: List<SpendingRequest>,
 @Composable
 internal fun NewSpendingScreen(model: WorkspaceModel, target: Page.NewSpendingRequest) {
     TextButton(onClick = model::back) { Text("Back") }
-    Heading("New spending request")
     val initial = target.propertyId?.let { id -> model.properties.find { it.id == id } }
     if (model.properties.isEmpty() || (target.sourceClaimId != null && initial == null)) {
         if (!model.busy && model.error == null) Text(
@@ -143,22 +148,26 @@ internal fun NewSpendingScreen(model: WorkspaceModel, target: Page.NewSpendingRe
 
 @Composable
 internal fun SpendingDetailsScreen(model: WorkspaceModel) {
-    TextButton(onClick = {
-        if (model.canGoBack()) model.back() else model.open(Page.Spending)
-    }) { Text("Back") }
-    Heading("Spending request")
+    PhoneBack(model, Page.Spending)
     val request = model.spendingRequest ?: return
-    ChatAction(model, "Discuss request", "property", "spending", request.id)
-    Detail("Status", request.displayStatus)
+    Text(request.propertyName, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = MaterialTheme.shapes.large,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(request.displayAmount, style = MaterialTheme.typography.titleLarge)
+            Text(request.displayStatus, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Detail("Category", request.category)
+            Detail("Reason", request.reason)
+        }
+    }
     request.approvalEvaluation?.let {
         val threshold = if (it.outcome == "automatic") "Below" else "At or above"
         val scope = if (it.category.isEmpty()) "general" else "${it.category} category"
         Detail("Approval rule at submission", "$threshold the $scope limit of ${it.limit} ${request.currency}.")
     }
-    Detail("Amount", request.displayAmount)
-    Detail("Property", request.propertyName)
-    Detail("Category", request.category)
-    Detail("Reason", request.reason)
     if (request.workerPurchase) Detail("Fulfillment", "Worker purchase")
     if (request.quote.isNotBlank()) Detail("Quote", request.quote)
     if (request.jobId.isNotBlank()) {
@@ -172,6 +181,7 @@ internal fun SpendingDetailsScreen(model: WorkspaceModel) {
         }
     }
     if (model.account?.role == "owner" && request.status == "pending") SpendingDecisionButtons(model, request.id)
+    ChatAction(model, "Discuss request", "property", "spending", request.id)
     SectionHeading("History")
     request.history.forEach { event ->
         Detail(spendingStatus(event.kind), "${event.actor} · ${scheduleDate(event.at)}")
@@ -197,8 +207,10 @@ private fun SpendingDecisionButtons(model: WorkspaceModel, requestId: String) {
     }
 
     NotesField("Decision note (optional)", note) { note = it.take(2000) }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(enabled = !model.busy, onClick = { decide("approved") }) { Text("Approve request") }
-        OutlinedButton(enabled = !model.busy, onClick = { decide("declined") }) { Text("Decline request") }
+        OutlinedButton(
+            enabled = !model.busy, border = controlBorder(!model.busy), onClick = { decide("declined") }
+        ) { Text("Decline request") }
     }
 }

@@ -43,23 +43,30 @@ WHERE gate.prerequisite_job_id=j.id AND ($2 <> 'worker' OR dependent.worker_id=$
 const linkedCleaningRecords = linkedTurnoverRecords + `'checkout'),'[]'::jsonb)`
 const linkedCheckinRecords = linkedTurnoverRecords + `'cleaning'),'[]'::jsonb)`
 
+func photoStop(title, position, instructions string) checklistStep {
+	return checklistStep{Title: title, Position: position, Instructions: instructions, RequiredEvidence: []string{"photo"}}
+}
+
+func lockboxStops() []checklistStep {
+	return []checklistStep{
+		photoStop("Check the gate", "Stand outside facing the gate. Keep the keypad out of view.", "Photograph the gate after testing access. Report a blocker if it fails."),
+		photoStop("Check the lockbox", "Stand facing the closed lockbox. Keep codes and keys out of view.", "Photograph the secured lockbox after checking the key. Report a blocker if access fails."),
+	}
+}
+
 func checkoutSteps(steps []checklistStep, accessMethod string) []checklistStep {
-	access := checklistStep{
-		Title:        "Confirm concierge key return",
-		Instructions: "Confirm that the concierge received the key and can provide it to the next worker.",
+	required := []checklistStep{
+		photoStop("Confirm vacancy", "Stand outside the entrance and frame the empty entry.", "Report a blocker if guests are still present. Keep people out of view."),
 	}
 	if accessMethod == "lockbox" {
-		access = checklistStep{
-			Title:        "Check gate and lockbox",
-			Instructions: "Confirm the gate works, the key is inside the lockbox, and the lockbox secures correctly. Report a blocker if access fails.",
-		}
+		required = append(required, lockboxStops()...)
+	} else {
+		required = append(required, photoStop("Confirm concierge key return", "Face the concierge desk after returning the key. Keep people, keys and paperwork out of frame.", "Photograph the drop-off point once the concierge has accepted the key."))
 	}
-	required := []checklistStep{
-		{Title: "Confirm vacancy", Instructions: "Verify that the guests have left. Report a blocker if a guest is still present."},
-		access,
-		{Title: "Inspect for damage", Instructions: "Check the areas named in the property instructions. Attach evidence before flagging damage for manager review."},
-		{Title: "Check for items left behind", Instructions: "Inspect the property for items left by guests. Document any finding that needs a manager's attention."},
-	}
+	required = append(required,
+		photoStop("Inspect for damage", "Stand opposite the inspection area named in the property instructions.", "Photograph its condition. Flag any damage for manager review."),
+		photoStop("Check for items left behind", "Stand at the room entrance facing the storage area.", "Photograph the storage area. Flag any belongings left behind."),
+	)
 	return afterPreEntry(steps, required)
 }
 
@@ -71,18 +78,28 @@ func afterPreEntry(steps, required []checklistStep) []checklistStep {
 	return slices.Concat(steps[:firstIndoor], required, steps[firstIndoor:])
 }
 
-func configureGuestWorkflow(ctx context.Context, tx pgx.Tx, id, service string, input scheduleJobRequest) error {
-	if service != guestCheckoutService && input.CheckoutAccessMethod != "" {
+func validateGuestOptions(service, access, mode string) error {
+	if service != guestCheckoutService && access != "" {
 		return &workFault{http.StatusBadRequest, "Only guest checkout jobs use a checkout access method."}
 	}
-	if service != guestCheckinService && input.CheckinMode != "" {
+	if service != guestCheckinService && mode != "" {
 		return &workFault{http.StatusBadRequest, "Only guest check-in jobs use a check-in mode."}
+	}
+	if service == guestCheckoutService && access != "concierge" && access != "lockbox" {
+		return invalidSchedule("Choose concierge or lockbox access for guest checkout.")
+	}
+	if service == guestCheckinService && mode != "staffed" && mode != "self" {
+		return invalidSchedule("Choose staffed or self check-in.")
+	}
+	return nil
+}
+
+func configureGuestWorkflow(ctx context.Context, tx pgx.Tx, id, service string, input scheduleJobRequest) error {
+	if err := validateGuestOptions(service, input.CheckoutAccessMethod, input.CheckinMode); err != nil {
+		return err
 	}
 	switch service {
 	case guestCheckoutService:
-		if input.CheckoutAccessMethod != "concierge" && input.CheckoutAccessMethod != "lockbox" {
-			return &workFault{http.StatusBadRequest, "Choose concierge or lockbox access for guest checkout."}
-		}
 		steps, err := readRegularAssignedSteps(ctx, tx, id)
 		if err != nil {
 			return err
@@ -91,9 +108,6 @@ func configureGuestWorkflow(ctx context.Context, tx pgx.Tx, id, service string, 
 			WHERE job_id=$1`, id, input.CheckoutAccessMethod, checkoutSteps(steps, input.CheckoutAccessMethod))
 		return err
 	case guestCheckinService:
-		if input.CheckinMode != "staffed" && input.CheckinMode != "self" {
-			return &workFault{http.StatusBadRequest, "Choose staffed or self check-in."}
-		}
 		steps, err := readRegularAssignedSteps(ctx, tx, id)
 		if err != nil {
 			return err

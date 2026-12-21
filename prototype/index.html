@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reve · Android design comparison</title>
+<style>
+@font-face { font-family: Hanken; src: url(reve-android/assets/hanken-grotesk-latin.woff2) format("woff2"); font-weight: 100 900; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #eceff0; color: #19242b; font: 1rem/1.4 Hanken, sans-serif; }
+main { margin: 0 auto; max-width: 944px; padding: 20px; }
+h1 { margin: 0; font-size: 1.7rem; letter-spacing: -.03em; }
+p { margin: 4px 0 16px; color: #455861; }
+header, .controls, section div { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.controls { justify-content: flex-start; }
+select, button { font: inherit; font-weight: 650; padding: 8px 12px; border: 1px solid #778791; background: #fff; color: inherit; border-radius: 8px; min-height: 48px; cursor: pointer; max-width: 100%; }
+.controls label { display: flex; align-items: center; gap: 6px; min-height: 48px; cursor: pointer; }
+button:hover,select:hover { background: #f3f8fa; }
+:focus-visible { outline: 3px solid #006892; outline-offset: 3px; }
+article { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+section { min-width: 0; }
+section div { padding: 6px 0 10px; }
+h2 { margin: 0; font-size: 1.125rem; }
+a { color: #244e68; text-underline-offset: 3px; }
+iframe { display: block; border: 0; width: 100%; height: clamp(620px, calc(100dvh - 190px), 844px); border-radius: 14px; }
+@media(max-width: 760px) {
+  main { padding: 12px; max-width: 464px; }
+  article { grid-template-columns: 100%; }
+  iframe { height: 740px; }
+  header { margin-bottom: 10px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Reve for Android</h1>
+    <div class="controls">
+      <select aria-label="Compare a task" id="scene">
+        <option value="manager">Manager · Jobs</option>
+        <option value="profiles">Manager · Job profiles</option>
+        <option value="task">Worker · Task</option>
+        <option value="handover">Manager · Guest handover</option>
+        <option value="worker" selected>Worker · Guided walkthrough</option>
+        <option value="properties">Owner · Properties</option>
+        <option value="owner">Owner · Spending request</option>
+      </select>
+      <label><input type="checkbox" id="single-role"> Single role</label>
+      <button id="theme">Use dark appearance</button>
+      <button id="reset">Reset</button>
+    </div>
+  </header>
+  <p>Try the photo and video steps in either design. These samples simulate the camera. The app uses your live camera.</p>
+  <article>
+    <section><div><h2>Service Handover · Android</h2><a target="_blank" rel="noopener">Open separately</a></div>
+      <iframe title="Service Handover" data-design="handover"></iframe></section>
+    <section><div><h2>Orchard · Concept</h2><a target="_blank" rel="noopener">Open separately</a></div>
+      <iframe title="Orchard" data-design="orchard"></iframe></section>
+  </article>
+</main>
+<script>
+const scenes = document.querySelector("#scene");
+const theme = document.querySelector("#theme");
+const singleRole = document.querySelector("#single-role");
+let dark = false;
+function update(reset) {
+  for (const frame of document.querySelectorAll("iframe")) {
+    const appearance = dark ? "dark" : "light";
+    const url = "reve-android/index.html?" + new URLSearchParams({
+      design: frame.dataset.design, scene: scenes.value, theme: appearance, roles: singleRole.checked ? "single" : "multiple"
+    });
+    frame.closest("section").querySelector("a").href = url;
+    if (reset || location.protocol === "file:") frame.src = url;
+    else {
+      frame.contentDocument.documentElement.dataset.theme = appearance;
+      frame.contentDocument.querySelector('[data-action="theme"]')?.setAttribute("aria-pressed", String(dark));
+    }
+  }
+}
+singleRole.onchange = scenes.onchange = document.querySelector("#reset").onclick = () => update(true);
+theme.onclick = () => {
+  dark = !dark;
+  theme.textContent = dark ? "Use light appearance" : "Use dark appearance";
+  update(false);
+};
+update(true);
+</script>
+</body>
+</html>

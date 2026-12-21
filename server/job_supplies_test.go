@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"image/color"
 	"net/http/httptest"
 	"reflect"
 	"testing"
@@ -25,7 +26,7 @@ func verifyJobSupplies(t *testing.T,
 	do("PUT", settingsPath, map[string]any{"instructions": "Ask for the closet key."}, manager, nil, 200)
 	var template checklistVersion
 	decodeSchedulingResponse(t, do("POST", "/api/v1/checklist-templates", map[string]any{
-		"title": "Supply verification", "serviceType": "supply_check", "steps": []checklistStep{{Title: "Clean kitchen"}},
+		"title": "Supply verification", "serviceType": "supply_check", "steps": []checklistStep{{Title: "Clean kitchen", RequiredEvidence: []string{"photo"}}},
 	}, manager, nil, 201), &template)
 	var workers []struct{ ID, Name string }
 	decodeSchedulingResponse(t, do("GET", "/api/v1/properties/"+casaID+"/workers", nil, manager, nil, 200), &workers)
@@ -84,6 +85,7 @@ func verifyJobSupplies(t *testing.T,
 	workPath := jobPath + "/work"
 	do("POST", workPath, operationInput{ID: operationID(3), Attempt: 1, Kind: "flag", Note: "Check layout."}, worker, nil, 200)
 	do("POST", workPath, operationInput{ID: operationID(4), Attempt: 1, Kind: "rework", Note: "Repeat checklist."}, manager, nil, 200)
+	do("PUT", workPath+"/evidence/"+operationID(100)+"?attempt=2&step=0", evidenceJPEG(t, color.White), worker, nil, 200)
 	step := 0
 	do("POST", workPath, operationInput{ID: operationID(5), Attempt: 2, Kind: "step", Step: &step}, worker, nil, 200)
 	request := send(6, "service", worker, map[string]any{"note": "Clean the balcony."}, 200)
