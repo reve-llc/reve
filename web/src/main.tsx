@@ -172,30 +172,42 @@ function JobDetails({ role }: { role: User["role"] }) {
     <Link className="back" to="/workspace/jobs">Jobs</Link>
     <RecordView<Job> key={id} path={"/jobs/" + encodeURIComponent(id ?? "")}>{(job) => <>
       <h1>{job.title}</h1>
-      <div className="page-actions">
-        {role !== "owner" && <ChatAction label="Job chat" context={{ scope: "job",
-          reference: { kind: job.workState === "completed" ? "service" : "job", id: job.id } }} />}
-        {role !== "worker" && <ChatAction label={role === "manager" ? "Discuss with owner" : "Discuss job"}
-          context={{ scope: "property", reference: { kind: job.workState === "completed" ? "service" : "job", id: job.id } }} />}
-      </div>
-      <dl className="details">
-        <div><dt>Property</dt><dd><Link to={"/workspace/properties/" + job.propertyId}>{job.propertyName}</Link></dd></div>
-        <div><dt>Assigned worker</dt><dd>{job.workerName}</dd></div>
-        <div><dt>Access instructions</dt><dd>{job.accessInstructions}</dd></div>
-      </dl>
-      <JobPlanDetails job={job} />
-      {job.sourceClaimJobId && <p><Link to={`/workspace/jobs/${job.sourceClaimJobId}#claim-${job.sourceClaimId}`}>View source claim</Link></p>}
-      {([
-        ["Linked cleaning jobs", job.linkedCleaningJobs],
-        ["Linked check-in jobs", job.linkedCheckinJobs],
-      ] as const).map(([heading, jobs]) => !!jobs?.length && <section key={heading} className="details">
-        <h2>{heading}</h2>
-        <ul>{jobs.map((linked) =>
-          <li key={linked.id}><Link to={`/workspace/jobs/${linked.id}`}>{linked.title}</Link></li>
-        )}</ul>
-      </section>)}
-      <JobWorkView job={job} role={role} />
+      {role === "worker" && job.checklist ? <>
+        <p>{job.propertyName}</p>
+        <JobWorkView job={job} role={role} />
+        <details><summary>Job details and chat</summary><JobContext job={job} role={role} /></details>
+      </> : <>
+        <JobContext job={job} role={role} />
+        <JobWorkView job={job} role={role} />
+      </>}
     </>}</RecordView>
+  </>;
+}
+
+function JobContext({ job, role }: { job: Job; role: User["role"] }) {
+  return <>
+    <div className="page-actions">
+      {role !== "owner" && <ChatAction label="Job chat" context={{ scope: "job",
+        reference: { kind: job.workState === "completed" ? "service" : "job", id: job.id } }} />}
+      {role !== "worker" && <ChatAction label={role === "manager" ? "Discuss with owner" : "Discuss job"}
+        context={{ scope: "property", reference: { kind: job.workState === "completed" ? "service" : "job", id: job.id } }} />}
+    </div>
+    <dl className="details">
+      <div><dt>Property</dt><dd><Link to={"/workspace/properties/" + job.propertyId}>{job.propertyName}</Link></dd></div>
+      <div><dt>Assigned worker</dt><dd>{job.workerName}</dd></div>
+      <div><dt>Access instructions</dt><dd>{job.accessInstructions}</dd></div>
+    </dl>
+    <JobPlanDetails job={job} />
+    {job.sourceClaimJobId && <p><Link to={`/workspace/jobs/${job.sourceClaimJobId}#claim-${job.sourceClaimId}`}>View source claim</Link></p>}
+    {([
+      ["Linked cleaning jobs", job.linkedCleaningJobs],
+      ["Linked check-in jobs", job.linkedCheckinJobs],
+    ] as const).map(([heading, jobs]) => !!jobs?.length && <section key={heading} className="details">
+      <h2>{heading}</h2>
+      <ul>{jobs.map((linked) =>
+        <li key={linked.id}><Link to={`/workspace/jobs/${linked.id}`}>{linked.title}</Link></li>
+      )}</ul>
+    </section>)}
   </>;
 }
 

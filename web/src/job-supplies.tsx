@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 
 import { api, type Job, type JobWork, type Role, type SupplyItem, type WorkerClaim } from "./api";
+import { LiveCapture } from "./live-capture";
 import { ChatAction } from "./chat";
 import { scheduleDate } from "./scheduling";
 import { SupplyRows, supplyItems, type SupplyRow } from "./supply-rows";
@@ -23,6 +24,7 @@ type SupplyAction =
 export function JobSupplies({ job, work, role, onChange }: { job: Job; work: JobWork; role: Role; onChange: (work: JobWork) => void }) {
   const { supplies } = work;
   const [form, setForm] = useState<WorkerClaim["kind"]>();
+  const [repairPhoto, setRepairPhoto] = useState<File>();
   const [resolution, setResolution] = useState<string>();
   const [rows, setRows] = useState<SupplyRow[]>([{ name: "", quantity: "1" }]);
   const [busy, setBusy] = useState(false);
@@ -72,6 +74,7 @@ export function JobSupplies({ job, work, role, onChange }: { job: Job; work: Job
       onChange(result);
       if (action.kind === "supplies" || action.kind === "service" || action.kind === "repair") {
         setForm(undefined);
+        setRepairPhoto(undefined);
         setRows([{ name: "", quantity: "1" }]);
         setStatus("Claim sent.");
       } else if (action.kind === "resolve") {
@@ -97,8 +100,7 @@ export function JobSupplies({ job, work, role, onChange }: { job: Job; work: Job
     if (form === "supplies") void send({ kind: form, items: supplyItems(rows), note, blocksReadiness });
     if (form === "service") void send({ kind: form, note });
     if (form === "repair") {
-      const photo = fields.get("photo");
-      void send({ kind: form, note, blocksReadiness }, photo instanceof File && photo.size ? photo : undefined);
+      void send({ kind: form, note, blocksReadiness }, repairPhoto);
     }
   }
 
@@ -122,7 +124,7 @@ export function JobSupplies({ job, work, role, onChange }: { job: Job; work: Job
       <h2>Worker claims</h2>
       {worker && <div className="work-actions">
         {(["supplies", "repair", "service"] as const).map((kind) => <button key={kind}
-          className="secondary" type="button" disabled={busy} aria-expanded={form === kind} onClick={() => setForm(kind)}>
+          className="secondary" type="button" disabled={busy} aria-expanded={form === kind} onClick={() => { setRepairPhoto(undefined); setForm(kind); }}>
           {{ supplies: "Request supplies", repair: "Report a repair", service: "Request extra service" }[kind]}
         </button>)}
       </div>}
@@ -131,7 +133,11 @@ export function JobSupplies({ job, work, role, onChange }: { job: Job; work: Job
         <label>{{ supplies: "Notes (optional)", service: "Service description", repair: "Repair description" }[form]}
           <textarea name="note" rows={2} maxLength={2000} required={form !== "supplies"} />
         </label>
-        {form === "repair" && <label>Problem photo (optional)<input name="photo" type="file" accept="image/jpeg,image/png" /></label>}
+        {form === "repair" && <div>
+          <p>Problem photo (optional) · Stand back to include the damage and its location.</p>
+          {repairPhoto ? <button type="button" className="secondary" onClick={() => setRepairPhoto(undefined)}>Remove photo</button>
+            : <LiveCapture kind="photo" busy={busy} onUse={file => { setRepairPhoto(file); return true; }} />}
+        </div>}
         {form !== "service" && <ReadinessCheckbox />}
         <div className="work-actions">
           <button disabled={busy}>Send claim</button>
@@ -248,6 +254,7 @@ function QuantityForm({ items, limits, label, action, busy, pickup, children, on
 function WorkerFulfillment({ claim, work, busy, send }: {
   claim: WorkerClaim; work: JobWork; busy: boolean; send: (action: SupplyAction, photo?: File) => Promise<void>;
 }) {
+  const [receipt, setReceipt] = useState<File>();
   const claimId = claim.id;
   if (claim.kind === "repair") {
     return claim.linked && <button type="button" disabled={busy || work.state !== "completed"}
@@ -258,15 +265,16 @@ function WorkerFulfillment({ claim, work, busy, send }: {
       limits={claim.items.map((item, i) => item.quantity - (claim.picked?.[i] ?? 0) - (claim.purchased?.[i] ?? 0))}
       label="Picked" action="Confirm replenishment pickup" busy={busy} onSubmit={(picked) => send({ kind: "claim_pickup", claimId, picked })} />}
     {claim.purchase?.status === "authorized" && !claim.reimbursement && <QuantityForm items={claim.items}
-      limits={claim.items.map((item, i) => claim.purchase?.eligible[i] ? item.quantity : 0)} label="Purchased" action="Submit receipt" busy={busy}
+      limits={claim.items.map((item, i) => claim.purchase?.eligible[i] ? item.quantity : 0)} label="Purchased" action="Submit receipt" busy={busy || !receipt}
       onSubmit={(picked, fields) => {
-        const photo = fields.get("receipt");
-        if (photo instanceof File && photo.size && claim.purchase) void send({
+        if (receipt && claim.purchase) void send({
           kind: "receipt", claimId, currency: claim.purchase.currency, amount: String(fields.get("amount")).trim(), picked,
-        }, photo);
+        }, receipt);
       }}>
       <label>Receipt total in {claim.purchase.currency}<input name="amount" inputMode="decimal" required /></label>
-      <label>Receipt photo<input name="receipt" type="file" accept="image/jpeg,image/png" required /></label>
+      <p>Hold your camera directly above the receipt. Include all four corners.</p>
+      {receipt ? <button type="button" className="secondary" onClick={() => setReceipt(undefined)}>Retake receipt photo</button>
+        : <LiveCapture kind="photo" busy={busy} onUse={file => { setReceipt(file); return true; }} />}
     </QuantityForm>}
     {work.entryGate?.state !== "blocked" && <QuantityForm key={JSON.stringify(claim.delivered)} items={claim.items}
       limits={claim.items.map((_, i) => (claim.picked?.[i] ?? 0) + (claim.purchased?.[i] ?? 0) - (claim.delivered?.[i] ?? 0))}

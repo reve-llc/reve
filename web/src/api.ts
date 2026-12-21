@@ -30,7 +30,7 @@ export type JobSchedule = {
   dueAt: string; scheduledAt?: never; guestArrivalAt: string; leadMinutes: number;
 });
 export type EvidenceKind = "photo" | "video";
-export type ChecklistStep = { title: string; instructions: string; requiredEvidence?: EvidenceKind[]; preEntry?: boolean };
+export type ChecklistStep = { position?: string; title: string; instructions: string; requiredEvidence?: EvidenceKind[]; preEntry?: boolean };
 export type WorkState = "in_progress" | "blocked" | "flagged" | "completed" | "exception";
 export type WorkAction = "step" | "block" | "flag" | "resume" | "rework" | "exception" | "exception_release";
 export type EntryGate = {
@@ -83,6 +83,7 @@ export type SpendingRequest = {
   history: { kind: "submitted" | "approved" | "declined" | "automatically_approved"; actorId: string; actor: string; note?: string; at: string }[];
 };
 export type JobWork = {
+  reference?: { isSource: boolean; positions: string[]; examples: { mediaId: string; kind: EvidenceKind; step: number }[] };
   attempt: number; state: WorkState; completedSteps: number; completedAt?: string;
   checkinOutcome?: "staffed_handoff" | "ready_for_self_checkin";
   evidence: { mediaId: string; operationId: string; attempt: number; step: number; kind: EvidenceKind }[];

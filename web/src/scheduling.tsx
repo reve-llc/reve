@@ -58,6 +58,8 @@ function ChecklistStepsEditor({ label, steps, onChange, allowEmpty = false }: {
       <legend>Step {index + 1}</legend>
       <label>Step title<input value={step.title} maxLength={120} required
         onChange={(event) => update(index, { title: event.currentTarget.value })} /></label>
+      <label>Where to stand and what to frame<textarea rows={2} value={step.position ?? ""} maxLength={300}
+        onChange={(event) => update(index, { position: event.currentTarget.value })} /></label>
       <label>Step instructions<textarea rows={2} value={step.instructions} maxLength={600}
         onChange={(event) => update(index, { instructions: event.currentTarget.value })} /></label>
       {(["photo", "video"] as const).map((kind) => <label className="check-control" key={kind}>

@@ -71,6 +71,9 @@ internal fun JobOfflineControls(model: WorkspaceModel, job: Job) {
     var discardGroup by rememberSaveable(job.id) { mutableStateOf<WorkGroup?>(null) }
     if (model.downloadedJobs.any { it.id == job.id }) {
         Text(if (model.usingDownloads) "Using downloaded job" else "Downloaded for offline work")
+        if (!model.usingDownloads && model.work?.has("reference") == true) {
+            TextButton(enabled = !model.busy, onClick = model::downloadJob) { Text("Download reference examples") }
+        }
     } else OutlinedButton(enabled = !model.busy, onClick = model::downloadJob) { Text("Download job") }
 
     val active = model.pendingWork.count { it.error == null }
@@ -231,8 +234,8 @@ private fun WorkerClaimForm(model: WorkspaceModel, jobId: String, editable: Bool
     }) { Text(if (kind == "repair") "Send without a photo" else "Send claim") }
     if (kind == "repair") {
         Text("Adding a photo sends the repair request.")
-        JobMediaControls(jobId, kind, listOf("photo"), editable && valid) { _, uri, capture ->
-            model.attachClaimPhoto(kind, payload(), uri, capture, jobId)
+        LiveCapture("photo", "Stand back so the damage and its location are both visible.", editable && valid) { capture ->
+            model.attachClaimPhoto(kind, payload(), capture, jobId)
             choose(null)
         }
     }
@@ -408,10 +411,10 @@ private fun ReceiptForm(
     val valid = quantities.indices.all { quantities[it].toIntOrNull() in 0..items[it].quantity } &&
         quantities.any { (it.toIntOrNull() ?: 0) > 0 } && amount.isNotBlank()
     Text("Add the receipt photo to send the purchase for review.")
-    JobMediaControls(job, claim, listOf("photo"), editable && valid) { _, uri, capture ->
+    LiveCapture("photo", "Hold the phone directly above the receipt. Include all four corners.", editable && valid) { capture ->
         val payload = JSONObject().put("claimId", claim).put("amount", amount.trim()).put("currency", currency)
             .put("picked", JSONArray(quantities.map(String::toInt)))
-        model.attachClaimPhoto("receipt", payload, uri, capture, job)
+        model.attachClaimPhoto("receipt", payload, capture, job)
     }
 }
 

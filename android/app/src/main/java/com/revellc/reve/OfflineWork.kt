@@ -1,7 +1,6 @@
 package com.revellc.reve
 
 import android.content.Context
-import android.net.Uri
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.AtomicFile
@@ -226,11 +225,11 @@ internal class OfflineWork(private val context: Context) {
 
     fun media(account: String, id: String) = File(accountDirectory(account), UUID.fromString(id).toString())
 
-    suspend fun stageEvidence(account: String, operation: PendingOperation, uri: Uri) = withContext(Dispatchers.IO) {
+    suspend fun stageEvidence(account: String, operation: PendingOperation, capture: File) = withContext(Dispatchers.IO) {
         val destination = media(account, operation.id)
         destination.parentFile?.mkdirs()
         try {
-            val source = context.contentResolver.openInputStream(uri) ?: throw IOException("Could not open the selected file.")
+            val source = capture.inputStream()
             source.use { input ->
                 destination.outputStream().use { output ->
                     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
@@ -242,7 +241,7 @@ internal class OfflineWork(private val context: Context) {
                         if (size > MAX_EVIDENCE_BYTES) throw IOException("Evidence is limited to 32 MiB per file.")
                         output.write(buffer, 0, count)
                     }
-                    if (size == 0L) throw IOException("The selected file is empty.")
+                    if (size == 0L) throw IOException("The camera saved an empty file.")
                     output.fd.sync()
                 }
             }

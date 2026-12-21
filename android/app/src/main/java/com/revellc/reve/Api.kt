@@ -341,6 +341,13 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
         return JSONObject(request("$path/work", token, "POST", body))
     }
 
+    suspend fun selectReference(token: String, jobId: String, positions: List<String>): JSONObject =
+        JSONObject(request("/jobs/$jobId/work/reference", token, "PUT", JSONObject().put("positions", JSONArray(positions))))
+
+    suspend fun reference(token: String, jobId: String, mediaId: String, file: File) {
+        request("/jobs/$jobId/work/reference/$mediaId", token, download = file)
+    }
+
     suspend fun evidence(token: String, mediaId: String, file: File) {
         request("/media/$mediaId", token, download = file)
     }
@@ -445,12 +452,12 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
 
     private fun step(value: JSONObject) = ChecklistStep(
         value.getString("title"), value.getString("instructions"),
-        value.optJSONArray("requiredEvidence")?.strings().orEmpty(), value.optBoolean("preEntry")
+        value.optJSONArray("requiredEvidence")?.strings().orEmpty(), value.optBoolean("preEntry"), value.optString("position")
     )
 
     private fun stepRecord(value: ChecklistStep) =
         JSONObject().put("title", value.title).put("instructions", value.instructions)
-            .put("requiredEvidence", JSONArray(value.requiredEvidence)).put("preEntry", value.preEntry)
+            .put("requiredEvidence", JSONArray(value.requiredEvidence)).put("preEntry", value.preEntry).put("position", value.position)
 
     private fun JSONArray.strings(): List<String> = List(length()) { getString(it) }
 

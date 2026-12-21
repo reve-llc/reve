@@ -44,7 +44,7 @@ import java.time.format.FormatStyle
 
 data class ChecklistStep(
     val title: String = "", val instructions: String = "",
-    val requiredEvidence: List<String> = emptyList(), val preEntry: Boolean = false
+    val requiredEvidence: List<String> = emptyList(), val preEntry: Boolean = false, val position: String = ""
 )
 data class ChecklistVersion(
     val id: String, val templateId: String, val title: String, val serviceType: String,
@@ -159,6 +159,7 @@ private fun ChecklistStepsEditor(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Step ${index + 1}", fontWeight = FontWeight.SemiBold)
                 Field("Step title", step.title, { edit(step.copy(title = it.take(120))) })
+                NotesField("Where to stand and what to frame", step.position) { edit(step.copy(position = it.take(300))) }
                 NotesField("Step instructions", step.instructions) { edit(step.copy(instructions = it.take(600))) }
                 listOf("photo", "video").forEach { kind ->
                     EvidenceCheckbox("Require $kind", kind in step.requiredEvidence, kind != "photo" || !step.preEntry) { checked ->

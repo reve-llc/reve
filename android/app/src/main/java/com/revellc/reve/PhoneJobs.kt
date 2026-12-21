@@ -330,11 +330,7 @@ internal fun FocusedJobScreen(model: WorkspaceModel, page: Page.JobDetails) {
     Text(listOfNotNull(supporting, date).joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant)
     when (section) {
         JobSection.Overview -> JobOverview(model, job, chatKind)
-        JobSection.Checklist -> {
-            JobWorkScreen(model, job)
-            PhoneLink("Job details") { model.open(Page.JobDetails(job.id), rememberCurrent = true) }
-            if (!model.usingDownloads && model.account?.role == "worker") ChatAction(model, "Open job chat", "job", chatKind, job.id)
-        }
+        JobSection.Checklist -> JobWorkScreen(model, job)
         JobSection.Supplies -> JobSuppliesScreen(model, job)
         JobSection.Visit -> JobVisitScreen(model)
     }
