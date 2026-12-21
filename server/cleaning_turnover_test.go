@@ -27,14 +27,14 @@ func verifyCleaningTurnover(t *testing.T,
 		return version
 	}
 	casaSteps := []checklistStep{
-		{Title: "Kitchen", Instructions: "Wipe the counters and clean the sink."},
+		{Title: "Kitchen", Instructions: "Wipe the counters and clean the sink.", RequiredEvidence: []string{"photo"}},
 		{Title: "Bathroom", Instructions: "Restock and photograph the bathroom.", RequiredEvidence: []string{"photo"}},
-		{Title: "Bedroom", Instructions: "Change the linens."},
-		{Title: "Balcony", Instructions: "Sweep and clear the balcony drain."},
+		{Title: "Bedroom", Instructions: "Change the linens.", RequiredEvidence: []string{"photo"}},
+		{Title: "Balcony", Instructions: "Sweep and clear the balcony drain.", RequiredEvidence: []string{"photo"}},
 	}
 	casaVersion := createTemplate("Casa Maré turnover", "Cleaning", casaSteps...)
-	checkoutVersion := createTemplate("Casa Maré checkout", "Guest checkout", checklistStep{Title: "Lock the door"})
-	checkinVersion := createTemplate("Casa Maré check-in", "Guest check-in", checklistStep{Title: "Confirm entry"})
+	checkoutVersion := createTemplate("Casa Maré checkout", "Guest checkout", checklistStep{Title: "Lock the door", RequiredEvidence: []string{"photo"}})
+	checkinVersion := createTemplate("Casa Maré check-in", "Guest check-in", checklistStep{Title: "Confirm entry", RequiredEvidence: []string{"photo"}})
 	planned := []supplyItem{
 		{Name: "Towel", Quantity: 4, StorageLocation: "Hall cupboard"},
 		{Name: "Toilet paper roll", Quantity: 3, StorageLocation: "Bathroom cabinet"},
@@ -137,7 +137,7 @@ func verifyCleaningTurnover(t *testing.T,
 	do("GET", jobs+"/"+checkin.ID, nil, lucia, nil, 404)
 
 	do("POST", templates+"/"+casaVersion.TemplateID+"/versions", map[string]any{
-		"previousVersion": 1, "steps": []checklistStep{{Title: "New cleaning steps"}},
+		"previousVersion": 1, "steps": []checklistStep{{Title: "New cleaning steps", RequiredEvidence: []string{"photo"}}},
 	}, manager, nil, 201)
 	assigned := read(cleaning, mateo)
 	if assigned.Checklist.ID != casaVersion.ID || assigned.Checklist.PropertyInstructions != instructions ||
@@ -160,27 +160,32 @@ func verifyCleaningTurnover(t *testing.T,
 		!reflect.DeepEqual(claims[0].Items, shortage) {
 		t.Fatalf("unexpected cleaning shortage: %+v", claims)
 	}
+	upload(cleaning, mateo, nextID(), 0, 200)
 	step(cleaning, mateo, 0, 200)
 	step(cleaning, mateo, 1, 409)
 	assertGate(checkin, otherCasaWorker, "blocked", "")
 	operation := nextID()
 	bathroom := upload(cleaning, mateo, operation, 1, 200)
 	bathroomRetry := upload(cleaning, mateo, operation, 1, 200)
-	if len(bathroom.Evidence) != 1 || !reflect.DeepEqual(bathroom.Evidence, bathroomRetry.Evidence) {
+	if len(bathroom.Evidence) != 2 || !reflect.DeepEqual(bathroom.Evidence, bathroomRetry.Evidence) {
 		t.Fatalf("bathroom photo retry changed evidence: %+v", bathroomRetry.Evidence)
 	}
 	assertGate(checkin, otherCasaWorker, "blocked", "")
 	for i := 1; i < len(casaSteps); i++ {
+		if i > 1 {
+			upload(cleaning, mateo, nextID(), i, 200)
+		}
 		step(cleaning, mateo, i, 200)
 	}
 	assertGate(checkin, manager, "released", cleaning.ID)
 	assertGate(checkin, otherCasaWorker, "released", "")
+	upload(checkin, otherCasaWorker, nextID(), 0, 200)
 	step(checkin, otherCasaWorker, 0, 200)
-	media := "/api/v1/media/" + bathroom.Evidence[0].MediaID
+	media := "/api/v1/media/" + bathroom.Evidence[1].MediaID
 	do("GET", media, nil, mateo, nil, 200)
 	do("GET", media, nil, lucia, nil, 404)
 
-	villaSteps := []checklistStep{{Title: "Kitchen"}, {Title: "Bedrooms"}, {Title: "Bathrooms"}, {Title: "Patio"}, {Title: "Pool deck"}}
+	villaSteps := []checklistStep{{Title: "Kitchen", RequiredEvidence: []string{"photo"}}, {Title: "Bedrooms", RequiredEvidence: []string{"photo"}}, {Title: "Bathrooms", RequiredEvidence: []string{"photo"}}, {Title: "Patio", RequiredEvidence: []string{"photo"}}, {Title: "Pool deck", RequiredEvidence: []string{"photo"}}}
 	villaVersion := createTemplate("Villa Jacaranda cleaning", "Cleaning", villaSteps...)
 	villaSettings := "/api/v1/properties/" + villaID + "/checklist-settings/cleaning"
 	do("PUT", villaSettings, propertyChecklistSettings{EvidenceSteps: []checklistStep{
@@ -198,11 +203,14 @@ func verifyCleaningTurnover(t *testing.T,
 	exteriorID := nextID()
 	exterior := upload(villa, lucia, exteriorID, 0, 200)
 	for i := range assigned.Checklist.Steps {
+		if i > 0 {
+			upload(villa, lucia, nextID(), i, 200)
+		}
 		step(villa, lucia, i, 200)
 	}
 	replayed := upload(villa, lucia, exteriorID, 0, 200)
 	if replayed.State != workCompleted || replayed.CompletedAt == nil || len(exterior.Evidence) != 1 ||
-		!reflect.DeepEqual(exterior.Evidence, replayed.Evidence) {
+		len(replayed.Evidence) != len(assigned.Checklist.Steps) || !reflect.DeepEqual(exterior.Evidence[0], replayed.Evidence[0]) {
 		t.Fatalf("unexpected completion or evidence after standalone cleaning replay: %+v", replayed)
 	}
 	do("GET", jobs+"/"+villa.ID, nil, mateo, nil, 404)

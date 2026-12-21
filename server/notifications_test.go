@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"image/color"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -214,7 +215,7 @@ func verifyNotifications(t *testing.T, db *pgxpool.Pool,
 	for i, service := range []string{"repair", "inspection", "repair"} {
 		var template checklistVersion
 		decodeSchedulingResponse(t, api("POST", "/api/v1/checklist-templates", map[string]any{
-			"title": "Alert test " + id(i+20), "serviceType": service, "steps": []checklistStep{{Title: "Verify service"}},
+			"title": "Alert test " + id(i+20), "serviceType": service, "steps": []checklistStep{{Title: "Verify service", RequiredEvidence: []string{"photo"}}},
 		}, manager, 201), &template)
 		job := getScheduledJob(t, api("POST", "/api/v1/jobs", map[string]any{
 			"title": "Alert service " + id(i+20), "propertyId": casaID, "workerId": workers[0].ID, "checklistVersionId": template.ID,
@@ -226,6 +227,7 @@ func verifyNotifications(t *testing.T, db *pgxpool.Pool,
 			api("POST", path, operationInput{ID: id(40), Attempt: 1, Kind: "block", Note: "Access unavailable"}, worker, 200)
 			api("POST", path, operationInput{ID: id(41), Attempt: 1, Kind: "exception", Note: "Close without verification"}, manager, 200)
 		} else {
+			do("PUT", path+"/evidence/"+id(90+i)+"?attempt=1&step=0", evidenceJPEG(t, color.White), worker, nil, 200)
 			step := 0
 			complete := operationInput{ID: id(30 + i), Attempt: 1, Kind: "step", Step: &step}
 			api("POST", path, complete, worker, 200)

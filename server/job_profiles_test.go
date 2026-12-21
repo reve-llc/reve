@@ -48,7 +48,7 @@ func TestJobProfiles(t *testing.T) {
 	}
 	template := func(title string) string {
 		var v checklistVersion
-		decodeSchedulingResponse(t, do("POST", "/api/v1/checklist-templates", map[string]any{"title": title, "serviceType": "cleaning", "steps": []checklistStep{{Title: title}}}, manager, nil, 201), &v)
+		decodeSchedulingResponse(t, do("POST", "/api/v1/checklist-templates", map[string]any{"title": title, "serviceType": "cleaning", "steps": []checklistStep{{Title: title, RequiredEvidence: []string{"photo"}}}}, manager, nil, 201), &v)
 		return v.TemplateID
 	}
 	base, custom := template("All rooms"), template("Terrace")

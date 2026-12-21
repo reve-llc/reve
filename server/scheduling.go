@@ -99,21 +99,11 @@ func normalizeSteps(steps []checklistStep) bool {
 		step.Title = strings.TrimSpace(step.Title)
 		step.Instructions = strings.TrimSpace(step.Instructions)
 		step.Position = strings.TrimSpace(step.Position)
-		if step.Title == "" || len(step.Title) > 120 || len(step.Instructions) > 600 || utf8.RuneCountInString(step.Position) > 300 || len(step.RequiredEvidence) > 2 {
+		if step.Title == "" || len(step.Title) > 120 || len(step.Instructions) > 600 || utf8.RuneCountInString(step.Position) > 300 || len(step.RequiredEvidence) != 1 {
 			return false
 		}
-		photo, video := false, false
-		for _, kind := range step.RequiredEvidence {
-			switch {
-			case kind == "photo" && !photo:
-				photo = true
-			case kind == "video" && !video:
-				video = true
-			default:
-				return false
-			}
-		}
-		if step.PreEntry && (i != 0 || !photo) {
+		kind := step.RequiredEvidence[0]
+		if (kind != "photo" && kind != "video") || (step.PreEntry && (i != 0 || kind != "photo")) {
 			return false
 		}
 	}
@@ -149,7 +139,7 @@ func (a *app) createChecklistTemplate(w http.ResponseWriter, r *http.Request, ac
 	input.Title = strings.TrimSpace(input.Title)
 	input.Service = serviceKey(input.Service)
 	if input.Title == "" || len(input.Title) > 120 || !serviceTypePattern.MatchString(input.Service) || !normalizeSteps(input.Steps) {
-		writeError(w, http.StatusBadRequest, "Enter a title, a service type such as Cleaning, and 1 to 32 named steps. Put any exterior photo gate first.")
+		writeError(w, http.StatusBadRequest, "Enter a title, a service type such as Cleaning, and 1 to 32 named steps. Choose one photo or video per step and put exterior photos first.")
 		return
 	}
 	result := checklistVersion{Title: input.Title, Service: input.Service, Version: 1, Steps: input.Steps}
@@ -184,7 +174,7 @@ func (a *app) publishChecklistVersion(w http.ResponseWriter, r *http.Request, ac
 		return
 	}
 	if input.PreviousVersion < 1 || !normalizeSteps(input.Steps) {
-		writeError(w, http.StatusBadRequest, "Choose the previous version and enter 1 to 32 named steps.")
+		writeError(w, http.StatusBadRequest, "Choose the previous version and enter 1 to 32 steps with one photo or video each.")
 		return
 	}
 	result := checklistVersion{TemplateID: templateID, Steps: input.Steps}
@@ -301,7 +291,7 @@ func (a *app) savePropertyChecklistSettings(w http.ResponseWriter, r *http.Reque
 		}
 	}
 	if len(input.EvidenceSteps) > 0 && !normalizeSteps(input.EvidenceSteps) {
-		writeError(w, http.StatusBadRequest, "Enter valid property steps and put any exterior photo gate first.")
+		writeError(w, http.StatusBadRequest, "Choose one photo or video per property step and put any exterior photo gate first.")
 		return
 	}
 	if !normalizeSupplies(input.Supplies, true) {

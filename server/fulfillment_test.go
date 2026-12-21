@@ -62,7 +62,7 @@ func TestPropertyFulfillmentPilot(t *testing.T) {
 		t.Helper()
 		var version checklistVersion
 		decodeSchedulingResponse(t, do("POST", "/api/v1/checklist-templates", map[string]any{
-			"title": label, "serviceType": service, "steps": []checklistStep{{Title: "Verify completed work"}},
+			"title": label, "serviceType": service, "steps": []checklistStep{{Title: "Verify completed work", RequiredEvidence: []string{"photo"}}},
 		}, manager, nil, 201), &version)
 		return version.ID
 	}
@@ -233,12 +233,14 @@ func TestPropertyFulfillmentPilot(t *testing.T) {
 		}
 		action(repairJob, technician, 35, "repair_complete", map[string]any{"claimId": claim.ID}, 409)
 		step := 0
+		do("PUT", "/api/v1/jobs/"+repairJob+"/work/evidence/"+pilotOperation(136)+"?attempt=1&step=0", photo, technician, nil, 200)
 		request("POST", "/jobs/"+repairJob+"/work", operationInput{ID: pilotOperation(36), Attempt: 1, Kind: "step", Step: &step}, technician, 200)
 		if gate := request("GET", "/jobs/"+checkinJob+"/work", nil, technician, 200).EntryGate; gate == nil || gate.State != "blocked" {
 			t.Fatalf("check-in should still be blocked: %+v", gate)
 		}
 		action(repairJob, technician, 37, "repair_complete", map[string]any{"claimId": claim.ID}, 200)
 		request("POST", "/jobs/"+casa+"/work", operationInput{ID: pilotOperation(31), Attempt: 1, Kind: "resume", Note: "Resume"}, manager, 200)
+		do("PUT", "/api/v1/jobs/"+casa+"/work/evidence/"+pilotOperation(138)+"?attempt=1&step=0", photo, cleaner, nil, 200)
 		request("POST", "/jobs/"+casa+"/work", operationInput{ID: pilotOperation(38), Attempt: 1, Kind: "step", Step: &step}, cleaner, 200)
 		if gate := request("GET", "/jobs/"+checkinJob+"/work", nil, technician, 200).EntryGate; gate == nil || gate.State != "released" {
 			t.Fatalf("completed repair and cleaning did not release check-in: %+v", gate)

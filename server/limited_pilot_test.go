@@ -131,17 +131,17 @@ func TestLimitedPilot(t *testing.T) {
 	}, manager, nil, 200)
 
 	checkoutPlan := plan("Pilot Casa checkout", casaID, casaWorker,
-		template("Pilot checkout", "guest_checkout", checklistStep{Title: "Close the door"}))
+		template("Pilot checkout", "guest_checkout", checklistStep{Title: "Close the door", RequiredEvidence: []string{"photo"}}))
 	checkoutPlan.CheckoutAccessMethod = "concierge"
 	checkout := assign(checkoutPlan)
 	cleaningPlan := plan("Pilot Casa cleaning", casaID, casaWorker,
 		template("Pilot cleaning", "cleaning",
 			checklistStep{Title: "Photograph the bathroom", RequiredEvidence: []string{"photo"}},
-			checklistStep{Title: "Inspect the prepared rooms"}))
+			checklistStep{Title: "Inspect the prepared rooms", RequiredEvidence: []string{"photo"}}))
 	cleaningPlan.PrerequisiteJobID = checkout.ID
 	cleaning := assign(cleaningPlan)
 	checkinPlan := plan("Pilot Casa check-in", casaID, casaWorker,
-		template("Pilot check-in", "guest_checkin", checklistStep{Title: "Inspect the entrance"}))
+		template("Pilot check-in", "guest_checkin", checklistStep{Title: "Inspect the entrance", RequiredEvidence: []string{"photo"}}))
 	checkinPlan.CheckinMode, checkinPlan.PrerequisiteJobID = "staffed", cleaning.ID
 	checkin := assign(checkinPlan)
 	villa := assign(plan("Pilot Villa inspection", villaID, villaWorker,
@@ -209,7 +209,7 @@ func TestLimitedPilot(t *testing.T) {
 		}
 	}
 	followUpPlan := plan("Pilot balcony drain follow-up", casaID, casaWorker,
-		template("Pilot follow-up", "maintenance", checklistStep{Title: "Inspect the balcony drain"}))
+		template("Pilot follow-up", "maintenance", checklistStep{Title: "Inspect the balcony drain", RequiredEvidence: []string{"photo"}}))
 	followUpPlan.SourceClaimID = serviceClaim.ID
 	followUp := assign(followUpPlan)
 	do("POST", jobs, followUpPlan, manager, nil, 409)
@@ -263,9 +263,10 @@ func TestLimitedPilot(t *testing.T) {
 	do("GET", requests+"/"+approved.ID, nil, elena, nil, 404)
 	do("GET", requests+"/"+approved.ID, nil, mateo, nil, 404)
 
+	do("PUT", evidencePath(cleaning, 1), photo, mateo, nil, 200)
 	final := action(1)
-	if finished := step(cleaning, mateo, final); finished.State != workCompleted || len(finished.Evidence) != 1 {
-		t.Fatalf("resumed cleaning did not finish with one photo: %+v", finished)
+	if finished := step(cleaning, mateo, final); finished.State != workCompleted || len(finished.Evidence) != 2 {
+		t.Fatalf("resumed cleaning did not finish with one photo per step: %+v", finished)
 	}
 	step(cleaning, mateo, final)
 	serviceAlerts := alerts("", ownerHeaders, "service_completed")

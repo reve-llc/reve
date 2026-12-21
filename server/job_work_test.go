@@ -152,6 +152,7 @@ func verifyJobWork(t *testing.T,
 	if len(first.Evidence) != 1 || first.State != workInProgress || first.CompletedAt != nil {
 		t.Fatalf("evidence did not settle once: %+v", first)
 	}
+	do("PUT", uploadPath(91, 1, outside), changed, worker, nil, 409)
 	var before jobWork
 	decodeSchedulingResponse(t, do("GET", referencePath, nil, worker, nil, 200), &before)
 	if before.Reference != nil {
@@ -234,7 +235,7 @@ func TestFixedWalkthroughAcrossWorkers(t *testing.T) {
 	var template checklistVersion
 	decodeSchedulingResponse(t, do("POST", "/api/v1/checklist-templates", map[string]any{
 		"title": "Repeat visit", "serviceType": "Cleaning",
-		"steps": []checklistStep{{Title: "Terrace"}},
+		"steps": []checklistStep{{Title: "Terrace", RequiredEvidence: []string{"photo"}}, {Title: "Pool", RequiredEvidence: []string{"video"}}},
 	}, manager, nil, 201), &template)
 	schedule := func(email string) string {
 		t.Helper()
@@ -254,26 +255,39 @@ func TestFixedWalkthroughAcrossWorkers(t *testing.T) {
 		decodeSchedulingResponse(t, do("GET", path, nil, actor, nil, 200), &result)
 		return result
 	}
-	stop := 0
 	complete := func(path, actor string, n int) {
 		t.Helper()
 		id := func(i int) string { return fmt.Sprintf("bc100000-0000-4000-8000-%012x", n+i) }
-		take := func(i int, data []byte) {
-			do("PUT", path+"/evidence/"+id(i)+"?attempt=1&step=0", data, actor, nil, 200)
+		take := func(i, step int, data []byte, status int) jobWork {
+			t.Helper()
+			response := do("PUT", fmt.Sprintf("%s/evidence/%s?attempt=1&step=%d&advance=true", path, id(i), step), data, actor, nil, status)
+			var work jobWork
+			if status == 200 {
+				decodeSchedulingResponse(t, response, &work)
+			}
+			return work
 		}
-		take(1, evidenceJPEG(t, color.White))
-		take(2, evidenceJPEG(t, color.Black))
-		action := operationInput{id(4), 1, "step", &stop, ""}
-		if actor == next {
-			do("POST", path, action, actor, nil, 409)
+		photo := evidenceJPEG(t, color.Black)
+		video := []byte("\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom")
+		take(1, 0, video, 409)
+		take(2, 1, video, 409)
+		for range 2 {
+			saved := take(3, 0, photo, 200)
+			if saved.CompletedSteps != 1 || len(saved.Evidence) != 1 || saved.State != workInProgress {
+				t.Fatalf("photo did not advance exactly once: %+v", saved)
+			}
 		}
-		take(3, []byte("\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom"))
-		do("POST", path, action, actor, nil, 200)
+		take(4, 0, photo, 409)
+		take(5, 1, photo, 409)
+		saved := take(6, 1, video, 200)
+		if saved.CompletedSteps != 2 || len(saved.Evidence) != 2 || saved.State != workCompleted {
+			t.Fatalf("video did not finish: %+v", saved)
+		}
 	}
 	original := schedule("mateo@example.test")
 	complete(original, first, 10)
 	selectJob := func(path string) {
-		do("PUT", path+"/reference", map[string]any{"positions": []string{"Stand by the door."}}, manager, nil, 200)
+		do("PUT", path+"/reference", map[string]any{"positions": []string{"Stand by the door.", "Stand beside the pool."}}, manager, nil, 200)
 	}
 	selectJob(original)
 	repeat := schedule("lucia@example.test")
@@ -291,7 +305,7 @@ func TestFixedWalkthroughAcrossWorkers(t *testing.T) {
 		do("GET", url, nil, owner, nil, 404)
 		out := do("GET", url, nil, next, nil, 200)
 		if example.Kind == "photo" && !bytes.Equal(out.Body.Bytes(), evidenceJPEG(t, color.Black)) {
-			t.Fatal("expected most recent photo")
+			t.Fatal("expected matching photo")
 		}
 	}
 	complete(repeat, next, 20)

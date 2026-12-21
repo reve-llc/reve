@@ -77,6 +77,7 @@ func (a *app) selectWalkthrough(w http.ResponseWriter, r *http.Request, account 
                 FROM job_work_operations o JOIN job_work_evidence e ON e.operation_id=o.id
                 JOIN media m ON m.id=e.media_id AND m.job_id=j.id AND m.property_id=j.property_id
                 WHERE o.job_id=j.id AND o.attempt=$4 AND o.kind='evidence'
+                  AND o.evidence_kind=(`+assignedSteps+`)->(o.step_index)->'requiredEvidence'->>0
                   AND o.accepted_at IS NOT NULL AND m.private_to_worker IS NULL
                 ORDER BY o.step_index,o.evidence_kind,o.accepted_at DESC,o.id DESC
               ) take

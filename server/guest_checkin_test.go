@@ -28,7 +28,7 @@ func verifyGuestCheckin(t *testing.T,
 		return version
 	}
 	checkin := template("Guest check-in readiness", "Guest check-in",
-		checklistStep{Title: "Inspect the guest rooms"},
+		checklistStep{Title: "Inspect the guest rooms", RequiredEvidence: []string{"photo"}},
 		checklistStep{Title: "Photograph the prepared entry", RequiredEvidence: []string{"photo"}},
 	)
 	cleaning := template("Cleaning before guest check-in", "cleaning",
@@ -127,21 +127,24 @@ func verifyGuestCheckin(t *testing.T,
 	step(clean.ID, mateo, 0, 200)
 
 	do("POST", templates+"/"+checkin.TemplateID+"/versions", map[string]any{
-		"previousVersion": 1, "steps": []checklistStep{{Title: "New readiness step"}},
+		"previousVersion": 1, "steps": []checklistStep{{Title: "New readiness step", RequiredEvidence: []string{"photo"}}},
 	}, manager, nil, 201)
 	saved := getScheduledJob(t, do("GET", jobs+"/"+staffed.ID, nil, mateo, nil, 200))
 	if !reflect.DeepEqual(staffed.Checklist, saved.Checklist) {
 		t.Fatal("publishing a version changed the assigned check-in")
 	}
+	upload(staffed.ID, mateo, 0, 200)
 	step(staffed.ID, mateo, 0, 200)
 	step(staffed.ID, mateo, 1, 409)
 	step(staffed.ID, mateo, 3, 409)
-	staffedPhoto := upload(staffed.ID, mateo, 1, 200).Evidence[0].MediaID
+	staffedPhoto := upload(staffed.ID, mateo, 1, 200).Evidence[1].MediaID
 	step(staffed.ID, mateo, 1, 200)
+	upload(staffed.ID, mateo, 2, 200)
 	checkOutcome(step(staffed.ID, mateo, 2, 200), "")
 	last := 3
 	handoff := operationInput{ID: nextID(), Attempt: 1, Kind: "step", Step: &last}
 	action(staffed.ID, manager, handoff, 403)
+	upload(staffed.ID, mateo, 3, 200)
 	accepted := action(staffed.ID, mateo, handoff, 200)
 	checkOutcome(accepted, "staffed_handoff")
 	replayed := action(staffed.ID, mateo, handoff, 200)
@@ -152,7 +155,7 @@ func verifyGuestCheckin(t *testing.T,
 	checkOutcome(work(staffed.ID, manager, "GET", "", nil, 200), "staffed_handoff")
 
 	self := schedule("Self check-in at Villa", villaID, "Lucía Vega", checkin, "self", "", 201)
-	checkPlan(self, "self", "Photograph the exterior gate", "Check gate and lockbox", "Inspect the guest rooms",
+	checkPlan(self, "self", "Photograph the exterior gate", "Check the gate", "Check the lockbox", "Inspect the guest rooms",
 		"Photograph the prepared entry", "Confirm property readiness", "Record self check-in readiness")
 	step(self.ID, lucia, 1, 409)
 	selfPhoto := upload(self.ID, lucia, 0, 200).Evidence[0].MediaID

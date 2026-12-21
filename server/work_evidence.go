@@ -61,6 +61,7 @@ func (a *app) uploadJobEvidence(w http.ResponseWriter, r *http.Request, account 
 		return
 	}
 
+	advance := r.URL.Query().Get("advance") == "true"
 	input := operationInput{ID: operationID, Attempt: attempt, Kind: "evidence", Step: &step}
 	// Slow mobile uploads get a bounded longer body deadline after authorization.
 	_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(2 * time.Minute))
@@ -74,6 +75,10 @@ func (a *app) uploadJobEvidence(w http.ResponseWriter, r *http.Request, account 
 		os.Remove(upload.file.Name())
 	}()
 
+	// A retry must preserve whether saving the capture also finishes the step.
+	if advance {
+		upload.fingerprint = sha256.Sum256(append(upload.fingerprint[:], 1))
+	}
 	operation, err := a.reserveEvidence(ctx, account, job, upload)
 	if err != nil || operation.accepted {
 		a.respondWork(w, r, account, job, err)
@@ -100,7 +105,7 @@ func (a *app) uploadJobEvidence(w http.ResponseWriter, r *http.Request, account 
 		if err != nil || current.accepted {
 			return err
 		}
-		if err := validateEvidenceTarget(target, input); err != nil {
+		if err := validateEvidenceTarget(ctx, tx, job, target, upload); err != nil {
 			return err
 		}
 		var mediaID string
@@ -111,7 +116,17 @@ func (a *app) uploadJobEvidence(w http.ResponseWriter, r *http.Request, account 
 		if _, err := tx.Exec(ctx, `INSERT INTO job_work_evidence(operation_id,media_id) VALUES ($1,$2)`, operation.id, mediaID); err != nil {
 			return err
 		}
-		return acceptWorkOperation(ctx, tx, operation.id)
+		if err := acceptWorkOperation(ctx, tx, operation.id); err != nil {
+			return err
+		}
+		if !advance || target.task {
+			return nil
+		}
+		input.Kind = "step"
+		if err := applyWorkAction(ctx, tx, job, &target, input); err != nil {
+			return err
+		}
+		return saveWork(ctx, tx, job, target)
 	})
 	a.respondWork(w, r, account, job, err)
 }
@@ -127,16 +142,29 @@ func (a *app) reserveEvidence(ctx context.Context, account user, job string, upl
 		if err != nil || operation.accepted {
 			return err
 		}
-		return validateEvidenceTarget(target, upload.input)
+		return validateEvidenceTarget(ctx, tx, job, target, upload)
 	})
 	return operation, err
 }
 
-func validateEvidenceTarget(target workTarget, input operationInput) error {
+func validateEvidenceTarget(ctx context.Context, tx pgx.Tx, job string, target workTarget, upload evidenceUpload) error {
+	input := upload.input
 	if target.work.Attempt != input.Attempt {
 		return workConflict("The manager requested rework. Open the updated checklist.")
 	}
-	_, err := currentWorkStep(target, *input.Step)
+	step, err := currentWorkStep(target, *input.Step)
+	if err != nil || target.task {
+		return err
+	}
+	if len(step.RequiredEvidence) != 1 || upload.kind != step.RequiredEvidence[0] {
+		return workConflict("Capture only the media type shown for this step.")
+	}
+	// Recheck under the job lock after storage. Concurrent different operations
+	// must not both become visible. Identical retries were handled earlier.
+	accepted, err := hasCapture(ctx, tx, job, input.Attempt, *input.Step, upload.kind)
+	if accepted {
+		return workConflict("This step already has a capture. Refresh the job.")
+	}
 	return err
 }
 
