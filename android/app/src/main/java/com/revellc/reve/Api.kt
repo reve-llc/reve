@@ -333,9 +333,10 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
             val body = JSONObject(action.toString()).put("operationId", operation.id).put("kind", operation.kind)
             return JSONObject(request("$path/supplies", token, "POST", body))
         }
-        if (operation.kind == "evidence") {
+        if (operation.kind == "evidence" || operation.kind == "capture") {
             val target = "$path/work/evidence/${operation.id}?attempt=${operation.attempt}&step=${operation.step}"
-            return JSONObject(request(target, token, "PUT", upload = requireNotNull(file)))
+            val advance = if (operation.kind == "capture") "&advance=true" else ""
+            return JSONObject(request(target + advance, token, "PUT", upload = requireNotNull(file)))
         }
         val body = JSONObject().put("operationId", operation.id).put("attempt", operation.attempt)
             .put("kind", operation.kind).put("step", operation.step).put("note", operation.note)

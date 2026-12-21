@@ -181,7 +181,6 @@ function cleaningPage(job) {
     camera: photo ? "Take photo" : "Start recording",
     recording: "Stop recording",
     review: "Use " + kind,
-    saved: photo ? "Complete step and continue" : "Complete cleaning",
   };
   const header = heading(job.title, properties[job.property].name + " · " + job.time);
   const options = `<details class="job-menu">
@@ -204,8 +203,7 @@ function cleaningPage(job) {
       <p class="walk-progress">Step ${walk.step + 1} of 2 · Camera simulation</p>
       ${camera ? "" : `<h2>${checklist[walk.step]}</h2>`}
       <p><strong>Where to stand</strong><br>${position}</p>
-      ${phase === "saved" ? `<p>Captured · ${kind}</p>` : `
-        <div><strong>Match this ${kind}</strong>${media("Reference " + kind)}</div>`}
+      <div><strong>Match this ${kind}</strong>${media("Reference " + kind)}</div>
       ${camera ? `<div><strong>${phase === "review" ? "Your " + kind : phase === "recording" ? "Recording" : "Live camera"}</strong>
         ${media("Simulated " + kind, phase === "recording")}</div>` : ""}
     </section>`;
@@ -526,14 +524,14 @@ document.addEventListener("click", (event) => {
   } else if (action === "walk-next" || action === "walk-back") {
     if (action === "walk-back") {
       walk.phase = walk.phase === "review" ? "camera" : "guide";
-    } else if (walk.phase === "saved") {
+    } else if (walk.phase === "review") {
       if (walk.step === 0) Object.assign(walk, { step: 1, phase: "guide" });
       else {
         jobs.find(job => job.id === "clean").status = "done";
         jobs.find(job => job.id === "checkin").status = "ready";
       }
     } else {
-      walk.phase = { guide: "camera", camera: walk.step === 0 ? "review" : "recording", recording: "review", review: "saved" }[walk.phase];
+      walk.phase = { guide: "camera", camera: walk.step === 0 ? "review" : "recording", recording: "review" }[walk.phase];
     }
     render();
     positionScreen();

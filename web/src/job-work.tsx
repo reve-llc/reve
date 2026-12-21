@@ -30,11 +30,6 @@ const checkinOutcomeLabel: Record<NonNullable<JobWork["checkinOutcome"]>, string
   ready_for_self_checkin: "Ready for self check-in",
 };
 
-const checkinActionLabel: Record<NonNullable<Job["checkinMode"]>, string> = {
-  staffed: "Record key handoff",
-  self: "Mark ready for self check-in",
-};
-
 export function JobWorkView({ job, role }: { job: Job; role: Role }) {
   const [revision, setRevision] = useState(0);
   const path = "/jobs/" + encodeURIComponent(job.id) + "/work";
@@ -129,7 +124,7 @@ function JobWorkPanel({ path, work, setWork, job, steps, role, refresh }: {
       {active && gate?.state !== "blocked" && steps[current] &&
         <CurrentStop key={work.attempt + "-" + current} step={steps[current]} index={current} count={steps.length}
           work={work} busy={busy} path={path} job={job}
-          capture={(id, file) => run(() => api(path + `/evidence/${id}?attempt=${work.attempt}&step=${current}`, { method: "PUT", body: file }))}
+          capture={(id, file) => run(() => api(path + `/evidence/${id}?attempt=${work.attempt}&step=${current}${job.kind === "task" ? "" : "&advance=true"}`, { method: "PUT", body: file }))}
           complete={() => void mutate("step", { step: current })} />}
       <button className="secondary" type="button" onClick={() => setOptions(!options)} aria-expanded={options}>Job options</button>
       {options && <>
@@ -222,15 +217,13 @@ function CurrentStop({ step, index, count, work, path, job, busy, complete, capt
   const [unavailable, setUnavailable] = useState(false);
   const examples = work.reference?.examples.filter(item => item.step === index) ?? [];
   const captured = work.evidence.filter(item => item.step === index && item.attempt === work.attempt).map(item => item.kind);
-  const required = [...new Set([...(step.requiredEvidence ?? []), ...examples.map(item => item.kind)])];
-  const next = required.find(kind => !captured.includes(kind));
-  const kind = next ?? (extra && !captured.includes(extra) ? extra : undefined);
+  const task = job.kind === "task";
+  const requested = task ? extra : step.requiredEvidence?.[0] ?? "photo";
+  const kind = requested && !captured.includes(requested) ? requested : undefined;
   const reference = examples.find(item => item.kind === kind);
   const position = work.reference?.positions[index] || step.position ||
     (step.preEntry ? "Stay outside the entrance and face the door. Include the whole doorway."
       : "Stand facing the area named in this step. Step back until the whole area fits in view.");
-  const completeLabel = job.kind === "task" ? "Done" : index < count - 1 ? "Complete step and continue" : job.checkinMode ?
-    checkinActionLabel[job.checkinMode] : job.checklist?.serviceType === "cleaning" ? "Complete cleaning" : "Finish walkthrough";
   return <section className="current-stop">
     {job.kind === "task" ? <p>Photo or video evidence is optional.</p> : <>
     <p role="status">Step {index + 1} of {count}{step.preEntry && " · Before entry"}</p>
@@ -252,10 +245,10 @@ function CurrentStop({ step, index, count, work, path, job, busy, complete, capt
           return accepted;
         }} />
       </div>
-      {!next && <button type="button" className="secondary" onClick={() => setExtra(undefined)}>Cancel extra capture</button>}
+      {task && <button type="button" className="secondary" onClick={() => setExtra(undefined)}>Cancel extra capture</button>}
     </> : <>
-      <button disabled={busy} type="button" onClick={complete}>{completeLabel}</button>
-      {!required.length && captured.length < 2 && <details>
+      <button disabled={busy} type="button" onClick={complete}>{task ? "Done" : "Continue"}</button>
+      {task && captured.length < 2 && <details>
         <summary>Add evidence</summary>
         {(["photo","video"] as const).filter(k => !captured.includes(k)).map(k =>
           <button key={k} type="button" className="secondary" onClick={() => setExtra(k)}>Add {k}</button>)}

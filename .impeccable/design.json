@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-21T20:38:51+00:00",
+  "generatedAt": "2026-12-21T21:00:57+00:00",
   "title": "Reve Android · Service Handover",
   "extensions": {
     "colorMeta": {
@@ -239,7 +239,7 @@
     {
       "name": "Guided photo stop",
       "kind": "card",
-      "description": "Show the whole reference above the live camera and again during review. Pin Back, the current action and Job options to the bottom above system navigation. Scroll the instructions and example independently. During capture and review, keep Cancel or Retake beside the primary action at the bottom.",
+      "description": "Show the whole reference above the live camera and again during review. Pin Back, the current action and Job options to the bottom above system navigation. Scroll the instructions and example independently. During capture and review, keep Cancel or Retake beside the primary action at the bottom. Accepting the one required photo or video advances the workflow immediately.",
       "html": "<section class=\"ds-stop\"><small>Step 1 of 2</small><strong>Terrace seating</strong><div>Stand in the doorway. Keep the sofa on the left.</div><figure><figcaption>Match this photo</figcaption><svg viewBox=\"0 0 300 100\" role=\"img\" aria-label=\"Example framing with the sofa on the left and railing on the right\"><path fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" d=\"M2 2H298V98H2Z M4 66H130V90H4 M13 66V39H118V66 M131 45H298 M150 45V98 M220 45V98 M286 45V98\"/></svg></figure><footer><button>Back</button><button>Take photo</button><button aria-label=\"Job options\"><svg aria-hidden=\"true\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><circle cx=\"5\" cy=\"12\" r=\"1.5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\"/><circle cx=\"19\" cy=\"12\" r=\"1.5\"/></svg></button></footer></section>",
       "css": ".ds-stop{display:grid;gap:12px;max-width:390px;color:var(--ink);background:var(--surface);padding:16px}.ds-stop small{color:var(--active);font-weight:700}.ds-stop figure{margin:0}.ds-stop figure svg{display:block;width:100%}.ds-stop button{color:var(--active-ink);background:var(--active);min-height:48px;border:none;border-radius:24px;font:inherit}.ds-stop footer{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:8px}.ds-stop footer button:nth-child(2){flex:1}.ds-stop footer button:not(:nth-child(2)){background:transparent;color:var(--active);min-width:48px}"
     },

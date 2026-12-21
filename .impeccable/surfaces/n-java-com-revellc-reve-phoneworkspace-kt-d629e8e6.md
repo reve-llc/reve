@@ -23,6 +23,6 @@ Mode: Operate
 
 **FINISH** — unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
 
-**WALKTHROUGH** — Verify one stop and one primary action at a time. Pin Back, the current action and Job options to the bottom above system navigation. Scroll the instructions and example independently. During capture and review, keep Cancel or Retake beside the primary action at the bottom. Show where to stand with the manager’s chosen example before and during live capture and review. Test both a still and a playable clip. No picker or automatic replacement. The prototype must label its simulated feed.
+**WALKTHROUGH** — Verify one live photo or one live video per step. Saving it advances the workflow without a second action. Pin Back, the current action and Job options to the bottom above system navigation. Scroll the instructions and example independently. During capture and review, keep Cancel or Retake beside the primary action at the bottom. Show where to stand with the manager’s chosen example before and during live capture and review. Test both a still and a playable clip. No picker or automatic replacement. The prototype must label its simulated feed.
 
 **JOB TYPES** — Check profile inheritance, an override and a recurring rule. Tasks accept optional evidence. Workflows preserve their required steps.

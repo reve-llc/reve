@@ -46,12 +46,6 @@ function ChecklistStepsEditor({ label, steps, onChange, allowEmpty = false }: {
     onChange(steps.map((step, i) => i === index ? { ...step, ...change } : step));
   }
 
-  function requireEvidence(step: ChecklistStep, index: number, kind: EvidenceKind, required: boolean) {
-    const existing = step.requiredEvidence ?? [];
-    const requiredEvidence = required ? [...existing, kind] : existing.filter((value) => value !== kind);
-    update(index, { requiredEvidence, preEntry: Boolean(step.preEntry && requiredEvidence.includes("photo")) });
-  }
-
   return <fieldset className="checklist-editor">
     <legend>{label}</legend>
     {steps.map((step, index) => <fieldset key={index}>
@@ -62,29 +56,25 @@ function ChecklistStepsEditor({ label, steps, onChange, allowEmpty = false }: {
         onChange={(event) => update(index, { position: event.currentTarget.value })} /></label>
       <label>Step instructions<textarea rows={2} value={step.instructions} maxLength={600}
         onChange={(event) => update(index, { instructions: event.currentTarget.value })} /></label>
-      {(["photo", "video"] as const).map((kind) => <label className="check-control" key={kind}>
-        <input type="checkbox" checked={step.requiredEvidence?.includes(kind) ?? false}
-          onChange={(event) => requireEvidence(step, index, kind, event.currentTarget.checked)} />
-        Require {kind}
-      </label>)}
+      <label>Capture<select value={step.requiredEvidence?.[0] ?? "photo"} disabled={step.preEntry}
+        onChange={event => update(index, { requiredEvidence: [event.target.value as EvidenceKind] })}>
+        <option value="photo">Photo</option><option value="video">Video</option>
+      </select></label>
       {index === 0 && <label className="check-control">
-        <input type="checkbox" checked={step.preEntry ?? false} onChange={(event) => {
-          const preEntry = event.currentTarget.checked;
-          const previous = step.requiredEvidence ?? [];
-          update(index, { preEntry, requiredEvidence: preEntry && !previous.includes("photo") ? [...previous, "photo"] : previous });
-        }} />
+        <input type="checkbox" checked={step.preEntry ?? false} onChange={event =>
+          update(index, { preEntry: event.target.checked, requiredEvidence: ["photo"] })} />
         Exterior photo before entry
       </label>}
       {(steps.length > 1 || allowEmpty) && <button className="secondary" type="button"
         aria-label={`Remove step ${index + 1}`} onClick={() => onChange(steps.filter((_, i) => i !== index))}>Remove step</button>}
     </fieldset>)}
     <button className="secondary" type="button" disabled={steps.length >= 32}
-      onClick={() => onChange([...steps, { title: "", instructions: "" }])}>Add step</button>
+      onClick={() => onChange([...steps, { title: "", instructions: "", requiredEvidence: ["photo"] }])}>Add step</button>
   </fieldset>;
 }
 
 function ChecklistEditor({ previous, onSaved }: { previous?: ChecklistVersion; onSaved: () => void }) {
-  const [steps, setSteps] = useState<ChecklistStep[]>(previous?.steps ?? [{ title: "", instructions: "" }]);
+  const [steps, setSteps] = useState<ChecklistStep[]>(previous?.steps ?? [{ title: "", instructions: "", requiredEvidence: ["photo"] }]);
   const { save, saving, error } = useSave();
 
   function submit(event: FormEvent<HTMLFormElement>) {

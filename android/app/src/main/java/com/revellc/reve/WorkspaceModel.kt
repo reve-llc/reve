@@ -1014,7 +1014,8 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
             capture.delete()
             return
         }
-        stageWorkMedia(PendingOperation(expectedJobId, attempt, "evidence", step, evidenceKind = kind), capture)
+        val operation = if (job?.task == true) "evidence" else "capture"
+        stageWorkMedia(PendingOperation(expectedJobId, attempt, operation, step, evidenceKind = kind), capture)
     }
 
     internal fun attachClaimPhoto(kind: String, payload: JSONObject, capture: File, jobId: String) {

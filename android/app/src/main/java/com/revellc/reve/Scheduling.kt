@@ -44,7 +44,7 @@ import java.time.format.FormatStyle
 
 data class ChecklistStep(
     val title: String = "", val instructions: String = "",
-    val requiredEvidence: List<String> = emptyList(), val preEntry: Boolean = false, val position: String = ""
+    val requiredEvidence: List<String> = listOf("photo"), val preEntry: Boolean = false, val position: String = ""
 )
 data class ChecklistVersion(
     val id: String, val templateId: String, val title: String, val serviceType: String,
@@ -161,15 +161,12 @@ private fun ChecklistStepsEditor(
                 Field("Step title", step.title, { edit(step.copy(title = it.take(120))) })
                 NotesField("Where to stand and what to frame", step.position) { edit(step.copy(position = it.take(300))) }
                 NotesField("Step instructions", step.instructions) { edit(step.copy(instructions = it.take(600))) }
-                listOf("photo", "video").forEach { kind ->
-                    EvidenceCheckbox("Require $kind", kind in step.requiredEvidence, kind != "photo" || !step.preEntry) { checked ->
-                        val required = if (checked) step.requiredEvidence + kind else step.requiredEvidence - kind
-                        edit(step.copy(requiredEvidence = required))
-                    }
+                Choice("Capture", step.requiredEvidence.firstOrNull() ?: "photo",
+                    if (step.preEntry) listOf("photo") else listOf("photo", "video"), ::serviceName) { kind ->
+                    edit(step.copy(requiredEvidence = listOf(kind)))
                 }
                 if (index == 0) EvidenceCheckbox("Exterior photo before entry", step.preEntry) { checked ->
-                    val required = if (checked) (step.requiredEvidence + "photo").distinct() else step.requiredEvidence
-                    edit(step.copy(preEntry = checked, requiredEvidence = required))
+                    edit(step.copy(preEntry = checked, requiredEvidence = listOf("photo")))
                 }
                 if (rows.size > minimum) TextButton(onClick = { update(rows.filterNot { it.id == row.id }) }) {
                     Text("Remove step ${index + 1}")

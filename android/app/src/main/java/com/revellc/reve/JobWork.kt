@@ -202,15 +202,6 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job, guide: Walkthrough?)
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 SectionHeading("Job options")
-                if (!guide.task && guide.canEdit && guide.required.isEmpty()) {
-                    if (guide.kind != null) {
-                        TextButton(onClick = { guide.chooseExtra(null) }) { Text("Cancel extra capture") }
-                    } else {
-                        listOf("photo", "video").filterNot { it in guide.captured }.forEach { kind ->
-                            TextButton(onClick = { guide.chooseExtra(kind) }) { Text("Add $kind") }
-                        }
-                    }
-                }
                 PhoneLink("Job details") { model.open(Page.JobDetails(job.id), rememberCurrent = true) }
                 gate?.prerequisiteJobId?.let { prerequisite ->
                     PhoneLink(if (gate.requirement == "cleaning") "View cleaning" else "View guest checkout") {
@@ -264,7 +255,7 @@ internal class Walkthrough(
     private val done = work?.optInt("completedSteps") ?: 0
     val failure = operations.firstOrNull { it.error != null }
     val pending = operations.filter { it.attempt == attempt }
-    val index = done + pending.count { it.kind == "step" && it.step != null && it.step >= done }
+    val index = done + pending.count { (it.kind == "step" || it.kind == "capture") && it.step != null && it.step >= done }
     val active = work?.optString("state") == "in_progress" && failure == null &&
         pending.none { it.kind in setOf("block", "flag") }
     val blocked = work?.readEntryGate()?.state == "blocked"
@@ -279,20 +270,15 @@ internal class Walkthrough(
     val captured = (work?.optJSONArray("evidence")?.entries().orEmpty()
         .filter { it.getInt("attempt") == attempt && it.getInt("step") == index }.map { it.getString("kind") } +
         pending.filter { it.kind == "evidence" && it.step == index }.mapNotNull { it.evidenceKind }).distinct()
-    val required = (step?.requiredEvidence.orEmpty() + examples.map { it.getString("kind") }).distinct()
-    val kind = required.firstOrNull { it !in captured } ?: extra?.takeIf { required.isEmpty() && it !in captured }
+    // Older downloads may still contain zero or two choices. Match migration 020.
+    private val required = if (step?.preEntry == true) "photo" else step?.requiredEvidence?.firstOrNull() ?: "photo"
+    val kind = (if (task) extra else required)?.takeUnless { it in captured }
     val exampleId = examples.firstOrNull { it.getString("kind") == kind }?.getString("mediaId")
     var options by mutableStateOf(false)
     var example by mutableStateOf<File?>(null)
     var failed by mutableStateOf(false)
-    val completeLabel = when {
-        task -> "Done"
-        index + 1 < count -> "Complete step and continue"
-        job?.checkinMode == "staffed" -> "Record key handoff"
-        job?.checkinMode == "self" -> "Mark ready for self check-in"
-        version?.serviceType == "cleaning" -> "Complete cleaning"
-        else -> "Finish walkthrough"
-    }
+    // Only a legacy upload can leave an accepted capture waiting for a step operation.
+    val completeLabel = if (task) "Done" else "Continue"
 }
 
 @Composable
