@@ -150,7 +150,7 @@ Use pill actions, 10 dp filters, 8 dp inputs and thumbnails, 12 dp notices and c
 
 - **Queue** — Lead with a 43 dp minimum time column. A bold title sits above property and status. Add a claim count or download state on its own line. Make the entire row tappable.
 - **Guest handover** — Pair arrival time with the property, follow with the gate explanation and connect the linked jobs vertically in sequence. Only actionable steps carry a chevron.
-- **Checklist** — Show the count, entry condition and sync state separately. Keep evidence actions with the current step. Use neutral notices for pending sync.
+- **Guided walkthrough** — Show one stop, where to stand and the manager’s chosen photo or playable video. Keep the example above the live camera and the new take. Offer one primary action at a time, with Retake secondary. Never offer a gallery picker. Separate entry restrictions and pending sync from step progress. Only a manager can replace the reference from a completed visit.
 - **Spending** — Show property, amount, status, category and reason before decision controls. Fill the approval button and outline decline. Preserve quote, rule, notes and history where available.
 - **Forms and navigation** — Keep persistent field labels, visible focus, Material press feedback and named controls. Use an outlined picker for multiple roles and show the current role as text for one role. Respect the platform animation settings.
 

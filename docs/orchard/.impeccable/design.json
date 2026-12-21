@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-21T18:04:34+00:00",
+  "generatedAt": "2026-12-21T18:39:23+00:00",
   "title": "Design System for Reve Android · Orchard",
   "extensions": {
     "colorMeta": {
@@ -642,6 +642,13 @@
       "description": "Amount and reason before the owner decides.",
       "html": "<section class=\"ds-request\"><h2>RD$2,400</h2><p>Pending</p><p><strong>Replace lockbox latch</strong></p><p>The latch sticks when the cover closes. Replace it before the next arrival.</p></section>",
       "css": ".ds-request{padding:17px;border-radius:14px;border:1px solid var(--line, #b9ced8);background:var(--panel, #ffffff);color:var(--ink, #122e40);font:1rem/1.5 Hanken, Roboto, system-ui, sans-serif}.ds-request h2{margin:0;font:700 1.375rem/1.18 Bitter,serif;letter-spacing:-.018em}.ds-request p{margin:6px 0 0}.ds-request p:first-of-type{color:var(--secondary, #425c69)}"
+    },
+    {
+      "name": "Guided photo stop",
+      "kind": "card",
+      "description": "Show the whole reference above the live camera and again during review.",
+      "html": "<section class=\"ds-stop\"><small>Step 1 of 2</small><strong>Terrace seating</strong><div>Stand in the doorway. Keep the sofa on the left.</div><figure><figcaption>Match this photo</figcaption><svg viewBox=\"0 0 300 100\" role=\"img\" aria-label=\"Example framing with the sofa on the left and railing on the right\"><path fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" d=\"M2 2H298V98H2Z M4 66H130V90H4 M13 66V39H118V66 M131 45H298 M150 45V98 M220 45V98 M286 45V98\"/></svg></figure><button>Take photo</button></section>",
+      "css": ".ds-stop{display:grid;gap:12px;max-width:390px;color:var(--ink);background:var(--surface);padding:16px}.ds-stop small{color:var(--active);font-weight:700}.ds-stop figure{margin:0}.ds-stop svg{display:block;width:100%}.ds-stop button{color:var(--active-ink);background:var(--active);min-height:48px;border:none;border-radius:24px;font:inherit}"
     }
   ],
   "narrative": {
@@ -661,11 +668,13 @@
     ],
     "dos": [
       "Do keep text labels visible when an icon changes color.",
-      "Do preserve the time column when a job title wraps."
+      "Do preserve the time column when a job title wraps.",
+      "Keep the fixed reference and standing directions in view during live capture and review."
     ],
     "donts": [
       "Don't use a selected filter to indicate that entry is ready.",
-      "Don't treat a locally saved step as confirmation that it has synced."
+      "Don't treat a locally saved step as confirmation that it has synced.",
+      "Never offer a file picker or count the example as new evidence."
     ]
   }
 }

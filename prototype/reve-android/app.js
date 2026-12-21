@@ -31,8 +31,8 @@ const jobs = [
   { id: "checkin", property: "mare", title: "Staffed check-in", time: "15:00", status: "blocked", assignee: "Alex Rivera" },
 ];
 const labels = { done: "Complete", active: "In progress", scheduled: "Scheduled", blocked: "Blocked", ready: "Ready" };
-const checklist = ["Change bed linen", "Restock towels and supplies", "Check the entry and return the key"];
-const selectedChecks = new Set([0]);
+const checklist = ["Terrace seating", "Terrace view"];
+const walk = { step: 0, phase: "guide" };
 const requests = [
   { id: "lock", property: "villa", title: "Replace lockbox latch", amount: "RD$2,400", status: "Pending", note: "The latch sticks when the cover closes. Replace it before the next arrival." },
 ];
@@ -165,18 +165,43 @@ function propertiesPage() {
 }
 
 function cleaningPage(job) {
-  return `${backButton()}${heading(job.title, `${properties[job.property].name} · ${job.time}`)}
-    <h2>Cleaning checklist</h2>
-    <p class="subtle checklist-count">${selectedChecks.size} of ${checklist.length} complete</p>
-    <div class="checklist">${checklist.map((item, index) => `<label>
-      <input type="checkbox" data-check="${index}" ${selectedChecks.has(index) ? "checked" : ""} ${job.status === "done" ? "disabled" : ""}>
-      <span>${item}</span></label>`).join("")}</div>
-    <div class="action-row"><button class="button" data-action="complete-clean"
-      ${selectedChecks.size !== checklist.length || job.status === "done" ? "disabled" : ""}>${job.status === "done" ? "Cleaning complete" : "Complete cleaning"}</button></div>
-    <div class="detail-links">
-      ${link("Job details", "job-info", job.id)}
-      ${link("Open job chat", "thread", `job-${job.id}`)}
-    </div>`;
+  const photo = walk.step === 0;
+  const kind = photo ? "photo" : "video";
+  const position = photo
+    ? "Stand in the terrace doorway. Keep the sofa on the left and the railing on the right."
+    : "Stand at the same doorway. Start on the sofa and pan slowly right to the sea.";
+  const { phase } = walk;
+  const camera = ["camera", "recording", "review"].includes(phase);
+  const media = (label, playing = false) => photo
+    ? `<img src="${properties.mare.image}" alt="${label} · Terrace seating and sea">`
+    : `<video playsinline muted ${playing ? "autoplay loop" : "controls"} aria-label="${label}" src="assets/terrace-demo.mp4"></video>`;
+  const next = {
+    guide: photo ? "Take photo" : "Record video",
+    camera: photo ? "Take photo" : "Start recording",
+    recording: "Stop recording",
+    review: "Use " + kind,
+    saved: photo ? "Complete step and continue" : "Complete cleaning",
+  };
+  const header = backButton() + heading(job.title, properties[job.property].name + " · " + job.time);
+  if (job.status === "done") return header + '<p role="status">Cleaning complete. Check-in can proceed.</p>';
+  return `${camera ? "" : header}
+    <section class="walkthrough ${camera ? "camera" : ""}">
+      <p class="walk-progress">Step ${walk.step + 1} of 2 · Camera simulation</p>
+      ${camera ? "" : `<h2>${checklist[walk.step]}</h2>`}
+      <p><strong>Where to stand</strong><br>${position}</p>
+      ${phase === "saved" ? `<p>Captured · ${kind}</p>` : `
+        <div><strong>Match this ${kind}</strong>${media("Reference " + kind)}</div>`}
+      ${camera ? `<div><strong>${phase === "review" ? "Your " + kind : phase === "recording" ? "Recording" : "Live camera"}</strong>
+        ${media("Simulated " + kind, phase === "recording")}</div>` : ""}
+      <div class="walk-actions">
+        ${camera ? `<button class="detail-link" data-action="walk-back">${phase === "review" ? "Retake" : "Cancel"}</button>` : ""}
+        <button class="button" data-action="walk-next">${next[phase]}</button>
+      </div>
+      ${camera ? "" : `<details><summary>Job options</summary><div class="detail-links">
+        ${link("Job details", "job-info", job.id)}
+        ${link("Open job chat", "thread", "job-" + job.id)}
+      </div></details>`}
+    </section>`;
 }
 
 function jobDetail(job) {
@@ -383,12 +408,20 @@ document.addEventListener("click", (event) => {
     state.attention = !state.attention;
     render();
     screen.querySelector('[data-action="filter"]').focus({ preventScroll: true });
-  } else if (action === "complete-clean") {
-    jobs.find(job => job.id === "clean").status = "done";
-    jobs.find(job => job.id === "checkin").status = "ready";
+  } else if (action === "walk-next" || action === "walk-back") {
+    if (action === "walk-back") {
+      walk.phase = walk.phase === "review" ? "camera" : "guide";
+    } else if (walk.phase === "saved") {
+      if (walk.step === 0) Object.assign(walk, { step: 1, phase: "guide" });
+      else {
+        jobs.find(job => job.id === "clean").status = "done";
+        jobs.find(job => job.id === "checkin").status = "ready";
+      }
+    } else {
+      walk.phase = { guide: "camera", camera: walk.step === 0 ? "review" : "recording", recording: "review", review: "saved" }[walk.phase];
+    }
     render();
-    screen.focus({ preventScroll: true });
-    message("Cleaning complete. Check-in can proceed.");
+    positionScreen();
   } else if (action === "approve" || action === "decline") {
     requests.find(request => request.id === state.detail).status = action === "approve" ? "Approved" : "Declined";
     render();
@@ -410,12 +443,6 @@ screen.addEventListener("change", ({ target }) => {
     state.property = target.value;
     render();
     screen.querySelector("#property-filter").focus({ preventScroll: true });
-  } else if (target.hasAttribute("data-check")) {
-    const index = Number(target.dataset.check);
-    if (target.checked) selectedChecks.add(index);
-    else selectedChecks.delete(index);
-    render();
-    screen.querySelector(`[data-check="${index}"]`).focus({ preventScroll: true });
   }
 });
 screen.addEventListener("submit", (event) => {

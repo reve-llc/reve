@@ -11,7 +11,7 @@ The [Service Handover master](../DESIGN.md) defines the default phone experience
 
 Open [the comparison](../prototype/index.html) locally or run `python3 -m http.server 8000 --bind 127.0.0.1 --directory prototype` and visit [localhost](http://127.0.0.1:8000/). Use the task menu to set up both panes. Try either pane independently. Reset restores the sample records. On narrow screens scroll to the second design.
 
-These browser examples illustrate hierarchy and interactions with sample data. They never contact the API. The native app owns permissions, validation, offline work, camera access and actual approvals. For example, the sample checklist simulates completion with three checkboxes. The app enforces sequential steps, required evidence and server confirmation. Use [the Android build instructions](../README.md#run-the-workspace-locally) to verify the implementation.
+These browser examples illustrate hierarchy and interactions with sample data. They never contact the API. The native app owns permissions, validation, offline work, camera access and actual approvals. The sample walkthrough simulates a camera with the Casa Maré photo and a four-second pan across that same image. It never records a visitor. The app enforces sequential steps, required evidence and server confirmation. Use [the Android build instructions](../README.md#run-the-workspace-locally) to verify the implementation.
 
 ## Role flows
 
@@ -23,6 +23,14 @@ These browser examples illustrate hierarchy and interactions with sample data. T
 
 Use the role picker only for memberships granted to that account. Opening a detail hides the tabs. Back returns to the previous context. The job filters survive a detail visit. Workers see their assigned jobs. Owners start at Properties and can access automatic approvals through Spending. Manager spending, invitations and checklist templates live in More.
 
+## Guided walkthrough
+
+1. **Prepare the route.** Set the order, position and required media on the checklist. Name a physical landmark and a framing cue. For video, include the starting view, direction and end point. For example, “Stand in the terrace doorway. Start on the sofa and pan slowly right to the sea.” Use a separate step for each angle.
+2. **Choose the reference.** Open a completed job’s checklist as Manager. Review the final attempt for private details. Choose **Set as reference**, confirm a position at every stop, then **Use this walkthrough**. The same property, checklist version and ordered steps share this guide. A new completion leaves it unchanged. Use **Replace reference → Confirm replacement** on another completed job to change it.
+3. **Match one stop.** Show the step number, title, standing position and one reference at a time. Fit the entire photo or let the worker replay the video. Keep the directions and example visible with the live feed and the new take. Use the rear camera where available. Offer **Retake** or **Use photo** / **Use video**. Keep the primary action on the next missing capture until all required types are present. Then show the completion action.
+4. **Handle interruptions.** A first visit uses written guidance. Explain a missing example and offer retry when retrieval fails. Camera denial must never open a picker. Keep job chat, earlier evidence and blocker reporting under **Job options**. Show local saves and server confirmation separately. Android’s **Download job** attempts to cache examples and reports any that still need a connection.
+5. **Check the handoff.** Repeat with a different worker. Verify playback, capture, retake, permission denial, offline recovery and a manager replacement. Confirm that the arrival stays blocked until the API accepts completion. Owners retain their service and spending views.
+
 ## Screen map
 
 | Screen family | Design and behavior | Compose source |
@@ -31,7 +39,7 @@ Use the role picker only for memberships granted to that account. Opening a deta
 | Workspace | Keep progress below the app bar. Use one column, safe insets, keyboard clearance and system Back. At a smallest device width of 600 dp or above, show the phone and web guidance. | PhoneWorkspace.kt, MainActivity.kt |
 | Jobs and handover | Group by day, distinguish downloaded and live work, clear empty filters in one action. A blocked arrival explains the prerequisite. A manager exception stays explicit. | PhoneJobs.kt |
 | Property and activity | Show a recognizable property thumbnail or fallback. Keep activity, income, checklist instructions and job history on dedicated screens. | PhoneProperties.kt, PropertyActivity.kt |
-| Job work | Place evidence and completion at the active step. Separate visit, supplies, claims and review actions. Keep pending work visible until confirmed. | JobWork.kt, JobVisit.kt, JobSupplies.kt |
+| Job work | Place evidence and completion at the active step. Separate visit, supplies, claims and review actions. Keep pending work visible until confirmed. | JobWork.kt, LiveCapture.kt, JobVisit.kt, JobSupplies.kt |
 | Scheduling and templates | Group fields by task. Preserve device time context, prerequisites, access instructions and evidence requirements. | Scheduling.kt |
 | Spending | Separate pending approvals from history. Show request context before the owner decides. Keep automatic rules and manual decisions distinct. | Spending.kt, ApprovalRules.kt |
 | Chat and notifications | Identify the related record and unread state. Preserve thread context and distinguish device notification permission from property preferences. | Chat.kt, Notifications.kt |

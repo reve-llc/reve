@@ -357,10 +357,13 @@ button.step:hover { background: var(--rail); }
 .form label { display: grid; gap: 4px; font-weight: 650; }
 .form input, .form select { min-width: 0; min-height: 48px; padding: 8px; border: 1px solid var(--outline); border-radius: 8px; background: var(--surface); }
 .form > .button { justify-self: start; }
-.checklist-count { margin-top: 3px; }
-.checklist { display: grid; gap: 8px; margin-top: 11px; }
-.checklist label { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 9px; border-radius: 8px; background: var(--rail); cursor: pointer; }
-.checklist input { accent-color: var(--active); width: 19px; height: 19px; }
+.walkthrough { display: grid; gap: 12px; }
+.walk-progress { font-size: .875rem; font-weight: 700; color: var(--active); }
+.walkthrough :is(img,video) { display: block; width: 100%; max-height: 26dvh; margin-top: 6px; object-fit: contain; }
+.walkthrough.camera :is(img,video) { max-height: 22dvh; }
+.walkthrough summary { min-height: 48px; padding: 12px 0; font-weight: 650; color: var(--active); cursor: pointer; }
+.walk-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.walk-actions .button { flex: 1 1 auto; }
 .dl { display: grid; gap: 12px; margin-top: 14px; }
 .dl dt { color: var(--secondary); font-size: .85rem; }
 .dl dd { margin-top: 3px; }

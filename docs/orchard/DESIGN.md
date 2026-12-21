@@ -164,7 +164,7 @@ Use pill buttons, circular handover markers and rounded rectangles for property 
 
 - **Navigation.** Keep the role opposite Reve. Offer a picker for multiple roles. Highlight the current tab with a capsule behind its icon (50 × 28dp) and a bold label. Details use Back.
 - **Manager.** Lead each job row with the time. On Guest handover, explain entry readiness above the linked steps. Connect their markers with a fine vertical line.
-- **Worker.** Show the count below the checklist title. Keep evidence controls and the completion action beside the current step. Show sync messages separately from entry restrictions.
+- **Guided walkthrough** — Show one stop, where to stand and the manager’s chosen photo or playable video. Keep the example above the live camera and the new take. Offer one primary action at a time, with Retake secondary. Never offer a gallery picker. Separate entry restrictions and pending sync from step progress. Only a manager can replace the reference from a completed visit.
 - **Owner.** Pair property names with cropped thumbnails (76 × 56dp) or a house icon. Give the spending summary 16dp of padding. On a pending request, follow the decision note with a filled Approve request button and an outlined Decline request button.
 - **Fields.** Use labeled, outlined fields. The prototype shows keyboard focus with a 2px outline offset by 3px.
 

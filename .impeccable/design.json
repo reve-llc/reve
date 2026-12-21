@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-21T18:04:16+00:00",
+  "generatedAt": "2026-12-21T18:39:23+00:00",
   "title": "Reve Android · Service Handover",
   "extensions": {
     "colorMeta": {
@@ -235,6 +235,13 @@
       "description": "States what must happen before check-in can proceed.",
       "html": "<p class=\"ds-note\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" aria-hidden=\"true\"><rect x=\"5\" y=\"10\" width=\"14\" height=\"11\" rx=\"2\"/><path d=\"M8 10V7a4 4 0 1 1 8 0v3m-4 4v3\"/></svg>Check-in is blocked until cleaning is complete.</p>",
       "css": ".ds-note{display:flex;align-items:center;gap:10px;margin:0;padding:12px;border-radius:12px;font-weight:650;line-height:1.35;color:var(--warning,#842e13);background:var(--warning-bg,#fae2d4)}.ds-note svg{flex:none}"
+    },
+    {
+      "name": "Guided photo stop",
+      "kind": "card",
+      "description": "Show the whole reference above the live camera and again during review.",
+      "html": "<section class=\"ds-stop\"><small>Step 1 of 2</small><strong>Terrace seating</strong><div>Stand in the doorway. Keep the sofa on the left.</div><figure><figcaption>Match this photo</figcaption><svg viewBox=\"0 0 300 100\" role=\"img\" aria-label=\"Example framing with the sofa on the left and railing on the right\"><path fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" d=\"M2 2H298V98H2Z M4 66H130V90H4 M13 66V39H118V66 M131 45H298 M150 45V98 M220 45V98 M286 45V98\"/></svg></figure><button>Take photo</button></section>",
+      "css": ".ds-stop{display:grid;gap:12px;max-width:390px;color:var(--ink);background:var(--surface);padding:16px}.ds-stop small{color:var(--active);font-weight:700}.ds-stop figure{margin:0}.ds-stop svg{display:block;width:100%}.ds-stop button{color:var(--active-ink);background:var(--active);min-height:48px;border:none;border-radius:24px;font:inherit}"
     }
   ],
   "narrative": {
@@ -250,11 +257,13 @@
       "Do name the property and status in every queue row.",
       "Do place the reason for a blocked job next to the steps that resolve it.",
       "Do keep the workspace name visible while navigating between screens.",
-      "Do give the job queue, property list, and guest handover individual screens."
+      "Do give the job queue, property list, and guest handover individual screens.",
+      "Keep the fixed reference and standing directions in view during live capture and review."
     ],
     "donts": [
       "Do not infer readiness from pending sync.",
-      "Do not use color alone to indicate status."
+      "Do not use color alone to indicate status.",
+      "Never offer a file picker or count the example as new evidence."
     ]
   }
 }
