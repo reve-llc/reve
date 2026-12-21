@@ -48,7 +48,7 @@ Errors include `{error}` with a message ready to show. Other API statuses includ
 
 ## Job scheduling and checklists
 
-Managers can reuse their checklist templates across assigned properties. A template has a title and service type. Creating a template publishes version 1. Each later publication adds an immutable version. The template list returns the latest version of each template. Each step is `{title, instructions?, requiredEvidence?, preEntry?}` and runs in the order it appears. `requiredEvidence` may include `photo`, `video`, both, or neither. Only the first step of a template or property list may set `preEntry: true`, and that step must require a photo.
+Managers can reuse their checklist templates across assigned properties. A template has a title and service type. Creating a template publishes version 1. Each later publication adds an immutable version. The template list returns the latest version of each template. Each step is `{title, instructions?, position?, requiredEvidence?, preEntry?}` and runs in the order it appears. `requiredEvidence` may include `photo`, `video`, both, or neither. Only the first step of a template or property list may set `preEntry: true`, and that step must require a photo.
 
 | Method and path | Request | Response |
 | --- | --- | --- |
@@ -75,7 +75,18 @@ Managers can only schedule an eligible worker at an assigned property. A worker 
 | `POST /jobs/{id}/work` | `{operationId, attempt, kind, step?, note?}` | `200` with updated work. The assigned worker may complete a step, report a blocker or flag a job. An assigned manager may resume, request rework or record an exception. |
 | `PUT /jobs/{id}/work/evidence/{operationId}?attempt={attempt}&step={step}` | Raw JPEG, PNG, MP4 or WebM bytes, up to 32 MiB | `200` with current work after the evidence is stored and linked to the job. Only the assigned worker may upload. |
 
-Work is `{attempt, state, completedSteps, completedAt?, checkinOutcome?, evidence, history, supplies, visit, entryGate?}`. Scheduled job records also include `workState`. Work starts at attempt 1 and step indexes start at 0. `completedSteps` counts the uninterrupted sequence of server-verified steps. Each evidence entry is `{mediaId, operationId, attempt, step, kind}`. Use the authenticated media endpoint to read the bytes. Each history entry is `{attempt, kind, actor, note, at}`.
+Work is `{attempt, state, completedSteps, completedAt?, checkinOutcome?, evidence, history, supplies, visit, entryGate?, reference?}`. Scheduled job records also include `workState`. Work starts at attempt 1 and step indexes start at 0. `completedSteps` counts the uninterrupted sequence of server-verified steps. Each evidence entry is `{mediaId, operationId, attempt, step, kind}`. Use the authenticated media endpoint to read the bytes. Each history entry is `{attempt, kind, actor, note, at}`.
+
+A step’s optional `position` describes where to stand and what to frame. Both clients capture live media and send the resulting bytes. The API validates the format, scope and operation order. It cannot attest to the camera that produced a file.
+
+| Method and path | Request | Result |
+| --- | --- | --- |
+| `PUT /jobs/{id}/work/reference` | `{positions: [string]}` with one nonblank direction per assigned step, each up to 300 characters | A property manager selects or replaces the reference using a completed job with checklist media. Returns updated work. |
+| `GET /jobs/{id}/work/reference/{mediaId}` | Use the **destination** job ID. Byte ranges are supported. | The assigned worker or property manager may read a selected example. A mismatched job or media ID returns `404`. |
+
+The reference belongs to a property and checklist version. Only the same ordered assigned steps match, including property and guest workflow additions. A visible match adds `reference: {isSource, positions, examples: [{step, kind, mediaId}]}` for workers and managers. The manager’s selection fixes the last accepted photo and video per step from the completed attempt. Receipts, claim photos and earlier attempts stay outside the guide. Access to an example confers no access to the original assignment.
+
+Each example adds its kind to the current step’s evidence requirements. Only evidence accepted for that job, attempt and step counts. If a step has both kinds, capture them separately. Online clients see a replacement on their next work refresh. Downloaded jobs use their saved snapshot until refreshed. The API checks current requirements when queued work syncs.
 
 Workers send `step` with its index to complete the current step after all required media has cleared upload. The API rejects attempts to work on a later step before an exterior step clears. The last valid step moves the job to `completed` and sets `completedAt`. Workers send `block` or `flag` with a note to pause work and bring the job to manager review. Managers can send `resume` to continue the current attempt or `rework` to start a fresh attempt with earlier evidence and review history retained. An `exception` records the manager's reason and resolves the review with no routine completion timestamp. Each manager action requires a note.
 

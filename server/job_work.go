@@ -23,16 +23,17 @@ const (
 )
 
 type jobWork struct {
-	Attempt        int            `json:"attempt"`
-	State          string         `json:"state"`
-	CompletedSteps int            `json:"completedSteps"`
-	CompletedAt    *time.Time     `json:"completedAt,omitempty"`
-	CheckinOutcome *string        `json:"checkinOutcome,omitempty"`
-	Evidence       []workEvidence `json:"evidence"`
-	History        []workEvent    `json:"history"`
-	Supplies       jobSupplies    `json:"supplies"`
-	Visit          jobVisit       `json:"visit"`
-	EntryGate      *entryGate     `json:"entryGate,omitempty"`
+	Attempt        int                   `json:"attempt"`
+	State          string                `json:"state"`
+	CompletedSteps int                   `json:"completedSteps"`
+	CompletedAt    *time.Time            `json:"completedAt,omitempty"`
+	CheckinOutcome *string               `json:"checkinOutcome,omitempty"`
+	Reference      *walkthroughReference `json:"reference,omitempty"`
+	Evidence       []workEvidence        `json:"evidence"`
+	History        []workEvent           `json:"history"`
+	Supplies       jobSupplies           `json:"supplies"`
+	Visit          jobVisit              `json:"visit"`
+	EntryGate      *entryGate            `json:"entryGate,omitempty"`
 }
 
 type workEvidence struct {
@@ -81,7 +82,7 @@ func (a *app) readJobWork(ctx context.Context, account user, id string) (jobWork
 	var work jobWork
 	var policy fulfillmentPolicy
 	err := a.db.QueryRow(ctx, `SELECT COALESCE(w.attempt,1),COALESCE(w.state,'in_progress'),
-		COALESCE(w.completed_steps,0),w.completed_at,
+		COALESCE(w.completed_steps,0),w.completed_at,`+referenceRecord+`,
 		CASE WHEN w.state='completed' THEN CASE plan.checkin_mode
 			WHEN 'staffed' THEN 'staffed_handoff' WHEN 'self' THEN 'ready_for_self_checkin' END END,
 		COALESCE((SELECT jsonb_agg(jsonb_build_object(
@@ -98,8 +99,8 @@ func (a *app) readJobWork(ctx context.Context, account user, id string) (jobWork
 		COALESCE((SELECT jsonb_object_agg(kind, occurred_at)
 			FROM job_visit_events WHERE job_id=j.id),'{}'::jsonb),`+entryGateRecord+`,p.fulfillment_policy
 		FROM jobs j JOIN properties p ON p.id=j.property_id LEFT JOIN job_plans plan ON plan.job_id=j.id
-		LEFT JOIN job_work w ON w.job_id=j.id WHERE `+jobVisible+` AND j.id=$3`, account.ID, account.Role, id).
-		Scan(&work.Attempt, &work.State, &work.CompletedSteps, &work.CompletedAt, &work.CheckinOutcome,
+		LEFT JOIN checklist_versions v ON v.id=plan.checklist_version_id `+referenceJoin+` LEFT JOIN job_work w ON w.job_id=j.id WHERE `+jobVisible+` AND j.id=$3`, account.ID, account.Role, id).
+		Scan(&work.Attempt, &work.State, &work.CompletedSteps, &work.CompletedAt, &work.Reference, &work.CheckinOutcome,
 			&work.Evidence, &work.History, &work.Supplies, &work.Visit, &work.EntryGate, &policy)
 	if err == nil {
 		work.Supplies.applyPurchaseEligibility(policy)
@@ -118,12 +119,12 @@ func lockWorkTarget(ctx context.Context, tx pgx.Tx, account user, id string) (wo
 	var target workTarget
 	// Lock the job before reading mutable work state. Under READ COMMITTED the
 	// second statement sees the result of the previous transaction holding this lock.
-	err := tx.QueryRow(ctx, `SELECT p.id,`+assignedSteps+`,plan.checkout_access_method IS NOT NULL,
+	err := tx.QueryRow(ctx, `SELECT p.id,`+assignedSteps+`,`+referenceRecord+`,plan.checkout_access_method IS NOT NULL,
 		EXISTS (SELECT 1 FROM job_entry_status gate WHERE gate.job_id=j.id AND gate.released_by IS NULL)
 		FROM jobs j JOIN properties p ON p.id=j.property_id
 		JOIN job_plans plan ON plan.job_id=j.id JOIN checklist_versions v ON v.id=plan.checklist_version_id
-		WHERE `+jobVisible+` AND j.id=$3 FOR UPDATE OF j`, account.ID, account.Role, id).
-		Scan(&target.propertyID, &target.steps, &target.checkout, &target.entryBlocked)
+		`+referenceJoin+` WHERE `+jobVisible+` AND j.id=$3 FOR UPDATE OF j`, account.ID, account.Role, id).
+		Scan(&target.propertyID, &target.steps, &target.work.Reference, &target.checkout, &target.entryBlocked)
 	if err != nil {
 		return target, err
 	}
@@ -278,6 +279,13 @@ func applyWorkAction(ctx context.Context, tx pgx.Tx, job string, target *workTar
 			job, work.Attempt, *input.Step).Scan(&accepted)
 		if err != nil {
 			return err
+		}
+		if work.Reference != nil {
+			for _, example := range work.Reference.Examples {
+				if example.Step == *input.Step && !slices.Contains(accepted, example.Kind) {
+					return workConflict("Capture a new " + example.Kind + " to match this stop.")
+				}
+			}
 		}
 		for _, kind := range step.RequiredEvidence {
 			if !slices.Contains(accepted, kind) {

@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -22,6 +23,7 @@ var serviceTypePattern = regexp.MustCompile(`^[a-z][a-z0-9_]{0,47}$`)
 type checklistStep struct {
 	Title            string   `json:"title"`
 	Instructions     string   `json:"instructions"`
+	Position         string   `json:"position,omitempty"`
 	RequiredEvidence []string `json:"requiredEvidence,omitempty"`
 	PreEntry         bool     `json:"preEntry,omitempty"`
 }
@@ -93,7 +95,8 @@ func normalizeSteps(steps []checklistStep) bool {
 		step := &steps[i]
 		step.Title = strings.TrimSpace(step.Title)
 		step.Instructions = strings.TrimSpace(step.Instructions)
-		if step.Title == "" || len(step.Title) > 120 || len(step.Instructions) > 600 || len(step.RequiredEvidence) > 2 {
+		step.Position = strings.TrimSpace(step.Position)
+		if step.Title == "" || len(step.Title) > 120 || len(step.Instructions) > 600 || utf8.RuneCountInString(step.Position) > 300 || len(step.RequiredEvidence) > 2 {
 			return false
 		}
 		photo, video := false, false

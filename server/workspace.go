@@ -164,6 +164,10 @@ func (a *app) getMedia(w http.ResponseWriter, r *http.Request, account user) {
 		writeRecord(w, nil, err)
 		return
 	}
+	a.serveMedia(w, r, key, contentType)
+}
+
+func (a *app) serveMedia(w http.ResponseWriter, r *http.Request, key, contentType string) {
 	if a.objects == nil {
 		writeError(w, http.StatusServiceUnavailable, "Media storage is unavailable.")
 		return
