@@ -67,6 +67,33 @@ A scheduled job adds `schedule` and `checklist` to the job response. A schedule 
 Managers can only schedule an eligible worker at an assigned property. A worker can see the scheduled job through the existing job list and details after assignment. Existing property, conversation, and media boundaries also apply to scheduled jobs.
 
 
+## Automatic jobs
+
+A scheduled job has `kind` set to `workflow` or `task`. Manual `POST /jobs` defaults to workflow. For a task, send `kind: "task"` and optional `instructions` instead of a checklist version. Keep the same property, worker, time and access fields. Tasks have no template, entry prerequisite, reference walkthrough or required evidence. For sync compatibility their work record exposes one completion action at step 0, with empty checklist IDs and version 0. Optional photos and videos use the existing evidence operation before completion.
+
+Only managers can read and write the following configuration. Each manager owns their profiles and property settings. A property uses that manager’s **Default** profile until another is selected. The override replaces the full rule set. Saving Default also covers future properties. A profile with no rules creates no jobs. The clients use stable UUIDs for rules and stays and send the whole document on save. Start at revision 0, then send the last returned revision. Stale writes return `409`.
+
+| Method and path | Contract |
+| --- | --- |
+| `GET /job-profiles` | Profiles with Default first, initially empty |
+| `PUT /job-profiles` | Save one `{name, revision, zone, rules}`. Names identify profiles. Use an IANA time zone and up to 64 rules. |
+| `GET /job-profiles/workers` | Eligible named workers across the manager’s properties |
+| `GET` or `PUT /properties/{id}/automation` | Read or replace `{revision, profile, zone, assignments, stays}`. Empty profile inherits Default. Empty zone inherits the profile zone. |
+| `PUT /jobs/{id}/assignment` | Assign an unassigned job with `{workerId}`. The worker must belong to the property. An unavailable job or worker returns `409`. |
+
+Each rule has `id`, `title`, `kind`, `trigger`, `assignment` and `windowMinutes` (1–10080). The trigger sets both job time and access start. Workflow rules specify `templateId` and any required `checkinMode` or `checkoutAccessMethod`. Task rules accept `instructions`. Use the latest published workflow when generating a job. The property may override the workflow with another template of the same service type. The resulting job keeps its own version, instructions, evidence requirements and supplies. Scheduling alone creates no entry dependencies.
+
+| Trigger | Settings |
+| --- | --- |
+| `checkin` or `checkout` | `offsetMinutes` from −525600 to 525600. Negative runs before the event, zero at the event, positive after it. Stays use `{id, checkin, checkout}` with RFC 3339 timestamps. |
+| `daily` | Local `time` as `HH:MM` |
+| `weekly` | Local `time` and `day` from 1 (Monday) to 7 (Sunday) |
+| `monthly` | Local `time` and `day` from 1 to 31. Short months use their last day. |
+
+Calendar rules skip a nonexistent local time and fire once for a repeated time. The property’s `assignments` maps each service type (or `@task` for tasks) to `{workerId, templateId?}`. A rule using `assignment: "property"` looks up that worker. Use `"worker"` with a rule-level `workerId` to name a worker or `"unassigned"` to defer assignment. Missing or ineligible workers produce an unassigned job. Generated jobs return `automatic: true`. Workers cannot open an `unassigned: true` job until assigned.
+
+**Runtime.** After migration 019, `reve serve` checks at startup and every minute while running. `reve schedule` runs one sweep with the same database. For deployments that suspend CPU or scale to zero, schedule that command externally every minute for on-time dispatch. Without a running scheduler, delayed events are processed on the next sweep. Configuration changes apply prospectively. Removing a stay or rule stops future triggers and leaves existing jobs intact. Each manager, property, profile and rule can generate at most one job per stay ID or local recurrence date. The server records the occurrence and job in the same transaction as the last checked time.
+
 ## Checklist work and evidence
 
 | Method and path | Request | Response |

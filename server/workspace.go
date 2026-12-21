@@ -29,6 +29,9 @@ type property struct {
 }
 
 type job struct {
+	Unassigned           bool                `json:"unassigned,omitempty" db:"unassigned"`
+	Kind                 string              `json:"kind,omitempty" db:"kind"`
+	Automatic            bool                `json:"automatic,omitempty" db:"automatic"`
 	ID                   string              `json:"id" db:"id"`
 	Title                string              `json:"title" db:"title"`
 	PropertyID           string              `json:"propertyId" db:"property_id"`
@@ -82,16 +85,23 @@ type assignedChecklist struct {
 const regularAssignedSteps = `CASE WHEN plan.evidence_steps->0->>'preEntry' = 'true'
 	THEN jsonb_build_array(plan.evidence_steps->0) || v.steps || (plan.evidence_steps - 0)
 	ELSE v.steps || plan.evidence_steps END`
-const assignedSteps = `COALESCE(plan.checkout_steps, plan.checkin_steps, ` + regularAssignedSteps + `)`
 
-const jobQuery = `SELECT j.id,j.title,p.id AS property_id,p.name AS property_name,
-	COALESCE(plan.access_instructions,p.access_instructions) AS access_instructions,u.name AS worker_name,
+// Expose task work as one optional-evidence action for existing sync clients.
+const assignedSteps = `COALESCE(CASE WHEN plan.task_instructions IS NOT NULL THEN
+	jsonb_build_array(jsonb_build_object('title','Task','instructions',plan.task_instructions)) END,
+	plan.checkout_steps, plan.checkin_steps, ` + regularAssignedSteps + `)`
+
+const jobQuery = `SELECT j.id,j.title,
+	CASE WHEN plan.task_instructions IS NOT NULL THEN 'task' WHEN plan.job_id IS NOT NULL THEN 'workflow' ELSE '' END AS kind,
+	EXISTS(SELECT FROM automatic_jobs auto WHERE auto.job_id=j.id) AS automatic,p.id AS property_id,p.name AS property_name,
+	COALESCE(plan.access_instructions,p.access_instructions) AS access_instructions,COALESCE(u.name,'Unassigned') AS worker_name,j.worker_id IS NULL AS unassigned,
 	CASE WHEN plan.job_id IS NOT NULL THEN jsonb_strip_nulls(jsonb_build_object(
 		'accessStart',plan.access_start,'accessEnd',plan.access_end,'scheduledAt',plan.scheduled_at,
 		'guestArrivalAt',plan.guest_arrival_at,'leadMinutes',plan.lead_minutes,'dueAt',plan.due_at
 	)) END AS schedule,
 	CASE WHEN plan.job_id IS NOT NULL THEN jsonb_build_object(
-		'id',v.id,'templateId',t.id,'title',t.title,'serviceType',t.service_type,'version',v.version,
+		'id',COALESCE(v.id::text,''),'templateId',COALESCE(t.id::text,''),'title',COALESCE(t.title,'Task'),
+		'serviceType',COALESCE(t.service_type,'task'),'version',COALESCE(v.version,0),
 		'steps',` + assignedSteps + `,'propertyInstructions',plan.property_instructions,'problemSpots',plan.problem_spots
 	) END AS checklist,
 	CASE WHEN plan.job_id IS NOT NULL THEN COALESCE(work.state,'in_progress') END AS work_state,
@@ -100,7 +110,7 @@ const jobQuery = `SELECT j.id,j.title,p.id AS property_id,p.name AS property_nam
 	origin.job_id AS source_claim_job_id,origin.id AS source_claim_id,
 	plan.checkout_access_method,plan.checkin_mode,` + entryGateRecord + ` AS entry_gate,
 	` + linkedCleaningRecords + ` AS linked_cleaning_jobs,` + linkedCheckinRecords + ` AS linked_checkin_jobs
-	FROM jobs j JOIN properties p ON p.id=j.property_id JOIN users u ON u.id=j.worker_id
+	FROM jobs j JOIN properties p ON p.id=j.property_id LEFT JOIN users u ON u.id=j.worker_id
 	LEFT JOIN job_plans plan ON plan.job_id=j.id LEFT JOIN checklist_versions v ON v.id=plan.checklist_version_id
 	LEFT JOIN checklist_templates t ON t.id=v.template_id LEFT JOIN job_work work ON work.job_id=j.id
 	LEFT JOIN worker_claims origin ON origin.follow_up_job_id=j.id AND $2='manager'
@@ -120,7 +130,7 @@ func (a *app) listJobs(w http.ResponseWriter, r *http.Request, account user) {
 		query += ` AND p.id = $3`
 		args = append(args, selected)
 	}
-	rows, err := a.db.Query(r.Context(), query+` ORDER BY CASE WHEN $2='manager' AND (work.state IN ('blocked','flagged') OR open_claims.total>0) THEN 0 ELSE 1 END, p.name, j.title, j.id`, args...)
+	rows, err := a.db.Query(r.Context(), query+` ORDER BY CASE WHEN $2='manager' AND (j.worker_id IS NULL OR work.state IN ('blocked','flagged') OR open_claims.total>0) THEN 0 ELSE 1 END, p.name, j.title, j.id`, args...)
 	result, err := collect(rows, err, pgx.RowToStructByName[job])
 	if err != nil {
 		serverError(w, err)

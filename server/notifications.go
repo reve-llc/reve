@@ -108,8 +108,8 @@ func queryNotificationPreferences(ctx context.Context, db queryRow, propertyID, 
 		ARRAY(SELECT service_type FROM (
 			VALUES ('cleaning'),('guest_checkin'),('guest_checkout')
 		) AS built_in(service_type) UNION
-			SELECT t.service_type FROM jobs j JOIN job_plans plan ON plan.job_id=j.id
-			JOIN checklist_versions v ON v.id=plan.checklist_version_id JOIN checklist_templates t ON t.id=v.template_id
+			SELECT COALESCE(t.service_type,'task') FROM jobs j JOIN job_plans plan ON plan.job_id=j.id
+			LEFT JOIN checklist_versions v ON v.id=plan.checklist_version_id LEFT JOIN checklist_templates t ON t.id=v.template_id
 			WHERE j.property_id=m.property_id
 			UNION SELECT service_type FROM property_checklist_settings WHERE property_id=m.property_id
 			UNION SELECT unnest(pref.service_types) ORDER BY service_type)

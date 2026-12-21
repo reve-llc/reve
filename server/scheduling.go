@@ -56,6 +56,9 @@ type schedule struct {
 }
 
 type scheduleJobRequest struct {
+	automatic            bool
+	Kind                 string     `json:"kind,omitempty"`
+	Instructions         string     `json:"instructions,omitempty"`
 	Title                string     `json:"title"`
 	PropertyID           string     `json:"propertyId"`
 	WorkerID             string     `json:"workerId"`
@@ -369,9 +372,19 @@ func (a *app) scheduleJob(w http.ResponseWriter, r *http.Request, account user) 
 		return
 	}
 	input.Title = strings.TrimSpace(input.Title)
+	input.Instructions = strings.TrimSpace(input.Instructions)
+	if input.Kind == "task" {
+		if input.ChecklistVersionID != "" || input.SourceClaimID != "" || input.PrerequisiteJobID != "" || len(input.Instructions) > 2000 {
+			writeError(w, http.StatusBadRequest, "Tasks take up to 2000 bytes of instructions and no workflow or prerequisite.")
+			return
+		}
+	} else if (input.Kind != "" && input.Kind != "workflow") || input.Instructions != "" || !validID(input.ChecklistVersionID) {
+		writeError(w, http.StatusBadRequest, "Choose a valid workflow or task.")
+		return
+	}
 	if input.Title == "" || len(input.Title) > 120 || !validID(input.PropertyID) ||
-		!validID(input.WorkerID) || !validID(input.ChecklistVersionID) {
-		writeError(w, http.StatusBadRequest, "Enter a job title and choose a property, worker, and checklist version.")
+		!validID(input.WorkerID) {
+		writeError(w, http.StatusBadRequest, "Enter a job title and choose a property and worker.")
 		return
 	}
 	if input.SourceClaimID != "" && !validID(input.SourceClaimID) {
@@ -420,37 +433,8 @@ func (a *app) scheduleJob(w http.ResponseWriter, r *http.Request, account user) 
 				}
 			}
 		}
-		var id, service string
-		err := tx.QueryRow(ctx, `WITH assignment AS (
-			SELECT p.id AS property_id,u.id AS worker_id,v.id AS version_id,t.service_type,p.access_instructions,
-				COALESCE(s.instructions,'') AS instructions,COALESCE(s.problem_spots,ARRAY[]::text[]) AS problem_spots,
-				COALESCE(s.evidence_steps,'[]'::jsonb) AS evidence_steps,COALESCE(s.supplies,'[]'::jsonb) AS supplies
-			FROM properties p
-			JOIN property_members m ON m.property_id=p.id AND m.user_id=$1
-			JOIN property_members worker ON worker.property_id=p.id AND worker.user_id=$3
-			JOIN users u ON u.id=worker.user_id AND u.role='worker'
-			JOIN checklist_versions v ON v.id=$5
-			JOIN checklist_templates t ON t.id=v.template_id AND t.manager_id=$1
-			LEFT JOIN property_checklist_settings s ON s.property_id=p.id AND s.service_type=t.service_type
-			WHERE p.id=$2
-		), created AS (
-			INSERT INTO jobs(property_id,worker_id,title)
-			SELECT property_id,worker_id,$4 FROM assignment RETURNING id
-		), planned AS (
-			INSERT INTO job_plans(job_id,checklist_version_id,access_start,access_end,scheduled_at,guest_arrival_at,
-				lead_minutes,due_at,access_instructions,property_instructions,problem_spots,evidence_steps,pick_list)
-			SELECT created.id,assignment.version_id,$6,$7,$8,$9,$10,$11,assignment.access_instructions,
-				assignment.instructions,assignment.problem_spots,assignment.evidence_steps,assignment.supplies
-			FROM created CROSS JOIN assignment RETURNING job_id
-		)
-		SELECT planned.job_id,assignment.service_type FROM planned CROSS JOIN assignment`,
-			account.ID, input.PropertyID, input.WorkerID, input.Title, input.ChecklistVersionID,
-			input.AccessStart.UTC(), input.AccessEnd.UTC(), utcTime(input.ScheduledAt), utcTime(input.GuestArrivalAt),
-			input.LeadMinutes, utcTime(dueAt)).Scan(&id, &service)
+		id, service, err := createPlannedJob(ctx, tx, account.ID, input, dueAt)
 		if err != nil {
-			return err
-		}
-		if err := configureTurnover(ctx, tx, id, service, input); err != nil {
 			return err
 		}
 		if input.SourceClaimID != "" {
@@ -468,6 +452,46 @@ func (a *app) scheduleJob(w http.ResponseWriter, r *http.Request, account user) 
 		return err
 	})
 	writeCreated(w, result, err)
+}
+
+// Both manual and automatic jobs snapshot the same property settings and
+// apply the same membership checks and guest workflow requirements.
+func createPlannedJob(ctx context.Context, tx pgx.Tx, managerID string, input scheduleJobRequest, dueAt *time.Time) (string, string, error) {
+	var id, service string
+	var instructions *string
+	if input.Kind == "task" {
+		instructions = &input.Instructions
+	}
+	err := tx.QueryRow(ctx, `WITH assignment AS (
+			SELECT p.id AS property_id,u.id AS worker_id,v.id AS version_id,COALESCE(t.service_type,'task') AS service_type,p.access_instructions,
+				COALESCE(s.instructions,'') AS instructions,COALESCE(s.problem_spots,ARRAY[]::text[]) AS problem_spots,
+				COALESCE(s.evidence_steps,'[]'::jsonb) AS evidence_steps,COALESCE(s.supplies,'[]'::jsonb) AS supplies
+			FROM properties p
+			JOIN property_members m ON m.property_id=p.id AND m.user_id=$1
+			LEFT JOIN property_members worker ON worker.property_id=p.id AND worker.user_id=NULLIF($3,'')::uuid
+			LEFT JOIN users u ON u.id=worker.user_id AND u.role='worker'
+			LEFT JOIN checklist_versions v ON v.id=NULLIF($5,'')::uuid
+			LEFT JOIN checklist_templates t ON t.id=v.template_id AND t.manager_id=$1
+			LEFT JOIN property_checklist_settings s ON s.property_id=p.id AND s.service_type=t.service_type
+			WHERE p.id=$2 AND ($13 OR u.id IS NOT NULL) AND (t.id IS NOT NULL OR ($5='' AND $12::text IS NOT NULL))
+		), created AS (
+			INSERT INTO jobs(property_id,worker_id,title)
+			SELECT property_id,worker_id,$4 FROM assignment RETURNING id
+		), planned AS (
+			INSERT INTO job_plans(job_id,checklist_version_id,access_start,access_end,scheduled_at,guest_arrival_at,
+				lead_minutes,due_at,access_instructions,property_instructions,problem_spots,evidence_steps,pick_list,task_instructions)
+			SELECT created.id,assignment.version_id,$6,$7,$8,$9,$10,$11,assignment.access_instructions,
+				assignment.instructions,assignment.problem_spots,assignment.evidence_steps,assignment.supplies,$12
+			FROM created CROSS JOIN assignment RETURNING job_id
+		)
+		SELECT planned.job_id,assignment.service_type FROM planned CROSS JOIN assignment`,
+		managerID, input.PropertyID, input.WorkerID, input.Title, input.ChecklistVersionID,
+		input.AccessStart.UTC(), input.AccessEnd.UTC(), utcTime(input.ScheduledAt), utcTime(input.GuestArrivalAt),
+		input.LeadMinutes, utcTime(dueAt), instructions, input.automatic).Scan(&id, &service)
+	if err == nil {
+		err = configureTurnover(ctx, tx, id, service, input)
+	}
+	return id, service, err
 }
 
 func utcTime(value *time.Time) *time.Time {

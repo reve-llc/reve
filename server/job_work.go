@@ -122,7 +122,7 @@ func lockWorkTarget(ctx context.Context, tx pgx.Tx, account user, id string) (wo
 	err := tx.QueryRow(ctx, `SELECT p.id,`+assignedSteps+`,`+referenceRecord+`,plan.checkout_access_method IS NOT NULL,
 		EXISTS (SELECT 1 FROM job_entry_status gate WHERE gate.job_id=j.id AND gate.released_by IS NULL)
 		FROM jobs j JOIN properties p ON p.id=j.property_id
-		JOIN job_plans plan ON plan.job_id=j.id JOIN checklist_versions v ON v.id=plan.checklist_version_id
+		JOIN job_plans plan ON plan.job_id=j.id LEFT JOIN checklist_versions v ON v.id=plan.checklist_version_id
 		`+referenceJoin+` WHERE `+jobVisible+` AND j.id=$3 FOR UPDATE OF j`, account.ID, account.Role, id).
 		Scan(&target.propertyID, &target.steps, &target.work.Reference, &target.checkout, &target.entryBlocked)
 	if err != nil {
@@ -230,8 +230,8 @@ func (a *app) updateJobWork(w http.ResponseWriter, r *http.Request, account user
 		}
 		if work.State == workCompleted {
 			var serviceType string
-			err := tx.QueryRow(ctx, `SELECT t.service_type FROM job_plans plan
-				JOIN checklist_versions v ON v.id=plan.checklist_version_id JOIN checklist_templates t ON t.id=v.template_id
+			err := tx.QueryRow(ctx, `SELECT COALESCE(t.service_type,'task') FROM job_plans plan
+				LEFT JOIN checklist_versions v ON v.id=plan.checklist_version_id LEFT JOIN checklist_templates t ON t.id=v.template_id
 				WHERE plan.job_id=$1`, id).Scan(&serviceType)
 			if err != nil {
 				return err

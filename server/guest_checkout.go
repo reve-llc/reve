@@ -71,18 +71,28 @@ func afterPreEntry(steps, required []checklistStep) []checklistStep {
 	return slices.Concat(steps[:firstIndoor], required, steps[firstIndoor:])
 }
 
-func configureGuestWorkflow(ctx context.Context, tx pgx.Tx, id, service string, input scheduleJobRequest) error {
-	if service != guestCheckoutService && input.CheckoutAccessMethod != "" {
+func validateGuestOptions(service, access, mode string) error {
+	if service != guestCheckoutService && access != "" {
 		return &workFault{http.StatusBadRequest, "Only guest checkout jobs use a checkout access method."}
 	}
-	if service != guestCheckinService && input.CheckinMode != "" {
+	if service != guestCheckinService && mode != "" {
 		return &workFault{http.StatusBadRequest, "Only guest check-in jobs use a check-in mode."}
+	}
+	if service == guestCheckoutService && access != "concierge" && access != "lockbox" {
+		return invalidSchedule("Choose concierge or lockbox access for guest checkout.")
+	}
+	if service == guestCheckinService && mode != "staffed" && mode != "self" {
+		return invalidSchedule("Choose staffed or self check-in.")
+	}
+	return nil
+}
+
+func configureGuestWorkflow(ctx context.Context, tx pgx.Tx, id, service string, input scheduleJobRequest) error {
+	if err := validateGuestOptions(service, input.CheckoutAccessMethod, input.CheckinMode); err != nil {
+		return err
 	}
 	switch service {
 	case guestCheckoutService:
-		if input.CheckoutAccessMethod != "concierge" && input.CheckoutAccessMethod != "lockbox" {
-			return &workFault{http.StatusBadRequest, "Choose concierge or lockbox access for guest checkout."}
-		}
 		steps, err := readRegularAssignedSteps(ctx, tx, id)
 		if err != nil {
 			return err
@@ -91,9 +101,6 @@ func configureGuestWorkflow(ctx context.Context, tx pgx.Tx, id, service string, 
 			WHERE job_id=$1`, id, input.CheckoutAccessMethod, checkoutSteps(steps, input.CheckoutAccessMethod))
 		return err
 	case guestCheckinService:
-		if input.CheckinMode != "staffed" && input.CheckinMode != "self" {
-			return &workFault{http.StatusBadRequest, "Choose staffed or self check-in."}
-		}
 		steps, err := readRegularAssignedSteps(ctx, tx, id)
 		if err != nil {
 			return err

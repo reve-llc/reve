@@ -126,11 +126,11 @@ func (a *app) propertyActivity(w http.ResponseWriter, r *http.Request, account u
 			WHERE r.property_id=p.id
 			UNION ALL
 			SELECT work.completed_at,jsonb_build_object(
-				'kind','service_completed','id',j.id,'title',j.title,'serviceType',t.service_type,'completedAt',work.completed_at
+				'kind','service_completed','id',j.id,'title',j.title,'serviceType',COALESCE(t.service_type,'task'),'completedAt',work.completed_at
 			) AS entry
 			FROM jobs j JOIN job_work work ON work.job_id=j.id
-			JOIN job_plans plan ON plan.job_id=j.id JOIN checklist_versions v ON v.id=plan.checklist_version_id
-			JOIN checklist_templates t ON t.id=v.template_id
+			JOIN job_plans plan ON plan.job_id=j.id LEFT JOIN checklist_versions v ON v.id=plan.checklist_version_id
+			LEFT JOIN checklist_templates t ON t.id=v.template_id
 			WHERE j.property_id=p.id AND work.state='completed'
 		) activity
 	), '[]'::jsonb) FROM properties p WHERE p.id=$3 AND $2 IN ('manager','owner') AND `+propertyMember,
