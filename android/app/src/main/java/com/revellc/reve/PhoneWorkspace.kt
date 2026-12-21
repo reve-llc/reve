@@ -76,6 +76,8 @@ private fun WorkspaceModel.pageTitle(): String = when (val current = page) {
     is Page.ApprovalRules -> "Automatic approvals"
     is Page.NewSpendingRequest -> "New spending request"
     Page.Invitations -> "Invitations"
+    Page.JobProfiles -> "Job profiles"
+    is Page.Automation -> "Automatic jobs"
     Page.ChecklistTemplates -> "Checklist templates"
     is Page.PropertyChecklist -> "Property checklist instructions"
     is Page.ScheduleJob -> if (current.sourceClaimId == null) "Schedule job" else "Schedule a follow-up job"
@@ -291,8 +293,10 @@ internal fun PhoneIcon(resource: Int, size: Int, tint: Color = androidx.compose.
 }
 
 @Composable
-internal fun PhoneBack(model: WorkspaceModel, fallback: Page = Page.Jobs) {
-    TextButton(onClick = { if (model.canGoBack()) model.back() else model.open(fallback) }) {
+internal fun PhoneBack(model: WorkspaceModel, fallback: Page = Page.Jobs, onBack: () -> Unit = {
+    if (model.canGoBack()) model.back() else model.open(fallback)
+}) {
+    TextButton(onClick = onBack) {
         PhoneIcon(R.drawable.workspace_back, 18)
         Text("Back", Modifier.padding(start = 7.dp))
     }
@@ -308,6 +312,7 @@ internal fun MoreScreen(
         "manager" -> {
             RecordRow("Spending", "Track requests for your properties") { model.open(Page.Spending, rememberCurrent = true) }
             RecordRow("Invitations", "Invite an owner or worker to a property") { model.open(Page.Invitations, rememberCurrent = true) }
+            RecordRow("Job profiles", "Set automatic jobs, timing and assignments") { model.open(Page.JobProfiles, rememberCurrent = true) }
             RecordRow("Checklist templates", "Review the steps assigned to a job") { model.open(Page.ChecklistTemplates, rememberCurrent = true) }
         }
         "owner" -> RecordRow("Notifications", "Review recent property activity") { model.open(Page.Notifications, rememberCurrent = true) }

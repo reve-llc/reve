@@ -78,7 +78,8 @@ data class JobDraft(
     val title: String, val propertyId: String, val workerId: String, val checklistVersionId: String,
     val accessStart: String, val accessEnd: String, val scheduledAt: String?,
     val guestArrivalAt: String?, val leadMinutes: Int?, val sourceClaimId: String? = null,
-    val checkoutAccessMethod: String? = null, val prerequisiteJobId: String? = null, val checkinMode: String? = null
+    val checkoutAccessMethod: String? = null, val prerequisiteJobId: String? = null, val checkinMode: String? = null,
+    val instructions: String? = null
 )
 
 internal fun serviceName(value: String) =
@@ -266,24 +267,28 @@ internal fun ScheduleJobScreen(model: WorkspaceModel) {
         Text("Invite a worker to ${property.name} before scheduling a job.")
         return
     }
-    if (model.templates.isEmpty()) {
+    var task by remember { mutableStateOf(model.templates.isEmpty() && sourceClaimId == null) }
+    if (sourceClaimId == null) Choice("Job type", task, listOf(false, true), { if (it) "Task" else "Workflow" }) { task = it }
+    if (!task && model.templates.isEmpty()) {
         TextButton(onClick = { model.open(Page.ChecklistTemplates, rememberCurrent = true) }) { Text("Create a checklist template") }
         return
     }
-    ScheduleJobForm(model, property, model.workers, model.templates, sourceClaimId)
+    ScheduleJobForm(model, property, model.workers, model.templates, sourceClaimId, task)
 }
 
 @Composable
 private fun ScheduleJobForm(
     model: WorkspaceModel, property: Property, workers: List<PropertyWorker>, templates: List<ChecklistVersion>,
-    sourceClaimId: String?
+    sourceClaimId: String?, task: Boolean
 ) {
+    var instructions by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
     var worker by remember { mutableStateOf(workers.first()) }
-    var template by remember { mutableStateOf(templates.first()) }
+    var selected by remember { mutableStateOf(templates.firstOrNull()) }
+    val template = selected.takeUnless { task }
     var checkoutAccess by remember { mutableStateOf<String?>(null) }
-    var checkinMode by remember(template.serviceType) { mutableStateOf<String?>(null) }
-    var prerequisite by remember(template.serviceType) { mutableStateOf<Job?>(null) }
+    var checkinMode by remember(template?.serviceType) { mutableStateOf<String?>(null) }
+    var prerequisite by remember(template?.serviceType) { mutableStateOf<Job?>(null) }
     var relative by remember { mutableStateOf(false) }
     var scheduledAt by remember { mutableStateOf<String?>(null) }
     var guestArrivalAt by remember { mutableStateOf<String?>(null) }
@@ -292,10 +297,10 @@ private fun ScheduleJobForm(
     var accessEnd by remember { mutableStateOf<String?>(null) }
     val minutes = lead.toIntOrNull()
     val validTime = if (relative) guestArrivalAt != null && minutes != null && minutes > 0 else scheduledAt != null
-    val isCheckout = template.serviceType == "guest_checkout"
-    val isCheckin = template.serviceType == "guest_checkin"
-    val isCleaning = template.serviceType == "cleaning"
-    val prerequisiteJobs = when (template.serviceType) {
+    val isCheckout = template?.serviceType == "guest_checkout"
+    val isCheckin = template?.serviceType == "guest_checkin"
+    val isCleaning = template?.serviceType == "cleaning"
+    val prerequisiteJobs = when (template?.serviceType) {
         "cleaning" -> model.jobs.filter { it.checkoutAccessMethod != null }
         "guest_checkin" -> model.jobs.filter { it.checklist?.version?.serviceType == "cleaning" }
         else -> emptyList()
@@ -303,7 +308,10 @@ private fun ScheduleJobForm(
 
     Field("Job title", title, { title = it.take(120) })
     Choice("Assigned worker", worker, workers, PropertyWorker::name, { worker = it })
-    Choice("Checklist version", template, templates, { "${it.title}, version ${it.version}" }, { template = it })
+    if (task) {
+        NotesField("Task instructions", instructions) { instructions = it.take(2000) }
+        Text("Workers can add a live photo or video before marking the task done.")
+    } else Choice("Workflow", checkNotNull(template), templates, { "${it.title}, version ${it.version}" }) { selected = it }
     if (isCheckout) {
         Choice("Checkout access method", checkoutAccess, listOf(null, "concierge", "lockbox"),
             { it?.let(::serviceName) ?: "Choose an access method" }, { checkoutAccess = it })
@@ -344,19 +352,19 @@ private fun ScheduleJobForm(
             (!isCheckout || checkoutAccess != null) && (!isCheckin || checkinMode != null),
         onClick = {
             model.scheduleJob(JobDraft(
-                title, property.id, worker.id, template.id, checkNotNull(accessStart), checkNotNull(accessEnd),
+                title, property.id, worker.id, template?.id.orEmpty(), checkNotNull(accessStart), checkNotNull(accessEnd),
                 scheduledAt.takeUnless { relative }, guestArrivalAt.takeIf { relative }, minutes.takeIf { relative },
-                sourceClaimId, checkoutAccess.takeIf { isCheckout }, prerequisite?.id, checkinMode.takeIf { isCheckin }
+                sourceClaimId, checkoutAccess.takeIf { isCheckout }, prerequisite?.id, checkinMode.takeIf { isCheckin },
+                instructions.takeIf { task }
             ))
         }
     ) { Text(if (sourceClaimId == null) "Schedule job" else "Schedule follow-up") }
 }
 
 @Composable
-private fun DateTimeField(label: String, time: String?, onSelect: (String) -> Unit) {
+internal fun DateTimeField(label: String, time: String?, onSelect: (String) -> Unit, zone: ZoneId = ZoneId.systemDefault()) {
     val context = LocalContext.current
     OutlinedButton(onClick = {
-        val zone = ZoneId.systemDefault()
         val selected = time?.let { LocalDateTime.ofInstant(apiInstant(it), zone) } ?: LocalDateTime.now(zone)
         DatePickerDialog(context, { _, year, month, day ->
             TimePickerDialog(context, { _, hour, minute ->
@@ -365,7 +373,7 @@ private fun DateTimeField(label: String, time: String?, onSelect: (String) -> Un
             }, selected.hour, selected.minute, DateFormat.is24HourFormat(context)).show()
         }, selected.year, selected.monthValue - 1, selected.dayOfMonth).show()
     }) {
-        Text(if (time == null) label else "$label · ${scheduleDate(time)}")
+        Text(if (time == null) label else "$label · ${localDateTimeFormat.withZone(zone).format(apiInstant(time))}")
     }
 }
 
@@ -392,6 +400,10 @@ internal fun JobPlanDetails(job: Job) {
     Detail(if (schedule.scheduledAt != null) "Scheduled time" else "Due time", scheduleDate(time))
     schedule.guestArrivalAt?.let { Detail("Guest arrival", scheduleDate(it)) }
     Detail("Access window", "${scheduleDate(schedule.accessStart)} – ${scheduleDate(schedule.accessEnd)}")
+    if (job.task) {
+        checklist.version.steps.firstOrNull()?.instructions?.takeIf { it.isNotBlank() }?.let { Detail("Instructions", it) }
+        return
+    }
     SectionHeading("${checklist.version.title}, version ${checklist.version.version}")
     Text(serviceName(checklist.version.serviceType))
     if (checklist.propertyInstructions.isNotEmpty()) Detail("Property instructions", checklist.propertyInstructions)

@@ -74,7 +74,7 @@ function JobWorkPanel({ path, work, setWork, job, steps, role, refresh }: {
   const active = work.state === "in_progress";
   const reviewing = work.state === "blocked" || work.state === "flagged";
   const current = work.completedSteps;
-  const status = work.checkinOutcome ? checkinOutcomeLabel[work.checkinOutcome] :
+  const status = job.kind === "task" && work.state === "completed" ? "Task completed" : work.checkinOutcome ? checkinOutcomeLabel[work.checkinOutcome] :
     job.checkoutAccessMethod && work.state === "completed" ? "Checkout verified" : workStateLabel[work.state];
   const managerActions: WorkAction[] = ["resume", "rework", "exception"];
   if (job.checkoutAccessMethod) managerActions.push("exception_release");
@@ -111,18 +111,18 @@ function JobWorkPanel({ path, work, setWork, job, steps, role, refresh }: {
     if (action) void mutate(action, { note });
   }
 
-  return <section className="job-work" aria-label="Job checklist">
+  return <section className="job-work" aria-label={job.kind === "task" ? "Task" : "Job checklist"}>
     {gate && <div>
       <p role="status">{gate.state === "blocked" ? `Entry blocked · awaiting ${prerequisite}` :
         gate.releasedBy === "exception" ? "Entry released by manager exception" : `Entry released · ${prerequisite} verified`}</p>
       {gate.prerequisiteJobId && <Link to={`/workspace/jobs/${gate.prerequisiteJobId}`}>View {prerequisite}</Link>}
     </div>}
     <div className="work-summary">
-      <p role="status"><strong>{status}</strong> · {current} of {steps.length} steps verified
+      <p role="status"><strong>{status}</strong>{job.kind !== "task" && <> · {current} of {steps.length} steps verified</>}
         {work.completedAt && <span className="muted"> · {scheduleDate(work.completedAt)}</span>}
       </p>
       {(role !== "worker" || gate?.state === "blocked" || !active) &&
-        <button type="button" className="secondary" onClick={refresh} disabled={busy}>Refresh checklist</button>}
+        <button type="button" className="secondary" onClick={refresh} disabled={busy}>{job.kind === "task" ? "Refresh task" : "Refresh checklist"}</button>}
     </div>
     {error && <p role="alert" className="error">{error}</p>}
     {role === "worker" ? <>
@@ -142,10 +142,11 @@ function JobWorkPanel({ path, work, setWork, job, steps, role, refresh }: {
           <p key={item.mediaId}>{steps[item.step]?.title} · <EvidenceLink item={item} /></p>)}
       </>}
     </> : <>
-      {role === "manager" && work.state === "completed" && work.evidence.some(item => item.attempt === work.attempt) &&
+      {job.kind !== "task" && role === "manager" && work.state === "completed" && work.evidence.some(item => item.attempt === work.attempt) &&
         <SelectReference steps={steps} work={work} busy={busy} save={positions =>
           run(() => api(path + "/reference", { method: "PUT", body: { positions } }))} />}
-      <ol className="work-steps">
+      {job.kind === "task" ? work.evidence.filter(item => item.attempt === work.attempt)
+        .map(item => <EvidenceLink key={item.mediaId} item={item} />) : <ol className="work-steps">
         {steps.map((step, index) => <li key={index}>
           <h3>{step.title}</h3>
           <p>{index < current ? "Verified" : index === current && active ? "Current step" : "Pending"}
@@ -156,7 +157,7 @@ function JobWorkPanel({ path, work, setWork, job, steps, role, refresh }: {
           {work.evidence.filter(item => item.step === index && item.attempt === work.attempt)
             .map(item => <EvidenceLink key={item.mediaId} item={item} />)}
         </li>)}
-      </ol>
+      </ol>}
       {role === "manager" && reviewing && <div className="work-actions">
         {managerActions.map(kind => <button key={kind} type="button" className="secondary" disabled={busy}
           aria-expanded={action === kind} onClick={() => setAction(kind)}>{actionLabel[kind]}</button>)}
@@ -228,12 +229,13 @@ function CurrentStop({ step, index, count, work, path, job, busy, complete, capt
   const position = work.reference?.positions[index] || step.position ||
     (step.preEntry ? "Stay outside the entrance and face the door. Include the whole doorway."
       : "Stand facing the area named in this step. Step back until the whole area fits in view.");
-  const completeLabel = index < count - 1 ? "Complete step and continue" : job.checkinMode ?
+  const completeLabel = job.kind === "task" ? "Done" : index < count - 1 ? "Complete step and continue" : job.checkinMode ?
     checkinActionLabel[job.checkinMode] : job.checklist?.serviceType === "cleaning" ? "Complete cleaning" : "Finish walkthrough";
   return <section className="current-stop">
+    {job.kind === "task" ? <p>Photo or video evidence is optional.</p> : <>
     <p role="status">Step {index + 1} of {count}{step.preEntry && " · Before entry"}</p>
     <h3>{step.title}</h3>
-    <p><strong>Where to stand</strong><br />{position}</p>
+    <p><strong>Where to stand</strong><br />{position}</p></>}
     {step.instructions && <p>{step.instructions}</p>}
     {!!captured.length && <p>Captured · {[...new Set(captured)].join(", ")}</p>}
     {kind ? <>
@@ -243,7 +245,7 @@ function CurrentStop({ step, index, count, work, path, job, busy, complete, capt
           {unavailable ? <p>Reference unavailable. Check your connection and refresh.</p> :
             kind === "photo" ? <img src={`/api/v1${path}/reference/${reference.mediaId}`} onLoad={() => setLoaded(reference.mediaId)} onError={() => setUnavailable(true)} alt="Reference photo" /> :
               <video src={`/api/v1${path}/reference/${reference.mediaId}`} onLoadedMetadata={() => setLoaded(reference.mediaId)} onError={() => setUnavailable(true)} aria-label="Reference video" playsInline controls />}
-        </div> : <p>No reference {kind} yet. Follow the position above.</p>}
+        </div> : job.kind !== "task" && <p>No reference {kind} yet. Follow the position above.</p>}
         <LiveCapture key={kind} kind={kind} busy={busy || !!reference && (unavailable || loaded !== reference.mediaId)} onUse={async (file, id) => {
           const accepted = await capture(id, file);
           if (accepted) { setExtra(undefined); setUnavailable(false); }

@@ -3,6 +3,9 @@ export type User = { id: string; email: string; name: string; role: Role; roles?
 export type Property = { id: string; name: string; accessInstructions: string };
 type LinkedTurnoverJob = { id: string; title: string };
 export type Job = {
+  kind?: "task" | "workflow";
+  automatic?: boolean;
+  unassigned?: boolean;
   id: string;
   title: string;
   propertyId: string;

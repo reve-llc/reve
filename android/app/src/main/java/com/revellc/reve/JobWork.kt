@@ -87,7 +87,7 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job, guide: Walkthrough?)
     val cleaning = job.checklist.version.serviceType == "cleaning"
     val reference = work.optJSONObject("reference")
     val current = guide?.step
-    if (!worker) {
+    if (!worker && !job.task) {
         SectionHeading(if (cleaning) "Cleaning checklist" else "Work checklist")
         Text("$done of ${steps.size} complete", color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -109,7 +109,11 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job, guide: Walkthrough?)
     val status = when (work.optString("checkinOutcome")) {
         "staffed_handoff" -> "Key handoff recorded"
         "ready_for_self_checkin" -> "Ready for self check-in"
-        else -> if (job.checkoutAccessMethod != null && state == "completed") "Checkout verified" else workStatus(state)
+        else -> when {
+            job.task && state == "completed" -> "Task completed"
+            job.checkoutAccessMethod != null && state == "completed" -> "Checkout verified"
+            else -> workStatus(state)
+        }
     }
     if (!worker || state != "in_progress") Text(status, style = MaterialTheme.typography.titleMedium)
     work.optString("completedAt").takeIf { it.isNotBlank() }?.let { Text("Completed ${scheduleDate(it)}") }
@@ -118,20 +122,23 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job, guide: Walkthrough?)
         when {
             failure != null -> PhoneNotice("Sync failed. Open Job options, then Job details to review unsynced work.", NoticeKind.Blocked)
             pending.isNotEmpty() -> PhoneNotice(
-                if (current == null) "All steps saved on this phone. Waiting for confirmation."
+                if (job.task) "Task update saved on this phone. Waiting for confirmation."
+                else if (current == null) "All steps saved on this phone. Waiting for confirmation."
                 else "Saved on this phone. Waiting to sync.", NoticeKind.Info
             )
-            model.usingDownloads -> PhoneNotice("Working from a downloaded checklist.", NoticeKind.Info)
+            model.usingDownloads -> PhoneNotice("Working from a downloaded job.", NoticeKind.Info)
         }
     }
 
     if (guide != null && current != null && guide.canEdit) WorkerStop(guide, current)
     if (!worker) {
         PhoneLink("Job details") { model.open(Page.JobDetails(job.id), rememberCurrent = true) }
-        if (account.role == "manager" && state == "completed" && evidence.any { it.getInt("attempt") == attempt }) {
+        if (!job.task && account.role == "manager" && state == "completed" && evidence.any { it.getInt("attempt") == attempt }) {
             ReferenceEditor(model, job.id, steps, reference)
         }
-        steps.forEachIndexed { index, step ->
+        if (job.task) {
+            steps.firstOrNull()?.instructions?.takeIf { it.isNotBlank() }?.let { Detail("Instructions", it) }
+        } else steps.forEachIndexed { index, step ->
             HorizontalDivider()
             Text("${index + 1}. ${step.title}", style = MaterialTheme.typography.titleMedium)
             if (step.position.isNotBlank()) Detail("Where to stand", step.position)
@@ -169,7 +176,8 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job, guide: Walkthrough?)
         if (earlier.isNotEmpty()) SectionHeading("Evidence from earlier attempts")
         earlier.forEach { item ->
             TextButton(onClick = { selectedEvidence = item.getString("mediaId") }) {
-                Text("View ${item.getString("kind")} · Attempt ${item.getInt("attempt")}, step ${item.getInt("step") + 1}")
+                val suffix = if (job.task) "" else ", step ${item.getInt("step") + 1}"
+                Text("View ${item.getString("kind")} · Attempt ${item.getInt("attempt")}$suffix")
             }
         }
         if (history.isNotEmpty()) SectionHeading("Work history")
@@ -194,7 +202,7 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job, guide: Walkthrough?)
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 SectionHeading("Job options")
-                if (guide.canEdit && guide.required.isEmpty()) {
+                if (!guide.task && guide.canEdit && guide.required.isEmpty()) {
                     if (guide.kind != null) {
                         TextButton(onClick = { guide.chooseExtra(null) }) { Text("Cancel extra capture") }
                     } else {
@@ -261,12 +269,13 @@ internal class Walkthrough(
         pending.none { it.kind in setOf("block", "flag") }
     val blocked = work?.readEntryGate()?.state == "blocked"
     private val version = job?.checklist?.version
+    val task = job?.task == true
     val count = version?.steps?.size ?: 0
     val step = version?.steps?.getOrNull(index)
     val canEdit = active && !blocked && step != null
     private val reference = work?.optJSONObject("reference")
     private val examples = reference?.optJSONArray("examples")?.entries().orEmpty().filter { it.getInt("step") == index }
-    val position = reference?.optJSONArray("positions")?.optString(index).orEmpty().ifBlank { step?.defaultPosition().orEmpty() }
+    val position = if (task) job?.title.orEmpty() else reference?.optJSONArray("positions")?.optString(index).orEmpty().ifBlank { step?.defaultPosition().orEmpty() }
     val captured = (work?.optJSONArray("evidence")?.entries().orEmpty()
         .filter { it.getInt("attempt") == attempt && it.getInt("step") == index }.map { it.getString("kind") } +
         pending.filter { it.kind == "evidence" && it.step == index }.mapNotNull { it.evidenceKind }).distinct()
@@ -277,6 +286,7 @@ internal class Walkthrough(
     var example by mutableStateOf<File?>(null)
     var failed by mutableStateOf(false)
     val completeLabel = when {
+        task -> "Done"
         index + 1 < count -> "Complete step and continue"
         job?.checkinMode == "staffed" -> "Record key handoff"
         job?.checkinMode == "self" -> "Mark ready for self check-in"
@@ -347,6 +357,17 @@ internal fun WalkthroughActions(model: WorkspaceModel, guide: Walkthrough) {
 
 @Composable
 private fun WorkerStop(guide: Walkthrough, step: ChecklistStep) {
+    if (guide.task) {
+        if (step.instructions.isNotBlank()) Text(step.instructions)
+        Text("Photo or video evidence is optional.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (guide.captured.isNotEmpty()) Text("Captured · ${guide.captured.joinToString()}")
+        if (guide.kind == null) {
+            listOf("photo", "video").filterNot { it in guide.captured }.forEach { kind ->
+                OutlinedButton(onClick = { guide.chooseExtra(kind) }) { Text("Add $kind") }
+            }
+        } else TextButton(onClick = { guide.chooseExtra(null) }) { Text("Cancel extra capture") }
+        return
+    }
     Text("Step ${guide.index + 1} of ${guide.count}", Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
     SectionHeading(step.title)

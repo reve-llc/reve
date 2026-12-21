@@ -86,6 +86,7 @@ internal fun PhonePropertyDetails(model: WorkspaceModel) {
     }
     if (role == "manager") {
         PhoneLink("Schedule job") { model.open(Page.ScheduleJob(property.id), rememberCurrent = true) }
+        PhoneLink("Automatic jobs and stays") { model.open(Page.Automation(property.id), rememberCurrent = true) }
         PhoneLink("Record received income") { model.open(Page.NewIncomeReceipt(property.id), rememberCurrent = true) }
         PhoneLink("Property checklist instructions") { model.open(Page.PropertyChecklist(property.id), rememberCurrent = true) }
     }

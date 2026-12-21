@@ -48,7 +48,8 @@ data class Job(
     val checkinMode: String?,
     val entryGate: EntryGate?,
     val linkedCleaningJobs: List<LinkedTurnoverJob>,
-    val linkedCheckinJobs: List<LinkedTurnoverJob>
+    val linkedCheckinJobs: List<LinkedTurnoverJob>,
+    val task: Boolean = false, val automatic: Boolean = false, val unassigned: Boolean = false
 )
 data class EntryGate(val state: String, val requirement: String, val releasedBy: String?, val prerequisiteJobId: String?)
 data class LinkedTurnoverJob(val id: String, val title: String)
@@ -352,6 +353,21 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
         request("/media/$mediaId", token, download = file)
     }
 
+    internal suspend fun profiles(token: String) =
+        JSONArray(request("/job-profiles", token)).records(::JobProfile)
+
+    internal suspend fun profileWorkers(token: String) =
+        JSONArray(request("/job-profiles/workers", token)).records { PropertyWorker(it.getString("id"), it.getString("name")) }
+
+    internal suspend fun saveProfile(token: String, profile: JobProfile) =
+        JobProfile(JSONObject(request("/job-profiles", token, "PUT", profile.json())))
+
+    internal suspend fun automation(token: String, id: String, body: JSONObject? = null) =
+        JSONObject(request("/properties/$id/automation", token, if (body == null) "GET" else "PUT", body))
+
+    internal suspend fun assign(token: String, id: String, worker: String) =
+        job(JSONObject(request("/jobs/$id/assignment", token, "PUT", JSONObject().put("workerId", worker))))
+
     suspend fun templates(token: String): List<ChecklistVersion> =
         JSONArray(request("/checklist-templates", token)).records(::checklist)
 
@@ -395,6 +411,7 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
             .put("checkoutAccessMethod", value.checkoutAccessMethod)
             .put("checkinMode", value.checkinMode)
             .put("prerequisiteJobId", value.prerequisiteJobId)
+        if (value.instructions != null) body.put("kind", "task").put("instructions", value.instructions)
         if (value.scheduledAt != null) body.put("scheduledAt", value.scheduledAt)
         else body.put("guestArrivalAt", value.guestArrivalAt).put("leadMinutes", value.leadMinutes)
         return job(JSONObject(request("/jobs", token, "POST", body)))
@@ -429,7 +446,8 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
         value.optString("checkinMode").ifBlank { null },
         value.readEntryGate(),
         value.linkedJobs("linkedCleaningJobs"),
-        value.linkedJobs("linkedCheckinJobs")
+        value.linkedJobs("linkedCheckinJobs"), value.optString("kind") == "task",
+        value.optBoolean("automatic"), value.optBoolean("unassigned")
     )
 
     private fun JSONObject.linkedJobs(key: String) = optJSONArray(key)?.records { link ->

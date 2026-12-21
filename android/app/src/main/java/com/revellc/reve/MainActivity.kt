@@ -205,6 +205,8 @@ internal fun WorkspacePage(
         is Page.IncomeDetails -> IncomeDetailsScreen(model)
         is Page.NewSpendingRequest -> NewSpendingScreen(model, page)
         is Page.ApprovalRules -> ApprovalRulesScreen(model)
+        Page.JobProfiles -> JobProfilesScreen(model)
+        is Page.Automation -> PropertyAutomationScreen(model)
         Page.ChecklistTemplates -> ChecklistTemplatesScreen(model)
         is Page.PropertyChecklist -> PropertyChecklistScreen(model)
         is Page.ScheduleJob -> ScheduleJobScreen(model)

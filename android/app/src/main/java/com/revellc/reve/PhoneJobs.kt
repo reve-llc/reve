@@ -27,6 +27,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,6 +50,7 @@ private val Job.startTime: Instant?
     get() = (schedule?.scheduledAt ?: schedule?.dueAt)?.let(::apiInstant)
 
 private fun Job.listStatus() = when {
+    unassigned -> JobStatus.Unassigned
     workState == "completed" -> JobStatus.Complete
     workState == "exception" -> JobStatus.Exception
     entryGate?.state == "blocked" || workState == "blocked" -> JobStatus.Blocked
@@ -60,6 +62,7 @@ private fun Job.listStatus() = when {
 }
 
 private enum class JobStatus(val label: String, val icon: Int) {
+    Unassigned("Unassigned", R.drawable.workspace_blocked),
     Complete("Complete", R.drawable.workspace_check),
     Blocked("Blocked", R.drawable.workspace_blocked),
     Flagged("Flagged", R.drawable.workspace_blocked),
@@ -73,7 +76,7 @@ private enum class JobStatus(val label: String, val icon: Int) {
 @Composable
 private fun JobStatus.ink(): Color = when (this) {
     JobStatus.Complete, JobStatus.Ready -> LocalPhoneColors.current.ready
-    JobStatus.Blocked, JobStatus.Flagged -> LocalPhoneColors.current.blocked
+    JobStatus.Unassigned, JobStatus.Blocked, JobStatus.Flagged -> LocalPhoneColors.current.blocked
     JobStatus.InProgress -> MaterialTheme.colorScheme.primary
     else -> MaterialTheme.colorScheme.onSurfaceVariant
 }
@@ -157,7 +160,7 @@ internal fun JobsPage(model: WorkspaceModel, propertyName: String? = null) {
     val activeFilter = propertyId?.takeIf { id -> all.any { it.propertyId == id } }
     val shown = all.filter { job ->
         (activeFilter == null || job.propertyId == activeFilter) &&
-            (!attention || job.openClaims > 0 || job.listStatus() in setOf(JobStatus.Blocked, JobStatus.Flagged))
+            (!attention || job.unassigned || job.openClaims > 0 || job.listStatus() in setOf(JobStatus.Blocked, JobStatus.Flagged))
     }
     if (root && model.usingDownloads) {
         PhoneNotice("Showing downloaded jobs. Reconnect to refresh assignments.", NoticeKind.Info)
@@ -190,7 +193,7 @@ internal fun JobsPage(model: WorkspaceModel, propertyName: String? = null) {
                 val claims = job.openClaims.takeIf { it > 0 }?.let { if (it == 1) "1 open claim" else "$it open claims" }
                 PhoneJobRow(
                     job = job, time = time, status = status, showProperty = root,
-                    context = listOfNotNull("Downloaded".takeIf { job.id in downloaded }, claims).joinToString(" · "),
+                    context = listOfNotNull("Task".takeIf { job.task }, "Automatic".takeIf { job.automatic }, "Downloaded".takeIf { job.id in downloaded }, claims).joinToString(" · "),
                     onOpen = {
                         val section = if (role == "worker" && job.checklist != null && job.checkinMode == null) {
                             JobSection.Checklist
@@ -332,10 +335,17 @@ private fun JobOverview(model: WorkspaceModel, job: Job, chatKind: String) {
             Text("View guest handover")
         }
     }
-    Detail("Assigned worker", job.workerName)
+    if (job.unassigned && model.account?.role == "manager") {
+        if (model.workers.isEmpty()) PhoneNotice("Invite a worker to this property to assign the job.", NoticeKind.Blocked)
+        else {
+            var selected by remember { mutableStateOf<PropertyWorker?>(null) }
+            Choice("Worker", selected, listOf(null) + model.workers, { it?.name ?: "Choose a worker" }) { selected = it }
+            Button(enabled = !model.busy && selected != null, onClick = { selected?.let(model::assignJob) }) { Text("Assign job") }
+        }
+    } else Detail("Assigned worker", job.workerName)
     Detail("Access instructions", job.accessInstructions)
     if (job.checklist != null) {
-        PhoneLink("Work checklist") { model.open(Page.JobDetails(job.id, section = JobSection.Checklist), rememberCurrent = true) }
+        PhoneLink(if (job.task) "Task and evidence" else "Work checklist") { model.open(Page.JobDetails(job.id, section = JobSection.Checklist), rememberCurrent = true) }
     }
     if (model.work != null) {
         PhoneLink("Visit") { model.open(Page.JobDetails(job.id, section = JobSection.Visit), rememberCurrent = true) }

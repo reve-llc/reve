@@ -18,7 +18,7 @@ export function serviceName(value: string) {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-function useSave() {
+export function useSave() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const pending = useRef(false);
@@ -240,11 +240,12 @@ export function PropertyChecklistPage() {
 function ScheduleJobForm({ property, workers, templates, jobs, sourceClaimId }: {
   property: Property; workers: PropertyWorker[]; templates: ChecklistVersion[]; jobs: Job[]; sourceClaimId?: string;
 }) {
+  const [task, setTask] = useState(!templates.length && !sourceClaimId);
   const [relative, setRelative] = useState(false);
   const [templateId, setTemplateId] = useState(templates[0]?.id ?? "");
   const navigation = useNavigate();
   const { save, saving, error } = useSave();
-  const service = templates.find((template) => template.id === templateId)?.serviceType;
+  const service = task ? undefined : templates.find((template) => template.id === templateId)?.serviceType;
   const prerequisiteJobs = service === "cleaning" ? jobs.filter((job) => job.checkoutAccessMethod) :
     service === "guest_checkin" ? jobs.filter((job) => job.checklist?.serviceType === "cleaning") : [];
   const cleaning = service === "cleaning";
@@ -265,7 +266,9 @@ function ScheduleJobForm({ property, workers, templates, jobs, sourceClaimId }: 
           propertyId: property.id,
           sourceClaimId,
           workerId: fields.get("workerId"),
-          checklistVersionId: fields.get("checklistVersionId"),
+          kind: task ? "task" : "workflow",
+          instructions: task ? fields.get("instructions") : undefined,
+          checklistVersionId: task ? undefined : fields.get("checklistVersionId"),
           checkoutAccessMethod: fields.get("checkoutAccessMethod") || undefined,
           checkinMode: fields.get("checkinMode") || undefined,
           prerequisiteJobId: fields.get("prerequisiteJobId") || undefined,
@@ -281,14 +284,18 @@ function ScheduleJobForm({ property, workers, templates, jobs, sourceClaimId }: 
   }
 
   if (!workers.length) return <p>Invite a worker to {property.name} before scheduling a job.</p>;
-  if (!templates.length) return <p><Link to="/workspace/jobs/checklists">Create a checklist template</Link> before scheduling a job.</p>;
+  if (!templates.length && sourceClaimId) return <p><Link to="/workspace/jobs/checklists">Create a checklist template</Link> before scheduling a job.</p>;
   return <form className="task-form" onSubmit={submit}>
     <label>Job title<input name="title" maxLength={120} required /></label>
     <label>Assigned worker<select name="workerId">{workers.map((worker) => <option value={worker.id} key={worker.id}>{worker.name}</option>)}</select></label>
+    {!sourceClaimId && <label>Job type<select value={task ? "task" : "workflow"} onChange={e => setTask(e.target.value === "task")}>
+      <option value="workflow" disabled={!templates.length}>Workflow</option><option value="task">Task</option>
+    </select></label>}
+    {task ? <label>Task instructions<textarea name="instructions" maxLength={2000} /></label> :
     <label>Checklist version<select name="checklistVersionId" value={templateId}
       onChange={(event) => setTemplateId(event.currentTarget.value)}>
       {templates.map((template) => <option value={template.id} key={template.id}>{template.title}, version {template.version}</option>)}
-    </select></label>
+    </select></label>}
     {service === "guest_checkout" && <label>Checkout access method
       <select name="checkoutAccessMethod" defaultValue="" required>
         <option value="" disabled>Choose an access method</option>
@@ -365,7 +372,7 @@ export function JobPlanDetails({ job }: { job: Job }) {
         <div><dt>Access window</dt><dd>{scheduleDate(schedule.accessStart)} – {scheduleDate(schedule.accessEnd)}</dd></div>
       </dl>
     </section>
-    <section>
+    {job.kind === "task" ? <p>{checklist.steps[0]?.instructions}</p> : <section>
       <h2>{checklist.title}, version {checklist.version}</h2>
       <p className="muted">{serviceName(checklist.serviceType)}</p>
       {checklist.propertyInstructions && <div className="checklist-note">
@@ -374,6 +381,6 @@ export function JobPlanDetails({ job }: { job: Job }) {
       {checklist.problemSpots.length > 0 && <div className="checklist-note">
         <h3>Recurring problem spots</h3><ul>{checklist.problemSpots.map((spot, index) => <li key={index}>{spot}</li>)}</ul>
       </div>}
-    </section>
+    </section>}
   </>;
 }

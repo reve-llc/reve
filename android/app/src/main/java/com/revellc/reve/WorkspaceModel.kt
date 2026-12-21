@@ -38,6 +38,8 @@ sealed interface Page {
         val workerPurchase: Boolean = false, val repair: Boolean = false
     ) : Page
     data object Invitations : Page
+    data object JobProfiles : Page
+    data class Automation(val id: String) : Page
     data object ChecklistTemplates : Page
     data class PropertyChecklist(val id: String, val service: String? = null) : Page
     data class ScheduleJob(val id: String, val sourceClaimId: String? = null) : Page
@@ -122,6 +124,10 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
     internal var pushEnabled by mutableStateOf(restored?.let { PushNotifications.consent(application, it.account.id) } == true)
         private set
 
+    internal var profiles by mutableStateOf<List<JobProfile>>(emptyList())
+        private set
+    internal var automation by mutableStateOf<JSONObject?>(null)
+        private set
     var templates by mutableStateOf<List<ChecklistVersion>>(emptyList())
         private set
     var publishedTemplateId by mutableStateOf<String?>(null)
@@ -240,6 +246,8 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         notifications = emptyList()
         notificationPreferences = null
         invitation = null
+        profiles = emptyList()
+        automation = null
         templates = emptyList()
         workers = emptyList()
         settings = null
@@ -353,8 +361,11 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
                         Triple(record, result, api.workRecord(key, next.id))
                     }
                     val remote = if (cachedRecord == null) fetch() else offlineFallback(fetch)
+                    val choices = if (viewer.role == "manager" && remote?.second?.unassigned == true)
+                        api.propertyWorkers(key, remote.second.propertyId) else emptyList()
                     val apply = {
                         usingDownloads = remote == null
+                        workers = choices
                         if (remote != null) {
                             val (record, result, snapshot) = remote
                             if (viewer.role == "worker" && cachedWork != null) {
@@ -376,6 +387,21 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
                         offlineFallback(remote) ?: guestHandover(next.checkinId) { cached[it] }
                     } else remote()
                     val apply = { handoverJobs = result }
+                    apply
+                }
+                Page.JobProfiles, is Page.Automation -> {
+                    val items = api.profiles(key)
+                    val available = api.templates(key)
+                    val place = (next as? Page.Automation)?.let { api.property(key, it.id) }
+                    val staff = if (place != null) api.propertyWorkers(key, place.id) else api.profileWorkers(key)
+                    val config = place?.let { api.automation(key, it.id) }
+                    val apply = {
+                        profiles = items
+                        property = place
+                        workers = staff
+                        templates = available
+                        automation = config
+                    }
                     apply
                 }
                 Page.ChecklistTemplates -> {
@@ -472,6 +498,44 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
             val apply = {
                 settings = saved
                 status = "Instructions saved."
+            }
+            apply
+        }
+    }
+
+    internal fun saveProfile(profile: JobProfile) {
+        val key = token ?: return
+        runRequest {
+            val result = api.saveProfile(key, profile)
+            val apply = {
+                profiles = profiles.filterNot { it.name == result.name } + result
+                status = "Saved ${result.name}. Changes apply to future jobs."
+            }
+            apply
+        }
+    }
+
+    internal fun saveAutomation(value: JSONObject) {
+        val key = token ?: return
+        val id = property?.id ?: return
+        runRequest {
+            val saved = api.automation(key, id, value)
+            val apply = {
+                automation = saved
+                status = "Property schedule saved."
+            }
+            apply
+        }
+    }
+
+    internal fun assignJob(worker: PropertyWorker) {
+        val key = token ?: return
+        val id = job?.id ?: return
+        runRequest {
+            val saved = api.assign(key, id, worker.id)
+            val apply = {
+                job = saved
+                status = "Assigned to ${saved.workerName}."
             }
             apply
         }
