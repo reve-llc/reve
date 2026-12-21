@@ -27,7 +27,7 @@ const properties = {
 const jobs = [
   { id: "checkout", property: "mare", title: "Guest checkout", time: "10:00", status: "done", assignee: "Lucía Vega" },
   { id: "clean", property: "mare", title: "Turnover cleaning", time: "11:30", status: "active", assignee: "Alex Rivera" },
-  { id: "lockbox", property: "villa", title: "Lockbox check", time: "14:30", status: "scheduled", assignee: "Alex Rivera" },
+  { id: "lockbox", kind:"Task", instructions:"Check that the spare key is inside and the lockbox closes securely.", property: "villa", title: "Lockbox check", time: "14:30", status: "scheduled", assignee: "Alex Rivera" },
   { id: "checkin", property: "mare", title: "Staffed check-in", time: "15:00", status: "blocked", assignee: "Alex Rivera" },
 ];
 const labels = { done: "Complete", active: "In progress", scheduled: "Scheduled", blocked: "Blocked", ready: "Ready" };
@@ -231,7 +231,7 @@ function propertyDetail(id, property) {
     <div class="detail-links">
       ${link("View property jobs", "property-jobs", id)}
       ${link("Property chat", "thread", `property-${id}`)}
-      ${state.role === "Manager" ? link("Schedule job", "schedule", id) : ""}
+      ${state.role === "Manager" ? link("Schedule job", "schedule", id) + link("Automatic jobs and stays", "stays", id) : ""}
     </div>`;
 }
 
@@ -298,6 +298,7 @@ function morePage() {
   const destinations = state.role === "Manager" ? [
     ["Spending", "Track requests for your properties", "spending", "spending"],
     ["Invitations", "Invite an owner or worker to a property", "invitation", "invitations"],
+    ["Job profiles", "Set automatic jobs, timing and assignments", "jobs", "profiles"],
     ["Checklist templates", "Review the steps assigned to a job", "checklist", "templates"],
   ] : state.role === "Owner" ? [["Notifications", "Review recent property activity", "bell", "updates"]] : [];
   return `${heading("More")}${rolePicker()}
@@ -311,6 +312,8 @@ function schedulePage() {
     <section class="action-panel"><form class="form" data-form="schedule">
       <label>Property<select name="property">${Object.entries(properties).map(([id, property]) => `<option value="${id}" ${id === state.detail ? "selected" : ""}>${property.name}</option>`).join("")}</select></label>
       <label>Job title<input name="title" required maxlength="75"></label>
+      <label>Job type<select name="kind"><option>Workflow</option><option>Task</option></select></label>
+      <label>Instructions<input name="instructions"></label>
       <label>Worker<select name="assignee"><option>Alex Rivera</option><option>Lucía Vega</option></select></label>
       <label>Start time<input name="time" type="time" required></label>
       <button class="button" type="submit">Add to today’s queue</button>
@@ -335,11 +338,105 @@ function templatesPage() {
     </section>`;
 }
 
+const profiles = [
+  {name: "Default", rules: [
+    {title: "Welcome basket", kind: "Task", trigger: "Guest check-in", timing: "Before", minutes: "60", who: "Alex Rivera"},
+    {title: "Turnover cleaning", kind: "Cleaning workflow", trigger: "Guest checkout", timing: "After", minutes: "30", who: "Property worker"},
+    {title: "Check pool level", kind: "Task", trigger: "Weekly", weekday: "Monday", time: "08:00", who: "Unassigned"},
+    {title: "Terrace inspection", kind: "Inspection workflow", trigger: "Monthly", day: "1", time: "10:00", who: "Property worker"},
+  ]},
+  {name: "Villa service", rules: [
+    {title: "Garden inspection", kind: "Inspection workflow", trigger: "Weekly", weekday: "Friday", time: "08:30", who: "Lucía Vega"},
+  ]},
+];
+let profileIndex = 0;
+const profileOptions = current => profiles.map((profile, index) =>
+  `<option value="${index}" ${index === current ? "selected" : ""}>${escapeHTML(profile.name)}</option>`).join("");
+
+function timing(rule) {
+  if (rule.trigger === "Weekly") return `Every ${rule.weekday} at ${rule.time}`;
+  if (rule.trigger === "Monthly") return `Day ${rule.day} of each month at ${rule.time}`;
+  if (rule.trigger === "Daily") return `Every day at ${rule.time}`;
+  return (rule.timing === "At" ? "At" : `${rule.minutes} min ${rule.timing.toLowerCase()}`) + " " + rule.trigger.toLowerCase();
+}
+
+function profilesPage() {
+  const profile = profiles[profileIndex];
+  return `${backButton()}${heading("Job profiles")}
+    <div class="form"><label>Profile<select id="profile">${profileOptions(profileIndex)}</select></label>
+      <p>${profileIndex ? "Applies only to properties using this profile." : "Applies to every property without its own profile."}</p>
+      <h2>Automatic jobs</h2></div>
+    <ul class="entries">${profile.rules.map((rule, i) => row({title:rule.title, symbol:"jobs", page:"rule", detail:i,
+      meta:`${timing(rule)} · ${rule.kind} · ${rule.who}`})).join("")}</ul>
+    <div class="action-row">${link("Add rule","rule","","button","")}</div>
+    <form class="form" data-form="profile"><label>New profile name<input name="name" required maxlength="60"></label>
+    <button class="button secondary">Create profile</button></form>`;
+}
+
+function rulePage() {
+  const rule = profiles[profileIndex].rules[state.detail] ?? {};
+  const select = (key, label, options) => `<label>${label}<select name="${key}">${options.map(option =>
+    `<option ${rule[key] === option ? "selected" : ""}>${option}</option>`).join("")}</select></label>`;
+  return `${backButton()}${heading(rule.title ? "Edit rule" : "New rule", profiles[profileIndex].name)}
+    <form class="form" data-form="rule">
+    <label>Job title<input name="title" required maxlength="75" value="${escapeHTML(rule.title ?? "")}"></label>
+    ${select("kind","Job type",["Cleaning workflow","Inspection workflow","Task"])}
+    ${select("trigger","Trigger",["Guest check-in","Guest checkout","Daily","Weekly","Monthly"])}
+    ${select("timing","Timing",["At","Before","After"])}
+    <label>Minutes<input name="minutes" type="number" required min="1" value="${rule.minutes || 30}"></label>
+    ${select("weekday","Weekday",["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"])}
+    <label>Day of month<input name="day" type="number" required min="1" max="31" value="${rule.day || 1}"></label>
+    <label>Local time<input name="time" type="time" required value="${rule.time || "09:00"}"></label>
+    ${select("who","Assign to",["Property worker","Unassigned","Alex Rivera","Lucía Vega"])}
+    <button class="button">Save rule</button></form>`;
+}
+
+function ruleFields(form) {
+  const trigger = form.elements.trigger.value;
+  const guest = trigger.startsWith("Guest");
+  for (const [key, show] of Object.entries({timing:guest, minutes:guest && form.elements.timing.value !== "At",
+      weekday:trigger === "Weekly", day:trigger === "Monthly", time:!guest})) {
+    form.elements[key].disabled = !show;
+    form.elements[key].parentElement.hidden = !show;
+  }
+}
+
+function staysPage() {
+  const property = properties[state.detail];
+  const config = property.schedule || {};
+  return `${backButton()}${heading("Automatic jobs", property.name)}
+    <form class="form" data-form="stays">
+      <label>Profile<select name="profile">${profileOptions(Number(config.profile || 0))}</select></label>
+      <label>Property worker<select name="worker">${["Alex Rivera","Lucía Vega","Unassigned"].map(name =>
+        `<option ${config.worker === name ? "selected" : ""}>${name}</option>`).join("")}</select></label>
+      <label>Cleaning workflow<select name="workflow"><option>Use profile workflow</option>
+        <option ${config.workflow === "Terrace cleaning" ? "selected" : ""}>Terrace cleaning</option></select></label>
+      <h2>Guest stay</h2>
+      <label>Check-in<input type="datetime-local" required name="checkin" value="${config.checkin || "2026-12-21T15:00"}"></label>
+      <label>Checkout<input type="datetime-local" required name="checkout" value="${config.checkout || "2026-12-24T11:00"}"></label>
+      <button class="button">Save property schedule</button>
+    </form>
+    <p class="muted">Preview only. Scheduled jobs run on the server in the app.</p>`;
+}
+
+function taskPage(job) {
+  walkActions.hidden = false;
+  walkActions.innerHTML = backButton() + (job.status === "done" ? "" : '<button class="button" data-action="done">Done</button>');
+  return `${heading(job.title, properties[job.property].name + " · " + job.time)}
+    <section class="walkthrough"><p>${escapeHTML(job.instructions || "")}</p>
+    ${job.status === "done" ? "<strong>Task complete</strong>" : `<p>Photo or video evidence is optional.</p>
+    <p class="muted">Camera simulation</p>
+    ${["photo","video"].map(kind => job[kind] ? `<p>Captured · ${kind}</p>` :
+      `<button class="button secondary" data-action="sample-${kind}">Add ${kind}</button>`).join("")}`}</section>`;
+}
+
 const renderers = {
+  profiles: profilesPage, rule: rulePage, stays: staysPage,
   jobs: jobsPage, properties: propertiesPage, chat: chatPage, updates: alertsPage, more: morePage,
   spending: spendingPage, schedule: schedulePage, invitations: invitationsPage, templates: templatesPage,
   job: () => {
     const job = jobs.find(item => item.id === state.detail);
+    if (state.role === "Worker" && job.kind === "Task") return taskPage(job);
     return state.role === "Worker" && job.id === "clean" ? cleaningPage(job) : jobDetail(job);
   },
   "job-info": () => jobDetail(jobs.find(job => job.id === state.detail)),
@@ -358,6 +455,7 @@ function render() {
   walkActions.hidden = true;
   walkActions.replaceChildren();
   screen.innerHTML = renderers[state.page]();
+  if (state.page === "rule") ruleFields(screen.querySelector("form"));
 }
 
 function positionScreen(scrollTop = 0) {
@@ -411,7 +509,12 @@ document.addEventListener("click", (event) => {
   } else if (nav) openPage(nav, "", true);
   else if (page) openPage(page, detail);
   else if (action === "back") goBack();
-  else if (action === "clear") {
+  else if (action === "done" || action?.startsWith("sample-")) {
+    const job = jobs.find(item => item.id === state.detail);
+    if (action === "done") job.status = "done";
+    else job[action.slice(7)] = true;
+    render();
+  } else if (action === "clear") {
     state.property = "all";
     state.attention = false;
     render();
@@ -450,7 +553,11 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !closePicker() && state.trail.length) goBack();
 });
 screen.addEventListener("change", ({ target }) => {
-  if (target.id === "property-filter") {
+  if (target.id === "profile") {
+    profileIndex = Number(target.value);
+    render();
+  } else if (target.form?.dataset.form === "rule") ruleFields(target.form);
+  else if (target.id === "property-filter") {
     state.property = target.value;
     render();
     screen.querySelector("#property-filter").focus({ preventScroll: true });
@@ -460,7 +567,21 @@ screen.addEventListener("submit", (event) => {
   event.preventDefault();
   const form = new FormData(event.target);
   const values = Object.fromEntries(form.entries());
-  if (event.target.dataset.form === "message" && values.message.trim()) {
+  const mode = event.target.dataset.form;
+  if (mode === "profile" && values.name.trim()) {
+    if (profiles.some(item => item.name === values.name.trim())) return message("Choose another name.");
+    profileIndex = profiles.push({name:values.name.trim(), rules:[]}) - 1;
+    render();
+  } else if (mode === "rule" && values.title.trim()) {
+    const rules = profiles[profileIndex].rules;
+    rules[state.detail === "" ? rules.length : Number(state.detail)] = values;
+    goBack();
+    message("Rule saved in this preview");
+  } else if (mode === "stays") {
+    if (values.checkout <= values.checkin) return message("Choose a later checkout.");
+    properties[state.detail].schedule = values;
+    message("Schedule saved in this preview");
+  } else if (event.target.dataset.form === "message" && values.message.trim()) {
     openThread(state.detail).messages.push({ from: "You", text: values.message.trim() });
     render();
     screen.querySelector('input[name="message"]').focus();
@@ -486,6 +607,13 @@ root.dataset.design = preview.get("design") === "orchard" ? "orchard" : "handove
 root.dataset.theme = preview.get("theme") === "dark" ? "dark" : "light";
 render();
 switch (preview.get("scene")) {
+  case "profiles":
+    openPage("profiles");
+    break;
+  case "task":
+    state.role = "Worker";
+    openPage("job","lockbox");
+    break;
   case "handover":
     openPage("job", "checkin");
     openPage("handover");

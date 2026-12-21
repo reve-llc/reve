@@ -146,6 +146,9 @@ Use pill actions, 10 dp filters, 8 dp inputs and thumbnails, 12 dp notices and c
 
 - **Queue** — Lead with a 43 dp minimum time column. A bold title sits above property and status. Add a claim count or download state on its own line. Make the entire row tappable.
 - **Guest handover** — Pair arrival time with the property, follow with the gate explanation and connect the linked jobs vertically in sequence. Only actionable steps carry a chevron.
+- **Job profiles** — Show each rule’s job title, trigger, schedule and assignment. Identify the inherited profile or property override. Show unassigned work under Needs attention.
+- **Task** — Show instructions and optional live evidence. Pin Back and Done at the bottom. Reserve step numbers, positions and reference matching for workflows.
+
 - **Guided walkthrough** — Show one stop, where to stand and the manager’s chosen photo or playable video. Keep the example above the live camera and the new take. Pin Back, the current action and Job options to the bottom above system navigation. Scroll the instructions and example independently. During capture and review, keep Cancel or Retake beside the primary action at the bottom. Never offer a gallery picker. Separate entry restrictions and pending sync from step progress. Only a manager can replace the reference from a completed visit.
 - **Spending** — Show property, amount, status, category and reason before decision controls. Fill the approval button and outline decline. Preserve quote, rule, notes and history where available.
 - **Forms and navigation** — Keep persistent field labels, visible focus, Material press feedback and named controls. Place the page title opposite Reve in the top bar. Allow two lines and keep the full title accessible. Show it once. Show **More → Role** for accounts with multiple roles. Mark the active role and offer only assigned roles. Respect the platform animation settings.

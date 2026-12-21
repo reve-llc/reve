@@ -18,6 +18,8 @@ Reve keeps property work, job evidence, spending requests, received income and m
 
 Workers repeat a property walkthrough one stop at a time. A manager chooses a completed visit and keeps that reference until explicitly replacing it. At every stop show where to stand and the corresponding photo or playable video. Keep the example in view through live capture and review. Only a new capture can satisfy the current visit.
 
+Managers schedule workflow jobs and tasks manually or through reusable job profiles. Rules use guest stays or calendar times. Properties inherit Default unless a manager selects a replacement. Tasks allow optional live evidence and a single completion action.
+
 Managers can link checkout, cleaning and check-in work. A linked prerequisite can block entry. Workers can download jobs and save supported updates while offline. Queued work syncs after reconnecting. Owners can receive notifications for property activity.
 
 ## Capabilities and Constraints

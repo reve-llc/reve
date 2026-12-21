@@ -162,6 +162,9 @@ Use pill buttons, circular handover markers and rounded rectangles for property 
 
 - **Navigation.** Place the page title opposite Reve in the top bar. Allow two lines and keep the full title accessible. Show it once. Show **More → Role** for accounts with multiple roles. Mark the active role and offer only assigned roles. Highlight the current tab with a capsule behind its icon (50 × 28dp) and a bold label. Details use Back.
 - **Manager.** Lead each job row with the time. On Guest handover, explain entry readiness above the linked steps. Connect their markers with a fine vertical line.
+- **Job profiles** — Show each rule’s job title, trigger, schedule and assignment. Identify the inherited profile or property override. Show unassigned work under Needs attention.
+- **Task** — Show instructions and optional live evidence. Pin Back and Done at the bottom. Reserve step numbers, positions and reference matching for workflows.
+
 - **Guided walkthrough** — Show one stop, where to stand and the manager’s chosen photo or playable video. Keep the example above the live camera and the new take. Pin Back, the current action and Job options to the bottom above system navigation. Scroll the instructions and example independently. During capture and review, keep Cancel or Retake beside the primary action at the bottom. Never offer a gallery picker. Separate entry restrictions and pending sync from step progress. Only a manager can replace the reference from a completed visit.
 - **Owner.** Pair property names with cropped thumbnails (76 × 56dp) or a house icon. Give the spending summary 16dp of padding. On a pending request, follow the decision note with a filled Approve request button and an outlined Decline request button.
 - **Fields.** Use labeled, outlined fields. The prototype shows keyboard focus with a 2px outline offset by 3px.

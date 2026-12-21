@@ -23,6 +23,13 @@ These browser examples illustrate hierarchy and interactions with sample data. T
 
 Place the page title opposite Reve in the top bar. Allow two lines and keep the full title accessible. Show it once. Show **More → Role** for accounts with multiple roles. Mark the active role and offer only assigned roles. Choosing a different role opens its home screen. A single-role account has no Role row. In the comparison, check **Single role** to test that case. Opening a detail hides the tabs. Back returns to the previous context. The job filters survive a detail visit. Workers see their assigned jobs. Owners start at Properties and can access automatic approvals through Spending. Manager spending, invitations and checklist templates live in More.
 
+## Job profiles and tasks
+
+- **Manager** — In More → Job profiles, define which workflow or task to create, the guest offset or calendar schedule, access duration and assignment. Show the job title, timing and assignment in each rule row. Default applies unless the property has a replacement. Under Properties → Automatic jobs and stays, enter guest dates in the displayed time zone, choose a worker per service and optionally replace the workflow. Check an unassigned job with Needs attention and assign an eligible property worker.
+- **Worker** — A task opens directly to instructions. Offer optional live photo and video evidence. Keep Back, Done and Job options at the bottom. Verify completion both with and without evidence. A workflow retains its ordered guide and required captures.
+- **Owner** — Check assigned property jobs and completion history. Keep scheduling and worker selection with managers.
+- **Comparison** — Try Manager · Job profiles and Worker · Task. The browser examples simulate edits and optional captures in memory. Use Android or the web workspace to verify actual dispatch. See [timing and assignment](api.md#automatic-jobs).
+
 ## Guided walkthrough
 
 1. **Prepare the route.** Set the order, position and required media on the checklist. Name a physical landmark and a framing cue. For video, include the starting view, direction and end point. For example, “Stand in the terrace doorway. Start on the sofa and pan slowly right to the sea.” Use a separate step for each angle.
@@ -40,6 +47,7 @@ Place the page title opposite Reve in the top bar. Allow two lines and keep the 
 | Jobs and handover | Group by day, distinguish downloaded and live work, clear empty filters in one action. A blocked arrival explains the prerequisite. A manager exception stays explicit. | PhoneJobs.kt |
 | Property and activity | Show a recognizable property thumbnail or fallback. Keep activity, income, checklist instructions and job history on dedicated screens. | PhoneProperties.kt, PropertyActivity.kt |
 | Job work | Place evidence and completion at the active step. Separate visit, supplies, claims and review actions. Keep pending work visible until confirmed. | JobWork.kt, LiveCapture.kt, JobVisit.kt, JobSupplies.kt |
+| Job profiles | Keep rule timing and assignment visible. Group guest stays and staff by property. | JobProfiles.kt |
 | Scheduling and templates | Group fields by task. Preserve device time context, prerequisites, access instructions and evidence requirements. | Scheduling.kt |
 | Spending | Separate pending approvals from history. Show request context before the owner decides. Keep automatic rules and manual decisions distinct. | Spending.kt, ApprovalRules.kt |
 | Chat and notifications | Identify the related record and unread state. Preserve thread context and distinguish device notification permission from property preferences. | Chat.kt, Notifications.kt |
