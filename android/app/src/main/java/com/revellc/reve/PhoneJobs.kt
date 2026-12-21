@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,6 +32,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -261,9 +265,10 @@ internal fun GuestHandoverScreen(model: WorkspaceModel) {
             )
         }
     }
+    val line = MaterialTheme.colorScheme.outlineVariant
     Column {
         HorizontalDivider()
-        model.handoverJobs.forEach { job ->
+        model.handoverJobs.forEachIndexed { index, job ->
             val status = job.listStatus()
             val linked = job.id != checkin.id
             val modifier = if (linked) Modifier.clickable(role = Role.Button) {
@@ -273,7 +278,13 @@ internal fun GuestHandoverScreen(model: WorkspaceModel) {
                 model.open(Page.JobDetails(job.id, section = section), rememberCurrent = true)
             } else Modifier
             Row(
-                modifier.fillMaxWidth().heightIn(min = 69.dp).padding(vertical = 7.dp),
+                modifier.fillMaxWidth().heightIn(min = 69.dp).drawBehind {
+                    val x = 17.dp.toPx()
+                    val center = size.height / 2f
+                    val top = if (index == 0) center else 0f
+                    val bottom = if (index == model.handoverJobs.lastIndex) center else size.height
+                    drawLine(line, Offset(x, top), Offset(x, bottom), 1.dp.toPx())
+                }.padding(vertical = 7.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceVariant) {
@@ -288,6 +299,7 @@ internal fun GuestHandoverScreen(model: WorkspaceModel) {
                         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (linked) PhoneIcon(R.drawable.workspace_next, 16, MaterialTheme.colorScheme.onSurfaceVariant)
+                else Spacer(Modifier.width(16.dp))
             }
         }
     }
@@ -298,6 +310,7 @@ internal fun FocusedJobScreen(model: WorkspaceModel, page: Page.JobDetails) {
     PhoneBack(model)
     val job = model.job ?: return
     val section = if (page.sourceClaimId != null) JobSection.Supplies else page.section
+    val chatKind = if ((model.work?.optString("state") ?: job.workState) == "completed") "service" else "job"
     Heading(when (section) {
         JobSection.Checklist, JobSection.Overview -> job.title
         JobSection.Supplies -> "Supplies and claims"
@@ -307,11 +320,11 @@ internal fun FocusedJobScreen(model: WorkspaceModel, page: Page.JobDetails) {
     val supporting = if (section == JobSection.Supplies || section == JobSection.Visit) job.title else job.propertyName
     Text(listOfNotNull(supporting, date).joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant)
     when (section) {
-        JobSection.Overview -> JobOverview(model, job)
+        JobSection.Overview -> JobOverview(model, job, chatKind)
         JobSection.Checklist -> {
             JobWorkScreen(model, job)
             PhoneLink("Job details") { model.open(Page.JobDetails(job.id), rememberCurrent = true) }
-            if (!model.usingDownloads && model.account?.role == "worker") ChatAction(model, "Open job chat", "job", "job", job.id)
+            if (!model.usingDownloads && model.account?.role == "worker") ChatAction(model, "Open job chat", "job", chatKind, job.id)
         }
         JobSection.Supplies -> JobSuppliesScreen(model, job)
         JobSection.Visit -> JobVisitScreen(model)
@@ -319,7 +332,7 @@ internal fun FocusedJobScreen(model: WorkspaceModel, page: Page.JobDetails) {
 }
 
 @Composable
-private fun JobOverview(model: WorkspaceModel, job: Job) {
+private fun JobOverview(model: WorkspaceModel, job: Job, chatKind: String) {
     StatusText(job.listStatus())
     val gate = model.work?.readEntryGate() ?: job.entryGate
     if (gate?.state == "blocked") {
@@ -344,11 +357,10 @@ private fun JobOverview(model: WorkspaceModel, job: Job) {
     }
     JobOfflineControls(model, job)
     if (!model.usingDownloads) {
-        val kind = if ((model.work?.optString("state") ?: job.workState) == "completed") "service" else "job"
-        if (model.account?.role != "owner") ChatAction(model, "Open job chat", "job", kind, job.id)
+        if (model.account?.role != "owner") ChatAction(model, "Open job chat", "job", chatKind, job.id)
         if (model.account?.role != "worker") {
             val label = if (model.account?.role == "manager") "Discuss with owner" else "Discuss job"
-            ChatAction(model, label, "property", kind, job.id)
+            ChatAction(model, label, "property", chatKind, job.id)
         }
         PhoneLink("Property details") { model.open(Page.PropertyDetails(job.propertyId), rememberCurrent = true) }
     }
