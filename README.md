@@ -1,6 +1,6 @@
 # Reve property operations
 
-Reve helps owners, workers, and managers coordinate property service, spending approvals, and received income. The [Android design guide](docs/android-design.md) links the two master designs, role flows, interactive comparison and Impeccable review checklist. The existing Reve demo remains the workflow reference for the first release.
+Reve helps owners, workers, and managers coordinate property service, spending approvals, and received income. The [Android design guide](docs/android-design.md) covers Service Handover, the app’s single visual identity, along with role flows and the Impeccable review checklist. The [prototype](prototype/index.html) compares it with the Orchard concept. The existing Reve demo remains the workflow reference for the first release.
 
 ## First release
 

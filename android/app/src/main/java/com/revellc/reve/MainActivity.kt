@@ -86,19 +86,12 @@ class MainActivity : ComponentActivity() {
             val tablet = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 windowManager.maximumWindowMetrics.bounds.let { minOf(it.width(), it.height()) / density >= 600 }
             } else smallestWidth >= 600
-            var design by remember {
-                val saved = preferences.getString("design", null)
-                mutableStateOf(PhoneDesign.entries.find { it.name == saved } ?: PhoneDesign.ServiceHandover)
-            }
-            RevePhoneTheme(design, darkAppearance) {
+            RevePhoneTheme(darkAppearance) {
                 if (tablet) {
                     PhoneOnlyScreen()
                 } else {
                     val model = viewModel<WorkspaceModel>()
-                    WorkspaceApp(model, darkAppearance, setDesign = {
-                        design = it
-                        preferences.edit().putString("design", it.name).apply()
-                    }) { dark ->
+                    WorkspaceApp(model, darkAppearance) { dark ->
                         darkOverride = dark
                         preferences.edit().putBoolean("dark", dark).apply()
                     }
@@ -175,7 +168,7 @@ internal fun Field(
 
 @Composable
 internal fun WorkspacePage(
-    model: WorkspaceModel, darkAppearance: Boolean, setDesign: (PhoneDesign) -> Unit, setDarkAppearance: (Boolean) -> Unit
+    model: WorkspaceModel, darkAppearance: Boolean, setDarkAppearance: (Boolean) -> Unit
 ) {
     when (val page = model.page) {
         Page.Properties -> PropertyListScreen(model)
@@ -197,7 +190,7 @@ internal fun WorkspacePage(
         }
         is Page.JobDetails -> FocusedJobScreen(model, page)
         is Page.GuestHandover -> GuestHandoverScreen(model)
-        Page.More -> MoreScreen(model, darkAppearance, setDesign, setDarkAppearance)
+        Page.More -> MoreScreen(model, darkAppearance, setDarkAppearance)
         Page.Chat -> ChatInbox(model)
         is Page.ChatThread -> ChatThreadScreen(model, page)
         Page.Spending -> {

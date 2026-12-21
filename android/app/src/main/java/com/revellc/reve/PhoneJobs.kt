@@ -243,13 +243,10 @@ private fun PhoneJobRow(
 
 @Composable
 private fun QueueTime(time: String) {
-    val orchard = LocalPhoneDesign.current == PhoneDesign.Orchard
-    val style = if (orchard) MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum")
-        else MaterialTheme.typography.labelMedium
     Text(
-        time, Modifier.widthIn(min = if (orchard) 52.dp else 43.dp),
-        style = style, fontWeight = FontWeight.Bold,
-        color = if (orchard) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+        time, Modifier.widthIn(min = 43.dp),
+        style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
 

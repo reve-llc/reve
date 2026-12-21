@@ -110,9 +110,9 @@ components:
 
 ## Overview
 
-Service Handover is the default Android design. A person opening a job should see the property, the current state and the next available action together. Managers can trace a blocked arrival to the work it depends on. Workers can distinguish a saved step from a confirmed one. Owners can review the amount and reason before deciding.
+Service Handover is the Android design for all three roles in light and dark appearance. A person opening a job should see the property, the current state and the next available action together. Managers can trace a blocked arrival to the work it depends on. Workers can distinguish a saved step from a confirmed one. Owners can review the amount and reason before deciding.
 
-The [screen guide](docs/android-design.md) applies to both designs. [Orchard](docs/orchard/DESIGN.md) owns the alternate identity. The Orchard title token above registers its bundled font for Impeccable when scanning the shared prototype. Use Hanken Grotesk throughout Service Handover.
+Follow the [screen guide](docs/android-design.md) and use Hanken Grotesk throughout the Android app. The [Orchard concept](docs/orchard/DESIGN.md) lives in the browser comparison. Its title token above lets Impeccable recognize Bitter in that prototype.
 
 ## Colors
 

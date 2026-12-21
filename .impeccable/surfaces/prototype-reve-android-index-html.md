@@ -9,7 +9,7 @@ related_targets: ["prototype/index.html","prototype/reve-android/style.css","pro
 
 Mode: Operate
 
-The browser prototype covers the Android phone shell and the daily work of Manager, Owner and Worker. It uses illustrative records from the two pilot properties. Compare all three roles in Service Handover and Orchard. The task picker sets the same starting point for both frames.
+The browser prototype covers the Android phone shell and the daily work of Manager, Owner and Worker. It uses illustrative records from the two pilot properties. Compare all three roles in Service Handover and the Orchard concept. Only Service Handover ships on Android. The task picker sets the same starting point for both frames.
 
 ## Direction contract
 

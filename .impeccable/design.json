@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-21T18:39:23+00:00",
+  "generatedAt": "2026-12-21T19:03:42+00:00",
   "title": "Reve Android · Service Handover",
   "extensions": {
     "colorMeta": {
@@ -246,7 +246,7 @@
   ],
   "narrative": {
     "northStar": "Service Handover",
-    "overview": "Service Handover is the default Android design. A person opening a job should see the property, the current state and the next available action together. Managers can trace a blocked arrival to the work it depends on. Workers can distinguish a saved step from a confirmed one. Owners can review the amount and reason before deciding.",
+    "overview": "Service Handover is the Android design for all three roles in light and dark appearance. A person opening a job should see the property, the current state and the next available action together. Managers can trace a blocked arrival to the work it depends on. Workers can distinguish a saved step from a confirmed one. Owners can review the amount and reason before deciding.",
     "keyCharacteristics": [
       "Show the current role and offer the picker when more than one is available.",
       "Job status appears next to the relevant job and uses explicit words.",

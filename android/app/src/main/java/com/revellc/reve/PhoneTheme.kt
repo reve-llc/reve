@@ -22,11 +22,7 @@ import androidx.compose.ui.unit.sp
 internal val phoneWidth = 440.dp
 internal val phoneInset = 16.dp
 internal val compactInset = 12.dp
-internal enum class PhoneDesign(val label: String) {
-    ServiceHandover("Service Handover"), Orchard("Orchard")
-}
 
-internal val LocalPhoneDesign = staticCompositionLocalOf { PhoneDesign.ServiceHandover }
 @Composable
 internal fun controlBorder(enabled: Boolean = true): BorderStroke {
     val scheme = MaterialTheme.colorScheme
@@ -117,48 +113,6 @@ private val handoverDark = PhoneColors(
     outline = Color(0xFFA192AA)
 )
 
-private val orchardLight = PhoneColors(
-    surface = Color(0xFFF0F7FB),
-    panel = Color(0xFFFFFFFF),
-    rail = Color(0xFFDEEDF4),
-    ink = Color(0xFF122E40),
-    secondary = Color(0xFF425C69),
-    line = Color(0xFFB9CED8),
-    active = Color(0xFF005770),
-    activeInk = Color(0xFFFFFFFF),
-    selected = Color(0xFFD7F187),
-    mast = Color(0xFF113647),
-    mastInk = Color(0xFFF3FCFF),
-    mastOutline = Color(0xFF8BB0BC),
-    blocked = Color(0xFF932D20),
-    blockedSurface = Color(0xFFFFE5DC),
-    ready = Color(0xFF125B44),
-    readySurface = Color(0xFFD3F2E4),
-    brand = Color(0xFFD7F187),
-    outline = Color(0xFF587781)
-)
-
-private val orchardDark = PhoneColors(
-    surface = Color(0xFF0D212B),
-    panel = Color(0xFF183440),
-    rail = Color(0xFF132C39),
-    ink = Color(0xFFE3F4FC),
-    secondary = Color(0xFFB2CDD8),
-    line = Color(0xFF365463),
-    active = Color(0xFF94D9F4),
-    activeInk = Color(0xFF052F40),
-    selected = Color(0xFF334D15),
-    mast = Color(0xFF091B23),
-    mastInk = Color(0xFFE3F4FC),
-    mastOutline = Color(0xFF82A8B7),
-    blocked = Color(0xFFFFBAAE),
-    blockedSurface = Color(0xFF552320),
-    ready = Color(0xFFA1E3C9),
-    readySurface = Color(0xFF153F36),
-    brand = Color(0xFFD7F187),
-    outline = Color(0xFF88AAB5)
-)
-
 internal val LocalPhoneColors = staticCompositionLocalOf { handoverLight }
 
 private val hanken = FontFamily(
@@ -185,26 +139,13 @@ private val phoneTypography = Typography(
     labelSmall = defaults.labelSmall.copy(fontFamily = hanken, letterSpacing = 0.sp)
 )
 
-private val bitter = FontFamily(Font(R.font.bitter_bold, FontWeight.Bold))
-private val orchardTypography = phoneTypography.copy(
-    headlineMedium = phoneTypography.headlineMedium.copy(
-        fontFamily = bitter, fontSize = 32.sp, lineHeight = 38.sp, letterSpacing = (-0.6).sp
-    ),
-    headlineSmall = phoneTypography.headlineSmall.copy(fontFamily = bitter),
-    titleLarge = phoneTypography.titleLarge.copy(fontFamily = bitter)
-)
-
 @Composable
-internal fun RevePhoneTheme(design: PhoneDesign, darkAppearance: Boolean, content: @Composable () -> Unit) {
-    val orchard = design == PhoneDesign.Orchard
-    val colors = when (design) {
-        PhoneDesign.ServiceHandover -> if (darkAppearance) handoverDark else handoverLight
-        PhoneDesign.Orchard -> if (darkAppearance) orchardDark else orchardLight
-    }
-    CompositionLocalProvider(LocalPhoneColors provides colors, LocalPhoneDesign provides design) {
+internal fun RevePhoneTheme(darkAppearance: Boolean, content: @Composable () -> Unit) {
+    val colors = if (darkAppearance) handoverDark else handoverLight
+    CompositionLocalProvider(LocalPhoneColors provides colors) {
         MaterialTheme(
             colorScheme = remember(colors) { colors.material(darkAppearance) },
-            typography = if (orchard) orchardTypography else phoneTypography,
+            typography = phoneTypography,
             shapes = phoneShapes,
             content = content
         )

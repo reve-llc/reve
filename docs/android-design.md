@@ -1,11 +1,11 @@
 # Android design guide
 
-The [Service Handover master](../DESIGN.md) defines the default phone experience. The [Orchard master](orchard/DESIGN.md) defines the alternative. Both implement the same [product requirements](../PRODUCT.md) in Jetpack Compose. Use **More → Appearance → Design** to switch on this device. The choice persists separately from light or dark appearance.
+The [Service Handover master](../DESIGN.md) defines the [Android app](../PRODUCT.md) for every role. **More → Appearance** switches between light and dark and remembers the choice on this device. On first use the app follows the system setting. The [Orchard master](orchard/DESIGN.md) documents a browser-only alternative.
 
 | Design | Visual cues | Impeccable component examples |
 | --- | --- | --- |
-| [Service Handover](../DESIGN.md) | Warm ivory, plum app bar, Hanken Grotesk and violet actions | [Default sidecar](../.impeccable/design.json) |
-| [Orchard](orchard/DESIGN.md) | Pale blue, deep teal, Bitter titles, pear selection and larger times | [Orchard sidecar](orchard/.impeccable/design.json) |
+| [Service Handover](../DESIGN.md) | Warm ivory, plum app bar, Hanken Grotesk and violet actions | [Android sidecar](../.impeccable/design.json) |
+| [Orchard](orchard/DESIGN.md) · Concept | Pale blue, deep teal, Bitter titles, pear selection and larger times | [Orchard sidecar](orchard/.impeccable/design.json) |
 
 ## Compare the designs
 
@@ -48,12 +48,12 @@ Use the role picker only for memberships granted to that account. Opening a deta
 
 ## Review checklist
 
-1. Use `$impeccable` with the target screen. Read the relevant master, the [native brief](../.impeccable/surfaces/n-java-com-revellc-reve-phoneworkspace-kt-d629e8e6.md) and the [prototype brief](../.impeccable/surfaces/prototype-reve-android-index-html.md). Load Orchard explicitly when working from the root.
-2. Exercise the affected flows above in each design. Inspect light and dark appearance at compact and regular phone widths, including 320 and 390 dp. Increase Android font scale to 1.3. Check titles, long property names, currency, tab labels and keyboard clearance.
+1. Use `$impeccable` with the target screen. Read the relevant master, the [native brief](../.impeccable/surfaces/n-java-com-revellc-reve-phoneworkspace-kt-d629e8e6.md) and the [prototype brief](../.impeccable/surfaces/prototype-reve-android-index-html.md). Load Orchard explicitly for changes to its browser example.
+2. Exercise the affected flows in Service Handover on Android. Check both browser examples for shared prototype changes. Inspect light and dark appearance at compact and regular phone widths, including 320 and 390 dp. Increase Android font scale to 1.3. Check titles, long property names, currency, tab labels and keyboard clearance.
 3. Confirm that unscheduled work has no time column. For scheduled work, check that the same instant returned as `2026-12-21T19:00:00Z` and `2026-12-21T15:00:00-04:00` sorts and displays identically on Android 11.
 4. Check 48 dp touch targets, named controls, focus order, selected states and announcements. Aim for 4.5:1 text contrast and 3:1 for large type. Test empty, loading, error, blocked, ready, pending and offline states where applicable.
 5. Run the Impeccable detector on changed prototype files. Review Compose on an emulator or device and capture the result. A browser detector cannot certify a native screen. Record any gap in the PR. This review is manual. [Issue #49](https://github.com/reve-llc/reve/issues/49) tracks a separate CI experiment.
 
 ## Assets and scope
 
-The prototype, listing photos and Hanken Grotesk web font came from the Service Handover working draft associated with [PR #48](https://github.com/reve-llc/reve/pull/48). The APK uses its existing pilot WebP assets. Orchard adds [Bitter](https://github.com/google/fonts/tree/main/ofl/bitter) at weight 700, exported as TTF and WOFF2. Both font licenses ship with the [prototype assets](../prototype/reve-android/assets) and [Android assets](../android/app/src/main/assets/licenses). The comparison is separate from the deployed web client.
+The prototype, listing photos and Hanken Grotesk web font came from the Service Handover working draft associated with [PR #48](https://github.com/reve-llc/reve/pull/48). Android packages the pilot WebP assets, Hanken Grotesk and [its license](../android/app/src/main/assets/licenses). The [prototype assets](../prototype/reve-android/assets) also include [Bitter Bold](https://github.com/google/fonts/tree/main/ofl/bitter) and its license for Orchard. The comparison is separate from the deployed web client.

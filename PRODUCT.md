@@ -30,4 +30,4 @@ The limited pilot uses Casa Maré and Villa Jacaranda. Existing documentation in
 
 ## Design Scope
 
-Design for Android phones. Give Manager, Owner and Worker equal attention. Service Handover is the default and Orchard is an optional appearance. Both use the same records and actions. Keep the job queue, property list, guest handover, and spending decisions on separate screens.
+Design for Android phones. Give Manager, Owner and Worker equal attention. Use Service Handover for every role in light and dark appearance. Orchard remains a browser concept for comparison. Keep the job queue, property list, guest handover, and spending decisions on separate screens.

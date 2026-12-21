@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-21T18:39:23+00:00",
+  "generatedAt": "2026-12-21T19:03:42+00:00",
   "title": "Design System for Reve Android · Orchard",
   "extensions": {
     "colorMeta": {
@@ -653,7 +653,7 @@
   ],
   "narrative": {
     "northStar": "Orchard",
-    "overview": "The Manager can scan a day by time, the Worker can find the current step, and the Owner can spot the amount under review. Bold serif headings identify the screen. Closely spaced rows keep the work and its status together.\n\nSelect Orchard under More → Appearance → Design. The [default Service Handover design](../../DESIGN.md) and Orchard share the same [Android workflows](../../docs/android-design.md). Colors above apply to both Android and the browser prototype of Orchard. Frontmatter dimensions and type use CSS units. The Android measurements below follow [PhoneTheme.kt](../../android/app/src/main/java/com/revellc/reve/PhoneTheme.kt) and the Compose screens.",
+    "overview": "The Manager can scan a day by time, the Worker can find the current step, and the Owner can spot the amount under review. Bold serif headings identify the screen. Closely spaced rows keep the work and its status together.\n\nPreview Orchard in the [browser comparison](../../prototype/index.html). It explores the same [role flows](../android-design.md) as [Service Handover](../../DESIGN.md), the only design in the Android app. The colors and measurements below describe the concept. Frontmatter dimensions and type use CSS units.",
     "keyCharacteristics": [
       "A pear green house mark sits beside Reve on a dark blue bar.",
       "Bold tabular times align across the job queue and handover steps.",

@@ -63,7 +63,7 @@ private fun screenInset() = if (LocalConfiguration.current.screenWidthDp <= 350)
 
 @Composable
 internal fun WorkspaceApp(
-    model: WorkspaceModel, darkAppearance: Boolean, setDesign: (PhoneDesign) -> Unit, setDarkAppearance: (Boolean) -> Unit
+    model: WorkspaceModel, darkAppearance: Boolean, setDarkAppearance: (Boolean) -> Unit
 ) {
     BackHandler(enabled = model.canGoBack(), onBack = model::back)
     val account = model.account
@@ -96,7 +96,7 @@ internal fun WorkspaceApp(
                     when {
                         account == null -> AuthForm(model, accepting = model.page == Page.AcceptInvitation)
                         model.switchingRole -> Text("Switching workspace…", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                        else -> WorkspacePage(model, darkAppearance, setDesign, setDarkAppearance)
+                        else -> WorkspacePage(model, darkAppearance, setDarkAppearance)
                     }
                 }
             }
@@ -281,7 +281,7 @@ internal fun PhoneBack(model: WorkspaceModel, fallback: Page = Page.Jobs) {
 
 @Composable
 internal fun MoreScreen(
-    model: WorkspaceModel, darkAppearance: Boolean, setDesign: (PhoneDesign) -> Unit, setDarkAppearance: (Boolean) -> Unit
+    model: WorkspaceModel, darkAppearance: Boolean, setDarkAppearance: (Boolean) -> Unit
 ) {
     Heading("More")
     when (model.account?.role) {
@@ -293,7 +293,6 @@ internal fun MoreScreen(
         "owner" -> RecordRow("Notifications", "Review recent property activity") { model.open(Page.Notifications, rememberCurrent = true) }
     }
     SectionHeading("Appearance")
-    Choice("Design", LocalPhoneDesign.current, PhoneDesign.entries, PhoneDesign::label, setDesign)
     TextButton(onClick = { setDarkAppearance(!darkAppearance) }) {
         Text(if (darkAppearance) "Use light appearance" else "Use dark appearance")
     }

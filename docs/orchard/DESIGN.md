@@ -126,7 +126,7 @@ components:
 
 The Manager can scan a day by time, the Worker can find the current step, and the Owner can spot the amount under review. Bold serif headings identify the screen. Closely spaced rows keep the work and its status together.
 
-Select Orchard under More → Appearance → Design. The [default Service Handover design](../../DESIGN.md) and Orchard share the same [Android workflows](../../docs/android-design.md). Colors above apply to both Android and the browser prototype of Orchard. Frontmatter dimensions and type use CSS units. The Android measurements below follow [PhoneTheme.kt](../../android/app/src/main/java/com/revellc/reve/PhoneTheme.kt) and the Compose screens.
+Preview Orchard in the [browser comparison](../../prototype/index.html). It explores the same [role flows](../android-design.md) as [Service Handover](../../DESIGN.md), the only design in the Android app. The colors and measurements below describe the concept. Frontmatter dimensions and type use CSS units.
 
 **Key Characteristics:**
 
