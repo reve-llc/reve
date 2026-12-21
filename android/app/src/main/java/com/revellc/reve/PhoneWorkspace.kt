@@ -1,7 +1,6 @@
 package com.revellc.reve
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,14 +25,12 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,7 +47,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -74,7 +70,7 @@ internal fun WorkspaceApp(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Column {
-                PhoneAppBar(account, model)
+                PhoneAppBar()
                 if (model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
         },
@@ -130,7 +126,7 @@ internal fun PhoneNotice(message: String, kind: NoticeKind) {
 
 @Composable
 internal fun PhoneOnlyScreen() {
-    Scaffold(topBar = { PhoneAppBar(null, null) }) { insets ->
+    Scaffold(topBar = { PhoneAppBar() }) { insets ->
         Column(
             Modifier.fillMaxSize().padding(insets).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -142,7 +138,7 @@ internal fun PhoneOnlyScreen() {
 }
 
 @Composable
-private fun PhoneAppBar(account: Account?, model: WorkspaceModel?) {
+private fun PhoneAppBar() {
     val colors = LocalPhoneColors.current
     Box(
         Modifier.fillMaxWidth().background(colors.mast).statusBarsPadding(),
@@ -151,39 +147,20 @@ private fun PhoneAppBar(account: Account?, model: WorkspaceModel?) {
         Row(
             Modifier.widthIn(max = phoneWidth).fillMaxWidth().heightIn(min = 60.dp)
                 .padding(horizontal = screenInset(), vertical = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                PhoneIcon(R.drawable.workspace_brand, 26, colors.brand)
-                Text("Reve", color = colors.mastInk, style = MaterialTheme.typography.headlineSmall)
-            }
-            if (account != null && model != null) WorkspacePicker(account, model)
+            PhoneIcon(R.drawable.workspace_brand, 26, colors.brand)
+            Text("Reve", color = colors.mastInk, style = MaterialTheme.typography.headlineSmall)
         }
     }
 }
 
 @Composable
-private fun WorkspacePicker(account: Account, model: WorkspaceModel) {
-    val colors = LocalPhoneColors.current
-    val name = account.role.replaceFirstChar(Char::uppercase)
+private fun RolePicker(account: Account, model: WorkspaceModel) {
     var expanded by remember(account.id, account.role) { mutableStateOf(false) }
-    if (account.roles.size <= 1) {
-        Text(name, color = colors.mastInk, style = MaterialTheme.typography.titleMedium)
-        return
-    }
-    Box {
-        OutlinedButton(
-            onClick = { expanded = true },
-            enabled = !model.switchingRole,
-            border = BorderStroke(1.dp, colors.mastOutline),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.mastInk),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 13.dp),
-            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Switch workspace, $name selected" }
-        ) {
-            Text(name)
-            Box(Modifier.padding(start = 8.dp)) { PhoneIcon(R.drawable.workspace_down, 16) }
-        }
+    Column {
+        RecordRow("Role", account.role.replaceFirstChar(Char::uppercase)) { expanded = true }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             listOf("manager", "owner", "worker").filter { it in account.roles }.forEach { role ->
                 DropdownMenuItem(
@@ -283,8 +260,10 @@ internal fun PhoneBack(model: WorkspaceModel, fallback: Page = Page.Jobs) {
 internal fun MoreScreen(
     model: WorkspaceModel, darkAppearance: Boolean, setDarkAppearance: (Boolean) -> Unit
 ) {
+    val account = model.account ?: return
     Heading("More")
-    when (model.account?.role) {
+    if (account.roles.size > 1) RolePicker(account, model)
+    when (account.role) {
         "manager" -> {
             RecordRow("Spending", "Track requests for your properties") { model.open(Page.Spending, rememberCurrent = true) }
             RecordRow("Invitations", "Invite an owner or worker to a property") { model.open(Page.Invitations, rememberCurrent = true) }

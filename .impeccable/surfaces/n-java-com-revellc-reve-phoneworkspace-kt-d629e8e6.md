@@ -17,7 +17,7 @@ Mode: Operate
 
 **STORY** — A worker finishes cleaning. The manager sees whether the check-in can proceed. An owner reviews the cost of a repair.
 
-**FIRST VIEWPORT** — The role sits opposite Reve. Below the screen title, show the job date and filters, the current stop and its reference or the owner's property rows. Schedule sits beside Jobs when it fits. Keep the active destination visible. Follow native motion settings.
+**FIRST VIEWPORT** — Keep only the Reve mark and name in the app bar. Show **More → Role** for accounts with multiple roles. Mark the active role and offer only assigned roles. Below the screen title, show the job date and filters, the current stop and its reference or the owner's property rows. Schedule sits beside Jobs when it fits. Keep the active destination visible. Follow native motion settings.
 
 **FORM** — Use Service Handover (seed:efc14e1e645c96dc) for all Android roles in daylight and after dark. Keep Orchard in the browser comparison only.
 

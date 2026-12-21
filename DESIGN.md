@@ -9,7 +9,6 @@ colors:
   mast: "#2e2540"
   mast-ink: "#f9f5ff"
   mast-secondary: "#e2d7ef"
-  mast-line: "#9380a4"
   brand: "#dfc7fc"
   line: "#dcd4df"
   rail: "#f1edf5"
@@ -32,7 +31,6 @@ colors:
   dark-selected: "#463359"
   dark-mast: "#191420"
   dark-mast-ink: "#f9f2fe"
-  dark-mast-line: "#897398"
   dark-warning: "#ffc0a5"
   dark-warning-bg: "#54291c"
   dark-ready: "#ade4c9"
@@ -152,11 +150,11 @@ Use pill actions, 10 dp filters, 8 dp inputs and thumbnails, 12 dp notices and c
 - **Guest handover** — Pair arrival time with the property, follow with the gate explanation and connect the linked jobs vertically in sequence. Only actionable steps carry a chevron.
 - **Guided walkthrough** — Show one stop, where to stand and the manager’s chosen photo or playable video. Keep the example above the live camera and the new take. Offer one primary action at a time, with Retake secondary. Never offer a gallery picker. Separate entry restrictions and pending sync from step progress. Only a manager can replace the reference from a completed visit.
 - **Spending** — Show property, amount, status, category and reason before decision controls. Fill the approval button and outline decline. Preserve quote, rule, notes and history where available.
-- **Forms and navigation** — Keep persistent field labels, visible focus, Material press feedback and named controls. Use an outlined picker for multiple roles and show the current role as text for one role. Respect the platform animation settings.
+- **Forms and navigation** — Keep persistent field labels, visible focus, Material press feedback and named controls. Keep only the Reve mark and name in the app bar. Show **More → Role** for accounts with multiple roles. Mark the active role and offer only assigned roles. Respect the platform animation settings.
 
 ## Do's and Don'ts
 
 - Do show why work is blocked and where the user can go next.
-- Do keep the role and property visible when context changes.
+- Do keep the property visible when context changes.
 - Don't announce readiness from an unsynced checklist step.
 - Don't use color alone, hide currency or place several unrelated tasks inside one card.

@@ -60,8 +60,6 @@ const sections = {
 const roleDescriptions = { Manager: "Coordinate jobs and properties", Owner: "Review activity and spending", Worker: "Complete assigned work" };
 const screen = document.querySelector("#screen");
 const navigation = document.querySelector("#navigation");
-const roleTrigger = document.querySelector("#role-trigger");
-const roleOptions = document.querySelector("#role-options");
 const notice = document.querySelector("#notice");
 
 const state = { role: "Manager", page: "jobs", detail: "", property: "all", attention: false, trail: [] };
@@ -275,13 +273,25 @@ function alertsPage() {
   </ul>`;
 }
 
+function rolePicker() {
+  if (preview.get("roles") === "single") return "";
+  return `<details class="role-picker">
+    <summary class="entry-button">
+      <span class="entry-info"><strong>Role</strong><span class="entry-meta">${state.role}</span></span>
+      ${icon("next", 16)}
+    </summary>
+    <div class="role-options">${Object.keys(sections).map(role => `<button class="role-option" type="button" data-role="${role}" aria-pressed="${state.role === role}">
+      <span>${role}</span><small>${roleDescriptions[role]}</small>${state.role === role ? icon("check", 17) : ""}</button>`).join("")}</div>
+  </details>`;
+}
+
 function morePage() {
   const destinations = state.role === "Manager" ? [
     ["Spending", "Track requests for your properties", "spending", "spending"],
     ["Invitations", "Invite an owner or worker to a property", "invitation", "invitations"],
     ["Checklist templates", "Review the steps assigned to a job", "checklist", "templates"],
   ] : state.role === "Owner" ? [["Notifications", "Review recent property activity", "bell", "updates"]] : [];
-  return `${heading("More")}
+  return `${heading("More")}${rolePicker()}
     ${destinations.length ? `<ul class="entries">${destinations.map(([title, meta, symbol, page]) => row({ title, meta, symbol, page, detail: "" })).join("")}</ul>` : ""}
     <div class="action-row"><button class="button secondary" data-action="theme" aria-pressed="${document.documentElement.dataset.theme === "dark"}">Dark appearance</button></div>
     `;
@@ -337,10 +347,6 @@ function render() {
   navigation.innerHTML = destinations.map(([id, title, symbol]) => `<button class="nav-item" data-nav="${id}" ${state.page === id ? 'aria-current="page"' : ""}>
     <span class="nav-icon">${icon(symbol)}</span><span>${title}</span></button>`).join("");
   screen.innerHTML = renderers[state.page]();
-  document.querySelector("#active-role").textContent = state.role;
-  roleTrigger.setAttribute("aria-label", `Switch workspace, ${state.role} selected`);
-  roleOptions.innerHTML = Object.keys(sections).map(role => `<button class="role-option" type="button" data-role="${role}" aria-pressed="${state.role === role}">
-    <span>${role}</span><small>${roleDescriptions[role]}</small>${state.role === role ? icon("check", 17) : ""}</button>`).join("");
 }
 
 function positionScreen(scrollTop = 0) {
@@ -371,28 +377,20 @@ function message(text) {
   noticeTimer = setTimeout(() => { notice.textContent = ""; }, 3500);
 }
 
-function hideRoles(focus = false) {
-  roleOptions.hidden = true;
-  roleTrigger.setAttribute("aria-expanded", "false");
-  if (focus) roleTrigger.focus();
+function closeRolePicker() {
+  const picker = screen.querySelector(".role-picker[open]");
+  if (!picker) return false;
+  picker.open = false;
+  picker.querySelector("summary").focus();
+  return true;
 }
-
-roleTrigger.addEventListener("click", () => {
-  if (!roleOptions.hidden) return hideRoles();
-  roleOptions.hidden = false;
-  roleTrigger.setAttribute("aria-expanded", "true");
-  roleOptions.querySelector('[aria-pressed="true"]').focus();
-});
-document.querySelector("#role-arrow").innerHTML = icon("down", 16);
 
 document.addEventListener("click", (event) => {
   const button = event.target.closest("button");
-  if (!event.target.closest(".role-control")) hideRoles();
   if (!button) return;
   const { role, nav, page, detail, action } = button.dataset;
   if (role) {
-    hideRoles();
-    if (role === state.role) return roleTrigger.focus();
+    if (role === state.role) return closeRolePicker();
     Object.assign(state, { role, page: sections[role][0][0], detail: "", property: "all", attention: false, trail: [] });
     render();
     positionScreen();
@@ -435,8 +433,7 @@ document.addEventListener("click", (event) => {
 });
 
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !roleOptions.hidden) hideRoles(true);
-  if (event.key === "Escape" && roleOptions.hidden && state.trail.length && !event.target.closest(".role-control")) goBack();
+  if (event.key === "Escape" && !closeRolePicker() && state.trail.length) goBack();
 });
 screen.addEventListener("change", ({ target }) => {
   if (target.id === "property-filter") {

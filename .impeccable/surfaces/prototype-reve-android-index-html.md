@@ -21,7 +21,7 @@ The browser prototype covers the Android phone shell and the daily work of Manag
 
 **SIGNATURE MOVE** — The check-in job opens a dedicated three-step guest handover. Completing cleaning in the Worker flow updates readiness in Manager.
 
-**SYSTEM** — One role picker, bottom tabs on main screens, scannable rows, status words and symbols, visible focus and a dark scheme.
+**SYSTEM** — A brand-only top bar, More → Role for multiple roles, bottom tabs on main screens, scannable rows, status words and symbols, visible focus and a dark scheme.
 
 **MUST HOLD** — Account role controls available actions. Data is illustrative and all mutations stay in the browser. Keep the property and a human-readable status attached to each job. Give Jobs, Properties, and Guest handover individual screens.
 

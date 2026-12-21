@@ -18,10 +18,10 @@ These browser examples illustrate hierarchy and interactions with sample data. T
 | Role | Main destinations in order | Test the handoff |
 | --- | --- | --- |
 | Manager | Jobs, Properties, Chat, More | Filter by property or Needs attention. Open Staffed check-in → View guest handover. Check the blocking reason, ordered steps and arrival time. Use Schedule job to start from a property. |
-| Worker | My jobs, Chat, More | Open Turnover cleaning. Finish the checklist, then switch to Manager in the prototype. Check that the same arrival is ready. On device, distinguish saved, pending, failed and confirmed work. |
+| Worker | My jobs, Chat, More | Open Turnover cleaning. Finish the checklist, then return to My jobs and choose **More → Role → Manager** in the prototype. Check that the same arrival is ready. On device, distinguish saved, pending, failed and confirmed work. |
 | Owner | Properties, Jobs, Spending, Chat, More | Open a property and its jobs. Review a pending spending request, verify the property and currency, and approve or decline. The decision removes both actions. |
 
-Use the role picker only for memberships granted to that account. Opening a detail hides the tabs. Back returns to the previous context. The job filters survive a detail visit. Workers see their assigned jobs. Owners start at Properties and can access automatic approvals through Spending. Manager spending, invitations and checklist templates live in More.
+Keep only the Reve mark and name in the app bar. Show **More → Role** for accounts with multiple roles. Mark the active role and offer only assigned roles. Choosing a different role opens its home screen. A single-role account has no Role row. In the comparison, check **Single role** to test that case. Opening a detail hides the tabs. Back returns to the previous context. The job filters survive a detail visit. Workers see their assigned jobs. Owners start at Properties and can access automatic approvals through Spending. Manager spending, invitations and checklist templates live in More.
 
 ## Guided walkthrough
 

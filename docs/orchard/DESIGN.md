@@ -13,7 +13,6 @@ colors:
   selected: "#d7f187"
   mast: "#113647"
   mast-ink: "#f3fcff"
-  mast-line: "#8bb0bc"
   warning: "#932d20"
   warning-bg: "#ffe5dc"
   ready: "#125b44"
@@ -31,7 +30,6 @@ colors:
   dark-selected: "#334d15"
   dark-mast: "#091b23"
   dark-mast-ink: "#e3f4fc"
-  dark-mast-line: "#82a8b7"
   dark-warning: "#ffbaae"
   dark-warning-bg: "#552320"
   dark-ready: "#a1e3c9"
@@ -138,7 +136,7 @@ Preview Orchard in the [browser comparison](../../prototype/index.html). It expl
 
 - **Primary.** Use deep blue for times, links and filled actions (`active`). Pair filled actions with `active-ink`. Use pear green for the mark (`brand`) and selections (`selected`).
 - **Status.** Pair rust with peach for blocked work (`warning`, `warning-bg`) and green with mint for readiness (`ready`, `ready-bg`).
-- **Neutral.** Use pale sky for the page (`surface`), white for the request summary (`panel`) and blue grey for bottom navigation (`rail`). Use `ink` for names, `secondary` for context, `line` for dividers and `outline` for controls. Pair `mast` with `mast-ink` and outline the role picker in `mast-line`.
+- **Neutral.** Use pale sky for the page (`surface`), white for the request summary (`panel`) and blue grey for bottom navigation (`rail`). Use `ink` for names, `secondary` for context, `line` for dividers and `outline` for controls. Pair `mast` with `mast-ink`.
 
 In dark appearance switch every role to its `dark-` counterpart. Action blue becomes light, the selection fill becomes olive and the mark stays bright.
 
@@ -162,7 +160,7 @@ Use pill buttons, circular handover markers and rounded rectangles for property 
 
 ## Components
 
-- **Navigation.** Keep the role opposite Reve. Offer a picker for multiple roles. Highlight the current tab with a capsule behind its icon (50 × 28dp) and a bold label. Details use Back.
+- **Navigation.** Keep only the Reve mark and name in the app bar. Show **More → Role** for accounts with multiple roles. Mark the active role and offer only assigned roles. Highlight the current tab with a capsule behind its icon (50 × 28dp) and a bold label. Details use Back.
 - **Manager.** Lead each job row with the time. On Guest handover, explain entry readiness above the linked steps. Connect their markers with a fine vertical line.
 - **Guided walkthrough** — Show one stop, where to stand and the manager’s chosen photo or playable video. Keep the example above the live camera and the new take. Offer one primary action at a time, with Retake secondary. Never offer a gallery picker. Separate entry restrictions and pending sync from step progress. Only a manager can replace the reference from a completed visit.
 - **Owner.** Pair property names with cropped thumbnails (76 × 56dp) or a house icon. Give the spending summary 16dp of padding. On a pending request, follow the decision note with a filled Approve request button and an outlined Decline request button.

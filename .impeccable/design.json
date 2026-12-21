@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-21T19:03:42+00:00",
+  "generatedAt": "2026-12-21T19:11:31+00:00",
   "title": "Reve Android · Service Handover",
   "extensions": {
     "colorMeta": {
@@ -248,7 +248,7 @@
     "northStar": "Service Handover",
     "overview": "Service Handover is the Android design for all three roles in light and dark appearance. A person opening a job should see the property, the current state and the next available action together. Managers can trace a blocked arrival to the work it depends on. Workers can distinguish a saved step from a confirmed one. Owners can review the amount and reason before deciding.",
     "keyCharacteristics": [
-      "Show the current role and offer the picker when more than one is available.",
+      "Keep only the Reve mark and name in the app bar. Show More → Role for accounts with multiple roles. Mark the active role and offer only assigned roles.",
       "Job status appears next to the relevant job and uses explicit words.",
       "Property images identify the location at the point of use."
     ],
@@ -256,7 +256,7 @@
     "dos": [
       "Do name the property and status in every queue row.",
       "Do place the reason for a blocked job next to the steps that resolve it.",
-      "Do keep the workspace name visible while navigating between screens.",
+      "Do keep the property visible when context changes.",
       "Do give the job queue, property list, and guest handover individual screens.",
       "Keep the fixed reference and standing directions in view during live capture and review."
     ],
