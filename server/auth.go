@@ -17,8 +17,9 @@ import (
 )
 
 const (
-	sessionCookie = "reve_session"
-	sessionLife   = 12 * time.Hour
+	sessionCookie     = "reve_session"
+	sessionLife       = 365 * 24 * time.Hour
+	sessionRenewAfter = 24 * time.Hour
 )
 
 var dummyPasswordHash, _ = bcrypt.GenerateFromPassword([]byte("invalid-account-sentinel"), bcrypt.DefaultCost)
@@ -72,18 +73,40 @@ func requestToken(r *http.Request) string {
 	return ""
 }
 
-func (a *app) authenticate(r *http.Request) (user, error) {
+func (a *app) authenticate(r *http.Request) (user, time.Time, error) {
 	value := requestToken(r)
 	if !validToken(value) {
-		return user{}, pgx.ErrNoRows
+		return user{}, time.Time{}, pgx.ErrNoRows
 	}
 	var account user
-	err := a.db.QueryRow(r.Context(), `SELECT u.id, login.email, login.name, u.role, login.id
+	var expiresAt time.Time
+	err := a.db.QueryRow(r.Context(), `SELECT u.id, login.email, login.name, u.role, login.id, s.expires_at
 		FROM sessions s JOIN users u ON s.user_id = u.id
 		JOIN users login ON login.id = COALESCE(u.login_id, u.id)
 		WHERE s.token_hash = $1 AND s.expires_at > now()`,
-		tokenHash(value)).Scan(&account.ID, &account.Email, &account.Name, &account.Role, &account.loginID)
-	return account, err
+		tokenHash(value)).Scan(&account.ID, &account.Email, &account.Name, &account.Role, &account.loginID, &expiresAt)
+	return account, expiresAt, err
+}
+
+func (a *app) renewSession(w http.ResponseWriter, r *http.Request, expiresAt time.Time) error {
+	// Role switches replace the credential and set their own cookie.
+	if time.Until(expiresAt) > sessionLife-sessionRenewAfter ||
+		r.URL.Path == "/api/v1/session/role" || r.URL.Path == "/api/v1/native/session/role" {
+		return nil
+	}
+	// Only one concurrent request needs to renew this session. Never recreate
+	// a session deleted by sign-out or a switch to another role.
+	value := requestToken(r)
+	updated, err := a.db.Exec(r.Context(), `UPDATE sessions SET expires_at = $1
+		WHERE token_hash = $2 AND expires_at = $3 AND expires_at > now()`,
+		time.Now().Add(sessionLife), tokenHash(value), expiresAt)
+	if err != nil {
+		return err
+	}
+	if updated.RowsAffected() == 1 && r.Header.Get("Authorization") == "" {
+		a.setSessionCookie(w, value, int(sessionLife.Seconds()))
+	}
+	return nil
 }
 
 func (a *app) startSession(w http.ResponseWriter, r *http.Request) {
