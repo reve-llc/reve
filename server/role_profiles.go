@@ -35,6 +35,10 @@ func (a *app) switchRole(w http.ResponseWriter, r *http.Request, account user) {
 	if !readJSON(w, r, &input) {
 		return
 	}
+	if account.Email == "" {
+		writeError(w, http.StatusForbidden, "This invitation is for a single role.")
+		return
+	}
 	if input.Role != "manager" && input.Role != "owner" && input.Role != "worker" {
 		writeError(w, http.StatusBadRequest, "Choose a workspace role.")
 		return

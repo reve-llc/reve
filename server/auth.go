@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -79,16 +80,24 @@ func (a *app) authenticate(r *http.Request) (user, time.Time, error) {
 		return user{}, time.Time{}, pgx.ErrNoRows
 	}
 	var account user
-	var expiresAt time.Time
-	err := a.db.QueryRow(r.Context(), `SELECT u.id, login.email, login.name, u.role, login.id, s.expires_at
+	var expiresAt pgtype.Timestamptz
+	err := a.db.QueryRow(r.Context(), `SELECT u.id, COALESCE(login.email,''), login.name, u.role, login.id, s.expires_at
 		FROM sessions s JOIN users u ON s.user_id = u.id
 		JOIN users login ON login.id = COALESCE(u.login_id, u.id)
 		WHERE s.token_hash = $1 AND s.expires_at > now()`,
 		tokenHash(value)).Scan(&account.ID, &account.Email, &account.Name, &account.Role, &account.loginID, &expiresAt)
-	return account, expiresAt, err
+	return account, expiresAt.Time, err
 }
 
 func (a *app) renewSession(w http.ResponseWriter, r *http.Request, expiresAt time.Time) error {
+	// pgx maps PostgreSQL infinity to a zero Time. An invitation session
+	// lasts until revocation, but the browser cookie needs a fresh lifetime.
+	if expiresAt.IsZero() {
+		if r.URL.Path == "/api/v1/session" && r.Header.Get("Authorization") == "" {
+			a.setSessionCookie(w, requestToken(r), int(sessionLife.Seconds()))
+		}
+		return nil
+	}
 	// Role switches replace the credential and set their own cookie.
 	if time.Until(expiresAt) > sessionLife-sessionRenewAfter ||
 		r.URL.Path == "/api/v1/session/role" || r.URL.Path == "/api/v1/native/session/role" {
