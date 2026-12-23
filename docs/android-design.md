@@ -60,7 +60,29 @@ Place the page title opposite Reve in the top bar. Allow two lines and keep the 
 2. Exercise the affected flows in Service Handover on Android. Check both browser examples for shared prototype changes. Inspect light and dark appearance at compact and regular phone widths, including 320 and 390 dp. Increase Android font scale to 1.3. Check titles, long property names, currency, tab labels and keyboard clearance.
 3. Confirm that unscheduled work has no time column. For scheduled work, check that the same instant returned as `2026-12-21T19:00:00Z` and `2026-12-21T15:00:00-04:00` sorts and displays identically on Android 11.
 4. Check 48 dp touch targets, named controls, focus order, selected states and announcements. Aim for 4.5:1 text contrast and 3:1 for large type. Test empty, loading, error, blocked, ready, pending and offline states where applicable.
-5. Run the Impeccable detector on changed prototype files. Review Compose on an emulator or device and capture the result. A browser detector cannot certify a native screen. Record any gap in the PR. This review is manual. [Issue #49](https://github.com/reve-llc/reve/issues/49) tracks a separate CI experiment.
+5. Run the Impeccable detector on changed prototype files. Review Compose on an emulator or device and capture the result. A browser detector cannot certify a native screen. Record any gap in the PR. This review is manual. The [CI trial](#impeccable-trial) is advisory.
+
+## Impeccable trial
+
+The [Android design trial](../.github/workflows/design-trial.yml) runs on pull requests that touch the phone app, its designs, the comparison prototype or the trial. It has read-only access. Review its job summary separately from the required API, web and Android checks. Production web screens are outside this trial.
+
+On Linux x64 with Python 3 and Google Chrome, run the following from the repository root. Use the same engine and checksum as CI.
+
+```sh
+trial=$(mktemp -d)
+curl -fsSL https://github.com/pbakaus/impeccable/releases/download/engine-v0.1.35/impeccable-linux-x64 -o "$trial/impeccable" &&
+  echo "a11f6e63263cb2f8e7500aea6c1f9a46194a7ed305c2c22054f166c019fb8334  $trial/impeccable" | sha256sum --check &&
+  chmod +x "$trial/impeccable" &&
+  python3 scripts/design-trial.py "$trial/impeccable"
+```
+
+The trial checks a plain heading and a deliberate gradient regression, then scans the shared source. It renders the manager queue at 390 × 844 in both designs and appearances. A separate Chrome check compares the rendered surface, ink, app bar and primary action colors with the matching master. Missing entry pages, missing Kotlin files and incomplete runs are coverage gaps.
+
+### Findings from the trial
+
+- Replaying [PR #48](https://github.com/reve-llc/reve/pull/48) found 19 Kotlin files and no prototype. The detector missed a gradient in a Compose text brush. It detected the equivalent HTML gradient twice and left the plain heading alone. Count duplicate findings as one issue.
+- Replaying [PR #50](https://github.com/reve-llc/reve/pull/50) took 8.8 seconds locally. The shared source produced 11 type-size and eight radius advisories. The 9 px radius appeared in both HTML and CSS. The rendered scans returned no findings. A deliberate change to the dark Service Handover app bar appeared only in the separate color comparison.
+- Keep this check advisory for browser changes. The source scan combines designs, so a value used by one design may fall outside the other's scale. Review each finding in context. Continue native checks for typography, touch targets, navigation, offline state and capture. [Issue #49](https://github.com/reve-llc/reve/issues/49) tracks the experiment.
 
 ## Assets and scope
 
