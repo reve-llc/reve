@@ -178,3 +178,8 @@ button.google-sign-in { display: inline-grid; place-items: center; padding: 0; b
   background: var(--surface);
 }
 .job-work summary { cursor: pointer; padding-block: .75rem; }
+
+.invite-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
+.invite-actions button.secondary { margin-top: 0; }
+.invite-form canvas { display: block; max-width: 100%; height: auto !important; margin-block: 1rem; }
+.invite-form h2, .invite-form h3 { overflow-wrap: anywhere; }

@@ -126,6 +126,13 @@ internal fun AuthForm(model: WorkspaceModel, accepting: Boolean) {
     var code by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
 
+    var emailInvite by remember { mutableStateOf(false) }
+    if (accepting && !emailInvite) {
+        JoinByCode(model)
+        TextButton(enabled = !model.busy, onClick = { emailInvite = true }) { Text("Use an email invitation") }
+        TextButton(enabled = !model.busy, onClick = { model.open(Page.SignInPage) }) { Text("Back to sign in") }
+        return
+    }
     if (accepting) {
         Text("Enter the code you received. If you already use Reve, enter your current password.")
         Field("Invitation code", code, { code = it })
@@ -139,7 +146,7 @@ internal fun AuthForm(model: WorkspaceModel, accepting: Boolean) {
             if (accepting) model.acceptInvitation(code, name, password)
             else model.signIn(email, password)
         }) { Text(if (accepting) "Accept invitation" else "Sign in") }
-    TextButton(onClick = { model.open(if (accepting) Page.SignInPage else Page.AcceptInvitation) }) {
+    TextButton(enabled = !model.busy, onClick = { model.open(if (accepting) Page.SignInPage else Page.AcceptInvitation) }) {
         Text(if (accepting) "Back to sign in" else "Accept an invitation")
     }
 }
@@ -217,7 +224,7 @@ internal fun WorkspacePage(
         }
         else -> Unit
     }
-    if (model.error != null && model.page != Page.Invitations && !model.busy) {
+    if (model.error != null && !model.busy && (model.page != Page.Invitations || model.properties.isEmpty())) {
         OutlinedButton(onClick = model::reload) { Text("Try again") }
     }
 }
@@ -251,16 +258,29 @@ internal fun Detail(label: String, value: String) {
 
 @Composable
 private fun InviteForm(model: WorkspaceModel, properties: List<Property>) {
-    var address by remember { mutableStateOf("") }
+    model.invitation?.let { result ->
+        InvitationResult(result, properties)
+        Button(onClick = model::closeInvitation) { Text("Done") }
+        return
+    }
+    var method by remember { mutableStateOf("QR code or link") }
+    val byCode = method == "QR code or link"
+    var recipient by remember(method) { mutableStateOf("") }
     var role by remember { mutableStateOf("Worker") }
     var property by remember(properties) { mutableStateOf(properties.first()) }
 
-    Field("Email address", address, { address = it }, KeyboardType.Email)
+    Choice("Invite by", method, listOf("QR code or link", "Email"), { it }, { method = it })
+    if (byCode) {
+        Text("Create an account for one person. They can sign in without an email or password.")
+        Field("Name", recipient, { recipient = it })
+    } else Field("Email address", recipient, { recipient = it }, KeyboardType.Email)
     Choice("Workspace", role, listOf("Worker", "Owner"), { it }, { role = it })
     Choice("Property", property, properties, Property::name, { property = it })
-    Button(enabled = address.isNotBlank() && !model.busy,
-        onClick = { model.invite(address, role.lowercase(), property) }) { Text("Create invitation") }
-    model.invitation?.let { result -> InvitationResult(result) }
+    Button(enabled = recipient.isNotBlank() && !model.busy,
+        onClick = { model.invite(recipient, role.lowercase(), property, byCode) }) {
+        Text(if (byCode) "Create account" else "Create invitation")
+    }
+    DeviceAccounts(model, properties)
 }
 
 @Composable
@@ -277,7 +297,7 @@ internal fun <T> Choice(label: String, selected: T, values: List<T>, name: (T) -
 }
 
 @Composable
-private fun InvitationResult(invitation: Invitation) {
+private fun InvitationResult(invitation: Invitation, properties: List<Property>) {
     val context = LocalContext.current
     var copied by remember(invitation.token) { mutableStateOf(false) }
     val expires = remember(invitation.expiresAt) {
@@ -286,7 +306,12 @@ private fun InvitationResult(invitation: Invitation) {
     }
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Invitation created", style = MaterialTheme.typography.titleLarge)
+            Text(invitation.account?.name ?: "Invitation created", style = MaterialTheme.typography.titleLarge)
+            invitation.account?.let { account ->
+                Text(listOfNotNull(workspaceName(account.role),
+                    properties.find { it.id == account.propertyId }?.name).joinToString(" · "))
+                ShareDeviceCode(invitation.token)
+            }
             Text("Share this code privately with the invited person. It can be used once and expires $expires.")
             OutlinedTextField(invitation.token, onValueChange = {}, readOnly = true,
                 modifier = Modifier.fillMaxWidth(), label = { Text("Invitation code") })

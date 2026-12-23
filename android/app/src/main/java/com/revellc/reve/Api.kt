@@ -60,7 +60,12 @@ internal fun JSONObject.readEntryGate(): EntryGate? = optJSONObject("entryGate")
 }
 
 data class SignIn(val account: Account, val token: String)
-data class Invitation(val token: String, val expiresAt: String)
+data class DeviceAccount(val id: String, val name: String, val role: String, val propertyId: String, val status: String)
+data class Invitation(val token: String, val expiresAt: String, val account: DeviceAccount? = null)
+
+private fun JSONObject.deviceAccount() = DeviceAccount(
+    getString("id"), getString("name"), getString("role"), getString("propertyId"), getString("status")
+)
 
 class ApiError(val status: Int, message: String) : IOException(message)
 
@@ -213,6 +218,30 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
 
     suspend fun removePush(token: String) {
         request("/push-device", token, method = "DELETE")
+    }
+
+    suspend fun join(code: String): SignIn {
+        val result = JSONObject(request("/native/session/invitation", method = "POST", body = JSONObject().put("token", code)))
+        return SignIn(result.getJSONObject("user").account(), result.getString("token"))
+    }
+
+    suspend fun deviceAccounts(token: String): List<DeviceAccount> =
+        JSONArray(request("/device-accounts", token)).records { it.deviceAccount() }
+
+    suspend fun createDevice(token: String, name: String, role: String, property: Property): Invitation {
+        val body = JSONObject().put("name", name).put("role", role).put("propertyId", property.id)
+        return deviceInvitation(request("/device-accounts", token, "POST", body))
+    }
+
+    suspend fun replaceDevice(token: String, id: String) =
+        deviceInvitation(request("/device-accounts/$id/invitation", token, "POST"))
+
+    private fun deviceInvitation(response: String): Invitation = JSONObject(response).run {
+        Invitation(getString("token"), getString("expiresAt"), getJSONObject("account").deviceAccount())
+    }
+
+    suspend fun revokeDevice(token: String, id: String) {
+        request("/device-accounts/$id/access", token, "DELETE")
     }
 
     suspend fun acceptInvitation(code: String, name: String, password: String) {

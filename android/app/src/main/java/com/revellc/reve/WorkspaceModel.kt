@@ -102,6 +102,8 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         private set
     internal var incomeConflict by mutableStateOf(false)
         private set
+    var deviceAccounts by mutableStateOf<List<DeviceAccount>>(emptyList())
+        private set
     var invitation by mutableStateOf<Invitation?>(null)
         private set
 
@@ -246,6 +248,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         notifications = emptyList()
         notificationPreferences = null
         invitation = null
+        deviceAccounts = emptyList()
         profiles = emptyList()
         automation = null
         templates = emptyList()
@@ -262,7 +265,13 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         val cacheRevision = OfflineWork.changes.value
         runRequest {
             when (next) {
-                Page.Properties, Page.Invitations, Page.ScheduleProperty -> {
+                Page.Invitations -> {
+                    val list = api.properties(key)
+                    val devices = api.deviceAccounts(key)
+                    val apply = { properties = list; deviceAccounts = devices }
+                    apply
+                }
+                Page.Properties, Page.ScheduleProperty -> {
                     val result = api.properties(key)
                     val apply = { properties = result }
                     apply
@@ -1090,12 +1099,42 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
 
     private class WorkInputError(message: String) : IOException(message)
 
-    fun invite(email: String, role: String, property: Property) {
+    fun join(code: String) = runRequest {
+        val result = api.join(code)
+        val apply = { installSession(result) }
+        apply
+    }
+
+    fun manageDevice(device: DeviceAccount, revoke: Boolean) {
+        val key = token ?: return
+        runRequest {
+            val result = if (revoke) {
+                api.revokeDevice(key, device.id)
+                null
+            } else api.replaceDevice(key, device.id)
+            val apply = {
+                invitation = result
+                deviceAccounts = deviceAccounts.map {
+                    if (it.id == device.id) result?.account ?: it.copy(status = "inactive") else it
+                }
+                if (revoke) status = "Access revoked for ${device.name}."
+            }
+            apply
+        }
+    }
+
+    fun closeInvitation() { invitation = null }
+
+    fun invite(recipient: String, role: String, property: Property, byCode: Boolean) {
         val key = token ?: return
         invitation = null
         runRequest {
-            val result = api.invite(key, email, role, property)
-            val apply = { invitation = result }
+            val result = if (byCode) api.createDevice(key, recipient.trim(), role, property)
+                else api.invite(key, recipient.trim(), role, property)
+            val apply = {
+                invitation = result
+                if (result.account != null) deviceAccounts = listOf(result.account) + deviceAccounts
+            }
             apply
         }
     }
