@@ -85,6 +85,10 @@ func serve(ctx context.Context, db *pgxpool.Pool) error {
 	if err != nil {
 		return err
 	}
+	trigger, err := configuredScheduleTrigger(ctx)
+	if err != nil {
+		return err
+	}
 	objects, err := configuredStore(ctx, localHTTP)
 	if err != nil {
 		return err
@@ -113,7 +117,7 @@ func serve(ctx context.Context, db *pgxpool.Pool) error {
 	stopped := make(chan struct{})
 	go func() { defer close(stopped); dispatchSchedules(scheduler, db) }()
 	defer func() { stopScheduler(); <-stopped }()
-	handler := (&app{db: db, objects: objects, localHTTP: localHTTP, webDir: webDir, pushEnabled: sender != nil, google: googleSignIn}).handler()
+	handler := (&app{db: db, objects: objects, localHTTP: localHTTP, webDir: webDir, pushEnabled: sender != nil, google: googleSignIn, scheduler: trigger}).handler()
 	server := &http.Server{Addr: address, Handler: handler, ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second}
 	result := make(chan error, 1)

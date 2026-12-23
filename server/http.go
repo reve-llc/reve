@@ -23,6 +23,7 @@ type app struct {
 	pushEnabled bool
 	webDir      string
 	google      *googleSignIn
+	scheduler   *scheduleTrigger
 }
 
 type accountHandler func(http.ResponseWriter, *http.Request, user)
@@ -135,6 +136,9 @@ func (a *app) handler() http.Handler {
 	}))
 	mux := http.NewServeMux()
 	mux.Handle("/api/", origin.Handler(api))
+	if a.scheduler != nil {
+		mux.HandleFunc("POST "+schedulePath, a.triggerSchedule)
+	}
 	if a.webDir != "" {
 		mux.HandleFunc("/", a.serveWeb)
 	}
