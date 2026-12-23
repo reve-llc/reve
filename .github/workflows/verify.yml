@@ -201,7 +201,9 @@ jobs:
 
           gcloud run jobs update reve-migrate --image="$image" --project="$GCP_PROJECT" --region="$GCP_REGION" --quiet
           gcloud run jobs execute reve-migrate --wait --project="$GCP_PROJECT" --region="$GCP_REGION" --quiet
-          gcloud run services update reve-pilot --image="$image" --deploy-health-check --project="$GCP_PROJECT" --region="$GCP_REGION" --quiet
+          gcloud run services update reve-pilot --image="$image" --deploy-health-check \
+            --update-env-vars="REVE_SCHEDULER_SUBJECT=118372756723299438931,REVE_SCHEDULER_AUDIENCE=https://reve-pilot-2eyqh2nvsa-ue.a.run.app/internal/schedule" \
+            --project="$GCP_PROJECT" --region="$GCP_REGION" --quiet
 
           gcloud run services describe reve-pilot --project="$GCP_PROJECT" --region="$GCP_REGION" --format=json |
             jq -er --arg image "$image" '

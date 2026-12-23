@@ -92,3 +92,23 @@ Reve can use Google on the web after an invited user accepts their Reve invitati
 4. In a fresh browser, open a protected workspace link and sign in with an accepted pilot account's matching Google email. Confirm the requested record opens and the account has its original role and property access. Sign out and repeat to verify the link. Cancel an authorization, then try a Google test account that has no Reve invitation. Confirm both attempts return to sign-in without a workspace session. Sign in with email and password to verify the existing option.
 
 To turn the feature off, remove `REVE_GOOGLE_ORIGIN`, `REVE_GOOGLE_CLIENT_ID`, and `REVE_GOOGLE_CLIENT_SECRET` from the Cloud Run service in the same update. Email and password remain available with or without Google. The automatic image-only release preserves the existing service configuration.
+
+## Automatic job dispatch
+
+Cloud Scheduler sends a POST to the serving revision every minute, including when Cloud Run has scaled to zero. The release workflow sets the audience to the full endpoint URL and the subject to the unique numeric ID of the dedicated `reve-scheduler` service account. That identity needs no project roles or database access. The API verifies the Google ID token before running the same transactional sweep as `reve schedule`. The trigger is absent when both settings are unset.
+
+For a new pilot, enable `cloudscheduler.googleapis.com`, create the service account and check its `uniqueId` against `REVE_SCHEDULER_SUBJECT` in the release workflow before deployment. After the release succeeds, create the trigger once.
+
+```sh
+project=reve-rentals-pilot
+region=us-east1
+target=https://reve-pilot-2eyqh2nvsa-ue.a.run.app/internal/schedule
+gcloud scheduler jobs create http reve-schedule --project="$project" --location="$region" \
+  --schedule='* * * * *' --time-zone=Etc/UTC --attempt-deadline=55s \
+  --uri="$target" --http-method=POST --oidc-token-audience="$target" \
+  --oidc-service-account-email="reve-scheduler@$project.iam.gserviceaccount.com"
+gcloud scheduler jobs describe reve-schedule --project="$project" --location="$region" \
+  --format='yaml(state,lastAttemptTime,status,scheduleTime)'
+```
+
+Check for HTTP 204 in Cloud Run request logs on consecutive minutes. A failure returns a non-success status to Scheduler. The next sweep catches up from each property's committed cursor. To suspend the external trigger, pause `reve-schedule` in Cloud Scheduler. Startup and in-process sweeps still run.
