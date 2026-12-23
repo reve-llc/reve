@@ -1,0 +1,44 @@
+name: Android design trial
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'android/app/src/**'
+      - 'prototype/**'
+      - 'DESIGN.md'
+      - 'PRODUCT.md'
+      - '.impeccable/**'
+      - 'docs/orchard/**'
+      - 'docs/android-design.md'
+      - '.github/workflows/design-trial.yml'
+      - 'scripts/design-trial.py'
+
+permissions:
+  contents: read
+
+jobs:
+  trial:
+    name: Impeccable (advisory)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned Impeccable engine
+        run: |
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/pbakaus/impeccable/releases/download/engine-v0.1.35/impeccable-linux-x64 \
+            --output impeccable
+          echo 'a11f6e63263cb2f8e7500aea6c1f9a46194a7ed305c2c22054f166c019fb8334  impeccable' | sha256sum --check
+          chmod +x impeccable
+      - name: Compare browser designs and report native coverage
+        shell: bash
+        run: |
+          python3 scripts/design-trial.py "$RUNNER_TEMP/impeccable" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Report incomplete trial
+        if: failure()
+        run: echo 'Trial incomplete. Inspect the job log before interpreting results.' >> "$GITHUB_STEP_SUMMARY"
