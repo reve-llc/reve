@@ -30,7 +30,7 @@ type accountHandler func(http.ResponseWriter, *http.Request, user)
 
 func (a *app) requireAccount(next accountHandler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		account, err := a.authenticate(r)
+		account, expiresAt, err := a.authenticate(r)
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):
 			writeError(w, http.StatusUnauthorized, "Sign in to continue.")
@@ -39,6 +39,10 @@ func (a *app) requireAccount(next accountHandler) http.HandlerFunc {
 		case r.Header.Get("X-Reve-Profile") != "" && r.Header.Get("X-Reve-Profile") != account.ID:
 			writeError(w, http.StatusConflict, "Your workspace changed. Reload this page to continue.")
 		default:
+			if err := a.renewSession(w, r, expiresAt); err != nil {
+				serverError(w, err)
+				return
+			}
 			next(w, r, account)
 		}
 	}

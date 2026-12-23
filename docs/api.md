@@ -11,7 +11,7 @@ Both clients use the same HTTPS API at `/api/v1`. Responses are JSON except for 
 | `GET /session` | | `200 {user}` |
 | `DELETE /session` | | `204`. Ends the server session and clears the browser cookie. |
 
-A user is `{id, email, name, role}`. Roles are `owner`, `worker` and `manager`. Session credentials are opaque, expire in 12 hours and are stored hashed on the server. Android encrypts its current credential with an Android Keystore key to restore the signed-in workspace after a restart. Signing out clears the active device credential. A browser cannot read an authenticated response across origins.
+A user is `{id, email, name, role}`. Roles are `owner`, `worker` and `manager`. Reve remembers the last signed-in workspace by default. Each session lasts 365 days and renews on authenticated use at most once per day. A still-valid older session renews on its next use. Browser sessions use a persistent HttpOnly cookie. Android encrypts its credential with an Android Keystore key. The server stores only a hash of the credential. Sign out on shared devices. Signing out, removing local data, revocation or expiry requires a new sign-in. A browser cannot read an authenticated response across origins.
 
 ## Properties and jobs
 
