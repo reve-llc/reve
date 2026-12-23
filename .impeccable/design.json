@@ -261,6 +261,7 @@
     ],
     "rules": [],
     "dos": [
+      "Show the person, role and property for QR or email invitations. Keep prototype invitations inert.",
       "Do name the property and status in every queue row.",
       "Do place the reason for a blocked job next to the steps that resolve it.",
       "Do keep the property visible when context changes.",

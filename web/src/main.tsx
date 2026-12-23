@@ -13,6 +13,7 @@ import { AssignJob, JobProfiles, PropertySchedule } from "./job-profiles";
 import { ChecklistTemplates, JobPlanDetails, PropertyChecklistPage, ScheduleJobPage, scheduleDate } from "./scheduling";
 import { RentalDetails, RentalListings, RentalsHeader, type Section } from "./rentals/site";
 import googleButton from "./google-sign-in.png?no-inline";
+import { DeviceAccounts, Join } from "./device-invitations";
 import "./style.css";
 
 function notice(error: unknown) {
@@ -107,7 +108,7 @@ function AuthPage({ accept = false, onSignIn }: { accept?: boolean; onSignIn: (u
           <img src={googleButton} width="180" height="40" alt="Sign in with Google" />
         </button>}
         {confirmingGoogle && <Link to="/sign-in" state={{ from: returnTo }} replace onClick={() => setError("")}>Sign in without linking Google</Link>}
-        <p className="auth-link"><Link to={accept ? "/sign-in" : "/accept-invitation"}>{accept ? "Back to sign in" : "Accept an invitation"}</Link></p>
+        <p className="auth-link"><Link to={accept ? "/sign-in" : "/join"}>{accept ? "Back to sign in" : "Accept an invitation"}</Link></p>
       </main>
     </div>
   );
@@ -218,6 +219,17 @@ function JobContext({ job, role }: { job: Job; role: User["role"] }) {
 }
 
 function InviteForm({ properties }: { properties: Property[] }) {
+  const [email, setEmail] = useState(false);
+  if (!properties.length) return <p className="muted">You need an assigned property before you can create an invitation.</p>;
+  return <>
+    <label className="invite-form">Invite by<select value={email ? "email" : "device"} onChange={e => setEmail(e.target.value === "email")}>
+      <option value="device">QR code or link</option><option value="email">Email</option>
+    </select></label>
+    {email ? <EmailInviteForm properties={properties} /> : <DeviceAccounts properties={properties} />}
+  </>;
+}
+
+function EmailInviteForm({ properties }: { properties: Property[] }) {
   const [sent, setSent] = useState<{ token: string; expiresAt: string }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -239,7 +251,6 @@ function InviteForm({ properties }: { properties: Property[] }) {
     }
   }
 
-  if (!properties.length) return <p className="muted">You need an assigned property before you can create an invitation.</p>;
   return <>
     <form className="details invite-form" onSubmit={submit}>
       <label>Email address<input type="email" name="email" required /></label>
@@ -406,6 +417,9 @@ function App() {
     <Route path="/sign-in" element={sessionStatus ?? (signedIn
       ? <Navigate replace to={workspaceReturnPath(location.state?.from ?? new URLSearchParams(location.search).get("returnTo"))} />
       : <AuthPage key="sign-in" onSignIn={onSignIn} />)} />
+    <Route path="/join" element={sessionStatus ?? (signedIn
+      ? <Navigate replace to="/workspace" />
+      : <Join onSignIn={onSignIn} />)} />
     <Route path="/accept-invitation" element={sessionStatus ?? (signedIn
       ? <Navigate replace to="/workspace" />
       : <AuthPage key="accept" accept onSignIn={onSignIn} />)} />

@@ -160,6 +160,8 @@ Use pill buttons, circular handover markers and rounded rectangles for property 
 
 ## Components
 
+- **Invitations** — Let a manager choose a QR code or link for a named person, or an email invitation. Keep the role and property visible. Label the comparison as a preview and never issue a real code there.
+
 - **Navigation.** Place the page title opposite Reve in the top bar. Allow two lines and keep the full title accessible. Show it once. Show **More → Role** for accounts with multiple roles. Mark the active role and offer only assigned roles. Highlight the current tab with a capsule behind its icon (50 × 28dp) and a bold label. Details use Back.
 - **Manager.** Lead each job row with the time. On Guest handover, explain entry readiness above the linked steps. Connect their markers with a fine vertical line.
 - **Job profiles** — Show each rule’s job title, trigger, schedule and assignment. Identify the inherited profile or property override. Show unassigned work under Needs attention.

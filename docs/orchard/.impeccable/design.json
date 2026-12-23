@@ -647,6 +647,7 @@
       }
     ],
     "dos": [
+      "Show the person, role and property for QR or email invitations. Keep prototype invitations inert.",
       "Do keep text labels visible when an icon changes color.",
       "Do preserve the time column when a job title wraps.",
       "Keep the fixed reference and standing directions in view during live capture and review.",

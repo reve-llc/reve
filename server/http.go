@@ -80,6 +80,12 @@ func (a *app) handler() http.Handler {
 	api.HandleFunc("POST /api/v1/session/google", limitAuth(a.startGoogleSignIn))
 	api.HandleFunc("GET /api/v1/session/google/callback", a.finishGoogleSignIn)
 	api.HandleFunc("POST /api/v1/session/google/link", limitAuth(a.startSession))
+	api.HandleFunc("GET /api/v1/device-accounts", a.requireAccount(a.deviceAccounts))
+	api.HandleFunc("POST /api/v1/device-accounts", a.requireAccount(a.issueDeviceCode))
+	api.HandleFunc("POST /api/v1/device-accounts/{id}/invitation", a.requireAccount(a.issueDeviceCode))
+	api.HandleFunc("DELETE /api/v1/device-accounts/{id}/access", a.requireAccount(a.issueDeviceCode))
+	api.HandleFunc("POST /api/v1/session/invitation", limitAuth(a.redeemDeviceCode))
+	api.HandleFunc("POST /api/v1/native/session/invitation", limitAuth(a.redeemDeviceCode))
 	api.HandleFunc("POST /api/v1/invitations", a.requireAccount(a.createInvitation))
 	api.HandleFunc("POST /api/v1/invitations/accept", limitAuth(a.acceptInvitation))
 	api.HandleFunc("GET /api/v1/notifications", a.requireAccount(a.listNotifications))
@@ -166,7 +172,7 @@ func (a *app) serveWeb(w http.ResponseWriter, r *http.Request) {
 	}
 	path := r.URL.Path
 	switch {
-	case path == "/", path == "/sign-in", path == "/accept-invitation", path == "/workspace",
+	case path == "/", path == "/sign-in", path == "/join", path == "/accept-invitation", path == "/workspace",
 		path == "/stays", path == "/living", path == "/properties",
 		strings.HasPrefix(path, "/stays/property/"), strings.HasPrefix(path, "/living/property/"), strings.HasPrefix(path, "/properties/property/"),
 		path == "/workspace/properties", path == "/workspace/jobs", path == "/workspace/notifications", path == "/workspace/chat", path == "/workspace/invitations", path == "/workspace/spending",

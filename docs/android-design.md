@@ -23,6 +23,10 @@ These browser examples illustrate hierarchy and interactions with sample data. T
 
 Place the page title opposite Reve in the top bar. Allow two lines and keep the full title accessible. Show it once. Show **More → Role** for accounts with multiple roles. Mark the active role and offer only assigned roles. Choosing a different role opens its home screen. A single-role account has no Role row. In the comparison, check **Single role** to test that case. Opening a detail hides the tabs. Back returns to the previous context. The job filters survive a detail visit. Workers see their assigned jobs. Owners start at Properties and can access automatic approvals through Spending. Manager spending, invitations and checklist templates live in More.
 
+## Invitations
+
+In **More → Invitations**, managers create a Worker or Owner account for one property using the person’s name. Show the one-time QR code, link sharing and expiry together. Confirm before replacing or revoking access. The recipient chooses **Accept an invitation → Scan QR code** or pastes the link. Keep the paste option available if camera access is denied. Keep email invitations separate. Both browser prototypes only preview the selection.
+
 ## Job profiles and tasks
 
 - **Manager** — In More → Job profiles, define which workflow or task to create, the guest offset or calendar schedule, access duration and assignment. Show the job title, timing and assignment in each rule row. Default applies unless the property has a replacement. Under Properties → Automatic jobs and stays, enter guest dates in the displayed time zone, choose a worker per service and optionally replace the workflow. Check an unassigned job with Needs attention and assign an eligible property worker.
@@ -42,7 +46,7 @@ Place the page title opposite Reve in the top bar. Allow two lines and keep the 
 
 | Screen family | Design and behavior | Compose source |
 | --- | --- | --- |
-| Sign-in and invitation | Label inputs, mask passwords, disable incomplete submissions and announce errors. Keep invitation codes private. | MainActivity.kt |
+| Sign-in and invitation | Label inputs, mask passwords, disable incomplete submissions and announce errors. Keep invitation codes private. | MainActivity.kt, DeviceInvitations.kt |
 | Workspace | Keep progress below the app bar. Use one column, safe insets, keyboard clearance and system Back. At a smallest device width of 600 dp or above, show the phone and web guidance. | PhoneWorkspace.kt, MainActivity.kt |
 | Jobs and handover | Group by day, distinguish downloaded and live work, clear empty filters in one action. A blocked arrival explains the prerequisite. A manager exception stays explicit. | PhoneJobs.kt |
 | Property and activity | Show a recognizable property thumbnail or fallback. Keep activity, income, checklist instructions and job history on dedicated screens. | PhoneProperties.kt, PropertyActivity.kt |

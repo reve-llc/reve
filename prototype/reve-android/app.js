@@ -321,7 +321,8 @@ function schedulePage() {
 function invitationsPage() {
   return `${backButton()}${heading("Invitations")}
     <section class="action-panel"><form class="form" data-form="invite">
-      <label>Email address<input name="email" type="email" required maxlength="150"></label>
+      <label>Invite by<select name="method"><option>QR code or link</option><option>Email</option></select></label>
+      <label><span id="recipient-label">Name</span><input name="recipient" required maxlength="150"></label>
       <label>Role<select name="role"><option>Worker</option><option>Owner</option></select></label>
       <label>Property<select name="property">${Object.entries(properties).map(([id, property]) => `<option value="${id}">${property.name}</option>`).join("")}</select></label>
       <button class="button" type="submit">Preview invitation</button>
@@ -551,7 +552,13 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !closePicker() && state.trail.length) goBack();
 });
 screen.addEventListener("change", ({ target }) => {
-  if (target.id === "profile") {
+  if (target.form?.dataset.form === "invite" && target.name === "method") {
+    const email = target.value === "Email";
+    screen.querySelector("#recipient-label").textContent = email ? "Email address" : "Name";
+    target.form.elements.recipient.type = email ? "email" : "text";
+    target.form.elements.recipient.value = "";
+    screen.querySelector("#invitation-result").hidden = true;
+  } else if (target.id === "profile") {
     profileIndex = Number(target.value);
     render();
   } else if (target.form?.dataset.form === "rule") ruleFields(target.form);
@@ -592,7 +599,7 @@ screen.addEventListener("submit", (event) => {
     message("Job added to today’s queue");
   } else if (event.target.dataset.form === "invite") {
     const result = screen.querySelector("#invitation-result");
-    result.textContent = `Invitation preview for ${values.email} as ${values.role} at ${properties[values.property].name}. No message was sent.`;
+    result.textContent = `${values.method} preview for ${values.recipient} as ${values.role} at ${properties[values.property].name}. No account or sign-in code was created.`;
     result.hidden = false;
   }
 });
@@ -605,6 +612,9 @@ root.dataset.design = preview.get("design") === "orchard" ? "orchard" : "handove
 root.dataset.theme = preview.get("theme") === "dark" ? "dark" : "light";
 render();
 switch (preview.get("scene")) {
+  case "invitations":
+    openPage("invitations");
+    break;
   case "profiles":
     openPage("profiles");
     break;

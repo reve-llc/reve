@@ -11,7 +11,7 @@ Both clients use the same HTTPS API at `/api/v1`. Responses are JSON except for 
 | `GET /session` | | `200 {user}` |
 | `DELETE /session` | | `204`. Ends the server session and clears the browser cookie. |
 
-A user is `{id, email, name, role}`. Roles are `owner`, `worker` and `manager`. Reve remembers the last signed-in workspace by default. Each session lasts 365 days and renews on authenticated use at most once per day. A still-valid older session renews on its next use. Browser sessions use a persistent HttpOnly cookie. Android encrypts its credential with an Android Keystore key. The server stores only a hash of the credential. Sign out on shared devices. Signing out, removing local data, revocation or expiry requires a new sign-in. A browser cannot read an authenticated response across origins.
+A user is `{id, email, name, role}`. Roles are `owner`, `worker` and `manager`. Reve remembers the last signed-in workspace by default. A password or Google session lasts 365 days and renews on authenticated use at most once per day. A still-valid older session renews on its next use. Browser sessions use a persistent HttpOnly cookie. Android encrypts its credential with an Android Keystore key. The server stores only a hash of the credential. Sign out on shared devices. Signing out, removing local data, revocation or expiry requires a new sign-in. A browser cannot read an authenticated response across origins.
 
 ## Properties and jobs
 
@@ -36,6 +36,23 @@ A property is `{id, name, accessInstructions}`. A job is `{id, title, propertyId
 Job-linked conversations and media carry the same property ID as the job. The API applies permissions to every lookup, including direct links. An inaccessible record returns `404`, and list responses include only authorized records. Media responses use `Cache-Control: no-store` and carry the validated content type from the metadata. Storage keys, credentials and bucket URLs stay on the server.
 
 ## Invitations
+
+### Account created by a manager
+
+A manager can create a separate Worker or Owner account for one assigned property. It has a name and no email or password. Only the issuing manager can list its status, replace its invitation or revoke access while assigned to the property. A replacement keeps the same account and assignments.
+
+| Method and path | Request | Response |
+| --- | --- | --- |
+| `POST /device-accounts` | `{name, role, propertyId}` | `201 {account, token, expiresAt}` |
+| `GET /device-accounts` | | `200` array of `{id, name, role, propertyId, status}` with pending, expired, active or inactive status |
+| `POST /device-accounts/{id}/invitation` | | `201` fresh invitation. Invalidates the previous invitation and session. |
+| `DELETE /device-accounts/{id}/access` | | `204` cancels invitations and sessions for this account. |
+| `POST /session/invitation` | `{token}` | `201 {user}` with a persistent browser cookie |
+| `POST /native/session/invitation` | `{token}` | `201 {user, token}` with a separate Android session credential |
+
+Share the invitation privately. The QR code and link carry the same random one-time value in the URL fragment at `/join#<token>`. Opening a page never consumes it. The first successful redemption within 48 hours creates a session without a server expiry. Android protects the session with its Keystore. Browsers refresh their 365-day cookie when restoring the session. Sign-out or manager revocation ends access. After losing local storage or changing devices, ask the issuing manager for a new invitation. The server stores hashes of both credentials. Revoking access cannot erase files already downloaded to an offline device.
+
+### Email invitation
 
 | Method and path | Request | Response |
 | --- | --- | --- |
