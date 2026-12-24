@@ -71,6 +71,8 @@ type Bill = {
   supplier: string;
   category: string;
   invoice: string;
+  payment_ref?: string;
+  account?: string;
   charge: number;
   cost: number;
   currency: string;
@@ -87,7 +89,14 @@ type Rule = {
   settings: { counterparty?: string; parts?: Split[] };
 };
 export type Book = {
-  timeline?: { property_id: string; property: string; actor: string; recorded_at: string; action: string; reference: string }[];
+  timeline?: {
+    property_id: string;
+    property: string;
+    actor: string;
+    recorded_at: string;
+    action: string;
+    reference: string;
+  }[];
   statements?: {
     closing: string;
     through: string;
@@ -107,6 +116,7 @@ export type Book = {
   bills: Bill[];
   rules: Rule[];
   events: { id: number; recorded_at: string; outcome: string; version: number; event: string }[];
+  members?: { id: string; name: string; role: string; property_id: string }[];
   sources: {
     id: string;
     property_id: string;
@@ -116,11 +126,20 @@ export type Book = {
     coverage_start: string;
     coverage_end: string;
     approved_at: string;
+    participants?: Record<string, string>;
     preview: {
-      rows?: { amount: number; currency: string; reference: string }[];
+      attachments?: string[];
+      rows?: {
+        amount: number;
+        currency: string;
+        reference: string;
+        date: string;
+        kind: string;
+        counterparty: string;
+      }[];
       text?: string;
       candidates?: string[];
-      messages?: { Author: string; Timestamp: string; Text: string }[];
+      messages?: { Author: string; Timestamp: string; Text: string; Attachment: string }[];
     };
   }[];
   evidence: {
@@ -132,7 +151,14 @@ export type Book = {
     status: string;
     description: string;
   }[];
-  lines: { booked: string; property_id: string; account: string; currency: string; amount: number; id: string }[];
+  lines: {
+    booked: string;
+    property_id: string;
+    account: string;
+    currency: string;
+    amount: number;
+    id: string;
+  }[];
 };
 type Command = {
   action: string;
@@ -227,24 +253,36 @@ function Allocation({ book, t, send }: { book: Book; t: Item; send: Send }) {
     amount: 0,
   });
   const eligible = book.evidence.filter(
-    (x) => x.currency === t.currency && Math.round(x.amount * 100) === Math.abs(t.amount),
+    (x) => x.currency === t.currency && Math.round(x.amount * 100) === Math.abs(t.amount) + t.deduction,
   );
   const saved = book.rules?.find(
-    (r) =>
+    (r, i, all) =>
       r.account === t.account &&
       r.workflow === "expenses" &&
+      !all
+        .slice(0, i)
+        .some(
+          (newer) =>
+            newer.account === r.account &&
+            newer.property_id === r.property_id &&
+            newer.workflow === r.workflow,
+        ) &&
       r.settings.counterparty === t.counterparty.toUpperCase() &&
       r.mode !== "manual",
   );
   const bill = book.bills.find(
     (b) =>
       b.state === "settled" &&
+      b.payment_ref === t.reference &&
+      b.account === t.account &&
       !b.simulated &&
       b.currency === t.currency &&
       b.cost === -t.amount &&
-      b.supplier === t.counterparty,
+      b.supplier.toLowerCase() === t.counterparty.toLowerCase(),
   );
-  const initial = blank(book.properties.find((p) => p.id === (bill?.property_id || eligible[0]?.property_id)));
+  const initial = blank(
+    book.properties.find((p) => p.id === (bill?.property_id || eligible[0]?.property_id)),
+  );
   const [parts, set] = useState<Split[]>(
     saved?.settings.parts?.length
       ? saved.settings.parts
@@ -363,7 +401,10 @@ function Allocation({ book, t, send }: { book: Book; t: Item; send: Send }) {
                       step=".01"
                       value={(percent ? p.percent : p.amount) / 100 || ""}
                       onChange={(e) =>
-                        update(i, percent ? { percent: minor(e.target.value) } : { amount: minor(e.target.value) })
+                        update(
+                          i,
+                          percent ? { percent: minor(e.target.value) } : { amount: minor(e.target.value) },
+                        )
                       }
                     />
                   </label>
@@ -556,11 +597,18 @@ export function Reconciliation({
 export function Statement({ book, send }: { book: Book; send: Send }) {
   const [month, select] = useState("");
   const [property, choose] = useState("");
-  const rows = book.entries.filter((e) => (!property || e.property_id === property) && e.booked.startsWith(month));
+  const rows = book.entries.filter(
+    (e) => (!property || e.property_id === property) && e.booked.startsWith(month),
+  );
   return (
     <>
       <div className="filters">
-        <input aria-label="Statement month" type="month" value={month} onChange={(e) => select(e.target.value)} />
+        <input
+          aria-label="Statement month"
+          type="month"
+          value={month}
+          onChange={(e) => select(e.target.value)}
+        />
         <select aria-label="Statement property" value={property} onChange={(e) => choose(e.target.value)}>
           <option value="">All properties</option>
           {book.properties.map((p) => (
@@ -572,7 +620,11 @@ export function Statement({ book, send }: { book: Book; send: Send }) {
       </div>
       {unique([...book.entries, ...book.bills].map((e) => e.currency)).map((c) => {
         const entries = rows.filter((e) => e.currency === c);
-        const subtotal = (...kinds: string[]) => sum(entries.filter((e) => kinds.includes(e.kind)), (e) => e.bank);
+        const subtotal = (...kinds: string[]) =>
+          sum(
+            entries.filter((e) => kinds.includes(e.kind)),
+            (e) => e.bank,
+          );
         const balance = sum(
           book.entries.filter(
             (e) =>
@@ -597,10 +649,12 @@ export function Statement({ book, send }: { book: Book; send: Send }) {
             <h2>Available · {money(balance - due, c)}</h2>
             <p>
               {subtotal("opening") !== 0 && <>Opening balance {money(subtotal("opening"), c)} · </>}
-              {subtotal("contribution", "distribution") !== 0 && <>Owner transfers {money(subtotal("contribution", "distribution"), c)} · </>}
+              {subtotal("contribution", "distribution") !== 0 && (
+                <>Owner transfers {money(subtotal("contribution", "distribution"), c)} · </>
+              )}
               {subtotal("refund") !== 0 && <>Refunds {money(subtotal("refund"), c)} · </>}
-              Income after deductions {money(subtotal("income", "booking"), c)} · Expenses {money(subtotal("expense", "reimbursement"), c)}{" "}
-              · Fees{" "}
+              Income after deductions {money(subtotal("income", "booking"), c)} · Expenses{" "}
+              {money(subtotal("expense", "reimbursement"), c)} · Fees{" "}
               {money(
                 sum(entries, (e) => e.fee),
                 c,
@@ -795,12 +849,17 @@ function EntryForm({ section, book, send }: { section: string; book: Book; send:
             ) : upload ? (
               <>
                 <label>
-                  <input type="checkbox" name="live" /> Live bank statement · apply enabled matching rules after
-                  review
+                  <input type="checkbox" name="live" /> Live bank statement · apply enabled matching rules
+                  after review
                 </label>
                 <label>
                   Statement, document or conversation
-                  <input type="file" required name="file" accept=".csv,.xlsx,.txt,.pdf,.jpg,.jpeg,.png,.webp" />
+                  <input
+                    type="file"
+                    required
+                    name="file"
+                    accept=".csv,.xlsx,.txt,.zip,.pdf,.jpg,.jpeg,.png,.webp"
+                  />
                 </label>
               </>
             ) : (
@@ -955,8 +1014,8 @@ function Settlement({ book, send }: { book: Book; send: Send }) {
         }}
       >
         <p>
-          Select one supplier, account and currency. This records payment outside Reve and posts all selected items
-          in the order shown.
+          Select one supplier, account and currency. This records payment outside Reve and posts all selected
+          items in the order shown.
         </p>
         <h3>Bank debits</h3>
         {debit.map((t) => (
@@ -968,7 +1027,11 @@ function Settlement({ book, send }: { book: Book; send: Send }) {
         <h3>Invoices</h3>
         {eligible.map((b) => (
           <label key={b.id}>
-            <input type="checkbox" checked={bills.includes(b.id)} onChange={() => select(toggle(bills, b.id))} />{" "}
+            <input
+              type="checkbox"
+              checked={bills.includes(b.id)}
+              onChange={() => select(toggle(bills, b.id))}
+            />{" "}
             {b.invoice} · {b.supplier} · {money(b.cost, b.currency)}
           </label>
         ))}
@@ -1005,32 +1068,137 @@ function exportJournal(book: Book) {
   a.click();
   URL.revokeObjectURL(a.href);
 }
+function SourceApproval({ source, book, send }: { source: Book["sources"][number]; book: Book; send: Send }) {
+  const groups = Array.from(
+    new Map(
+      (source.historical ? (source.preview.rows ?? []) : []).map((row) => [
+        JSON.stringify([row.counterparty, row.kind]),
+        row,
+      ]),
+    ).values(),
+  );
+  const authors = unique((source.preview.messages ?? []).map((message) => message.Author));
+  const members = book.members?.filter((m) => m.property_id === source.property_id) ?? [];
+  if (source.approved_at) {
+    return (
+      <>
+        {authors.map((author) => {
+          const id = source.participants?.[author];
+          const name = id === "external" ? "External participant" : members.find((m) => m.id === id)?.name;
+          return (
+            <p key={author}>
+              {author} · {name ?? id ?? "Unmapped"}
+            </p>
+          );
+        })}
+      </>
+    );
+  }
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const fields = new FormData(event.currentTarget);
+        const participants = Object.fromEntries(
+          authors.map((author, i) => [author, fields.get("person" + i)]),
+        );
+        const mappings = groups.flatMap(({ counterparty, kind }, i) => {
+          const selected = String(fields.get("map" + i) || "");
+          if (!selected) return [];
+          const [property, owner] = selected.split(".");
+          return [{ counterparty, kind, property, owner, category: fields.get("category" + i) }];
+        });
+        send({ action: "import", id: source.id, property: source.property_id, participants, mappings });
+      }}
+    >
+      {groups.length > 0 && (
+        <>
+          <h3>Historical allocations</h3>
+          <p>
+            Approval posts every new row in each mapped group using its dated agreement. Leave split payments
+            and uncertain groups for review.
+          </p>
+          {groups.map((row, i) => (
+            <fieldset key={i}>
+              <legend>
+                {row.counterparty} · {row.kind}
+              </legend>
+              <label>
+                Property and owner
+                <select name={"map" + i} defaultValue="">
+                  <option value="">Review individually</option>
+                  {book.properties.map((p) => (
+                    <option key={pair(p)} value={pair(p)}>
+                      {p.name} · {p.owner_name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Category
+                <input name={"category" + i} defaultValue={row.kind} />
+              </label>
+            </fieldset>
+          ))}
+        </>
+      )}
+      {authors.length > 0 && <p>Confirm each author for this property. The archive stays private.</p>}
+      {authors.map((author, i) => (
+        <label key={author}>
+          {author}
+          <select name={"person" + i} required defaultValue="">
+            <option value="">Identify participant</option>
+            <option value="external">External participant</option>
+            {members.map((m) => (
+              <option value={m.id} key={m.id}>
+                {m.name} · {m.role === "manager" ? "Admin" : m.role}
+              </option>
+            ))}
+          </select>
+        </label>
+      ))}
+      <button>{source.historical ? "Approve historical source" : "Approve live matching"}</button>
+    </form>
+  );
+}
+
 function PropertyTimeline({ events }: { events: NonNullable<Book["timeline"]> }) {
   const [filter, setFilter] = useState("");
   const [query, setQuery] = useState("");
   const [count, show] = useState(25);
   const properties = new Map(events.map((e) => [e.property_id, e.property]));
-  const rows = events.filter((e) =>
-    (!filter || e.property_id === filter) &&
-    [e.reference, e.action, e.actor].some((v) => v.toLowerCase().includes(query.trim().toLowerCase())),
+  const rows = events.filter(
+    (e) =>
+      (!filter || e.property_id === filter) &&
+      [e.reference, e.action, e.actor].some((v) => v.toLowerCase().includes(query.trim().toLowerCase())),
   );
   return (
     <section>
       <h2>Property timeline</h2>
-      <label>Property
+      <label>
+        Property
         <select value={filter} onChange={(e) => setFilter(e.target.value)}>
           <option value="">All properties</option>
-          {Array.from(properties, ([id, name]) => <option key={id} value={id}>{name}</option>)}
+          {Array.from(properties, ([id, name]) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
         </select>
       </label>
-      <label>Find a person, action or reference
+      <label>
+        Find a person, action or reference
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
       </label>
       {rows.length === 0 && <p>No matching activity.</p>}
       {rows.slice(0, count).map((e, index) => (
         <details key={[e.reference, e.recorded_at, index].join("-")}>
-          <summary>{new Date(e.recorded_at).toLocaleString()} · {e.property} · {e.action}</summary>
-          <p>{e.actor} · {e.reference}</p>
+          <summary>
+            {new Date(e.recorded_at).toLocaleString()} · {e.property} · {e.action}
+          </summary>
+          <p>
+            {e.actor} · {e.reference}
+          </p>
         </details>
       ))}
       {rows.length > count && <button onClick={() => show(count + 25)}>Show earlier activity</button>}
@@ -1094,8 +1262,8 @@ export function Finance({ section, admin }: { section: string; admin: boolean })
                   {money(s.opening + s.movement, s.currency)}
                 </summary>
                 <p>
-                  Opening {money(s.opening, s.currency)} · Movement {money(s.movement, s.currency)} including fees
-                  of {money(s.fees, s.currency)}
+                  Opening {money(s.opening, s.currency)} · Movement {money(s.movement, s.currency)} including
+                  fees of {money(s.fees, s.currency)}
                 </p>
               </details>
             ))}
@@ -1192,25 +1360,26 @@ export function Finance({ section, admin }: { section: string; admin: boolean })
                       Include in authorization
                     </label>
                   )}
-                  {admin && ["scheduled", "validated", "awaiting owner", "needs review"].includes(b.state) && (
-                    <form
-                      onSubmit={(ev) => {
-                        ev.preventDefault();
-                        send({
-                          action: "external",
-                          id: b.id,
-                          property: b.property_id,
-                          note: String(new FormData(ev.currentTarget).get("ref")),
-                        });
-                      }}
-                    >
-                      <label>
-                        Bank reference
-                        <input name="ref" required />
-                      </label>
-                      <button>Record external payment</button>
-                    </form>
-                  )}
+                  {admin &&
+                    ["scheduled", "validated", "awaiting owner", "needs review"].includes(b.state) && (
+                      <form
+                        onSubmit={(ev) => {
+                          ev.preventDefault();
+                          send({
+                            action: "external",
+                            id: b.id,
+                            property: b.property_id,
+                            note: String(new FormData(ev.currentTarget).get("ref")),
+                          });
+                        }}
+                      >
+                        <label>
+                          Bank reference
+                          <input name="ref" required />
+                        </label>
+                        <button>Record external payment</button>
+                      </form>
+                    )}
                 </section>
               ))}
             </>
@@ -1219,8 +1388,8 @@ export function Finance({ section, admin }: { section: string; admin: boolean })
             <details>
               <summary>Bank simulator</summary>
               <p>
-                Simulated rows stay outside real account balances. The first page contains a duplicate. The second
-                includes a delayed refund.
+                Simulated rows stay outside real account balances. The first page contains a duplicate. The
+                second includes a delayed refund.
               </p>
               <button onClick={() => send({ action: "simulate" })}>Sync next mock page</button>
               {book.mock?.map(({ record: r }) => (
@@ -1233,8 +1402,8 @@ export function Finance({ section, admin }: { section: string; admin: boolean })
           {section === "Migration Center" && (
             <>
               <p>
-                Private previews stay here until reviewed. Historical imports queue transactions for manual
-                posting.
+                Private previews stay here until reviewed. Historical imports only post groups you map
+                explicitly.
               </p>
               {book.sources.map((s) => (
                 <details key={s.id}>
@@ -1248,9 +1417,10 @@ export function Finance({ section, admin }: { section: string; admin: boolean })
                   <a href={"/api/v1/finance?source=" + s.id}>Download original</a>
                   {s.preview.rows?.map((r, i) => (
                     <p key={i}>
-                      {r.reference} · {money(r.amount, r.currency)}{" "}
+                      {r.date} · {r.counterparty} · {r.kind} · {r.reference} · {money(r.amount, r.currency)}{" "}
                       {book.items.some(
-                        (t) => t.reference === r.reference && t.account === s.account && t.currency === r.currency,
+                        (t) =>
+                          t.reference === r.reference && t.account === s.account && t.currency === r.currency,
                       ) && "· Existing reference"}
                     </p>
                   ))}
@@ -1261,13 +1431,24 @@ export function Finance({ section, admin }: { section: string; admin: boolean })
                   {s.preview.messages?.map((m, i) => (
                     <p key={i}>
                       {m.Timestamp} · {m.Author} · {m.Text}
+                      {m.Attachment &&
+                        !s.preview.attachments?.includes(m.Attachment) &&
+                        " · File missing from archive"}
                     </p>
                   ))}
-                  {!s.approved_at && (
-                    <button onClick={() => send({ action: "import", id: s.id, property: s.property_id })}>
-                      {s.historical ? "Approve historical source" : "Approve live matching"}
-                    </button>
-                  )}
+                  {s.preview.attachments?.map((filename) => (
+                    <p key={filename}>
+                      <a
+                        href={
+                          "/api/v1/finance?source=" + s.id + "&attachment=" + encodeURIComponent(filename)
+                        }
+                        download={filename}
+                      >
+                        Download {filename}
+                      </a>
+                    </p>
+                  ))}
+                  <SourceApproval source={s} book={book} send={send} />
                 </details>
               ))}
             </>

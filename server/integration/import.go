@@ -153,14 +153,28 @@ func (Files) Extract(ctx context.Context, name string, data []byte) (string, err
 	case ".txt":
 		return string(data), nil
 	case ".pdf":
-		txt, err := run(data, "pdftotext", "-f", "1", "-l", "30", "-", "-")
-		if err == nil && len(bytes.TrimSpace(txt)) > 0 {
-			return string(txt), nil
-		}
-		data, err = run(data, "pdftoppm", "-singlefile", "-scale-to", "2000", "-png", "-")
+		txt, err := run(data, "pdftotext", "-f", "1", "-l", "31", "-", "-")
 		if err != nil {
 			return "", err
 		}
+		pages := bytes.Split(bytes.TrimSuffix(txt, []byte{12}), []byte{12})
+		if len(pages) > 30 {
+			return "", errors.New("split PDFs into batches of up to 30 pages")
+		}
+		for i, page := range pages {
+			if len(bytes.TrimSpace(page)) > 0 {
+				continue
+			}
+			png, err := run(data, "pdftoppm", "-f", strconv.Itoa(i+1), "-singlefile", "-scale-to", "1800", "-png", "-")
+			if err != nil {
+				return "", err
+			}
+			pages[i], err = run(png, "tesseract", "stdin", "stdout", "-l", "eng+spa")
+			if err != nil {
+				return "", err
+			}
+		}
+		return string(bytes.Join(pages, []byte("\n\f\n"))), nil
 	case ".png", ".jpg", ".jpeg", ".webp":
 	default:
 		return "", errors.New("unsupported document")

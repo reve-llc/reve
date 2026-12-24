@@ -20,26 +20,36 @@ import (
 	"github.com/reve-llc/reve/server/reconciliation"
 )
 
+type sourceMapping struct {
+	Counterparty string `json:"counterparty"`
+	Kind         string `json:"kind"`
+	Property     string `json:"property"`
+	Owner        string `json:"owner"`
+	Category     string `json:"category"`
+}
+
 type financeCommand struct {
-	Bills     []string                `json:"bills"`
-	Operation string                  `json:"operation"`
-	Action    string                  `json:"action"`
-	ID        string                  `json:"id"`
-	IDs       []string                `json:"ids"`
-	Property  string                  `json:"property"`
-	Owner     string                  `json:"owner"`
-	Account   string                  `json:"account"`
-	Start     string                  `json:"start"`
-	End       string                  `json:"end"`
-	Mode      string                  `json:"mode"`
-	Workflow  string                  `json:"workflow"`
-	Filename  string                  `json:"filename"`
-	File      []byte                  `json:"file"`
-	Note      string                  `json:"note"`
-	Terms     agreement.Terms         `json:"terms"`
-	Record    integration.Transaction `json:"record"`
-	Rule      payment.Rule            `json:"rule"`
-	Parts     []reconciliation.Split  `json:"parts"`
+	Mappings     []sourceMapping         `json:"mappings"`
+	Participants map[string]string       `json:"participants"`
+	Bills        []string                `json:"bills"`
+	Operation    string                  `json:"operation"`
+	Action       string                  `json:"action"`
+	ID           string                  `json:"id"`
+	IDs          []string                `json:"ids"`
+	Property     string                  `json:"property"`
+	Owner        string                  `json:"owner"`
+	Account      string                  `json:"account"`
+	Start        string                  `json:"start"`
+	End          string                  `json:"end"`
+	Mode         string                  `json:"mode"`
+	Workflow     string                  `json:"workflow"`
+	Filename     string                  `json:"filename"`
+	File         []byte                  `json:"file"`
+	Note         string                  `json:"note"`
+	Terms        agreement.Terms         `json:"terms"`
+	Record       integration.Transaction `json:"record"`
+	Rule         payment.Rule            `json:"rule"`
+	Parts        []reconciliation.Split  `json:"parts"`
 }
 
 type financeWork struct {
@@ -48,6 +58,7 @@ type financeWork struct {
 	user user
 	financeCommand
 	preview *sourcePreview
+	mapped  map[[2]string]sourceMapping
 }
 type financeProblem string
 
@@ -172,6 +183,29 @@ func (f *financeWork) apply() error {
 		if err := f.row(`UPDATE finance_sources SET approved_at=now() WHERE id=$1 AND manager=$2 AND approved_at IS NULL AND property_id=$3 RETURNING preview,account,historical`, c.ID, actor, c.Property).Scan(&preview, &f.Account, &historical); err != nil {
 			return err
 		}
+		if len(preview.Messages) > 0 {
+			if err := f.confirmParticipants(preview.Messages); err != nil {
+				return err
+			}
+		}
+		if len(c.Mappings) > 0 {
+			if !historical || len(c.Mappings) > len(preview.Rows) {
+				return invalidFinance
+			}
+			f.mapped = make(map[[2]string]sourceMapping)
+			groups := make(map[[2]string]bool)
+			for _, row := range preview.Rows {
+				groups[[2]string{row.Counterparty, row.Kind}] = true
+			}
+			for _, m := range c.Mappings {
+				key := [2]string{m.Counterparty, m.Kind}
+				if !groups[key] || strings.TrimSpace(m.Category) == "" || !f.member(m.Property, f.user.ID, "manager") || !f.member(m.Property, m.Owner, "owner") {
+					return invalidFinance
+				}
+				delete(groups, key)
+				f.mapped[key] = m
+			}
+		}
 		sort.SliceStable(preview.Rows, func(i, j int) bool { return preview.Rows[i].Date < preview.Rows[j].Date })
 		for _, t := range preview.Rows {
 			if err := f.insert(t, c.ID, historical); err != nil {
@@ -214,11 +248,36 @@ func (f *financeWork) apply() error {
 	}
 }
 
+func (f *financeWork) confirmParticipants(messages []integration.Message) error {
+	authors := map[string]bool{}
+	for _, m := range messages {
+		authors[m.Author] = true
+	}
+	if len(authors) != len(f.Participants) {
+		return financeProblem("Identify every participant before approving this conversation.")
+	}
+	for author := range authors {
+		profile := f.Participants[author]
+		if profile == "external" {
+			profile = ""
+		} else if !validID(profile) {
+			return invalidFinance
+		}
+		if err := f.exec(`INSERT INTO finance_participants(source,author,profile,confirmation)
+        SELECT $1,$2,NULLIF($3,'')::uuid,$4 WHERE $3='' OR EXISTS(
+        SELECT FROM property_members WHERE property_id=$5 AND user_id=NULLIF($3,'')::uuid)`, f.ID, author, profile, f.Operation, f.Property); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 type sourcePreview struct {
-	Rows       []integration.Transaction `json:"rows,omitempty"`
-	Messages   []integration.Message     `json:"messages,omitempty"`
-	Text       string                    `json:"text,omitempty"`
-	Candidates []string                  `json:"candidates,omitempty"`
+	Attachments []string                  `json:"attachments,omitempty"`
+	Rows        []integration.Transaction `json:"rows,omitempty"`
+	Messages    []integration.Message     `json:"messages,omitempty"`
+	Text        string                    `json:"text,omitempty"`
+	Candidates  []string                  `json:"candidates,omitempty"`
 }
 
 var termsPattern = regexp.MustCompile(`(?im)^.*(?:%|markup|commission|comisión|total|rnc|ncf|invoice|factura|USD|DOP).*$`)
@@ -231,7 +290,18 @@ func (f *financeWork) extract() error {
 		return errors.New("select a file up to 8 MiB")
 	}
 	name := strings.ToLower(f.Filename)
-	if strings.HasSuffix(name, ".csv") || strings.HasSuffix(name, ".xlsx") {
+	if strings.HasSuffix(name, ".zip") {
+		messages, media, err := files.ConversationArchive(f.File)
+		if err != nil {
+			return err
+		}
+		p.Messages, p.Attachments = messages, media
+		for _, m := range messages {
+			if len(p.Candidates) < 100 && termsPattern.MatchString(m.Text) {
+				p.Candidates = append(p.Candidates, m.Text)
+			}
+		}
+	} else if strings.HasSuffix(name, ".csv") || strings.HasSuffix(name, ".xlsx") {
 		rows, err := files.Statement(name, f.File)
 		if err != nil {
 			return err
@@ -283,6 +353,11 @@ func (f *financeWork) insert(t integration.Transaction, source string, historica
 		return err
 	}
 	if historical {
+		if m, ok := f.mapped[[2]string{t.Counterparty, t.Kind}]; ok {
+			// The importing Admin approves the group. Each row still uses its
+			// own source reference, currency, date and confirmed agreement.
+			return f.post(id, []reconciliation.Split{{Property: m.Property, Owner: m.Owner, Category: m.Category, Percent: 10000, Evidence: t.Reference}}, "")
+		}
 		return f.event(id, "", "Historical review")
 	}
 	return f.match(id, t)

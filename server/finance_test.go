@@ -1,6 +1,8 @@
 package main
 
 import (
+	"archive/zip"
+	"bytes"
 	"fmt"
 	"strings"
 	"testing"
@@ -216,6 +218,69 @@ func TestPropertyAccounting(t *testing.T) {
 	if scalar("SELECT owner_charge::text FROM spending_requests WHERE operation_id='"+casaID+"'") != "103.50" || scalar("SELECT count(*)::text FROM spending_decisions") != "0" {
 		t.Fatal("threshold must include markup")
 	}
+	before := scalar("SELECT count(*)::text FROM finance_outbox")
+	for range 2 {
+		source := send(admin, financeCommand{Action: "upload", Account: "Shared", Property: casaID, Start: "2025-09-01", End: "2026-04-01", File: []byte("date,amount,currency,reference,counterparty,kind\n2026-01-17,-100,DOP,NEW,Paint,expense\n2025-12-17,-100,DOP,OLD,Paint,expense"), Filename: "paint.csv"}, 200)
+		cmd := financeCommand{Action: "import", ID: source, Property: casaID, Mappings: []sourceMapping{{Property: casaID, Owner: other, Counterparty: "Paint", Kind: "expense", Category: "supplies"}}}
+		send(admin, cmd, 409)
+		cmd.Mappings[0].Owner = owner
+		send(admin, cmd, 200)
+	}
+	if scalar("SELECT string_agg(j.fee::text,',' ORDER BY i.booked) FROM finance_journal j JOIN finance_items i ON i.id=j.item WHERE i.counterparty='Paint'") != "1000,1500" || before != scalar("SELECT count(*)::text FROM finance_outbox") {
+		t.Fatal("historical group replay, rate or side effect")
+	}
+	if _, err := db.Exec(ctx, `WITH receipt AS (INSERT INTO income_receipts(property_id) VALUES($1) RETURNING id)
+        INSERT INTO income_receipt_revisions(receipt_id,version,actor_id,operation_id,amount,currency,received_date,reference,reason)
+        SELECT id,1,$2,gen_random_uuid(),2000,'DOP','2026-04-06','STAY-06','' FROM receipt`, casaID, owner); err != nil {
+		t.Fatal(err)
+	}
+	stay := financeCommand{Action: "record", Account: "Shared", Record: integration.Transaction{Date: "2026-04-06", Reference: "STAY-06", Kind: "booking", Amount: 194000, Deduction: 6000, Currency: "DOP", Counterparty: "Booking site"}}
+	send(admin, stay, 200)
+	send(admin, stay, 200)
+	if scalar("SELECT count(*)::text FROM finance_journal j JOIN finance_items i ON j.item=i.id WHERE i.reference='STAY-06' AND j.bank=194000 AND j.deduction=6000") != "1" {
+		t.Fatal("booking gross to net match")
+	}
+	request := scalar("SELECT id FROM spending_requests WHERE operation_id='" + casaID + "'")
+	if _, err := db.Exec(ctx, "INSERT INTO spending_decisions(request_id,decided_by,decision,operation_id) VALUES($1,$2,'approved',gen_random_uuid())", request, owner); err != nil {
+		t.Fatal(err)
+	}
+	send(admin, financeCommand{Action: "rule", Workflow: "expenses", Mode: "automatic", Property: casaID, Account: "Shared"}, 200)
+	purchase := financeCommand{Action: "record", Account: "Shared", Record: integration.Transaction{Date: "2026-04-07", Reference: request, Kind: "expense", Amount: -9000, Currency: "DOP", Counterparty: "Paint shop"}}
+	send(admin, purchase, 200)
+	if scalar("SELECT count(*)::text FROM finance_journal WHERE evidence='"+request+"' AND owner_delta=-10350") != "1" {
+		t.Fatal("approved expense match")
+	}
+	var chat bytes.Buffer
+	archive := zip.NewWriter(&chat)
+	for name, body := range map[string]string{"chat.txt": "[23/12/2026, 15:00:12] Rosa: agreed 10%\n12/23/26, 3:05 PM - Maria: invoice.jpg (file attached)", "media/invoice.jpg": "sample attachment"} {
+		w, err := archive.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := w.Write([]byte(body)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := archive.Close(); err != nil {
+		t.Fatal(err)
+	}
+	count := scalar("SELECT count(*)::text FROM chat_messages")
+	chatSource := send(admin, financeCommand{Action: "upload", Account: "Shared", Property: casaID, Start: "2026-12-01", End: "2026-12-31", File: chat.Bytes(), Filename: "history.zip"}, 200)
+	confirm := financeCommand{Action: "import", Property: casaID, ID: chatSource}
+	send(admin, confirm, 409)
+	confirm.Participants = map[string]string{"Rosa": other, "Maria": "external"}
+	send(admin, confirm, 409)
+	confirm.Participants["Rosa"] = owner
+	send(admin, confirm, 200)
+	if scalar("SELECT count(*)::text FROM finance_participants") != "2" || scalar("SELECT count(*)::text FROM chat_messages") != count {
+		t.Fatal("historical participant isolation")
+	}
+	photo := path + "?source=" + chatSource + "&attachment=invoice.jpg"
+	if do("GET", photo, nil, admin, nil, 200).Body.String() != "sample attachment" {
+		t.Fatal("lost attachment")
+	}
+	do("GET", photo, nil, ines, nil, 404)
+	do("GET", path+"?source="+chatSource+"&attachment=chat.txt", nil, admin, nil, 404)
 	audit := do("GET", path, nil, admin, nil, 200).Body.String()
 	if !strings.Contains(audit, "Agreement confirmed") || !strings.Contains(audit, "Owner approved invoice") || !strings.Contains(audit, "Posted · supplies") || strings.Contains(view, "timeline") {
 		t.Fatal("timeline visibility")

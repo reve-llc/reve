@@ -54,15 +54,24 @@ func (f *financeWork) mode(property, workflow string) (string, string, error) {
 func (f *financeWork) match(id string, t integration.Transaction) error {
 	rows, err := f.Query(f.Context, `SELECT b.property_id::text,a.owner_id::text,b.category,b.invoice,b.id::text
  FROM finance_bills b JOIN finance_terms a ON a.id=b.agreement
- WHERE b.manager=$1 AND b.account=$2 AND b.payment_ref=$3 AND b.currency=$4 AND b.cost= -$5::bigint
+ WHERE $9='expense' AND b.manager=$1 AND b.account=$2 AND b.payment_ref=$3 AND b.currency=$4 AND b.cost= -$5::bigint
  AND b.owner_approved AND b.state='settled' AND NOT b.simulated AND lower(b.supplier)=lower($6)
  UNION ALL
  SELECT i.property_id::text,u.id::text,'rent',i.id::text,'' FROM income_receipts i
  JOIN LATERAL (SELECT * FROM income_receipt_revisions WHERE receipt_id=i.id ORDER BY version DESC LIMIT 1) r ON true
  JOIN property_members m ON m.property_id=i.property_id JOIN users u ON u.id=m.user_id AND u.role='owner'
- WHERE r.currency=$4 AND r.amount*100=$5 AND upper(trim(r.reference))=$3 AND r.received_date=$7
+ WHERE r.currency=$4 AND r.amount*100=$5::bigint+$8::bigint AND upper(trim(r.reference))=$3 AND r.received_date=$7
  AND EXISTS(SELECT FROM property_members WHERE property_id=i.property_id AND user_id=$1)
- AND NOT EXISTS(SELECT FROM finance_journal WHERE evidence=i.id::text)`, f.user.ID, f.Account, t.Reference, t.Currency, t.Amount, t.Counterparty, t.Date)
+ AND NOT EXISTS(SELECT FROM finance_journal WHERE evidence=i.id::text)
+ UNION ALL
+ SELECT s.property_id::text,d.decided_by::text,s.category,s.id::text,'' FROM spending_requests s
+ JOIN spending_decisions d ON d.request_id=s.id AND d.decision='approved'
+ JOIN property_members m ON m.property_id=s.property_id AND m.user_id=$1
+ LEFT JOIN worker_reimbursements w ON w.authorization_id=s.id
+ WHERE upper(s.id::text)=$3 AND s.currency=$4 AND coalesce(w.amount,s.amount)*100= -$5::bigint
+ AND ((NOT s.worker_purchase AND $9='expense') OR (s.worker_purchase AND $9='reimbursement'
+ AND w.paid_at IS NOT NULL AND (w.paid_at AT TIME ZONE 'America/Santo_Domingo')::date=$7))
+ AND NOT EXISTS(SELECT FROM finance_journal WHERE evidence=s.id::text)`, f.user.ID, f.Account, t.Reference, t.Currency, t.Amount, t.Counterparty, t.Date, t.Deduction, t.Kind)
 	if err != nil {
 		return err
 	}
@@ -83,8 +92,12 @@ func (f *financeWork) match(id string, t integration.Transaction) error {
 	if len(parts) > 1 {
 		reason = "Conflicting evidence"
 	}
-	if len(parts) == 1 && (t.Kind == "expense" && parts[0].Bill != "" || t.Kind == "income" && parts[0].Bill == "") {
-		mode, r, err := f.mode(parts[0].Property, "bank")
+	if len(parts) == 1 && ((t.Kind == "income" || t.Kind == "booking") && t.Amount > 0 || (t.Kind == "expense" || t.Kind == "reimbursement") && t.Amount < 0) {
+		workflow := "bank"
+		if t.Amount < 0 && parts[0].Bill == "" {
+			workflow = "expenses"
+		}
+		mode, r, err := f.mode(parts[0].Property, workflow)
 		if err != nil {
 			return err
 		}
@@ -164,7 +177,7 @@ func (f *financeWork) post(id string, parts []reconciliation.Split, rule string)
 			return financeProblem(err.Error())
 		}
 		if t.Kind == "income" || t.Kind == "booking" {
-			if err := f.claimReceipt(p.Evidence, p.Property, id, t.Currency, p.Amount); err != nil {
+			if err := f.claimReceipt(p.Evidence, p.Property, id, t.Currency, p.Amount+t.Deduction); err != nil {
 				return err
 			}
 		}
@@ -177,13 +190,20 @@ func (f *financeWork) post(id string, parts []reconciliation.Split, rule string)
 			}
 		} else if !history && (t.Kind == "expense" || t.Kind == "reimbursement") {
 			totals[version] -= v.OwnerDelta
-			if totals[version] > terms.Limit {
+			var request bool
+			if validID(p.Evidence) {
+				if err := f.row("SELECT EXISTS(SELECT FROM spending_requests WHERE id=$1)", p.Evidence).Scan(&request); err != nil {
+					return err
+				}
+			}
+			if totals[version] > terms.Limit || request {
 				if !validID(p.Evidence) {
 					return financeProblem("Owner approval for the full charge is required.")
 				}
 				if err := f.exec(`INSERT INTO finance_approvals(request,item) SELECT s.id,$1 FROM spending_requests s JOIN spending_decisions d ON d.request_id=s.id
  WHERE s.id=$2 AND s.property_id=$3 AND s.currency=$4 AND coalesce(s.owner_charge,s.amount)*100 >= $5 AND (s.charge_terms IS NULL OR s.charge_terms=$8) AND d.decision='approved' AND d.decided_by=$6 AND s.category=$7
- ON CONFLICT(request) DO UPDATE SET item=excluded.item WHERE finance_approvals.item=excluded.item`, id, p.Evidence, p.Property, t.Currency, totals[version], p.Owner, p.Category, version); err != nil {
+ AND (NOT s.worker_purchase OR EXISTS (SELECT FROM worker_reimbursements w WHERE w.authorization_id=s.id AND w.paid_at IS NOT NULL AND w.amount*100=$9))
+ ON CONFLICT(request) DO UPDATE SET item=excluded.item WHERE finance_approvals.item=excluded.item`, id, p.Evidence, p.Property, t.Currency, totals[version], p.Owner, p.Category, version, p.Amount); err != nil {
 					return err
 				}
 			}
