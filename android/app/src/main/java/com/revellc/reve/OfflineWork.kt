@@ -1,6 +1,7 @@
 package com.revellc.reve
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.AtomicFile
@@ -13,14 +14,17 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.security.KeyStore
+import java.util.Base64
 import java.util.UUID
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -28,6 +32,51 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 internal const val MAX_EVIDENCE_BYTES = 32L * 1024 * 1024
+
+// Inspection JSON embeds a JPEG. Checklist media uses a different upload endpoint.
+private const val MAX_FINDING_BYTES = 8L * 1024 * 1024
+private val findingLock = Any()
+
+private fun reducedPhoto(photo: File): ByteArray {
+    val image = readPhoto(photo) ?: throw IOException("Cannot decode inspection photo")
+    try {
+        val output = ByteArrayOutputStream()
+        if (!image.compress(Bitmap.CompressFormat.JPEG, 92, output)) throw IOException("JPEG encoding failed")
+        return output.toByteArray()
+    } finally {
+        image.recycle()
+    }
+}
+
+internal fun inspectionJpeg(photo: File, reduce: (File) -> ByteArray = ::reducedPhoto): ByteArray {
+    if (photo.length() == 0L) throw IOException("Missing inspection photo")
+    val bytes = if (photo.length() <= MAX_FINDING_BYTES) photo.readBytes() else reduce(photo)
+    if (bytes.size.toLong() !in 1..MAX_FINDING_BYTES) throw IOException("Photo exceeds upload limit")
+    return bytes
+}
+
+internal fun saveFinding(file: File, change: JSONObject, photo: File?) {
+    if (photo != null) change.put("photo", Base64.getEncoder().encodeToString(inspectionJpeg(photo)))
+    synchronized(findingLock) {
+        if (file.exists()) throw IOException("This inspection already has a pending finding")
+        file.parentFile?.mkdirs()
+        val temp = File(file.parentFile, file.name + ".tmp")
+        try {
+            temp.writeText(change.toString())
+            if (!temp.renameTo(file)) throw IOException("Could not commit pending finding")
+        } finally {
+            temp.delete()
+        }
+    }
+    photo?.delete()
+}
+
+// A retry and WorkManager can both finish after the next finding is saved.
+internal fun acknowledgeFinding(file: File, change: JSONObject): Boolean = synchronized(findingLock) {
+    if (file.exists() && JSONObject(file.readText()).getString("operation") == change.getString("operation")) {
+        file.delete()
+    } else false
+}
 
 internal enum class WorkGroup { Checklist, Supplies, Arrival, Departure }
 
@@ -290,6 +339,8 @@ internal class OfflineWork(private val context: Context) {
 }
 
 internal object WorkSync {
+    val findingSynced = MutableSharedFlow<String>()
+
     private fun uniqueName(accountId: String) = "reve-work-$accountId"
 
     fun schedule(context: Context, accountId: String) {
@@ -314,9 +365,9 @@ class JobSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         for (pending in findings.listFiles().orEmpty().filter { it.isFile && !it.name.endsWith(".tmp") }) {
             val session = store.session()?.takeIf { it.account.id == account } ?: return@withContext Result.success()
             try {
-                val data = pending.readText()
-                api.records(session.token, false, JSONObject(data))
-                if (pending.exists() && pending.readText() == data) pending.delete()
+                val change = JSONObject(pending.readText())
+                api.records(session.token, false, change)
+                if (acknowledgeFinding(pending, change)) WorkSync.findingSynced.emit(account)
             } catch (error: ApiError) {
                 if (error.status == 401) {
                     store.expire(session)
