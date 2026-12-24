@@ -270,14 +270,13 @@ private fun PhoneNavigation(tabs: List<WorkspaceTab>, model: WorkspaceModel) {
     val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().background(scheme.surfaceVariant).navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         HorizontalDivider(color = scheme.outlineVariant)
-        Row(Modifier.widthIn(max = phoneWidth).fillMaxWidth().selectableGroup().padding(horizontal = 4.dp)) {
+        Row(Modifier.widthIn(max = phoneWidth).fillMaxWidth().selectableGroup().padding(horizontal = 2.dp)) {
             tabs.forEach { tab ->
                 val selected = tab.page == model.page
                 // Leave space for the two long owner labels on compact phones.
                 val weight = when (tab.page) {
-                    Page.Properties, Page.Inspections -> 1.55f
+                    Page.Properties, Page.Inspections, Page.Spending -> 1.60f
                     Page.Finance, Page.Findings -> 1.25f
-                    Page.Spending -> 1.45f
                     else -> 1f
                 }
                 Column(
