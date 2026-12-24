@@ -1,3 +1,4 @@
+import {Finance,sections} from "./finance";
 import { ChatAction, ChatDetails, ChatInbox } from "./chat";
 import { NotificationInbox, OpenNotification, PropertyNotificationPreferences } from "./notifications";
 import { JobWorkView, workStateLabel } from "./job-work";
@@ -324,6 +325,7 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           </select></label>
           : <p>{workspaceName[user.role]}</p>}
         <nav aria-label={workspaceName[user.role]}>
+          {sections.filter(name=>user.role==="manager"||user.role==="owner"&&["Accounting","Agreements","Bills and payments"].includes(name)).map(name=><NavLink key={name} to={"/workspace/finance/"+name}>{name}</NavLink>)}
           {user.role !== "worker" && <NavLink to="/workspace/properties">Properties</NavLink>}
           <NavLink to="/workspace/jobs">Jobs</NavLink>
           <NavLink to="/workspace/chat">Chat</NavLink>
@@ -335,6 +337,7 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
       <main className="workspace-content">
         {sessionError && <p className="error" role="alert">{sessionError}</p>}
         <Routes>
+          {sections.filter(name=>user.role==="manager"||user.role==="owner"&&["Accounting","Agreements","Bills and payments"].includes(name)).map(name=><Route key={name} path={"finance/"+name} element={<Finance key={name} section={name} admin={user.role==="manager"}/>} />)}
           <Route index element={<Navigate replace to={home} />} />
           {user.role !== "worker" && <>
             <Route path="properties" element={<Properties />} />

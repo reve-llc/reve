@@ -1,0 +1,71 @@
+# Property accounting pilot
+
+The service runs inside the existing Go API. All provider calls use the in-process simulator. Do not use simulated payment outcomes as proof of settlement. The cutover decision requires a separate rehearsal with anonymized records.
+
+## Data flow
+
+```mermaid
+flowchart LR
+  Upload --> Preview --> Review --> History
+  History --> ManualPosting
+  Statement --> Normalize --> Match
+  Match --> Exceptions --> ManualPosting
+  Match -->|authorized and supported| Journal
+  ManualPosting --> Journal
+  Journal --> Statements
+  Journal -->|live only| Outbox --> Simulator
+```
+
+Use GET and POST at `/api/v1/finance`. Send the current profile and a UUID operation on every mutation. Retrying an identical operation returns the same operation ID. An altered request conflicts. A second deduplication key uses account, currency and normalized reference. Use a stable, globally distinct account identifier. The first importing Admin controls the queue. Every allocation checks membership and identifies the owner. Owners receive their own entries and charge discussions. Only the uploading Admin can download the original source.
+
+A signed amount is the bank movement in hundredths. A rate is in basis points. Use two-decimal currencies such as DOP and USD. Never combine currencies. The agreement in force is the most recent confirmed effective date for this property, owner and currency. A termination blocks further calculations. For a booking enter the net deposit and the positive deduction separately. Management fees apply to gross revenue. Expense markup applies to underlying cost. A 60/40 split of a 10,000 DOP debit at 10% and 20% produces debits of 6,600 and 4,800 to owner funds, credits of 10,000 to bank and 1,400 to management revenue. The journal stores the version, evidence, rate and result. Corrections reverse outstanding lines before replacing allocations atomically. Correct a bank amount with a separately documented offset and replacement. Export the signed journal through Reports as debit and credit columns.
+
+## Historical backfill
+
+1. Create memberships and propose dated terms. Have each owner confirm the terms. Use a separate isolated test database for rehearsal. Keep historical conversations private.
+2. Open Migration Center. Pick the source property, financial account and inclusive coverage dates. Register a UTF-8 CSV or the first sheet of an XLSX workbook using the header below. Use ISO dates and stable external references. Negative amounts are debits. Remove grouping separators. Use one row per deposit. For a partial history add a documented opening row.
+3. Review extracted rows, date range and existing references. Check conflicts against the source. Upload a corrected file if needed. Approval imports the whole batch atomically. Resume a pending review by reopening the source. Identical references with conflicting values roll back the batch. Approval never schedules a payment, invoice, job or notification.
+4. For PDF, image or exported WhatsApp text, check the text and proposed terms against the original. Install Poppler and Tesseract with English and Spanish data for local OCR. Image-only PDFs use the first page. Register attachments separately and keep the filename from the conversation. Record confirmed terms separately. No conversation enters live chat.
+5. In Reconciliation allocate costs by amount or percentage. Select a matching record or supply an evidence reference. Process oldest first. Check each owner statement and compare the sum of bank lines per account and currency with the statement movement. Resolve differences before handoff. For newly discovered earlier history, offset any superseded opening with a separately referenced historical row. Include its original reference in the evidence.
+6. Archive a dated export and record the last reconciled date. Begin live manual entry after this date. No live bank connector is installed. Retain the original files and both exports.
+
+```csv
+date,reference,currency,counterparty,amount,kind,deduction
+2026-12-01,OPEN-01,DOP,Opening balance,12500,opening,0
+2026-12-22,DEC-248,DOP,Ferretería Central,-10000,expense,0
+2026-12-23,B-112,USD,Booking payout,1940,booking,60
+```
+
+## Automation and payments
+
+Start in manual mode. In Automation select the property, account and workflow. Each save creates a new version. Observe bank matches before enabling automatic posting. Compare suggested receipts, counterparties and allocations with manual work. Assisted distribution rules prefill future allocations for a supplier. Enter fresh evidence each time. A unique exact live income receipt or externally settled bill can post automatically in bank mode. Other cases require review. For a missing receipt flag the transaction, contact the supplier and add the evidence before posting. Review ambiguous matches and expired terms manually.
+
+```mermaid
+stateDiagram-v2
+  Received --> Validated
+  Validated --> AwaitingOwner: charge exceeds limit
+  AwaitingOwner --> Validated: owner approves
+  Validated --> Scheduled: Admin or eligible standing rule
+  Scheduled --> Submitted
+  Submitted --> Submitted: unresolved response / query status
+  Submitted --> Settled
+  Submitted --> Rejected
+  Settled --> Reversed
+  Validated --> External
+  Scheduled --> External: before first attempt
+  External --> Reconciled: bank match
+```
+
+Standing payment rules compare supplier, beneficiary, currency, category, due date, cost and cumulative authorized cost per rule version. A manager can select one or several validated bills for explicit authorization. The scheduler locks queued work, checks status by operation ID before retrying initiation and backs off up to 256 minutes. Mock settlements stay separate from bank matching. Record actual payments with their bank reference before submission. Review unresolved provider status before any intervention. Automatic accounting queues live journal submissions only. The simulator loses in-memory state on process restart and generates stable references from operation IDs.
+
+## Adapter boundary
+
+See [Go interfaces](../server/integration/providers.go). Bank and booking pages return opaque cursors. Test duplicates, delayed rows, outage and partial pages with Simulator. Payment adapters must guarantee durable idempotency and status lookup after ambiguous responses. Accounting adapters must persist a stable external reference, validate acknowledgments and return status after retries. Document extraction and conversation parsing are independent of those providers.
+
+Before enabling any future DGII adapter, obtain validation from the chosen approved accounting platform and the accountant. Map legal entity, tax ID, customer fiscal identity, currency and tax breakdown. Store the platform document ID, electronic fiscal reference, timestamps, acceptance or rejection details and linked correction references. Reconcile every submission with its remote status. Never reissue after an unknown response. Keep private credentials outside journal data. No live fiscal submissions are implemented.
+
+## Rehearsal
+
+Run `go test ./...` with REVE_TEST_DATABASE_URL set to a disposable PostgreSQL database. TestPropertyAccounting covers synthetic imports, isolation, markups, reversals and payments. Build the standalone preview with `cd web && npx vite build preview --base ./` and copy the repository prototype directory into the output as phone. The preview keeps sample edits in memory.
+
+Before rollout, replay a representative anonymized month twice. Compare balances with the original statements down to each cent, check payment instructions and journal duplicates, and sample the entire source-to-agreement chain. Measure manual time including exception handling and review. Target under 20 hours, 90% automatic reconciliation of routine items, zero duplicates or rekeyed historical imports, and 100% traceable charges. Synthetic tests cannot establish those metrics.

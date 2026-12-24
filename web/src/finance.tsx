@@ -1,0 +1,1051 @@
+import { useEffect, useState, useRef, type FormEvent } from "react";
+import { api, operationFor } from "./api";
+import "./finance.css";
+
+type Property = { id: string; name: string; owner: string; owner_name: string };
+type Split = {
+  property: string;
+  owner: string;
+  category: string;
+  evidence: string;
+  percent: number;
+  amount: number;
+  bill?: string;
+};
+type Item = {
+  id: string;
+  reference: string;
+  booked: string;
+  account: string;
+  currency: string;
+  amount: number;
+  kind: string;
+  counterparty: string;
+  review: string;
+  posted: boolean;
+  deduction: number;
+  source?: string;
+};
+type Terms = {
+  id: string;
+  property_id: string;
+  owner_id: string;
+  currency: string;
+  effective: string;
+  confirmed_at?: string;
+  terms: {
+    markup: number;
+    management: number;
+    limit: number;
+    support: string;
+    terminated?: boolean;
+    categories?: string[];
+    exclusions?: string[];
+  };
+};
+type Charge = {
+  id: string;
+  property_id: string;
+  name: string;
+  reference: string;
+  booked: string;
+  currency: string;
+  category: string;
+  evidence: string;
+  item: string;
+  agreement: string;
+  owner_delta: number;
+  rate: number;
+  fee: number;
+  bank: number;
+  discussion: string[];
+  reversal_of?: string;
+};
+type Bill = {
+  id: string;
+  property_id: string;
+  agreement: string;
+  state: string;
+  supplier: string;
+  category: string;
+  invoice: string;
+  charge: number;
+  cost: number;
+  currency: string;
+  due: string;
+  simulated: boolean;
+  owner_approved: boolean;
+};
+type Rule = {
+  property_id: string;
+  account: string;
+  workflow: string;
+  mode: string;
+  version: number;
+  settings: { counterparty?: string; parts?: Split[] };
+};
+export type Book = {
+  properties: Property[];
+  terms: Terms[];
+  entries: Charge[];
+  items: Item[];
+  bills: Bill[];
+  rules: Rule[];
+  events: { id: number; recorded_at: string; outcome: string; version: number; event: string }[];
+  sources: {
+    id: string;
+    property_id: string;
+    filename: string;
+    account: string;
+    coverage_start: string;
+    coverage_end: string;
+    approved_at: string;
+    preview: {
+      rows?: { amount: number; currency: string; reference: string }[];
+      text?: string;
+      candidates?: string[];
+      messages?: { Author: string; Timestamp: string; Text: string }[];
+    };
+  }[];
+  evidence: {
+    id: string;
+    property_id: string;
+    currency: string;
+    amount: number;
+    category: string;
+    status: string;
+    description: string;
+  }[];
+  lines: { booked: string; property_id: string; account: string; currency: string; amount: number; id: string }[];
+};
+type Command = {
+  action: string;
+  id?: string;
+  parts?: Split[];
+  property?: string;
+  note?: string;
+  [key: string]: unknown;
+};
+type Send = (command: Command) => void;
+export const sections = [
+  "Overview",
+  "Accounting",
+  "Reconciliation",
+  "Bills and payments",
+  "Agreements",
+  "Reports",
+  "Automation",
+  "Migration Center",
+];
+const money = (n: number, c: string) =>
+  (n / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + c;
+const minor = (v: string) => Math.round(Number(v) * 100);
+const unique = (values: string[]) => [...new Set(values)];
+const sum = <T,>(rows: T[], get: (r: T) => number) => rows.reduce((s, x) => s + get(x), 0);
+function pair(p: Property) {
+  return p.id + "." + p.owner;
+}
+function selector(book: Book, value?: string, change?: (v: string) => void) {
+  return (
+    <select
+      name="property"
+      aria-label="Property and owner"
+      required
+      value={value}
+      onChange={(e) => change?.(e.target.value)}
+    >
+      {book.properties.map((p) => (
+        <option key={pair(p)} value={pair(p)}>
+          {p.name} · {p.owner_name}
+        </option>
+      ))}
+    </select>
+  );
+}
+function calculate(book: Book, t: Item, parts: Split[]) {
+  let pct = 0,
+    allocated = 0;
+  return parts.map((p) => {
+    pct += p.percent;
+    const cost = p.percent ? Math.round((Math.abs(t.amount) * pct) / 10000) - allocated : p.amount;
+    allocated += cost;
+    const contract = book.terms.find(
+      (x) =>
+        x.property_id === p.property &&
+        x.owner_id === p.owner &&
+        x.confirmed_at &&
+        x.effective <= t.booked &&
+        x.currency === t.currency,
+    );
+    const terms = contract?.terms;
+    const excluded =
+      terms?.exclusions?.includes(p.category) ||
+      (terms?.categories?.length && !terms.categories.includes(p.category));
+    const rate = excluded
+      ? 0
+      : ["booking", "income"].includes(t.kind)
+        ? terms?.management
+        : ["expense", "reimbursement"].includes(t.kind)
+          ? terms?.markup
+          : 0;
+    const fee = Math.round(((cost + t.deduction) * (rate || 0)) / 10000);
+    const bank = Math.sign(t.amount) * cost;
+    const delta = ["transfer", "card repayment"].includes(t.kind) ? 0 : bank - fee;
+    return {
+      cost,
+      bank,
+      rate: rate || 0,
+      fee,
+      delta,
+      contract: terms && !terms.terminated ? contract : undefined,
+    };
+  });
+}
+function Allocation({ book, t, send }: { book: Book; t: Item; send: Send }) {
+  const blank = (p = book.properties[0]): Split => ({
+    property: p?.id || "",
+    owner: p?.owner || "",
+    category: t.kind,
+    evidence: "",
+    percent: 0,
+    amount: 0,
+  });
+  const eligible = book.evidence.filter(
+    (x) => x.currency === t.currency && Math.round(x.amount * 100) === Math.abs(t.amount),
+  );
+  const saved = book.rules?.find(
+    (r) =>
+      r.account === t.account &&
+      r.workflow === "expenses" &&
+      r.settings.counterparty === t.counterparty.toUpperCase() &&
+      r.mode !== "manual",
+  );
+  const bill = book.bills.find(
+    (b) =>
+      b.state === "settled" &&
+      !b.simulated &&
+      b.currency === t.currency &&
+      b.cost === -t.amount &&
+      b.supplier === t.counterparty,
+  );
+  const initial = blank(book.properties.find((p) => p.id === (bill?.property_id || eligible[0]?.property_id)));
+  const [parts, set] = useState<Split[]>(
+    saved?.settings.parts?.length
+      ? saved.settings.parts
+      : [
+          {
+            ...initial,
+            percent: 10000,
+            bill: bill?.id,
+            evidence: bill?.invoice || "",
+            category: bill?.category || t.kind,
+          },
+        ],
+  );
+  const [percent, units] = useState(!!parts[0].percent);
+  const [note, setNote] = useState("");
+  const [edit, editing] = useState(false);
+  const update = (i: number, changes: Partial<Split>) =>
+    set(parts.map((p, j) => (j === i ? { ...p, ...changes } : p)));
+  const result = calculate(book, t, parts);
+  const ok =
+    result.every((r, i) => r.contract && r.cost > 0 && parts[i].category && parts[i].evidence.trim()) &&
+    (percent ? sum(parts, (p) => p.percent) === 10000 : sum(parts, (p) => p.amount) === Math.abs(t.amount));
+  return (
+    <section className="calc" aria-label="Selected transaction">
+      <h2>{t.counterparty}</h2>
+      <p>
+        {t.account} · {t.booked} · {t.reference}
+      </p>
+      <div className="frow">
+        <span>
+          {t.source ? "Historical" : "Statement"} · {t.kind}
+        </span>
+        <strong>{money(t.amount, t.currency)}</strong>
+      </div>
+      {t.deduction > 0 && (
+        <p>
+          Gross {money(t.amount + t.deduction, t.currency)} less {money(t.deduction, t.currency)} deductions
+        </p>
+      )}
+      {t.posted && !edit ? (
+        <>
+          {book.entries
+            .filter((e) => e.item === t.id)
+            .map((e) => (
+              <p key={e.id}>
+                {e.name} · {e.category} · {money(e.owner_delta, t.currency)} · {e.evidence}
+              </p>
+            ))}
+          <button className="secondary" onClick={() => editing(true)}>
+            Correct allocation
+          </button>
+        </>
+      ) : (
+        <>
+          {eligible.map((e) => (
+            <button
+              key={e.id}
+              className="secondary"
+              onClick={() =>
+                set([
+                  {
+                    ...blank(book.properties.find((p) => p.id === e.property_id)),
+                    percent: 10000,
+                    category: e.category,
+                    evidence: e.id,
+                  },
+                ])
+              }
+            >
+              Use {e.status} · {e.description}
+            </button>
+          ))}
+          <div className="frow">
+            <h3>Property allocations</h3>
+            <button
+              className="secondary"
+              onClick={() => {
+                units(!percent);
+                set(parts.map((p) => ({ ...p, amount: 0, percent: 0 })));
+              }}
+            >
+              Use {percent ? "amounts" : "percentages"}
+            </button>
+          </div>
+          {parts.map((p, i) => {
+            const r = result[i];
+            return (
+              <div className="split" key={i}>
+                <div className="frow">
+                  {selector(book, p.property + "." + p.owner, (v) => {
+                    const [property, owner] = v.split(".");
+                    update(i, { property, owner, bill: undefined });
+                  })}
+                  {parts.length > 1 && (
+                    <button className="secondary" onClick={() => set(parts.filter((_, n) => n !== i))}>
+                      Remove
+                    </button>
+                  )}
+                </div>
+                <div className="fields">
+                  <label>
+                    {percent ? "Share %" : t.currency}
+                    <input
+                      type="number"
+                      min="0"
+                      step=".01"
+                      value={(percent ? p.percent : p.amount) / 100 || ""}
+                      onChange={(e) =>
+                        update(i, percent ? { percent: minor(e.target.value) } : { amount: minor(e.target.value) })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Category
+                    <input value={p.category} onChange={(e) => update(i, { category: e.target.value })} />
+                  </label>
+                  <label>
+                    Evidence
+                    <input
+                      value={p.evidence}
+                      placeholder="Receipt ID"
+                      onChange={(e) => update(i, { evidence: e.target.value })}
+                    />
+                  </label>
+                </div>
+                {r.contract ? (
+                  <>
+                    <p>
+                      Terms from {r.contract.effective} · {r.rate / 100}% fee
+                    </p>
+                    <div className="frow">
+                      <span>
+                        {money(r.cost, t.currency)} · fee {money(r.fee, t.currency)}
+                      </span>
+                      <b>{money(r.delta, t.currency)}</b>
+                    </div>
+                  </>
+                ) : (
+                  <p className="error">Confirm an effective agreement first.</p>
+                )}
+              </div>
+            );
+          })}
+          <div className="actions">
+            <button className="secondary" onClick={() => set([...parts, blank()])}>
+              Add allocation
+            </button>
+            <button
+              className="secondary"
+              disabled={!ok}
+              onClick={() =>
+                send({
+                  action: "rule",
+                  property: parts[0].property,
+                  account: t.account,
+                  record: { counterparty: t.counterparty },
+                  workflow: "expenses",
+                  mode: "assisted",
+                  parts: parts.map((p) => ({ ...p, bill: "", evidence: "" })),
+                })
+              }
+            >
+              Create rule
+            </button>
+          </div>
+          {edit && (
+            <label>
+              Correction reason
+              <input value={note} onChange={(e) => setNote(e.target.value)} />
+            </label>
+          )}
+          <div className="actions">
+            <button
+              disabled={!ok || (edit && !note)}
+              onClick={() => send({ action: edit ? "correct" : "post", id: t.id, parts, note })}
+            >
+              {edit ? "Reverse and replace" : "Confirm and post"}
+            </button>
+            {!edit && (
+              <button className="secondary" onClick={() => send({ action: "evidence", id: t.id })}>
+                Flag missing evidence
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+export function Reconciliation({ book, send }: { book: Book; send: Send }) {
+  const [filter, choose] = useState("Needs review"),
+    [active, pick] = useState(""),
+    [account, bank] = useState(""),
+    [currency, setCurrency] = useState(""),
+    [month, setMonth] = useState(""),
+    [property, setProperty] = useState("");
+  const items = book.items.filter(
+    (t) =>
+      (!account || t.account === account) &&
+      (!currency || t.currency === currency) &&
+      t.booked.startsWith(month) &&
+      (!property ||
+        book.entries.some((e) => e.property_id === property && e.item === t.id) ||
+        book.sources?.some((s) => s.property_id === property && s.id === t.source)),
+  );
+  const visible = items.filter((t) => (filter === "Needs review" ? !t.posted : filter === t.review));
+  const current = visible.find((t) => t.id === active) || visible[0];
+  const automatic = items.filter(
+    (t) => t.posted && book.events?.some((e) => e.event === t.id && e.version),
+  ).length;
+  return (
+    <>
+      <div className="filters">
+        <select aria-label="Account" value={account} onChange={(e) => bank(e.target.value)}>
+          <option value="">All accounts</option>
+          {unique(book.items.map((t) => t.account)).map((a) => (
+            <option key={a}>{a}</option>
+          ))}
+        </select>
+        <select aria-label="Property" value={property} onChange={(e) => setProperty(e.target.value)}>
+          <option value="">All properties</option>
+          {book.properties.map((p) => (
+            <option value={p.id} key={pair(p)}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+        <select aria-label="Currency" value={currency} onChange={(e) => setCurrency(e.target.value)}>
+          <option value="">All currencies</option>
+          {unique(book.items.map((t) => t.currency)).map((c) => (
+            <option key={c}>{c}</option>
+          ))}
+        </select>
+        <input type="month" aria-label="Month" value={month} onChange={(e) => setMonth(e.target.value)} />
+      </div>
+      <p className="summary">
+        {items.length} transactions · {automatic} automatic ·{" "}
+        <b>{items.filter((t) => !t.posted).length} need review</b>
+      </p>
+      <div className="review">
+        <section>
+          <div className="actions">
+            {["Needs review", "Missing evidence", "Matched", "Posted"].map((x) => (
+              <button className="secondary" aria-pressed={filter === x} key={x} onClick={() => choose(x)}>
+                {x}
+              </button>
+            ))}
+          </div>
+          <div
+            onKeyDown={(e) => {
+              if (["ArrowUp", "ArrowDown"].includes(e.key)) {
+                e.preventDefault();
+                const next = visible.indexOf(current) + (e.key === "ArrowUp" ? -1 : 1);
+                e.currentTarget.querySelectorAll("button")[next]?.focus();
+              }
+            }}
+          >
+            {visible.map((t) => (
+              <button
+                key={t.id}
+                className="transaction"
+                aria-pressed={t === current}
+                onFocus={() => pick(t.id)}
+                onClick={() => pick(t.id)}
+              >
+                <span>
+                  {t.counterparty}
+                  <small>
+                    {t.booked} · {t.reference}
+                  </small>
+                </span>
+                <span>
+                  {money(t.amount, t.currency)}
+                  <small>{t.review}</small>
+                </span>
+              </button>
+            ))}
+            {!visible.length && <p>No transactions in this view.</p>}
+          </div>
+        </section>
+        {current && <Allocation book={book} send={send} t={current} key={current.id + current.posted} />}
+      </div>
+    </>
+  );
+}
+
+export function Statement({ book, send }: { book: Book; send: Send }) {
+  const [month, select] = useState("");
+  const [property, choose] = useState("");
+  const rows = book.entries.filter((e) => (!property || e.property_id === property) && e.booked.startsWith(month));
+  return (
+    <>
+      <div className="filters">
+        <input aria-label="Statement month" type="month" value={month} onChange={(e) => select(e.target.value)} />
+        <select aria-label="Statement property" value={property} onChange={(e) => choose(e.target.value)}>
+          <option value="">All properties</option>
+          {book.properties.map((p) => (
+            <option value={p.id} key={pair(p)}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      {unique([...book.entries, ...book.bills].map((e) => e.currency)).map((c) => {
+        const entries = rows.filter((e) => e.currency === c);
+        const balance = sum(
+          book.entries.filter(
+            (e) =>
+              e.currency === c &&
+              (!property || e.property_id === property) &&
+              (!month || e.booked.slice(0, 7) <= month),
+          ),
+          (e) => e.owner_delta,
+        );
+        const due = sum(
+          book.bills.filter(
+            (b) =>
+              b.currency === c &&
+              !b.simulated &&
+              (!property || b.property_id === property) &&
+              !["settled", "reconciled"].includes(b.state),
+          ),
+          (b) => b.charge,
+        );
+        return (
+          <section key={c}>
+            <h2>Available · {money(balance - due, c)}</h2>
+            <p>
+              Income{" "}
+              {money(
+                sum(entries, (e) => Math.max(e.bank, 0)),
+                c,
+              )}{" "}
+              · Expenses{" "}
+              {money(
+                sum(entries, (e) => Math.min(e.bank, 0)),
+                c,
+              )}{" "}
+              · Fees{" "}
+              {money(
+                sum(entries, (e) => e.fee),
+                c,
+              )}{" "}
+              · Outstanding today {money(due, c)}
+            </p>
+            {entries.map((e) => (
+              <details key={e.id}>
+                <summary>
+                  {e.booked} · {e.name} · {e.category} · {money(e.owner_delta, c)}
+                </summary>
+                <p>
+                  {e.reversal_of ? "Reversal · " : ""}
+                  {e.reference} · {e.evidence}
+                </p>
+                <p>
+                  Bank {money(e.bank, c)} · Fee {e.rate / 100}% · {money(e.fee, c)}
+                </p>
+                <p>
+                  Agreement {e.agreement} · {book.terms.find((a) => a.id === e.agreement)?.terms.support}
+                </p>
+                {e.discussion.map((d, i) => (
+                  <p key={i}>{d}</p>
+                ))}
+                <form
+                  onSubmit={(ev) => {
+                    ev.preventDefault();
+                    send({
+                      action: "discuss",
+                      property: e.property_id,
+                      id: e.id,
+                      note: new FormData(ev.currentTarget).get("note") as string,
+                    });
+                  }}
+                >
+                  <label>
+                    Ask about this charge
+                    <input required name="note" />
+                  </label>
+                  <button>Send message</button>
+                </form>
+              </details>
+            ))}
+          </section>
+        );
+      })}
+      {!rows.length && <p>No entries for this period.</p>}
+    </>
+  );
+}
+
+function EntryForm({ section, book, send }: { section: string; book: Book; send: Send }) {
+  const [workflow, set] = useState("bank");
+  const bill = section === "Bills and payments",
+    terms = section === "Agreements",
+    rule = section === "Automation",
+    upload = section === "Migration Center";
+  function submit(ev: FormEvent<HTMLFormElement>) {
+    ev.preventDefault();
+    const form = new FormData(ev.currentTarget);
+    const field = (k: string) => String(form.get(k) || "").trim();
+    const amount = (k: string) => minor(field(k));
+    const [property, owner] = field("property").split(".");
+    const account = field("account"),
+      start = field("start"),
+      end = field("end"),
+      currency = field("currency");
+    const record = {
+      date: start,
+      currency,
+      amount: amount("amount"),
+      deduction: amount("deduction"),
+      kind: field("kind"),
+      counterparty: field("supplier"),
+      reference: field("reference"),
+    };
+    const settings = {
+      supplier: field("supplier"),
+      beneficiary: field("beneficiary"),
+      category: field("category"),
+      currency,
+      limit: amount("limit"),
+      cumulative: amount("cumulative"),
+      start,
+      end,
+    };
+    const base = { property, owner, account };
+    if (upload) {
+      const file = form.get("file") as File;
+      const reader = new FileReader();
+      reader.onload = () =>
+        send({
+          ...base,
+          action: "upload",
+          filename: file.name,
+          file: String(reader.result).split(",")[1],
+          start,
+          end,
+        });
+      reader.readAsDataURL(file);
+    } else if (rule) send({ ...base, action: "rule", workflow, mode: field("mode"), rule: settings });
+    else if (terms)
+      send({
+        ...base,
+        action: "propose",
+        record,
+        start,
+        terms: {
+          markup: amount("markup"),
+          management: amount("management"),
+          limit: amount("limit"),
+          support: field("support"),
+          exclusions: field("exclude")
+            .split(",")
+            .map((x) => x.trim())
+            .filter(Boolean),
+          terminated: form.has("endTerms"),
+        },
+      });
+    else send({ ...base, action: bill ? "bill" : "record", record, rule: settings });
+  }
+  function input(label: string, name: string, type = "text", required = true) {
+    return (
+      <label>
+        {label}
+        <input
+          type={type}
+          required={required}
+          name={name}
+          step={type === "number" ? "0.01" : undefined}
+          defaultValue={name === "currency" ? "DOP" : undefined}
+        />
+      </label>
+    );
+  }
+  return (
+    <details>
+      <summary>
+        {terms
+          ? "Propose agreement"
+          : upload
+            ? "Register historical source"
+            : bill
+              ? "Add invoice"
+              : rule
+                ? "Configure workflow"
+                : "Record transaction"}
+      </summary>
+      <form onSubmit={submit}>
+        {(terms || upload || rule || bill) && <label>Property and owner{selector(book)}</label>}
+        {!terms && input("Account", "account")}
+        {rule && (
+          <>
+            <label>
+              Workflow
+              <select value={workflow} onChange={(e) => set(e.target.value)}>
+                {["bank", "expenses", "payments", "markups", "statements", "accounting"].map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Mode
+              <select name="mode">
+                {["manual", "observe", "assisted", "automatic"].map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+              </select>
+            </label>
+          </>
+        )}
+        {(!rule || workflow === "payments") && (
+          <>
+            {input(
+              bill ? "Due date" : rule || upload || terms ? "Start date" : "Transaction date",
+              "start",
+              "date",
+            )}
+            {(rule || upload) && input("End date", "end", "date")}
+            {!upload && input("Currency", "currency")}
+            {terms ? (
+              <>
+                {input("Markup %", "markup", "number")}
+                {input("Management fee %", "management", "number")}
+                {input("Owner approval above", "limit", "number")}
+                {input("Excluded categories, separated by commas", "exclude", "text", false)}
+                {input("Supporting communication", "support")}
+                <label>
+                  <input type="checkbox" name="endTerms" /> Terminate from this date
+                </label>
+              </>
+            ) : upload ? (
+              <label>
+                Statement, document or conversation
+                <input type="file" required name="file" accept=".csv,.xlsx,.txt,.pdf,.jpg,.jpeg,.png,.webp" />
+              </label>
+            ) : (
+              <>
+                {input(bill || rule ? "Supplier" : "Counterparty", "supplier")}
+                {(bill || rule) && (
+                  <>
+                    {input("Beneficiary", "beneficiary")}
+                    {input("Category", "category")}
+                  </>
+                )}
+                {rule ? (
+                  <>
+                    {input("Per payment", "limit", "number")}
+                    {input("Total limit", "cumulative", "number")}
+                  </>
+                ) : (
+                  <>
+                    {input(bill ? "Invoice number" : "Statement reference", "reference")}
+                    {input(bill ? "Cost" : "Signed amount", "amount", "number")}
+                    {!bill && (
+                      <>
+                        <label>
+                          Kind
+                          <select name="kind">
+                            {[
+                              "expense",
+                              "income",
+                              "booking",
+                              "reimbursement",
+                              "contribution",
+                              "distribution",
+                              "opening",
+                              "transfer",
+                              "card repayment",
+                              "refund",
+                            ].map((x) => (
+                              <option key={x}>{x}</option>
+                            ))}
+                          </select>
+                        </label>
+                        {input("Booking deductions", "deduction", "number", false)}
+                      </>
+                    )}
+                  </>
+                )}
+              </>
+            )}
+          </>
+        )}
+        <button>
+          {upload ? "Preview file" : terms ? "Send for confirmation" : rule ? "Save version" : "Save"}
+        </button>
+      </form>
+    </details>
+  );
+}
+function exportJournal(book: Book) {
+  const header = ["date", "entry", "property", "currency", "account", "debit", "credit"];
+  const rows = book.lines.map((l) => [
+    l.booked,
+    l.id,
+    l.property_id,
+    l.currency,
+    l.account,
+    Math.max(l.amount, 0) / 100,
+    Math.max(-l.amount, 0) / 100,
+  ]);
+  const content = [header, ...rows]
+    .map((row) => row.map((x) => '"' + String(x).replaceAll('"', '""') + '"').join(","))
+    .join("\r\n");
+  const a = document.createElement("a");
+  a.download = "reve-journal.csv";
+  a.href = URL.createObjectURL(new Blob([content], { type: "text/csv" }));
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+export function Finance({ section, admin }: { section: string; admin: boolean }) {
+  const [book, load] = useState<Book>(),
+    [error, fail] = useState(""),
+    [busy, wait] = useState(false),
+    [done, status] = useState(""),
+    [batch, check] = useState<string[]>([]);
+  const operation = useRef<ReturnType<typeof operationFor> | undefined>(undefined);
+  const refresh = () => api<Book>("/finance").then(load);
+  useEffect(() => {
+    refresh().catch((e) => fail(e.message));
+  }, []);
+  async function send(c: Command) {
+    if (busy) return;
+    fail("");
+    wait(true);
+    status("");
+    try {
+      operation.current = operationFor(operation.current, c);
+      await api("/finance", { method: "POST", body: { ...c, operation: operation.current.id } });
+      await refresh();
+      operation.current = undefined;
+      status("Saved");
+      check([]);
+    } catch (e) {
+      fail((e as Error).message);
+    } finally {
+      wait(false);
+    }
+  }
+  const property = (id: string) => book?.properties.find((p) => p.id === id)?.name;
+  return (
+    <div className="finance" aria-busy={busy}>
+      <h1>{section}</h1>
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+      <p role="status">{busy ? "Saving…" : done}</p>
+      {!book ? (
+        !error && <p>Loading records…</p>
+      ) : (
+        <>
+          {admin && !["Overview", "Accounting", "Reports"].includes(section) && (
+            <EntryForm section={section} book={book} send={send} />
+          )}
+          {section === "Reconciliation" && <Reconciliation book={book} send={send} />}
+          {section === "Accounting" && <Statement book={book} send={send} />}
+          {section === "Overview" && (
+            <>
+              <h2>{book.items.filter((i) => !i.posted).length} transactions need review</h2>
+              <a href="/workspace/finance/Reconciliation">Open reconciliation</a>
+              <h2>Recent decisions</h2>
+              {book.events.map((e) => (
+                <p key={e.id}>
+                  {e.recorded_at.slice(0, 16)} · {e.outcome} {e.version && "· Rule v" + e.version} · {e.event}
+                </p>
+              ))}
+            </>
+          )}
+          {section === "Reports" && (
+            <>
+              <button onClick={() => exportJournal(book)}>Export journal CSV</button>
+              <Statement book={book} send={send} />
+            </>
+          )}
+          {section === "Agreements" &&
+            book.terms.map((t) => (
+              <section key={t.id}>
+                <h2>
+                  {property(t.property_id)} · {t.effective}
+                </h2>
+                <p>
+                  {t.terms.terminated
+                    ? "Termination"
+                    : t.terms.markup / 100 +
+                      "% markup · " +
+                      t.terms.management / 100 +
+                      "% management fee · approval above " +
+                      money(t.terms.limit, t.currency)}
+                </p>
+                <p>
+                  {t.terms.support} · {t.confirmed_at ? "Confirmed" : "Awaiting confirmation"}
+                </p>
+                {!admin && !t.confirmed_at && (
+                  <button onClick={() => send({ action: "confirm", id: t.id, property: t.property_id })}>
+                    Confirm agreement
+                  </button>
+                )}
+              </section>
+            ))}
+          {section === "Automation" &&
+            book.rules.map((r) => (
+              <p key={[r.property_id, r.workflow, r.account, r.version].join("/")}>
+                {property(r.property_id)} · {r.account} · {r.workflow} v{r.version} · {r.mode}
+              </p>
+            ))}
+          {section === "Bills and payments" && (
+            <>
+              {admin && (
+                <>
+                  <p>Payment execution is simulated. External payments use the bank reference.</p>
+                  {batch.length > 0 && (
+                    <button onClick={() => send({ action: "authorize", ids: batch })}>
+                      Authorize {batch.length} selected
+                    </button>
+                  )}
+                </>
+              )}
+              {book.bills.map((b) => (
+                <section key={b.id}>
+                  <h2>
+                    {b.supplier} · {money(b.charge, b.currency)}
+                  </h2>
+                  <p>
+                    {property(b.property_id)} · {b.invoice} · {b.category} · due {b.due}
+                  </p>
+                  <p>
+                    Cost {money(b.cost, b.currency)} · {b.simulated ? "Mock · " : ""}
+                    {b.state}
+                  </p>
+                  {!admin && !b.owner_approved && (
+                    <button onClick={() => send({ action: "approve", id: b.id, property: b.property_id })}>
+                      Approve charge
+                    </button>
+                  )}
+                  {admin && b.state === "validated" && (
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={batch.includes(b.id)}
+                        onChange={(e) =>
+                          check(e.target.checked ? [...batch, b.id] : batch.filter((id) => id !== b.id))
+                        }
+                      />{" "}
+                      Include in authorization
+                    </label>
+                  )}
+                  {admin && ["scheduled", "validated", "awaiting owner"].includes(b.state) && (
+                    <form
+                      onSubmit={(ev) => {
+                        ev.preventDefault();
+                        send({
+                          action: "external",
+                          id: b.id,
+                          property: b.property_id,
+                          note: String(new FormData(ev.currentTarget).get("ref")),
+                        });
+                      }}
+                    >
+                      <label>
+                        Bank reference
+                        <input name="ref" required />
+                      </label>
+                      <button>Record external payment</button>
+                    </form>
+                  )}
+                </section>
+              ))}
+            </>
+          )}
+          {section === "Migration Center" && (
+            <>
+              <p>
+                Private previews stay here until reviewed. Historical imports queue transactions for manual
+                posting.
+              </p>
+              {book.sources.map((s) => (
+                <details key={s.id}>
+                  <summary>
+                    {s.filename} · {property(s.property_id)} · {s.approved_at ? "Reviewed" : "Preview"}
+                  </summary>
+                  <p>
+                    {s.account} · {s.coverage_start} to {s.coverage_end}
+                  </p>
+                  <a href={"/api/v1/finance?source=" + s.id}>Download original</a>
+                  {s.preview.rows?.map((r, i) => (
+                    <p key={i}>
+                      {r.reference} · {money(r.amount, r.currency)}{" "}
+                      {book.items.some(
+                        (t) => t.reference === r.reference && t.account === s.account && t.currency === r.currency,
+                      ) && "· Existing reference"}
+                    </p>
+                  ))}
+                  {s.preview.candidates?.map((v, i) => (
+                    <p key={i}>Check terms · {v}</p>
+                  ))}
+                  <p>{s.preview.text}</p>
+                  {s.preview.messages?.map((m, i) => (
+                    <p key={i}>
+                      {m.Timestamp} · {m.Author} · {m.Text}
+                    </p>
+                  ))}
+                  {!s.approved_at && (
+                    <button onClick={() => send({ action: "import", id: s.id, property: s.property_id })}>
+                      Approve historical source
+                    </button>
+                  )}
+                </details>
+              ))}
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+export { calculate };

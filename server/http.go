@@ -175,6 +175,7 @@ func (a *app) serveWeb(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Path
 	switch {
 	case path == "/", path == "/sign-in", path == "/join", path == "/accept-invitation", path == "/workspace",
+		strings.HasPrefix(path, "/workspace/finance/"),
 		path == "/stays", path == "/living", path == "/properties",
 		strings.HasPrefix(path, "/stays/property/"), strings.HasPrefix(path, "/living/property/"), strings.HasPrefix(path, "/properties/property/"),
 		path == "/workspace/properties", path == "/workspace/jobs", path == "/workspace/notifications", path == "/workspace/chat", path == "/workspace/invitations", path == "/workspace/spending",

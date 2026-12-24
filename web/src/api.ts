@@ -103,7 +103,7 @@ type PropertyChecklistSettingsForJob = { propertyInstructions: string; problemSp
 export type PropertyWorker = { id: string; name: string };
 
 export const workspaceName: Record<Role, string> = {
-  manager: "Manager workspace",
+  manager: "Admin workspace",
   owner: "Owner workspace",
   worker: "Worker workspace",
 };
