@@ -4,9 +4,11 @@ import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -153,6 +155,17 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         private set
 
     init {
+        viewModelScope.launch {
+            WorkSync.findingSynced.collect { profile ->
+                // Let an in-flight request finish before refreshing the visible history.
+                snapshotFlow { busy }.first { !it }
+                val viewer = account ?: return@collect
+                val key = token ?: return@collect
+                if (!switchingRole && viewer.id == profile && showsInspections(page, viewer.role)) {
+                    loadRecords(key, viewer, finance = false)
+                }
+            }
+        }
         if (restored != null) {
             openHome(restored.account)
             viewModelScope.launch {
@@ -262,6 +275,26 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private fun showsInspections(target: Page, role: String) =
+        target == Page.Inspections || target == Page.Findings || (target == Page.Chat && role == "inspector")
+
+    // Keep the keyed inspection forms mounted so other unsent notes and photos survive a background sync.
+    private fun loadRecords(key: String, viewer: Account, finance: Boolean) {
+        val cache = File(getApplication<Application>().noBackupFilesDir, "inspections-" + viewer.id)
+        runRequest {
+            val result = try {
+                val data = api.records(key, finance)
+                if (viewer.role == "inspector") withContext(Dispatchers.IO) { cache.writeText(data.toString()) }
+                data
+            } catch (failure: IOException) {
+                if (failure is ApiError || viewer.role != "inspector" || !cache.exists()) throw failure
+                withContext(Dispatchers.IO) { JSONObject(cache.readText()).put("offline", true) }
+            }
+            val apply = { records = result }
+            apply
+        }
+    }
+
     private fun navigate(next: Page) {
         records = null
         navigationVersion++
@@ -305,21 +338,8 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         val key = token ?: return
         val viewer = account ?: return
         if (next == Page.More) return
-        if (next == Page.Inspections || next == Page.Findings || next == Page.Finance ||
-            (next == Page.Chat && viewer.role == "inspector")) {
-            val cache = File(getApplication<Application>().noBackupFilesDir, "inspections-" + viewer.id)
-            runRequest {
-                val result = try {
-                    val data = api.records(key, next == Page.Finance)
-                    if (viewer.role == "inspector") withContext(Dispatchers.IO) { cache.writeText(data.toString()) }
-                    data
-                } catch (failure: IOException) {
-                    if (failure is ApiError || viewer.role != "inspector" || !cache.exists()) throw failure
-                    withContext(Dispatchers.IO) { JSONObject(cache.readText()).put("offline", true) }
-                }
-                val apply = { records = result }
-                apply
-            }
+        if (next == Page.Finance || showsInspections(next, viewer.role)) {
+            loadRecords(key, viewer, next == Page.Finance)
             return
         }
         refreshOfflineView()

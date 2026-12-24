@@ -36,11 +36,12 @@ class InspectionQueueTest {
         val retry = JSONObject(pending.readText())
         assertArrayEquals(bytes, Base64.getDecoder().decode(retry.getString("photo")))
         assertThrows(IOException::class.java) { saveFinding(pending, second, null) }
-        acknowledgeFinding(pending, first)
+        assertTrue(acknowledgeFinding(pending, first))
         saveFinding(pending, second, null)
-        acknowledgeFinding(pending, retry)
+        assertFalse(acknowledgeFinding(pending, retry))
         assertEquals("second", JSONObject(pending.readText()).getString("operation"))
-        acknowledgeFinding(pending, second)
+        assertTrue(acknowledgeFinding(pending, second))
+        assertFalse(acknowledgeFinding(pending, second))
         assertFalse(pending.exists())
     }
 

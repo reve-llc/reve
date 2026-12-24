@@ -14,6 +14,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -71,10 +72,10 @@ internal fun saveFinding(file: File, change: JSONObject, photo: File?) {
 }
 
 // A retry and WorkManager can both finish after the next finding is saved.
-internal fun acknowledgeFinding(file: File, change: JSONObject) = synchronized(findingLock) {
+internal fun acknowledgeFinding(file: File, change: JSONObject): Boolean = synchronized(findingLock) {
     if (file.exists() && JSONObject(file.readText()).getString("operation") == change.getString("operation")) {
         file.delete()
-    }
+    } else false
 }
 
 internal enum class WorkGroup { Checklist, Supplies, Arrival, Departure }
@@ -338,6 +339,8 @@ internal class OfflineWork(private val context: Context) {
 }
 
 internal object WorkSync {
+    val findingSynced = MutableSharedFlow<String>()
+
     private fun uniqueName(accountId: String) = "reve-work-$accountId"
 
     fun schedule(context: Context, accountId: String) {
@@ -364,7 +367,7 @@ class JobSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             try {
                 val change = JSONObject(pending.readText())
                 api.records(session.token, false, change)
-                acknowledgeFinding(pending, change)
+                if (acknowledgeFinding(pending, change)) WorkSync.findingSynced.emit(account)
             } catch (error: ApiError) {
                 if (error.status == 401) {
                     store.expire(session)
