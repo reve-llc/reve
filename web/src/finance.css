@@ -186,3 +186,6 @@
     color-scheme: dark;
   }
 }
+.finance .filters {
+  align-items: end;
+}

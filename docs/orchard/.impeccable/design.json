@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-21T21:00:57+00:00",
+  "generatedAt": "2026-12-24T14:42:47+00:00",
   "title": "Design System for Reve Android · Orchard",
   "extensions": {
     "colorMeta": {
@@ -579,8 +579,8 @@
       "name": "Worker navigation",
       "kind": "nav",
       "refersTo": "nav-selected",
-      "description": "The current destination pairs a capsule with a bold label.",
-      "html": "<nav class=\"ds-nav\" aria-label=\"Workspace\"><button type=\"button\" aria-current=\"page\"><span><svg aria-hidden=\"true\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M16 3v4M8 3v4M3 10h18m-13 5h2m4 0h2\"/></svg></span>My jobs</button><button type=\"button\" ><span><svg aria-hidden=\"true\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8zM8 11h8\"/></svg></span>Chat</button><button type=\"button\" ><span><svg aria-hidden=\"true\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"5\" cy=\"12\" r=\"1\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/></svg></span>More</button></nav>",
+      "description": "Show Claims beside My jobs. Keep the selected icon and label visible.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Workspace\"><button type=\"button\"><span><svg aria-hidden=\"true\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M16 3v4M8 3v4M3 10h18m-13 5h2m4 0h2\"/></svg></span>My jobs</button><button type=\"button\" aria-current=\"page\"><span><svg aria-hidden=\"true\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"M3 10h18m-13 5h3\"/></svg></span>Claims</button><button type=\"button\"><span><svg aria-hidden=\"true\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8zM8 11h8\"/></svg></span>Chat</button><button type=\"button\"><span><svg aria-hidden=\"true\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"5\" cy=\"12\" r=\"1\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/></svg></span>More</button></nav>",
       "css": ".ds-nav{display:flex;background:var(--rail, #deedf4);border-top:1px solid var(--line, #b9ced8);padding:3px 4px}.ds-nav button{cursor:pointer;background:transparent;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:3px 1px;min-height:62px;border:0;border-radius:8px;color:var(--secondary, #425c69);font:640 .75rem Hanken, Roboto, system-ui, sans-serif}.ds-nav span{display:grid;place-items:center;width:min(52px,100%);min-height:28px;border-radius:17px}.ds-nav button:hover,.ds-nav button:active,.ds-nav [aria-current]{color:var(--ink, #122e40)}.ds-nav [aria-current]{font-weight:750}.ds-nav [aria-current] span{background:var(--selected, #d7f187)}.ds-nav button:focus-visible{outline:2px solid var(--active, #005770);outline-offset:3px}"
     },
     {
@@ -592,11 +592,11 @@
       "css": ".ds-job{cursor:pointer;display:grid;grid-template-columns:3.25em minmax(0,1fr) 16px;align-items:start;text-align:left;gap:10px;padding:10px 2px;width:100%;min-height:64px;border:0;border-block:1px solid var(--line, #b9ced8);color:var(--ink, #122e40);background:var(--surface, #f0f7fb);font:1rem Hanken, Roboto, system-ui, sans-serif}.ds-job time{font-weight:700;font-variant-numeric:tabular-nums;color:var(--active, #005770);padding-top:1px}.ds-job strong{overflow-wrap:anywhere}.ds-job small{display:flex;align-items:center;gap:5px 9px;flex-wrap:wrap;color:var(--secondary, #425c69);font-size:.84rem;margin-top:4px}.ds-job b{display:inline-flex;align-items:center;gap:5px;font-size:.8rem;font-weight:710;line-height:1.14;color:var(--active, #005770)}.ds-job>svg{align-self:center;color:var(--secondary, #425c69)}.ds-job:hover,.ds-job:active{background:var(--rail, #deedf4)}.ds-job:focus-visible{outline:2px solid var(--active, #005770);outline-offset:3px}"
     },
     {
-      "name": "Handover warning",
+      "name": "Required inspection",
       "kind": "custom",
       "refersTo": "handover-note",
-      "description": "Entry status above the linked steps.",
-      "html": "<div role=\"status\" class=\"ds-warning\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"5\" y=\"10\" width=\"14\" height=\"11\" rx=\"2\"/><path d=\"M8 10V7a4 4 0 1 1 8 0v3m-4 4v3\"/></svg>Check-in is blocked until cleaning is complete.</div>",
+      "description": "Keep the check-in requirement visible after a return and while a correction awaits verification.",
+      "html": "<div role=\"status\" class=\"ds-warning\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"5\" y=\"10\" width=\"14\" height=\"11\" rx=\"2\"/><path d=\"M8 10V7a4 4 0 1 1 8 0v3m-4 4v3\"/></svg>Returned · Required before check-in</div>",
       "css": ".ds-warning{display:flex;gap:10px;align-items:center;border-radius:12px;padding:12px;background:var(--warning-bg, #ffe5dc);color:var(--warning, #932d20);font:650 1rem/1.35 Hanken, Roboto, system-ui, sans-serif}.ds-warning svg{flex:none}"
     },
     {
@@ -608,12 +608,12 @@
       "css": ".ds-ready{display:flex;gap:10px;align-items:center;border-radius:12px;padding:12px;background:var(--ready-bg, #d3f2e4);color:var(--ready, #125b44);font:650 1rem/1.35 Hanken, Roboto, system-ui, sans-serif}.ds-ready svg{flex:none}"
     },
     {
-      "name": "Spending summary",
+      "name": "Owner charge",
       "kind": "card",
       "refersTo": "action-panel",
-      "description": "Amount and reason before the owner decides.",
-      "html": "<section class=\"ds-request\"><h2>RD$2,400</h2><p>Pending</p><p><strong>Replace lockbox latch</strong></p><p>The latch sticks when the cover closes. Replace it before the next arrival.</p></section>",
-      "css": ".ds-request{padding:17px;border-radius:14px;border:1px solid var(--line, #b9ced8);background:var(--panel, #ffffff);color:var(--ink, #122e40);font:1rem/1.5 Hanken, Roboto, system-ui, sans-serif}.ds-request h2{margin:0;font:700 1.375rem/1.18 Bitter,serif;letter-spacing:-.018em}.ds-request p{margin:6px 0 0}.ds-request p:first-of-type{color:var(--secondary, #425c69)}"
+      "description": "Show the supplier reference, cost and agreed markup before opening the property discussion.",
+      "html": "<section class=\"ds-request\"><h2>6,600.00 DOP</h2><p>Ferretería Central · HC-0180</p><p>Supplies 6,000.00 DOP plus 10% markup under the agreement effective 1 January 2026.</p><button type=\"button\">Discuss charge</button></section>",
+      "css": ".ds-request{padding:17px;border-radius:14px;border:1px solid var(--line, #b9ced8);background:var(--panel, #ffffff);color:var(--ink, #122e40);font:1rem/1.5 Hanken, Roboto, system-ui, sans-serif}.ds-request h2{margin:0;font:700 1.375rem/1.18 Bitter,serif;letter-spacing:-.018em}.ds-request p{margin:6px 0 0}.ds-request p:first-of-type{color:var(--secondary, #425c69)}.ds-request button{cursor:pointer;min-height:48px;border:0;padding:0;background:transparent;color:var(--active, #005770);font:inherit;font-weight:700}.ds-request button:hover,.ds-request button:active{text-decoration:underline}.ds-request button:focus-visible{outline:2px solid var(--active, #005770);outline-offset:3px}"
     },
     {
       "name": "Guided photo stop",
@@ -632,7 +632,7 @@
   ],
   "narrative": {
     "northStar": "Orchard",
-    "overview": "The Manager can scan a day by time, the Worker can find the current step, and the Owner can spot the amount under review. Bold serif headings identify the screen. Closely spaced rows keep the work and its status together.\n\nPreview Orchard in the [browser comparison](../../prototype/index.html). It explores the same [role flows](../android-design.md) as [Service Handover](../../DESIGN.md), the only design in the Android app. The colors and measurements below describe the concept. Frontmatter dimensions and type use CSS units.",
+    "overview": "Admins scan the day by time. Workers find their next step or claim. Owners can trace a charge and Inspectors can see what still needs a correction. Bold serif headings identify the screen. Closely spaced rows keep the work and its status together.\n\nPreview Orchard in the [browser comparison](../../prototype/index.html). It explores the same [role flows](../android-design.md) as [Service Handover](../../DESIGN.md), the only design in the Android app. The colors and measurements below describe the concept. Frontmatter dimensions and type use CSS units.",
     "keyCharacteristics": [
       "A pear green house mark sits beside Reve on a dark blue bar.",
       "Bold tabular times align across the job queue and handover steps.",
@@ -658,5 +658,10 @@
       "Don't treat a locally saved step as confirmation that it has synced.",
       "Never offer a file picker or count the example as new evidence."
     ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "8150c1aa8e9aff4a245e9123790c9eb403e32cf8a98b7b75d4fbd961f21187aa"
   }
 }

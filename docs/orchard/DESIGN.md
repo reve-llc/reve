@@ -122,7 +122,7 @@ components:
 
 **Creative North Star: "Orchard"**
 
-The Manager can scan a day by time, the Worker can find the current step, and the Owner can spot the amount under review. Bold serif headings identify the screen. Closely spaced rows keep the work and its status together.
+Admins scan the day by time. Workers find their next step or claim. Owners can trace a charge and Inspectors can see what still needs a correction. Bold serif headings identify the screen. Closely spaced rows keep the work and its status together.
 
 Preview Orchard in the [browser comparison](../../prototype/index.html). It explores the same [role flows](../android-design.md) as [Service Handover](../../DESIGN.md), the only design in the Android app. The colors and measurements below describe the concept. Frontmatter dimensions and type use CSS units.
 
@@ -160,15 +160,18 @@ Use pill buttons, circular handover markers and rounded rectangles for property 
 
 ## Components
 
-- **Invitations** — Let a manager choose a QR code or link for a named person, or an email invitation. Keep the role and property visible. Label the comparison as a preview and never issue a real code there.
+- **Invitations** — Let an Admin invite a Worker, Owner or Inspector by QR code, link or email. Keep the role and property visible. Label the comparison as a preview and never issue a real code there.
 
 - **Navigation.** Place the page title opposite Reve in the top bar. Allow two lines and keep the full title accessible. Show it once. Show **More → Role** for accounts with multiple roles. Mark the active role and offer only assigned roles. Highlight the current tab with a capsule behind its icon (50 × 28dp) and a bold label. Details use Back.
-- **Manager.** Lead each job row with the time. On Guest handover, explain entry readiness above the linked steps. Connect their markers with a fine vertical line.
+- **Admin.** Lead each job row with the time. On Guest handover, explain entry readiness above the linked steps. Connect their markers with a fine vertical line.
 - **Job profiles** — Show each rule’s job title, trigger, schedule and assignment. Identify the inherited profile or property override. Show unassigned work under Needs attention.
 - **Task** — Show instructions and optional live evidence. Pin Back and Done at the bottom. Reserve step numbers, positions and reference matching for workflows.
 
-- **Guided walkthrough** — Require one action per workflow step. Choose either Photo or Video. Accepting the capture advances or finishes the visit. Show one stop, where to stand and the manager’s chosen photo or playable video. Keep the example above the live camera and the new take. Pin Back, the current action and Job options to the bottom above system navigation. Scroll the instructions and example independently. During capture and review, keep Cancel or Retake beside the primary action at the bottom. Never offer a gallery picker. Separate entry restrictions and pending sync from step progress. Only a manager can replace the reference from a completed visit.
+- **Guided walkthrough** — Require one action per workflow step. Choose either Photo or Video. Accepting the capture advances or finishes the visit. Show one stop, where to stand and the Admin’s chosen photo or playable video. Keep the example above the live camera and the new take. Pin Back, the current action and Job options to the bottom above system navigation. Scroll the instructions and example independently. During capture and review, keep Cancel or Retake beside the primary action at the bottom. Never offer a gallery picker. Separate entry restrictions and pending sync from step progress. Only an Admin can replace the reference from a completed visit.
 - **Owner.** Pair property names with cropped thumbnails (76 × 56dp) or a house icon. Give the spending summary 16dp of padding. On a pending request, follow the decision note with a filled Approve request button and an outlined Decline request button.
+- **Inspections.** Put the check-in requirement above the checklist and previous findings. Use the warning tint until the inspection passes. Keep Severity, Findings and the simulated photo together. Stack Pass inspection and Request correction below them.
+- **Finance.** Use a Bitter heading for the available balance. Separate the contribution, supplies, markup and outstanding amount with fine dividers. Let tabular amounts wrap with their currency. Open the supplier row for the charge explanation and discussion.
+- **Claims.** Pair the sample receipt status and amount with the Worker’s job. Keep Review inspection below them.
 - **Fields.** Use labeled, outlined fields. The prototype shows keyboard focus with a 2px outline offset by 3px.
 
 ## Do's and Don'ts

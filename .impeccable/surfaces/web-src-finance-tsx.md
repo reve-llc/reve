@@ -18,6 +18,6 @@ Mode: Operate
 
 **FIRST VIEWPORT** — Keep the existing navigation at left. Filters and queue counts sit above a list and a sticky calculation panel. Place Confirm and post below the two charges.
 
-**FORM** — seed: none (pinned) “Use a persistent detail panel on desktop”
+**FORM** — seed: none (pinned) “Use a persistent detail panel on desktop” in the approved existing “React web application”. The phone comparison inherits the Service Handover master and bundled assets from PR #48, as recorded in docs/android-design.md.
 
 **FINISH** — unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

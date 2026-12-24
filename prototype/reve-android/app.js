@@ -37,6 +37,7 @@ const requests = [
   { id: "lock", property: "villa", title: "Replace lockbox latch", amount: "RD$2,400", status: "Pending", note: "The latch sticks when the cover closes. Replace it before the next arrival." },
 ];
 const threads = [
+  { id:"inspection", title:"Casa Maré · Turnover", category:"Inspection", messages:[{from:"Admin",text:"Please check the terrace latch."}] },
   { id: "job-clean", job: "clean", title: "Casa Maré turnover", category: "Job chat", messages: [{ from: "Lucía Vega", text: "Checkout is complete. The concierge has the key." }] },
   { id: "property-villa", title: "Villa Jacaranda", category: "Property chat", messages: [{ from: "Lucía Vega", text: "The replacement latch is available this afternoon." }] },
 ];
@@ -53,18 +54,19 @@ function openThread(id) {
   return thread;
 }
 const sections = {
-  Manager: [["jobs", "Jobs", "jobs"], ["properties", "Properties", "properties"], ["chat", "Chat", "chat"], ["more", "More", "more"]],
-  Owner: [["properties", "Properties", "properties"], ["jobs", "Jobs", "jobs"], ["spending", "Spending", "spending"], ["chat", "Chat", "chat"], ["more", "More", "more"]],
-  Worker: [["jobs", "My jobs", "jobs"], ["chat", "Chat", "chat"], ["more", "More", "more"]],
+  Admin: [["jobs", "Jobs", "jobs"], ["properties", "Properties", "properties"], ["finance","Finance","spending"], ["chat", "Chat", "chat"], ["more", "More", "more"]],
+  Owner: [["properties", "Properties", "properties"], ["finance","Finance","spending"], ["spending", "Approvals", "check"], ["chat", "Chat", "chat"], ["more", "More", "more"]],
+  Inspector: [["inspections","Inspections","check"],["findings","Findings","checklist"],["chat","Chat","chat"],["more","More","more"]],
+  Worker: [["jobs", "My jobs", "jobs"], ["claims","Claims","spending"], ["chat", "Chat", "chat"], ["more", "More", "more"]],
 };
-const roleDescriptions = { Manager: "Coordinate jobs and properties", Owner: "Review activity and spending", Worker: "Complete assigned work" };
+const roleDescriptions = { Inspector: "Verify assigned work", Admin: "Coordinate jobs and properties", Owner: "Review activity and spending", Worker: "Complete assigned work" };
 const screen = document.querySelector("#screen");
 const walkActions = document.querySelector(".walk-actions");
 const pageTitle = document.querySelector("#page-title");
 const navigation = document.querySelector("#navigation");
 const notice = document.querySelector("#notice");
 
-const state = { role: "Manager", page: "jobs", detail: "", property: "all", attention: false, trail: [] };
+const state = { role: "Admin", page: "jobs", detail: "", property: "all", attention: false, trail: [] };
 let noticeTimer;
 
 function escapeHTML(value) {
@@ -130,7 +132,7 @@ function handoverPage() {
   return `${backButton()}${heading("Guest handover", `Casa Maré · Arrival at ${arrival.time}`)}
     <p class="handover-note ${blocked ? "blocked" : "ready"}">
       ${icon(blocked ? "blocked" : "check", 20)}
-      ${blocked ? "Check-in is blocked until cleaning is complete." : "Cleaning is complete. Check-in can proceed."}
+      ${blocked ? (check.enabled && check.result !== "Passed" ? "Check-in needs cleaning and a passed inspection." : "Check-in is blocked until cleaning is complete.") : "Cleaning is complete. Check-in can proceed."}
     </p>
     <ol class="steps entries" aria-label="Linked jobs">${steps}</ol>`;
 }
@@ -148,7 +150,7 @@ function filters() {
 function jobsPage() {
   const list = openJobs().filter(job => !state.attention || job.status === "blocked")
     .filter(job => state.property === "all" || job.property === state.property);
-  const schedule = state.role === "Manager" ? link("Schedule job", "schedule", "", "button", "") : "";
+  const schedule = state.role === "Admin" ? link("Schedule job", "schedule", "", "button", "") : "";
   return `${heading(state.role === "Worker" ? "My jobs" : "Jobs", "Monday, 21 December", schedule)}
     ${filters()}
     ${list.length ? `<ul class="entries" aria-label="Today’s jobs">${list.map(jobRow).join("")}</ul>` :
@@ -193,7 +195,7 @@ function cleaningPage(job) {
   walkActions.hidden = false;
   if (job.status === "done") {
     walkActions.innerHTML = backButton() + options;
-    return header + '<p role="status">Cleaning complete. Check-in can proceed.</p>';
+    return header + (check.enabled && check.result !== "Passed" ? '<p role="status">Cleaning complete. Waiting for inspection.</p>' : '<p role="status">Cleaning complete. Check-in can proceed.</p>');
   }
   walkActions.innerHTML = `
     ${camera ? `<button class="detail-link" data-action="walk-back">${phase === "review" ? "Retake" : "Cancel"}</button>` : backButton()}
@@ -229,7 +231,7 @@ function propertyDetail(id, property) {
     <div class="detail-links">
       ${link("View property jobs", "property-jobs", id)}
       ${link("Property chat", "thread", `property-${id}`)}
-      ${state.role === "Manager" ? link("Schedule job", "schedule", id) + link("Automatic jobs and stays", "stays", id) : ""}
+      ${state.role === "Admin" ? link("Schedule job", "schedule", id) + link("Automatic jobs and stays", "stays", id) : ""}
     </div>`;
 }
 
@@ -240,7 +242,7 @@ function propertyJobsPage(id) {
 }
 
 function spendingPage() {
-  return `${state.role === "Manager" ? backButton() : ""}${heading("Spending", "Requests for your properties")}<ul class="entries">
+  return `${state.role === "Admin" ? backButton() : ""}${heading(state.role === "Owner" ? "Approvals" : "Spending", "Requests for your properties")}<ul class="entries">
     ${requests.map(request => row({ title: request.title, meta: `${properties[request.property].name} · ${request.amount} · ${request.status}`, symbol: "spending", page: "request", detail: request.id })).join("")}</ul>`;
 }
 
@@ -254,6 +256,7 @@ function requestDetail(request) {
 }
 
 function chatPage() {
+  if (state.role === "Inspector") return heading("Chat","Assigned inspection") + link("Casa Maré · Turnover", "thread", "inspection");
   const visibleJobs = new Set(openJobs().map(job => job.id));
   const visibleThreads = threads.filter(thread => thread.job
     ? state.role !== "Owner" && visibleJobs.has(thread.job)
@@ -293,12 +296,13 @@ function rolePicker() {
 }
 
 function morePage() {
-  const destinations = state.role === "Manager" ? [
+  const destinations = state.role === "Admin" ? [
     ["Spending", "Track requests for your properties", "spending", "spending"],
     ["Invitations", "Invite an owner or worker to a property", "invitation", "invitations"],
     ["Job profiles", "Set automatic jobs, timing and assignments", "jobs", "profiles"],
     ["Checklist templates", "Review the steps assigned to a job", "checklist", "templates"],
   ] : state.role === "Owner" ? [["Notifications", "Review recent property activity", "bell", "updates"]] : [];
+  if (state.role !== "Inspector") destinations.push(["Inspections","Review checks and corrections","check","inspections"]);
   return `${heading("More")}${rolePicker()}
     ${destinations.length ? `<ul class="entries">${destinations.map(([title, meta, symbol, page]) => row({ title, meta, symbol, page, detail: "" })).join("")}</ul>` : ""}
     <div class="action-row"><button class="button secondary" data-action="theme" aria-pressed="${document.documentElement.dataset.theme === "dark"}">Dark appearance</button></div>
@@ -323,7 +327,7 @@ function invitationsPage() {
     <section class="action-panel"><form class="form" data-form="invite">
       <label>Invite by<select name="method"><option>QR code or link</option><option>Email</option></select></label>
       <label><span id="recipient-label">Name</span><input name="recipient" required maxlength="150"></label>
-      <label>Role<select name="role"><option>Worker</option><option>Owner</option></select></label>
+      <label>Role<select name="role"><option>Worker</option><option>Owner</option><option>Inspector</option></select></label>
       <label>Property<select name="property">${Object.entries(properties).map(([id, property]) => `<option value="${id}">${property.name}</option>`).join("")}</select></label>
       <button class="button" type="submit">Preview invitation</button>
       <p id="invitation-result" class="subtle" role="status" hidden></p>
@@ -429,7 +433,52 @@ function taskPage(job) {
       `<button class="button secondary" data-action="sample-${kind}">Add ${kind}</button>`).join("")}`}</section>`;
 }
 
+const check = { result: "Assigned", notes: [], photo: false, enabled: false };
+
+function financePage() {
+  return heading("Finance", "Casa Maré · December 2026") + `
+    <section class="action-panel">
+      <p class="subtle">Available balance</p><h2>5,900.00 DOP</h2>
+      <div class="ledger-line"><span>Owner contribution</span><strong>12,500.00 DOP</strong></div>
+      <div class="ledger-line"><span>Supplies</span><strong>−6,000.00 DOP</strong></div>
+      <div class="ledger-line"><span>Markup · 10%</span><strong>−600.00 DOP</strong></div>
+      <div class="ledger-line"><span>Outstanding</span><strong>0.00 DOP</strong></div>
+    </section>
+    <ul class="entries">${row({title:"Ferretería Central",meta:"22 Dec · 6,600.00 DOP",symbol:"spending",page:"charge"})}</ul>`;
+}
+
+function inspectionPage() {
+  const inspector = state.role === "Inspector";
+  const header = inspector ? "" : backButton();
+  const canDecide = inspector && ["Assigned","Corrected"].includes(check.result);
+  return header + heading(state.page === "findings" ? "Findings" : "Inspections", "Casa Maré · Turnover cleaning") + `
+    <p class="handover-note ${check.result === "Passed" ? "ready" : "blocked"}">
+      ${icon(check.result === "Passed" ? "check" : "blocked",20)}
+      ${check.result} · ${check.result === "Passed" ? "Inspection complete" : "Required before check-in"}
+    </p>
+    <section class="action-panel"><h2>Terrace and kitchen</h2>
+      <p>Check the terrace latch. Run the kitchen tap and check the drain for leaks.</p>
+      <p class="subtle">Last visit · Loose latch at the terrace door</p>
+      ${check.photo ? '<img class="finding-photo" alt="Simulated inspection evidence" src="assets/listing-mare-720.avif">' : ""}
+      ${check.notes.map(n=>`<p>${escapeHTML(n)}</p>`).join("")}
+      ${canDecide ? `<form class="form" data-form="inspection">
+        <label>Severity<select name="severity"><option>Minor</option><option>Major</option><option>Critical</option></select></label>
+        <label>Findings<input name="note" required placeholder="Describe the check"></label>
+        <button type="button" class="button secondary" data-action="photo">Simulate photo</button>
+        <button type="submit" class="button" value="Passed">Pass inspection</button>
+        <button type="submit" class="button secondary" value="Returned">Request correction</button></form>` : ""}
+      ${state.role === "Worker" && check.result === "Returned" ? '<button class="button" data-action="correct">Confirm correction</button>' : ""}
+    </section>`;
+}
+
 const renderers = {
+  finance: financePage, inspections: inspectionPage, findings: inspectionPage,
+  claims: () => heading("Claims", "Casa Maré · Turnover cleaning") +
+    '<section class="action-panel"><h2>Terrace latch</h2><p>Receipt submitted · 850.00 DOP</p>' +
+    link("Review inspection", "inspections") + '</section>',
+  charge: () => backButton() + heading("Owner charge","Casa Maré · 22 December") +
+    '<section class="action-panel"><h2>6,600.00 DOP</h2><p>Ferretería Central · HC-0180</p><p>Supplies 6,000.00 DOP plus 10% markup under the agreement effective 1 January 2026.</p>' +
+    link("Discuss charge", "thread", "property-mare") + '</section>',
   profiles: profilesPage, rule: rulePage, stays: staysPage,
   jobs: jobsPage, properties: propertiesPage, chat: chatPage, updates: alertsPage, more: morePage,
   spending: spendingPage, schedule: schedulePage, invitations: invitationsPage, templates: templatesPage,
@@ -500,6 +549,16 @@ document.addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (!button) return;
   const { role, nav, page, detail, action } = button.dataset;
+  if (action === "photo") {
+    check.photo = true;
+    button.textContent = "Simulated photo attached";
+    return;
+  }
+  if (action === "correct") {
+    check.result = "Corrected";
+    check.notes.push("Worker · Corrected and ready for verification");
+    return render();
+  }
   if (role) {
     if (role === state.role) return closePicker();
     Object.assign(state, { role, page: sections[role][0][0], detail: "", property: "all", attention: false, trail: [] });
@@ -529,7 +588,7 @@ document.addEventListener("click", (event) => {
       if (walk.step === 0) Object.assign(walk, { step: 1, phase: "guide" });
       else {
         jobs.find(job => job.id === "clean").status = "done";
-        jobs.find(job => job.id === "checkin").status = "ready";
+        jobs.find(job => job.id === "checkin").status = check.enabled && check.result !== "Passed" ? "blocked" : "ready";
       }
     } else {
       walk.phase = { guide: "camera", camera: walk.step === 0 ? "review" : "recording", recording: "review" }[walk.phase];
@@ -573,6 +632,14 @@ screen.addEventListener("submit", (event) => {
   const form = new FormData(event.target);
   const values = Object.fromEntries(form.entries());
   const mode = event.target.dataset.form;
+  if (mode === "inspection") {
+    check.result = event.submitter.value;
+    check.enabled = true;
+    check.notes.push(values.severity + " · " + values.note + " · " + check.result);
+    jobs.find(j => j.id === "checkin").status = check.result === "Passed" && jobs.find(j => j.id === "clean").status === "done" ? "ready" : "blocked";
+    render();
+    return;
+  }
   if (mode === "profile" && values.name.trim()) {
     if (profiles.some(item => item.name === values.name.trim())) return message("Choose another name.");
     profileIndex = profiles.push({name:values.name.trim(), rules:[]}) - 1;
@@ -612,6 +679,19 @@ root.dataset.design = preview.get("design") === "orchard" ? "orchard" : "handove
 root.dataset.theme = preview.get("theme") === "dark" ? "dark" : "light";
 render();
 switch (preview.get("scene")) {
+  case "inspector":
+    state.role = "Inspector";
+    check.enabled = true;
+    openPage("inspections", "", true);
+    break;
+  case "finance":
+    state.role = "Owner";
+    openPage("finance", "", true);
+    break;
+  case "claims":
+    state.role = "Worker";
+    openPage("claims", "", true);
+    break;
   case "invitations":
     openPage("invitations");
     break;

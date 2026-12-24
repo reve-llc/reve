@@ -199,7 +199,7 @@ function Preview() {
           <h1>{page}</h1>
           <p role="status">{status}</p>
           {page === "Reconciliation" ? (
-            <Reconciliation book={book} send={send} />
+            <Reconciliation initialMonth="2026-12" book={book} send={send} />
           ) : (
             <Statement book={book} send={send} />
           )}

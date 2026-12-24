@@ -306,8 +306,18 @@ function Allocation({ book, t, send }: { book: Book; t: Item; send: Send }) {
             <button
               className="secondary"
               onClick={() => {
+                let running = 0,
+                  prior = 0;
+                const converted = parts.map((p, i) => {
+                  if (percent) return { ...p, amount: result[i].cost, percent: 0 };
+                  running += p.amount;
+                  const through = Math.round((running * 10000) / Math.abs(t.amount));
+                  const part = { ...p, amount: 0, percent: through - prior };
+                  prior = through;
+                  return part;
+                });
                 units(!percent);
-                set(parts.map((p) => ({ ...p, amount: 0, percent: 0 })));
+                set(converted);
               }}
             >
               Use {percent ? "amounts" : "percentages"}
@@ -419,12 +429,20 @@ function Allocation({ book, t, send }: { book: Book; t: Item; send: Send }) {
   );
 }
 
-export function Reconciliation({ book, send }: { book: Book; send: Send }) {
+export function Reconciliation({
+  book,
+  send,
+  initialMonth = "",
+}: {
+  book: Book;
+  send: Send;
+  initialMonth?: string;
+}) {
   const [filter, choose] = useState("Needs review"),
     [active, pick] = useState(""),
     [account, bank] = useState(""),
     [currency, setCurrency] = useState(""),
-    [month, setMonth] = useState(""),
+    [month, setMonth] = useState(initialMonth),
     [property, setProperty] = useState("");
   const items = book.items.filter(
     (t) =>
@@ -463,7 +481,10 @@ export function Reconciliation({ book, send }: { book: Book; send: Send }) {
             <option key={c}>{c}</option>
           ))}
         </select>
-        <input type="month" aria-label="Month" value={month} onChange={(e) => setMonth(e.target.value)} />
+        <label>
+          Month
+          <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
+        </label>
       </div>
       <p className="summary">
         {items.length} transactions · {automatic} automatic ·{" "}

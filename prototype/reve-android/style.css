@@ -412,3 +412,9 @@ input, textarea { caret-color: var(--active); }
 @media (max-width: 350px) {
   .brand { font-size: 1.3rem; }
 }
+
+.nav-item[data-nav="inspections"] { flex-grow: 1.65; }
+.nav-item[data-nav="finance"], .nav-item[data-nav="findings"] { flex-grow: 1.25; }
+.ledger-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.finding-photo { display: block; width: 100%; border-radius: 8px; }
+.form input::placeholder { color: var(--secondary); opacity: 1; }

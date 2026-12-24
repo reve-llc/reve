@@ -91,3 +91,7 @@ To check direct fixture links on an emulator, sign in as the synthetic worker an
 adb shell am start -a android.intent.action.VIEW -d "reve-fixture://jobs/$FIXTURE_JOB_ID" -n com.revellc.reve/.MainActivity
 adb shell am start -a android.intent.action.VIEW -d "reve-fixture://media/$FIXTURE_PHOTO_ID" -n com.revellc.reve/.MainActivity
 ```
+
+## Accounting and inspection pilot
+
+See [property workflows and permissions](docs/property-workflows.md), [accounting and migration](docs/accounting.md) and [the four phone roles](docs/android-design.md). The payment and accounting adapters are simulators. The Admin label retains the existing manager identity.
