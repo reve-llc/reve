@@ -190,7 +190,18 @@ internal fun WorkspacePage(
         is Page.JobDetails -> FocusedJobScreen(model, page)
         is Page.GuestHandover -> GuestHandoverScreen(model)
         Page.More -> MoreScreen(model, darkAppearance, setDarkAppearance)
-        Page.Chat -> ChatInbox(model)
+        Page.Chat -> if (model.account?.role == "inspector") InspectionScreen(model) else ChatInbox(model)
+        Page.Inspections, Page.Findings -> InspectionScreen(model)
+        Page.Finance -> FinanceScreen(model)
+        Page.Claims -> {
+            val jobs = (model.jobs + model.downloadedJobs).distinctBy { it.id }
+            if (jobs.isEmpty() && !model.busy) Text("No assigned jobs.")
+            jobs.forEach { job ->
+                RecordRow(job.title, job.propertyName + " · Supplies and claims") {
+                    model.open(Page.JobDetails(job.id, section = JobSection.Supplies), rememberCurrent = true)
+                }
+            }
+        }
         is Page.ChatThread -> ChatThreadScreen(model, page)
         Page.Spending -> {
             if (model.account?.role != "owner") PhoneBack(model, Page.More)
@@ -274,7 +285,7 @@ private fun InviteForm(model: WorkspaceModel, properties: List<Property>) {
         Text("Create an account for one person. They can sign in without an email or password.")
         Field("Name", recipient, { recipient = it })
     } else Field("Email address", recipient, { recipient = it }, KeyboardType.Email)
-    Choice("Workspace", role, listOf("Worker", "Owner"), { it }, { role = it })
+    Choice("Workspace", role, listOf("Worker", "Owner", "Inspector"), { it }, { role = it })
     Choice("Property", property, properties, Property::name, { property = it })
     Button(enabled = recipient.isNotBlank() && !model.busy,
         onClick = { model.invite(recipient, role.lowercase(), property, byCode) }) {

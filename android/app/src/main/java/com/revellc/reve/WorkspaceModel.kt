@@ -22,6 +22,10 @@ sealed interface Page {
     data object SignInPage : Page
     data object AcceptInvitation : Page
     data object Properties : Page
+    data object Finance : Page
+    data object Inspections : Page
+    data object Findings : Page
+    data object Claims : Page
     data object Jobs : Page
     data object Chat : Page
     data class ChatThread(val id: String, val reference: ChatReference? = null) : Page
@@ -174,7 +178,11 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun openHome(user: Account) =
-        open(if (user.role == "owner") Page.Properties else Page.Jobs)
+        open(when (user.role) {
+            "owner" -> Page.Properties
+            "inspector" -> Page.Inspections
+            else -> Page.Jobs
+        })
 
     private fun refreshOfflineView() {
         val user = account ?: return
@@ -217,7 +225,29 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
 
     fun reload() = navigate(page)
 
+    var records by mutableStateOf<JSONObject?>(null)
+        private set
+
+    internal fun submitRecord(change: JSONObject, finance: Boolean = false, saved: File? = null) {
+        val key = token ?: return
+        if (!change.has("operation")) change.put("operation", java.util.UUID.randomUUID().toString())
+        runRequest {
+            try {
+                api.records(key, finance, change)
+                saved?.delete()
+            } catch (failure: IOException) {
+                if (saved == null || failure is ApiError && failure.status < 500) throw failure
+                account?.let { WorkSync.schedule(getApplication(), it.id) }
+                val apply = { status = "Saved on this phone. Sync will retry when connected." }
+                return@runRequest apply
+            }
+            val apply = { reload() }
+            apply
+        }
+    }
+
     private fun navigate(next: Page) {
+        records = null
         navigationVersion++
         page = next
         error = null
@@ -259,6 +289,23 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         val key = token ?: return
         val viewer = account ?: return
         if (next == Page.More) return
+        if (next == Page.Inspections || next == Page.Findings || next == Page.Finance ||
+            (next == Page.Chat && viewer.role == "inspector")) {
+            val cache = File(getApplication<Application>().noBackupFilesDir, "inspections-" + viewer.id)
+            runRequest {
+                val result = try {
+                    val data = api.records(key, next == Page.Finance)
+                    if (viewer.role == "inspector") withContext(Dispatchers.IO) { cache.writeText(data.toString()) }
+                    data
+                } catch (failure: IOException) {
+                    if (failure is ApiError || viewer.role != "inspector" || !cache.exists()) throw failure
+                    withContext(Dispatchers.IO) { JSONObject(cache.readText()).put("offline", true) }
+                }
+                val apply = { records = result }
+                apply
+            }
+            return
+        }
         refreshOfflineView()
         val cachedRecord = jobRecord
         val cachedWork = work
@@ -276,7 +323,8 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
                     val apply = { properties = result }
                     apply
                 }
-                Page.Jobs -> {
+                Page.Finance, Page.Inspections, Page.Findings -> error("Handled before job navigation")
+                Page.Claims, Page.Jobs -> {
                     val result = if (viewer.role == "worker") offlineFallback { api.jobs(key) } else api.jobs(key)
                     val apply = {
                         if (viewer.role == "worker" && result != null) {
@@ -1071,7 +1119,9 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun scheduleSync(accountId: String) {
-        if (offline.pending(accountId).any { it.error == null }) WorkSync.schedule(getApplication(), accountId)
+        val findings = File(getApplication<Application>().noBackupFilesDir, "findings-" + accountId)
+        if (findings.listFiles()?.any { it.isFile && !it.name.endsWith(".tmp") } == true ||
+            offline.pending(accountId).any { it.error == null }) WorkSync.schedule(getApplication(), accountId)
     }
 
     private suspend fun guestHandover(checkinId: String, fetch: suspend (String) -> Job?): List<Job> {

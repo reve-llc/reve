@@ -18,7 +18,8 @@ data class Account(val id: String, val name: String, val role: String, val roles
 }
 
 internal fun workspaceName(role: String): String = when (role) {
-    "manager" -> "Manager workspace"
+    "manager" -> "Admin workspace"
+    "inspector" -> "Inspector workspace"
     "owner" -> "Owner workspace"
     else -> "Worker workspace"
 }
@@ -70,6 +71,10 @@ private fun JSONObject.deviceAccount() = DeviceAccount(
 class ApiError(val status: Int, message: String) : IOException(message)
 
 class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
+    internal suspend fun records(token: String, finance: Boolean, changes: JSONObject? = null) =
+        JSONObject(request(if (finance) "/finance" else "/inspections", token,
+            if (changes == null) "GET" else "POST", changes))
+
     private suspend fun request(
         path: String,
         token: String? = null,

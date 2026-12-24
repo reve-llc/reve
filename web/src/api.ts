@@ -1,4 +1,4 @@
-export type Role = "manager" | "owner" | "worker";
+export type Role = "manager" | "owner" | "worker" | "inspector";
 export type User = { id: string; email: string; name: string; role: Role; roles?: Role[] };
 export type Property = { id: string; name: string; accessInstructions: string };
 type LinkedTurnoverJob = { id: string; title: string };
@@ -104,6 +104,7 @@ export type PropertyWorker = { id: string; name: string };
 
 export const workspaceName: Record<Role, string> = {
   manager: "Admin workspace",
+  inspector: "Inspector workspace",
   owner: "Owner workspace",
   worker: "Worker workspace",
 };

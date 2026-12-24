@@ -1,0 +1,171 @@
+package com.revellc.reve
+
+import android.graphics.BitmapFactory
+import android.util.Base64
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import org.json.JSONObject
+import java.io.File
+import java.math.BigDecimal
+import java.util.UUID
+
+private fun JSONObject.rows(name: String): List<JSONObject> {
+    val rows = optJSONArray(name) ?: return emptyList()
+    return List(rows.length()) { rows.getJSONObject(it) }
+}
+
+private fun money(value: Long, currency: String) = BigDecimal.valueOf(value, 2).toPlainString() + " " + currency
+
+@Composable
+internal fun FinanceScreen(model: WorkspaceModel) {
+    val data = model.records ?: return
+    val entries = data.rows("entries")
+    val bills = data.rows("bills").filterNot { it.optBoolean("simulated") }
+    val agreements = data.rows("terms")
+    val owner = model.account?.role == "owner"
+    val names = data.rows("properties").associate { it.getString("id") to it.getString("name") }
+    if (owner) agreements.filter { it.isNull("confirmed_at") }.forEach { a ->
+        val terms = a.getJSONObject("terms")
+        SectionHeading(names[a.getString("property_id")].orEmpty())
+        Text("From " + a.getString("effective") + " · " + terms.getString("support"))
+        if (terms.getBoolean("terminated")) Text("Terminate agreement")
+        else {
+            Text("Markup ${terms.getInt("markup") / 100.0}% · Management ${terms.getInt("management") / 100.0}%")
+            Text("Approval above " + money(terms.getLong("limit"), a.getString("currency")))
+        }
+        Button(enabled = !model.busy, onClick = {
+            model.submitRecord(JSONObject().put("action","confirm").put("property",a.getString("property_id")).put("id",a.getString("id")), true)
+        }) { Text("Confirm agreement") }
+    }
+    if (entries.isEmpty() && bills.isEmpty()) Text("No financial entries yet.")
+    (entries + bills).map { it.getString("currency") }.distinct().forEach { currency ->
+        val rows = entries.filter { it.getString("currency") == currency }
+        val due = bills.filter { it.getString("currency") == currency && it.getString("state") !in listOf("settled","reconciled") }
+        val outstanding = due.sumOf { it.getLong("charge") }
+        SectionHeading("Available " + money(rows.sumOf { it.getLong("owner_delta") } - outstanding, currency))
+        Detail("Income", money(rows.sumOf { it.getLong("bank").coerceAtLeast(0L) }, currency))
+        Detail("Expenses", money(rows.sumOf { it.getLong("bank").coerceAtMost(0L) }, currency))
+        Detail("Fees", money(rows.sumOf { it.getLong("fee") }, currency))
+        Detail("Outstanding", money(outstanding, currency))
+        due.forEach { b ->
+            Text(names[b.getString("property_id")].orEmpty() + " · " + b.getString("supplier") + " · " + money(b.getLong("charge"),currency))
+            if (owner && !b.getBoolean("owner_approved")) Button(enabled = !model.busy, onClick = {
+                model.submitRecord(JSONObject().put("action","approve").put("id",b.getString("id")).put("property",b.getString("property_id")),true)
+            }) { Text("Approve charge") }
+        }
+        rows.forEach { e -> key(e.getString("id")) {
+            var open by remember { mutableStateOf(false) }
+            RecordRow(e.getString("name") + " · " + money(e.getLong("owner_delta"),currency),
+                e.getString("booked") + " · " + e.getString("category")) { open = !open }
+            if (open) {
+                Text(e.getString("reference") + " · " + e.getString("evidence"))
+                Text("Fee ${e.getInt("rate") / 100.0}% · " + money(e.getLong("fee"), currency))
+                Text("Agreement " + e.getString("agreement"))
+                val discussion = e.getJSONArray("discussion")
+                repeat(discussion.length()) { Text(discussion.getString(it)) }
+                var text by remember { mutableStateOf("") }
+                OutlinedTextField(text, { text = it }, label = { Text("Discuss this entry") })
+                Button(enabled = text.isNotBlank() && !model.busy, onClick = {
+                    model.submitRecord(JSONObject().put("action","discuss").put("property",e.getString("property_id"))
+                        .put("id",e.getString("id")).put("note",text),true)
+                }) { Text("Send message") }
+            }
+        } }
+    }
+}
+
+@Composable
+internal fun InspectionScreen(model: WorkspaceModel) {
+    val account = model.account ?: return
+    if (account.role != "inspector") PhoneBack(model, Page.More)
+    val data = model.records ?: return
+    if (data.optBoolean("offline")) PhoneNotice("Offline · Showing saved assignments", NoticeKind.Info)
+    val folder = File(LocalContext.current.noBackupFilesDir, "findings-" + account.id)
+    val assignments = data.rows("people")
+    if (account.role == "manager" && assignments.isNotEmpty()) {
+        var selected by remember { mutableStateOf(assignments.first()) }
+        var standards by remember { mutableStateOf("") }
+        Choice("Job and inspector", selected, assignments, {
+            it.getString("property") + " · " + it.getString("title") + " · " + it.getString("name")
+        }) { selected = it }
+        OutlinedTextField(standards, { standards = it }, label = { Text("Checklist and known issues") })
+        Button(enabled = standards.isNotBlank() && !model.busy, onClick = {
+            model.submitRecord(JSONObject().put("action","assign").put("required",true)
+                .put("job",selected.getString("job")).put("inspector",selected.getString("id")).put("note",standards))
+        }) { Text("Assign required inspection") }
+    }
+    TextButton(onClick = model::reload, enabled = !model.busy) { Text("Refresh inspections") }
+    val records = data.rows("records").filter {
+        model.page != Page.Findings || it.rows("history").isNotEmpty() || File(folder,it.getString("id")).exists()
+    }
+    if (records.isEmpty()) Text(if (model.page == Page.Findings) "No findings yet." else "No inspections assigned.")
+    records.forEach { i -> key(i.getString("id")) {
+        val state = i.getString("state")
+        val id = i.getString("id")
+        val pending = File(folder, id)
+        HorizontalDivider()
+        SectionHeading(i.getString("property"))
+        Text(i.getString("title") + " · " + state)
+        Text(i.getString("standards"))
+        if (i.getBoolean("required") && state != "passed") PhoneNotice("Required before check-in", NoticeKind.Blocked)
+        i.rows("history").forEach { event ->
+            Detail(event.getString("author") + " · " + event.getString("action") + " · " + event.getString("severity"), event.getString("note"))
+            if (!event.isNull("photo")) {
+                val image = remember(event) {
+                    val bytes = Base64.decode(event.getString("photo"), Base64.DEFAULT)
+                    BitmapFactory.decodeByteArray(bytes,0,bytes.size,BitmapFactory.Options().apply { inSampleSize = 4 })
+                }
+                image?.let { Image(it.asImageBitmap(),"Inspection evidence",Modifier.fillMaxWidth().heightIn(max = 280.dp)) }
+            }
+        }
+        var saved by remember { mutableStateOf(pending.exists()) }
+        if (saved && pending.exists()) {
+            val draft = remember(pending) { JSONObject(pending.readText()) }
+            PhoneNotice("Saved on this phone · " + draft.getString("action") + " · " + draft.getString("note"), NoticeKind.Info)
+            Button(enabled = !model.busy, onClick = { model.submitRecord(draft, saved = pending) }) { Text("Retry sync") }
+        } else {
+            var text by remember { mutableStateOf("") }
+            var severity by remember { mutableStateOf("minor") }
+            var photo by remember { mutableStateOf<File?>(null) }
+            val chat = model.page == Page.Chat
+            OutlinedTextField(text, { text = it }, label = { Text(if (chat) "Inspection message" else "Finding or correction") })
+            if (!chat) {
+                Choice("Severity", severity, listOf("minor","major","critical"), { it }) { severity = it }
+                LiveCapture("photo", i.getString("standards"), !model.busy) { photo = it }
+                photo?.let { ShotPreview(it, "photo", "Finding", Modifier.fillMaxWidth().heightIn(max = 220.dp)) }
+            }
+            val actions = when {
+                account.role == "owner" -> emptyList()
+                chat -> listOf("message" to "Send message")
+                account.role == "inspector" && state in listOf("assigned","corrected") ->
+                    listOf("passed" to "Pass inspection","returned" to "Request correction")
+                account.role == "worker" && state == "returned" -> listOf("corrected" to "Request verification")
+                else -> listOf("message" to "Send message")
+            }
+            (actions + ("maintenance" to "Report maintenance")).forEach { (action,label) ->
+                Button(enabled = !model.busy && text.isNotBlank(), onClick = {
+                    val draft = JSONObject().put("operation",UUID.randomUUID().toString()).put("action",action)
+                        .put("id",id).put("note",text).put("severity",severity)
+                    photo?.let { draft.put("photo",Base64.encodeToString(it.readBytes(),Base64.NO_WRAP)) }
+                    folder.mkdirs()
+                    val temp = File(folder, id + ".tmp")
+                    temp.writeText(draft.toString())
+                    if (!temp.renameTo(pending)) return@Button
+                    saved = true
+                    model.submitRecord(draft, saved = pending)
+                }) { Text(label) }
+            }
+        }
+    } }
+}

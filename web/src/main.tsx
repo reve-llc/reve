@@ -1,3 +1,4 @@
+import {Inspections} from "./inspections";
 import {Finance,sections} from "./finance";
 import { ChatAction, ChatDetails, ChatInbox } from "./chat";
 import { NotificationInbox, OpenNotification, PropertyNotificationPreferences } from "./notifications";
@@ -255,7 +256,7 @@ function EmailInviteForm({ properties }: { properties: Property[] }) {
   return <>
     <form className="details invite-form" onSubmit={submit}>
       <label>Email address<input type="email" name="email" required /></label>
-      <label>Workspace<select name="role"><option value="worker">Worker</option><option value="owner">Owner</option></select></label>
+      <label>Workspace<select name="role"><option value="worker">Worker</option><option value="owner">Owner</option><option value="inspector">Inspector</option></select></label>
       <label>Property<select name="propertyId">{properties.map((property) => <option key={property.id} value={property.id}>{property.name}</option>)}</select></label>
       {error && <p role="alert" className="error">{error}</p>}
       <button disabled={busy}>{busy ? "Creating…" : "Create invitation"}</button>
@@ -282,7 +283,7 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
   const [sessionError, setSessionError] = useState("");
   const [switching, setSwitching] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const home = user.role === "owner" ? "/workspace/properties" : "/workspace/jobs";
+  const home = user.role === "inspector" ? "/workspace/inspections" : user.role === "owner" ? "/workspace/properties" : "/workspace/jobs";
   async function switchRole(role: User["role"]) {
     setSessionError("");
     setSwitching(true);
@@ -325,18 +326,23 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           </select></label>
           : <p>{workspaceName[user.role]}</p>}
         <nav aria-label={workspaceName[user.role]}>
+          <NavLink to="/workspace/inspections">Inspections</NavLink>
+          {user.role !== "inspector" && <>
           {sections.filter(name=>user.role==="manager"||user.role==="owner"&&["Accounting","Agreements","Bills and payments"].includes(name)).map(name=><NavLink key={name} to={"/workspace/finance/"+name}>{name}</NavLink>)}
           {user.role !== "worker" && <NavLink to="/workspace/properties">Properties</NavLink>}
-          <NavLink to="/workspace/jobs">Jobs</NavLink>
-          <NavLink to="/workspace/chat">Chat</NavLink>
+          <NavLink to="/workspace/jobs">{user.role === "manager" ? "Maintenance" : "Jobs"}</NavLink>
+          <NavLink to="/workspace/chat">{user.role === "manager" ? "Communications" : "Chat"}</NavLink>
           {user.role !== "worker" && <NavLink to="/workspace/spending">Spending</NavLink>}
           {user.role === "owner" && <NavLink to="/workspace/notifications">Notifications</NavLink>}
           {user.role === "manager" && <NavLink to="/workspace/invitations">Invitations</NavLink>}
+          </>}
         </nav>
       </aside>
       <main className="workspace-content">
         {sessionError && <p className="error" role="alert">{sessionError}</p>}
         <Routes>
+          <Route path="inspections" element={<Inspections role={user.role}/>} />
+          {user.role==="inspector" ? <Route path="*" element={<Navigate replace to={home}/>} /> : <>
           {sections.filter(name=>user.role==="manager"||user.role==="owner"&&["Accounting","Agreements","Bills and payments"].includes(name)).map(name=><Route key={name} path={"finance/"+name} element={<Finance key={name} section={name} admin={user.role==="manager"}/>} />)}
           <Route index element={<Navigate replace to={home} />} />
           {user.role !== "worker" && <>
@@ -375,6 +381,7 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
             <RecordView<Property[]> path="/properties">{(properties) => <InviteForm properties={properties} />}</RecordView>
           </>} />}
           <Route path="*" element={<h1>Page not found</h1>} />
+          </>}
         </Routes>
       </main>
     </div>
