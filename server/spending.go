@@ -114,7 +114,11 @@ func (draft *spendingDraft) normalize() string {
 const spendingQuery = `SELECT request.id,p.id AS property_id,p.name AS property_name,
 	COALESCE(j.id::text,'') AS job_id,COALESCE(j.title,'') AS job_title,
 	COALESCE(claim.id::text,legacy.id::text,'') AS source_claim_id,
-	request.worker_purchase,request.category,request.amount::text AS amount,request.currency,request.reason,request.quote,
+	request.worker_purchase,request.category,
+    (CASE WHEN $2='owner' THEN coalesce(request.owner_charge,request.amount) ELSE request.amount END)::text AS amount,
+    request.currency, CASE WHEN $2='owner' AND request.owner_charge>request.amount
+        THEN request.reason || ' · Purchase ' || request.amount || ' plus markup ' || (request.owner_charge-request.amount) || ' ' || request.currency
+        ELSE request.reason END AS reason,request.quote,
 	COALESCE(decision.decision,'pending') AS status,
 	CASE WHEN request.approval_rule_id IS NOT NULL THEN jsonb_strip_nulls(jsonb_build_object(
 		'ruleId',request.approval_rule_id,'category',NULLIF(request.approval_rule_category,''),
@@ -198,11 +202,21 @@ func (a *app) createSpendingRequest(w http.ResponseWriter, r *http.Request, acco
 		var automatic bool
 		err := tx.QueryRow(ctx, `INSERT INTO spending_requests(
 			property_id,job_id,requested_by,operation_id,category,amount,currency,reason,quote,
-			approval_rule_id,approval_rule_category,approval_rule_limit,approval_rule_owner,worker_purchase,fulfillment_claim_id)
+			approval_rule_id,approval_rule_category,approval_rule_limit,approval_rule_owner,worker_purchase,fulfillment_claim_id,charge_terms,owner_charge)
 			SELECT m.property_id,$3,$1,$4,$5,$6::text::numeric,$7,$8,$9,
 				rule.id,rule.category,rule.amount_limit,rule.configured_by,$10,
-				(SELECT id FROM worker_claims WHERE id=$11 AND tracked)
-			FROM property_members m
+				(SELECT id FROM worker_claims WHERE id=$11 AND tracked),terms.id,
+                CASE WHEN terms.id IS NOT NULL THEN $6::text::numeric + round($6::text::numeric * terms.rate/10000,2) END
+            FROM property_members m
+            LEFT JOIN LATERAL (
+                SELECT a.id,CASE WHEN (a.terms->'exclusions') ? $5 OR
+                    (coalesce(jsonb_array_length(nullif(a.terms->'categories','null')),0)>0 AND NOT (a.terms->'categories') ? $5)
+                    THEN 0 ELSE (a.terms->>'markup')::numeric END rate
+                FROM finance_terms a JOIN property_members own ON own.property_id=a.property_id AND own.user_id=a.owner_id
+                WHERE a.property_id=m.property_id AND a.currency=$7 AND a.confirmed_at IS NOT NULL
+                    AND a.effective <= (now() AT TIME ZONE 'America/Santo_Domingo')::date
+                ORDER BY a.effective DESC,a.id LIMIT 1
+            ) terms ON true
 			LEFT JOIN LATERAL (
 				SELECT id,category,amount_limit,configured_by FROM spending_approval_rules
 				WHERE property_id=m.property_id AND currency=$7 AND category_key IN ('', lower($5))
@@ -210,7 +224,9 @@ func (a *app) createSpendingRequest(w http.ResponseWriter, r *http.Request, acco
 			) rule ON true
 			WHERE m.user_id=$1 AND m.property_id=$2
 				AND ($3::uuid IS NULL OR EXISTS(SELECT FROM jobs j WHERE j.id=$3 AND j.property_id=m.property_id))
-			ON CONFLICT (requested_by,operation_id) DO NOTHING RETURNING id,COALESCE(amount < approval_rule_limit,false)`,
+			ON CONFLICT (requested_by,operation_id) DO NOTHING RETURNING id,COALESCE(coalesce(owner_charge,amount) < approval_rule_limit AND (charge_terms IS NULL OR EXISTS(
+                SELECT FROM finance_terms a WHERE a.id=charge_terms AND a.owner_id=approval_rule_owner
+                AND NOT (a.terms->>'terminated')::boolean AND owner_charge*100 <= (a.terms->>'limit')::bigint)),false)`,
 			account.ID, draft.PropertyID, optionalID(draft.JobID), draft.OperationID,
 			draft.Category, draft.Amount, draft.Currency, draft.Reason, draft.Quote, draft.WorkerPurchase, optionalID(draft.SourceClaimID)).Scan(&id, &automatic)
 		if errors.Is(err, pgx.ErrNoRows) {

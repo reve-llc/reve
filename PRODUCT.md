@@ -8,23 +8,23 @@ android
 
 ## Users
 
-Property managers coordinate scheduled service, check-ins, staffing and follow-ups. Workers carry out assigned jobs at properties and record their progress. Owners review activity and make spending decisions for assigned properties.
+Admins coordinate property work, assign inspections and review finances. Workers complete jobs, submit claims and correct issues. Owners review statements, agreements and spending for their properties. Inspectors verify assigned work and record findings.
 
 ## Product Purpose
 
-Reve keeps property work, job evidence, spending requests, received income and messages in one property operations workspace. The Android app and web workspace use the same records and access rules.
+Reve connects property work and evidence with approvals, charges and discussion. The goal is to reduce repetitive accounting work while keeping each charge traceable to its source and agreement. The Android app and web workspace use the same records and access rules.
 
 ## Operating Context
 
-Workers repeat a property walkthrough one stop at a time. A manager chooses a completed visit and keeps that reference until explicitly replacing it. At every stop show where to stand and the corresponding photo or playable video. Keep the example in view through live capture and review. Each workflow step has exactly one action. Accepting its live photo or video advances to the next stop.
+Workers repeat a property walkthrough one stop at a time. An Admin chooses a completed visit and keeps that reference until explicitly replacing it. At every stop show where to stand and the corresponding photo or playable video. Keep the example in view through live capture and review. Each workflow step has exactly one action. Accepting its live photo or video advances to the next stop.
 
-Managers schedule workflow jobs and tasks manually or through reusable job profiles. Rules use guest stays or calendar times. Properties inherit Default unless a manager selects a replacement. Tasks allow optional live evidence and a single completion action.
+Admins schedule workflow jobs and tasks manually or through reusable job profiles. Rules use guest stays or calendar times. Properties inherit Default unless an Admin selects a replacement. Tasks allow optional live evidence and a single completion action.
 
-Managers can link checkout, cleaning and check-in work. A linked prerequisite can block entry. Workers can download jobs and save supported updates while offline. Queued work syncs after reconnecting. Owners can receive notifications for property activity.
+Admins can link checkout, cleaning and check-in work. A required inspection can keep check-in blocked after cleaning. Inspectors can save findings and photos against previously loaded assignments offline and retry after reconnecting. Workers can download jobs and save supported updates while offline. Queued work syncs after reconnecting. Owners can receive notifications for property activity.
 
 ## Capabilities and Constraints
 
-One sign-in can have Manager, Owner and Worker roles. The current role controls navigation, property memberships and job permissions. Preserve the difference between a job's work phase, a readiness block and a sync state. The existing Android implementation uses Kotlin and Jetpack Compose.
+One sign-in can have multiple roles. Display the backend role `manager` as **Admin**. The active role controls navigation and access. Keep worker claims separate from property statements. Inspectors see only their assigned checks and related messages, with no financial access. Distinguish job completion, inspection outcome, readiness, sync, posting and payment. The existing Android implementation uses Kotlin and Jetpack Compose.
 
 ## Evidence on Hand
 
@@ -32,4 +32,4 @@ The limited pilot uses Casa Maré and Villa Jacaranda. Existing documentation in
 
 ## Design Scope
 
-Design for Android phones. Give Manager, Owner and Worker equal attention. Use Service Handover for every role in light and dark appearance. Orchard remains a browser concept for comparison. Keep the job queue, property list, guest handover, and spending decisions on separate screens.
+Design for Android phones. Give Admin, Worker, Owner and Inspector equal attention. Use Service Handover for every role in light and dark appearance. Orchard remains a browser concept for comparison. Keep the job queue, property list, guest handover, inspections, claims, statements and spending decisions on separate screens.

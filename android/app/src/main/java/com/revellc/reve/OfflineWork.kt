@@ -310,6 +310,24 @@ class JobSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         val store = OfflineWork(applicationContext)
         val api = ReveApi()
         var retry = false
+        val findings = File(applicationContext.noBackupFilesDir, "findings-" + account)
+        for (pending in findings.listFiles().orEmpty().filter { it.isFile && !it.name.endsWith(".tmp") }) {
+            val session = store.session()?.takeIf { it.account.id == account } ?: return@withContext Result.success()
+            try {
+                val data = pending.readText()
+                api.records(session.token, false, JSONObject(data))
+                if (pending.exists() && pending.readText() == data) pending.delete()
+            } catch (error: ApiError) {
+                if (error.status == 401) {
+                    store.expire(session)
+                    return@withContext Result.success()
+                }
+                // Keep rejected evidence available to the original profile for review.
+                if (error.status >= 500 || error.status in setOf(408,425,429)) retry = true
+            } catch (_: IOException) {
+                retry = true
+            }
+        }
         val queue = store.pending(account)
         val paused = queue.filter { it.error != null }.mapTo(mutableSetOf()) { it.jobId to it.group }
         for (operation in queue) {

@@ -39,7 +39,7 @@ func (a *app) switchRole(w http.ResponseWriter, r *http.Request, account user) {
 		writeError(w, http.StatusForbidden, "This invitation is for a single role.")
 		return
 	}
-	if input.Role != "manager" && input.Role != "owner" && input.Role != "worker" {
+	if input.Role != "manager" && input.Role != "owner" && input.Role != "worker" && input.Role != "inspector" {
 		writeError(w, http.StatusBadRequest, "Choose a workspace role.")
 		return
 	}

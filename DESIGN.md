@@ -1,6 +1,6 @@
 ---
 name: Reve Android · Service Handover
-description: Job coordination and property handover for Manager, Owner, and Worker.
+description: Property work, inspections and finance for Admin, Worker, Owner and Inspector.
 colors:
   surface: "#fbf9f3"
   panel: "#fffdf9"
@@ -107,7 +107,7 @@ components:
 
 ## Overview
 
-Service Handover is the Android design for all three roles in light and dark appearance. A person opening a job should see the property, the current state and the next available action together. Managers can trace a blocked arrival to the work it depends on. Workers can distinguish a saved step from a confirmed one. Owners can review the amount and reason before deciding.
+Service Handover is the Android design for all four roles in light and dark appearance. A person opening a job should see the property, the current state and the next available action together. Admins can trace a blocked arrival to the work or inspection it depends on. Workers can distinguish a saved step from a confirmed one. Owners can trace a charge to its agreement. Inspectors can review findings before passing work or requesting a correction.
 
 Follow the [screen guide](docs/android-design.md) and use Hanken Grotesk throughout the Android app. The [Orchard concept](docs/orchard/DESIGN.md) lives in the browser comparison. Its title token above lets Impeccable recognize Bitter in that prototype.
 
@@ -144,14 +144,17 @@ Use pill actions, 10 dp filters, 8 dp inputs and thumbnails, 12 dp notices and c
 
 ## Components
 
-- **Invitations** — Let a manager choose a QR code or link for a named person, or an email invitation. Keep the role and property visible. Label the comparison as a preview and never issue a real code there.
+- **Invitations** — Let an Admin invite a Worker, Owner or Inspector by QR code, link or email. Keep the role and property visible. Label the comparison as a preview and never issue a real code there.
 
 - **Queue** — Lead with a 43 dp minimum time column. A bold title sits above property and status. Add a claim count or download state on its own line. Make the entire row tappable.
 - **Guest handover** — Pair arrival time with the property, follow with the gate explanation and connect the linked jobs vertically in sequence. Only actionable steps carry a chevron.
 - **Job profiles** — Show each rule’s job title, trigger, schedule and assignment. Identify the inherited profile or property override. Show unassigned work under Needs attention.
 - **Task** — Show instructions and optional live evidence. Pin Back and Done at the bottom. Reserve step numbers, positions and reference matching for workflows.
 
-- **Guided walkthrough** — Require one action per workflow step. Choose either Photo or Video. Accepting the capture advances or finishes the visit. Show one stop, where to stand and the manager’s chosen photo or playable video. Keep the example above the live camera and the new take. Pin Back, the current action and Job options to the bottom above system navigation. Scroll the instructions and example independently. During capture and review, keep Cancel or Retake beside the primary action at the bottom. Never offer a gallery picker. Separate entry restrictions and pending sync from step progress. Only a manager can replace the reference from a completed visit.
+- **Guided walkthrough** — Require one action per workflow step. Choose either Photo or Video. Accepting the capture advances or finishes the visit. Show one stop, where to stand and the Admin’s chosen photo or playable video. Keep the example above the live camera and the new take. Pin Back, the current action and Job options to the bottom above system navigation. Scroll the instructions and example independently. During capture and review, keep Cancel or Retake beside the primary action at the bottom. Never offer a gallery picker. Separate entry restrictions and pending sync from step progress. Only an Admin can replace the reference from a completed visit.
+- **Inspections** — Group each property, job, state and checklist with its evidence. Use a blocked notice for **Required before check-in**. Keep a locally saved finding and **Retry sync** visible until confirmed. A worker correction still needs an Inspector’s decision.
+- **Finance** — Group balances by currency. Show opening balances, owner transfers and refunds separately from net income, expenses, fees and outstanding amounts. Apply a reversal to its original subtotal. Expand an entry in place for its reference, evidence, fee, agreement and discussion. Keep spending requests in Owner → Approvals.
+- **Claims** — Show the Worker’s assigned and downloaded jobs by title and property. Open the selected job’s supplies and claims.
 - **Spending** — Show property, amount, status, category and reason before decision controls. Fill the approval button and outline decline. Preserve quote, rule, notes and history where available.
 - **Forms and navigation** — Keep persistent field labels, visible focus, Material press feedback and named controls. Place the page title opposite Reve in the top bar. Allow two lines and keep the full title accessible. Show it once. Show **More → Role** for accounts with multiple roles. Mark the active role and offer only assigned roles. Respect the platform animation settings.
 

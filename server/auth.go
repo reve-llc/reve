@@ -245,8 +245,8 @@ func (a *app) createInvitation(w http.ResponseWriter, r *http.Request, account u
 		return
 	}
 	email := strings.ToLower(strings.TrimSpace(input.Email))
-	if !validEmail(email) || !validID(input.PropertyID) || (input.Role != "owner" && input.Role != "worker") {
-		writeError(w, http.StatusBadRequest, "Enter an email address, an assigned property, and an owner or worker role.")
+	if !validEmail(email) || !validID(input.PropertyID) || (input.Role != "owner" && input.Role != "worker" && input.Role != "inspector") {
+		writeError(w, http.StatusBadRequest, "Enter an email address, an assigned property, and an owner, worker or inspector role.")
 		return
 	}
 	result, err := issueInvitation(r.Context(), a.db, email, input.Role, input.PropertyID, &account.ID)

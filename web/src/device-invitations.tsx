@@ -147,7 +147,7 @@ export function DeviceAccounts({ properties }: { properties: Property[] }) {
     }}>
       <p>Create an account for one person. They can sign in without an email or password.</p>
       <label>Name<input name="name" required maxLength={160} autoComplete="off" /></label>
-      <label>Workspace<select name="role"><option value="worker">Worker</option><option value="owner">Owner</option></select></label>
+      <label>Workspace<select name="role"><option value="worker">Worker</option><option value="owner">Owner</option><option value="inspector">Inspector</option></select></label>
       <label>Property<select name="propertyId">{properties.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
       <button disabled={busy}>Create account</button>
     </form>

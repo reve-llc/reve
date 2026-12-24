@@ -66,7 +66,11 @@ private fun WorkspaceModel.pageTitle(): String = when (val current = page) {
     Page.Jobs -> if (account?.role == "worker") "My jobs" else "Jobs"
     Page.Chat -> "Chat"
     is Page.ChatThread -> conversation?.subject ?: "Chat"
-    Page.Spending -> "Spending"
+    Page.Spending -> if (account?.role == "owner") "Approvals" else "Spending"
+    Page.Finance -> "Finance"
+    Page.Inspections -> "Inspections"
+    Page.Findings -> "Findings"
+    Page.Claims -> "Claims"
     Page.Notifications -> "Notifications"
     Page.More -> "More"
     Page.ScheduleProperty -> "Choose a property"
@@ -204,16 +208,17 @@ private fun PhoneAppBar(title: String) {
 private fun RolePicker(account: Account, model: WorkspaceModel) {
     var expanded by remember(account.id, account.role) { mutableStateOf(false) }
     Column {
-        RecordRow("Role", account.role.replaceFirstChar(Char::uppercase)) { expanded = true }
+        RecordRow("Role", workspaceName(account.role).removeSuffix(" workspace")) { expanded = true }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            listOf("manager", "owner", "worker").filter { it in account.roles }.forEach { role ->
+            listOf("manager", "owner", "worker", "inspector").filter { it in account.roles }.forEach { role ->
                 DropdownMenuItem(
                     text = {
                         Column {
-                            Text(role.replaceFirstChar(Char::uppercase), fontWeight = FontWeight.Bold)
+                            Text(workspaceName(role).removeSuffix(" workspace"), fontWeight = FontWeight.Bold)
                             Text(
                                 when (role) {
                                     "manager" -> "Coordinate jobs and properties"
+                                    "inspector" -> "Verify assigned work"
                                     "owner" -> "Review activity and spending"
                                     else -> "Complete assigned work"
                                 },
@@ -240,10 +245,22 @@ private data class WorkspaceTab(val page: Page, val label: String, val icon: Int
 private fun workspaceTabs(role: String) = buildList {
     val jobs = WorkspaceTab(Page.Jobs, if (role == "worker") "My jobs" else "Jobs", R.drawable.workspace_jobs)
     val properties = WorkspaceTab(Page.Properties, "Properties", R.drawable.workspace_properties)
-    if (role == "owner") add(properties)
-    add(jobs)
-    if (role == "manager") add(properties)
-    if (role == "owner") add(WorkspaceTab(Page.Spending, "Spending", R.drawable.workspace_spending))
+    when (role) {
+        "inspector" -> {
+            add(WorkspaceTab(Page.Inspections, "Inspections", R.drawable.workspace_check))
+            add(WorkspaceTab(Page.Findings, "Findings", R.drawable.workspace_blocked))
+        }
+        "worker" -> {
+            add(jobs)
+            add(WorkspaceTab(Page.Claims, "Claims", R.drawable.workspace_spending))
+        }
+        else -> {
+            if (role == "manager") add(jobs)
+            add(properties)
+            add(WorkspaceTab(Page.Finance, "Finance", R.drawable.workspace_spending))
+            if (role == "owner") add(WorkspaceTab(Page.Spending, "Approvals", R.drawable.workspace_check))
+        }
+    }
     add(WorkspaceTab(Page.Chat, "Chat", R.drawable.workspace_chat))
     add(WorkspaceTab(Page.More, "More", R.drawable.workspace_more))
 }
@@ -253,13 +270,13 @@ private fun PhoneNavigation(tabs: List<WorkspaceTab>, model: WorkspaceModel) {
     val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().background(scheme.surfaceVariant).navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         HorizontalDivider(color = scheme.outlineVariant)
-        Row(Modifier.widthIn(max = phoneWidth).fillMaxWidth().selectableGroup().padding(horizontal = 4.dp)) {
+        Row(Modifier.widthIn(max = phoneWidth).fillMaxWidth().selectableGroup().padding(horizontal = 2.dp)) {
             tabs.forEach { tab ->
                 val selected = tab.page == model.page
                 // Leave space for the two long owner labels on compact phones.
                 val weight = when (tab.page) {
-                    Page.Properties -> 1.55f
-                    Page.Spending -> 1.45f
+                    Page.Properties, Page.Inspections, Page.Spending -> 1.60f
+                    Page.Finance, Page.Findings -> 1.25f
                     else -> 1f
                 }
                 Column(
@@ -308,10 +325,13 @@ internal fun MoreScreen(
 ) {
     val account = model.account ?: return
     if (account.roles.size > 1) RolePicker(account, model)
+    if (account.role != "inspector") RecordRow("Inspections", "Review property checks and corrections") {
+        model.open(Page.Inspections, rememberCurrent = true)
+    }
     when (account.role) {
         "manager" -> {
             RecordRow("Spending", "Track requests for your properties") { model.open(Page.Spending, rememberCurrent = true) }
-            RecordRow("Invitations", "Invite an owner or worker to a property") { model.open(Page.Invitations, rememberCurrent = true) }
+            RecordRow("Invitations", "Invite an owner, worker or inspector to a property") { model.open(Page.Invitations, rememberCurrent = true) }
             RecordRow("Job profiles", "Set automatic jobs, timing and assignments") { model.open(Page.JobProfiles, rememberCurrent = true) }
             RecordRow("Checklist templates", "Review the steps assigned to a job") { model.open(Page.ChecklistTemplates, rememberCurrent = true) }
         }

@@ -1,0 +1,243 @@
+package main
+
+import (
+	"errors"
+	"strings"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/reve-llc/reve/server/accounting"
+	"github.com/reve-llc/reve/server/integration"
+	"github.com/reve-llc/reve/server/reconciliation"
+)
+
+type financeSettings struct {
+	Parts        []reconciliation.Split `json:"parts"`
+	Counterparty string                 `json:"counterparty"`
+}
+
+func (f *financeWork) saveRule() error {
+	c := f.financeCommand
+	if c.Property == "" || c.Account == "" {
+		return invalidFinance
+	}
+	var settings any = c.Rule
+	switch c.Workflow {
+	case "payments":
+		r := c.Rule
+		if c.Mode != "manual" && (!validDay(r.Start) || !validDay(r.End) || r.Start > r.End || r.Supplier == "" || r.Category == "" || r.Beneficiary == "" || r.Limit <= 0 || r.Cumulative < r.Limit) {
+			return invalidFinance
+		}
+	case "bank", "expenses", "markups", "statements", "accounting":
+		for _, p := range c.Parts {
+			if !f.member(p.Property, f.user.ID, "manager") || !f.member(p.Property, p.Owner, "owner") || p.Bill != "" {
+				return invalidFinance
+			}
+		}
+		settings = financeSettings{Parts: c.Parts, Counterparty: reconciliation.Normalize(c.Record.Counterparty)}
+	default:
+		return invalidFinance
+	}
+	return f.exec(`INSERT INTO finance_rules(id,manager,property_id,account,workflow,mode,settings,version)
+ SELECT $1,$2,$3,$4,$5,$6,$7,coalesce(max(version),0)+1 FROM finance_rules WHERE manager=$2 AND property_id=$3 AND account=$4 AND workflow=$5`, c.Operation, f.user.ID, c.Property, c.Account, c.Workflow, c.Mode, settings)
+}
+func (f *financeWork) mode(property, workflow string) (string, string, error) {
+	var mode, id string
+	err := f.row(`SELECT mode,id FROM finance_rules WHERE property_id=$1 AND manager=$2 AND account=$3 AND workflow=$4 ORDER BY version DESC LIMIT 1`, property, f.user.ID, f.Account, workflow).Scan(&mode, &id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "manual", "", nil
+	}
+	return mode, id, err
+}
+
+// Only corroborated records can post unattended. A saved distribution alone
+// cannot prove that an invoice was paid.
+func (f *financeWork) match(id string, t integration.Transaction) error {
+	rows, err := f.Query(f.Context, `SELECT b.property_id::text,a.owner_id::text,b.category,b.invoice,b.id::text
+ FROM finance_bills b JOIN finance_terms a ON a.id=b.agreement
+ WHERE $9='expense' AND b.manager=$1 AND b.account=$2 AND b.payment_ref=$3 AND b.currency=$4 AND b.cost= -$5::bigint
+ AND b.owner_approved AND b.state='settled' AND NOT b.simulated AND lower(b.supplier)=lower($6)
+ UNION ALL
+ SELECT i.property_id::text,u.id::text,'rent',i.id::text,'' FROM income_receipts i
+ JOIN LATERAL (SELECT * FROM income_receipt_revisions WHERE receipt_id=i.id ORDER BY version DESC LIMIT 1) r ON true
+ JOIN property_members m ON m.property_id=i.property_id JOIN users u ON u.id=m.user_id AND u.role='owner'
+ WHERE r.currency=$4 AND r.amount*100=$5::bigint+$8::bigint AND upper(trim(r.reference))=$3 AND r.received_date=$7
+ AND EXISTS(SELECT FROM property_members WHERE property_id=i.property_id AND user_id=$1)
+ AND NOT EXISTS(SELECT FROM finance_journal WHERE evidence=i.id::text)
+ UNION ALL
+ SELECT s.property_id::text,d.decided_by::text,s.category,s.id::text,'' FROM spending_requests s
+ JOIN spending_decisions d ON d.request_id=s.id AND d.decision='approved'
+ JOIN property_members m ON m.property_id=s.property_id AND m.user_id=$1
+ LEFT JOIN worker_reimbursements w ON w.authorization_id=s.id
+ WHERE upper(s.id::text)=$3 AND s.currency=$4 AND coalesce(w.amount,s.amount)*100= -$5::bigint
+ AND ((NOT s.worker_purchase AND $9='expense') OR (s.worker_purchase AND $9='reimbursement'
+ AND w.paid_at IS NOT NULL AND (w.paid_at AT TIME ZONE 'America/Santo_Domingo')::date=$7))
+ AND NOT EXISTS(SELECT FROM finance_journal WHERE evidence=s.id::text)`, f.user.ID, f.Account, t.Reference, t.Currency, t.Amount, t.Counterparty, t.Date, t.Deduction, t.Kind)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	var parts []reconciliation.Split
+	for rows.Next() {
+		p := reconciliation.Split{Percent: 10000}
+		if err := rows.Scan(&p.Property, &p.Owner, &p.Category, &p.Evidence, &p.Bill); err != nil {
+			return err
+		}
+		parts = append(parts, p)
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	reason := "Allocation needed"
+	rule := ""
+	if len(parts) > 1 {
+		reason = "Conflicting evidence"
+	}
+	if len(parts) == 1 && ((t.Kind == "income" || t.Kind == "booking") && t.Amount > 0 || (t.Kind == "expense" || t.Kind == "reimbursement") && t.Amount < 0) {
+		workflow := "bank"
+		if t.Amount < 0 && parts[0].Bill == "" {
+			workflow = "expenses"
+		}
+		mode, r, err := f.mode(parts[0].Property, workflow)
+		if err != nil {
+			return err
+		}
+		rule = r
+		reason = "Matched"
+		if mode == "observe" {
+			reason = "Observed match"
+		}
+		if mode == "automatic" {
+			// Roll back partial allocations before routing a failed proposal to review.
+			err = pgx.BeginFunc(f.Context, f.Tx, func(tx pgx.Tx) error { child := *f; child.Tx = tx; return child.post(id, parts, rule) })
+			if err == nil {
+				return nil
+			}
+			var problem financeProblem
+			if !errors.As(err, &problem) && !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+			reason = "Check agreement or approval"
+		}
+	}
+	if err := f.exec(`UPDATE finance_items SET review=$1 WHERE id=$2`, reason, id); err != nil {
+		return err
+	}
+	return f.event(id, rule, reason)
+}
+
+func (f *financeWork) post(id string, parts []reconciliation.Split, rule string) error {
+	var t integration.Transaction
+	var history, posted bool
+	if err := f.row(`SELECT account,reference,booked::text,currency,amount,deduction,kind,coalesce((SELECT historical FROM finance_sources WHERE id=source),false),posted FROM finance_visible_items WHERE manager=$1 AND id=$2 FOR UPDATE`, f.user.ID, id).Scan(&f.Account, &t.Reference, &t.Date, &t.Currency, &t.Amount, &t.Deduction, &t.Kind, &history, &posted); err != nil {
+		return err
+	}
+	if err := f.checkPeriod(t.Date, t.Currency); err != nil {
+		return err
+	}
+	if posted != (f.Action == "correct") {
+		return invalidFinance
+	}
+	if posted {
+		if f.Note == "" {
+			return financeProblem("Explain the correction.")
+		}
+		if err := f.exec(`INSERT INTO finance_journal(item,operation,property_id,owner_id,agreement,category,evidence,bill,bank,deduction,rate,fee,owner_delta,reversal_of)
+ SELECT item,$1,property_id,owner_id,agreement,category,evidence,bill,-bank,-deduction,rate,-fee,-owner_delta,id FROM finance_journal j
+ WHERE item=$2 AND reversal_of IS NULL AND NOT EXISTS(SELECT FROM finance_journal r WHERE r.reversal_of=j.id)`, f.Operation, id); err != nil {
+			return err
+		}
+		if err := f.event(id, "", f.Note); err != nil {
+			return err
+		}
+	}
+	splits, err := reconciliation.Allocate(t.Amount, parts)
+	if err != nil {
+		return financeProblem(err.Error())
+	}
+	if t.Deduction != 0 && len(parts) != 1 {
+		return financeProblem("Allocate each booking separately.")
+	}
+	sync := true
+	totals := map[string]int64{}
+	for _, p := range splits {
+		p.Evidence = strings.TrimSpace(p.Evidence)
+		if p.Category == "" || p.Evidence == "" {
+			return financeProblem("Add a category and supporting evidence.")
+		}
+		version, terms, err := f.terms(p.Property, p.Owner, t.Currency, t.Date)
+		if err != nil {
+			return err
+		}
+		bank := p.Amount
+		if t.Amount < 0 {
+			bank = -bank
+		}
+		v, err := accounting.Calculate(t.Kind, p.Category, bank, t.Deduction, terms)
+		if err != nil {
+			return financeProblem(err.Error())
+		}
+		if t.Kind == "income" || t.Kind == "booking" {
+			if err := f.claimReceipt(p.Evidence, p.Property, id, t.Currency, p.Amount+t.Deduction); err != nil {
+				return err
+			}
+		}
+		if p.Bill != "" {
+			if history || t.Kind != "expense" {
+				return invalidFinance
+			}
+			if err := f.exec(`UPDATE finance_bills SET state='reconciled' WHERE id=$1 AND manager=$2 AND account=$3 AND currency=$4 AND cost=$5 AND charge=$6 AND agreement=$7 AND category=$8 AND owner_approved AND state='settled' AND NOT simulated AND payment_ref=$9`, p.Bill, f.user.ID, f.Account, t.Currency, p.Amount, -v.OwnerDelta, version, p.Category, t.Reference); err != nil {
+				return err
+			}
+		} else if !history && (t.Kind == "expense" || t.Kind == "reimbursement") {
+			totals[version] -= v.OwnerDelta
+			var request bool
+			if validID(p.Evidence) {
+				if err := f.row("SELECT EXISTS(SELECT FROM spending_requests WHERE id=$1)", p.Evidence).Scan(&request); err != nil {
+					return err
+				}
+			}
+			if totals[version] > terms.Limit || request {
+				if !validID(p.Evidence) {
+					return financeProblem("Owner approval for the full charge is required.")
+				}
+				if err := f.exec(`INSERT INTO finance_approvals(request,item) SELECT s.id,$1 FROM spending_requests s JOIN spending_decisions d ON d.request_id=s.id
+ WHERE s.id=$2 AND s.property_id=$3 AND s.currency=$4 AND coalesce(s.owner_charge,s.amount)*100 >= $5 AND (s.charge_terms IS NULL OR s.charge_terms=$8) AND d.decision='approved' AND d.decided_by=$6 AND s.category=$7
+ AND (NOT s.worker_purchase OR EXISTS (SELECT FROM worker_reimbursements w WHERE w.authorization_id=s.id AND w.paid_at IS NOT NULL AND w.amount*100=$9))
+ ON CONFLICT(request) DO UPDATE SET item=excluded.item WHERE finance_approvals.item=excluded.item`, id, p.Evidence, p.Property, t.Currency, totals[version], p.Owner, p.Category, version, p.Amount); err != nil {
+					return err
+				}
+			}
+		}
+		if err := f.exec(`INSERT INTO finance_journal(item,operation,property_id,owner_id,agreement,category,evidence,bill,bank,deduction,rate,fee,owner_delta)
+ VALUES($1,$2,$3,$4,$5,$6,$7,nullif($8,'')::uuid,$9,$10,$11,$12,$13)`, id, f.Operation, p.Property, p.Owner, version, p.Category, p.Evidence, p.Bill, v.Bank, v.Deduction, v.Rate, v.Fee, v.OwnerDelta); err != nil {
+			return err
+		}
+		if !history {
+			mode, _, err := f.mode(p.Property, "accounting")
+			if err != nil {
+				return err
+			}
+			if mode != "automatic" {
+				sync = false
+			}
+		}
+	}
+	if !posted {
+		if err := f.exec(`UPDATE finance_items SET posted=true,review='Posted' WHERE id=$1`, id); err != nil {
+			return err
+		}
+	}
+	if sync && !history {
+		return f.enqueueJournal(id, rule)
+	}
+	return f.event(id, rule, "Posted")
+}
+
+func (f *financeWork) enqueueJournal(id, rule string) error {
+	if err := f.exec(`WITH intent AS (
+ INSERT INTO finance_operations(id,actor,action,fingerprint) SELECT gen_random_uuid(),$1,'sync',fingerprint FROM finance_operations WHERE id=$2 RETURNING id)
+ INSERT INTO finance_outbox(operation,kind,journal_item,journal_operation) SELECT id,'accounting',$3,$2 FROM intent`, f.user.ID, f.Operation, id); err != nil {
+		return err
+	}
+	return f.event(id, rule, "Posted and queued")
+}
