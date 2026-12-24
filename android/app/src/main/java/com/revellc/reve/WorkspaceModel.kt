@@ -145,6 +145,10 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
     var settingsService by mutableStateOf<String?>(null)
         private set
 
+    // A restored session navigates during construction. Initialize screen state first.
+    var records by mutableStateOf<JSONObject?>(null)
+        private set
+
     var switchingRole by mutableStateOf(false)
         private set
 
@@ -224,9 +228,6 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
     fun canGoBack() = !switchingRole && history.isNotEmpty()
 
     fun reload() = navigate(page)
-
-    var records by mutableStateOf<JSONObject?>(null)
-        private set
 
     internal fun submitRecord(change: JSONObject, finance: Boolean = false, saved: File? = null) {
         val key = token ?: return
