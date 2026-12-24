@@ -61,6 +61,7 @@ const sample: Book = {
   entries: [
     {
       id: "initial",
+      kind: "contribution",
       property_id: "mare",
       name: "Casa Maré",
       item: "6",
@@ -149,6 +150,7 @@ function Preview() {
       evidence: parts[i].evidence,
       agreement: r.contract!.id,
       bank: r.bank,
+      kind: t.kind,
       booked: t.booked,
       currency: t.currency,
       owner_delta: r.delta,

@@ -51,11 +51,19 @@ internal fun FinanceScreen(model: WorkspaceModel) {
     if (entries.isEmpty() && bills.isEmpty()) Text("No financial entries yet.")
     (entries + bills).map { it.getString("currency") }.distinct().forEach { currency ->
         val rows = entries.filter { it.getString("currency") == currency }
-        val due = bills.filter { it.getString("currency") == currency && it.getString("state") !in listOf("settled","reconciled") }
+        val due = bills.filter { it.getString("currency") == currency && it.getString("state") != "reconciled" }
         val outstanding = due.sumOf { it.getLong("charge") }
         SectionHeading("Available " + money(rows.sumOf { it.getLong("owner_delta") } - outstanding, currency))
-        Detail("Income", money(rows.sumOf { it.getLong("bank").coerceAtLeast(0L) }, currency))
-        Detail("Expenses", money(rows.sumOf { it.getLong("bank").coerceAtMost(0L) }, currency))
+        // Reversals retain the original kind and offset that same subtotal.
+        fun subtotal(vararg kinds: String) = rows.filter { it.getString("kind") in kinds }.sumOf { it.getLong("bank") }
+        val opening = subtotal("opening")
+        val funding = subtotal("contribution", "distribution")
+        val refunds = subtotal("refund")
+        if (opening != 0L) Detail("Opening balance", money(opening, currency))
+        if (funding != 0L) Detail("Owner transfers", money(funding, currency))
+        if (refunds != 0L) Detail("Refunds", money(refunds, currency))
+        Detail("Income after deductions", money(subtotal("income", "booking"), currency))
+        Detail("Expenses", money(subtotal("expense", "reimbursement"), currency))
         Detail("Fees", money(rows.sumOf { it.getLong("fee") }, currency))
         Detail("Outstanding", money(outstanding, currency))
         due.forEach { b ->
@@ -71,6 +79,10 @@ internal fun FinanceScreen(model: WorkspaceModel) {
             if (open) {
                 Text(e.getString("reference") + " · " + e.getString("evidence"))
                 Text("Fee ${e.getInt("rate") / 100.0}% · " + money(e.getLong("fee"), currency))
+                val contract = agreements.firstOrNull { it.getString("id") == e.getString("agreement") }
+                if (contract != null) {
+                    Text("Agreement from " + contract.getString("effective") + " · " + contract.getJSONObject("terms").getString("support"))
+                }
                 Text("Agreement " + e.getString("agreement"))
                 val discussion = e.getJSONArray("discussion")
                 repeat(discussion.length()) { Text(discussion.getString(it)) }

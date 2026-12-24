@@ -12,11 +12,14 @@ func (f *financeWork) payment() error {
 	c := f.financeCommand
 	switch c.Action {
 	case "approve":
-		if f.Role != "owner" {
+		if f.user.Role != "owner" {
 			return invalidFinance
 		}
-		return f.exec(`UPDATE finance_bills b SET owner_approved=true,state=CASE WHEN payment_ref IS NULL THEN 'validated' ELSE 'settled' END FROM finance_terms a
- WHERE b.agreement=a.id AND a.owner_id=$1 AND b.property_id=$2 AND b.id=$3 AND b.state IN ('awaiting owner','settled') AND NOT b.owner_approved`, f.user.ID, c.Property, c.ID)
+		if err := f.exec(`UPDATE finance_bills b SET owner_approved=true,state=CASE WHEN payment_ref IS NULL THEN 'validated' ELSE 'settled' END FROM finance_terms a
+ WHERE b.agreement=a.id AND a.owner_id=$1 AND b.property_id=$2 AND b.id=$3 AND b.state IN ('awaiting owner','settled') AND NOT b.owner_approved`, f.user.ID, c.Property, c.ID); err != nil {
+			return err
+		}
+		return f.event(c.ID, "", "Owner approved invoice")
 	case "external":
 		ref := reconciliation.Normalize(c.Note)
 		if ref == "" || strings.HasPrefix(ref, "MOCK:") {
@@ -27,7 +30,7 @@ func (f *financeWork) payment() error {
 			return err
 		}
 		if err := f.exec(`UPDATE finance_bills SET state='settled',payment_ref=$1,simulated=false
- WHERE id=$2 AND manager=$3 AND property_id=$4 AND state IN ('validated','awaiting owner','scheduled')
+ WHERE id=$2 AND manager=$3 AND property_id=$4 AND state IN ('validated','awaiting owner','scheduled','needs review')
  AND NOT EXISTS(SELECT FROM finance_outbox WHERE operation=$2 AND attempts>0)`, ref, c.ID, f.user.ID, c.Property); err != nil {
 			return err
 		}
@@ -44,8 +47,11 @@ func (f *financeWork) payment() error {
 		return nil
 	}
 	r := c.Rule
+	r.Supplier = strings.Join(strings.Fields(r.Supplier), " ")
+	r.Category = strings.TrimSpace(r.Category)
+	r.Beneficiary = strings.TrimSpace(r.Beneficiary)
 	t := c.Record
-	if c.Account == "" || t.Reference == "" || r.Supplier == "" || r.Beneficiary == "" || r.Category == "" || t.Amount <= 0 || t.Amount > agreement.Max {
+	if c.Account == "" || strings.TrimSpace(t.Reference) == "" || r.Supplier == "" || r.Beneficiary == "" || r.Category == "" || t.Amount <= 0 || t.Amount > agreement.Max {
 		return invalidFinance
 	}
 	version, terms, err := f.terms(c.Property, c.Owner, t.Currency, t.Date)
@@ -61,6 +67,14 @@ func (f *financeWork) payment() error {
 	if err := f.exec(`INSERT INTO finance_bills(id,manager,property_id,agreement,account,supplier,beneficiary,category,invoice,currency,cost,charge,due,state,owner_approved)
  VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`, c.Operation, f.user.ID, c.Property, version, c.Account, r.Supplier, r.Beneficiary, r.Category, reconciliation.Normalize(t.Reference), t.Currency, t.Amount, charge, t.Date, state, approved); err != nil {
 		return err
+	}
+	if c.End != "" {
+		if !validDay(c.End) || c.End <= t.Date || !validDay(t.Date) || t.Date[8:] > "28" {
+			return financeProblem("Use a monthly due day from 1 to 28 and a later end date.")
+		}
+		if err := f.exec("INSERT INTO finance_recurring(template,next_due,ends) VALUES($1,$2::date+interval '1 month',$3)", c.Operation, t.Date, c.End); err != nil {
+			return err
+		}
 	}
 	if !approved {
 		return f.event(c.Operation, "", state)

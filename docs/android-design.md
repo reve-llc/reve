@@ -33,7 +33,7 @@ Show the backend role `manager` as **Admin**. Place the page title opposite Reve
 
 ## Finance and claims
 
-- **Android Finance** groups entries for accessible properties by currency. Check available balance, income, expenses, fees and outstanding charges. Expand a posted entry to inspect the reference, evidence, fee and agreement. Use **Discuss this entry** to send a message about it. Owners can confirm proposed agreements and approve outstanding charges here. **Approvals** handles spending requests.
+- **Android Finance** groups entries for accessible properties by currency. Check available balance, opening balance, transfers, refunds, income after deductions, expenses, fees and outstanding charges. Expand a posted entry to inspect the reference, evidence, fee and agreement. Use **Discuss this entry** to send a message about it. Owners can confirm proposed agreements and approve outstanding charges here. **Approvals** handles spending requests.
 - **Owner · Finance** in the comparison shows Casa Maré for December. Open **Ferretería Central** to check that 6,000.00 DOP of supplies plus a 10% markup yields 6,600.00 DOP. **Discuss charge** opens the sample property chat.
 - **Worker · Claims** in the comparison shows an 850.00 DOP receipt and **Review inspection**. Use Android to test a real claim and the difference between saved, pending, failed and confirmed work.
 

@@ -115,7 +115,10 @@ func (f *financeWork) match(id string, t integration.Transaction) error {
 func (f *financeWork) post(id string, parts []reconciliation.Split, rule string) error {
 	var t integration.Transaction
 	var history, posted bool
-	if err := f.row(`SELECT account,reference,booked::text,currency,amount,deduction,kind,source IS NOT NULL,posted FROM finance_items WHERE manager=$1 AND id=$2 FOR UPDATE`, f.user.ID, id).Scan(&f.Account, &t.Reference, &t.Date, &t.Currency, &t.Amount, &t.Deduction, &t.Kind, &history, &posted); err != nil {
+	if err := f.row(`SELECT account,reference,booked::text,currency,amount,deduction,kind,coalesce((SELECT historical FROM finance_sources WHERE id=source),false),posted FROM finance_visible_items WHERE manager=$1 AND id=$2 FOR UPDATE`, f.user.ID, id).Scan(&f.Account, &t.Reference, &t.Date, &t.Currency, &t.Amount, &t.Deduction, &t.Kind, &history, &posted); err != nil {
+		return err
+	}
+	if err := f.checkPeriod(t.Date, t.Currency); err != nil {
 		return err
 	}
 	if posted != (f.Action == "correct") {
@@ -160,6 +163,11 @@ func (f *financeWork) post(id string, parts []reconciliation.Split, rule string)
 		if err != nil {
 			return financeProblem(err.Error())
 		}
+		if t.Kind == "income" || t.Kind == "booking" {
+			if err := f.claimReceipt(p.Evidence, p.Property, id, t.Currency, p.Amount); err != nil {
+				return err
+			}
+		}
 		if p.Bill != "" {
 			if history || t.Kind != "expense" {
 				return invalidFinance
@@ -174,8 +182,8 @@ func (f *financeWork) post(id string, parts []reconciliation.Split, rule string)
 					return financeProblem("Owner approval for the full charge is required.")
 				}
 				if err := f.exec(`INSERT INTO finance_approvals(request,item) SELECT s.id,$1 FROM spending_requests s JOIN spending_decisions d ON d.request_id=s.id
- WHERE s.id=$2 AND s.property_id=$3 AND s.currency=$4 AND s.amount*100 >= $5 AND d.decision='approved' AND d.decided_by=$6 AND s.category=$7
- ON CONFLICT(request) DO UPDATE SET item=excluded.item WHERE finance_approvals.item=excluded.item`, id, p.Evidence, p.Property, t.Currency, totals[version], p.Owner, p.Category); err != nil {
+ WHERE s.id=$2 AND s.property_id=$3 AND s.currency=$4 AND coalesce(s.owner_charge,s.amount)*100 >= $5 AND (s.charge_terms IS NULL OR s.charge_terms=$8) AND d.decision='approved' AND d.decided_by=$6 AND s.category=$7
+ ON CONFLICT(request) DO UPDATE SET item=excluded.item WHERE finance_approvals.item=excluded.item`, id, p.Evidence, p.Property, t.Currency, totals[version], p.Owner, p.Category, version); err != nil {
 					return err
 				}
 			}
@@ -206,7 +214,9 @@ func (f *financeWork) post(id string, parts []reconciliation.Split, rule string)
 }
 
 func (f *financeWork) enqueueJournal(id, rule string) error {
-	if err := f.exec(`INSERT INTO finance_outbox(operation,kind) VALUES($1,'accounting') ON CONFLICT DO NOTHING`, f.Operation); err != nil {
+	if err := f.exec(`WITH intent AS (
+ INSERT INTO finance_operations(id,actor,action,fingerprint) SELECT gen_random_uuid(),$1,'sync',fingerprint FROM finance_operations WHERE id=$2 RETURNING id)
+ INSERT INTO finance_outbox(operation,kind,journal_item,journal_operation) SELECT id,'accounting',$3,$2 FROM intent`, f.user.ID, f.Operation, id); err != nil {
 		return err
 	}
 	return f.event(id, rule, "Posted and queued")

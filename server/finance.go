@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net/http"
 	"regexp"
+	"sort"
 	"strings"
 	"time"
 
@@ -20,6 +21,7 @@ import (
 )
 
 type financeCommand struct {
+	Bills     []string                `json:"bills"`
 	Operation string                  `json:"operation"`
 	Action    string                  `json:"action"`
 	ID        string                  `json:"id"`
@@ -43,7 +45,7 @@ type financeCommand struct {
 type financeWork struct {
 	context.Context
 	pgx.Tx
-	user
+	user user
 	financeCommand
 	preview *sourcePreview
 }
@@ -97,7 +99,7 @@ func (a *app) finance(w http.ResponseWriter, r *http.Request, u user) {
 		return
 	}
 	f := financeWork{Context: r.Context(), user: u, financeCommand: c}
-	if c.Action == "upload" {
+	if c.Action == "upload" || c.Action == "statement" {
 		if err := f.extract(); err != nil {
 			writeError(w, 400, err.Error())
 			return
@@ -115,6 +117,9 @@ func (a *app) finance(w http.ResponseWriter, r *http.Request, u user) {
 				return invalidFinance
 			}
 			return nil
+		}
+		if err := f.lockBook(); err != nil {
+			return err
 		}
 		return f.apply()
 	})
@@ -135,7 +140,7 @@ func (a *app) finance(w http.ResponseWriter, r *http.Request, u user) {
 func (f *financeWork) apply() error {
 	c := f.financeCommand
 	actor := f.user.ID
-	if c.Property != "" && !f.member(c.Property, actor, f.Role) {
+	if c.Property != "" && !f.member(c.Property, actor, f.user.Role) {
 		return invalidFinance
 	}
 	switch c.Action {
@@ -145,32 +150,56 @@ func (f *financeWork) apply() error {
 		}
 		return f.exec(`INSERT INTO finance_terms(id,property_id,owner_id,currency,effective,terms) VALUES($1,$2,$3,$4,$5,$6)`, c.Operation, c.Property, c.Owner, c.Record.Currency, c.Start, c.Terms)
 	case "confirm":
-		if f.Role != "owner" {
+		if f.user.Role != "owner" {
 			return invalidFinance
 		}
 		return f.exec(`UPDATE finance_terms SET confirmed_at=now() WHERE id=$1 AND owner_id=$2 AND confirmed_at IS NULL AND property_id=$3`, c.ID, actor, c.Property)
-	case "upload":
+	case "simulate":
+		return f.simulate(&integration.Simulator{Duplicate: true, Offline: c.Mode == "offline"})
+	case "close":
+		return f.closePeriod()
+	case "upload", "statement":
+		if c.Action == "statement" && len(f.preview.Rows) == 0 {
+			return invalidFinance
+		}
 		if c.Property == "" || c.Account == "" {
 			return invalidFinance
 		}
-		return f.exec(`INSERT INTO finance_sources(id,manager,property_id,account,filename,original,preview,coverage_start,coverage_end) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, c.Operation, actor, c.Property, c.Account, c.Filename, c.File, f.preview, c.Start, c.End)
+		return f.exec(`INSERT INTO finance_sources(id,manager,property_id,account,filename,original,preview,coverage_start,coverage_end,historical) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, c.Operation, actor, c.Property, c.Account, c.Filename, c.File, f.preview, c.Start, c.End, c.Action == "upload")
 	case "import":
 		var preview sourcePreview
-		if err := f.row(`UPDATE finance_sources SET approved_at=now() WHERE id=$1 AND manager=$2 AND approved_at IS NULL AND property_id=$3 RETURNING preview,account`, c.ID, actor, c.Property).Scan(&preview, &f.Account); err != nil {
+		var historical bool
+		if err := f.row(`UPDATE finance_sources SET approved_at=now() WHERE id=$1 AND manager=$2 AND approved_at IS NULL AND property_id=$3 RETURNING preview,account,historical`, c.ID, actor, c.Property).Scan(&preview, &f.Account, &historical); err != nil {
 			return err
 		}
+		sort.SliceStable(preview.Rows, func(i, j int) bool { return preview.Rows[i].Date < preview.Rows[j].Date })
 		for _, t := range preview.Rows {
-			if err := f.insert(t, c.ID); err != nil {
+			if err := f.insert(t, c.ID, historical); err != nil {
 				return err
 			}
 		}
-		return f.event(c.ID, "", "Historical source approved")
+		if historical {
+			return f.event(c.ID, "", "Historical source approved")
+		}
+		return f.event(c.ID, "", "Live statement approved")
 	case "record":
-		return f.insert(c.Record, "")
+		return f.insert(c.Record, "", false)
+	case "settle":
+		return f.reconcileBills()
+	case "batch":
+		if len(c.IDs) == 0 || len(c.IDs) > 100 {
+			return invalidFinance
+		}
+		for _, id := range c.IDs {
+			if err := f.post(id, c.Parts, ""); err != nil {
+				return err
+			}
+		}
+		return nil
 	case "post", "correct":
 		return f.post(c.ID, c.Parts, "")
 	case "evidence":
-		return f.exec(`UPDATE finance_items SET review='Missing evidence' WHERE manager=$1 AND id=$2 AND NOT posted`, actor, c.ID)
+		return f.exec(`UPDATE finance_items SET review='Missing evidence' WHERE manager=$1 AND id=$2 AND NOT posted AND id IN (SELECT id FROM finance_visible_items WHERE manager=$1)`, actor, c.ID)
 	case "rule":
 		return f.saveRule()
 	case "bill", "approve", "authorize", "external":
@@ -179,7 +208,7 @@ func (f *financeWork) apply() error {
 		if c.Note == "" {
 			return invalidFinance
 		}
-		return f.exec(`INSERT INTO finance_events(operation,event,outcome) SELECT $1,id,$2 FROM finance_journal WHERE property_id=$3 AND id=$4 AND ($5='manager' OR owner_id=$6)`, c.Operation, c.Note, c.Property, c.ID, f.Role, actor)
+		return f.exec(`INSERT INTO finance_events(operation,event,outcome) SELECT $1,id,$2 FROM finance_journal WHERE property_id=$3 AND id=$4 AND ($5='manager' OR owner_id=$6)`, c.Operation, c.Note, c.Property, c.ID, f.user.Role, actor)
 	default:
 		return invalidFinance
 	}
@@ -227,7 +256,7 @@ func (f *financeWork) extract() error {
 	}
 	return nil
 }
-func (f *financeWork) insert(t integration.Transaction, source string) error {
+func (f *financeWork) insert(t integration.Transaction, source string, historical bool) error {
 	if f.Account == "" {
 		return invalidFinance
 	}
@@ -250,7 +279,10 @@ func (f *financeWork) insert(t integration.Transaction, source string) error {
 	if err != nil {
 		return err
 	}
-	if source != "" {
+	if err := f.checkPeriod(t.Date, t.Currency); err != nil {
+		return err
+	}
+	if historical {
 		return f.event(id, "", "Historical review")
 	}
 	return f.match(id, t)

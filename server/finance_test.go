@@ -119,5 +119,113 @@ func TestPropertyAccounting(t *testing.T) {
 	if scalar("SELECT count(*)::text FROM (SELECT id FROM finance_lines GROUP BY id HAVING sum(amount)<>0) s") != "0" {
 		t.Fatal("unbalanced")
 	}
-	do("GET", path, nil, admin, nil, 200)
+	for range 3 {
+		send(admin, financeCommand{Action: "simulate"}, 200)
+	}
+	if scalar("SELECT count(*)::text FROM finance_mock_records") != "2" || scalar("SELECT count(*)::text FROM finance_items") != "3" {
+		t.Fatal("simulator was not isolated")
+	}
+	send(admin, financeCommand{Action: "simulate", Mode: "offline"}, 409)
+	closePeriod := financeCommand{Action: "close", Account: "Shared", End: "2025-03-31", Note: "March statement", Record: integration.Transaction{Currency: "DOP", Amount: 1}}
+	send(admin, closePeriod, 409)
+	closePeriod.Record.Amount = -806000
+	send(admin, closePeriod, 200)
+	send(admin, split, 409)
+	if scalar("SELECT count(*)::text FROM finance_statements") != "2" {
+		t.Fatal("missing owner statements")
+	}
+	send(admin, financeCommand{Action: "rule", Workflow: "accounting", Property: casaID, Account: "Shared", Mode: "automatic"}, 200)
+	source := send(admin, financeCommand{Action: "statement", Property: casaID, Account: "Shared", Start: "2026-01-01", End: "2026-02-01", Filename: "live.csv", File: []byte("date,reference,amount,currency,counterparty,kind\n2026-01-23,L1,100,DOP,Guest,income\n2026-01-24,L2,100,DOP,Guest,income")}, 200)
+	send(admin, financeCommand{Action: "import", ID: source, Property: casaID}, 200)
+	closePeriod.End = "2026-01-31"
+	send(admin, closePeriod, 409)
+	send(admin, financeCommand{Action: "batch", IDs: []string{scalar("SELECT id FROM finance_items WHERE reference='L1'"), scalar("SELECT id FROM finance_items WHERE reference='L2'")}, Parts: []reconciliation.Split{{Property: casaID, Owner: owner, Category: "rent", Evidence: "booking breakdown", Percent: 10000}}}, 200)
+	sim.LoseResponse = false
+	sim.FailSync = true
+	if err := workflow.Drain(ctx, db, time.Now().AddDate(1, 0, 0), sim, sim); err != nil {
+		t.Fatal(err)
+	}
+	sim.FailSync = false
+	if err := workflow.Drain(ctx, db, time.Now().AddDate(1, 0, 1), sim, sim); err != nil {
+		t.Fatal(err)
+	}
+	if scalar("SELECT count(*)::text FROM finance_outbox WHERE kind='accounting' AND completed IS NOT NULL AND attempts=2") != "2" {
+		t.Fatal("lost accounting retry")
+	}
+	group := financeCommand{Action: "settle", Note: "two debits recorded outside Reve"}
+	for n, cost := range []int64{2222, 3333} {
+		bill.Record.Reference = fmt.Sprintf("bundle-%d", n)
+		bill.Record.Amount = cost
+		group.Bills = append(group.Bills, send(admin, bill, 200))
+	}
+	for n, cost := range []int64{1234, 4321} {
+		ref := fmt.Sprintf("WIRE-%d", n)
+		send(admin, financeCommand{Action: "record", Account: "Shared", Record: integration.Transaction{Date: "2026-03-11", Currency: "DOP", Amount: -cost, Reference: ref, Kind: "expense", Counterparty: "Hardware"}}, 200)
+		group.IDs = append(group.IDs, scalar("SELECT id FROM finance_items WHERE reference='"+ref+"'"))
+	}
+	send(admin, financeCommand{Action: "settle", Note: group.Note, IDs: group.IDs[:1], Bills: group.Bills}, 409)
+	send(admin, group, 200)
+	if scalar("SELECT sum(bank)::text FROM finance_journal j JOIN finance_items i ON i.id=j.item WHERE i.reference LIKE 'WIRE-%'") != "-5555" {
+		t.Fatal("group lost money")
+	}
+	if scalar("SELECT count(*)::text FROM finance_bills WHERE state='reconciled'") != "3" {
+		t.Fatal("group settlement")
+	}
+	rule := bill.Rule
+	rule.Start = "2026-03-01"
+	rule.End = "2026-03-31"
+	rule.Limit = 3000
+	rule.Cumulative = 4000
+	rule.Currency = "DOP"
+	send(admin, financeCommand{Action: "rule", Property: casaID, Account: "Shared", Workflow: "payments", Mode: "automatic", Rule: rule}, 200)
+	for n := range 3 {
+		bill.Record.Amount = 2300
+		bill.Record.Reference = fmt.Sprintf("standing-%d", n)
+		if n == 2 {
+			bill.Rule.Beneficiary = "other"
+		}
+		send(admin, bill, 200)
+	}
+	if scalar("SELECT count(*)::text FROM finance_bills WHERE state='scheduled'") != "1" {
+		t.Fatal("standing limit")
+	}
+	send(admin, financeCommand{Action: "rule", Property: casaID, Account: "Shared", Workflow: "payments", Mode: "manual"}, 200)
+	if err := workflow.Drain(ctx, db, time.Date(2026, 3, 11, 12, 0, 0, 0, time.UTC), sim, sim); err != nil {
+		t.Fatal(err)
+	}
+	if scalar("SELECT count(*)::text FROM finance_bills WHERE state='needs review'") != "1" {
+		t.Fatal("revoked rule was executed")
+	}
+	bill.Record.Reference = "maintenance"
+	bill.Record.Date = "2026-04-12"
+	bill.End = "2026-06-12"
+	send(admin, bill, 200)
+	for range 2 {
+		if err := runRecurring(ctx, db, time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if scalar("SELECT count(*)::text FROM finance_bills WHERE invoice LIKE 'MAINTENANCE%'") != "3" {
+		t.Fatal("recurring replay")
+	}
+	if _, err := db.Exec(ctx, "INSERT INTO spending_approval_rules(property_id,currency,amount_limit,configured_by) VALUES($1,'DOP',100,$2)", casaID, owner); err != nil {
+		t.Fatal(err)
+	}
+	draft := spendingDraft{OperationID: casaID, PropertyID: casaID, Category: "supplies", Amount: "90", Currency: "DOP", Reason: "paint"}
+	do("POST", "/api/v1/spending-requests", draft, admin, nil, 201)
+	if scalar("SELECT owner_charge::text FROM spending_requests WHERE operation_id='"+casaID+"'") != "103.50" || scalar("SELECT count(*)::text FROM spending_decisions") != "0" {
+		t.Fatal("threshold must include markup")
+	}
+	audit := do("GET", path, nil, admin, nil, 200).Body.String()
+	if !strings.Contains(audit, "Agreement confirmed") || !strings.Contains(audit, "Owner approved invoice") || !strings.Contains(audit, "Posted · supplies") || strings.Contains(view, "timeline") {
+		t.Fatal("timeline visibility")
+	}
+	if _, err := db.Exec(ctx, "DELETE FROM property_members WHERE property_id=$1 AND user_id=(SELECT id FROM users WHERE email='manager@example.test')", casaID); err != nil {
+		t.Fatal(err)
+	}
+	revoked := do("GET", path, nil, admin, nil, 200).Body.String()
+	if strings.Contains(revoked, "pilot.csv") || strings.Contains(revoked, "Owner approved invoice") || strings.Contains(revoked, "live.csv") || strings.Contains(revoked, "WIRE-0") {
+		t.Fatal("retained finance access after removal")
+	}
+	do("GET", path+"?source="+source, nil, admin, nil, 404)
 }

@@ -21,6 +21,8 @@ func (a *app) financeView(w http.ResponseWriter, r *http.Request, u user) {
 		return
 	}
 	queries := map[string]string{
+		"statements": `SELECT s.*,c.currency,c.through,c.published_at FROM finance_statements s JOIN finance_closes c ON c.id=s.closing
+ WHERE s.property_id IN(SELECT property_id FROM mine) AND ($2 OR s.owner_id=$1) ORDER BY c.through DESC`,
 		"properties": `SELECT p.id,p.name,u.id owner,u.name owner_name FROM properties p JOIN property_members m ON m.property_id=p.id JOIN users u ON u.id=m.user_id AND u.role='owner' WHERE p.id IN (SELECT property_id FROM mine) AND ($2 OR u.id=$1)`,
 		"terms":      `SELECT * FROM finance_terms WHERE property_id IN (SELECT property_id FROM mine) AND ($2 OR owner_id=$1) ORDER BY effective DESC`,
 		"bills":      `SELECT b.id,b.property_id,b.supplier,b.category,b.invoice,b.currency,b.charge,b.cost,b.due,b.state,b.simulated,b.owner_approved,b.agreement FROM finance_bills b JOIN finance_terms a ON a.id=b.agreement WHERE b.property_id IN (SELECT property_id FROM mine) AND (CASE WHEN $2 THEN b.manager=$1 ELSE a.owner_id=$1 AND NOT b.simulated END) ORDER BY b.due`,
@@ -30,11 +32,18 @@ func (a *app) financeView(w http.ResponseWriter, r *http.Request, u user) {
  WHERE j.property_id IN (SELECT property_id FROM mine) AND ($2 OR j.owner_id=$1) ORDER BY i.booked DESC,j.id`,
 	}
 	if u.Role == "manager" {
-		queries["items"] = `SELECT * FROM finance_items WHERE manager=$1 ORDER BY posted,booked DESC`
-		queries["sources"] = `SELECT id,property_id,account,filename,coverage_start,coverage_end,preview,approved_at FROM finance_sources WHERE manager=$1 AND property_id IN (SELECT property_id FROM mine) ORDER BY coverage_start`
+		queries["timeline"] = propertyTimeline
+		queries["mock"] = `SELECT record FROM finance_mock_records WHERE manager=$1 ORDER BY reference`
+		queries["items"] = `SELECT i.*,coalesce(s.historical,false) historical FROM finance_visible_items i LEFT JOIN finance_sources s ON s.id=i.source WHERE i.manager=$1 ORDER BY posted,booked DESC`
+		queries["sources"] = `SELECT id,property_id,account,historical,filename,coverage_start,coverage_end,preview,approved_at FROM finance_sources WHERE manager=$1 AND property_id IN (SELECT property_id FROM mine) ORDER BY coverage_start`
 		queries["rules"] = `SELECT * FROM finance_rules WHERE manager=$1 AND property_id IN (SELECT property_id FROM mine) ORDER BY version DESC`
 		queries["lines"] = `SELECT * FROM finance_lines WHERE property_id IN (SELECT property_id FROM mine) ORDER BY booked,id`
-		queries["events"] = `SELECT e.*,o.action,o.actor,r.version FROM finance_events e JOIN finance_operations o ON e.operation=o.id LEFT JOIN finance_rules r ON r.id=e.rule WHERE o.actor=$1 ORDER BY e.id DESC`
+		queries["events"] = `SELECT e.*,o.action,o.actor,r.version FROM finance_events e JOIN finance_operations o ON e.operation=o.id LEFT JOIN finance_rules r ON r.id=e.rule WHERE o.actor=$1
+ AND NOT EXISTS(SELECT FROM finance_bills b WHERE b.id=e.event AND b.property_id NOT IN (SELECT property_id FROM mine))
+ AND NOT EXISTS(SELECT FROM finance_sources s WHERE s.id=e.event AND s.property_id NOT IN (SELECT property_id FROM mine))
+ AND NOT EXISTS(SELECT FROM finance_journal j WHERE j.id=e.event AND j.property_id NOT IN (SELECT property_id FROM mine))
+ AND NOT EXISTS(SELECT FROM finance_items i WHERE i.id=e.event AND i.id NOT IN (SELECT id FROM finance_visible_items WHERE manager=$1))
+ ORDER BY e.id DESC`
 		queries["evidence"] = `SELECT s.property_id,s.currency,s.id,s.category,coalesce(w.amount,s.amount) amount,coalesce(d.decision,'pending') status,s.reason description FROM spending_requests s LEFT JOIN worker_reimbursements w ON w.authorization_id=s.id LEFT JOIN spending_decisions d ON d.request_id=s.id WHERE s.property_id IN (SELECT property_id FROM mine)
  UNION ALL SELECT i.property_id,r.currency,i.id,'income',r.amount,'received',r.reference FROM income_receipts i JOIN LATERAL(SELECT * FROM income_receipt_revisions WHERE receipt_id=i.id ORDER BY version DESC LIMIT 1) r ON true WHERE i.property_id IN (SELECT property_id FROM mine)`
 	}

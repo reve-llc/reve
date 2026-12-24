@@ -69,3 +69,19 @@ Before enabling any future DGII adapter, obtain validation from the chosen appro
 Run `go test ./...` with REVE_TEST_DATABASE_URL set to a disposable PostgreSQL database. TestPropertyAccounting covers synthetic imports, isolation, markups, reversals and payments. Build the standalone preview with `cd web && npx vite build preview --base ./` and copy the repository prototype directory into the output as phone. The preview keeps sample edits in memory.
 
 Before rollout, replay a representative anonymized month twice. Compare balances with the original statements down to each cent, check payment instructions and journal duplicates, and sample the entire source-to-agreement chain. Measure manual time including exception handling and review. Target under 20 hours, 90% automatic reconciliation of routine items, zero duplicates or rekeyed historical imports, and 100% traceable charges. Synthetic tests cannot establish those metrics.
+
+## Cutoff, publication and payment controls
+
+**Historical** is the default for a registered file. The live checkbox is for a current CSV or XLSX statement after the cutoff. The system freezes this choice on upload and sorts the approved batch by business date. Review duplicate reference warnings before approval. For a new source in a locked period, preserve the old document and enter a documented adjustment in the first open period. A conflicting duplicate aborts the import.
+
+Under **Reports → Verify balance and publish statements**, choose one account, currency and inclusive cutoff. Enter its bank balance and supporting reference. Include the documented opening in the account history. The close requires all rows through the cutoff to be posted and the signed total to agree exactly. Publication stores the period opening, fees, movement and journal IDs by owner and property. Accounting shows those snapshots separately from the running balance. A close locks the account through that date.
+
+For a live external payment that covers several invoices or settled across multiple bank rows, use **Reconciliation → Match external payments to invoices**. Choose one supplier, account and currency. Verify the ordered selections and evidence. The combined amounts must agree exactly, and all invoices must be eligible and owner-approved. Fees round cumulatively within each invoice. Failure rolls back all selections.
+
+For a fixed monthly bill, choose a due day from 1 through 28 and enter an end date. Each occurrence gets a distinct invoice reference and repeats validation. Changing the agreement suspends the series. An expired or replaced standing rule, lost membership or superseded terms hold a scheduled payment before its first submission. Resolve the hold with the supplier and Admin before recording an external payment. After an ambiguous submission, resolve the existing operation through provider status.
+
+To rehearse incremental synchronization, use **Automation → Bank simulator** twice. The first page replays one deposit, the second delivers an older refund. Each cursor commits with the mock records in separate tables. Further requests leave the two rows unchanged.
+
+Use **Overview → Property timeline** to search assigned properties by actor, action or record ID. Expand a row for the person and source reference. The timeline combines accepted job operations, inspections, chat references, claims, spending, reimbursements, income revisions, agreements, invoices, journal entries and statements. Open the original record for private evidence. Provider outcomes and rule versions also appear under **Recent decisions**.
+
+Opening balances, owner transfers and refunds appear separately from income after booking deductions. Reversals reduce the original subtotal. An external settlement stays reserved until the bank entry posts. Check the current outstanding amount before using a prior period balance.
