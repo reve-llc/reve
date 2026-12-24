@@ -8,6 +8,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/reve-llc/reve/server/integration"
+	"github.com/reve-llc/reve/server/workflow"
 )
 
 func dispatchSchedules(ctx context.Context, db *pgxpool.Pool) {
@@ -24,6 +26,8 @@ func dispatchSchedules(ctx context.Context, db *pgxpool.Pool) {
 		}
 	}
 }
+
+var mockPayments, mockBooks integration.Simulator
 
 func runSchedules(ctx context.Context, db *pgxpool.Pool, now time.Time) error {
 	type target struct{ Manager, Property string }
@@ -47,7 +51,7 @@ func runSchedules(ctx context.Context, db *pgxpool.Pool, now time.Time) error {
 			failures = append(failures, err)
 		}
 	}
-	return errors.Join(failures...)
+	return errors.Join(append(failures, workflow.Drain(ctx, db, now, &mockPayments, &mockBooks))...)
 }
 
 // Caller holds the manager lock. The cursor and every job it covers commit

@@ -50,6 +50,8 @@ func (a *app) requireAccount(next accountHandler) http.HandlerFunc {
 
 func (a *app) handler() http.Handler {
 	api := http.NewServeMux()
+	api.HandleFunc("GET /api/v1/finance", a.requireAccount(a.finance))
+	api.HandleFunc("POST /api/v1/finance", a.requireAccount(a.finance))
 	authSlots := make(chan struct{}, 8)
 	limitAuth := func(next http.HandlerFunc) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
