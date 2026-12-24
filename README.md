@@ -83,7 +83,7 @@ On an Android device with Google Play services, owners can enable push under **N
 
 ## Verify
 
-Run `go test ./...` and `npm --prefix web run build`. Set `REVE_TEST_DATABASE_URL` to a test PostgreSQL database to exercise authorization, invitations, migrations, ordered checklist completion, evidence retry and media access. The test creates and drops its own schema. Build the Android debug app with `cd android && ./gradlew :app:assembleDebug`.
+Run `go test ./...` and `npm --prefix web run build`. Set `REVE_TEST_DATABASE_URL` to a test PostgreSQL database to exercise authorization, invitations, migrations, ordered checklist completion, evidence retry and media access. The test creates and drops its own schema. Build the Android debug app and check inspection queue recovery with `cd android && ./gradlew :app:assembleDebug :app:testDebugUnitTest`.
 
 To check direct fixture links on an emulator, sign in as the synthetic worker and issue an explicit intent with the fixture's job or photo ID. The debug app opens the regular authenticated job view or evidence preview.
 

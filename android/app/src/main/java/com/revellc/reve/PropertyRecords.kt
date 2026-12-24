@@ -1,6 +1,8 @@
 package com.revellc.reve
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
 import android.util.Base64
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,10 +17,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.exifinterface.media.ExifInterface
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
 import java.math.BigDecimal
-import java.util.UUID
 
 private fun JSONObject.rows(name: String): List<JSONObject> {
     val rows = optJSONArray(name) ?: return emptyList()
@@ -134,18 +138,39 @@ internal fun InspectionScreen(model: WorkspaceModel) {
         i.rows("history").forEach { event ->
             Detail(event.getString("author") + " · " + event.getString("action") + " · " + event.getString("severity"), event.getString("note"))
             if (!event.isNull("photo")) {
-                val image = remember(event) {
-                    val bytes = Base64.decode(event.getString("photo"), Base64.DEFAULT)
-                    BitmapFactory.decodeByteArray(bytes,0,bytes.size,BitmapFactory.Options().apply { inSampleSize = 4 })
+                val image by produceState<Bitmap?>(null, event) {
+                    value = withContext(Dispatchers.Default) {
+                        val bytes = Base64.decode(event.getString("photo"), Base64.DEFAULT)
+                        val options = BitmapFactory.Options().apply { inSampleSize = 4 }
+                        val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+                            ?: return@withContext null
+                        val rotation = runCatching {
+                            bytes.inputStream().use { ExifInterface(it).rotationDegrees }
+                        }.getOrDefault(0)
+                        if (rotation == 0) decoded else Bitmap.createBitmap(
+                            decoded, 0, 0, decoded.width, decoded.height,
+                            Matrix().apply { postRotate(rotation.toFloat()) }, true
+                        )
+                    }
                 }
                 image?.let { Image(it.asImageBitmap(),"Inspection evidence",Modifier.fillMaxWidth().heightIn(max = 280.dp)) }
             }
         }
-        var saved by remember { mutableStateOf(pending.exists()) }
-        if (saved && pending.exists()) {
-            val draft = remember(pending) { JSONObject(pending.readText()) }
-            PhoneNotice("Saved on this phone · " + draft.getString("action") + " · " + draft.getString("note"), NoticeKind.Info)
-            Button(enabled = !model.busy, onClick = { model.submitRecord(draft, saved = pending) }) { Text("Retry sync") }
+        if (pending.isFile) {
+            val draft = produceState<JSONObject?>(null, pending) {
+                value = withContext(Dispatchers.IO) {
+                    runCatching { JSONObject(pending.readText()) }.getOrNull()
+                }
+            }.value
+            if (draft != null) {
+                PhoneNotice(
+                    "Saved on this phone · " + draft.getString("action") + " · " + draft.getString("note"),
+                    NoticeKind.Info
+                )
+                Button(enabled = !model.busy, onClick = { model.submitRecord(draft, saved = pending) }) {
+                    Text("Retry sync")
+                }
+            }
         } else {
             var text by remember { mutableStateOf("") }
             var severity by remember { mutableStateOf("minor") }
@@ -154,7 +179,10 @@ internal fun InspectionScreen(model: WorkspaceModel) {
             OutlinedTextField(text, { text = it }, label = { Text(if (chat) "Inspection message" else "Finding or correction") })
             if (!chat) {
                 Choice("Severity", severity, listOf("minor","major","critical"), { it }) { severity = it }
-                LiveCapture("photo", i.getString("standards"), !model.busy) { photo = it }
+                LiveCapture("photo", i.getString("standards"), !model.busy) {
+                    photo?.delete()
+                    photo = it
+                }
                 photo?.let { ShotPreview(it, "photo", "Finding", Modifier.fillMaxWidth().heightIn(max = 220.dp)) }
             }
             val actions = when {
@@ -167,15 +195,9 @@ internal fun InspectionScreen(model: WorkspaceModel) {
             }
             (actions + ("maintenance" to "Report maintenance")).forEach { (action,label) ->
                 Button(enabled = !model.busy && text.isNotBlank(), onClick = {
-                    val draft = JSONObject().put("operation",UUID.randomUUID().toString()).put("action",action)
-                        .put("id",id).put("note",text).put("severity",severity)
-                    photo?.let { draft.put("photo",Base64.encodeToString(it.readBytes(),Base64.NO_WRAP)) }
-                    folder.mkdirs()
-                    val temp = File(folder, id + ".tmp")
-                    temp.writeText(draft.toString())
-                    if (!temp.renameTo(pending)) return@Button
-                    saved = true
-                    model.submitRecord(draft, saved = pending)
+                    val change = JSONObject().put("action", action).put("id", id)
+                        .put("note", text).put("severity", severity)
+                    model.submitRecord(change, saved = pending, photo = photo)
                 }) { Text(label) }
             }
         }

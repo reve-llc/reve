@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"image/color"
 	"strings"
 	"testing"
 )
@@ -42,9 +44,21 @@ func TestInspectionIsolation(t *testing.T) {
 		t.Fatal(view)
 	}
 	finding := inspectionChange{ID: casaID, Operation: villaID, Action: "returned", Note: "Leak", Severity: "major"}
+	finding.Photo = []byte("not a jpeg")
+	do("POST", path, finding, inspector, nil, 400)
+	finding.Photo = make([]byte, (8<<20)+1)
+	do("POST", path, finding, inspector, nil, 400)
+	finding.Photo = evidenceJPEG(t, color.White)
 	do("POST", path, finding, worker, nil, 404)
 	do("POST", path, finding, inspector, nil, 200)
 	do("POST", path, finding, inspector, nil, 200)
+	var stored []byte
+	if err := db.QueryRow(ctx, "SELECT photo FROM inspection_events WHERE operation=$1", villaID).Scan(&stored); err != nil || !bytes.Equal(stored, finding.Photo) {
+		t.Fatal("inspection photo was not preserved", err)
+	}
+	finding.Photo = evidenceJPEG(t, color.Black)
+	do("POST", path, finding, inspector, nil, 404)
+	finding.Photo = nil
 	finding.Operation = casaJob
 	finding.Action = "passed"
 	do("POST", path, finding, inspector, nil, 404)

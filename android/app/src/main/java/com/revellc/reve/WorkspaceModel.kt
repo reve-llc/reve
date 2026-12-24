@@ -229,16 +229,31 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
 
     fun reload() = navigate(page)
 
-    internal fun submitRecord(change: JSONObject, finance: Boolean = false, saved: File? = null) {
+    internal fun submitRecord(
+        change: JSONObject, finance: Boolean = false, saved: File? = null, photo: File? = null
+    ) {
         val key = token ?: return
-        if (!change.has("operation")) change.put("operation", java.util.UUID.randomUUID().toString())
+        val profile = account?.id ?: return
+        val fresh = !change.has("operation")
+        if (fresh) change.put("operation", java.util.UUID.randomUUID().toString())
         runRequest {
+            if (fresh && saved != null) {
+                if (change.getString("note").trim().toByteArray().size > 4000) {
+                    throw WorkInputError("Shorten the finding before saving it.")
+                }
+                try {
+                    withContext(Dispatchers.IO) { saveFinding(saved, change, photo) }
+                } catch (_: IOException) {
+                    throw WorkInputError("Could not save the finding. Check free space and try again.")
+                }
+            }
             try {
                 api.records(key, finance, change)
-                saved?.delete()
+                if (saved != null) withContext(Dispatchers.IO) { acknowledgeFinding(saved, change) }
             } catch (failure: IOException) {
-                if (saved == null || failure is ApiError && failure.status < 500) throw failure
-                account?.let { WorkSync.schedule(getApplication(), it.id) }
+                if (saved == null || failure is ApiError && failure.status < 500 &&
+                    failure.status !in setOf(408, 425, 429)) throw failure
+                WorkSync.schedule(getApplication(), profile)
                 val apply = { status = "Saved on this phone. Sync will retry when connected." }
                 return@runRequest apply
             }
