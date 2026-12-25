@@ -122,7 +122,7 @@ Run `go test -race -count=1 ./server/integration/...` from the repository root.
 This exercises Booking.com, Airbnb, Vrbo, Expedia and Agoda independently on
 Casa Maré and Villa Jacaranda. Each fixture owns a private in-memory account.
 It never connects to a provider, posts money or reads credentials. The grants,
-review windows, USD 120 nightly rate and 10% commission are test assumptions.
+review windows, default USD 120 nightly rate and 10% commission are test assumptions.
 
 Use `synthetic.New(integration.Airbnb, synthetic.Casa)` for a connected fixture.
 It starts on May 1, 2027 at noon UTC with an inquiry, a pending May 3–6 request

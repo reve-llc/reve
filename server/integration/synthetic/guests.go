@@ -2,7 +2,6 @@ package synthetic
 
 import (
 	"context"
-	"time"
 
 	b "github.com/reve-llc/reve/server/integration"
 )
@@ -71,12 +70,10 @@ func (p *Provider) checkout(r b.Reservation) {
 	review := b.Review{Source: p.next("review"), ReservationID: r.Source.ExternalID, ListingID: r.ListingID, Text: "Thank you", Rating: 5, Scale: 5, ReplyUntil: p.now.AddDate(0, 0, 14)}
 	p.reviews = append(p.reviews, review)
 	p.emit("review.received", review.Source)
-	start, _ := time.Parse(time.DateOnly, r.Dates.CheckIn)
-	end, _ := time.Parse(time.DateOnly, r.Dates.CheckOut)
-	gross := int64(end.Sub(start)/(24*time.Hour)) * 12000
+	gross := r.Charges[0].Value.Amount
 	payout := b.Payout{Source: p.next("payout"), State: "simulated", Total: b.BookingAmount{Amount: gross - gross/10, Currency: "USD"}}
 	payout.Lines = []b.FinancialLine{
-		{Source: p.next("charge"), ReservationID: r.Source.ExternalID, Kind: "charge", Value: b.BookingAmount{Amount: gross, Currency: "USD"}},
+		r.Charges[0],
 		{Source: p.next("commission"), ReservationID: r.Source.ExternalID, Kind: "commission", Value: b.BookingAmount{Amount: -gross / 10, Currency: "USD"}},
 	}
 	payout.Settlements = []b.Settlement{{Source: p.next("settlement"), ReservationID: r.Source.ExternalID, PayoutID: payout.Source.ExternalID, State: "simulated", Value: payout.Total, SettledAt: p.now}}

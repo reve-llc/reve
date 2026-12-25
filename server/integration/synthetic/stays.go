@@ -29,6 +29,23 @@ func (p *Provider) available(dates b.StayDates, except string) bool {
 	return true
 }
 
+// Capture the nightly rate at confirmation or modification. Later catalog
+// edits must not change the settlement for an existing stay.
+func (p *Provider) quote(r *b.Reservation) {
+	nights := func(start, end string) int64 {
+		a, _ := time.Parse(time.DateOnly, start)
+		z, _ := time.Parse(time.DateOnly, end)
+		return (z.Unix() - a.Unix()) / 86400
+	}
+	gross := nights(r.Dates.CheckIn, r.Dates.CheckOut) * baseRate
+	if overlaps(r.Dates, p.price.Dates) {
+		first := max(r.Dates.CheckIn, p.price.Dates.CheckIn)
+		last := min(r.Dates.CheckOut, p.price.Dates.CheckOut)
+		gross += nights(first, last) * (p.price.Rate.Amount - baseRate)
+	}
+	r.Charges = []b.FinancialLine{{Source: p.next("charge"), ReservationID: r.Source.ExternalID, Kind: "charge", Value: b.BookingAmount{Amount: gross, Currency: "USD"}}}
+}
+
 func (p *Provider) create(r b.Reservation) (b.BookingSource, error) {
 	if r.ListingID != p.mapping.ListingID || r.ExternalUnitID != p.mapping.ExternalUnitID || r.GuestID != p.guest.Source.ExternalID {
 		return b.BookingSource{}, ErrScope
@@ -38,6 +55,7 @@ func (p *Provider) create(r b.Reservation) (b.BookingSource, error) {
 	}
 	r.Source = p.next("stay")
 	r.State = "confirmed"
+	p.quote(&r)
 	p.stays = append(p.stays, r)
 	return r.Source, nil
 }
@@ -101,6 +119,7 @@ func (p *Provider) changeStay(ctx context.Context, w b.BookingWrite[b.Reservatio
 					return b.BookingSource{}, ErrConflict
 				}
 				r.Dates = change.Dates
+				p.quote(r)
 			}
 			bump(&r.Source)
 			return r.Source, nil
@@ -220,6 +239,10 @@ func (p *Provider) UpdatePricing(ctx context.Context, w b.BookingWrite[b.Pricing
 			return b.BookingSource{}, ErrConflict
 		}
 		if v.Rate != nil {
+			// Bound the rate so even the longest ISO date range fits in int64.
+			if v.Rate.Currency != "USD" || v.Rate.Amount <= 0 || v.Rate.Amount > 999999999999 {
+				return b.BookingSource{}, errors.New("expected a positive synthetic USD rate of at most 12 digits")
+			}
 			p.price.Rate = v.Rate
 		}
 		if v.Fees != nil {

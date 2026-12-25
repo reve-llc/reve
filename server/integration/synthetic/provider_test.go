@@ -4,6 +4,7 @@ import (
 	"errors"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/reve-llc/reve/server/integration"
 	"github.com/reve-llc/reve/server/integration/bookingtest"
@@ -113,5 +114,40 @@ func TestSnapshotsAndMethodLimits(t *testing.T) {
 	p.SetSupported(integration.OpOperationStatus, false)
 	if _, err := p.OperationStatus(ctx, out.ID); !errors.As(err, &denied) || len(p.Effects()) != 1 {
 		t.Fatal("unverified send should remain unresolved", err)
+	}
+}
+
+func TestSettlementUsesConfirmedRate(t *testing.T) {
+	ctx := t.Context()
+	p, err := synthetic.New(integration.Expedia, synthetic.Casa)
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := integration.BookingQuery{}
+	setRate := func(id string, amount int64) {
+		t.Helper()
+		page, err := p.Pricing(ctx, q, integration.OpRates)
+		if err != nil {
+			t.Fatal(err)
+		}
+		price := page.Records[0]
+		price.Rate.Amount = amount
+		if _, err := p.UpdatePricing(ctx, integration.BookingWrite[integration.Pricing]{OperationID: id, Target: price.Source, Value: price}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	setRate("before", 15000)
+	reqs, err := p.Requests(ctx, q)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.AcceptReservation(ctx, integration.BookingWrite[integration.ReservationRequest]{OperationID: "accept", Target: reqs.Records[0].Source}); err != nil {
+		t.Fatal(err)
+	}
+	setRate("after", 18000)
+	p.Advance(5 * 24 * time.Hour)
+	payouts, err := p.Payouts(ctx, q)
+	if err != nil || len(payouts.Records) != 1 || payouts.Records[0].Total.Amount != 40500 {
+		t.Fatalf("three nights at USD 150 less 10%% commission: %+v, %v", payouts, err)
 	}
 }

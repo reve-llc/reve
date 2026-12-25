@@ -17,8 +17,9 @@ import (
 )
 
 const (
-	Casa  = "Casa Maré"
-	Villa = "Villa Jacaranda"
+	baseRate = 12000
+	Casa     = "Casa Maré"
+	Villa    = "Villa Jacaranda"
 )
 
 var (
@@ -144,11 +145,12 @@ func (p *Provider) Reset() {
 	p.price = b.Pricing{
 		Source:    p.source("price"),
 		ListingID: listingID, ExternalUnitID: unitID, RatePlanID: "standard", Dates: dates,
-		Rate: &b.BookingAmount{Amount: 12000, Currency: "USD"},
+		Rate: &b.BookingAmount{Amount: baseRate, Currency: "USD"},
 	}
 	// Two independent references on overlapping dates must survive import.
 	for i, d := range []b.StayDates{{CheckIn: "2027-06-02", CheckOut: "2027-06-05"}, {CheckIn: "2027-06-04", CheckOut: "2027-06-07"}} {
 		stay := b.Reservation{Source: p.source(fmt.Sprintf("overlap-%d", i+1)), GuestID: p.participant.GuestID, ListingID: listingID, ExternalUnitID: unitID, State: "confirmed", Dates: d}
+		p.quote(&stay)
 		p.stays = append(p.stays, stay)
 		p.emit("reservation.confirmed", stay.Source)
 	}
