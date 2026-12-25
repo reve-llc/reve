@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-24T14:42:47+00:00",
+  "generatedAt": "2026-12-25T13:01:50+00:00",
   "title": "Reve Android · Service Handover",
   "extensions": {
     "colorMeta": {
@@ -261,7 +261,7 @@
   ],
   "narrative": {
     "northStar": "Service Handover",
-    "overview": "Service Handover is the Android design for all four roles in light and dark appearance. A person opening a job should see the property, the current state and the next available action together. Admins can trace a blocked arrival to the work or inspection it depends on. Workers can distinguish a saved step from a confirmed one. Owners can trace a charge to its agreement. Inspectors can review findings before passing work or requesting a correction.\n\nFollow the [screen guide](docs/android-design.md) and use Hanken Grotesk throughout the Android app. The [Orchard concept](docs/orchard/DESIGN.md) lives in the browser comparison. Its title token above lets Impeccable recognize Bitter in that prototype.",
+    "overview": "Service Handover supplies shared Android colors, typography, layout and controls in light and dark. Keep the property, current state and next available action together. Use the [role index](docs/roles/README.md) for each role’s master design, requirements and flows.\n\nFollow the [screen guide](docs/android-design.md) and use Hanken Grotesk throughout the Android app. The [Orchard concept](docs/orchard/DESIGN.md) lives in the browser comparison. Its title token above lets Impeccable recognize Bitter in that prototype.",
     "keyCharacteristics": [
       "Place the page title opposite Reve in the top bar. Allow two lines and keep the full title accessible. Show it once. Show More → Role for accounts with multiple roles. Mark the active role and offer only assigned roles.",
       "Job status appears next to the relevant job and uses explicit words.",
@@ -269,23 +269,17 @@
     ],
     "rules": [],
     "dos": [
-      "Show the person, role and property for QR or email invitations. Keep prototype invitations inert.",
-      "Do name the property and status in every queue row.",
-      "Do place the reason for a blocked job next to the steps that resolve it.",
-      "Do keep the property visible when context changes.",
-      "Do give the job queue, property list, and guest handover individual screens.",
-      "Keep the fixed reference and standing directions in view during live capture and review.",
-      "Offer optional live evidence on a task and keep Done available without a capture."
+      "Do show why work is blocked and where the user can go next.",
+      "Do keep the property visible when context changes."
     ],
     "donts": [
-      "Do not infer readiness from pending sync.",
-      "Do not use color alone to indicate status.",
-      "Never offer a file picker or count the example as new evidence."
+      "Don't announce readiness from an unsynced checklist step.",
+      "Don't use color alone, hide currency or place several unrelated tasks inside one card."
     ]
   },
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "586d6b40f1c5f7569d59fd18c759edcf0d1e7486158608ecb77b85da2da51d3f"
+    "digest": "d7846e75804ad8944fede8da3881b2c8bf4de484d06fbb2ac621970c8d6dd99b"
   }
 }

@@ -1,0 +1,21 @@
+# Guest flows
+
+[Master design](DESIGN.md) · [Requirements](REQUIREMENTS.md) · [All roles](../README.md)
+
+## Find a home
+
+Open **Stays**, choose location, arrival, departure and party size, then **Find your stay**. Compare totals and open a home. If there are no matches, adjust dates or party size. Use Back to keep the search. Without a quote, choose dates before requesting. Use **Long stays** and **For sale** for browsing only.
+
+## Request dates
+
+1. Check the home, nights, guest count and currency. Use sample details. Enter a name and choose **Request dates**. Alternatively, enter a question, select **Ask a question**, then open **My trips → trip → Request a 15-minute hold**.
+2. Read the hold deadline while the [Admin decides](../admin/FLOWS.md#decide-a-stay). If the quote changed or the unit is taken, return to search. After a lost response retry the unchanged request.
+3. In the original browser, open **My trips** and **Refresh**. Check confirmation or use **Search other dates** after decline or expiry. No payment is taken.
+
+## Contact the property
+
+Open the trip, read the conversation and send a message. Reopen it to check the confirmed reply and any shared attachments. For an eligible stay, expand **Report an issue or request a refund**. Select a category, describe the issue and optionally enter a refund within the quote. Submit for [Admin review](../admin/FLOWS.md#resolve-a-guest-issue). Return to check the case status and shared photos.
+
+## Leave a shared browser
+
+In **My trips**, choose **End guest access**. Cancel to keep the trip list. Confirm to end access and verify the browser no longer lists those trips. The reservation remains in place.
