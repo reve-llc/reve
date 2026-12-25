@@ -97,6 +97,7 @@ type Capability struct {
 // Capabilities describe supported operations, Grants describe actual access.
 // Never accept this snapshot from an untrusted caller.
 type ConnectionAccess struct {
+	Account      BookingAccount   `json:"account,omitzero"`
 	Method       ConnectionMethod `json:"method"`
 	Connector    string           `json:"connector"`
 	Health       string           `json:"health"`

@@ -62,7 +62,7 @@ func TestReservationContract(t *testing.T) {
 			Method:  Simulation, Connector: "pilot", ExternalID: fmt.Sprintf("stay-%d", i), Revision: fmt.Sprint(i + 1),
 		}
 		var provider ReservationProvider = &syntheticProfile{source: source, access: ConnectionAccess{
-			Method: Simulation, Health: "healthy", Grants: []string{"reservation.read"},
+			Account: source.Account, Method: Simulation, Health: "healthy", Grants: []string{"reservation.read"},
 			Capabilities: []Capability{{Operation: OpReservations, Available: true}},
 		}}
 		page, err := provider.Reservations(t.Context(), BookingQuery{ListingID: "Casa Maré"})
@@ -80,7 +80,7 @@ func TestReadOnlyConversation(t *testing.T) {
 	p := &syntheticProfile{
 		source: BookingSource{ExternalID: "thread", Method: Simulation, Account: BookingAccount{Vrbo, "mock-host"}},
 		access: ConnectionAccess{
-			Method: Simulation, Health: "healthy", Grants: []string{"conversation.read"},
+			Account: BookingAccount{Vrbo, "mock-host"}, Method: Simulation, Health: "healthy", Grants: []string{"conversation.read"},
 			Capabilities: []Capability{
 				{Operation: OpConversations, Available: true},
 				{Operation: OpSendMessage, Available: true, RequiredGrant: "pilot:reply"},
@@ -113,6 +113,39 @@ func TestReadOnlyConversation(t *testing.T) {
 	write.Value.Attachments = []Attachment{{Name: "invoice.pdf"}}
 	if _, err := SendReply(t.Context(), p, write, false); !errors.As(err, &denied) || denied.Operation != OpSendAttachment || p.sends != 1 {
 		t.Fatal(err, p.sends)
+	}
+}
+
+func TestSendReplyRequiresConversationAccount(t *testing.T) {
+	host := BookingAccount{Vrbo, "mock-host"}
+	for _, tc := range []struct {
+		name           string
+		sender, target BookingAccount
+		wantSends      int
+	}{
+		{"wrong account", host, BookingAccount{Vrbo, "other-host"}, 0},
+		{"wrong channel", host, BookingAccount{Airbnb, "mock-host"}, 0},
+		{"missing sender", BookingAccount{}, host, 0},
+		{"missing target", host, BookingAccount{}, 0},
+		{"missing channel on both", BookingAccount{"", "mock-host"}, BookingAccount{"", "mock-host"}, 0},
+		{"missing account on both", BookingAccount{Vrbo, ""}, BookingAccount{Vrbo, ""}, 0},
+		{"same account across connectors", host, host, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sender := &syntheticProfile{access: ConnectionAccess{
+				Account: tc.sender, Method: OfficialAPI, Connector: "partner", Health: "healthy",
+				Grants: []string{"message.send"}, Capabilities: []Capability{{Operation: OpSendMessage, Available: true}},
+			}}
+			write := BookingWrite[GuestMessage]{
+				OperationID: "reply-1",
+				Target:      BookingSource{Account: tc.target, Method: Email, Connector: "inbox", ExternalID: "shared-thread"},
+				Value:       GuestMessage{ConversationID: "shared-thread", Text: "Welcome"},
+			}
+			_, err := SendReply(t.Context(), sender, write, false)
+			if (err == nil) != (tc.wantSends == 1) || sender.sends != tc.wantSends {
+				t.Fatal(err, sender.sends)
+			}
+		})
 	}
 }
 

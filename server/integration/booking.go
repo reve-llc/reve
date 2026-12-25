@@ -3,6 +3,7 @@ package integration
 import (
 	"context"
 	"errors"
+	"strings"
 )
 
 // BookingProvider is the common port for one account and connector. An
@@ -125,6 +126,11 @@ func SendReply(ctx context.Context, sender interface {
 	a, err := sender.Capabilities(ctx)
 	if err != nil {
 		return OutgoingOperation{}, err
+	}
+	// Thread IDs are unique only within their originating channel account.
+	// An authorized reply may use a different connector from the import.
+	if a.Account != w.Target.Account || strings.TrimSpace(string(a.Account.Channel)) == "" || strings.TrimSpace(a.Account.ExternalID) == "" {
+		return OutgoingOperation{}, errors.New("select a sender authorized for the conversation account")
 	}
 	if err := a.Require(OpSendMessage); err != nil {
 		return OutgoingOperation{}, err

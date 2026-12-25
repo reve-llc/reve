@@ -106,7 +106,9 @@ traffic. Direct Reve bookings use the native method and the same checks.
    identity and retain original revisions across imports.
 3. Check every requested price field independently. Run `RequirePricing`
    before writing a patch. Omitted fields stay unchanged. A non-nil empty
-   fee list requests fee removal. File sends target the conversation in
+   fee list requests fee removal. A reply requires the same channel and
+   external account as the target thread, even if another connector imports
+   that thread. File sends target the conversation in
    `BookingWrite.Target` and require a separate file grant. Automated messages
    need automation permission in addition to grants for their content.
 4. Reuse an operation ID across retries. After an uncertain response check
