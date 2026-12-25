@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, operationFor } from "./api";
 import { Inventory } from "./inventory";
@@ -13,7 +13,7 @@ type Entry = {
   revision: number; state: string; history: Revision[];
 };
 type Stay = Entry & { channel: string; kind: string; conflict: boolean; upcoming: boolean };
-type Inquiry = Entry & { connectionId: string; guest: string; thread: string; expiresAt?: string; stayId?: string };
+type Inquiry = Entry & { connectionId: string; guest: string; thread: string; conversation?: string; expiresAt?: string; stayId?: string };
 type Command = {
   kind: string; unitId: string; target?: string; revision?: number; arrival?: string; departure?: string;
   guest?: string; reference?: string; thread?: string; expiresAt?: string;
@@ -199,6 +199,9 @@ function Decisions({ view, send }: { view: Calendar; send: Send }) {
 
 function CalendarView({ initial, path }: { initial: Calendar; path: string }) {
   const [view, setView] = useState(initial);
+  useEffect(() => {
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }, []);
   const [unit, setUnit] = useState("");
   const [day, select] = useState("");
   const [epoch, reload] = useState(0);
@@ -245,11 +248,12 @@ function CalendarView({ initial, path }: { initial: Calendar; path: string }) {
       <Decisions view={view} send={send} />
       {!!inquiries?.length && <section>
         <h2>Inquiries and requests</h2>
-        {inquiries.map(i => <article key={i.id}>
+        {inquiries.map(i => <article id={i.id} key={i.id}>
           <strong>{name(i)} · {i.guest} · {serviceName(i.state)}</strong>
           <p>{account(i)?.name} · {i.reference} · Conversation {i.thread}</p>
           <p>{i.arrival} to {i.departure}</p>
           {i.state === "request" && i.expiresAt && <p>Expires {scheduleDate(i.expiresAt)}</p>}
+          {i.conversation && <Link to={"/workspace/guest-inbox/" + i.conversation}>Open guest conversation</Link>}
           <History entry={i} title="Inquiry history" />
           <EntryActions entry={i} account={account(i)} send={send} />
         </article>)}
@@ -261,12 +265,13 @@ function CalendarView({ initial, path }: { initial: Calendar; path: string }) {
         {visible.map(s => {
           const lead = view.inquiries?.find(i => i.stayId === s.id);
           const block = s.kind === "availability.read";
-          return <article key={s.id + s.revision}>
+          return <article id={s.id} key={s.id + s.revision}>
             <strong>{name(s)} · {s.channel} · {block ? "Block" : "Reservation"} · {serviceName(s.state)}
               {s.upcoming && " (upcoming)"}</strong>
             <p>{s.arrival} to {s.departure} {s.reference && " · " + s.reference}</p>
             {s.conflict && <p className="error">Conflict · Review overlapping dates for this unit.</p>}
             {lead && <><p>{lead.guest} · Conversation {lead.thread}</p><History entry={lead} title="Inquiry history" /></>}
+            {lead?.conversation && <Link to={"/workspace/guest-inbox/" + lead.conversation}>Open guest conversation</Link>}
             <History entry={s} title="Reservation history" />
             {!block && view.admin && <EntryActions entry={s} account={account(s)} send={send} />}
           </article>;

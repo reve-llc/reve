@@ -132,7 +132,7 @@ Departure: 2027-05-05
 | `message`, `claim` | Record ID and Text. A claim may include Amount and Currency |
 | `payout` | Record ID, positive Amount and Currency. Text is optional |
 
-Use the same Reservation reference across APIs, email and calendar feeds. Messages, claims and payouts may omit it for a unit-level notice. If supplied it must match the same account and mapped unit. Use USD or DOP with up to two decimal places. Payout notices remain reconciliation inputs. No financial or guest actions result from email.
+Use the same Reservation reference across APIs, email and calendar feeds. Claims and payouts may omit it for a unit-level notice. Messages can precede a booking with a stable Thread ID. Include Author and Sent-At for the original guest and time. See the [guest inbox](guest-inbox.md) for reply windows, retention and file access. If supplied, the reference must match the same account and mapped unit. Use USD or DOP with up to two decimal places. Payout notices remain reconciliation inputs. No financial or guest actions result from email.
 
 The message limit is 4 MiB. Use UTF-8 plain text up to 16 KiB, optionally inside multipart/mixed or multipart/alternative. HTML alternatives are ignored. Up to four PDF, JPEG or PNG attachments of at most 1 MiB each must match their declared media types. Unsupported content and ambiguous matches remain isolated for review.
 

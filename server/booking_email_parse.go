@@ -126,6 +126,11 @@ type bookingNotice struct {
 	Revision                                  int64
 	State, Arrival, Departure, Text, Currency string
 	Amount                                    int64
+	Thread                                    string `json:",omitempty"`
+	Author                                    string `json:",omitempty"`
+	SentAt                                    string `json:",omitempty"`
+	ReplyUntil                                string `json:",omitempty"`
+	RetainUntil                               string `json:",omitempty"`
 }
 
 func parseBookingNotice(text string) (bookingNotice, error) {
@@ -163,6 +168,10 @@ func parseBookingNotice(text string) (bookingNotice, error) {
 			return n, unsupportedEmail
 		}
 	case "message", "claim", "payout":
+		if n.Kind == "message" {
+			n.Thread, n.Author, n.SentAt = take("thread"), take("author"), take("sent-at")
+			n.ReplyUntil, n.RetainUntil = take("reply-until"), take("retain-until")
+		}
 		n.Record = take("record")
 		n.Text = take("text")
 		if !emailKey.MatchString(n.Record) || len(n.Text) > 4000 || (n.Kind != "payout" && n.Text == "") {

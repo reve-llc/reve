@@ -172,7 +172,11 @@ func (a *app) bookingEmail(w http.ResponseWriter, r *http.Request, u user) {
 			}
 			return tx.QueryRow(ctx, `SELECT f.content FROM booking_email_files f JOIN booking_email_notices n ON n.id=f.notice_id
 				JOIN booking_units b ON b.id=n.unit_id JOIN property_members p ON p.property_id=b.property_id
-				WHERE n.connection_id=$1 AND f.id=$2 AND p.user_id=$3`, id, file, u.ID).Scan(&content)
+				WHERE n.connection_id=$1 AND f.id=$2 AND p.user_id=$3
+                 AND (n.guest_message_id IS NULL OR EXISTS(SELECT FROM guest_messages m JOIN guest_threads t ON t.id=m.thread_id
+                    JOIN booking_mappings map ON map.unit_id=t.unit_id AND map.ended_at IS NULL
+                    JOIN booking_listings l ON l.id=map.listing_key AND l.connection_id=t.connection_id AND l.state='confirmed'
+                    WHERE m.id=n.guest_message_id AND t.retain_until>now() AND NOT t.purged))`, id, file, u.ID).Scan(&content)
 		}
 		if r.Method == http.MethodPost {
 			switch in.Action {
