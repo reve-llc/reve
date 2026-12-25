@@ -115,3 +115,37 @@ traffic. Direct Reve bookings use the native method and the same checks.
    provider status or reconcile the observed change. If confirmation is
    unavailable, leave the operation unresolved. Acknowledge incoming events
    only after storing their changes durably.
+
+## Synthetic certification
+
+Run `go test -race -count=1 ./server/integration/...` from the repository root.
+This exercises Booking.com, Airbnb, Vrbo, Expedia and Agoda independently on
+Casa Maré and Villa Jacaranda. Each fixture owns a private in-memory account.
+It never connects to a provider, posts money or reads credentials. The grants,
+review windows, default USD 120 nightly rate and 10% commission are test assumptions.
+
+Use `synthetic.New(integration.Airbnb, synthetic.Casa)` for a connected fixture.
+It starts on May 1, 2027 at noon UTC with an inquiry, a pending May 3–6 request
+and two overlapping June stays. The request expires after a day. Accept it
+before advancing the clock to check-in and checkout. Checkout produces a
+review, charge, commission and simulated settlement.
+
+- `Reset` restores the original IDs, clock, permission set and delivery history.
+- `SetSupported` changes method support. `ExpireGrant` removes an account grant.
+- `Advance`, `DelayNextEvent` and `Inject` control timing and redelivery.
+  `Notifications` returns a finite snapshot of unacknowledged events.
+  `Sync` and `Changes` retain the history in delivery order, one event per page.
+- `SetOffline` simulates downtime. `LoseNextResponse` commits one write and
+  returns an uncertain result. Check `OperationStatus` before any retry.
+  If status is unavailable, leave the result unresolved. `Effects` exposes
+  the fixture's independent record of completed operations for assertions.
+
+For a new adapter, implement [bookingtest.Fixture](../server/integration/bookingtest/certify.go)
+in a test harness with a simulated transport and the same starting data.
+Call `bookingtest.Certify(t, fixture)` to apply the shared assertions.
+[The synthetic profiles](../server/integration/synthetic/provider_test.go)
+show the setup. Passing this suite establishes no live provider permissions.
+
+With `REVE_TEST_DATABASE_URL` set to a test PostgreSQL database, run
+`go test -count=1 ./server -run TestSyntheticBookingSync` to exercise the
+Admin mapping, durable event import and delivery queue after a lost response.
