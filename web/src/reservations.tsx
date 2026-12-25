@@ -273,6 +273,7 @@ function CalendarView({ initial, path }: { initial: Calendar; path: string }) {
             {lead && <><p>{lead.guest} · Conversation {lead.thread}</p><History entry={lead} title="Inquiry history" /></>}
             {lead?.conversation && <Link to={"/workspace/guest-inbox/" + lead.conversation}>Open guest conversation</Link>}
             <History entry={s} title="Reservation history" />
+            {!block && <Link to={"/workspace/bookings/" + s.id}>Stay earnings</Link>}
             {!block && view.admin && <EntryActions entry={s} account={account(s)} send={send} />}
           </article>;
         })}

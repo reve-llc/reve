@@ -158,7 +158,7 @@ function Entries({ data, book, saved }: { data: Account; book: Book; saved: () =
     <h2>History</h2>
     {data.rows.map(r => <details key={r.id}>
       <summary>{r.date} · {serviceName(r.stage)} · {format(r.amount,r.currency)} · {serviceName(r.kind)}</summary>
-      <p>{label(r)}</p>
+      <p>{label(r)} · <Link to={"/workspace/bookings/" + r.stayId}>View reservation</Link></p>
       {r.stage === "received" && <>
         <p>Management {format(r.fee,r.currency)} · Owner {format(r.ownerDelta,r.currency)}</p>
         {r.reversalOf ? <p>Reversal</p> : !data.rows.some(s => s.reversalOf === r.journalId) &&

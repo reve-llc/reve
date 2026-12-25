@@ -25,6 +25,10 @@ sealed interface Page {
     data object AcceptInvitation : Page
     data object Properties : Page
     data object Finance : Page
+    data class StatementEntry(val id: String) : Page
+    data class Stays(val property: String = "", val job: String = "", val query: String = "") : Page
+    data class Stay(val id: String, val caseId: String? = null) : Page
+    data class GuestMessages(val id: String) : Page
     data object Inspections : Page
     data object Findings : Page
     data object Claims : Page
@@ -242,6 +246,10 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
 
     fun reload() = navigate(page)
 
+    internal fun searchStays(next: Page.Stays) {
+        if (page is Page.Stays && !switchingRole) navigate(next)
+    }
+
     internal fun submitRecord(
         change: JSONObject, finance: Boolean = false, saved: File? = null, photo: File? = null
     ) {
@@ -295,6 +303,9 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    internal suspend fun casePhoto(path: String): android.graphics.Bitmap =
+        api.casePhoto(checkNotNull(token), checkNotNull(account).id, path)
+
     private fun navigate(next: Page) {
         records = null
         navigationVersion++
@@ -338,8 +349,9 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         val key = token ?: return
         val viewer = account ?: return
         if (next == Page.More) return
-        if (next == Page.Finance || showsInspections(next, viewer.role)) {
-            loadRecords(key, viewer, next == Page.Finance)
+        val finance = next == Page.Finance || next is Page.StatementEntry
+        if (finance || showsInspections(next, viewer.role)) {
+            loadRecords(key, viewer, finance)
             return
         }
         refreshOfflineView()
@@ -348,6 +360,17 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         val cacheRevision = OfflineWork.changes.value
         runRequest {
             when (next) {
+                is Page.Stays, is Page.Stay, is Page.GuestMessages -> {
+                    val path = when (next) {
+                        is Page.Stays -> "stays?propertyId=${next.property}&jobId=${next.job}&q=" + android.net.Uri.encode(next.query)
+                        is Page.Stay -> "stays/${next.id}"
+                        is Page.GuestMessages -> "guest-inbox/${next.id}"
+                        else -> error("Unknown booking page")
+                    }
+                    val data = api.bookings(key, viewer.id, path)
+                    val apply = { records = data }
+                    apply
+                }
                 Page.Invitations -> {
                     val list = api.properties(key)
                     val devices = api.deviceAccounts(key)

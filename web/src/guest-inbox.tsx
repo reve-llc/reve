@@ -133,6 +133,7 @@ function ThreadDetail({ initial, path }: { initial: Conversation; path: string }
     <p>{t.unit} · {t.channel} · Conversation {t.externalId} · Admin {t.admin}</p>
     <p>Reply until {scheduleDate(t.replyUntil)} · History until {scheduleDate(t.retainUntil)}</p>
     <div className="page-actions">
+      {t.stayId && <Link to={"/workspace/bookings/" + t.stayId}>Stay earnings</Link>}
       {(t.stayId || t.inquiryId) && <Link to={"/workspace/properties/" + t.propertyId + "/reservations#" + (t.stayId || t.inquiryId)}>
         {serviceName(t.state)} · {t.reference}
       </Link>}

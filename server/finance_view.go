@@ -43,6 +43,8 @@ func (a *app) financeView(w http.ResponseWriter, r *http.Request, u user) {
 		"terms":      `SELECT * FROM finance_terms WHERE property_id IN (SELECT property_id FROM mine) AND ($2 OR owner_id=$1) ORDER BY effective DESC`,
 		"bills":      `SELECT b.id,CASE WHEN $2 THEN b.payment_ref END payment_ref,CASE WHEN $2 THEN b.account END account,b.property_id,b.supplier,b.category,b.invoice,b.currency,b.charge,b.cost,b.due,b.state,b.simulated,b.owner_approved,b.agreement FROM finance_bills b JOIN finance_terms a ON a.id=b.agreement WHERE b.property_id IN (SELECT property_id FROM mine) AND (CASE WHEN $2 THEN b.manager=$1 ELSE a.owner_id=$1 AND NOT b.simulated END) ORDER BY b.due`,
 		"entries": `SELECT j.*,i.booked,CASE WHEN $2 OR NOT EXISTS(SELECT FROM booking_receipts WHERE item_id=i.id) THEN i.reference ELSE 'Simulated booking' END AS reference,i.kind,i.currency,p.name,
+ (SELECT m.stay_id FROM booking_money m JOIN booking_connections c ON c.id=m.connection_id
+    WHERE m.journal_id=j.id AND m.property_id=j.property_id AND (CASE WHEN $2 THEN c.manager_id=$1 ELSE m.owner_id=$1 END)) booking_stay_id,
  ARRAY(SELECT e.outcome FROM finance_events e WHERE e.event=j.id ORDER BY e.id) discussion
  FROM finance_journal j JOIN finance_items i ON i.id=j.item JOIN properties p ON p.id=j.property_id
  WHERE j.property_id IN (SELECT property_id FROM mine) AND ($2 OR j.owner_id=$1) ORDER BY i.booked DESC,j.id`,

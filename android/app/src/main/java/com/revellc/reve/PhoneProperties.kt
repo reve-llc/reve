@@ -79,6 +79,7 @@ internal fun PhonePropertyDetails(model: WorkspaceModel) {
     PhoneLink("View property jobs") { model.open(Page.PropertyJobs(property.id), rememberCurrent = true) }
     if (role != "worker") {
         ChatAction(model, "Property chat", "property", propertyId = property.id)
+        PhoneLink("Stay earnings") { model.open(Page.Stays(property = property.id), rememberCurrent = true) }
         PhoneLink("Property activity") { model.open(Page.PropertyActivity(property.id), rememberCurrent = true) }
     }
     if (role == "owner") {

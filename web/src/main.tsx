@@ -35,6 +35,7 @@ function lazyPage(label: string, load: () => Promise<ComponentType>) {
 
 const BookingAccounting = lazyPage("Booking accounting", () => import("./booking-accounting").then(m => m.BookingAccounting));
 const GuestCases = lazyPage("Guest cases", () => import("./guest-cases").then(m => m.GuestCases));
+const StayWorkspace = lazyPage("Stay earnings", () => import("./stay-workspace").then(m => m.StayWorkspace));
 const CaseRecords = lazyPage("Case records", () => import("./case-records").then(m => m.CaseRecords));
 const GuestReviews = lazyPage("Guest reviews", () => import("./guest-reviews").then(m => m.GuestReviews));
 
@@ -178,6 +179,7 @@ function PropertyDetails({ role }: { role: User["role"] }) {
       {role !== "worker" && <div className="page-actions">
         <ChatAction context={{ scope: "property", propertyId: property.id }} label="Property chat" />
         <Link to={`/workspace/properties/${property.id}/reservations`}>Reservation calendar</Link>
+        <Link to={"/workspace/bookings?propertyId=" + property.id}>Stay earnings</Link>
       </div>}
       {role === "owner" && <div className="page-actions">
         <Link to={`/workspace/properties/${property.id}/notification-preferences`}>Notification preferences</Link>
@@ -229,6 +231,7 @@ function JobContext({ job, role }: { job: Job; role: User["role"] }) {
     </dl>
     {job.unassigned && role === "manager" && <AssignJob job={job} />}
     <JobPlanDetails job={job} />
+    {role !== "worker" && <p><Link to={"/workspace/bookings?jobId=" + job.id}>Find linked stays</Link></p>}
     {job.sourceClaimJobId && <p><Link to={`/workspace/jobs/${job.sourceClaimJobId}#claim-${job.sourceClaimId}`}>View source claim</Link></p>}
     {([
       ["Linked cleaning jobs", job.linkedCleaningJobs],
@@ -351,6 +354,7 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           <NavLink to="/workspace/inspections">Inspections</NavLink>
           {user.role !== "inspector" && <>
           {sections.filter(name=>user.role==="manager"||user.role==="owner"&&["Accounting","Agreements","Bills and payments"].includes(name)).map(name=><NavLink key={name} to={"/workspace/finance/"+name}>{name}</NavLink>)}
+          {user.role !== "worker" && <NavLink to="/workspace/bookings">Stay earnings</NavLink>}
           {user.role !== "worker" && <NavLink to="/workspace/properties">Properties</NavLink>}
           <NavLink to="/workspace/jobs">{user.role === "manager" ? "Maintenance" : "Jobs"}</NavLink>
           {user.role === "manager" && <NavLink to="/workspace/guest-inbox">Guest inbox</NavLink>}
@@ -373,6 +377,7 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           {sections.filter(name=>user.role==="manager"||user.role==="owner"&&["Accounting","Agreements","Bills and payments"].includes(name)).map(name=><Route key={name} path={"finance/"+name} element={<Finance key={name} section={name} admin={user.role==="manager"}/>} />)}
           <Route index element={<Navigate replace to={home} />} />
           {user.role !== "worker" && <>
+            <Route path="bookings/:id?" element={<StayWorkspace />} />
             <Route path="properties" element={<Properties />} />
             <Route path="properties/:id" element={<PropertyDetails role={user.role} />} />
             <Route path="properties/:id/reservations" element={<ReservationCalendar />} />
