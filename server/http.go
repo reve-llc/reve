@@ -94,6 +94,7 @@ func (a *app) handler() http.Handler {
 	api.HandleFunc("GET /api/v1/booking/accounts/{id}/calendars", a.requireAccount(a.bookingCalendars))
 	api.HandleFunc("POST /api/v1/booking/accounts/{id}/calendars", a.requireAccount(a.bookingCalendars))
 	api.HandleFunc("GET /api/v1/calendar/{token}", a.exportCalendar)
+	api.HandleFunc("GET /api/v1/booking/finance", a.requireAccount(a.bookingFinance))
 	api.HandleFunc("GET /api/v1/finance", a.requireAccount(a.finance))
 	api.HandleFunc("POST /api/v1/finance", a.requireAccount(a.finance))
 	authSlots := make(chan struct{}, 8)
@@ -226,7 +227,7 @@ func (a *app) serveWeb(w http.ResponseWriter, r *http.Request) {
 		strings.HasPrefix(path, "/workspace/finance/"),
 		path == "/workspace/guest-cases", strings.HasPrefix(path, "/workspace/guest-cases/"),
 		path == "/workspace/guest-reviews", strings.HasPrefix(path, "/workspace/guest-reviews/"),
-		path == "/workspace/guest-inbox", strings.HasPrefix(path, "/workspace/guest-inbox/"),
+		path == "/workspace/booking-accounting", path == "/workspace/guest-inbox", strings.HasPrefix(path, "/workspace/guest-inbox/"),
 		path == "/stays", path == "/living", path == "/properties",
 		strings.HasPrefix(path, "/stays/property/"), strings.HasPrefix(path, "/living/property/"), strings.HasPrefix(path, "/properties/property/"),
 		path == "/workspace/inspections", path == "/workspace/properties", path == "/workspace/jobs", path == "/workspace/notifications", path == "/workspace/chat", path == "/workspace/invitations", path == "/workspace/spending",

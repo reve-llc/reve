@@ -29,6 +29,7 @@ type sourceMapping struct {
 }
 
 type financeCommand struct {
+	Booking      *bookingAllocation      `json:"booking,omitempty"`
 	Mappings     []sourceMapping         `json:"mappings"`
 	Participants map[string]string       `json:"participants"`
 	Bills        []string                `json:"bills"`
@@ -101,6 +102,10 @@ func (a *app) finance(w http.ResponseWriter, r *http.Request, u user) {
 		missing(w)
 		return
 	}
+	if (strings.HasPrefix(c.Action, "booking.") || c.Action == "rule" && c.Workflow == "booking") && r.Header.Get("X-Reve-Profile") != u.ID {
+		writeError(w, 409, "Reload the current workspace.")
+		return
+	}
 	raw, _ := json.Marshal(c)
 	fingerprint := sha256.Sum256(raw)
 	c.Account = reconciliation.Normalize(c.Account)
@@ -155,6 +160,21 @@ func (f *financeWork) apply() error {
 		return invalidFinance
 	}
 	switch c.Action {
+	case "booking.line":
+		return f.bookingLine()
+	case "booking.payout":
+		return f.proposePayout()
+	case "booking.confirm":
+		return f.confirmPayout()
+	case "booking.withdraw":
+		return f.withdrawPayout()
+	case "booking.match":
+		if c.Booking == nil {
+			return invalidFinance
+		}
+		return f.matchPayout(c.ID, c.Booking.PayoutID, false)
+	case "booking.correct":
+		return f.correctBooking()
 	case "propose":
 		if !c.Terms.Valid() || !f.member(c.Property, c.Owner, "owner") {
 			return invalidFinance

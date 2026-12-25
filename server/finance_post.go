@@ -6,6 +6,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/reve-llc/reve/server/accounting"
+	"github.com/reve-llc/reve/server/agreement"
 	"github.com/reve-llc/reve/server/integration"
 	"github.com/reve-llc/reve/server/reconciliation"
 )
@@ -22,6 +23,10 @@ func (f *financeWork) saveRule() error {
 	}
 	var settings any = c.Rule
 	switch c.Workflow {
+	case "booking":
+		if c.Mode != "manual" && (c.Rule.Limit < 1 || c.Rule.Limit > agreement.Max || !bookingCurrency(c.Rule.Currency)) {
+			return invalidFinance
+		}
 	case "payments":
 		r := c.Rule
 		if c.Mode != "manual" && (!validDay(r.Start) || !validDay(r.End) || r.Start > r.End || r.Supplier == "" || r.Category == "" || r.Beneficiary == "" || r.Limit <= 0 || r.Cumulative < r.Limit) {
@@ -52,6 +57,11 @@ func (f *financeWork) mode(property, workflow string) (string, string, error) {
 // Only corroborated records can post unattended. A saved distribution alone
 // cannot prove that an invoice was paid.
 func (f *financeWork) match(id string, t integration.Transaction) error {
+	if t.Kind == "booking" || t.Kind == "refund" {
+		if found, err := f.autoPayout(id, t); found || err != nil {
+			return err
+		}
+	}
 	rows, err := f.Query(f.Context, `SELECT b.property_id::text,a.owner_id::text,b.category,b.invoice,b.id::text
  FROM finance_bills b JOIN finance_terms a ON a.id=b.agreement
  WHERE $9='expense' AND b.manager=$1 AND b.account=$2 AND b.payment_ref=$3 AND b.currency=$4 AND b.cost= -$5::bigint
@@ -138,6 +148,13 @@ func (f *financeWork) post(id string, parts []reconciliation.Split, rule string)
 		return invalidFinance
 	}
 	if posted {
+		var booking bool
+		if err := f.row("SELECT EXISTS(SELECT FROM booking_receipts WHERE item_id=$1)", id).Scan(&booking); err != nil {
+			return err
+		}
+		if booking {
+			return financeProblem("Correct each matched allocation in Booking accounting.")
+		}
 		if f.Note == "" {
 			return financeProblem("Explain the correction.")
 		}

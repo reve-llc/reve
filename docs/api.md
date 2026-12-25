@@ -35,6 +35,10 @@ A property is `{id, name, accessInstructions}`. A job is `{id, title, propertyId
 
 Job-linked conversations and media carry the same property ID as the job. The API applies permissions to every lookup, including direct links. An inaccessible record returns `404`, and list responses include only authorized records. Media responses use `Cache-Control: no-store` and carry the validated content type from the metadata. Storage keys, credentials and bucket URLs stay on the server.
 
+## Booking accounting
+
+Read simulated stay allocations with `GET /booking/finance`. Admin records revenue and matches bank receipts with `POST /finance`. See [booking accounting](booking-accounting.md) for commands, permissions and rounding.
+
 ## Booking accounts and units
 
 Admin opens **Properties → a property → Booking accounts** to manage synthetic accounts across their assigned properties. Send the current Admin profile ID as `X-Reve-Profile` for every request. Use only synthetic IDs and listing details. This interface stores no provider credentials and contacts no live providers.
