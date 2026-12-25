@@ -91,10 +91,11 @@ func (a *app) bookingSync(w http.ResponseWriter, r *http.Request, account user) 
 		return
 	}
 	var input struct {
-		Action string                       `json:"action"`
-		Method integration.ConnectionMethod `json:"method"`
-		Kind   integration.Operation        `json:"kind"`
-		Events []bookingObservation         `json:"events"`
+		Action   string                       `json:"action"`
+		Method   integration.ConnectionMethod `json:"method"`
+		Kind     integration.Operation        `json:"kind"`
+		Provider providerDocument             `json:"provider"`
+		Events   []bookingObservation         `json:"events"`
 	}
 	mutate := r.Method == http.MethodPost
 	if mutate && !readJSONLimit(w, r, &input, 128<<10) {
@@ -121,12 +122,14 @@ func (a *app) bookingSync(w http.ResponseWriter, r *http.Request, account user) 
 				response.WebhookID = s.ID
 				response.Bearer = token()
 				_, err = tx.Exec(ctx, `UPDATE booking_streams SET webhook_hash=$2 WHERE id=$1`, s.ID, tokenHash(response.Bearer))
+			case "provider":
+				err = stageProviderDocument(ctx, tx, account.ID, s, input.Provider)
 			case "publish":
 				err = stageBookingPage(ctx, tx, s, input.Events)
 			case "replay":
 				err = pollBookingPage(ctx, tx, s, time.Now().UTC(), true)
 			default:
-				return invalidBooking("Choose publish, rotate or replay.")
+				return invalidBooking("Choose provider, publish, rotate or replay.")
 			}
 			if err != nil {
 				return err

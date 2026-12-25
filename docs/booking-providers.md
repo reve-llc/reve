@@ -16,6 +16,8 @@ when a remote session is unavailable. An adapter marks an operation available
 only after checking method support and provider permission. Ordinary calls
 additionally require a healthy, unrevoked connection and the matching grant.
 
+See [Booking.com and Airbnb](channel-adapters.md) for the Admin permission checks, fixture formats and certification results.
+
 ## Operation matrix
 
 All external operations start **disabled**. Each cell identifies evidence

@@ -29,8 +29,9 @@ type policyAudit struct {
 
 type bookingPolicyView struct {
 	bookingPolicy
-	History   []policyAudit     `json:"history"`
-	Proposals []bookingProposal `json:"proposals"`
+	Provider  *providerReadiness `json:"provider,omitempty"`
+	History   []policyAudit      `json:"history"`
+	Proposals []bookingProposal  `json:"proposals"`
 }
 
 func (a *app) bookingPolicy(w http.ResponseWriter, r *http.Request, u user) {
@@ -76,6 +77,7 @@ func (a *app) bookingPolicy(w http.ResponseWriter, r *http.Request, u user) {
 			}
 		}
 		v.bookingPolicy = p
+		v.Provider = p.providerReadiness()
 		rows, err := tx.Query(ctx, `SELECT recorded_at,actor,action,detail FROM booking_policy_history
 			WHERE connection_id=$1 AND (property_id=$2 OR property_id IS NULL) ORDER BY id DESC LIMIT 25`, connection, property)
 		v.History, err = collect(rows, err, pgx.RowToStructByPos[policyAudit])

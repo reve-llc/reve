@@ -52,19 +52,23 @@ func lockBookingStream(ctx context.Context, tx pgx.Tx, id, admin string) (bookin
 // position within its feed. Revision orders changes to one provider record,
 // independently of delivery order. No raw provider data or guest details.
 type bookingObservation struct {
-	Position       int64  `json:"position"`
-	EventID        string `json:"eventId"`
-	RecordID       string `json:"recordId"`
-	Reference      string `json:"reference,omitempty"`
-	Revision       int64  `json:"revision"`
-	ListingID      string `json:"listingId"`
-	ExternalUnitID string `json:"externalUnitId"`
-	Arrival        string `json:"arrival"`
-	Departure      string `json:"departure"`
-	State          string `json:"state"`
+	Position       int64                      `json:"position"`
+	EventID        string                     `json:"eventId"`
+	RecordID       string                     `json:"recordId"`
+	Reference      string                     `json:"reference,omitempty"`
+	Revision       int64                      `json:"revision"`
+	ListingID      string                     `json:"listingId"`
+	ExternalUnitID string                     `json:"externalUnitId"`
+	Arrival        string                     `json:"arrival"`
+	Departure      string                     `json:"departure"`
+	State          string                     `json:"state"`
+	Gross          *integration.BookingAmount `json:"gross,omitempty"`
 }
 
 func (e bookingObservation) valid(kind integration.Operation) bool {
+	if v := e.Gross; v != nil && (kind != integration.OpReservations || v.Amount < 0 || v.Amount > 999999999999 || (v.Currency != "USD" && v.Currency != "DOP")) {
+		return false
+	}
 	_, a := time.Parse(time.DateOnly, e.Arrival)
 	_, d := time.Parse(time.DateOnly, e.Departure)
 	return e.Position > 0 && e.Revision > 0 && bookingText(e.EventID) && bookingText(e.RecordID) &&
@@ -280,6 +284,21 @@ func mergeBookingStay(ctx context.Context, tx pgx.Tx, s bookingStream, unit stri
 	case m.Kind == s.Kind && e.Revision == m.Revision:
 		if !m.Same {
 			return "", "review", nil
+		}
+		// A corroborating source may omit the gross. If both sources
+		// supplied it for this revision, require identical minor units
+		// and currency before linking a second event to the stay.
+		if e.Gross != nil {
+			var conflict bool
+			err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_sync_events
+				WHERE stay_id=$1 AND data->>'revision'=$2 AND data->'gross'<>$3::jsonb)`,
+				m.ID, strconv.FormatInt(e.Revision, 10), e.Gross).Scan(&conflict)
+			if err != nil {
+				return "", "", err
+			}
+			if conflict {
+				return "", "review", nil
+			}
 		}
 		return m.ID, "linked", nil
 	case m.Kind == integration.OpReservations && !validStayTransition(m.State, e.State):

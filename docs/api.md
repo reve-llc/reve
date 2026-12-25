@@ -71,6 +71,7 @@ Use the connecting Admin session and current `X-Reve-Profile` for `GET` and `POS
 
 | Action | Behavior |
 | --- | --- |
+| `provider` | Stage one [channel-specific synthetic fixture](channel-adapters.md#import-a-synthetic-fixture) for the simulated API reservation stream. The Admin must select a confirmed mapping. |
 | `publish` | Stage a page of 1–50 events for the next poll. Validation or conflicting event IDs reject the entire page. |
 | `rotate` | Issue a webhook credential for one stream. Save the returned `webhookId` and one-time `bearer` privately. Rotation and method revocation invalidate older credentials. |
 | `replay` | Poll now and recheck up to 50 waiting or disputed events after updating mappings or supplying missing changes. Schedule status checks for uncertain deliveries. |
