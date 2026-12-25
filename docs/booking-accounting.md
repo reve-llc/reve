@@ -12,6 +12,14 @@ Use synthetic records in a pilot workspace. **Booking accounting** uses the exis
 
 A partial receipt settles components of the same sign in proposal order. The final receipt clears offsets and remaining components. For USD 100 of USD 160, USD 60 remains outstanding until a separate bank transaction arrives. Use a distinct statement reference for each receipt. A supplied bank deduction can corroborate the offsets on a final receipt and is never subtracted a second time.
 
+## Trace a deposit
+
+Open **Stay earnings** on the web or **Finance → Stay earnings** on Android. Search by property or date. The Admin can also search permitted guest names and reservation references. Clear the search and open All stays to compare the full set. On Android, use Back to return to Finance and open Stay earnings again.
+
+For the rehearsal above, the Admin sees USD 290 split across two stays. The Casa Maré Owner sees USD 180 and the Villa Jacaranda Owner sees USD 110. Open a stay to compare the stages by currency. The **After management fees** figure under Bank receipts gives the corresponding USD 160 or USD 80. The stages describe progress through the same booking. Adding them would count revenue more than once.
+
+Follow **Statement entry** to check a fee or allocation and **View reservation** to return. For a refund matched to a claim, follow **Case decision** to check the remedy and any permitted photos. Signed reversals keep corrections visible. A pending sync leaves the last known dates visible. Refresh before relying on them. For unmatched amounts, the connecting Admin can check the proposal, payout and receipt in Booking accounting on the web. This pilot cannot move funds.
+
 ## Booking finance API
 
 Send the current profile UUID in `X-Reve-Profile`. `GET /api/v1/booking/finance` returns `{simulated, rows}`. Each row has a stable ID, property, stay, Owner, stage, component kind, date, currency, amount, outstanding balance, management fee and Owner movement. Related rows carry case, payout, statement item, journal, agreement and reversal IDs when applicable. Owners see only their own shares on assigned properties. Only Admin receives external references, eligible stays, unmatched case receipts and payout summaries with conversion evidence.

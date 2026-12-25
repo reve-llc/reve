@@ -360,6 +360,9 @@ private fun JobOverview(model: WorkspaceModel, job: Job, chatKind: String) {
             val label = if (model.account?.role == "manager") "Discuss with owner" else "Discuss job"
             ChatAction(model, label, "property", chatKind, job.id)
         }
+        if (model.account?.role == "owner" || model.account?.role == "manager") {
+            PhoneLink("Find linked stays") { model.open(Page.Stays(job = job.id), rememberCurrent = true) }
+        }
         PhoneLink("Property details") { model.open(Page.PropertyDetails(job.propertyId), rememberCurrent = true) }
     }
     job.sourceClaimJobId?.let { source ->

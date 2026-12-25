@@ -68,6 +68,7 @@ In **More → Invitations**, Admins create a Worker, Owner or Inspector account 
 | Job profiles | Keep rule timing and assignment visible. Group guest stays and staff by property. | JobProfiles.kt |
 | Scheduling and templates | Group fields by task. Preserve device time context, prerequisites, access instructions and evidence requirements. | Scheduling.kt |
 | Finance | Keep each currency separate. Show the agreement, fee and discussion with the selected entry. | PropertyRecords.kt |
+| Stay earnings | Admins and Owners can open the stay from Finance, the property, a linked job or an entry. Label simulated amounts, distinguish bank receipts from the allocation after fees and keep each decision with its permitted photos. | StayWorkspace.kt, PropertyRecords.kt |
 | Inspections and findings | Group history and photos with their assignment. Show saved evidence and the sync action together. | PropertyRecords.kt, LiveCapture.kt, WorkspaceModel.kt |
 | Worker claims | Select a job by title and property to review supplies and claims. | MainActivity.kt, JobSupplies.kt |
 | Spending and approvals | Separate pending approvals from history. Show request context before the owner decides. Keep automatic rules and manual decisions distinct. | Spending.kt, ApprovalRules.kt |

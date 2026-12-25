@@ -82,7 +82,9 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
         body: JSONObject? = null,
         upload: File? = null,
         download: File? = null,
-        claimNote: String? = null
+        claimNote: String? = null,
+        profile: String? = null,
+        readImage: ((java.io.InputStream) -> Unit)? = null
     ): String = withContext(Dispatchers.IO) {
         if (baseUrl.isBlank()) {
             throw IOException("The workspace address is unavailable in this build.")
@@ -94,7 +96,11 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
             connection.instanceFollowRedirects = false
             connection.connectTimeout = 10_000
             connection.readTimeout = 15_000
-            connection.setRequestProperty("Accept", if (download == null) "application/json" else "*/*")
+            connection.setRequestProperty("Accept", if (download == null && readImage == null) "application/json" else "*/*")
+            profile?.let {
+                connection.useCaches = false
+                connection.setRequestProperty("X-Reve-Profile", it)
+            }
             token?.let { connection.setRequestProperty("Authorization", "Bearer $it") }
             claimNote?.let { connection.setRequestProperty("X-Reve-Claim-Note", Uri.encode(it)) }
             if (body != null) {
@@ -117,6 +123,10 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
             }
             when {
                 status == 204 -> ""
+                readImage != null -> {
+                    connection.inputStream.use(readImage)
+                    ""
+                }
                 download != null -> {
                     connection.inputStream.use { source -> download.outputStream().use { source.copyTo(it) } }
                     ""
@@ -126,6 +136,17 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
         } finally {
             connection.disconnect()
         }
+    }
+
+    internal suspend fun bookings(token: String, profile: String, path: String) =
+        JSONObject(request("/booking/$path", token, profile = profile))
+
+    internal suspend fun casePhoto(token: String, profile: String, path: String): android.graphics.Bitmap {
+        var bitmap: android.graphics.Bitmap? = null
+        request("/booking/cases/$path", token, profile = profile, readImage = { stream ->
+            bitmap = readPhoto(stream)
+        })
+        return bitmap ?: throw IOException("Could not read photo.")
     }
 
     suspend fun signIn(email: String, password: String): SignIn {

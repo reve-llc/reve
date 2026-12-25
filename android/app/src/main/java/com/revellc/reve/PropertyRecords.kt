@@ -24,7 +24,7 @@ import org.json.JSONObject
 import java.io.File
 import java.math.BigDecimal
 
-private fun JSONObject.rows(name: String): List<JSONObject> {
+internal fun JSONObject.rows(name: String): List<JSONObject> {
     val rows = optJSONArray(name) ?: return emptyList()
     return List(rows.length()) { rows.getJSONObject(it) }
 }
@@ -32,13 +32,34 @@ private fun JSONObject.rows(name: String): List<JSONObject> {
 private fun money(value: Long, currency: String) = BigDecimal.valueOf(value, 2).toPlainString() + " " + currency
 
 @Composable
-internal fun FinanceScreen(model: WorkspaceModel) {
+internal fun FinanceScreen(model: WorkspaceModel, entry: String? = null) {
+    if (entry == null) PhoneLink("Stay earnings") { model.open(Page.Stays(), rememberCurrent = true) }
     val data = model.records ?: return
     val entries = data.rows("entries")
     val bills = data.rows("bills").filterNot { it.optBoolean("simulated") }
     val agreements = data.rows("terms")
     val owner = model.account?.role == "owner"
     val names = data.rows("properties").associate { it.getString("id") to it.getString("name") }
+    if (entry != null) {
+        val selected = entries.firstOrNull { it.getString("id") == entry }
+        if (selected == null) PhoneNotice("This entry is no longer available.", NoticeKind.Blocked)
+        else {
+            val currency = selected.getString("currency")
+            SectionHeading(selected.getString("name"))
+            Text("Simulated booking")
+            Text(selected.getString("booked") + " · " + selected.getString("category"))
+            Detail("Received", money(selected.getLong("bank"), currency))
+            Detail("Fee", money(selected.getLong("fee"), currency))
+            Detail("Owner allocation", money(selected.getLong("owner_delta"), currency))
+            Text(selected.getString("reference"))
+            val contract = agreements.firstOrNull { it.getString("id") == selected.getString("agreement") }
+            if (contract != null) Detail("Agreement from " + contract.getString("effective"), contract.getJSONObject("terms").getString("support"))
+            val discussion = selected.getJSONArray("discussion")
+            repeat(discussion.length()) { Text(discussion.getString(it)) }
+            StayLink(model, selected)
+        }
+        return
+    }
     if (owner) agreements.filter { it.isNull("confirmed_at") }.forEach { a ->
         val terms = a.getJSONObject("terms")
         SectionHeading(names[a.getString("property_id")].orEmpty())
@@ -79,8 +100,9 @@ internal fun FinanceScreen(model: WorkspaceModel) {
         rows.forEach { e -> key(e.getString("id")) {
             var open by remember { mutableStateOf(false) }
             RecordRow(e.getString("name") + " · " + money(e.getLong("owner_delta"),currency),
-                e.getString("booked") + " · " + e.getString("category")) { open = !open }
+                e.getString("booked") + (if (e.isNull("booking_stay_id")) " · " else " · Simulated · ") + e.getString("category")) { open = !open }
             if (open) {
+                StayLink(model, e)
                 Text(e.getString("reference") + " · " + e.getString("evidence"))
                 Text("Fee ${e.getInt("rate") / 100.0}% · " + money(e.getLong("fee"), currency))
                 val contract = agreements.firstOrNull { it.getString("id") == e.getString("agreement") }

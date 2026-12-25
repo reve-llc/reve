@@ -39,6 +39,12 @@ Job-linked conversations and media carry the same property ID as the job. The AP
 
 Read simulated stay allocations with `GET /booking/finance`. Admin records revenue and matches bank receipts with `POST /finance`. See [booking accounting](booking-accounting.md) for commands, permissions and rounding.
 
+### Stay earnings
+
+Send the active profile UUID in `X-Reve-Profile` for both reads. `GET /booking/stays` accepts optional `q`, `propertyId` and `jobId` filters and returns `admin`, `simulated`, `stays` and any grouped `receipts`. Search checks only fields visible to that profile. Totals include only matching stays and permitted allocations. `GET /booking/stays/{id}` returns one stay and a `detail` object with revision history, jobs and any accessible conversations, case decisions, photos and financial stages. Both clients display the signed decimal amounts with currency exactly as returned. Each receipt line links to a journal entry. The corresponding `GET /finance` entry has a `booking_stay_id` link back.
+
+Membership is checked again for direct links and downloads. Worker and Inspector profiles have no stay earnings access. Owners receive no guest identities, external references, conversation links or raw statement files. Owner photos use `GET /booking/cases/{case}/shared/{kind}/{photo}` and require a current explicit share. See [how to trace a deposit](booking-accounting.md#trace-a-deposit).
+
 ## Booking accounts and units
 
 Admin opens **Properties → a property → Booking accounts** to manage synthetic accounts across their assigned properties. Send the current Admin profile ID as `X-Reve-Profile` for every request. Use only synthetic IDs and listing details. This interface stores no provider credentials and contacts no live providers.

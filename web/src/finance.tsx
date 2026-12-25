@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import { api, operationFor } from "./api";
+import { Link, useLocation } from "react-router-dom";
 import "./finance.css";
 
 type Property = { id: string; name: string; owner: string; owner_name: string };
@@ -45,6 +46,7 @@ type Terms = {
   };
 };
 type Charge = {
+  booking_stay_id?: string;
   kind: string;
   id: string;
   property_id: string;
@@ -595,6 +597,15 @@ export function Reconciliation({
 }
 
 export function Statement({ book, send }: { book: Book; send: Send }) {
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (!hash.startsWith("#entry-")) return;
+    const entry = document.getElementById(hash.slice(1));
+    if (entry instanceof HTMLDetailsElement) {
+      entry.open = true;
+      entry.scrollIntoView();
+    }
+  }, [hash]);
   const [month, select] = useState("");
   const [property, choose] = useState("");
   const rows = book.entries.filter(
@@ -662,11 +673,12 @@ export function Statement({ book, send }: { book: Book; send: Send }) {
               · Outstanding today {money(due, c)}
             </p>
             {entries.map((e) => (
-              <details key={e.id}>
+              <details key={e.id} id={"entry-" + e.id}>
                 <summary>
-                  {e.booked} · {e.name} · {e.category} · {money(e.owner_delta, c)}
+                  {e.booked} · {e.name} · {e.booking_stay_id && "Simulated · "}{e.category} · {money(e.owner_delta, c)}
                 </summary>
                 <p>
+                  {e.booking_stay_id && <Link to={"/workspace/bookings/" + e.booking_stay_id}>View reservation</Link>}{" "}
                   {e.reversal_of ? "Reversal · " : ""}
                   {e.reference} · {e.evidence}
                 </p>
@@ -1239,6 +1251,7 @@ export function Finance({ section, admin }: { section: string; admin: boolean })
   return (
     <div className="finance" aria-busy={busy}>
       <h1>{section}</h1>
+      {section === "Accounting" && <Link to="/workspace/bookings">Stay earnings</Link>}
       {error && (
         <p role="alert" className="error">
           {error}

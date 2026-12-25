@@ -61,19 +61,44 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.InputStream
 
-internal fun readPhoto(file: File): Bitmap? {
-    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    BitmapFactory.decodeFile(file.path, options)
-    while (maxOf(options.outWidth, options.outHeight) / options.inSampleSize.coerceAtLeast(1) > 1600) {
-        options.inSampleSize = options.inSampleSize.coerceAtLeast(1) * 2
+internal fun readPhoto(file: File): Bitmap? = sampledPhoto(
+    rotation = { ExifInterface(file).rotationDegrees },
+    decode = { BitmapFactory.decodeFile(file.path, it) }
+)
+
+// Keep only a bounded header for the EXIF and dimensions passes. Rewind
+// before decoding the sampled image, without persisting shared evidence.
+internal fun readPhoto(source: InputStream): Bitmap? {
+    val input = source.buffered()
+    input.mark(2 * 1024 * 1024)
+    val rotation = ExifInterface(input).rotationDegrees
+    input.reset()
+    return sampledPhoto(rotation = { rotation }) { options ->
+        if (!options.inJustDecodeBounds) {
+            input.reset()
+            input.mark(0)
+        }
+        BitmapFactory.decodeStream(input, null, options)
     }
+}
+
+private inline fun sampledPhoto(rotation: () -> Int, decode: (BitmapFactory.Options) -> Bitmap?): Bitmap? {
+    val options = BitmapFactory.Options().apply {
+        inJustDecodeBounds = true
+        inSampleSize = 1
+    }
+    decode(options)
+    val size = maxOf(options.outWidth, options.outHeight)
+    if (size <= 0) return null
+    while (size / options.inSampleSize > 1600) options.inSampleSize *= 2
     options.inJustDecodeBounds = false
-    val bitmap = BitmapFactory.decodeFile(file.path, options) ?: return null
-    val rotation = ExifInterface(file).rotationDegrees
-    if (rotation == 0) return bitmap
+    val bitmap = decode(options) ?: return null
+    val angle = rotation()
+    if (angle == 0) return bitmap
     return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, Matrix().apply {
-        postRotate(rotation.toFloat())
+        postRotate(angle.toFloat())
     }, true)
 }
 

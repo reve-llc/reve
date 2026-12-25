@@ -131,6 +131,7 @@ function CaseDetail({ initial }: { initial: Detail }) {
     <p>Admin {k.admin} · Responsible party {k.responsible}</p>
     <div className="page-actions">
       {k.threadId && <Link to={"/workspace/guest-inbox/" + k.threadId}>Guest conversation</Link>}
+      {k.stayId && <Link to={"/workspace/bookings/" + k.stayId}>Stay earnings</Link>}
       {k.stayId && <Link to={"/workspace/properties/" + k.propertyId + "/reservations#" + k.stayId}>Linked reservation</Link>}
       <Link to={cases + "/" + k.id + "/records"}>Evidence, repairs and settlement</Link>
       <Link to="/workspace/properties/booking-accounts">Booking accounts</Link>

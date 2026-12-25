@@ -193,6 +193,11 @@ internal fun WorkspacePage(
         Page.Chat -> if (model.account?.role == "inspector") InspectionScreen(model) else ChatInbox(model)
         Page.Inspections, Page.Findings -> InspectionScreen(model)
         Page.Finance -> FinanceScreen(model)
+        is Page.StatementEntry -> {
+            PhoneBack(model, Page.Finance)
+            FinanceScreen(model, page.id)
+        }
+        is Page.Stays, is Page.Stay, is Page.GuestMessages -> StayWorkspace(model, page)
         Page.Claims -> {
             val jobs = (model.jobs + model.downloadedJobs).distinctBy { it.id }
             if (jobs.isEmpty() && !model.busy) Text("No assigned jobs.")
