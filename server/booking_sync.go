@@ -212,6 +212,14 @@ func applyBookingEvent(ctx context.Context, tx pgx.Tx, s bookingStream, item sta
 // An occupancy feed cannot overwrite a booking, even with a larger local
 // revision. Same dates alone never identify an existing stay.
 func mergeBookingStay(ctx context.Context, tx pgx.Tx, s bookingStream, unit string, e bookingObservation) (string, string, error) {
+	// Serialize inventory decisions with every import, including holds
+	// from other connections. Independent provider stays remain visible.
+	if err := tx.QueryRow(ctx, "SELECT id FROM booking_units WHERE id=$1 FOR UPDATE", unit).Scan(&unit); err != nil {
+		return "", "", err
+	}
+	if echo, err := inventoryEcho(ctx, tx, s, unit, e); err != nil || echo {
+		return "", "echo", err
+	}
 	identity := "stay:" + e.Reference
 	if e.Reference == "" {
 		identity = "stay:" + e.RecordID

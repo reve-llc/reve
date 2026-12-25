@@ -178,12 +178,15 @@ func (a *app) exportCalendar(w http.ResponseWriter, r *http.Request) {
 		}
 		// Two listings on one channel account can advertise the same unit.
 		// Suppress only occupancy already observed through this mapping.
-		rows, err := tx.Query(ctx, `SELECT b.id,b.arrival::text,b.departure::text,b.state,b.calendar_modified,b.calendar_sequence
+		rows, err := tx.Query(ctx, `SELECT b.id::text,b.arrival::text,b.departure::text,b.state,b.calendar_modified,b.calendar_sequence
             FROM booking_sync_stays b WHERE b.unit_id=$1 AND NOT EXISTS (
                 SELECT FROM booking_sync_events e JOIN booking_streams s ON s.id=e.stream_id
                 JOIN booking_record_routes r ON r.connection_id=s.connection_id AND r.kind=s.kind AND r.external_id=e.record_key
                 WHERE e.stay_id=b.id AND r.mapping_id=$2)
-            ORDER BY b.arrival,b.id`, unit, mapping)
+            UNION ALL SELECT 'local-'||unit_id||'-'||night,night::text,(night+1)::text,
+                CASE WHEN settings @> '{"maintenance":true}' OR settings @> '{"hold":true}' THEN 'blocked' ELSE 'cancelled' END,
+                modified,revision FROM booking_inventory_nights WHERE unit_id=$1 AND settings ?| ARRAY['maintenance','hold']
+            ORDER BY 2,1`, unit, mapping)
 		items, err = collect(rows, err, pgx.RowToStructByPos[exportedNightRange])
 		return err
 	})

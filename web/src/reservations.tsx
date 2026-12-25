@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, operationFor } from "./api";
+import { Inventory } from "./inventory";
 import { RecordView } from "./records";
 import { scheduleDate, serviceName, useSave } from "./scheduling";
 
@@ -200,9 +201,12 @@ function CalendarView({ initial, path }: { initial: Calendar; path: string }) {
   const [view, setView] = useState(initial);
   const [unit, setUnit] = useState("");
   const [day, select] = useState("");
+  const [epoch, reload] = useState(0);
+  const inventoryUnit = unit || (view.units.length === 1 ? view.units[0].id : "");
   const { save, saving, error } = useSave();
   const operation = useRef<ReturnType<typeof operationFor> | undefined>(undefined);
-  const refresh = async () => setView(await api<Calendar>(path));
+  const refreshCalendar = async () => setView(await api<Calendar>(path));
+  const refresh = async () => { await refreshCalendar(); reload(n => n + 1); };
   const send: Send = (connectionId, command, action = "propose", id) => save(async () => {
     const data = { connectionId, command, action };
     operation.current = operationFor(operation.current, data);
@@ -227,6 +231,11 @@ function CalendarView({ initial, path }: { initial: Calendar; path: string }) {
     </select></label>
     <Month stays={stays} day={day} select={select} />
     {error && <p className="error" role="alert">{error}</p>}
+    {view.admin && (!day || !inventoryUnit ?
+      <p className="muted">Select a unit and night to manage availability, prices and restrictions.</p> :
+      view.accounts?.some(a => a.units.includes(inventoryUnit)) ?
+        <Inventory key={epoch} path={path} unit={inventoryUnit} day={day} refresh={refreshCalendar} /> :
+        <p>Confirm a listing for this unit to manage inventory.</p>)}
     <fieldset disabled={saving}>
       {view.admin && <section>
         <h2>Booking simulator</h2>
