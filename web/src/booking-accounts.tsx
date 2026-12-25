@@ -1,3 +1,4 @@
+import { GuestRules } from "./guest-rules";
 import { ReservationOperations } from "./reservation-operations";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -154,6 +155,8 @@ function Account({ account, properties, saving, change }: {
       </details> : <p>Reconnect a method to add listings.</p>}
     </section>
     <ReservationOperations connection={account.id}
+      properties={properties.filter(p => account.listings.some(l => l.state === "confirmed" && l.propertyId === p.id))} />
+    <GuestRules connection={account.id}
       properties={properties.filter(p => account.listings.some(l => l.state === "confirmed" && l.propertyId === p.id))} />
     <BookingPolicy connection={account.id}
       properties={properties.filter(p => account.listings.some(l => l.state === "confirmed" && l.propertyId === p.id))} />
