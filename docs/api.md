@@ -271,3 +271,11 @@ Property threads are for the property's managers and owners. Use `scope: "proper
 A message includes `id`, `sequence`, `authorId`, `author`, `text`, `createdAt`, and an optional `reference` which includes a `label` and the source `jobId` when relevant. A reference is attached when the message is sent. Opening the thread alone leaves its history unchanged. Both clients use the same read position. The unread count excludes the viewer's own messages.
 
 A new chat message and its eligible Android push deliveries commit together. Chat push uses the existing generic notification payload and resolves the authorized conversation when opened. A chat notification includes `kind: "chat_message"` and `conversationId`. Its detail and read endpoints also accept assigned recipients in the worker and manager workspaces.
+
+## Booking capability discovery
+
+`GET /api/v1/booking/capabilities` returns the Admin-only pre-connection
+catalog. `operations` maps each default grant to `read` or `write`. Each
+entry in `methods` includes the method, its initial availability and the
+authorization it requires. A connector must verify actual account and
+property access before use. See the [booking provider matrix](booking-providers.md).
