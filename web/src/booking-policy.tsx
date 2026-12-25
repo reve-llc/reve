@@ -6,13 +6,18 @@ import { useSave } from "./scheduling";
 type Offer = { version: string; amount: number; currency: string; basis: string };
 type Choice = {
   method: string; health: string; revoked: boolean; restriction: string;
-  capabilities: { operation: string; available: boolean; limitation?: string }[] | null;
+  capabilities: { operation: string; available: boolean; requiredGrant: string; limitation?: string }[] | null;
 };
 type Route = {
   method: string; mode: string; dailyLimit: number; direction: string;
   effective: string; reason: string; pending: boolean;
 };
+type Provider = {
+  name: string; onboarding: string; evidence: string;
+  operations: Record<string, { approval: string; next: string; evidence: string }>;
+};
 type Policy = {
+  provider?: Provider;
   revision: number; simulator: boolean; offer: Offer; accepted: Offer | null;
   choices: Choice[]; routes: Record<string, Route>;
   proposals: { id: string; outcome: string; reason: string; request: { body: string }; method: string }[];
@@ -51,6 +56,28 @@ export function BookingPolicy({ connection, properties }: {
   </section>;
 }
 
+function ProviderAccess({ provider, operation, choices }: {
+  provider: Provider; operation: string; choices: Choice[];
+}) {
+  const requirement = provider.operations[operation];
+  return <>
+    <h3>{provider.name} · Live access blocked</h3>
+    <p>{provider.onboarding} <a href={provider.evidence} target="_blank" rel="noreferrer">Check provider access</a></p>
+    <p><strong>Still required</strong> · {requirement.approval}</p>
+    <p>{requirement.next} <a href={requirement.evidence} target="_blank" rel="noreferrer">Provider guidance</a></p>
+    <details><summary>Pilot permissions for {operation}</summary>
+      <p>Pilot grants apply only to synthetic records. No live account, fee or payment is enabled.</p>
+      {choices.map(c => {
+        const cap = c.capabilities?.find(item => item.operation === operation);
+        return <p key={c.method}><strong>{labels[c.method]}</strong> · {cap?.available ? "Granted" :
+          cap?.limitation ?? "Unsupported in pilot"} · {cap?.requiredGrant ?? operation}
+          {!cap?.available && <><br/>{c.restriction}</>}
+        </p>;
+      })}
+    </details>
+  </>;
+}
+
 function Controls({ initial, path }: { initial: Policy; path: string }) {
   const [policy, setPolicy] = useState(initial);
   const [notice, setNotice] = useState("");
@@ -75,7 +102,7 @@ function Controls({ initial, path }: { initial: Policy; path: string }) {
       {policy.choices.map(c => <div key={c.method}>
         <h3>{labels[c.method]} · {c.revoked ? "revoked" : c.health}</h3>
         <p>{c.method === "channel_manager" ? price(offer) : "No pilot fee"}. {c.restriction}</p>
-        {c.capabilities?.map(cap => <p key={cap.operation}>{cap.operation} · {cap.available ? "Allowed" : cap.limitation}</p>)}
+        {c.capabilities?.map(cap => <p key={cap.operation}>{cap.operation} · {cap.available ? "Pilot grant" : cap.limitation}</p>)}
       </div>)}
     </details>
     <details><summary>Optional mock channel manager · {price(offer)}</summary>
@@ -102,6 +129,7 @@ function Controls({ initial, path }: { initial: Policy; path: string }) {
       {Object.entries(policy.routes).map(([op, r]) => <option key={op} value={op}>{op} · {labels[r.effective] ?? "Unavailable"}</option>)}
     </select></label></div>
     <p>{route.direction === "read" ? "Read" : "Write"} · {labels[route.effective] ?? route.reason}</p>
+    {policy.provider && <ProviderAccess provider={policy.provider} operation={operation} choices={policy.choices} />}
     {!(["event.acknowledge", "connection.connect", "connection.disconnect"].includes(operation)) &&
       <Rule key={operation + policy.revision} {...{ operation, route, choices: policy.choices, saving, change }} />}
     {operation === "message.send" && <Replies {...{ policy, saving, change }} />}
