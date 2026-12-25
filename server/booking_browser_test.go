@@ -79,6 +79,11 @@ func TestOwnerBrowser(t *testing.T) {
 	f.do("POST", path, authorize, villaOwner, villaHeader, 404)
 	f.do("POST", prefix+villa+"/browser", authorize, villaOwner, villaHeader, 409)
 	secret := pair(id, authorize, owner, ownerHeader)
+	var syncStatus struct{ Monitor bookingMonitor }
+	decodeSchedulingResponse(t, f.do("GET", prefix+id+"/sync", nil, admin, adminHeader, 200), &syncStatus)
+	if expires := syncStatus.Monitor.AccessUntil; expires == nil || expires.Sub(grant.Expires).Abs() > time.Microsecond {
+		t.Fatal("paired browser deadline missing")
+	}
 	key2 := pair(villa, readOnly, villaOwner, villaHeader)
 	poll := browserReport{Action: "poll"}
 	f.do("POST", task+villa, poll, secret, nil, 401)

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { api } from "./api";
 import { RecordView } from "./records";
 import { useSave } from "./scheduling";
@@ -6,10 +7,38 @@ import { useSave } from "./scheduling";
 type Stream = {
   id: string; method: string; kind: string; checkpoint: number;
   lastSuccess: string | null; retryAt: string | null; attempts: number; problem: string;
-  lag: number; pending: number; uncertain: number; waiting: number; conflicts: number;
+  stale: boolean; duplicates: number; lag: number; pending: number; uncertain: number; waiting: number; conflicts: number;
 };
-type Status = { streams: Stream[] };
+type Monitor = {
+  asOf: string; queueSeconds: number; uncertain: number; unmatched: number; unsettled: number;
+  accessUntil?: string; claimDue?: string; requestDue?: string;
+};
+type Status = { streams: Stream[]; monitor: Monitor };
 type Props = { connection: string; active: string[]; methods: Record<string, string> };
+
+function Activity({ monitor: m }: { monitor: Monitor }) {
+  const asOf = Date.parse(m.asOf);
+  const minutes = Math.floor(m.queueSeconds / 60);
+  function deadline(at: string | undefined, leadMinutes: number, label: string, action: string) {
+    if (!at) return null;
+    const remaining = Date.parse(at) - asOf;
+    const due = remaining <= leadMinutes * 60000;
+    return <p role={due ? "alert" : undefined}>
+      {label} · {new Date(at).toLocaleString()}
+      {due && <><br/><strong>{remaining <= 0 ? "Past due." : "Due soon."}</strong> {action}</>}
+    </p>;
+  }
+  return <>
+    <p>Checked {new Date(m.asOf).toLocaleString()} · Oldest queued work {minutes ? minutes + " min" : m.queueSeconds + " s"}</p>
+    {minutes >= 5 && <p role="alert">Work has waited at least five minutes. Check the feed, permissions and pending deliveries.</p>}
+    {m.uncertain > 0 && <p role="alert"><strong>Unconfirmed operations · {m.uncertain}.</strong> Check original receipts before retrying.</p>}
+    {deadline(m.accessUntil, 1440, "Browser permission ends", "Check provider permission and pair with the Owner again.")}
+    {deadline(m.requestDue, 5, "Next reservation request expires", "Review pending requests on the reservation calendar.")}
+    {deadline(m.claimDue, 1440, "Next case deadline", "Review the current decision and source cutoff in Guest cases.")}
+    {m.unsettled > 0 && <p role="alert"><Link to="/workspace/guest-cases">Guest cases</Link> · Incomplete settlements · {m.unsettled}</p>}
+    {m.unmatched > 0 && <p role="alert"><Link to="/workspace/booking-accounting">Booking accounting</Link> · Unmatched allocations · {m.unmatched}. Check simulated receipts and adjustments.</p>}
+  </>;
+}
 
 export function BookingSync({ connection, active, methods }: Props) {
   const [refresh, setRefresh] = useState(0);
@@ -17,12 +46,15 @@ export function BookingSync({ connection, active, methods }: Props) {
   const path = "/booking/accounts/" + connection + "/sync";
   return <section>
     <h2>Synchronization</h2>
-    <RecordView<Status> path={path} key={refresh}>{({ streams }) => <>
-      {!streams.length && <p>No simulated changes received yet.</p>}
+    <RecordView<Status> path={path} key={refresh}>{({ streams, monitor }) => <>
+      <Activity monitor={monitor}/>
+      {!streams.length && <p>No reservation or availability feed started yet.</p>}
       {streams.map(s => <div key={s.id}>
         <h3>{methods[s.method]} · {s.kind === "reservation.read" ? "Reservations" : "Availability"}</h3>
         <p>Last successful poll · {s.lastSuccess ? new Date(s.lastSuccess).toLocaleString() : "Never"}<br/>
-          Through position {s.checkpoint} · {s.lag} positions behind · {s.pending} acknowledgments pending</p>
+          Through position {s.checkpoint} · {s.lag} {s.lag === 1 ? "position" : "positions"} behind · {s.pending} {s.pending === 1 ? "acknowledgment" : "acknowledgments"} pending<br/>
+          {s.attempts} consecutive poll {s.attempts === 1 ? "failure" : "failures"} · {s.duplicates} duplicate {s.duplicates === 1 ? "delivery" : "deliveries"} ignored</p>
+        {s.stale && active.includes(s.method) && <p role="alert">No successful poll for five minutes. Check the scheduler and method access.</p>}
         {!active.includes(s.method) && <p>Restore method access before resuming.</p>}
         {s.problem === "gap" && <p>Supply the missing feed starting at position {s.checkpoint + 1}. Later changes are held.</p>}
         {s.problem === "import" && <p>Import interrupted. Check property access and the source, then replay.</p>}

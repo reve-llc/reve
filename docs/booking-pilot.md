@@ -1,0 +1,170 @@
+# Multi-channel booking rehearsal
+
+**Decision for pilot v1** — Continue synthetic testing only. No channel has
+confirmed a live read, write or receipt. The rehearsal sent no real guest
+messages, activated no subscription and moved no money. A successful run
+does not authorize deployment, production credentials or an external action.
+
+## Repeat the Go checks
+
+Use PostgreSQL with a dedicated local test database and a role that can
+create schemas. Run from the repository root with no live connector settings.
+
+```sh
+createdb reve_booking_test
+export REVE_TEST_DATABASE_URL=postgresql:///reve_booking_test
+git rev-parse HEAD
+go test -count=1 -v ./server/...
+go test -race -count=1 -run 'TestChannelCertification|TestBookingPilot|TestDirect|TestCaseRecordsDamageAndRecovery|TestInventoryBookingEchoAndRelease' ./server/...
+```
+
+The tests create and remove separate schemas. A skipped PostgreSQL test
+provides no evidence. The interactive client test below is opt-in. Record
+the commit, fixture version, test names, environment, actual counts and
+failed assertions on each run. Exclude credentials, raw imports and media.
+
+### Recovery comparison
+
+`TestBookingPilotRecovery` runs the same two-property scenario twice in
+fresh schemas. Casa Maré receives inquiry ABC, an all-day calendar block,
+a MIME confirmation and a Booking.com XML document. Three distinct source
+events link to one stay and the original thread. Villa Jacaranda receives a
+separate Airbnb reservation and conversation for guest XYZ. Both use the
+same Admin and distinct Owners, Workers and Inspectors.
+
+In the second run the simulator records acceptance but drops the API
+acknowledgment. Reve reports one uncertain delivery. Revoking the method
+stops recovery. After reauthorization, one status check confirms the receipt.
+A reply and a complaint submission also lose their responses. Both remain
+unconfirmed until their receipts match. Replay twice using the original
+identifiers, then compare counts with the uninterrupted run.
+
+| Result | Expected | Uninterrupted | Recovered |
+| --- | ---: | ---: | ---: |
+| Stays / threads | 2 / 2 | 2 / 2 | 2 / 2 |
+| Reply / claim submission receipts | 1 / 1 | 1 / 1 | 1 / 1 |
+| Reservation jobs | 14 | 14 | 14 |
+| Event acknowledgments | 4 | 4 | 4 |
+| Journal entries | 6 | 6 | 6 |
+| Outstanding allocations / uncertain operations | 0 / 0 | 0 / 0 | 0 / 0 |
+| Duplicate API deliveries ignored | 0 then 2 | 0 | 2 |
+
+The [accounting](booking-accounting.md) fixture combines USD 200 less 20
+commission and USD 150 less 15 commission and 25 refund. The first USD 100
+receipt leaves USD 190 outstanding. The second clears it. Both runs balanced
+to the minor unit. The two net Owner allocations were USD 160 and USD 80
+after management fees. The grouped single-deposit control in
+`TestBookingMoneyGrouped` posts five entries for one USD 290 receipt.
+
+### Other acceptance checks
+
+| Test group | Observed result |
+| --- | --- |
+| `TestBookingSyncAuthenticationAndGaps`, `TestBookingSyncRollbackAndMappingReplay` | Five failed polls paused a gap. Backfill restored progress. A transaction interrupted before commit left checkpoint, stays and outbox at zero. Confirming the second mapping and replaying twice yielded two stays and two acknowledgments. |
+| `TestReservationOperations`, `TestReservationOperationsOfflineCancellation` | A schedule change preserved completed work and exposed a staffing conflict. Cancellation withdrew four future jobs. One offline photo synced and two completed jobs remained. |
+| `TestReservationLifecycleAndRedelivery`, `TestInventoryBookingEchoAndRelease` | An independent overlapping block stayed visible. Two block echoes and two release echoes caused zero additional inventory writes. |
+| `TestGuestInboxLifecycle`, `TestGuestInboxCancellationWindowAndAccess`, `TestGuestRules` | The inquiry thread retained contact after checkout. A separate cancellation kept history. Schedule changes and cancellations prevented stale automated replies. |
+| `TestGuestCaseComplaintAndDispute`, `TestBookingMoneyClaimSettlement`, `TestCaseRecordsDamageAndRecovery` | The guest escalation recorded a USD 25 award. The refund posting control balanced once. The host submitted inspection evidence, disputed a denial and escalated. USD 60 plus USD 40 settled the damage case while the worker claim remained open with zero reimbursements. |
+| `TestGuestReviewsEditedRatingAndUncertainPublication` | One assigned review retained two revisions. After approval and a lost response, two checks found exactly one simulated publication with no internal note. |
+| `TestDirectHoldCompetition`, `TestDirectPricingAndDecisions`, `TestDirectGuestJourney`, `TestDirectSessionRenewal`, `TestDirectReplyFiles` | Two browsers competing for one unit yielded one hold, one conflict and no jobs. Expiry freed only that hold. Double confirmation yielded one stay, one thread, six jobs and three nightly blocks on the other channel. One post-stay USD 10 request created no journal entry. Cross-guest access and revoked photo links failed. |
+
+## Repeat on web and Android
+
+Build the web client and set `REVE_FIXTURE_PASSWORD` privately to a fresh
+12–72 byte test password. Keep the local test database selected above.
+
+```sh
+npm --prefix web ci
+npm --prefix web run build
+REVE_BOOKING_PILOT_CLIENTS=1 go test -v -count=1 -timeout=35m -run '^TestBookingPilotClients$' ./server
+```
+
+Use the printed loopback URL in Chrome. For an Android emulator build
+`./gradlew :app:assembleDebug -PreveDebugPort=PORT` in `android`, substituting
+the printed port, and install the debug APK on the test emulator. The fixture
+uses in-memory media and runs for 30 minutes or until interrupted. It leaves
+the scheduler stopped to keep one delayed event available for inspection.
+It adds one current **Entry review** per property to the 14 reservation jobs.
+The seed also includes two unscheduled **Property readiness** jobs.
+
+Use the following sign-ins with the suffix `@example.test`.
+
+| Role | Casa Maré | Villa Jacaranda |
+| --- | --- | --- |
+| Admin | manager | manager |
+| Owner | ines | elena |
+| Worker | mateo | lucia |
+| Inspector | inspect-casa | inspect-villa |
+
+1. As Admin, open **Properties → Booking accounts**, choose **Booking.com · Casa Maré** and find **Synchronization**. Verify the queue and poll alerts. Replay the API stream. Verify the checkpoint advances from 1 to 2 and both alerts clear. Only a running scheduler can finish the new acknowledgment.
+2. Compare **Stay earnings** as Admin and each Owner. Look for USD 100 and 190 receipts. The Casa Owner sees USD 100 and 80. The Villa Owner sees only USD 110. Verify the other property disappears after switching and is unavailable through a saved link.
+3. Complete **Entry review** on each property with one synthetic camera photo. On Android download first, interrupt the test connection, capture, stop and reopen the app offline, then reconnect. Verify one completion and one photo. As each Inspector, pass only the assigned inspection. Confirm each Owner sees the completed service and permitted photo. Try the same URL as the other Owner and Worker.
+4. For competing requests use [the direct booking rehearsal](direct-bookings.md) with separate browser profiles. Use the automated tests above for scheduled expiry, jobs and channel updates.
+
+### Recorded client checks
+
+- The v1 fixture passed a Chrome check at 390 px for all seven sign-ins. A six-minute ingestion delay and stale poll triggered two alerts. Both cleared after replay. Each Owner saw only their own partial receipts. Each Worker and Inspector saw the assigned entry review.
+- [The stay workspace checks](https://github.com/reve-llc/reve/pull/102) used a single grouped deposit. Chrome and native Android agreed on USD 290 and the separate USD 180 and USD 110 shares. Service Handover checks covered Android 11, Admin at 320 and 390 dp in light and dark appearance including 1.3× text, and both Owners at 320 dp in light appearance.
+- A separate local run on `74bcd8d` used an Android 11 emulator at 320 dp in light appearance for Casa and Chrome at 390 px for Villa. Each Worker completed one photo checklist and each Inspector passed it once. Casa's offline photo survived a forced stop and synced once. The Admin and Casa Owner retrieved the Casa JPEG. The Villa Owner and Worker got HTTP 404. These checks used synthetic cameras and in-memory media. Physical devices, cloud storage and push delivery remain unverified here.
+- The [direct flow](direct-bookings.md) passed in Chrome for Admin at 1280 px and a guest at 375 px. A second browser at 320 px got HTTP 404 for the private trip. No real payment or guest communication occurred.
+
+## Monitor and recover
+
+The connecting Admin should refresh **Synchronization** for each account
+every minute during a rehearsal. The panel shows snapshots with a check
+time. It does not send pages. Confirm that the scheduler is running before
+interpreting age in a hosted environment. Check calendar fetch health
+separately from the internal stream that consumes its results.
+
+| Signal and threshold | Responsible role and action |
+| --- | --- |
+| No successful poll or oldest work age at least 5 minutes, lag increasing across two refreshes, or any feed gap | Operator checks scheduler and method access. Admin supplies missing positions with the original event IDs. After five failed polls restore access or data, then replay. Verify lag returns to zero. |
+| Any overlap, conflicting revision or waiting mapping | Admin confirms property, unit, source identity and dates. Keep both records visible until a corrected revision arrives. Confirm the mapping and replay waiting work. |
+| Ten or more duplicate deliveries in one minute | Operator compares consecutive cumulative counters, then checks producer retry policy and acknowledgments. Never reset the checkpoint to remove duplicates. |
+| Browser grant expires within 24 hours, heartbeat absent for two minutes, or any revoked method | Operator checks documented authorization. The Owner renews consent and pairs again. Admin reconnects entitled methods, rotates invalidated webhook credentials and verifies a fresh successful read. |
+| Any uncertain operation | Admin pauses new writes and checks the exact original operation, account, target and receipt. Use the original workflow for replies, claims and reviews. Never reissue an unknown result under another ID. |
+| Any claim deadline within 24 hours or reservation request within 5 minutes of expiry | Admin opens Guest cases or the reservation calendar. Check current eligibility, any changed stay dates and earlier manual decisions. If overdue, record manual follow-up or run the expiry sweep. Do not extend the original cutoff. |
+| Any incomplete settlement or unmatched allocation | Accounting Admin checks the case, currency, partial receipts, fees and signed offsets. Confirm the remainder before matching. Correct posted amounts by reversal. Keep worker reimbursements separate. |
+| Enabled calendar has an error or no successful fetch for 30 minutes | Admin pauses that feed. Operator checks its approved source and fresh authorization. Keep blocks until explicit cancellation. |
+
+For rollback, revoke the affected method and remove automatic write routes.
+Preserve operation IDs, original assignments, receipts and history. Use
+`TestBookingSyncRollbackAndMappingReplay` to verify that an interrupted
+page leaves no partial changes. Reconcile uncertain outcomes before
+re-enabling a route. For financial corrections use the
+[accounting controls](booking-accounting.md). A software rollback follows
+the [release workflow](gcp-pilot.md#automatic-deployments) through a PR.
+Do not rewrite a production branch or remove audit records.
+
+## Channel readiness and costs
+
+`TestChannelCertification` passed all five profiles on both properties.
+The reservation encoders and decoders use synthetic fixtures. Other
+operations use the shared simulated transport. No provider-backed tests
+ran. Each row below remains blocked for external execution until the
+operator records the exact account, property, read or write grant, expiry,
+evidence of acceptance and recovery check for that operation. See the
+[operation matrix](booking-providers.md#operation-matrix) and the
+per-operation **Routing and costs** panel.
+
+| Channel | Synthetic evidence | Remaining decision |
+| --- | --- | --- |
+| [Booking.com](channel-adapters.md) | XML reservation lifecycle, commission, payout and one recovered reply | Verify partner access, property connections and request-to-book messaging before enabling each method. |
+| [Airbnb](channel-adapters.md) | Local JSON inquiry conversion, post-stay contact, calendar fallback and zero unauthorized claim submissions | Confirm program scopes and host consent. Verify Resolution Center submission separately. |
+| [Vrbo](vrbo-expedia-agoda.md) | Rental, inquiry, calendar linkage and documented deposit checks | Verify rental integration, inbox rights and the stay's deposit terms, cutoff and filing rights. |
+| [Expedia](vrbo-expedia-agoda.md) | Lodging changes and cancellation, independent rate and message permissions | Confirm lodging account, property, room, rate plan and traveler messaging access. |
+| [Agoda](vrbo-expedia-agoda.md) | Inventory echoes and reservation reads continued after messaging revocation | Verify supply credentials and messaging entitlement independently. |
+| [Direct Reve](direct-bookings.md) | Browser-scoped guest access, competing holds, approval limits and post-stay service | Keep demo listings opt-in. Review guest account recovery, retention, pricing and payment authorization before real bookings. |
+
+All six paths ran without connector charges. Provider pricing and live
+terms remain unverified. Official and delegated API grants require their
+own approvals. [Calendar](calendar-sync.md) covers occupancy only.
+[Verified email](api.md#booking-email) supplies supported notices only.
+The [owner browser](owner-browser.md) uses a synthetic site and requires
+documented permission for each action. A mock paid method requires
+[explicit Admin approval](booking-routing.md) of current terms for that
+property and connection, then explicit route selection.
+`TestBookingPolicyCostAndAccess` and `TestBookingPolicyReconcileBeforeSwitch`
+check that a missing grant cannot silently trigger paid service or bypass
+a pending delivery. Keep financial providers simulated pending separate
+production authorization.

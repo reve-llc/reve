@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	b "github.com/reve-llc/reve/server/integration"
 )
 
 type recordsFixture struct {
@@ -124,6 +126,18 @@ func TestCaseRecordsDamageAndRecovery(t *testing.T) {
 	f.apply(match, 409)
 	amount := int64(10000)
 	f.k = f.recordCase(f.k, 708, caseCommand{Action: "prepare", Remedy: "recovery", Currency: "USD", Amount: &amount, Basis: "Separate rental agreement"}, 200)
+	for _, op := range []b.Operation{b.OpSubmitClaim, b.OpEscalateClaim} {
+		v := f.policyFixture.read(f.other, villaID)
+		f.request(f.other, villaID, f.manager, bookingPolicyChange{Revision: v.Revision, Action: "rule", Rule: bookingRule{Operation: op, Method: b.Simulation, Mode: "automatic", DailyLimit: 1}}, 200)
+	}
+	f.k = f.recordCase(f.k, 736, caseCommand{Action: "submit", Note: "Inspect the broken window"}, 200)
+	f.k = f.recordCase(f.k, 737, caseCommand{Action: "decision", Note: "Initial denial", Amount: new(int64)}, 200)
+	f.k = f.recordCase(f.k, 738, caseCommand{Action: "dispute", Note: "Review the photo"}, 200)
+	f.k = f.recordCase(f.k, 739, caseCommand{Action: "escalate", Note: "Check repair quote"}, 200)
+	if f.k.State != "escalated" {
+		t.Fatal(f.k.State)
+	}
+	f.expect("SELECT count(*) FROM guest_case_receipts WHERE case_id=$1", 2, f.k.ID)
 	f.k = f.recordCase(f.k, 709, caseCommand{Action: "resolve", Note: "Damage confirmed", Amount: &amount}, 200)
 	f.apply(match, 409)
 	f.read()
@@ -146,6 +160,8 @@ func TestCaseRecordsDamageAndRecovery(t *testing.T) {
 	match.Amount = 4000
 	f.apply(match, 200)
 	f.expect("SELECT count(*) FROM guest_cases WHERE settlement='settled'", 1)
+	f.expect("SELECT count(*) FROM worker_claims WHERE resolution IS NULL AND spending_request_id IS NULL", 1)
+	f.expect("SELECT count(*) FROM worker_reimbursements", 0)
 	f.expect("SELECT count(*) FROM finance_journal", 0)
 }
 

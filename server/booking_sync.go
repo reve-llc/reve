@@ -84,6 +84,7 @@ func stageBookingPage(ctx context.Context, tx pgx.Tx, s bookingStream, page []bo
 	if len(page) == 0 || len(page) > 50 {
 		return invalidBooking("Supply between one and 50 changes.")
 	}
+	duplicates := 0
 	for _, e := range page {
 		if !e.valid(s.Kind) {
 			return invalidBooking("Check event identity, revision, property dates and state.")
@@ -102,6 +103,7 @@ func stageBookingPage(ctx context.Context, tx pgx.Tx, s bookingStream, page []bo
 			if !same {
 				return workConflict("An event or position was reused with different data. Check the source feed.")
 			}
+			duplicates++
 			continue
 		}
 		// Arrival of a missing change resumes a stalled stream immediately.
@@ -109,6 +111,10 @@ func stageBookingPage(ctx context.Context, tx pgx.Tx, s bookingStream, page []bo
 			WHERE id=$1 AND checkpoint=$2::bigint-1 AND problem='gap'`, s.ID, e.Position); err != nil {
 			return err
 		}
+	}
+	if duplicates > 0 {
+		_, err := tx.Exec(ctx, "UPDATE booking_streams SET duplicate_deliveries=duplicate_deliveries+$2 WHERE id=$1", s.ID, duplicates)
+		return err
 	}
 	return nil
 }

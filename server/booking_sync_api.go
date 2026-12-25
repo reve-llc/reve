@@ -51,6 +51,8 @@ type bookingStreamView struct {
 	Uncertain   int                          `json:"uncertain"`
 	Waiting     int                          `json:"waiting"`
 	Conflicts   int                          `json:"conflicts"`
+	Duplicates  int64                        `json:"duplicates"`
+	Stale       bool                         `json:"stale"`
 }
 
 func bookingSyncStatus(ctx context.Context, tx pgx.Tx, admin, connection string) ([]bookingStreamView, error) {
@@ -70,7 +72,8 @@ func bookingSyncStatus(ctx context.Context, tx pgx.Tx, admin, connection string)
 		COUNT(DISTINCT e.id) FILTER (WHERE e.result='review') +
 		COUNT(DISTINCT b.id) FILTER (WHERE b.state NOT IN ('cancelled','no_show') AND EXISTS(
 			SELECT FROM booking_sync_stays other WHERE other.unit_id=b.unit_id AND other.id<>b.id
-			AND other.state NOT IN ('cancelled','no_show') AND other.arrival<b.departure AND other.departure>b.arrival))
+			AND other.state NOT IN ('cancelled','no_show') AND other.arrival<b.departure AND other.departure>b.arrival)),
+		s.duplicate_deliveries,coalesce(s.last_success,s.started_at)<=now()-interval '5 minutes'
 		FROM booking_streams s LEFT JOIN booking_sync_events e ON e.stream_id=s.id
 		LEFT JOIN booking_outbox o ON o.event_id=e.id LEFT JOIN booking_sync_stays b ON b.id=e.stay_id
 		WHERE s.connection_id=$1 GROUP BY s.id ORDER BY s.method,s.kind`, connection)
@@ -105,6 +108,7 @@ func (a *app) bookingSync(w http.ResponseWriter, r *http.Request, account user) 
 	ctx := r.Context()
 	var response struct {
 		Streams   []bookingStreamView `json:"streams"`
+		Monitor   bookingMonitor      `json:"monitor"`
 		WebhookID string              `json:"webhookId,omitempty"`
 		Bearer    string              `json:"bearer,omitempty"`
 	}
@@ -137,7 +141,10 @@ func (a *app) bookingSync(w http.ResponseWriter, r *http.Request, account user) 
 		}
 		var err error
 		response.Streams, err = bookingSyncStatus(ctx, tx, account.ID, connection)
-		return err
+		if err != nil {
+			return err
+		}
+		return response.Monitor.load(ctx, tx, account.ID, connection)
 	})
 	var denied *integration.CapabilityError
 	if errors.As(err, &denied) {

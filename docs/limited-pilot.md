@@ -2,6 +2,8 @@
 
 [Issue #10](https://github.com/reve-llc/reve/issues/10) tracks the synthetic workflow, Android internal testing, and hosted web access for Casa Maré and Villa Jacaranda. Record the tested commit and results there. Verify the hosted web workspace and the Play installation separately.
 
+For reservations, guest workflows, channel access and payout recovery, run the [multi-channel booking rehearsal](booking-pilot.md).
+
 ## Synthetic verification
 
 Use the local synthetic setup in [README](../README.md). Run the PostgreSQL integration test against a database available to your local test role.
