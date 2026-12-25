@@ -1,0 +1,190 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/reve-llc/reve/server/integration"
+)
+
+func openBookingStream(ctx context.Context, tx pgx.Tx, admin, connection string, method integration.ConnectionMethod, kind integration.Operation) (bookingStream, error) {
+	var s bookingStream
+	if kind != integration.OpReservations && kind != integration.OpAvailability {
+		return s, invalidBooking("Choose a reservation or availability stream.")
+	}
+	properties, err := bookingProperties(ctx, tx, admin)
+	if err != nil {
+		return s, err
+	}
+	if err = tx.QueryRow(ctx, `SELECT c.id FROM booking_connections c WHERE `+visibleBookingConnection+`
+		AND c.id=$3 FOR UPDATE`, admin, properties, connection).Scan(&connection); err != nil {
+		return s, err
+	}
+	if err = requireBookingMethod(ctx, tx, connection, method, kind); err != nil {
+		return s, err
+	}
+	var id string
+	err = tx.QueryRow(ctx, `INSERT INTO booking_streams(connection_id,method,connector,kind)
+		VALUES($1,$2,'simulator',$3) ON CONFLICT(connection_id,method,connector,kind)
+		DO UPDATE SET kind=excluded.kind RETURNING id`, connection, method, kind).Scan(&id)
+	if err != nil {
+		return s, err
+	}
+	return lockBookingStream(ctx, tx, id, admin)
+}
+
+type bookingStreamView struct {
+	ID          string                       `json:"id"`
+	Method      integration.ConnectionMethod `json:"method"`
+	Kind        integration.Operation        `json:"kind"`
+	Checkpoint  int64                        `json:"checkpoint"`
+	LastSuccess *time.Time                   `json:"lastSuccess"`
+	RetryAt     *time.Time                   `json:"retryAt"`
+	Attempts    int                          `json:"attempts"`
+	Problem     string                       `json:"problem"`
+	Lag         int64                        `json:"lag"`
+	Pending     int                          `json:"pending"`
+	Uncertain   int                          `json:"uncertain"`
+	Waiting     int                          `json:"waiting"`
+	Conflicts   int                          `json:"conflicts"`
+}
+
+func bookingSyncStatus(ctx context.Context, tx pgx.Tx, admin, connection string) ([]bookingStreamView, error) {
+	properties, err := bookingProperties(ctx, tx, admin)
+	if err != nil {
+		return nil, err
+	}
+	if err = tx.QueryRow(ctx, `SELECT c.id FROM booking_connections c WHERE `+visibleBookingConnection+`
+		AND c.id=$3 FOR SHARE`, admin, properties, connection).Scan(&connection); err != nil {
+		return nil, err
+	}
+	rows, err := tx.Query(ctx, `SELECT s.id,s.method,s.kind,s.checkpoint,s.last_success,s.retry_at,s.attempts,s.problem,
+		COALESCE(MAX(e.position),0)-s.checkpoint,
+		COUNT(*) FILTER (WHERE o.state<>'confirmed'),
+		COUNT(*) FILTER (WHERE o.state='review'),
+		COUNT(*) FILTER (WHERE e.result='waiting'),
+		COUNT(DISTINCT e.id) FILTER (WHERE e.result='review') +
+		COUNT(DISTINCT b.id) FILTER (WHERE b.state<>'cancelled' AND EXISTS(
+			SELECT FROM booking_sync_stays other WHERE other.unit_id=b.unit_id AND other.id<>b.id
+			AND other.state<>'cancelled' AND other.arrival<b.departure AND other.departure>b.arrival))
+		FROM booking_streams s LEFT JOIN booking_sync_events e ON e.stream_id=s.id
+		LEFT JOIN booking_outbox o ON o.event_id=e.id LEFT JOIN booking_sync_stays b ON b.id=e.stay_id
+		WHERE s.connection_id=$1 GROUP BY s.id ORDER BY s.method,s.kind`, connection)
+	return collect(rows, err, pgx.RowToStructByPos[bookingStreamView])
+}
+
+func (a *app) bookingSync(w http.ResponseWriter, r *http.Request, account user) {
+	if account.Role != "manager" {
+		missing(w)
+		return
+	}
+	if r.Header.Get("X-Reve-Profile") != account.ID {
+		writeError(w, http.StatusConflict, "Reload your current workspace to continue.")
+		return
+	}
+	connection, ok := checkedPathID(w, r)
+	if !ok {
+		return
+	}
+	var input struct {
+		Action string                       `json:"action"`
+		Method integration.ConnectionMethod `json:"method"`
+		Kind   integration.Operation        `json:"kind"`
+		Events []bookingObservation         `json:"events"`
+	}
+	mutate := r.Method == http.MethodPost
+	if mutate && !readJSONLimit(w, r, &input, 128<<10) {
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	ctx := r.Context()
+	var response struct {
+		Streams   []bookingStreamView `json:"streams"`
+		WebhookID string              `json:"webhookId,omitempty"`
+		Bearer    string              `json:"bearer,omitempty"`
+	}
+	err := pgx.BeginFunc(ctx, a.db, func(tx pgx.Tx) error {
+		if mutate {
+			s, err := openBookingStream(ctx, tx, account.ID, connection, input.Method, input.Kind)
+			if err != nil {
+				return err
+			}
+			switch input.Action {
+			case "rotate":
+				response.WebhookID = s.ID
+				response.Bearer = token()
+				_, err = tx.Exec(ctx, `UPDATE booking_streams SET webhook_hash=$2 WHERE id=$1`, s.ID, tokenHash(response.Bearer))
+			case "publish":
+				err = stageBookingPage(ctx, tx, s, input.Events)
+			case "replay":
+				err = pollBookingPage(ctx, tx, s, time.Now().UTC(), true)
+			default:
+				return invalidBooking("Choose publish, rotate or replay.")
+			}
+			if err != nil {
+				return err
+			}
+		}
+		var err error
+		response.Streams, err = bookingSyncStatus(ctx, tx, account.ID, connection)
+		return err
+	})
+	var denied *integration.CapabilityError
+	if errors.As(err, &denied) {
+		err = workConflict(denied.Error())
+	}
+	writeRecord(w, response, err)
+}
+
+// A method-scoped bearer authenticates the synthetic webhook independently
+// of a browser session. It permits ingestion only, never reads or replay.
+func (a *app) bookingWebhook(w http.ResponseWriter, r *http.Request) {
+	id, ok := checkedPathID(w, r)
+	if !ok {
+		return
+	}
+	raw, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if !ok || !validToken(raw) {
+		w.WriteHeader(http.StatusUnauthorized)
+		return
+	}
+	var page struct {
+		Events []bookingObservation `json:"events"`
+	}
+	if !readJSONLimit(w, r, &page, 128<<10) {
+		return
+	}
+	ctx := r.Context()
+	err := pgx.BeginFunc(ctx, a.db, func(tx pgx.Tx) error {
+		var allowed bool
+		err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_streams WHERE id=$1 AND webhook_hash=$2)`, id, tokenHash(raw)).Scan(&allowed)
+		if err != nil {
+			return err
+		}
+		if !allowed {
+			return pgx.ErrNoRows
+		}
+		s, err := lockBookingStream(ctx, tx, id, "")
+		if err != nil {
+			return err
+		}
+		// Check again under lock in case rotation raced this request.
+		if err = tx.QueryRow(ctx, `SELECT id FROM booking_streams WHERE id=$1 AND webhook_hash=$2`, id, tokenHash(raw)).Scan(&id); err != nil {
+			return err
+		}
+		return stageBookingPage(ctx, tx, s, page.Events)
+	})
+	var denied *integration.CapabilityError
+	switch {
+	case err == nil:
+		w.WriteHeader(http.StatusAccepted)
+	case errors.Is(err, pgx.ErrNoRows) || errors.As(err, &denied):
+		w.WriteHeader(http.StatusUnauthorized)
+	default:
+		writeRecord(w, nil, err)
+	}
+}

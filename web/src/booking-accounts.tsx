@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { api } from "./api";
 import { RecordView } from "./records";
+import { BookingSync } from "./booking-sync";
 import { useSave } from "./scheduling";
 
 const path = "/booking/accounts";
@@ -10,6 +11,7 @@ const channels: Record<string, string> = {
 };
 const methods: Record<string, string> = { api: "API", calendar: "Calendar", email: "Email" };
 const permissions: Record<string, string> = {
+  "event.acknowledge": "Acknowledge events", "operation.status": "Check delivery status",
   "connection.sync": "Sync", "listing.read": "Read listings",
   "reservation.read": "Read reservations", "availability.read": "Read availability",
 };
@@ -114,6 +116,7 @@ function Account({ account, properties, saving, change }: {
         </li>;
       })}</ul>
     </section>
+    <BookingSync connection={account.id} active={active.map(m => m.method)} methods={methods} />
     <section>
       <h2>Listings and units</h2>
       <p>New records wait for a confirmed mapping. Multiple listings can share one Reve unit. Reassigning a listing keeps past stays at their original property.</p>

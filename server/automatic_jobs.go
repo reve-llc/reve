@@ -51,7 +51,7 @@ func runSchedules(ctx context.Context, db *pgxpool.Pool, now time.Time) error {
 			failures = append(failures, err)
 		}
 	}
-	failures = append(failures, runRecurring(ctx, db, now))
+	failures = append(failures, runRecurring(ctx, db, now), runBookingSync(ctx, db, now))
 	return errors.Join(append(failures, workflow.Drain(ctx, db, now, &mockPayments, &mockBooks))...)
 }
 

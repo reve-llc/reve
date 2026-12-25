@@ -218,6 +218,10 @@ func (in bookingChange) apply(ctx context.Context, tx pgx.Tx, manager string, pr
 		if err == nil && tag.RowsAffected() == 0 {
 			return workConflict("No matching active access remains.")
 		}
+		if err == nil {
+			_, err = tx.Exec(ctx, `UPDATE booking_streams SET webhook_hash=NULL
+				WHERE connection_id=$1 AND ($2 OR method=$3)`, in.ConnectionID, in.Action == "disconnect", in.Method)
+		}
 		return err
 	case "identify", "import", "confirm":
 		if !slices.Contains(properties, in.PropertyID) {
@@ -235,7 +239,7 @@ func (in bookingChange) apply(ctx context.Context, tx pgx.Tx, manager string, pr
 // Only the simulator can be provisioned here. Real grants and health must
 // come from the authorized adapter, never from the browser.
 func simulatedBookingCapabilities(method integration.ConnectionMethod) []integration.Capability {
-	ops := []integration.Operation{integration.OpSync}
+	ops := []integration.Operation{integration.OpSync, integration.OpAcknowledge, integration.OpOperationStatus}
 	switch method {
 	case integration.OfficialAPI:
 		ops = append(ops, integration.OpListings, integration.OpReservations, integration.OpAvailability)

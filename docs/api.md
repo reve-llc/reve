@@ -53,6 +53,48 @@ Admin opens **Properties → a property → Booking accounts** to manage synthet
 
 The importer calls `routeBookingRecord` in the import transaction. Only a confirmed mapping permits downstream work. Keep pending or conflicting references for review and retry them after confirmation. A previously routed record keeps its original assignment through disconnects and reassignments. Current method grants and membership still apply on replay.
 
+### Booking synchronization
+
+The scheduler polls simulated changes once a minute while the server runs. The regular schedule command and authenticated schedule trigger run the same sweep. The simulator uses separate reservation and availability feeds per account and method. Only normalized synthetic changes belong here. Keep provider payloads, guest information and live credentials out of these feeds.
+
+Use the connecting Admin session and current `X-Reve-Profile` for `GET` and `POST /booking/accounts/{id}/sync`. The account must remain within that Admin's assigned properties. Each POST supplies `method`, `kind` and `action`. Choose `reservation.read` for API or email and `availability.read` for API or calendar.
+
+| Action | Behavior |
+| --- | --- |
+| `publish` | Stage a page of 1–50 events for the next poll. Validation or conflicting event IDs reject the entire page. |
+| `rotate` | Issue a webhook credential for one stream. Save the returned `webhookId` and one-time `bearer` privately. Rotation and method revocation invalidate older credentials. |
+| `replay` | Poll now and recheck up to 50 waiting or disputed events after updating mappings or supplying missing changes. Schedule status checks for uncertain deliveries. |
+
+For example, after mapping a Casa Maré listing and unit, publish a simulated API change.
+
+```json
+{
+  "action": "publish",
+  "method": "api",
+  "kind": "reservation.read",
+  "events": [{
+    "position": 1,
+    "eventId": "change-1",
+    "recordId": "api-27",
+    "reference": "stay-27",
+    "revision": 1,
+    "listingId": "casa-mare",
+    "externalUnitId": "suite",
+    "arrival": "2027-05-03",
+    "departure": "2027-05-06",
+    "state": "confirmed"
+  }]
+}
+```
+
+A simulated webhook sends only `{"events":[…]}` to `POST /booking/webhooks/{webhookId}` with `Authorization: Bearer <bearer>`. A 202 response means the page was stored. This credential allows ingestion only. Both request paths accept JSON up to 128 KiB and check current method access.
+
+Use positive sequential positions starting at 1 per stream. Retrying an identical event is safe. Use a new event ID and position for each change. Send the provider revision as an increasing positive integer per record, independent of arrival order. Supply property-local ISO dates and an exclusive departure. Reservations accept `confirmed` or `cancelled`. Availability accepts `blocked` or `cancelled`. Supply a shared provider `reference` to link different record IDs across methods. An unreferenced calendar UID stays a separate block until corroborated. A calendar change cannot cancel a reservation.
+
+In **Booking accounts → Synchronization**, refresh to see the last successful poll, checkpoint, lag in feed positions, pending acknowledgments and review counts for each stream. The GET response exposes the same fields under `streams`. A missing position holds later changes. Backfill with the original positions and event IDs. Receipt of the next missing position resumes polling immediately. A failed page rolls back its assignments, checkpoint and outgoing acknowledgments together.
+
+Check overlapping stays or conflicting references with the provider before publishing a corrected revision. Confirm unmapped listings, then replay. The scheduler retries failed polls with exponential backoff and pauses after five attempts. Acknowledgments run only after commit. A lost reply triggers a status lookup using the original operation ID. Only a verified `not_applied` for the same operation and target permits resubmission. An unavailable outcome or exhausted retry budget requires review. Replay requests another status lookup.
+
 ## Invitations
 
 ### Account created by a manager
