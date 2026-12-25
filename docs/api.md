@@ -384,3 +384,7 @@ catalog. `operations` maps each default grant to `read` or `write`. Each
 entry in `methods` includes the method, its initial availability and the
 authorization it requires. A connector must verify actual account and
 property access before use. See the [booking provider matrix](booking-providers.md).
+
+## Booking routes and costs
+
+See [booking routing](booking-routing.md) for connection grants, mock pricing, per-property automation and the policy endpoint.

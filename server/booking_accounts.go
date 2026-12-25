@@ -248,6 +248,9 @@ func (in bookingChange) apply(ctx context.Context, tx pgx.Tx, manager string, pr
 			_, err = tx.Exec(ctx, `UPDATE booking_streams SET webhook_hash=NULL
 				WHERE connection_id=$1 AND ($2 OR method=$3)`, in.ConnectionID, in.Action == "disconnect", in.Method)
 		}
+		if err == nil && in.Action == "disconnect" {
+			err = revokeBookingPolicies(ctx, tx, in.ConnectionID, manager)
+		}
 		if err == nil && (in.Action == "disconnect" || in.Method == integration.Calendar) {
 			_, err = tx.Exec(ctx, `UPDATE booking_calendars c SET source_hash=NULL,export_hash=NULL,refresh_after=NULL,
                 problem='',generation=generation+1 FROM booking_mappings m JOIN booking_listings l ON m.listing_key=l.id

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api } from "./api";
 import { BookingCalendars } from "./booking-calendars";
 import { RecordView } from "./records";
+import { BookingPolicy } from "./booking-policy";
 import { BookingEmail } from "./booking-email";
 import { BrowserPanel } from "./booking-browser";
 import { BookingSync } from "./booking-sync";
@@ -151,6 +152,8 @@ function Account({ account, properties, saving, change }: {
         </form>
       </details> : <p>Reconnect a method to add listings.</p>}
     </section>
+    <BookingPolicy connection={account.id}
+      properties={properties.filter(p => account.listings.some(l => l.state === "confirmed" && l.propertyId === p.id))} />
     {active.some(m => m.method === "calendar") && <BookingCalendars connection={account.id} />}
     {account.methods.some(m => !m.revoked) && <section>
       <button className="secondary" disabled={saving} onClick={() => {

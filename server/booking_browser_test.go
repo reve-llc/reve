@@ -145,7 +145,10 @@ func TestOwnerBrowser(t *testing.T) {
 		t.Fatal(s)
 	}
 	reply["operation"] = "40000000-0000-4000-8000-000000000005"
-	f.do("POST", path, reply, admin, adminHeader, 200)
+	f.do("POST", path, reply, admin, adminHeader, 409)
+	// Simulate an unsent operation that predates the routing policy.
+	_, err = f.db.Exec(ctx, `INSERT INTO booking_outbox(id,browser_id,operation,reply) VALUES($1,$2,'message.send',$3)`, reply["operation"], id, reply["text"])
+	f.check(err)
 	var rev int64
 	f.check(f.db.QueryRow(ctx, "SELECT revision FROM booking_connections WHERE id=$1", id).Scan(&rev))
 	f.do("POST", "/api/v1/booking/accounts", bookingChange{Action: "disconnect", ConnectionID: id, Revision: rev}, admin, adminHeader, 200)

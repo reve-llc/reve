@@ -67,6 +67,8 @@ func (a *app) handler() http.Handler {
 	api.HandleFunc("POST /api/v1/booking/webhooks/{id}", a.bookingWebhook)
 	api.HandleFunc("GET /api/v1/booking/accounts", a.requireAccount(a.bookingAccounts))
 	api.HandleFunc("POST /api/v1/booking/accounts", a.requireAccount(a.bookingAccounts))
+	api.HandleFunc("GET /api/v1/booking/accounts/{id}/policy", a.requireAccount(a.bookingPolicy))
+	api.HandleFunc("POST /api/v1/booking/accounts/{id}/policy", a.requireAccount(a.bookingPolicy))
 	api.HandleFunc("GET /api/v1/booking/accounts/{id}/calendars", a.requireAccount(a.bookingCalendars))
 	api.HandleFunc("POST /api/v1/booking/accounts/{id}/calendars", a.requireAccount(a.bookingCalendars))
 	api.HandleFunc("GET /api/v1/calendar/{token}", a.exportCalendar)
