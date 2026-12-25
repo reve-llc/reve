@@ -61,6 +61,10 @@ func (a *app) handler() http.Handler {
 	api.HandleFunc("GET /api/v1/booking/cases/{id}", a.requireAccount(a.guestCases))
 	api.HandleFunc("POST /api/v1/booking/cases/{id}", a.requireAccount(a.guestCases))
 	api.HandleFunc("GET /api/v1/booking/cases/{id}/photos/{photo}", a.requireAccount(a.guestCases))
+	api.HandleFunc("GET /api/v1/booking/reviews", a.requireAccount(a.guestReviews))
+	api.HandleFunc("POST /api/v1/booking/reviews", a.requireAccount(a.guestReviews))
+	api.HandleFunc("GET /api/v1/booking/reviews/{id}", a.requireAccount(a.guestReviews))
+	api.HandleFunc("POST /api/v1/booking/reviews/{id}", a.requireAccount(a.guestReviews))
 	api.HandleFunc("GET /api/v1/booking/guest-inbox", a.requireAccount(a.guestInbox))
 	api.HandleFunc("POST /api/v1/booking/guest-inbox", a.requireAccount(a.guestInbox))
 	api.HandleFunc("GET /api/v1/booking/guest-inbox/{id}", a.requireAccount(a.guestInbox))
@@ -221,6 +225,7 @@ func (a *app) serveWeb(w http.ResponseWriter, r *http.Request) {
 	case path == "/", path == "/sign-in", path == "/join", path == "/accept-invitation", path == "/workspace",
 		strings.HasPrefix(path, "/workspace/finance/"),
 		path == "/workspace/guest-cases", strings.HasPrefix(path, "/workspace/guest-cases/"),
+		path == "/workspace/guest-reviews", strings.HasPrefix(path, "/workspace/guest-reviews/"),
 		path == "/workspace/guest-inbox", strings.HasPrefix(path, "/workspace/guest-inbox/"),
 		path == "/stays", path == "/living", path == "/properties",
 		strings.HasPrefix(path, "/stays/property/"), strings.HasPrefix(path, "/living/property/"), strings.HasPrefix(path, "/properties/property/"),

@@ -35,6 +35,7 @@ function lazyPage(label: string, load: () => Promise<ComponentType>) {
 
 const GuestCases = lazyPage("Guest cases", () => import("./guest-cases").then(m => m.GuestCases));
 const CaseRecords = lazyPage("Case records", () => import("./case-records").then(m => m.CaseRecords));
+const GuestReviews = lazyPage("Guest reviews", () => import("./guest-reviews").then(m => m.GuestReviews));
 
 function notice(error: unknown) {
   return error instanceof Error ? error.message : "Something went wrong. Try again.";
@@ -353,6 +354,7 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           <NavLink to="/workspace/jobs">{user.role === "manager" ? "Maintenance" : "Jobs"}</NavLink>
           {user.role === "manager" && <NavLink to="/workspace/guest-inbox">Guest inbox</NavLink>}
           {user.role === "manager" && <NavLink to="/workspace/guest-cases">Guest cases</NavLink>}
+          {user.role === "manager" && <NavLink to="/workspace/guest-reviews">Guest reviews</NavLink>}
           <NavLink to="/workspace/chat">{user.role === "manager" ? "Communications" : "Chat"}</NavLink>
           {user.role !== "worker" && <NavLink to="/workspace/spending">Spending</NavLink>}
           {user.role === "owner" && <NavLink to="/workspace/notifications">Notifications</NavLink>}
@@ -384,6 +386,7 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
             <Route path="guest-cases/:id?" element={<GuestCases />} />
             <Route path="guest-cases/:id/records" element={<CaseRecords />} />
             <Route path="guest-inbox/:id?" element={<GuestInbox />} />
+            <Route path="guest-reviews/:id?" element={<GuestReviews />} />
             <Route path="properties/booking-accounts" element={<BookingAccounts />} />
             <Route path="jobs/checklists" element={<ChecklistTemplates />} />
             <Route path="jobs/checklist-instructions/:id" element={<PropertyChecklistPage />} />
