@@ -68,9 +68,9 @@ func bookingSyncStatus(ctx context.Context, tx pgx.Tx, admin, connection string)
 		COUNT(*) FILTER (WHERE o.state='review'),
 		COUNT(*) FILTER (WHERE e.result='waiting'),
 		COUNT(DISTINCT e.id) FILTER (WHERE e.result='review') +
-		COUNT(DISTINCT b.id) FILTER (WHERE b.state<>'cancelled' AND EXISTS(
+		COUNT(DISTINCT b.id) FILTER (WHERE b.state NOT IN ('cancelled','no_show') AND EXISTS(
 			SELECT FROM booking_sync_stays other WHERE other.unit_id=b.unit_id AND other.id<>b.id
-			AND other.state<>'cancelled' AND other.arrival<b.departure AND other.departure>b.arrival))
+			AND other.state NOT IN ('cancelled','no_show') AND other.arrival<b.departure AND other.departure>b.arrival))
 		FROM booking_streams s LEFT JOIN booking_sync_events e ON e.stream_id=s.id
 		LEFT JOIN booking_outbox o ON o.event_id=e.id LEFT JOIN booking_sync_stays b ON b.id=e.stay_id
 		WHERE s.connection_id=$1 GROUP BY s.id ORDER BY s.method,s.kind`, connection)

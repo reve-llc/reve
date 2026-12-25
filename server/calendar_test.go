@@ -226,7 +226,7 @@ func TestBookingCalendarExport(t *testing.T) {
 	}
 	f.expect(`SELECT COUNT(*) FROM booking_sync_stays`, 3)
 	f.expect(`SELECT COUNT(*) FROM booking_calendar_events`, 0)
-	_, err = f.db.Exec(ctx, `UPDATE booking_sync_stays SET state='cancelled' WHERE connection_id=$1`, other)
+	_, err = f.db.Exec(ctx, `UPDATE booking_sync_stays SET state='cancelled',revision=revision+1 WHERE connection_id=$1`, other)
 	f.check(err)
 	if current := get(); !strings.Contains(current, "STATUS:CANCELLED") || !strings.Contains(current, "SEQUENCE:1") {
 		t.Fatal("missing cancellation")

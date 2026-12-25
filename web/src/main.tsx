@@ -12,6 +12,7 @@ import { NewSpendingRequest, SpendingDetails, SpendingList } from "./spending";
 import { ApprovalRules } from "./approval-rules";
 import { IncomeDetails, NewIncomeReceipt, PropertyActivity } from "./property-activity";
 import { OwnerBrowser } from "./booking-browser";
+import { ReservationCalendar } from "./reservations";
 import { BookingAccounts } from "./booking-accounts";
 import { AssignJob, JobProfiles, PropertySchedule } from "./job-profiles";
 import { ChecklistTemplates, JobPlanDetails, PropertyChecklistPage, ScheduleJobPage, scheduleDate } from "./scheduling";
@@ -159,6 +160,7 @@ function PropertyDetails({ role }: { role: User["role"] }) {
       <h1>{property.name}</h1>
       {role !== "worker" && <div className="page-actions">
         <ChatAction context={{ scope: "property", propertyId: property.id }} label="Property chat" />
+        <Link to={`/workspace/properties/${property.id}/reservations`}>Reservation calendar</Link>
       </div>}
       {role === "owner" && <div className="page-actions">
         <Link to={`/workspace/properties/${property.id}/notification-preferences`}>Notification preferences</Link>
@@ -351,6 +353,7 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           {user.role !== "worker" && <>
             <Route path="properties" element={<Properties />} />
             <Route path="properties/:id" element={<PropertyDetails role={user.role} />} />
+            <Route path="properties/:id/reservations" element={<ReservationCalendar />} />
           </>}
           <Route path="jobs" element={<><h1>Jobs</h1>
             {user.role === "manager" && <div className="page-actions"><Link to="/workspace/jobs/profiles">Job profiles</Link><Link to="/workspace/jobs/checklists">Checklist templates</Link></div>}

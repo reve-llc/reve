@@ -127,7 +127,7 @@ func calendarBytes(rows []exportedNightRange) []byte {
 	for _, r := range rows {
 		fmt.Fprintf(&b, "BEGIN:VEVENT\r\nUID:%x%s\r\nDTSTAMP:%s\r\nSEQUENCE:%d\r\n", tokenHash(r.ID)[:16], calendarUIDDomain, r.Modified.UTC().Format("20060102T150405Z"), r.Sequence)
 		fmt.Fprintf(&b, "DTSTART;VALUE=DATE:%s\r\nDTEND;VALUE=DATE:%s\r\n", strings.ReplaceAll(r.Arrival, "-", ""), strings.ReplaceAll(r.Departure, "-", ""))
-		if r.State == "cancelled" {
+		if r.State == "cancelled" || r.State == "no_show" {
 			b.WriteString("STATUS:CANCELLED\r\n")
 		}
 		b.WriteString("SUMMARY:Unavailable\r\nEND:VEVENT\r\n")

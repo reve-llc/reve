@@ -71,7 +71,7 @@ func (e bookingObservation) valid(kind integration.Operation) bool {
 		(e.Reference == "" || bookingText(e.Reference)) && bookingText(e.ListingID) && bookingText(e.ExternalUnitID) &&
 		a == nil && d == nil && e.Arrival >= "0001-01-01" && e.Arrival < e.Departure &&
 		(e.State == "cancelled" || kind == integration.OpAvailability && e.State == "blocked" ||
-			kind == integration.OpReservations && e.State == "confirmed")
+			kind == integration.OpReservations && (e.State == "confirmed" || e.State == "active" || e.State == "completed" || e.State == "no_show"))
 }
 
 // stageBookingPage is the shared entry point after authenticating the source
@@ -220,12 +220,12 @@ func mergeBookingStay(ctx context.Context, tx pgx.Tx, s bookingStream, unit stri
 		}
 	}
 	type match struct {
-		ID, Unit, Identity string
-		Kind               integration.Operation
-		Revision           int64
-		Same               bool
+		ID, Unit, Identity, State string
+		Kind                      integration.Operation
+		Revision                  int64
+		Same                      bool
 	}
-	rows, err := tx.Query(ctx, `SELECT b.id,b.unit_id,b.identity,b.kind,b.revision,
+	rows, err := tx.Query(ctx, `SELECT b.id,b.unit_id,b.identity,b.state,b.kind,b.revision,
 		(b.state=$5 AND b.arrival=$6 AND b.departure=$7)
 		FROM booking_sync_stays b WHERE b.connection_id=$1 AND (b.identity=$2 OR b.id IN (
 			SELECT e.stay_id FROM booking_sync_events e JOIN booking_streams s ON s.id=e.stream_id
@@ -274,6 +274,8 @@ func mergeBookingStay(ctx context.Context, tx pgx.Tx, s bookingStream, unit stri
 			return "", "review", nil
 		}
 		return m.ID, "linked", nil
+	case m.Kind == integration.OpReservations && !validStayTransition(m.State, e.State):
+		return "", "review", nil
 	}
 	_, err = tx.Exec(ctx, `UPDATE booking_sync_stays SET kind=$2,revision=$3,arrival=$4,departure=$5,state=$6 WHERE id=$1`,
 		m.ID, s.Kind, e.Revision, e.Arrival, e.Departure, e.State)
