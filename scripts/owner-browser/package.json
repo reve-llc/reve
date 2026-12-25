@@ -1,0 +1,12 @@
+{
+  "name": "reve-owner-browser",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node run.mjs",
+    "test": "node --test browser.test.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "1.66.1"
+  }
+}

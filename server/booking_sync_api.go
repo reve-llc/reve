@@ -109,6 +109,9 @@ func (a *app) bookingSync(w http.ResponseWriter, r *http.Request, account user) 
 	}
 	err := pgx.BeginFunc(ctx, a.db, func(tx pgx.Tx) error {
 		if mutate {
+			if input.Method == integration.Browser && input.Action != "replay" {
+				return invalidBooking("Only the paired browser can supply browser observations.")
+			}
 			s, err := openBookingStream(ctx, tx, account.ID, connection, input.Method, input.Kind)
 			if err != nil {
 				return err

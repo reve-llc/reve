@@ -4,6 +4,7 @@ import { api } from "./api";
 import { BookingCalendars } from "./booking-calendars";
 import { RecordView } from "./records";
 import { BookingEmail } from "./booking-email";
+import { BrowserPanel } from "./booking-browser";
 import { BookingSync } from "./booking-sync";
 import { useSave } from "./scheduling";
 
@@ -121,7 +122,8 @@ function Account({ account, properties, saving, change }: {
       })}</ul>
     </section>
     {active.some(m => m.method === "email") && <BookingEmail connection={account.id} />}
-    <BookingSync connection={account.id} active={active.map(m => m.method)} methods={methods} />
+    <BrowserPanel connection={account.id} />
+    <BookingSync connection={account.id} active={active.map(m => m.method)} methods={{...methods,browser:"Owner browser"}} />
     <section>
       <h2>Listings and units</h2>
       <p>New records wait for a confirmed mapping. Multiple listings can share one Reve unit. Reassigning a listing keeps past stays at their original property.</p>

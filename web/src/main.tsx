@@ -11,6 +11,7 @@ import { RecordView } from "./records";
 import { NewSpendingRequest, SpendingDetails, SpendingList } from "./spending";
 import { ApprovalRules } from "./approval-rules";
 import { IncomeDetails, NewIncomeReceipt, PropertyActivity } from "./property-activity";
+import { OwnerBrowser } from "./booking-browser";
 import { BookingAccounts } from "./booking-accounts";
 import { AssignJob, JobProfiles, PropertySchedule } from "./job-profiles";
 import { ChecklistTemplates, JobPlanDetails, PropertyChecklistPage, ScheduleJobPage, scheduleDate } from "./scheduling";
@@ -374,6 +375,7 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           </>}
           {user.role === "manager" && <Route path="spending/new" element={<NewSpendingRequest />} />}
           {user.role === "owner" && <>
+            <Route path="properties/booking-browser/:id" element={<OwnerBrowser />} />
             <Route path="spending/approval-rules" element={<ApprovalRules />} />
             <Route path="notifications" element={<NotificationInbox />} />
             <Route path="notifications/:id" element={<OpenNotification />} />

@@ -161,7 +161,30 @@ func (view *bookingDirectory) load(ctx context.Context, tx pgx.Tx, manager strin
 		}
 		return c, err
 	})
-	return err
+	if err != nil {
+		return err
+	}
+	for _, connection := range view.Connections {
+		for i := range connection.Methods {
+			access := &connection.Methods[i]
+			if access.Method != integration.Browser || access.Revoked {
+				continue
+			}
+			policy, permitted := browserPolicy(connection.ID, connection.Account)
+			var status browserState
+			if err := status.load(ctx, tx, connection.ID, policy, permitted); err != nil {
+				return err
+			}
+			if status.Health != "healthy" {
+				access.Health = status.Health
+				for j := range access.Capabilities {
+					access.Capabilities[j].Available = false
+					access.Capabilities[j].Limitation = status.Guidance
+				}
+			}
+		}
+	}
+	return nil
 }
 
 func invalidBooking(message string) error {
@@ -230,6 +253,9 @@ func (in bookingChange) apply(ctx context.Context, tx pgx.Tx, manager string, pr
                 problem='',generation=generation+1 FROM booking_mappings m JOIN booking_listings l ON m.listing_key=l.id
                 WHERE c.mapping_id=m.id AND l.connection_id=$1`, in.ConnectionID)
 		}
+		if err == nil && (in.Action == "disconnect" || in.Method == integration.Browser) {
+			err = retireBrowser(ctx, tx, in.ConnectionID)
+		}
 		return err
 	case "identify", "import", "confirm":
 		if !slices.Contains(properties, in.PropertyID) {
@@ -249,6 +275,8 @@ func (in bookingChange) apply(ctx context.Context, tx pgx.Tx, manager string, pr
 func simulatedBookingCapabilities(method integration.ConnectionMethod) []integration.Capability {
 	ops := []integration.Operation{integration.OpSync, integration.OpAcknowledge, integration.OpOperationStatus}
 	switch method {
+	case integration.Browser:
+		ops = append(ops, integration.OpReservations, integration.OpSendMessage)
 	case integration.OfficialAPI:
 		ops = append(ops, integration.OpListings, integration.OpReservations, integration.OpAvailability)
 	case integration.Calendar:
@@ -266,6 +294,9 @@ func simulatedBookingCapabilities(method integration.ConnectionMethod) []integra
 }
 
 func (in bookingChange) authorize(ctx context.Context, tx pgx.Tx) error {
+	if in.Method == integration.Browser {
+		return invalidBooking("The Owner must authorize the browser from its pairing page.")
+	}
 	var grants []string
 	for _, cap := range simulatedBookingCapabilities(in.Method) {
 		grants = append(grants, cap.RequiredGrant)
@@ -288,6 +319,11 @@ func requireBookingMethod(ctx context.Context, tx pgx.Tx, id string, method inte
 		id, method).Scan(&access.Account.Channel, &access.Account.ExternalID, &access.Grants, &access.Health, &access.Revoked)
 	if err != nil {
 		return err
+	}
+	if method == integration.Browser {
+		if err := requireBrowserConsent(ctx, tx, id, access.Account); err != nil {
+			return err
+		}
 	}
 	if err := access.Require(integration.OpSync); err != nil {
 		return err
