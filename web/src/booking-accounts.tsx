@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { api } from "./api";
+import { BookingCalendars } from "./booking-calendars";
 import { RecordView } from "./records";
 import { BookingEmail } from "./booking-email";
 import { BookingSync } from "./booking-sync";
@@ -46,7 +47,7 @@ export function BookingAccounts() {
   return <>
     <Link className="back" to="/workspace/properties">Properties</Link>
     <h1>Booking accounts</h1>
-    <p><strong>Simulation only.</strong> Use sample IDs and listings. Reve does not contact booking platforms or charge fees. Never enter passwords, keys or guest information.</p>
+    <p><strong>Simulated accounts.</strong> Use sample IDs and listings. Only enable authorized feeds for synthetic data. Never enter passwords, keys or guest information.</p>
     <RecordView<Directory> path={path}>{initial => <Accounts initial={initial}/>}</RecordView>
   </>;
 }
@@ -148,6 +149,7 @@ function Account({ account, properties, saving, change }: {
         </form>
       </details> : <p>Reconnect a method to add listings.</p>}
     </section>
+    {active.some(m => m.method === "calendar") && <BookingCalendars connection={account.id} />}
     {account.methods.some(m => !m.revoked) && <section>
       <button className="secondary" disabled={saving} onClick={() => {
         if (window.confirm("Revoke all methods for this simulated account? The existing mappings will be kept.")) {

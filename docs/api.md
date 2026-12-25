@@ -373,6 +373,10 @@ A message includes `id`, `sequence`, `authorId`, `author`, `text`, `createdAt`, 
 
 A new chat message and its eligible Android push deliveries commit together. Chat push uses the existing generic notification payload and resolves the authorized conversation when opened. A chat notification includes `kind: "chat_message"` and `conversationId`. Its detail and read endpoints also accept assigned recipients in the worker and manager workspaces.
 
+## Calendar feeds
+
+The [calendar guide](calendar-sync.md) describes supported iCalendar files, authorization, refresh behavior and private export links.
+
 ## Booking capability discovery
 
 `GET /api/v1/booking/capabilities` returns the Admin-only pre-connection
