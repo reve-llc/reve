@@ -52,6 +52,7 @@ func (a *app) requireAccount(next accountHandler) http.HandlerFunc {
 
 func (a *app) handler() http.Handler {
 	api := http.NewServeMux()
+	api.HandleFunc("GET /api/v1/booking/capabilities", a.requireAccount(bookingCapabilities))
 	api.HandleFunc("GET /api/v1/inspections", a.requireAccount(a.inspections))
 	api.HandleFunc("POST /api/v1/inspections", a.requireAccount(a.inspections))
 	api.HandleFunc("GET /api/v1/finance", a.requireAccount(a.finance))

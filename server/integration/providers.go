@@ -1,4 +1,4 @@
-// Package integration defines ports for financial integrations. Providers must
+// Package integration defines ports for booking and financial integrations. Providers must
 // preserve operation IDs through lost responses and status lookups.
 package integration
 
@@ -56,7 +56,10 @@ type AccountingProvider interface {
 type StatementImporter interface {
 	Statement(string, []byte) ([]Transaction, error)
 }
-type BookingProvider interface {
+
+// BookingTransactionProvider retains the legacy transaction simulator during migration.
+// New booking adapters implement BookingProvider and their supported domain interfaces.
+type BookingTransactionProvider interface {
 	Bookings(ctx context.Context, cursor string) (Page, error)
 }
 type DocumentExtractor interface {
