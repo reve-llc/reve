@@ -35,6 +35,24 @@ A property is `{id, name, accessInstructions}`. A job is `{id, title, propertyId
 
 Job-linked conversations and media carry the same property ID as the job. The API applies permissions to every lookup, including direct links. An inaccessible record returns `404`, and list responses include only authorized records. Media responses use `Cache-Control: no-store` and carry the validated content type from the metadata. Storage keys, credentials and bucket URLs stay on the server.
 
+## Booking accounts and units
+
+Admin opens **Properties → a property → Booking accounts** to manage synthetic accounts across their assigned properties. Send the current Admin profile ID as `X-Reve-Profile` for every request. Use only synthetic IDs and listing details. This interface stores no provider credentials and contacts no live providers.
+
+`GET /booking/accounts` returns `{properties, connections}`. Each property includes its rentable units. Each connection includes the channel account, revision, methods with grants, health and effective capabilities, listing review states and counts of records awaiting review or replay. Only the connecting Admin can see a connection, and only while assigned to all its current and proposed properties.
+
+`POST /booking/accounts` returns the updated directory. Include `action` and the fields below. Except for `connect`, send `connectionId` and the current `revision`. If the revision changed, reload and review the current mapping before retrying.
+
+| Action | Fields | Result |
+| --- | --- | --- |
+| `connect` | `account: {channel, externalId}`, `method` | Register one synthetic account per channel and external ID. Methods are `api`, `calendar` and `email`. |
+| `authorize`, `revoke` | `method` | Enable or revoke just that simulated method. |
+| `disconnect` | | Revoke all methods and retain mappings. |
+| `import`, `identify` | `method`, `listingId`, `externalUnitId`, `title`, `unitName`, `amenities` (array), proposed `propertyId` | Simulate discovery with the listing read grant or enter known IDs manually with `identify`. New units wait for confirmation. Conflicting property suggestions pause routing. |
+| `confirm` | Listing `key`, `propertyId` and either `unitId` or `newUnit` (name) | Confirm the assignment. Choose an existing unit to share it with another listing. |
+
+The importer calls `routeBookingRecord` in the import transaction. Only a confirmed mapping permits downstream work. Keep pending or conflicting references for review and retry them after confirmation. A previously routed record keeps its original assignment through disconnects and reassignments. Current method grants and membership still apply on replay.
+
 ## Invitations
 
 ### Account created by a manager

@@ -11,6 +11,7 @@ import { RecordView } from "./records";
 import { NewSpendingRequest, SpendingDetails, SpendingList } from "./spending";
 import { ApprovalRules } from "./approval-rules";
 import { IncomeDetails, NewIncomeReceipt, PropertyActivity } from "./property-activity";
+import { BookingAccounts } from "./booking-accounts";
 import { AssignJob, JobProfiles, PropertySchedule } from "./job-profiles";
 import { ChecklistTemplates, JobPlanDetails, PropertyChecklistPage, ScheduleJobPage, scheduleDate } from "./scheduling";
 import { RentalDetails, RentalListings, RentalsHeader, type Section } from "./rentals/site";
@@ -165,6 +166,7 @@ function PropertyDetails({ role }: { role: User["role"] }) {
         <Link to={`/workspace/income/new/${property.id}`}>Record received income</Link>
         <Link to={`/workspace/jobs/schedule/${property.id}`}>Schedule a job</Link>
         <Link to={`/workspace/properties/${property.id}/schedule`}>Automatic jobs and stays</Link>
+        <Link to="/workspace/properties/booking-accounts">Booking accounts</Link>
         <Link to={`/workspace/jobs/checklist-instructions/${property.id}`}>Property checklist instructions</Link>
       </div>}
       <section className="details"><h2>Access instructions</h2><p>{property.accessInstructions}</p></section>
@@ -357,6 +359,7 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
             <Route path="income/new/:id" element={<NewIncomeReceipt />} />
             <Route path="jobs/profiles" element={<JobProfiles />} />
             <Route path="properties/:id/schedule" element={<PropertySchedule />} />
+            <Route path="properties/booking-accounts" element={<BookingAccounts />} />
             <Route path="jobs/checklists" element={<ChecklistTemplates />} />
             <Route path="jobs/checklist-instructions/:id" element={<PropertyChecklistPage />} />
             <Route path="jobs/schedule/:id" element={<ScheduleJobPage />} />

@@ -1,0 +1,356 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"slices"
+	"strings"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/reve-llc/reve/server/integration"
+)
+
+type bookingProperty struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Units []struct {
+		ID   string `json:"id"`
+		Name string `json:"name"`
+	} `json:"units"`
+}
+
+type bookingListing struct {
+	integration.PropertyMapping
+	Key              string   `json:"key"`
+	Title            string   `json:"title"`
+	UnitName         string   `json:"unitName"`
+	Amenities        []string `json:"amenities"`
+	ReviewPropertyID string   `json:"reviewPropertyId"`
+}
+
+type bookingConnection struct {
+	integration.BookingConnection
+	Revision int64            `json:"revision"`
+	Listings []bookingListing `json:"listings"`
+	Waiting  []struct {
+		ListingID      string `json:"listingId"`
+		ExternalUnitID string `json:"externalUnitId"`
+		Count          int    `json:"count"`
+	} `json:"waiting"`
+}
+
+type bookingDirectory struct {
+	Properties  []bookingProperty   `json:"properties"`
+	Connections []bookingConnection `json:"connections"`
+}
+
+type bookingChange struct {
+	Action         string                       `json:"action"`
+	Account        integration.BookingAccount   `json:"account"`
+	ConnectionID   string                       `json:"connectionId"`
+	Revision       int64                        `json:"revision"`
+	Method         integration.ConnectionMethod `json:"method"`
+	PropertyID     string                       `json:"propertyId"`
+	ListingID      string                       `json:"listingId"`
+	ExternalUnitID string                       `json:"externalUnitId"`
+	Title          string                       `json:"title"`
+	UnitName       string                       `json:"unitName"`
+	Amenities      []string                     `json:"amenities"`
+	Key            string                       `json:"key"`
+	UnitID         string                       `json:"unitId"`
+	NewUnit        string                       `json:"newUnit"`
+}
+
+func (a *app) bookingAccounts(w http.ResponseWriter, r *http.Request, account user) {
+	if account.Role != "manager" {
+		writeError(w, http.StatusForbidden, "Only Admins can manage booking accounts.")
+		return
+	}
+	if r.Header.Get("X-Reve-Profile") != account.ID {
+		writeError(w, http.StatusConflict, "Reload your current workspace to continue.")
+		return
+	}
+	var change bookingChange
+	mutate := r.Method == http.MethodPost
+	if mutate && !readJSON(w, r, &change) {
+		return
+	}
+	ctx := r.Context()
+	var view bookingDirectory
+	err := pgx.BeginFunc(ctx, a.db, func(tx pgx.Tx) error {
+		properties, err := bookingProperties(ctx, tx, account.ID)
+		if err != nil {
+			return err
+		}
+		if mutate {
+			if err := change.apply(ctx, tx, account.ID, properties); err != nil {
+				return err
+			}
+		}
+		return view.load(ctx, tx, account.ID, properties)
+	})
+	writeRecord(w, view, err)
+}
+
+// Keep the controlling profile's property membership stable through routing
+// and account changes, including imports without a current browser session.
+func bookingProperties(ctx context.Context, tx pgx.Tx, manager string) ([]string, error) {
+	rows, err := tx.Query(ctx, `SELECT property_id FROM property_members p
+		JOIN users u ON u.id=p.user_id AND u.role='manager'
+		WHERE p.user_id=$1 ORDER BY property_id FOR KEY SHARE OF p`, manager)
+	properties, err := collect(rows, err, pgx.RowTo[string])
+	if err == nil && len(properties) == 0 {
+		return nil, pgx.ErrNoRows
+	}
+	return properties, err
+}
+
+// A method can affect every listing of an account. A manager who loses
+// membership of even one linked property cannot administer that account.
+const visibleBookingConnection = `c.manager_id=$1 AND c.simulated AND NOT EXISTS (
+	SELECT FROM booking_listings l
+	LEFT JOIN booking_mappings m ON m.listing_key=l.id AND m.ended_at IS NULL
+	LEFT JOIN booking_units u ON u.id=m.unit_id
+	WHERE l.connection_id=c.id AND
+	(l.review_property_id<>ALL($2::uuid[]) OR u.property_id<>ALL($2::uuid[])))`
+
+func (view *bookingDirectory) load(ctx context.Context, tx pgx.Tx, manager string, properties []string) error {
+	rows, err := tx.Query(ctx, `SELECT p.id,p.name,ARRAY(
+			SELECT json_build_object('id',u.id,'name',u.name)
+			FROM booking_units u WHERE u.property_id=p.id ORDER BY u.name)
+		FROM properties p WHERE p.id=ANY($1::uuid[]) ORDER BY p.name,p.id`, properties)
+	view.Properties, err = collect(rows, err, pgx.RowToStructByPos[bookingProperty])
+	if err != nil {
+		return err
+	}
+	rows, err = tx.Query(ctx, `SELECT c.id,c.channel,c.external_id,c.revision,
+		ARRAY(SELECT json_build_object('method',method,'connector',connector,
+			'health',health,'revoked',revoked_at IS NOT NULL,'grants',grants)
+			FROM booking_methods WHERE connection_id=c.id ORDER BY method,connector),
+		ARRAY(SELECT json_build_object('key',l.id,'listingId',l.listing_id,'externalUnitId',l.external_unit_id,
+			'title',l.title,'unitName',l.unit_name,'amenities',l.amenities,'state',l.state,
+			'reviewPropertyId',l.review_property_id,'propertyId',u.property_id,'unitId',u.id)
+			FROM booking_listings l
+			LEFT JOIN booking_mappings m ON m.listing_key=l.id AND m.ended_at IS NULL
+			LEFT JOIN booking_units u ON u.id=m.unit_id
+			WHERE l.connection_id=c.id ORDER BY l.title,l.listing_id,l.external_unit_id),
+		ARRAY(SELECT json_build_object('listingId',listing_id,'externalUnitId',external_unit_id,'count',count(*))
+			FROM booking_record_routes WHERE connection_id=c.id AND mapping_id IS NULL
+			GROUP BY listing_id,external_unit_id ORDER BY listing_id,external_unit_id)
+		FROM booking_connections c WHERE `+visibleBookingConnection+` ORDER BY c.channel,c.external_id`, manager, properties)
+	view.Connections, err = collect(rows, err, func(row pgx.CollectableRow) (bookingConnection, error) {
+		var c bookingConnection
+		err := row.Scan(&c.ID, &c.Account.Channel, &c.Account.ExternalID, &c.Revision, &c.Methods, &c.Listings, &c.Waiting)
+		for i := range c.Methods {
+			access := &c.Methods[i]
+			access.Account = c.Account
+			access.Capabilities = simulatedBookingCapabilities(access.Method)
+			sync := access.Inspect(integration.OpSync)
+			for j, cap := range access.Capabilities {
+				effective := access.Inspect(cap.Operation)
+				if effective.Available && !sync.Available {
+					effective.Available = false
+					effective.Limitation = sync.Limitation + " (" + sync.RequiredGrant + ")"
+				}
+				access.Capabilities[j] = effective
+			}
+		}
+		for i := range c.Listings {
+			c.Listings[i].Account = c.Account
+		}
+		return c, err
+	})
+	return err
+}
+
+func invalidBooking(message string) error {
+	return &workFault{http.StatusBadRequest, message}
+}
+
+func bookingText(value string) bool {
+	return value != "" && len(value) <= 160 && strings.TrimSpace(value) == value && !strings.ContainsAny(value, "\x00\r\n")
+}
+
+func (in bookingChange) apply(ctx context.Context, tx pgx.Tx, manager string, properties []string) error {
+	if in.Action == "connect" {
+		switch in.Account.Channel {
+		case integration.BookingCom, integration.Airbnb, integration.Vrbo, integration.Expedia, integration.Agoda:
+		default:
+			return invalidBooking("Choose a supported booking channel.")
+		}
+		if !bookingText(in.Account.ExternalID) {
+			return invalidBooking("Enter a synthetic account ID.")
+		}
+		err := tx.QueryRow(ctx, `INSERT INTO booking_connections(manager_id,simulated,channel,external_id)
+			VALUES ($1,true,$2,$3) ON CONFLICT DO NOTHING RETURNING id`,
+			manager, in.Account.Channel, in.Account.ExternalID).Scan(&in.ConnectionID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return workConflict("This account is already connected. Use the existing account to manage methods.")
+		}
+		if err != nil {
+			return err
+		}
+		return in.authorize(ctx, tx)
+	}
+	if !validID(in.ConnectionID) {
+		return pgx.ErrNoRows
+	}
+	var revision int64
+	err := tx.QueryRow(ctx, `SELECT c.revision FROM booking_connections c WHERE `+visibleBookingConnection+`
+		AND c.id=$3 FOR UPDATE`, manager, properties, in.ConnectionID).Scan(&revision)
+	if err != nil {
+		return err
+	}
+	if in.Revision != revision {
+		return workConflict("The account changed. Reload and review the latest mappings.")
+	}
+	if _, err := tx.Exec(ctx, `UPDATE booking_connections SET revision=revision+1 WHERE id=$1`, in.ConnectionID); err != nil {
+		return err
+	}
+	switch in.Action {
+	case "authorize":
+		return in.authorize(ctx, tx)
+	case "revoke", "disconnect":
+		tag, err := tx.Exec(ctx, `UPDATE booking_methods SET revoked_at=now(), health='revoked'
+			WHERE connection_id=$1 AND ($2 OR method=$3) AND revoked_at IS NULL`,
+			in.ConnectionID, in.Action == "disconnect", in.Method)
+		if err == nil && tag.RowsAffected() == 0 {
+			return workConflict("No matching active access remains.")
+		}
+		return err
+	case "identify", "import", "confirm":
+		if !slices.Contains(properties, in.PropertyID) {
+			return pgx.ErrNoRows
+		}
+		if in.Action != "confirm" {
+			return in.importListing(ctx, tx)
+		}
+		return in.confirm(ctx, tx, manager)
+	default:
+		return invalidBooking("Choose a booking account action.")
+	}
+}
+
+// Only the simulator can be provisioned here. Real grants and health must
+// come from the authorized adapter, never from the browser.
+func simulatedBookingCapabilities(method integration.ConnectionMethod) []integration.Capability {
+	ops := []integration.Operation{integration.OpSync}
+	switch method {
+	case integration.OfficialAPI:
+		ops = append(ops, integration.OpListings, integration.OpReservations, integration.OpAvailability)
+	case integration.Calendar:
+		ops = append(ops, integration.OpAvailability)
+	case integration.Email:
+		ops = append(ops, integration.OpReservations)
+	default:
+		return nil
+	}
+	var capabilities []integration.Capability
+	for _, op := range ops {
+		capabilities = append(capabilities, integration.Capability{Operation: op, Available: true, RequiredGrant: string(op)})
+	}
+	return capabilities
+}
+
+func (in bookingChange) authorize(ctx context.Context, tx pgx.Tx) error {
+	var grants []string
+	for _, cap := range simulatedBookingCapabilities(in.Method) {
+		grants = append(grants, cap.RequiredGrant)
+	}
+	if len(grants) == 0 {
+		return invalidBooking("Choose a simulated API, calendar or email connection.")
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO booking_methods(connection_id,method,connector,grants,health)
+		VALUES ($1,$2,'simulator',$3,'healthy')
+		ON CONFLICT(connection_id,method,connector) DO UPDATE
+		SET grants=excluded.grants,health=excluded.health,revoked_at=NULL`, in.ConnectionID, in.Method, grants)
+	return err
+}
+
+func requireBookingMethod(ctx context.Context, tx pgx.Tx, id string, method integration.ConnectionMethod, op integration.Operation) error {
+	access := integration.ConnectionAccess{Method: method, Connector: "simulator", Capabilities: simulatedBookingCapabilities(method)}
+	err := tx.QueryRow(ctx, `SELECT c.channel,c.external_id,m.grants,m.health,m.revoked_at IS NOT NULL
+		FROM booking_methods m JOIN booking_connections c ON c.id=m.connection_id
+		WHERE c.id=$1 AND c.simulated AND m.method=$2 AND m.connector='simulator' FOR SHARE`,
+		id, method).Scan(&access.Account.Channel, &access.Account.ExternalID, &access.Grants, &access.Health, &access.Revoked)
+	if err != nil {
+		return err
+	}
+	if err := access.Require(integration.OpSync); err != nil {
+		return err
+	}
+	return access.Require(op)
+}
+
+func (in bookingChange) importListing(ctx context.Context, tx pgx.Tx) error {
+	if !bookingText(in.ListingID) || !bookingText(in.ExternalUnitID) || !bookingText(in.Title) || !bookingText(in.UnitName) || len(in.Amenities) > 50 {
+		return invalidBooking("Check the listing, unit and amenities.")
+	}
+	if in.Amenities == nil {
+		in.Amenities = []string{}
+	}
+	for _, amenity := range in.Amenities {
+		if !bookingText(amenity) {
+			return invalidBooking("Check the amenities.")
+		}
+	}
+	op := integration.OpListings
+	// A known feed or notification identifier can be entered locally.
+	// Only catalog discovery requires the provider's listing.read grant.
+	if in.Action == "identify" {
+		op = integration.OpSync
+	}
+	if err := requireBookingMethod(ctx, tx, in.ConnectionID, in.Method, op); err != nil {
+		var denied *integration.CapabilityError
+		if errors.As(err, &denied) {
+			return workConflict(denied.Error())
+		}
+		return err
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO booking_listings AS l
+		(connection_id,listing_id,external_unit_id,title,unit_name,amenities,review_property_id,state)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,'pending')
+		ON CONFLICT(connection_id,listing_id,external_unit_id) DO UPDATE SET
+		title=excluded.title,unit_name=excluded.unit_name,amenities=excluded.amenities,
+		review_property_id=excluded.review_property_id,
+		state=CASE WHEN l.review_property_id<>excluded.review_property_id THEN 'conflict' ELSE l.state END`,
+		in.ConnectionID, in.ListingID, in.ExternalUnitID, in.Title, in.UnitName, in.Amenities, in.PropertyID)
+	return err
+}
+
+func (in bookingChange) confirm(ctx context.Context, tx pgx.Tx, manager string) error {
+	existing := validID(in.UnitID) && in.NewUnit == ""
+	create := in.UnitID == "" && bookingText(in.NewUnit)
+	if !validID(in.Key) || (!existing && !create) {
+		return invalidBooking("Choose a unit or name a new unit.")
+	}
+	tag, err := tx.Exec(ctx, `UPDATE booking_listings SET review_property_id=$1,state='confirmed'
+		WHERE id=$2 AND connection_id=$3`, in.PropertyID, in.Key, in.ConnectionID)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return pgx.ErrNoRows
+	}
+	if in.UnitID == "" {
+		err = tx.QueryRow(ctx, `INSERT INTO booking_units(property_id,name) VALUES ($1,$2)
+			ON CONFLICT DO NOTHING RETURNING id`, in.PropertyID, in.NewUnit).Scan(&in.UnitID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return workConflict("A unit with this name exists. Choose it from the list.")
+		}
+	} else {
+		err = tx.QueryRow(ctx, `SELECT id FROM booking_units WHERE property_id=$1 AND id=$2`,
+			in.PropertyID, in.UnitID).Scan(&in.UnitID)
+	}
+	if err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx, `UPDATE booking_mappings SET ended_at=now()
+		WHERE listing_key=$1 AND ended_at IS NULL AND unit_id<>$2`, in.Key, in.UnitID); err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `INSERT INTO booking_mappings(listing_key,unit_id,confirmed_by)
+		VALUES ($1,$2,$3) ON CONFLICT DO NOTHING`, in.Key, in.UnitID, manager)
+	return err
+}
