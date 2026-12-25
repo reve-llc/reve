@@ -394,3 +394,7 @@ See the [reservation calendar](reservations.md) for property-scoped reads, appro
 See [booking routing](booking-routing.md) for connection grants, mock pricing, per-property automation and the policy endpoint.
 
 See [guest communication rules](guest-automation.md) for template approvals, scheduled replies and Admin escalation.
+
+## Guest complaints and host claims
+
+See [Guest cases](guest-cases.md) for the Admin case API, private inspection evidence, synthetic provider rules and settlement boundaries.
