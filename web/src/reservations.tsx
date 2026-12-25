@@ -6,14 +6,14 @@ import { RecordView } from "./records";
 import { scheduleDate, serviceName, useSave } from "./scheduling";
 
 type Route = { effective: string; mode: string; reason: string };
-type Account = { id: string; name: string; units: string[]; simulator: boolean; routes: Record<string, Route> };
+type Account = { id: string; name: string; units: string[]; simulator: boolean; direct?: boolean; routes: Record<string, Route> };
 type Revision = { revision: number; kind: string; at: string; arrival?: string; departure?: string };
 type Entry = {
   id: string; unitId: string; reference?: string; connectionId?: string; arrival: string; departure: string;
   revision: number; state: string; history: Revision[];
 };
 type Stay = Entry & { channel: string; kind: string; conflict: boolean; upcoming: boolean };
-type Inquiry = Entry & { connectionId: string; guest: string; thread: string; conversation?: string; expiresAt?: string; stayId?: string };
+type Inquiry = Entry & { direct?: { guests: number; amount: number; currency: string }; connectionId: string; guest: string; thread: string; conversation?: string; expiresAt?: string; stayId?: string };
 type Command = {
   kind: string; unitId: string; target?: string; revision?: number; arrival?: string; departure?: string;
   guest?: string; reference?: string; thread?: string; expiresAt?: string;
@@ -89,7 +89,9 @@ function restriction(account: Account, kind: string) {
 function NewEntry({ view, send }: { view: Calendar; send: Send }) {
   const [choice, setChoice] = useState("");
   const [kind, setKind] = useState("inquire");
-  const account = view.accounts?.find(a => a.id === choice) ?? view.accounts?.[0];
+  const accounts = view.accounts?.filter(a => !a.direct);
+  const account = accounts?.find(a => a.id === choice) ?? accounts?.[0];
+  if (!account && view.accounts?.length) return <p>Start a direct request on the <Link to="/stays">guest page</Link>.</p>;
   if (!account) return <p>Confirm a listing and unit in Booking accounts to add a reservation.</p>;
   const reason = restriction(account, kind);
   return <details>
@@ -102,7 +104,7 @@ function NewEntry({ view, send }: { view: Calendar; send: Send }) {
         guest: field("guest"), arrival: field("arrival"), departure: field("departure") });
     }}>
       <label>Booking account<select value={account.id} onChange={e => setChoice(e.target.value)}>
-        {view.accounts?.map(a => <option value={a.id} key={a.id}>{a.name}</option>)}
+        {accounts?.map(a => <option value={a.id} key={a.id}>{a.name}</option>)}
       </select></label>
       <label>Unit<select key={account.id} name="unit" required>
         {view.units.filter(u => account.units.includes(u.id)).map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
@@ -133,6 +135,7 @@ function EntryActions({ entry, account, send }: { entry: Entry; account?: Accoun
     return reason ? <p className="muted">{reason}</p> :
       <button className="secondary" onClick={() => command(kind)}>{title}</button>;
   };
+  if (entry.state === "inquiry" && account.direct) return <p>The guest can request a hold in My trips.</p>;
   if (entry.state === "inquiry") return !account.simulator ? <p>{restriction(account, "request")}</p> :
     <form className="task-form" onSubmit={event => {
       event.preventDefault();
@@ -163,6 +166,10 @@ function EntryActions({ entry, account, send }: { entry: Entry; account?: Accoun
     </>}
     <div className="work-actions">{button("cancel", "Cancel reservation")}</div>
   </details>;
+}
+
+function DirectQuote({ direct }: Inquiry) {
+  return direct ? <p>Direct · {direct.guests} guests · {(direct.amount / 100).toFixed(2)} {direct.currency} quoted</p> : null;
 }
 
 function Decisions({ view, send }: { view: Calendar; send: Send }) {
@@ -252,6 +259,7 @@ function CalendarView({ initial, path }: { initial: Calendar; path: string }) {
           <strong>{name(i)} · {i.guest} · {serviceName(i.state)}</strong>
           <p>{account(i)?.name} · {i.reference} · Conversation {i.thread}</p>
           <p>{i.arrival} to {i.departure}</p>
+          <DirectQuote {...i} />
           {i.state === "request" && i.expiresAt && <p>Expires {scheduleDate(i.expiresAt)}</p>}
           {i.conversation && <Link to={"/workspace/guest-inbox/" + i.conversation}>Open guest conversation</Link>}
           <History entry={i} title="Inquiry history" />
@@ -270,7 +278,7 @@ function CalendarView({ initial, path }: { initial: Calendar; path: string }) {
               {s.upcoming && " (upcoming)"}</strong>
             <p>{s.arrival} to {s.departure} {s.reference && " · " + s.reference}</p>
             {s.conflict && <p className="error">Conflict · Review overlapping dates for this unit.</p>}
-            {lead && <><p>{lead.guest} · Conversation {lead.thread}</p><History entry={lead} title="Inquiry history" /></>}
+            {lead && <><DirectQuote {...lead} /><p>{lead.guest} · Conversation {lead.thread}</p><History entry={lead} title="Inquiry history" /></>}
             {lead?.conversation && <Link to={"/workspace/guest-inbox/" + lead.conversation}>Open guest conversation</Link>}
             <History entry={s} title="Reservation history" />
             {!block && <Link to={"/workspace/bookings/" + s.id}>Stay earnings</Link>}

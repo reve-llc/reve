@@ -52,6 +52,15 @@ func (a *app) requireAccount(next accountHandler) http.HandlerFunc {
 
 func (a *app) handler() http.Handler {
 	api := http.NewServeMux()
+	api.HandleFunc("GET /api/v1/direct/search", a.directSearch)
+	api.HandleFunc("POST /api/v1/direct/session", a.directSession)
+	api.HandleFunc("DELETE /api/v1/direct/session", a.directSession)
+	api.HandleFunc("GET /api/v1/direct/trips", a.directTrips)
+	api.HandleFunc("POST /api/v1/direct/trips", a.directTrips)
+	api.HandleFunc("GET /api/v1/direct/trips/{id}", a.directTrips)
+	api.HandleFunc("POST /api/v1/direct/trips/{id}", a.directTrips)
+	api.HandleFunc("GET /api/v1/direct/trips/{id}/files/{file}", a.directTrips)
+	api.HandleFunc("GET /api/v1/direct/trips/{id}/cases/{case}/{kind}/{file}", a.directTrips)
 	api.HandleFunc("GET /api/v1/booking/accounts/{id}/email", a.requireAccount(a.bookingEmail))
 	api.HandleFunc("POST /api/v1/booking/accounts/{id}/email", a.requireAccount(a.bookingEmail))
 	api.HandleFunc("GET /api/v1/booking/accounts/{id}/email/files/{file}", a.requireAccount(a.bookingEmail))
@@ -231,7 +240,7 @@ func (a *app) serveWeb(w http.ResponseWriter, r *http.Request) {
 		path == "/workspace/guest-cases", strings.HasPrefix(path, "/workspace/guest-cases/"),
 		path == "/workspace/guest-reviews", strings.HasPrefix(path, "/workspace/guest-reviews/"),
 		path == "/workspace/booking-accounting", path == "/workspace/guest-inbox", strings.HasPrefix(path, "/workspace/guest-inbox/"),
-		path == "/stays", path == "/living", path == "/properties",
+		path == "/trips", strings.HasPrefix(path, "/trips/"), path == "/stays", path == "/living", path == "/properties",
 		strings.HasPrefix(path, "/stays/property/"), strings.HasPrefix(path, "/living/property/"), strings.HasPrefix(path, "/properties/property/"),
 		path == "/workspace/inspections", path == "/workspace/properties", path == "/workspace/jobs", path == "/workspace/notifications", path == "/workspace/chat", path == "/workspace/invitations", path == "/workspace/spending",
 		strings.HasPrefix(path, "/workspace/notifications/"), strings.HasPrefix(path, "/workspace/chat/"), strings.HasPrefix(path, "/workspace/spending/"), strings.HasPrefix(path, "/workspace/income/"),

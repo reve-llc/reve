@@ -30,6 +30,7 @@ type reservationAccount struct {
 	Name      string                       `json:"name"`
 	Units     []string                     `json:"units"`
 	Simulator bool                         `json:"simulator"`
+	Direct    bool                         `json:"direct,omitempty"`
 	Routes    map[b.Operation]bookingRoute `json:"routes"`
 }
 
@@ -50,6 +51,11 @@ type calendarStay struct {
 }
 
 type calendarInquiry struct {
+	Direct *struct {
+		Guests   int    `json:"guests"`
+		Amount   int64  `json:"amount"`
+		Currency string `json:"currency"`
+	} `json:"direct,omitempty"`
 	Conversation *string         `json:"conversation,omitempty"`
 	ID           string          `json:"id"`
 	ConnectionID string          `json:"connectionId"`
@@ -157,7 +163,9 @@ func (v *reservationCalendar) load(ctx context.Context, tx pgx.Tx, viewer, prope
 	if err != nil || !v.Admin {
 		return err
 	}
-	rows, err = tx.Query(ctx, `SELECT (SELECT t.id FROM guest_threads t WHERE t.connection_id=i.connection_id AND t.unit_id=i.unit_id
+	rows, err = tx.Query(ctx, `SELECT (SELECT json_build_object('guests',d.guests,'amount',d.amount,'currency',d.currency)
+            FROM direct_trips d WHERE d.inquiry_id=i.id),
+        (SELECT t.id FROM guest_threads t WHERE t.connection_id=i.connection_id AND t.unit_id=i.unit_id
           AND t.external_id=i.thread_id AND t.reference=i.reference AND t.retain_until>now() AND NOT t.purged AND NOT t.ambiguous),
         i.id,i.connection_id,i.unit_id,i.reference,i.thread_id,i.guest,i.arrival::text,i.departure::text,
         CASE WHEN i.state='request' AND i.expires_at<=now() THEN 'expired' ELSE i.state END,i.revision,i.expires_at,i.stay_id,
@@ -202,6 +210,7 @@ func (v *reservationCalendar) loadAccounts(ctx context.Context, tx pgx.Tx, viewe
 		}
 		v.Accounts[i].Routes = p.Routes
 		v.Accounts[i].Simulator = p.Simulator
+		v.Accounts[i].Direct = p.direct()
 		ids = append(ids, a.ID)
 	}
 	return ids, nil

@@ -15,6 +15,9 @@ const path = "/booking/accounts";
 const channels: Record<string, string> = {
   "booking.com": "Booking.com", airbnb: "Airbnb", vrbo: "Vrbo", expedia: "Expedia", agoda: "Agoda",
 };
+const directHomes: Record<string, string> = {
+  "10000000-0000-4000-8000-000000000001": "mare", "10000000-0000-4000-8000-000000000002": "jacaranda",
+};
 const methods: Record<string, string> = { api: "API", calendar: "Calendar", email: "Email" };
 const permissions: Record<string, string> = {
   "event.acknowledge": "Acknowledge events", "operation.status": "Check delivery status",
@@ -77,7 +80,7 @@ function Accounts({ initial }: { initial: Directory }) {
         select(event.target.value);
         setNotice("");
       }}>
-        {connections.map(c => <option key={c.id} value={c.id}>{channels[c.account.channel]} · {c.account.externalId}</option>)}
+        {connections.map(c => <option key={c.id} value={c.id}>{channels[c.account.channel] ?? "Direct Reve"} · {c.account.externalId}</option>)}
         <option value="">Connect another account</option>
       </select></label>
     </form>}
@@ -85,7 +88,24 @@ function Accounts({ initial }: { initial: Directory }) {
     {notice && <p role="status">{notice}</p>}
     {current ? <Account key={current.id + current.revision} account={current} properties={properties} saving={saving}
       change={(body, message) => change({ ...body, connectionId: current.id, revision: current.revision }, message)} />
-      : <form className="task-form" onSubmit={event => {
+      : <>
+        {properties.filter(p => directHomes[p.id] && !connections.some(c => c.account.channel === "direct" && c.account.externalId === directHomes[p.id])).map(p =>
+          <details key={p.id}>
+            <summary>Direct stays at {p.name}</summary>
+            <form className="task-form" onSubmit={event => {
+              const get = fields(event);
+              change({ action: "publish_direct", propertyId: p.id, unitId: get("unitId") },
+                "Direct demo requests enabled. Review requests on the property calendar.");
+            }}>
+              <p>Publish simulated availability and nightly prices for this demo home. Guests can hold dates for 15 minutes. Decisions start in manual mode.</p>
+              {p.units.length ? <label>Shared unit<select name="unitId" defaultValue="" required>
+                <option value="" disabled>Choose a unit</option>
+                {p.units.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
+              </select></label> : <p>This creates one whole-property unit.</p>}
+              <button disabled={saving}>Enable direct demo requests</button>
+            </form>
+          </details>)}
+        <form className="task-form" onSubmit={event => {
         const get = fields(event);
         change({ action: "connect", account: { channel: get("channel"), externalId: get("externalId") },
           method: get("method") }, "Simulated account connected. Add a listing to review its property.");
@@ -94,13 +114,26 @@ function Accounts({ initial }: { initial: Directory }) {
         <label>Sample account ID<input name="externalId" required maxLength={160}/></label>
         <label>Initial method<select name="method">{Object.entries(methods).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
         <button disabled={saving}>Connect simulated account</button>
-      </form>}
+      </form></>}
   </>;
 }
 
 function Account({ account, properties, saving, change }: {
   account: Connection; properties: Property[]; saving: boolean; change: Change;
 }) {
+  if (account.account.channel === "direct") {
+    const mapped = properties.filter(p => account.listings.some(l => l.propertyId === p.id));
+    return <>
+      {mapped.map(p => <section key={p.id}>
+        <h2>{p.name} · Direct stays</h2>
+        <p>Use the simulator switch below to publish or pause new demo requests. The guest conversation stays available.</p>
+        <Link to={"/workspace/properties/" + p.id + "/reservations"}>Review requests</Link>
+      </section>)}
+      <ReservationOperations connection={account.id} properties={mapped} />
+      <GuestRules connection={account.id} properties={mapped} />
+      <BookingPolicy connection={account.id} properties={mapped} />
+    </>;
+  }
   const active = account.methods.filter(m => m.capabilities.some(c => c.operation === "connection.sync" && c.available));
   const catalog = active.find(m => m.capabilities.some(c => c.operation === "listing.read" && c.available));
   return <>

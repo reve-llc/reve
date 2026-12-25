@@ -111,3 +111,12 @@
   .rentals-hero h1 { font-size: 2.55rem; }
   .rentals-sign-in { padding-inline: .65rem; }
 }
+
+.rentals-navigation nav { flex-wrap: wrap; row-gap: 0; }
+.direct-trips { max-width: 44rem; overflow-wrap: anywhere; }
+.direct-trips article { padding-block: 1rem; border-top: 1px solid var(--border); }
+.direct-trips h2, .direct-trips details, .direct-form { margin-top: 1.4rem; }
+.direct-form { display: grid; gap: .8rem; border-top: 1px solid var(--border); padding-block: 1.15rem; }
+.direct-form button { justify-self: start; }
+.direct-form textarea { min-height: 5rem; }
+.direct-form h2, .direct-form p { margin: 0; }

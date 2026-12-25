@@ -30,13 +30,17 @@ func (k guestCase) deadline(ctx context.Context, tx pgx.Tx, p bookingPolicy) (ti
 		return k.CreatedAt.UTC().AddDate(0, 0, days), "", nil
 	}
 	var state string
+	fallback := "UTC"
+	if p.direct() {
+		fallback = "America/Santo_Domingo"
+	}
 	var cutoff time.Time
 	err := tx.QueryRow(ctx, `SELECT s.state,(s.departure+$4::int)::timestamp AT TIME ZONE
-		coalesce(nullif(a.settings->>'zone',''),jp.zone,'UTC')
+		coalesce(nullif(a.settings->>'zone',''),jp.zone,$7)
 		FROM booking_sync_stays s LEFT JOIN property_automation a ON a.property_id=$5 AND a.manager_id=$6
 		LEFT JOIN job_profiles jp ON jp.manager_id=a.manager_id AND jp.name=coalesce(a.profile,'Default')
 		WHERE s.id=$1 AND s.connection_id=$2 AND s.unit_id=$3 AND s.kind='reservation.read' FOR SHARE OF s`,
-		k.StayID, k.ConnectionID, k.UnitID, days, k.PropertyID, p.admin).Scan(&state, &cutoff)
+		k.StayID, k.ConnectionID, k.UnitID, days, k.PropertyID, p.admin, fallback).Scan(&state, &cutoff)
 	if err != nil {
 		return cutoff, "", err
 	}

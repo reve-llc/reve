@@ -196,6 +196,9 @@ func bookingText(value string) bool {
 }
 
 func (in bookingChange) apply(ctx context.Context, tx pgx.Tx, manager string, properties []string) error {
+	if in.Action == "publish_direct" {
+		return in.publishDirect(ctx, tx, manager, properties)
+	}
 	if in.Action == "connect" {
 		switch in.Account.Channel {
 		case integration.BookingCom, integration.Airbnb, integration.Vrbo, integration.Expedia, integration.Agoda:
@@ -220,10 +223,14 @@ func (in bookingChange) apply(ctx context.Context, tx pgx.Tx, manager string, pr
 		return pgx.ErrNoRows
 	}
 	var revision int64
-	err := tx.QueryRow(ctx, `SELECT c.revision FROM booking_connections c WHERE `+visibleBookingConnection+`
-		AND c.id=$3 FOR UPDATE`, manager, properties, in.ConnectionID).Scan(&revision)
+	var channel integration.Channel
+	err := tx.QueryRow(ctx, `SELECT c.revision,c.channel FROM booking_connections c WHERE `+visibleBookingConnection+`
+		AND c.id=$3 FOR UPDATE`, manager, properties, in.ConnectionID).Scan(&revision, &channel)
 	if err != nil {
 		return err
+	}
+	if channel == integration.Direct {
+		return workConflict("Use Routing and costs to pause this direct listing.")
 	}
 	if in.Revision != revision {
 		return workConflict("The account changed. Reload and review the latest mappings.")

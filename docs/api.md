@@ -4,6 +4,8 @@ Both clients use the same HTTPS API at `/api/v1`. Responses are JSON except for 
 
 ## Sessions
 
+[Direct guest sessions and trips](direct-bookings.md#guest-api) use their own browser cookie and a separate set of public and guest routes.
+
 | Method and path | Request | Response |
 | --- | --- | --- |
 | `POST /session` | `{email, password}` | `201 {user}`. Sets the `reve_session` cookie with Secure, HttpOnly and SameSite=Strict. |
