@@ -33,6 +33,7 @@ function lazyPage(label: string, load: () => Promise<ComponentType>) {
   };
 }
 
+const BookingAccounting = lazyPage("Booking accounting", () => import("./booking-accounting").then(m => m.BookingAccounting));
 const GuestCases = lazyPage("Guest cases", () => import("./guest-cases").then(m => m.GuestCases));
 const CaseRecords = lazyPage("Case records", () => import("./case-records").then(m => m.CaseRecords));
 const GuestReviews = lazyPage("Guest reviews", () => import("./guest-reviews").then(m => m.GuestReviews));
@@ -353,6 +354,7 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           {user.role !== "worker" && <NavLink to="/workspace/properties">Properties</NavLink>}
           <NavLink to="/workspace/jobs">{user.role === "manager" ? "Maintenance" : "Jobs"}</NavLink>
           {user.role === "manager" && <NavLink to="/workspace/guest-inbox">Guest inbox</NavLink>}
+          {user.role === "manager" && <NavLink to="/workspace/booking-accounting">Booking accounting</NavLink>}
           {user.role === "manager" && <NavLink to="/workspace/guest-cases">Guest cases</NavLink>}
           {user.role === "manager" && <NavLink to="/workspace/guest-reviews">Guest reviews</NavLink>}
           <NavLink to="/workspace/chat">{user.role === "manager" ? "Communications" : "Chat"}</NavLink>
@@ -383,6 +385,7 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
             <Route path="income/new/:id" element={<NewIncomeReceipt />} />
             <Route path="jobs/profiles" element={<JobProfiles />} />
             <Route path="properties/:id/schedule" element={<PropertySchedule />} />
+            <Route path="booking-accounting" element={<BookingAccounting />} />
             <Route path="guest-cases/:id?" element={<GuestCases />} />
             <Route path="guest-cases/:id/records" element={<CaseRecords />} />
             <Route path="guest-inbox/:id?" element={<GuestInbox />} />

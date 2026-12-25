@@ -2,6 +2,8 @@
 
 The service runs inside the existing Go API. All provider calls use the in-process simulator. Do not use simulated payment outcomes as proof of settlement. The cutover decision requires a separate rehearsal with anonymized records.
 
+For reservation charges, split payouts and grouped deposits, use [Booking accounting](booking-accounting.md). Enter the deductions on the reservation and match the net statement amount once.
+
 ## Data flow
 
 ```mermaid
