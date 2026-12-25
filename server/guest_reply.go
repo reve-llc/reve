@@ -225,6 +225,11 @@ func (q guestTask) process(ctx context.Context, tx pgx.Tx, now time.Time) error 
 	if reason := guestReplyReason(t, p, saved.File, now); reason != "" {
 		return q.fail(ctx, tx, reason)
 	}
+	if reason, err := validateScheduledReply(ctx, tx, p, t, q.ID, now); err != nil {
+		return err
+	} else if reason != "" {
+		return q.fail(ctx, tx, reason)
+	}
 	if saved.Fault == "reject" {
 		return q.fail(ctx, tx, "The simulator rejected this reply. Review it before proposing a new one.")
 	}

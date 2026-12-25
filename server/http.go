@@ -65,6 +65,8 @@ func (a *app) handler() http.Handler {
 	api.HandleFunc("POST /api/v1/booking/accounts/{id}/browser", a.requireAccount(a.browserSettings))
 	api.HandleFunc("POST /api/v1/booking/browser/{id}", a.browserTask)
 	api.HandleFunc("GET /api/v1/booking/capabilities", a.requireAccount(bookingCapabilities))
+	api.HandleFunc("GET /api/v1/booking/accounts/{id}/guest-rules", a.requireAccount(a.guestAutomation))
+	api.HandleFunc("POST /api/v1/booking/accounts/{id}/guest-rules", a.requireAccount(a.guestAutomation))
 	api.HandleFunc("GET /api/v1/booking/accounts/{id}/operations", a.requireAccount(a.reservationOperations))
 	api.HandleFunc("POST /api/v1/booking/accounts/{id}/operations", a.requireAccount(a.reservationOperations))
 	api.HandleFunc("GET /api/v1/schedule-notifications", a.requireAccount(a.scheduleNotifications))
