@@ -82,6 +82,8 @@ the listed sources establish no automated route. The codes mean the following.
 
 ## Access and evidence
 
+See [Vrbo, Expedia and Agoda](vrbo-expedia-agoda.md) for provider-specific permissions, fixture formats and certification results.
+
 - **Booking.com** lists [connection permissions](https://developers.booking.com/connectivity/docs/connections-api/mapping-connections) by endpoint. Confirm partner onboarding at the [connectivity portal](https://connect.booking.com/), property approval and the additional [request-to-book messaging flag](https://developers.booking.com/connectivity/docs/messaging-api/understanding-the-messaging-api). Check [inventory restrictions](https://developers.booking.com/connectivity/docs/con-faq-rates-availability) and [reservation acknowledgments](https://developers.booking.com/connectivity/docs/reservations-api/reservations-overview) separately.
 - **Airbnb** requires checking [program access and scopes](https://www.airbnb.com/help/article/3418). The [calendar](https://www.airbnb.com/help/article/99) and [Resolution Center](https://www.airbnb.com/help/article/3591) describe different workflows. Keep browser automation off unless specifically permitted under the [applicable terms](https://www.airbnb.com/help/article/2908).
 - **Vrbo** documents [calendar sync](https://help.vrbo.com/articles/How-do-I-import-my-iCal-or-Google-calendar), [inbox and messaging options](https://help.vrbo.com/articles/How-do-I-use-the-Inbox) and [damage deposits](https://help.vrbo.com/articles/How-do-damage-deposits-work). Check integrated manager access and deposit eligibility separately.

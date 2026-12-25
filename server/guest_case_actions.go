@@ -77,6 +77,10 @@ func (k guestCase) restriction(ctx context.Context, tx pgx.Tx, p bookingPolicy, 
 		if k.Category == "damage_deposit" && k.Remedy != "recovery" {
 			return "Prepare a deposit recovery amount.", nil
 		}
+		// A reservation alone does not establish a deposit arrangement.
+		if k.RuleVersion == "vrbo-deposit-pilot-1" && !guestText(k.Basis) {
+			return "Document the eligible deposit arrangement and limit before submitting.", nil
+		}
 		if k.Kind == "host" && (k.Category == "damage" || k.Category == "damage_deposit") {
 			var ok bool
 			err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM guest_case_links h JOIN inspection_events e ON h.source_id=e.operation AND h.kind='inspection'

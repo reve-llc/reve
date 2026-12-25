@@ -118,6 +118,7 @@ function CaseDetail({ initial }: { initial: Detail }) {
     choose("manual");
   });
   const remote = ({ open: "submit", submitted: "respond", disputed: "escalate" } as Record<string,string>)[k.state];
+  const deposit = k.ruleVersion === "vrbo-deposit-pilot-1";
   const pending = k.pending;
   const route = k.routes["claim." + remote];
   const financial = ["resolve","decision"].includes(action);
@@ -140,7 +141,7 @@ function CaseDetail({ initial }: { initial: Detail }) {
       <h2>{serviceName(k.state)} · {k.externalId || "Local case"}</h2>
       <p>{serviceName(k.remedy)} · Requested {money(k.requested,k.currency)}
         {k.approved !== null && " · Approved " + money(k.approved,k.currency)}</p>
-      {k.basis && <p>Alternative basis · {k.basis}</p>}
+      {k.basis && <p>{deposit ? "Deposit arrangement" : "Alternative basis"} · {k.basis}</p>}
       <p>Settlement {k.settlement}. All channel actions are simulated. No payments are issued.</p>
       <p>Synthetic rules · {k.ruleVersion}{deadline && " · " + (k.state === "open" ? "Submit" : k.state === "submitted" ? "Respond" : "Escalate") + " before " + scheduleDate(deadline)}</p>
       {remote && !pending && <p role="status">Claim {remote} · {route.mode} · {route.effective || route.reason} {k.restriction}</p>}
@@ -176,7 +177,7 @@ function CaseDetail({ initial }: { initial: Detail }) {
             <option value="">No stay</option>
             {k.stays.map(s => <option key={s.id} value={s.id}>{s.name} · {s.arrival} · {s.state}</option>)}
           </select></label>
-          <label>Document an alternative basis if needed<textarea name="basis" defaultValue={k.basis} maxLength={4000}/></label>
+          <label>{deposit ? "Document the eligible deposit arrangement and limit" : "Document an alternative basis if needed"}<textarea name="basis" defaultValue={k.basis} maxLength={4000}/></label>
           <label>Remedy<select name="remedy" defaultValue={k.remedy}><option value="service">Service only</option>
             {k.kind === "guest" ? <><option value="partial_refund">Partial refund</option><option value="full_refund">Full refund</option></> :
               <option value="recovery">Recovery</option>}</select></label>

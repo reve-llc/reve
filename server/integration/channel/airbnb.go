@@ -1,9 +1,7 @@
 package channel
 
 import (
-	"bytes"
 	"encoding/json"
-	"io"
 
 	b "github.com/reve-llc/reve/server/integration"
 )
@@ -59,12 +57,7 @@ func encodeAirbnb(r Record) ([]byte, error) {
 
 func decodeAirbnb(data []byte) (Record, error) {
 	var doc airbnbEnvelope
-	d := json.NewDecoder(bytes.NewReader(data))
-	d.DisallowUnknownFields()
-	if err := d.Decode(&doc); err != nil || doc.Earnings.Gross == nil {
-		return Record{}, ErrRecord
-	}
-	if _, err := d.Token(); err != io.EOF {
+	if !singleJSON(data, &doc) || doc.Earnings.Gross == nil {
 		return Record{}, ErrRecord
 	}
 	state := map[string]string{"accepted": "confirmed", "canceled": "cancelled", "checked_in": "active", "checked_out": "completed", "no_show": "no_show"}[doc.Status]
