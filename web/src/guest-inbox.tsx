@@ -136,6 +136,7 @@ function ThreadDetail({ initial, path }: { initial: Conversation; path: string }
       {(t.stayId || t.inquiryId) && <Link to={"/workspace/properties/" + t.propertyId + "/reservations#" + (t.stayId || t.inquiryId)}>
         {serviceName(t.state)} · {t.reference}
       </Link>}
+      <Link to={"/workspace/guest-cases?thread=" + t.id}>Guest cases</Link>
       <Link to={accounts}>Booking accounts</Link>
       <button className="secondary" disabled={saving} onClick={() => save(() => request())}>Refresh</button>
       {t.unread > 0 && <button disabled={saving} onClick={() => act("read")}>Mark {t.unread} read</button>}

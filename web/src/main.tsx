@@ -4,7 +4,7 @@ import {Finance,sections} from "./finance";
 import { ChatAction, ChatDetails, ChatInbox } from "./chat";
 import { NotificationInbox, OpenNotification, PropertyNotificationPreferences } from "./notifications";
 import { JobWorkView, workStateLabel } from "./job-work";
-import { useEffect, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api, APIError, setWorkspaceProfile, workspaceName, type Job, type Property, type User } from "./api";
@@ -22,6 +22,11 @@ import { RentalDetails, RentalListings, RentalsHeader, type Section } from "./re
 import googleButton from "./google-sign-in.png?no-inline";
 import { DeviceAccounts, Join } from "./device-invitations";
 import "./style.css";
+
+const GuestCases = lazy(() => import("./guest-cases").then(
+  module => ({ default: module.GuestCases }),
+  () => ({ default: () => <p role="alert">Guest cases could not load. <a href={window.location.href}>Reload this page</a></p> }),
+));
 
 function notice(error: unknown) {
   return error instanceof Error ? error.message : "Something went wrong. Try again.";
@@ -339,6 +344,7 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           {user.role !== "worker" && <NavLink to="/workspace/properties">Properties</NavLink>}
           <NavLink to="/workspace/jobs">{user.role === "manager" ? "Maintenance" : "Jobs"}</NavLink>
           {user.role === "manager" && <NavLink to="/workspace/guest-inbox">Guest inbox</NavLink>}
+          {user.role === "manager" && <NavLink to="/workspace/guest-cases">Guest cases</NavLink>}
           <NavLink to="/workspace/chat">{user.role === "manager" ? "Communications" : "Chat"}</NavLink>
           {user.role !== "worker" && <NavLink to="/workspace/spending">Spending</NavLink>}
           {user.role === "owner" && <NavLink to="/workspace/notifications">Notifications</NavLink>}
@@ -367,6 +373,7 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
             <Route path="income/new/:id" element={<NewIncomeReceipt />} />
             <Route path="jobs/profiles" element={<JobProfiles />} />
             <Route path="properties/:id/schedule" element={<PropertySchedule />} />
+            <Route path="guest-cases/:id?" element={<Suspense fallback={<p role="status">Loading guest cases…</p>}><GuestCases /></Suspense>} />
             <Route path="guest-inbox/:id?" element={<GuestInbox />} />
             <Route path="properties/booking-accounts" element={<BookingAccounts />} />
             <Route path="jobs/checklists" element={<ChecklistTemplates />} />
