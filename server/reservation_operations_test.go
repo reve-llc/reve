@@ -15,33 +15,38 @@ type operationsFixture struct {
 
 func newOperationsFixture(t *testing.T, property, mode string) *operationsFixture {
 	f := &operationsFixture{syncFixture: newSyncFixture(t), property: property}
+	f.id = f.connect(property, "Synthetic suite")
+	f.configure(mode, "inspect@example.test")
+	return f
+}
+
+func (f *operationsFixture) configure(mode, inspector string) {
+	t, property := f.t, f.property
 	ctx := t.Context()
 	f.do = workspaceTestRequester(t, (&app{db: f.db, objects: &testStore{}}).handler())
 	login := workspaceTestSignIn(t, f.do, f.password)
 	f.manager = login("manager@example.test")
-	f.id = f.connect(property, "Synthetic suite")
 	f.path = "/api/v1/booking/accounts/" + f.id + "/operations?propertyId=" + property
-	invite, err := issueInvitation(ctx, f.db, "inspect@example.test", "inspector", property, nil)
+	invite, err := issueInvitation(ctx, f.db, inspector, "inspector", property, nil)
 	f.check(err)
 	f.do("POST", "/api/v1/invitations/accept", map[string]string{"token": invite.Token, "password": f.password, "name": "Inspector"}, "", nil, 204)
-	f.inspector = login("inspect@example.test")
-	var workerID, email string
-	f.check(f.db.QueryRow(ctx, `SELECT id,email FROM users u JOIN property_members m ON u.id=m.user_id WHERE u.role='worker' AND property_id=$1`, property).Scan(&workerID, &email))
+	f.inspector = login(inspector)
+	var workerID, email, name string
+	f.check(f.db.QueryRow(ctx, `SELECT u.id,u.email,p.name FROM users u JOIN property_members m ON u.id=m.user_id JOIN properties p ON p.id=m.property_id WHERE u.role='worker' AND m.property_id=$1`, property).Scan(&workerID, &email, &name))
 	f.worker = login(email)
 	f.rules = reservationRules{Mode: mode, EveryDays: 1, Standards: "Check the kitchen", CheckoutAccess: "concierge", CheckinMode: "staffed", Services: map[string]serviceRule{}}
-	f.check(f.db.QueryRow(ctx, `SELECT id FROM users WHERE role='inspector'`).Scan(&f.rules.Inspector))
+	f.check(f.db.QueryRow(ctx, `SELECT id FROM users WHERE role='inspector' AND email=$1`, inspector).Scan(&f.rules.Inspector))
 	for i, service := range turnoverServices {
 		rule := serviceRule{staffing: staffing{WorkerID: workerID}, Minutes: 45, At: []string{"15:00", "10:00", "11:00", "13:00", "09:00"}[i]}
 		if service != "inspection" {
 			var template checklistVersion
-			decodeSchedulingResponse(t, f.do("POST", "/api/v1/checklist-templates", map[string]any{"title": service, "serviceType": service, "steps": []checklistStep{{Title: "Verify", RequiredEvidence: []string{"photo"}}}}, f.manager, nil, 201), &template)
+			decodeSchedulingResponse(t, f.do("POST", "/api/v1/checklist-templates", map[string]any{"title": name + " " + service, "serviceType": service, "steps": []checklistStep{{Title: "Verify", RequiredEvidence: []string{"photo"}}}}, f.manager, nil, 201), &template)
 			rule.TemplateID = template.TemplateID
 		}
 		f.rules.Services[service] = rule
 	}
 	f.exec(`INSERT INTO property_automation(manager_id,property_id,settings) VALUES($1,$2,'{"zone":"America/Santo_Domingo"}')`, f.admin, property)
 	f.request(operationRequest{Action: "save", Rules: f.rules}, 200)
-	return f
 }
 
 func (f *operationsFixture) exec(sql string, args ...any) {

@@ -46,6 +46,16 @@ func (f *bookFixture) termsFor(property, owner, key, currency, date string, rate
 
 func newBookFixture(t *testing.T) *bookFixture {
 	f := &bookFixture{reservationFixture: newReservationFixture(t)}
+	for _, id := range []string{f.id, f.other} {
+		f.stage(id, b.OfficialAPI, sampleObservation(1))
+	}
+	f.check(runBookingSync(t.Context(), f.db, time.Now()))
+	f.configureAccounting()
+	return f
+}
+
+func (f *bookFixture) configureAccounting() {
+	t := f.t
 	f.elena = workspaceTestSignIn(t, f.do, f.password)("elena@example.test")
 	f.otherOwner = f.one("SELECT id FROM users WHERE email='elena@example.test'")
 	for id, property := range map[string]string{f.id: casaID, f.other: villaID} {
@@ -60,14 +70,11 @@ func newBookFixture(t *testing.T) *bookFixture {
 		for _, op := range []b.Operation{b.OpFinancialLines, b.OpPayouts, b.OpSettlements} {
 			set(bookingPolicyChange{Action: "rule", Rule: bookingRule{Operation: op, Mode: "automatic", Method: b.Simulation}})
 		}
-		f.stage(id, b.OfficialAPI, sampleObservation(1))
 	}
-	f.check(runBookingSync(t.Context(), f.db, time.Now()))
 	f.casa = f.calendar(casaID).Stays[0].ID
 	f.villa = f.calendar(villaID).Stays[0].ID
 	f.termsFor(casaID, f.ownerID, f.owner, "USD", "2027-01-01", 1000)
 	f.termsFor(villaID, f.otherOwner, f.elena, "USD", "2027-01-01", 2000)
-	return f
 }
 
 func (f *bookFixture) line(stay, kind, currency string, amount int64) payoutPortion {

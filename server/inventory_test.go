@@ -109,6 +109,19 @@ func TestInventoryBookingEchoAndRelease(t *testing.T) {
 		t.Fatal(v)
 	}
 	f.expect("SELECT count(*) FROM booking_inventory_observations WHERE value='0'", 0)
+	// A calendar may echo a release after both listings have converged.
+	var writes int
+	f.check(f.db.QueryRow(ctx, "SELECT count(*) FROM booking_proposals WHERE workflow='inventory'").Scan(&writes))
+	f.check(f.db.QueryRow(ctx, `SELECT id FROM booking_proposals WHERE connection_id=$1 AND operation='availability.release'
+		AND request->>'night'='2027-05-01' AND outcome='confirmed'`, f.second).Scan(&id))
+	for i := 3; i <= 4; i++ {
+		echo := sampleObservation(int64(i))
+		echo.State, echo.Departure, echo.RecordID, echo.Reference = "cancelled", "2027-05-02", "reve-inventory-"+id, ""
+		f.stage(f.second, b.Calendar, echo)
+		f.check(runSchedules(ctx, f.db, time.Now()))
+	}
+	f.expect("SELECT count(*) FROM booking_sync_events WHERE result='echo'", 4)
+	f.expect("SELECT count(*) FROM booking_proposals WHERE workflow='inventory'", writes)
 }
 
 func TestInventoryIndependentPricing(t *testing.T) {
