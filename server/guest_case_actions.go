@@ -79,7 +79,7 @@ func (k guestCase) restriction(ctx context.Context, tx pgx.Tx, p bookingPolicy, 
 		}
 		if k.Kind == "host" && (k.Category == "damage" || k.Category == "damage_deposit") {
 			var ok bool
-			err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM guest_case_events h JOIN inspection_events e ON h.inspection_event=e.operation
+			err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM guest_case_links h JOIN inspection_events e ON h.source_id=e.operation AND h.kind='inspection'
 				JOIN inspections i ON i.id=e.inspection JOIN jobs j ON j.id=i.job_id
 				WHERE h.case_id=$1 AND j.property_id=$2 AND j.withdrawn_at IS NULL AND octet_length(e.photo)>0)`, k.ID, k.PropertyID).Scan(&ok)
 			if err != nil {
@@ -156,6 +156,18 @@ func (k guestCase) evidence(ctx context.Context, tx pgx.Tx, in caseCommand) erro
 		return invalidBooking("Choose one photo or worker claim.")
 	}
 	var id string
+	if validID(in.InspectionEvent) || validID(in.WorkerClaimID) {
+		var linked bool
+		err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM guest_case_records WHERE case_id=$1
+			AND action='link' AND ((kind='inspection' AND source_id=nullif($2,'')::uuid)
+			OR (kind='worker_claim' AND source_id=nullif($3,'')::uuid)))`, k.ID, in.InspectionEvent, in.WorkerClaimID).Scan(&linked)
+		if err != nil {
+			return err
+		}
+		if linked {
+			return workConflict("This source is already linked to the case.")
+		}
+	}
 	if validID(in.InspectionEvent) {
 		return tx.QueryRow(ctx, `SELECT e.operation FROM inspection_events e JOIN inspections i ON i.id=e.inspection JOIN jobs j ON j.id=i.job_id
 			WHERE e.operation=$1 AND j.property_id=$2 AND j.withdrawn_at IS NULL AND octet_length(e.photo)>0 FOR SHARE OF j,e`, in.InspectionEvent, k.PropertyID).Scan(&id)

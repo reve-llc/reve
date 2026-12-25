@@ -4,7 +4,7 @@ import {Finance,sections} from "./finance";
 import { ChatAction, ChatDetails, ChatInbox } from "./chat";
 import { NotificationInbox, OpenNotification, PropertyNotificationPreferences } from "./notifications";
 import { JobWorkView, workStateLabel } from "./job-work";
-import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
+import { lazy, Suspense, type ComponentType, useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api, APIError, setWorkspaceProfile, workspaceName, type Job, type Property, type User } from "./api";
@@ -23,10 +23,18 @@ import googleButton from "./google-sign-in.png?no-inline";
 import { DeviceAccounts, Join } from "./device-invitations";
 import "./style.css";
 
-const GuestCases = lazy(() => import("./guest-cases").then(
-  module => ({ default: module.GuestCases }),
-  () => ({ default: () => <p role="alert">Guest cases could not load. <a href={window.location.href}>Reload this page</a></p> }),
-));
+function lazyPage(label: string, load: () => Promise<ComponentType>) {
+  const Page = lazy<ComponentType>(() => load().then(
+    component => ({ default: component }),
+    () => ({ default: () => <p role="alert">{label} could not load. <a href={window.location.href}>Reload this page</a></p> }),
+  ));
+  return function WorkspacePage() {
+    return <Suspense fallback={<p role="status">Loading {label}…</p>}><Page /></Suspense>;
+  };
+}
+
+const GuestCases = lazyPage("Guest cases", () => import("./guest-cases").then(m => m.GuestCases));
+const CaseRecords = lazyPage("Case records", () => import("./case-records").then(m => m.CaseRecords));
 
 function notice(error: unknown) {
   return error instanceof Error ? error.message : "Something went wrong. Try again.";
@@ -373,7 +381,8 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
             <Route path="income/new/:id" element={<NewIncomeReceipt />} />
             <Route path="jobs/profiles" element={<JobProfiles />} />
             <Route path="properties/:id/schedule" element={<PropertySchedule />} />
-            <Route path="guest-cases/:id?" element={<Suspense fallback={<p role="status">Loading guest cases…</p>}><GuestCases /></Suspense>} />
+            <Route path="guest-cases/:id?" element={<GuestCases />} />
+            <Route path="guest-cases/:id/records" element={<CaseRecords />} />
             <Route path="guest-inbox/:id?" element={<GuestInbox />} />
             <Route path="properties/booking-accounts" element={<BookingAccounts />} />
             <Route path="jobs/checklists" element={<ChecklistTemplates />} />
