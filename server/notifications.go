@@ -54,12 +54,19 @@ const notificationAudience = `(n.kind <> 'chat_message' OR EXISTS (
 const notificationsQuery = `SELECT n.id,n.kind,n.property_id,p.name AS property_name,
 	n.record_id,m.conversation_id,CASE n.kind
 		WHEN 'income_received' THEN 'Income received'
+		WHEN 'schedule_changed' THEN 'Job schedule updated'
 		WHEN 'chat_message' THEN 'New chat message'
 		ELSE 'Service completed' END AS title,
 	n.created_at,n.read_at
 	FROM notifications n JOIN properties p ON p.id=n.property_id
 	LEFT JOIN chat_messages m ON n.kind='chat_message' AND m.id=n.record_id
 	WHERE n.recipient_id=$1 AND ` + notificationAudience
+
+func (a *app) scheduleNotifications(w http.ResponseWriter, r *http.Request, account user) {
+	rows, err := a.db.Query(r.Context(), notificationsQuery+` AND n.kind='schedule_changed' AND n.read_at IS NULL ORDER BY n.created_at DESC`, account.ID)
+	result, err := collect(rows, err, pgx.RowToStructByName[notification])
+	writeRecord(w, result, err)
+}
 
 func (a *app) listNotifications(w http.ResponseWriter, r *http.Request, account user) {
 	if !ownerNotifications(w, account) {
@@ -75,7 +82,7 @@ func (a *app) getNotification(w http.ResponseWriter, r *http.Request, account us
 	if !ok {
 		return
 	}
-	rows, err := a.db.Query(r.Context(), notificationsQuery+` AND n.id=$2 AND ($3='owner' OR n.kind='chat_message')`, account.ID, id, account.Role)
+	rows, err := a.db.Query(r.Context(), notificationsQuery+` AND n.id=$2 AND ($3='owner' OR n.kind IN ('chat_message','schedule_changed'))`, account.ID, id, account.Role)
 	if err != nil {
 		serverError(w, err)
 		return
@@ -90,7 +97,7 @@ func (a *app) readNotification(w http.ResponseWriter, r *http.Request, account u
 		return
 	}
 	result, err := a.db.Exec(r.Context(), `UPDATE notifications n SET read_at=COALESCE(read_at,now())
-		WHERE recipient_id=$1 AND id=$2 AND ($3='owner' OR n.kind='chat_message') AND `+notificationAudience, account.ID, id, account.Role)
+		WHERE recipient_id=$1 AND id=$2 AND ($3='owner' OR n.kind IN ('chat_message','schedule_changed')) AND `+notificationAudience, account.ID, id, account.Role)
 	switch {
 	case err != nil:
 		serverError(w, err)

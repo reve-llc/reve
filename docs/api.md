@@ -210,6 +210,8 @@ Each rule has `id`, `title`, `kind`, `trigger`, `assignment` and `windowMinutes`
 
 Calendar rules skip a nonexistent local time and fire once for a repeated time. The property’s `assignments` maps each service type (or `@task` for tasks) to `{workerId, templateId?}`. A rule using `assignment: "property"` looks up that worker. Use `"worker"` with a rule-level `workerId` to name a worker or `"unassigned"` to defer assignment. Missing or ineligible workers produce an unassigned job. Generated jobs return `automatic: true`. Workers cannot open an `unassigned: true` job until assigned.
 
+For jobs driven by confirmed channel stays, see [reservation job rules and decisions](reservation-jobs.md).
+
 **Runtime.** After migration 019, `reve serve` checks at startup and every minute while running. `reve schedule` runs one sweep with the same database. For deployments that suspend CPU or scale to zero, schedule that command externally every minute or use the [pilot Cloud Scheduler trigger](gcp-pilot.md#automatic-job-dispatch) for on-time dispatch. Without a running scheduler, delayed events are processed on the next sweep. Configuration changes apply prospectively. Removing a stay or rule stops future triggers and leaves existing jobs intact. Each manager, property, profile and rule can generate at most one job per stay ID or local recurrence date. The server records the occurrence and job in the same transaction as the last checked time.
 
 ## Checklist work and evidence

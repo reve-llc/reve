@@ -1,3 +1,4 @@
+import { ReservationOperations } from "./reservation-operations";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { api } from "./api";
@@ -152,6 +153,8 @@ function Account({ account, properties, saving, change }: {
         </form>
       </details> : <p>Reconnect a method to add listings.</p>}
     </section>
+    <ReservationOperations connection={account.id}
+      properties={properties.filter(p => account.listings.some(l => l.state === "confirmed" && l.propertyId === p.id))} />
     <BookingPolicy connection={account.id}
       properties={properties.filter(p => account.listings.some(l => l.state === "confirmed" && l.propertyId === p.id))} />
     {active.some(m => m.method === "calendar") && <BookingCalendars connection={account.id} />}

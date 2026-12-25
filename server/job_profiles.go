@@ -318,7 +318,7 @@ func (a *app) assignJob(w http.ResponseWriter, r *http.Request, account user) {
 		tag, err := tx.Exec(ctx, `UPDATE jobs j SET worker_id=$3
    FROM property_members manager JOIN property_members worker USING(property_id)
    JOIN users u ON u.id=worker.user_id AND u.role='worker'
-   WHERE j.id=$1 AND j.property_id=manager.property_id AND manager.user_id=$2 AND worker.user_id=$3 AND j.worker_id IS NULL`, id, account.ID, input.WorkerID)
+   WHERE j.id=$1 AND j.property_id=manager.property_id AND manager.user_id=$2 AND worker.user_id=$3 AND j.withdrawn_at IS NULL AND j.worker_id IS NULL`, id, account.ID, input.WorkerID)
 		if err != nil {
 			return err
 		}

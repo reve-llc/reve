@@ -1,3 +1,4 @@
+import { ScheduleNotifications } from "./reservation-operations";
 import {Inspections} from "./inspections";
 import {Finance,sections} from "./finance";
 import { ChatAction, ChatDetails, ChatInbox } from "./chat";
@@ -344,6 +345,7 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
         </nav>
       </aside>
       <main className="workspace-content">
+        {user.role !== "owner" && <ScheduleNotifications role={user.role}/>}
         {sessionError && <p className="error" role="alert">{sessionError}</p>}
         <Routes>
           <Route path="inspections" element={<Inspections role={user.role}/>} />
