@@ -57,10 +57,10 @@ func listCalendars(ctx context.Context, tx pgx.Tx, connection string, sources ma
         c.last_success,c.refresh_after,COALESCE(c.problem,''),
         ARRAY(SELECT json_build_object('source',origin.channel || ' · ' || CASE WHEN b.state='blocked' THEN 'Block' ELSE 'Stay' END,
                 'arrival',b.arrival,'departure',b.departure,'conflict',EXISTS(
-                    SELECT FROM booking_sync_stays o WHERE o.unit_id=u.id AND o.id<>b.id AND o.state<>'cancelled'
+                    SELECT FROM booking_sync_stays o WHERE o.unit_id=u.id AND o.id<>b.id AND o.state NOT IN ('cancelled','no_show')
                     AND o.arrival<b.departure AND o.departure>b.arrival))
             FROM booking_sync_stays b JOIN booking_connections origin ON origin.id=b.connection_id
-            WHERE b.unit_id=u.id AND b.state<>'cancelled' ORDER BY b.arrival,b.departure,b.id)
+            WHERE b.unit_id=u.id AND b.state NOT IN ('cancelled','no_show') ORDER BY b.arrival,b.departure,b.id)
         FROM booking_listings l JOIN booking_mappings m ON m.listing_key=l.id AND m.ended_at IS NULL
         JOIN booking_units u ON u.id=m.unit_id LEFT JOIN booking_calendars c ON c.mapping_id=m.id
         WHERE l.connection_id=$1 AND l.state='confirmed' ORDER BY l.title,u.name,m.id`, connection)

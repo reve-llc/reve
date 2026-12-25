@@ -89,7 +89,7 @@ For example, after mapping a Casa Maré listing and unit, publish a simulated AP
 
 A simulated webhook sends only `{"events":[…]}` to `POST /booking/webhooks/{webhookId}` with `Authorization: Bearer <bearer>`. A 202 response means the page was stored. This credential allows ingestion only. Both request paths accept JSON up to 128 KiB and check current method access.
 
-Use positive sequential positions starting at 1 per stream. Retrying an identical event is safe. Use a new event ID and position for each change. Send the provider revision as an increasing positive integer per record, independent of arrival order. Supply property-local ISO dates and an exclusive departure. Reservations accept `confirmed` or `cancelled`. Availability accepts `blocked` or `cancelled`. Supply a shared provider `reference` to link different record IDs across methods. An unreferenced calendar UID stays a separate block until corroborated. A calendar change cannot cancel a reservation.
+Use positive sequential positions starting at 1 per stream. Retrying an identical event is safe. Use a new event ID and position for each change. Send the provider revision as an increasing positive integer per record, independent of arrival order. Supply property-local ISO dates and an exclusive departure. Reservations accept `confirmed`, `active`, `completed`, `no_show` or `cancelled`. Availability accepts `blocked` or `cancelled`. Supply a shared provider `reference` to link different record IDs across methods. An unreferenced calendar UID stays a separate block until corroborated. A calendar change cannot cancel a reservation.
 
 In **Booking accounts → Synchronization**, refresh to see the last successful poll, checkpoint, lag in feed positions, pending acknowledgments and review counts for each stream. The GET response exposes the same fields under `streams`. A missing position holds later changes. Backfill with the original positions and event IDs. Receipt of the next missing position resumes polling immediately. A failed page rolls back its assignments, checkpoint and outgoing acknowledgments together.
 
@@ -386,5 +386,7 @@ authorization it requires. A connector must verify actual account and
 property access before use. See the [booking provider matrix](booking-providers.md).
 
 ## Booking routes and costs
+
+See the [reservation calendar](reservations.md) for property-scoped reads, approvals, stay transitions and change events.
 
 See [booking routing](booking-routing.md) for connection grants, mock pricing, per-property automation and the policy endpoint.
