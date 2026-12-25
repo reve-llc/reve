@@ -1,0 +1,183 @@
+import { useRef, useState, type FormEvent } from "react";
+import { Link, useParams } from "react-router-dom";
+import { api, operationFor } from "./api";
+import { RecordView } from "./records";
+import { scheduleDate, serviceName, useSave } from "./scheduling";
+
+type Option = { id: string; name: string };
+type Source = Option & {
+  kind: string; revision: number; linked: boolean; shareable: boolean; job?: string;
+  file: boolean; guest: boolean; owner: boolean;
+};
+type Settlement = {
+  reference: string; kind: string; currency: string; requested: number; approved: number;
+  matched: number; outstanding: number;
+};
+type View = {
+  revision: number; caseRevision: number; property: string; thread: string; simulator: boolean;
+  workers: Option[]; templates: Option[]; sources: Source[]; settlement?: Settlement;
+  history: { revision: number; caseRevision: number; at: string; actor: string; action: string;
+    kind: string; audience: string; source: string; sourceRevision: number;
+    reference?: string; amount?: number; currency?: string }[];
+};
+
+const key = (s: Source) => s.kind + "/" + s.id;
+const money = (n: number, currency: string) => new Intl.NumberFormat(undefined, { style: "currency", currency }).format(n / 100);
+
+function Amount({ currency }: { currency?: string }) {
+  return <>
+    {!currency && <label>Currency<select name="currency"><option>USD</option><option>DOP</option></select></label>}
+    <label>Amount {currency}<input type="text" inputMode="decimal" required name="amount"
+      pattern="[0-9]{1,10}([.][0-9]{1,2})?" placeholder="60.00" /></label>
+  </>;
+}
+
+function CaseFile({ initial, path }: { initial: View; path: string }) {
+  const [v, setView] = useState(initial);
+  const [notice, notify] = useState("");
+  const [preview, show] = useState(false);
+  const { saving, error, save } = useSave();
+  const operation = useRef<ReturnType<typeof operationFor> | undefined>(undefined);
+  const endpoint = path + "/records";
+  const linked = v.sources.filter(s => s.linked);
+  const jobs = linked.filter(s => s.kind === "job");
+  const available = v.sources.filter(s => !s.linked);
+  const settlement = v.settlement;
+
+  function act(action: string, fields: object, message: string) {
+    notify("");
+    void save(async () => {
+      const data = { action, revision: v.revision, caseRevision: v.caseRevision, ...fields };
+      operation.current = operationFor(operation.current, data);
+      setView(await api<View>(endpoint, { method: "POST", body: { ...data, id: operation.current.id } }));
+      operation.current = undefined;
+      notify(message);
+    });
+  }
+  function submit(e: FormEvent<HTMLFormElement>, action: string) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    const get = (name: string) => String(data.get(name) ?? "").trim();
+    if (action === "link") {
+      const [kind, source] = get("source").split("/");
+      return act(action, { kind, source }, "Source linked.");
+    }
+    if (action === "repair") {
+      return act(action, { title: get("title"), worker: get("worker"), template: get("template"),
+        start: new Date(get("start")).toISOString(), end: new Date(get("end")).toISOString() }, "Repair scheduled.");
+    }
+    const [units, cents = ""] = get("amount").split(".");
+    const amount = Number(units + cents.padEnd(2, "0"));
+    if (action === "match") {
+      return act(action, { amount, currency: settlement?.currency, reference: get("reference") }, "Simulated receipt matched.");
+    }
+    act(action, { amount, currency: get("currency"), kind: "job", source: get("job"), title: get("title"),
+      quote: get("quote") }, "Repair spending submitted. Open the request for its approval status.");
+  }
+  return <div style={{ overflowWrap: "anywhere" }}>
+    <h1>{v.property} · Case records</h1>
+    <div className="page-actions">
+      <button className="secondary" disabled={saving} onClick={() => save(async () => {
+        setView(await api<View>(endpoint)); notify("Records refreshed.");
+      })}>Refresh</button>
+      {v.thread && <Link to={"/workspace/guest-inbox/" + v.thread}>Guest conversation</Link>}
+    </div>
+    {error && <p role="alert" className="error">{error}</p>}
+    {notice && <p role="status">{notice}</p>}
+    <fieldset disabled={saving} style={{ minWidth: 0, border: 0, padding: 0, margin: 0 }}>
+      <section>
+        <h2>Evidence and related work</h2>
+        {available.length > 0 && <form className="task-form" onSubmit={e => submit(e, "link")}>
+          <label>Source record<select required name="source" style={{ maxWidth: "100%" }}>
+            {available.map(s => <option key={key(s)} value={key(s)}>{serviceName(s.kind)} · {s.name} · {s.id.slice(0, 8)}</option>)}
+          </select></label>
+          <button>Link source</button>
+        </form>}
+        <p>Links keep the original permissions. Review each photo before approving it for the guest or current property Owners. Guest access is simulated.</p>
+        {!linked.length && <p className="muted">No linked records yet.</p>}
+        {linked.map(s => <article key={key(s)}>
+          <strong>{serviceName(s.kind)} · {s.name}</strong>
+          <p className="muted">{s.id} · revision {s.revision}</p>
+          <div className="page-actions">
+            {s.job && <Link to={"/workspace/jobs/" + s.job + (s.kind === "worker_claim" ? "#claim-" + s.id : "")}>Open job</Link>}
+            {s.kind === "spending" && <Link to={"/workspace/spending/" + s.id}>Review spending</Link>}
+            {s.file && <a href={"/api/v1" + endpoint + "/" + key(s)}>Download evidence</a>}
+            {(["guest", "owner"] as const).map(audience => {
+              if (!s[audience] && (!s.shareable || (audience === "guest" && !v.thread))) return null;
+              const action = s[audience] ? "revoke" : "share";
+              return <button key={audience} className="secondary" onClick={() => act(action, {
+                kind: s.kind, source: s.id, audience,
+              }, "Photo permissions updated.")}>{s[audience] ? "Remove access for " : "Approve photo for "}
+                {audience === "guest" ? "guest" : "Owners"}</button>;
+            })}
+          </div>
+        </article>)}
+        {v.thread && <button className="secondary" onClick={() => show(!preview)} aria-expanded={preview}>Guest preview</button>}
+        {v.thread && preview && <RecordView<Pick<Source, "id" | "kind">[]> key={v.revision} path={path + "/preview"}>{photos =>
+          photos.length ? <ul>{photos.map((photo, i) => <li key={photo.id}><a href={"/api/v1" + path + "/preview/" + photo.kind + "/" + photo.id}>Photo {i + 1}</a></li>)}</ul>
+            : <p>No photos shared.</p>
+        }</RecordView>}
+      </section>
+      <section>
+        <h2>Repair and spending</h2>
+        <p>Workers see job details. Owners see spending requests. Leave guest information out of both.</p>
+        <details>
+          <summary>Schedule a repair</summary>
+          {!v.templates.length ? <Link to="/workspace/jobs/checklists">Publish a repair or maintenance checklist</Link> :
+            !v.workers.length ? <p>Assign a Worker to this property first.</p> :
+            <form key={v.revision} className="task-form" onSubmit={e => submit(e, "repair")}>
+              <label>Job title<input required name="title" maxLength={120} /></label>
+              <label>Checklist<select name="template">{v.templates.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+              <label>Worker<select name="worker">{v.workers.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+              <label>Start in your time zone<input type="datetime-local" name="start" required /></label>
+              <label>End in your time zone<input type="datetime-local" name="end" required /></label>
+              <button>Schedule and link job</button>
+            </form>}
+        </details>
+        <details>
+          <summary>Request repair spending</summary>
+          {jobs.length === 0 ? <p>Link an existing job or schedule a repair first.</p> :
+            <form key={v.revision} className="task-form" onSubmit={e => submit(e, "spend")}>
+              <label>Linked job<select name="job">{jobs.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+              <Amount />
+              <label>Reason<input name="title" required maxLength={2000} /></label>
+              <label>Technician quote<input name="quote" required maxLength={2000} /></label>
+              <button>Submit for approval</button>
+            </form>}
+        </details>
+      </section>
+      <section>
+        <h2>Simulated settlement</h2>
+        {!settlement ? <p>A resolved case with an approved amount is required.</p> : <>
+          <p>{settlement.kind === "host" ? "Host recovery" : "Guest refund"} · {settlement.reference}</p>
+          <p>Requested {money(settlement.requested, settlement.currency)} · Approved {money(settlement.approved, settlement.currency)}
+            {" · "}Matched {money(settlement.matched, settlement.currency)}</p>
+          <strong>Outstanding {money(settlement.outstanding, settlement.currency)}</strong>
+          {settlement.outstanding > 0 && (v.simulator ?
+            <form key={v.revision} className="task-form" onSubmit={e => submit(e, "match")}>
+              <p>Use a confirmed synthetic receipt only. Matching moves no money.</p>
+              <label>Receipt reference<input name="reference" required maxLength={160} /></label>
+              <Amount currency={settlement.currency} />
+              <button>Match simulated receipt</button>
+            </form> : <p>Enable the simulator in Booking accounts to match receipts.</p>)}
+        </>}
+      </section>
+    </fieldset>
+    <section>
+      <h2>Record history</h2>
+      {v.history.map(h => <p key={h.revision}>{scheduleDate(h.at)} · {h.actor} · {serviceName(h.action)} {h.audience}
+        {" · "}{serviceName(h.kind)} {h.source} · source revision {h.sourceRevision} · case revision {h.caseRevision}
+        {h.reference && h.amount && h.currency && " · " + h.reference + " · " + money(h.amount, h.currency)}</p>)}
+      <p>Case decisions and original inspection or claim links appear in the case history.</p>
+    </section>
+  </div>;
+}
+
+export function CaseRecords() {
+  const { id } = useParams();
+  const path = "/booking/cases/" + encodeURIComponent(id ?? "");
+  return <>
+    <Link className="back" to={"/workspace/guest-cases/" + id}>Back to case</Link>
+    <RecordView<View> key={path} path={path + "/records"}>{initial => <CaseFile initial={initial} path={path} />}</RecordView>
+  </>;
+}

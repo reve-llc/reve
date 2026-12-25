@@ -181,26 +181,39 @@ func (a *app) createSpendingRequest(w http.ResponseWriter, r *http.Request, acco
 	var result spendingRequest
 	var replay bool
 	err := pgx.BeginFunc(ctx, a.db, func(tx pgx.Tx) error {
-		if draft.SourceClaimID != "" {
-			var sourceJob string
-			var tracked bool
-			err := tx.QueryRow(ctx, `SELECT claim.job_id,claim.tracked FROM worker_claims claim
+		return submitSpending(ctx, tx, account, draft, &result, &replay)
+	})
+
+	if replay {
+		writeRecord(w, result, err)
+		return
+	}
+	writeCreated(w, result, err)
+}
+
+// Callers normalize the draft first. A case can commit the request and
+// its reference atomically, using the same approval caps and agreements.
+func submitSpending(ctx context.Context, tx pgx.Tx, account user, draft spendingDraft, result *spendingRequest, replay *bool) error {
+	if draft.SourceClaimID != "" {
+		var sourceJob string
+		var tracked bool
+		err := tx.QueryRow(ctx, `SELECT claim.job_id,claim.tracked FROM worker_claims claim
 				JOIN property_members m ON m.property_id=claim.property_id AND m.user_id=$1
 				WHERE claim.property_id=$2 AND claim.id=$3`, account.ID, draft.PropertyID, draft.SourceClaimID).Scan(&sourceJob, &tracked)
-			if err != nil {
-				return err
-			}
-			if draft.JobID != "" && draft.JobID != sourceJob {
-				return pgx.ErrNoRows
-			}
-			if draft.WorkerPurchase && !tracked {
-				return workConflict("Only a tracked supply claim can authorize a worker purchase.")
-			}
-			draft.JobID = sourceJob
+		if err != nil {
+			return err
 		}
-		var id string
-		var automatic bool
-		err := tx.QueryRow(ctx, `INSERT INTO spending_requests(
+		if draft.JobID != "" && draft.JobID != sourceJob {
+			return pgx.ErrNoRows
+		}
+		if draft.WorkerPurchase && !tracked {
+			return workConflict("Only a tracked supply claim can authorize a worker purchase.")
+		}
+		draft.JobID = sourceJob
+	}
+	var id string
+	var automatic bool
+	err := tx.QueryRow(ctx, `INSERT INTO spending_requests(
 			property_id,job_id,requested_by,operation_id,category,amount,currency,reason,quote,
 			approval_rule_id,approval_rule_category,approval_rule_limit,approval_rule_owner,worker_purchase,fulfillment_claim_id,charge_terms,owner_charge)
 			SELECT m.property_id,$3,$1,$4,$5,$6::text::numeric,$7,$8,$9,
@@ -227,57 +240,50 @@ func (a *app) createSpendingRequest(w http.ResponseWriter, r *http.Request, acco
 			ON CONFLICT (requested_by,operation_id) DO NOTHING RETURNING id,COALESCE(coalesce(owner_charge,amount) < approval_rule_limit AND (charge_terms IS NULL OR EXISTS(
                 SELECT FROM finance_terms a WHERE a.id=charge_terms AND a.owner_id=approval_rule_owner
                 AND NOT (a.terms->>'terminated')::boolean AND owner_charge*100 <= (a.terms->>'limit')::bigint)),false)`,
-			account.ID, draft.PropertyID, optionalID(draft.JobID), draft.OperationID,
-			draft.Category, draft.Amount, draft.Currency, draft.Reason, draft.Quote, draft.WorkerPurchase, optionalID(draft.SourceClaimID)).Scan(&id, &automatic)
-		if errors.Is(err, pgx.ErrNoRows) {
-			result, err = collectSpending(ctx, tx, ` AND request.requested_by=$1 AND request.operation_id=$3`,
-				account.ID, account.Role, draft.OperationID)
-			if err == nil && !draft.matches(result) {
-				return workConflict("This operation ID was already used for a different spending request.")
-			}
-			replay = err == nil
-			return err
+		account.ID, draft.PropertyID, optionalID(draft.JobID), draft.OperationID,
+		draft.Category, draft.Amount, draft.Currency, draft.Reason, draft.Quote, draft.WorkerPurchase, optionalID(draft.SourceClaimID)).Scan(&id, &automatic)
+	if errors.Is(err, pgx.ErrNoRows) {
+		*result, err = collectSpending(ctx, tx, ` AND request.requested_by=$1 AND request.operation_id=$3`,
+			account.ID, account.Role, draft.OperationID)
+		if err == nil && !draft.matches(*result) {
+			return workConflict("This operation ID was already used for a different spending request.")
 		}
+		*replay = err == nil
+		return err
+	}
+	if err != nil {
+		return err
+	}
+	if draft.SourceClaimID != "" {
+		claim, err := lockFulfillmentClaim(ctx, tx, draft.PropertyID, draft.SourceClaimID)
 		if err != nil {
 			return err
 		}
-		if draft.SourceClaimID != "" {
-			claim, err := lockFulfillmentClaim(ctx, tx, draft.PropertyID, draft.SourceClaimID)
-			if err != nil {
+		if claim.Resolution != "" || claim.FollowUp != "" {
+			return workConflict("This claim already has a resolution or a follow-up.")
+		}
+		if claim.Tracked {
+			if err := linkFulfillmentSpending(ctx, tx, draft, claim, id); err != nil {
 				return err
 			}
-			if claim.Resolution != "" || claim.FollowUp != "" {
-				return workConflict("This claim already has a resolution or a follow-up.")
+		} else {
+			if draft.WorkerPurchase {
+				return workConflict("Only a tracked supply claim can authorize a worker purchase.")
 			}
-			if claim.Tracked {
-				if err := linkFulfillmentSpending(ctx, tx, draft, claim, id); err != nil {
-					return err
-				}
-			} else {
-				if draft.WorkerPurchase {
-					return workConflict("Only a tracked supply claim can authorize a worker purchase.")
-				}
-				if _, err := tx.Exec(ctx, `UPDATE worker_claims SET resolution='spending_request',spending_request_id=$2,
+			if _, err := tx.Exec(ctx, `UPDATE worker_claims SET resolution='spending_request',spending_request_id=$2,
 					resolved_by=$3,resolved_at=now() WHERE id=$1`, draft.SourceClaimID, id, account.ID); err != nil {
-					return err
-				}
-			}
-		}
-		if automatic {
-			if _, err = tx.Exec(ctx, `INSERT INTO spending_decisions(request_id,decided_by,decision)
-				SELECT id,approval_rule_owner,'approved' FROM spending_requests WHERE id=$1`, id); err != nil {
 				return err
 			}
 		}
-		result, err = collectSpending(ctx, tx, ` AND request.id=$3`, account.ID, account.Role, id)
-		return err
-	})
-
-	if replay {
-		writeRecord(w, result, err)
-		return
 	}
-	writeCreated(w, result, err)
+	if automatic {
+		if _, err = tx.Exec(ctx, `INSERT INTO spending_decisions(request_id,decided_by,decision)
+				SELECT id,approval_rule_owner,'approved' FROM spending_requests WHERE id=$1`, id); err != nil {
+			return err
+		}
+	}
+	*result, err = collectSpending(ctx, tx, ` AND request.id=$3`, account.ID, account.Role, id)
+	return err
 }
 
 func optionalID(id string) *string {

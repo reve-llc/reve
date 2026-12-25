@@ -398,3 +398,5 @@ See [guest communication rules](guest-automation.md) for template approvals, sch
 ## Guest complaints and host claims
 
 See [Guest cases](guest-cases.md) for the Admin case API, private inspection evidence, synthetic provider rules and settlement boundaries.
+
+See [Case records](case-records.md) for linked evidence, photo approvals, repairs, spending and simulated settlement matches.
