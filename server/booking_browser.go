@@ -79,6 +79,7 @@ type browserState struct {
 	ReadAllowed  bool             `json:"readAllowed"`
 	ReplyAllowed bool             `json:"replyAllowed"`
 	Replies      bool             `json:"replies"`
+	ReplyRule    bool             `json:"replyRule"`
 	Evidence     string           `json:"evidence,omitempty"`
 	Expires      *time.Time       `json:"expires,omitempty"`
 	LastSuccess  *time.Time       `json:"lastSuccess"`
@@ -115,11 +116,12 @@ func (v *browserState) load(ctx context.Context, tx pgx.Tx, id string, p browser
         (SELECT count(*) FROM booking_outbox WHERE browser_id=$1 AND state='checking'),
         (SELECT count(*) FROM booking_outbox WHERE browser_id=$1 AND state='review' AND attempts=0),
         (SELECT count(*) FROM booking_outbox WHERE browser_id=$1 AND state='review' AND attempts>0),
-        (SELECT count(*) FROM booking_outbox WHERE browser_id=$1 AND state='confirmed')
+        (SELECT count(*) FROM booking_outbox WHERE browser_id=$1 AND state='confirmed'),
+        EXISTS(SELECT FROM booking_rules WHERE connection_id=$1 AND operation='message.send')
         FROM (SELECT 1) base LEFT JOIN booking_browsers l ON l.connection_id=$1
         LEFT JOIN booking_methods m ON m.connection_id=l.connection_id AND m.method='browser' AND m.connector='simulator'`, id, p)
 	var offline, same bool
-	if e := row.Scan(&v.Health, &v.Replies, &v.LastSuccess, &v.LastAction, &offline, &same, &v.Queued, &v.Uncertain, &v.Held, &v.Review, &v.Confirmed); e != nil {
+	if e := row.Scan(&v.Health, &v.Replies, &v.LastSuccess, &v.LastAction, &offline, &same, &v.Queued, &v.Uncertain, &v.Held, &v.Review, &v.Confirmed, &v.ReplyRule); e != nil {
 		return e
 	}
 	if !permitted {
@@ -263,6 +265,9 @@ func (a *app) browserSettings(w http.ResponseWriter, r *http.Request, u user) {
 			case "reply":
 				if u.Role != "manager" || !permitted || !p.replies() {
 					return pgx.ErrNoRows
+				}
+				if err = allowDirectBrowserReply(ctx, tx, id, in.Operation); err != nil {
+					return err
 				}
 				err = queueBrowserReply(ctx, tx, id, in.Operation, in.Text)
 			default:

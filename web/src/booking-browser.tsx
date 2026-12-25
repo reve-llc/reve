@@ -6,7 +6,7 @@ import { useSave } from "./scheduling";
 
 type BrowserState = {
   account: {channel: string; externalId: string};
-  health: string; guidance: string; readAllowed: boolean; replyAllowed: boolean; replies: boolean;
+  health: string; guidance: string; readAllowed: boolean; replyAllowed: boolean; replies: boolean; replyRule: boolean;
   lastAction: string; lastSuccess?: string; evidence?: string; expires?: string;
   queued: number; held: number; review: number; uncertain: number; confirmed: number; pairing?: string;
 };
@@ -70,7 +70,8 @@ function Controls({initial, path, owner, connection}: {initial: BrowserState; pa
     {!owner && state.review > 0 && state.health === "healthy" && state.replies &&
       <button className="secondary" disabled={saving} onClick={() => submit({action:"recheck"})}>Check delivery again</button>}
     {state.uncertain > 0 && <p role="alert">{state.uncertain} awaiting independent confirmation. Check the sample thread. Do not resend.</p>}
-    {!owner && state.health === "healthy" && state.replies && state.replyAllowed && <form className="task-form" onSubmit={e => {
+    {!owner && state.replyRule && <p>Use Routing and costs to apply the saved guest reply rule.</p>}
+    {!owner && !state.replyRule && state.health === "healthy" && state.replies && state.replyAllowed && !state.review && !state.uncertain && !state.queued && <form className="task-form" onSubmit={e => {
       e.preventDefault();
       const payload = {text: text.trim()};
       last.current = operationFor(last.current, payload);
