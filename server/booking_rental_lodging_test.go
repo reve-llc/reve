@@ -27,7 +27,13 @@ func (f *inventoryFixture) adapter(c b.Channel) func(int64, int64, string, strin
 	}
 	return func(pos, rev int64, state, departure string) {
 		f.t.Helper()
-		raw, err := p.Encode(channel.Record{Account: v.Choices[0].Account.ExternalID, Listing: "listing", Unit: "room", ID: "ABC", State: state, Revision: rev, Arrival: "2027-05-01", Departure: departure, Currency: "DOP", Amount: 760021})
+		arrival := "2027-05-01"
+		if state == "completed" {
+			checkout, err := time.Parse(time.DateOnly, departure)
+			f.check(err)
+			arrival = checkout.AddDate(0, 0, -4).Format(time.DateOnly)
+		}
+		raw, err := p.Encode(channel.Record{Account: v.Choices[0].Account.ExternalID, Listing: "listing", Unit: "room", ID: "ABC", State: state, Revision: rev, Arrival: arrival, Departure: departure, Currency: "DOP", Amount: 760021})
 		f.check(err)
 		in := providerDocument{PropertyID: f.property, UnitID: f.unit, ListingID: "listing", ExternalUnitID: "room", Position: pos, EventID: fmt.Sprint("receipt-", pos), Payload: string(raw)}
 		f.sendDocument(f.origin, in, 200)
@@ -72,12 +78,14 @@ func TestBookingChannelVrbo(t *testing.T) {
 	}
 	f.expect("SELECT count(*) FROM booking_sync_events WHERE stay_id=$1", 2, v.Stays[0].ID)
 	f.travelerReply()
-	deliver(2, 2, "completed", "2027-05-05")
+	// Exercise eligibility while the synthetic seven-day window is open.
+	checkout := time.Now().UTC().AddDate(0, 0, -1)
+	deliver(2, 2, "completed", checkout.Format(time.DateOnly))
 	open := caseCommand{Action: "open", ConnectionID: f.origin, PropertyID: casaID, UnitID: f.unit, Kind: "host", Category: "damage_deposit", Severity: "major", Responsible: "guest", Note: "Broken glass"}
 	k := f.recordCase(caseView{}, 201, open, 200)
 	amount := int64(3500)
 	k = f.recordCase(k, 202, caseCommand{Action: "prepare", StayID: v.Stays[0].ID, Remedy: "recovery", Currency: "DOP", Amount: &amount}, 200)
-	if k.RuleVersion != "vrbo-deposit-pilot-1" || k.SubmitUntil.UTC().Format(time.DateOnly) != "2027-05-12" || !strings.Contains(k.Restriction, "deposit arrangement") {
+	if k.RuleVersion != "vrbo-deposit-pilot-1" || k.SubmitUntil.UTC().Format(time.DateOnly) != checkout.AddDate(0, 0, 7).Format(time.DateOnly) || !strings.Contains(k.Restriction, "deposit arrangement") {
 		t.Fatal(k)
 	}
 	k = f.recordCase(k, 205, caseCommand{Action: "prepare", StayID: v.Stays[0].ID, Remedy: "recovery", Currency: "DOP", Amount: &amount, Basis: "Simulated refundable damage deposit of DOP 500.00"}, 200)
