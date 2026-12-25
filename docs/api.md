@@ -95,6 +95,47 @@ In **Booking accounts → Synchronization**, refresh to see the last successful 
 
 Check overlapping stays or conflicting references with the provider before publishing a corrected revision. Confirm unmapped listings, then replay. The scheduler retries failed polls with exponential backoff and pauses after five attempts. Acknowledgments run only after commit. A lost reply triggers a status lookup using the original operation ID. Only a verified `not_applied` for the same operation and target permits resubmission. An unavailable outcome or exhausted retry budget requires review. Replay requests another status lookup.
 
+## Booking email
+
+In **Booking accounts**, enable Email, confirm a unit mapping and authorize the exact sender for a trusted relay. Use only synthetic accounts and sample messages in the pilot. The relay must independently verify the original sender before forwarding a notification. Never take a verification result from the received message itself. There is no mailbox login or outgoing email action.
+
+Use the connecting Admin session and current `X-Reve-Profile` on `/booking/accounts/{id}/email`.
+
+- `POST {"action":"rotate","sender":"notifications@example.test"}` replaces the source and returns the private `bearer` once. Store it only in the trusted relay. Revoking Email or disconnecting the account invalidates it permanently.
+- `GET` lists notification outcomes, Message-IDs, record references, revisions and file IDs. Review items come first. Query `?offset=50` for the next 50 rows when `more` is true.
+- `POST {"action":"retry","delivery":"<id>"}` reparses an original after a mapping correction, arrival of a missing reservation or parser update. Only the current authorized sender's review items can be replayed. For corrected source content send a new Message-ID. Keep a stable provider record and advance its revision on a change.
+- `GET /booking/accounts/{id}/email/files/{file}` downloads an untrusted file as a private binary attachment. The importing Admin must retain the original property's membership and attachment access. Reve never serves raw mail or review attachments.
+
+### Relay delivery
+
+Send one raw MIME message per `POST /booking/email/{id}` request with `Content-Type: message/rfc822`, `Authorization: Bearer <bearer>` and `X-Reve-Verified-From: notifications@example.test`. Use the connection ID. Sender verification must match the configured address and single From address exactly. A 202 means durable receipt, including review. Retry interrupted requests with the original Message-ID and payload. Reusing an ID for changed content returns 409. Copies with new IDs link to the same provider notice and deduplicate attachments by content.
+
+The pilot accepts a normalized relay template with one plain text part and one field per line. The following example uses a synthetic reservation.
+
+```text
+From: notifications@example.test
+Message-ID: <notice-1@example.test>
+Content-Type: text/plain; charset=utf-8
+
+Notification: confirmation
+Reservation: ABC
+Listing: listing
+Unit: room
+Revision: 1
+Arrival: 2027-05-01
+Departure: 2027-05-05
+```
+
+| Notification | Required fields beyond Listing, Unit and positive Revision |
+| --- | --- |
+| `confirmation`, `change`, `cancellation` | Reservation reference, Arrival and exclusive Departure in property-local dates |
+| `message`, `claim` | Record ID and Text. A claim may include Amount and Currency |
+| `payout` | Record ID, positive Amount and Currency. Text is optional |
+
+Use the same Reservation reference across APIs, email and calendar feeds. Messages, claims and payouts may omit it for a unit-level notice. If supplied it must match the same account and mapped unit. Use USD or DOP with up to two decimal places. Payout notices remain reconciliation inputs. No financial or guest actions result from email.
+
+The message limit is 4 MiB. Use UTF-8 plain text up to 16 KiB, optionally inside multipart/mixed or multipart/alternative. HTML alternatives are ignored. Up to four PDF, JPEG or PNG attachments of at most 1 MiB each must match their declared media types. Unsupported content and ambiguous matches remain isolated for review.
+
 ## Invitations
 
 ### Account created by a manager

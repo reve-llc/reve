@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { api } from "./api";
 import { RecordView } from "./records";
+import { BookingEmail } from "./booking-email";
 import { BookingSync } from "./booking-sync";
 import { useSave } from "./scheduling";
 
@@ -12,6 +13,8 @@ const channels: Record<string, string> = {
 const methods: Record<string, string> = { api: "API", calendar: "Calendar", email: "Email" };
 const permissions: Record<string, string> = {
   "event.acknowledge": "Acknowledge events", "operation.status": "Check delivery status",
+  "message.read": "Read message notices", "claim.read": "Read claim notices",
+  "payout.read": "Read payout notices", "attachment.read": "Read attachments",
   "connection.sync": "Sync", "listing.read": "Read listings",
   "reservation.read": "Read reservations", "availability.read": "Read availability",
 };
@@ -116,6 +119,7 @@ function Account({ account, properties, saving, change }: {
         </li>;
       })}</ul>
     </section>
+    {active.some(m => m.method === "email") && <BookingEmail connection={account.id} />}
     <BookingSync connection={account.id} active={active.map(m => m.method)} methods={methods} />
     <section>
       <h2>Listings and units</h2>
