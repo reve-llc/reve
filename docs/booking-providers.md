@@ -149,3 +149,6 @@ show the setup. Passing this suite establishes no live provider permissions.
 With `REVE_TEST_DATABASE_URL` set to a test PostgreSQL database, run
 `go test -count=1 ./server -run TestSyntheticBookingSync` to exercise the
 Admin mapping, durable event import and delivery queue after a lost response.
+
+To exercise the owner-controlled browser with Chrome, follow the
+[synthetic browser setup](owner-browser.md).
