@@ -54,7 +54,7 @@ func runSchedules(ctx context.Context, db *pgxpool.Pool, now time.Time) error {
 	failures = append(failures, runRecurring(ctx, db, now), runBookingSync(ctx, db, now), expireBookingRequests(ctx, db, now))
 	failures = append(failures, workflow.Drain(ctx, db, now, &mockPayments, &mockBooks))
 	failures = append(failures, runReservationOperations(ctx, db, now))
-	return errors.Join(append(failures, runCalendars(ctx, db, now, fetchCalendar))...)
+	return errors.Join(append(failures, runCalendars(ctx, db, now, fetchCalendar), runInventory(ctx, db))...)
 }
 
 // Caller holds the manager lock. The cursor and every job it covers commit

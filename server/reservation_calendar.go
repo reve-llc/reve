@@ -127,11 +127,13 @@ func (v *reservationCalendar) load(ctx context.Context, tx pgx.Tx, viewer, prope
 			return err
 		}
 	}
-	rows, err = tx.Query(ctx, `SELECT s.id,s.unit_id,c.channel,s.kind,s.state,s.revision,s.arrival::text,s.departure::text,
+	rows, err = tx.Query(ctx, `SELECT s.id::text,s.unit_id,c.channel,s.kind,s.state,s.revision,s.arrival::text,s.departure::text,
         s.state='confirmed' AND s.arrival>(now() AT TIME ZONE COALESCE(NULLIF(a.settings->>'zone',''),profile.zone,'UTC'))::date,
         s.state NOT IN ('cancelled','no_show') AND EXISTS(SELECT FROM booking_sync_stays other
             WHERE other.unit_id=s.unit_id AND other.id<>s.id AND other.state NOT IN ('cancelled','no_show')
-            AND other.arrival<s.departure AND other.departure>s.arrival),
+            AND other.arrival<s.departure AND other.departure>s.arrival
+            UNION ALL SELECT FROM booking_inventory_nights WHERE unit_id=s.unit_id AND night>=s.arrival AND night<s.departure
+            AND (settings @> '{"maintenance":true}' OR settings @> '{"hold":true}')),
         CASE WHEN c.id=ANY($2::uuid[]) THEN c.id END,
         CASE WHEN c.id=ANY($2::uuid[]) AND s.kind='reservation.read' THEN substr(s.identity,6) END,
         COALESCE((SELECT json_agg(json_build_object('revision',e.revision,'kind',e.kind,'arrival',e.arrival,
@@ -140,7 +142,16 @@ func (v *reservationCalendar) load(ctx context.Context, tx pgx.Tx, viewer, prope
         FROM booking_sync_stays s JOIN booking_units u ON u.id=s.unit_id JOIN booking_connections c ON c.id=s.connection_id
         LEFT JOIN property_automation a ON a.property_id=u.property_id AND a.manager_id=c.manager_id
         LEFT JOIN job_profiles profile ON profile.manager_id=a.manager_id AND profile.name=COALESCE(a.profile,'Default')
-        WHERE u.property_id=$1 ORDER BY s.arrival,s.id`, property, connections)
+        WHERE u.property_id=$1
+        UNION ALL SELECT n.unit_id||'-'||night||'-'||flag.key,n.unit_id,'Reve · '||flag.label,
+            'availability.read','blocked',n.revision,night::text,(night+1)::text,false,
+            (n.settings @> '{"maintenance":true,"hold":true}' OR EXISTS(SELECT FROM booking_sync_stays s
+                WHERE s.unit_id=n.unit_id AND s.arrival<=n.night AND s.departure>n.night AND s.state NOT IN ('cancelled','no_show'))),
+            NULL,NULL,'[]'::json
+            FROM booking_inventory_nights n JOIN booking_units u ON u.id=n.unit_id
+            CROSS JOIN (VALUES ('maintenance','Maintenance'),('hold','Temporary hold')) flag(key,label)
+            WHERE u.property_id=$1 AND n.settings->>flag.key='true'
+        ORDER BY 7,1`, property, connections)
 	v.Stays, err = collect(rows, err, pgx.RowToStructByPos[calendarStay])
 	if err != nil || !v.Admin {
 		return err

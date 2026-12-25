@@ -124,6 +124,8 @@ func (a *app) handler() http.Handler {
 	api.HandleFunc("PUT /api/v1/properties/{id}/notification-preferences", a.requireAccount(a.setNotificationPreferences))
 	api.HandleFunc("GET /api/v1/properties", a.requireAccount(a.listProperties))
 	api.HandleFunc("GET /api/v1/properties/{id}", a.requireAccount(a.getProperty))
+	api.HandleFunc("GET /api/v1/properties/{id}/inventory", a.requireAccount(a.inventory))
+	api.HandleFunc("POST /api/v1/properties/{id}/inventory", a.requireAccount(a.inventory))
 	api.HandleFunc("GET /api/v1/properties/{id}/reservations", a.requireAccount(a.reservations))
 	api.HandleFunc("POST /api/v1/properties/{id}/reservations", a.requireAccount(a.reservations))
 	api.HandleFunc("GET /api/v1/properties/{id}/activity", a.requireAccount(a.propertyActivity))

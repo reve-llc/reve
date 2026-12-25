@@ -389,6 +389,6 @@ property access before use. See the [booking provider matrix](booking-providers.
 
 ## Booking routes and costs
 
-See the [reservation calendar](reservations.md) for property-scoped reads, approvals, stay transitions and change events.
+See the [reservation calendar](reservations.md) for property-scoped reads, approvals, stay transitions and change events. Admins can also manage [nightly inventory and pricing](booking-inventory.md).
 
 See [booking routing](booking-routing.md) for connection grants, mock pricing, per-property automation and the policy endpoint.

@@ -242,7 +242,9 @@ func (c reservationCommand) checkAvailability(ctx context.Context, tx pgx.Tx, p 
 	err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_sync_stays WHERE unit_id=$1
         AND arrival<$3 AND departure>$2 AND state NOT IN ('cancelled','no_show')
         AND id IS DISTINCT FROM NULLIF($4,'')::uuid
-        AND NOT(connection_id=$5 AND identity='stay:'||$6 AND kind='availability.read'))`,
+        AND NOT(connection_id=$5 AND identity='stay:'||$6 AND kind='availability.read')
+        UNION ALL SELECT FROM booking_inventory_nights WHERE unit_id=$1 AND night>=$2 AND night<$3
+        AND (settings @> '{"maintenance":true}' OR settings @> '{"hold":true}'))`,
 		c.UnitID, c.Arrival, c.Departure, except, p.connection, c.Reference).Scan(&conflict)
 	if err == nil && conflict {
 		return workConflict("Another reservation or block holds these nights. Review the calendar first.")
