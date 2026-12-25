@@ -32,13 +32,13 @@ const entryGateRecord = `(SELECT jsonb_strip_nulls(jsonb_build_object(
 	'state', CASE WHEN gate.released_by IS NULL THEN 'blocked' ELSE 'released' END,
 	'requirement', gate.requirement, 'releasedBy', gate.released_by,
 	'prerequisiteJobId', CASE WHEN $2 <> 'worker' OR prerequisite.worker_id=$1 THEN prerequisite.id END
-)) FROM job_entry_status gate JOIN jobs prerequisite ON prerequisite.id=gate.prerequisite_job_id
+)) FROM job_entry_status gate LEFT JOIN jobs prerequisite ON prerequisite.id=gate.prerequisite_job_id
 WHERE gate.job_id=j.id)`
 
 const linkedTurnoverRecords = `COALESCE((SELECT jsonb_agg(
 	jsonb_build_object('id', dependent.id, 'title', dependent.title) ORDER BY dependent.title, dependent.id
 ) FROM job_entry_requirements gate JOIN jobs dependent ON dependent.id=gate.job_id
-WHERE gate.prerequisite_job_id=j.id AND ($2 <> 'worker' OR dependent.worker_id=$1) AND gate.requirement=`
+WHERE gate.prerequisite_job_id=j.id AND dependent.withdrawn_at IS NULL AND ($2 <> 'worker' OR dependent.worker_id=$1) AND gate.requirement=`
 
 const linkedCleaningRecords = linkedTurnoverRecords + `'checkout'),'[]'::jsonb)`
 const linkedCheckinRecords = linkedTurnoverRecords + `'cleaning'),'[]'::jsonb)`
@@ -147,7 +147,7 @@ func configureTurnover(ctx context.Context, tx pgx.Tx, id, service string, input
 		JOIN job_plans plan ON plan.job_id=source.id
 		JOIN checklist_versions version ON version.id=plan.checklist_version_id
 		JOIN checklist_templates template ON template.id=version.template_id
-		WHERE source.id=$2 AND source.property_id=$3 AND CASE $4
+		WHERE source.id=$2 AND source.withdrawn_at IS NULL AND source.property_id=$3 AND CASE $4
 			WHEN 'checkout' THEN plan.checkout_access_method IS NOT NULL
 			WHEN 'cleaning' THEN template.service_type='cleaning'
 		END`, id, input.PrerequisiteJobID, input.PropertyID, requirement)

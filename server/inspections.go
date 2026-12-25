@@ -15,7 +15,8 @@ import (
 // existing roles just because its handler checks only for worker restrictions.
 func inspectionRoute(pattern string) bool {
 	switch pattern {
-	case "GET /api/v1/session", "POST /api/v1/session/role", "POST /api/v1/native/session/role", "GET /api/v1/inspections", "POST /api/v1/inspections":
+	case "GET /api/v1/schedule-notifications", "PUT /api/v1/notifications/{id}/read",
+		"GET /api/v1/session", "POST /api/v1/session/role", "POST /api/v1/native/session/role", "GET /api/v1/inspections", "POST /api/v1/inspections":
 		return true
 	}
 	return false
@@ -24,7 +25,7 @@ func inspectionRoute(pattern string) bool {
 const inspectionScope = ` FROM inspections i JOIN jobs j ON j.id=i.job_id
  JOIN property_members m ON m.property_id=j.property_id AND m.user_id=$1
  JOIN properties p ON p.id=j.property_id JOIN users u ON u.id=i.inspector
- WHERE ($2 IN ('manager','owner') OR ($2='worker' AND j.worker_id=$1) OR ($2='inspector' AND i.inspector=$1))`
+ WHERE j.withdrawn_at IS NULL AND ($2 IN ('manager','owner') OR ($2='worker' AND j.worker_id=$1) OR ($2='inspector' AND i.inspector=$1))`
 
 type inspectionChange struct {
 	Operation string `json:"operation"`
@@ -43,14 +44,14 @@ func (a *app) inspections(w http.ResponseWriter, r *http.Request, u user) {
 	if r.Method == "GET" {
 		var records, people json.RawMessage
 		err := a.db.QueryRow(ctx, `SELECT coalesce(jsonb_agg(q),'[]') FROM (
- SELECT i.id,i.job_id,i.required,i.standards,i.state,i.created_at,j.title,p.name property,u.name inspector,
+ SELECT i.id,i.job_id,(SELECT scheduled_at FROM job_plans WHERE job_id=j.id) AS scheduled_at,i.required,i.standards,i.state,i.created_at,j.title,p.name property,u.name inspector,
  ARRAY(SELECT jsonb_build_object('operation',e.operation,'action',e.action,'note',e.note,'severity',e.severity,'at',e.created_at,'author',author.name,'photo',encode(e.photo,'base64'))
  FROM inspection_events e JOIN users author ON author.id=e.actor WHERE e.inspection=i.id AND ($2<>'owner' OR e.action IN ('passed','returned','corrected')) ORDER BY e.created_at) history`+inspectionScope+` ORDER BY i.created_at DESC) q`, u.ID, u.Role).Scan(&records)
 		if err == nil && u.Role == "manager" {
 			err = a.db.QueryRow(ctx, `SELECT coalesce(jsonb_agg(q),'[]') FROM (
  SELECT p.name property,j.title,j.id job,u.name,u.id FROM property_members m JOIN properties p ON p.id=m.property_id JOIN jobs j ON j.property_id=p.id
  JOIN property_members other ON other.property_id=p.id JOIN users u ON u.id=other.user_id AND u.role='inspector'
- WHERE m.user_id=$1 ORDER BY p.name,j.title,u.name) q`, u.ID).Scan(&people)
+ WHERE m.user_id=$1 AND j.withdrawn_at IS NULL ORDER BY p.name,j.title,u.name) q`, u.ID).Scan(&people)
 		}
 		if err != nil {
 			serverError(w, err)
@@ -86,13 +87,13 @@ func (a *app) inspections(w http.ResponseWriter, r *http.Request, u user) {
 			return tx.QueryRow(ctx, `INSERT INTO inspections(id,job_id,assigned_by,inspector,standards,required)
  SELECT $1,j.id,$2,u.id,$5,$6 FROM jobs j JOIN property_members m ON m.property_id=j.property_id AND m.user_id=$2
  JOIN property_members a ON a.property_id=j.property_id JOIN users u ON u.id=a.user_id AND u.role='inspector'
- WHERE j.id=$3 AND u.id=$4 ON CONFLICT(id) DO UPDATE SET id=excluded.id WHERE inspections.assigned_by=excluded.assigned_by AND inspections.job_id=excluded.job_id AND inspections.inspector=excluded.inspector AND inspections.standards=excluded.standards AND inspections.required=excluded.required RETURNING id`, c.Operation, u.ID, c.Job, c.Inspector, c.Note, c.Required).Scan(&id)
+ WHERE j.id=$3 AND u.id=$4 AND j.withdrawn_at IS NULL FOR SHARE OF j ON CONFLICT(id) DO UPDATE SET id=excluded.id WHERE inspections.assigned_by=excluded.assigned_by AND inspections.job_id=excluded.job_id AND inspections.inspector=excluded.inspector AND inspections.standards=excluded.standards AND inspections.required=excluded.required RETURNING id`, c.Operation, u.ID, c.Job, c.Inspector, c.Note, c.Required).Scan(&id)
 		}
 		if !validID(c.ID) {
 			return pgx.ErrNoRows
 		}
 		var state string
-		if err := tx.QueryRow(ctx, "SELECT i.state"+inspectionScope+" AND i.id=$3 FOR UPDATE OF i", u.ID, u.Role, c.ID).Scan(&state); err != nil {
+		if err := tx.QueryRow(ctx, "SELECT i.state"+inspectionScope+" AND i.id=$3 FOR UPDATE OF j,i", u.ID, u.Role, c.ID).Scan(&state); err != nil {
 			return err
 		}
 		var replay bool
@@ -103,6 +104,14 @@ func (a *app) inspections(w http.ResponseWriter, r *http.Request, u user) {
 		case "returned", "passed":
 			if u.Role != "inspector" || state != "assigned" && state != "corrected" {
 				return pgx.ErrNoRows
+			}
+			var blocked bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM reservation_jobs r JOIN job_entry_status g ON g.job_id=r.job_id
+                WHERE r.inspection_id=$1 AND g.released_by IS NULL)`, c.ID).Scan(&blocked); err != nil {
+				return err
+			}
+			if blocked {
+				return workConflict("Wait for the cleaning to be validated before inspecting.")
 			}
 		case "corrected":
 			if u.Role != "worker" || state != "returned" {
@@ -127,6 +136,11 @@ func (a *app) inspections(w http.ResponseWriter, r *http.Request, u user) {
 		}
 		return err
 	})
+	var fault *workFault
+	if errors.As(err, &fault) {
+		writeError(w, fault.status, fault.message)
+		return
+	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		missing(w)
 		return

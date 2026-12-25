@@ -15,8 +15,8 @@ import (
 const (
 	propertyMember  = `EXISTS (SELECT FROM property_members m WHERE m.property_id = p.id AND m.user_id = $1)`
 	propertyVisible = propertyMember + ` AND ($2 <> 'worker' OR EXISTS (
-		SELECT FROM jobs j WHERE j.property_id = p.id AND j.worker_id = $1))`
-	jobVisible   = propertyMember + ` AND ($2 <> 'worker' OR j.worker_id = $1)`
+		SELECT FROM jobs j WHERE j.property_id = p.id AND j.worker_id = $1 AND j.withdrawn_at IS NULL))`
+	jobVisible   = propertyMember + ` AND j.withdrawn_at IS NULL AND ($2 <> 'worker' OR j.worker_id = $1)`
 	mediaVisible = propertyMember + ` AND ($2 <> 'worker' OR j.worker_id = $1)`
 	chatVisible  = propertyMember + ` AND ($2 = 'manager' OR
 		($2 = 'owner' AND c.job_id IS NULL) OR ($2 = 'worker' AND j.worker_id = $1))`
@@ -93,7 +93,7 @@ const assignedSteps = `COALESCE(CASE WHEN plan.task_instructions IS NOT NULL THE
 
 const jobQuery = `SELECT j.id,j.title,
 	CASE WHEN plan.task_instructions IS NOT NULL THEN 'task' WHEN plan.job_id IS NOT NULL THEN 'workflow' ELSE '' END AS kind,
-	EXISTS(SELECT FROM automatic_jobs auto WHERE auto.job_id=j.id) AS automatic,p.id AS property_id,p.name AS property_name,
+	(EXISTS(SELECT FROM automatic_jobs auto WHERE auto.job_id=j.id) OR EXISTS(SELECT FROM reservation_jobs r WHERE r.job_id=j.id)) AS automatic,p.id AS property_id,p.name AS property_name,
 	COALESCE(plan.access_instructions,p.access_instructions) AS access_instructions,COALESCE(u.name,'Unassigned') AS worker_name,j.worker_id IS NULL AS unassigned,
 	CASE WHEN plan.job_id IS NOT NULL THEN jsonb_strip_nulls(jsonb_build_object(
 		'accessStart',plan.access_start,'accessEnd',plan.access_end,'scheduledAt',plan.scheduled_at,

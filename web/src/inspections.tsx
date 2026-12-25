@@ -1,3 +1,4 @@
+import { scheduleDate } from "./scheduling";
 import { useState, useEffect, useRef } from "react";
 import { api, operationFor, type Role } from "./api";
 
@@ -5,6 +6,7 @@ type Inspection = {
   id: string;
   title: string;
   property: string;
+  scheduled_at?: string;
   standards: string;
   state: string;
   required: boolean;
@@ -102,6 +104,7 @@ export function Inspections({ role }: { role: Role }) {
           <p>
             {i.inspector} · {i.state} {i.required && i.state !== "passed" && "· Required before check-in"}
           </p>
+          {i.scheduled_at && <p>{scheduleDate(i.scheduled_at)}</p>}
           <p>{i.standards}</p>
           {i.history.map((h) => (
             <details key={h.operation}>
