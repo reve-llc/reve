@@ -218,6 +218,9 @@ func (in bookingChange) apply(ctx context.Context, tx pgx.Tx, manager string, pr
 		if err == nil && tag.RowsAffected() == 0 {
 			return workConflict("No matching active access remains.")
 		}
+		if err == nil && (in.Action == "disconnect" || in.Method == integration.Email) {
+			_, err = tx.Exec(ctx, `DELETE FROM booking_email_sources WHERE connection_id=$1`, in.ConnectionID)
+		}
 		if err == nil {
 			_, err = tx.Exec(ctx, `UPDATE booking_streams SET webhook_hash=NULL
 				WHERE connection_id=$1 AND ($2 OR method=$3)`, in.ConnectionID, in.Action == "disconnect", in.Method)
@@ -251,7 +254,7 @@ func simulatedBookingCapabilities(method integration.ConnectionMethod) []integra
 	case integration.Calendar:
 		ops = append(ops, integration.OpAvailability)
 	case integration.Email:
-		ops = append(ops, integration.OpReservations)
+		ops = append(ops, integration.OpReservations, integration.OpMessages, integration.OpClaims, integration.OpPayouts, integration.OpAttachment)
 	default:
 		return nil
 	}

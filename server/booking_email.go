@@ -1,0 +1,195 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/mail"
+	"net/textproto"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/reve-llc/reve/server/integration"
+)
+
+// Roll back all domain effects on an uncertain match but retain the original
+// privately for reprocessing after a parser, mapping or reference correction.
+type mailReview string
+
+func (e mailReview) Error() string { return string(e) }
+
+const checkMailRoute mailReview = "Verify the listing, unit and reservation reference before retrying."
+
+func receiveBookingEmail(ctx context.Context, tx pgx.Tx, connection, admin, sender string, raw []byte) error {
+	msg, messageID, err := readBookingMail(raw, sender)
+	if err != nil {
+		return err
+	}
+	// Relay retries may add Received headers. Bind the ID to the verified
+	// origin, MIME interpretation and payload instead of the transport trace.
+	content, err := io.ReadAll(msg.Body)
+	if err != nil {
+		return err
+	}
+	msg.Body = bytes.NewReader(content)
+	header, err := json.Marshal([][]string{{sender}, msg.Header["Content-Type"], msg.Header["Content-Disposition"], msg.Header["Content-Transfer-Encoding"]})
+	if err != nil {
+		return err
+	}
+	h := sha256.New()
+	h.Write(header)
+	h.Write(content)
+	sum := h.Sum(nil)
+	var id string
+	err = tx.QueryRow(ctx, `INSERT INTO booking_email_deliveries(connection_id,sender,message_id,fingerprint,original)
+		VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING RETURNING id`, connection, sender, messageID, sum, raw).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		var same bool
+		if err := tx.QueryRow(ctx, `SELECT fingerprint=$3 FROM booking_email_deliveries
+			WHERE connection_id=$1 AND message_id=$2`, connection, messageID, sum).Scan(&same); err != nil {
+			return err
+		}
+		if !same {
+			return workConflict("The Message-ID already identifies another delivery.")
+		}
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return processBookingEmail(ctx, tx, connection, admin, id, msg)
+}
+
+func processBookingEmail(ctx context.Context, tx pgx.Tx, connection, admin, id string, msg *mail.Message) error {
+	var noticeID, reason string
+	outcome := "linked"
+	err := pgx.BeginFunc(ctx, tx, func(work pgx.Tx) error {
+		var parts emailParts
+		if err := parts.read(textproto.MIMEHeader(msg.Header), msg.Body, 0); err != nil {
+			return mailReview(err.Error())
+		}
+		n, err := parseBookingNotice(parts.text)
+		if err != nil {
+			return mailReview(err.Error())
+		}
+		op := map[string]integration.Operation{"reservation": integration.OpReservations, "message": integration.OpMessages, "payout": integration.OpPayouts, "claim": integration.OpClaims}[n.Kind]
+		if err = requireBookingMethod(ctx, work, connection, integration.Email, op); err != nil {
+			return err
+		}
+		if len(parts.files) > 0 {
+			if err = requireBookingMethod(ctx, work, connection, integration.Email, integration.OpAttachment); err != nil {
+				return err
+			}
+		}
+		var same, allowed bool
+		err = work.QueryRow(ctx, `SELECT n.id,n.details=$5::jsonb, EXISTS (
+			SELECT FROM booking_units u JOIN property_members p ON p.property_id=u.property_id
+			WHERE u.id=n.unit_id AND p.user_id=$6)
+			FROM booking_email_notices n WHERE n.connection_id=$1 AND n.kind=$2 AND n.record_key=$3 AND n.revision=$4`,
+			connection, n.Kind, n.Record, n.Revision, n, admin).Scan(&noticeID, &same, &allowed)
+		switch {
+		case errors.Is(err, pgx.ErrNoRows):
+			noticeID, err = linkBookingEmail(ctx, work, connection, admin, id, n)
+			if err != nil {
+				return err
+			}
+		case err != nil:
+			return err
+		case !allowed:
+			return checkMailRoute
+		case !same:
+			return mailReview("A different notification already uses this record and revision.")
+		default:
+			outcome = "duplicate"
+		}
+		for _, file := range parts.files {
+			digest := sha256.Sum256(file.Content)
+			if _, err = work.Exec(ctx, `INSERT INTO booking_email_files(notice_id,fingerprint,media_type,content)
+				VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING`, noticeID, digest[:], file.MediaType, file.Content); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	var review mailReview
+	var denied *integration.CapabilityError
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		reason = checkMailRoute.Error()
+	case errors.As(err, &review):
+		reason = review.Error()
+	case errors.As(err, &denied):
+		reason = "Restore this method's read permissions before retrying."
+	case err != nil:
+		return err
+	}
+	if reason != "" {
+		outcome, noticeID = "review", ""
+	}
+	_, err = tx.Exec(ctx, `UPDATE booking_email_deliveries SET outcome=$2,reason=$3,notice_id=NULLIF($4,'')::uuid,
+		attempts=attempts+1,original=CASE WHEN $2='review' THEN original END WHERE id=$1`, id, outcome, reason, noticeID)
+	return err
+}
+
+// Called with the connection locked. Route the reservation through the same
+// ordered stream used by the API and calendars. Other notices cannot change a
+// stay, authorize a send, create a payment or post a ledger entry.
+func linkBookingEmail(ctx context.Context, tx pgx.Tx, connection, admin, id string, n bookingNotice) (string, error) {
+	var event, stay, unit string
+	if n.Kind == "reservation" {
+		stream, err := openBookingStream(ctx, tx, admin, connection, integration.Email, integration.OpReservations)
+		if err != nil {
+			return "", err
+		}
+		var pos int64
+		err = tx.QueryRow(ctx, `SELECT COALESCE(MAX(position),0)+1 FROM booking_sync_events WHERE stream_id=$1`, stream.ID).Scan(&pos)
+		if err != nil {
+			return "", err
+		}
+		if err = stageBookingPage(ctx, tx, stream, []bookingObservation{n.observation(pos, "email:"+id)}); err != nil {
+			return "", err
+		}
+		if err = pollBookingPage(ctx, tx, stream, time.Now().UTC(), false); err != nil {
+			return "", err
+		}
+		err = tx.QueryRow(ctx, `SELECT e.id,b.id,b.unit_id FROM booking_sync_events e JOIN booking_sync_stays b ON b.id=e.stay_id
+			WHERE e.stream_id=$1 AND e.position=$2 AND e.result IN ('applied','linked','stale')`, stream.ID, pos).Scan(&event, &stay, &unit)
+		if err != nil {
+			return "", err
+		}
+	} else {
+		err := tx.QueryRow(ctx, `SELECT m.unit_id FROM booking_listings l JOIN booking_mappings m ON m.listing_key=l.id AND m.ended_at IS NULL
+			WHERE l.connection_id=$1 AND l.listing_id=$2 AND l.external_unit_id=$3 AND l.state='confirmed'`,
+			connection, n.Listing, n.Unit).Scan(&unit)
+		if err != nil {
+			return "", err
+		}
+		// A later revision cannot silently move evidence between units or
+		// replace a previously established reservation link.
+		var conflict bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_email_notices
+			WHERE connection_id=$1 AND kind=$2 AND record_key=$3 AND
+			(unit_id<>$4 OR (details->>'Reference'<>'' AND details->>'Reference'<>$5)))`,
+			connection, n.Kind, n.Record, unit, n.Reference).Scan(&conflict); err != nil {
+			return "", err
+		}
+		if conflict {
+			return "", checkMailRoute
+		}
+		if n.Reference != "" {
+			err = tx.QueryRow(ctx, `SELECT id FROM booking_sync_stays WHERE connection_id=$1 AND identity=$2 AND unit_id=$3 AND kind=$4`,
+				connection, "stay:"+n.Reference, unit, integration.OpReservations).Scan(&stay)
+			if err != nil {
+				return "", err
+			}
+		}
+	}
+	var notice string
+	err := tx.QueryRow(ctx, `INSERT INTO booking_email_notices(connection_id,unit_id,stay_id,event_id,kind,record_key,revision,details)
+		VALUES($1,$2,NULLIF($3,'')::uuid,NULLIF($4,'')::uuid,$5,$6,$7,$8) RETURNING id`,
+		connection, unit, stay, event, n.Kind, n.Record, n.Revision, n).Scan(&notice)
+	return notice, err
+}
