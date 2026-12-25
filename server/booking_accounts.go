@@ -281,7 +281,7 @@ func simulatedBookingCapabilities(method integration.ConnectionMethod) []integra
 	case integration.Browser:
 		ops = append(ops, integration.OpReservations, integration.OpSendMessage)
 	case integration.OfficialAPI:
-		ops = append(ops, integration.OpListings, integration.OpReservations, integration.OpAvailability)
+		ops = append(ops, integration.OpListings, integration.OpReservations, integration.OpAvailability, integration.OpMessages, integration.OpAttachment)
 	case integration.Calendar:
 		ops = append(ops, integration.OpAvailability)
 	case integration.Email:

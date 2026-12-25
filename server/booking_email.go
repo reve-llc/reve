@@ -105,6 +105,11 @@ func processBookingEmail(ctx context.Context, tx pgx.Tx, connection, admin, id s
 		default:
 			outcome = "duplicate"
 		}
+		if n.Kind == "message" {
+			if err := importGuestEmail(ctx, work, noticeID, connection, n, parts.files); err != nil {
+				return err
+			}
+		}
 		for _, file := range parts.files {
 			digest := sha256.Sum256(file.Content)
 			if _, err = work.Exec(ctx, `INSERT INTO booking_email_files(notice_id,fingerprint,media_type,content)
@@ -182,7 +187,7 @@ func linkBookingEmail(ctx context.Context, tx pgx.Tx, connection, admin, id stri
 		if n.Reference != "" {
 			err = tx.QueryRow(ctx, `SELECT id FROM booking_sync_stays WHERE connection_id=$1 AND identity=$2 AND unit_id=$3 AND kind=$4`,
 				connection, "stay:"+n.Reference, unit, integration.OpReservations).Scan(&stay)
-			if err != nil {
+			if err != nil && !(n.Kind == "message" && n.Thread != "" && errors.Is(err, pgx.ErrNoRows)) {
 				return "", err
 			}
 		}

@@ -50,6 +50,7 @@ type calendarStay struct {
 }
 
 type calendarInquiry struct {
+	Conversation *string         `json:"conversation,omitempty"`
 	ID           string          `json:"id"`
 	ConnectionID string          `json:"connectionId"`
 	UnitID       string          `json:"unitId"`
@@ -156,7 +157,9 @@ func (v *reservationCalendar) load(ctx context.Context, tx pgx.Tx, viewer, prope
 	if err != nil || !v.Admin {
 		return err
 	}
-	rows, err = tx.Query(ctx, `SELECT i.id,i.connection_id,i.unit_id,i.reference,i.thread_id,i.guest,i.arrival::text,i.departure::text,
+	rows, err = tx.Query(ctx, `SELECT (SELECT t.id FROM guest_threads t WHERE t.connection_id=i.connection_id AND t.unit_id=i.unit_id
+          AND t.external_id=i.thread_id AND t.reference=i.reference AND t.retain_until>now() AND NOT t.purged AND NOT t.ambiguous),
+        i.id,i.connection_id,i.unit_id,i.reference,i.thread_id,i.guest,i.arrival::text,i.departure::text,
         CASE WHEN i.state='request' AND i.expires_at<=now() THEN 'expired' ELSE i.state END,i.revision,i.expires_at,i.stay_id,
         (SELECT json_agg(json_build_object('revision',e.revision,'kind',e.state,'at',e.recorded_at) ORDER BY e.revision)
             FROM booking_inquiry_events e WHERE e.inquiry_id=i.id)

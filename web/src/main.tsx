@@ -13,6 +13,7 @@ import { NewSpendingRequest, SpendingDetails, SpendingList } from "./spending";
 import { ApprovalRules } from "./approval-rules";
 import { IncomeDetails, NewIncomeReceipt, PropertyActivity } from "./property-activity";
 import { OwnerBrowser } from "./booking-browser";
+import { GuestInbox } from "./guest-inbox";
 import { ReservationCalendar } from "./reservations";
 import { BookingAccounts } from "./booking-accounts";
 import { AssignJob, JobProfiles, PropertySchedule } from "./job-profiles";
@@ -337,6 +338,7 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           {sections.filter(name=>user.role==="manager"||user.role==="owner"&&["Accounting","Agreements","Bills and payments"].includes(name)).map(name=><NavLink key={name} to={"/workspace/finance/"+name}>{name}</NavLink>)}
           {user.role !== "worker" && <NavLink to="/workspace/properties">Properties</NavLink>}
           <NavLink to="/workspace/jobs">{user.role === "manager" ? "Maintenance" : "Jobs"}</NavLink>
+          {user.role === "manager" && <NavLink to="/workspace/guest-inbox">Guest inbox</NavLink>}
           <NavLink to="/workspace/chat">{user.role === "manager" ? "Communications" : "Chat"}</NavLink>
           {user.role !== "worker" && <NavLink to="/workspace/spending">Spending</NavLink>}
           {user.role === "owner" && <NavLink to="/workspace/notifications">Notifications</NavLink>}
@@ -365,6 +367,7 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
             <Route path="income/new/:id" element={<NewIncomeReceipt />} />
             <Route path="jobs/profiles" element={<JobProfiles />} />
             <Route path="properties/:id/schedule" element={<PropertySchedule />} />
+            <Route path="guest-inbox/:id?" element={<GuestInbox />} />
             <Route path="properties/booking-accounts" element={<BookingAccounts />} />
             <Route path="jobs/checklists" element={<ChecklistTemplates />} />
             <Route path="jobs/checklist-instructions/:id" element={<PropertyChecklistPage />} />
