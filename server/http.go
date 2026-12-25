@@ -55,6 +55,8 @@ func (a *app) handler() http.Handler {
 	api.HandleFunc("GET /api/v1/booking/capabilities", a.requireAccount(bookingCapabilities))
 	api.HandleFunc("GET /api/v1/inspections", a.requireAccount(a.inspections))
 	api.HandleFunc("POST /api/v1/inspections", a.requireAccount(a.inspections))
+	api.HandleFunc("GET /api/v1/booking/accounts", a.requireAccount(a.bookingAccounts))
+	api.HandleFunc("POST /api/v1/booking/accounts", a.requireAccount(a.bookingAccounts))
 	api.HandleFunc("GET /api/v1/finance", a.requireAccount(a.finance))
 	api.HandleFunc("POST /api/v1/finance", a.requireAccount(a.finance))
 	authSlots := make(chan struct{}, 8)
