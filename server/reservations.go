@@ -105,6 +105,9 @@ func (in reservationChange) apply(ctx context.Context, tx pgx.Tx, admin, propert
 		}
 		// Inbound pilot messages are observations, never outbound writes.
 		if c.Kind == "inquire" || c.Kind == "request" {
+			if p.direct() {
+				return workConflict("Use the direct guest page for this listing.")
+			}
 			if !p.Simulator {
 				return workConflict("Enable the booking simulator for this property first.")
 			}
@@ -220,13 +223,20 @@ func (c reservationCommand) execute(ctx context.Context, tx pgx.Tx, p bookingPol
 			return "", err
 		}
 	case "create":
+		if p.direct() {
+			return "", workConflict("Use the direct guest page for this listing.")
+		}
 		if err := c.startInquiry(ctx, tx, p, id); err != nil {
 			return "", err
 		}
 	default:
 		return c.updateStay(ctx, tx, p)
 	}
-	if err := c.checkAvailability(ctx, tx, p, ""); err != nil {
+	if p.direct() {
+		if err := c.recheckDirect(ctx, tx, p, ""); err != nil {
+			return "", err
+		}
+	} else if err := c.checkAvailability(ctx, tx, p, ""); err != nil {
 		return "", err
 	}
 	stay, result, err := mergeBookingStay(ctx, tx, bookingStream{ConnectionID: p.connection, Kind: b.OpReservations}, c.UnitID,
@@ -242,6 +252,9 @@ func (c reservationCommand) checkAvailability(ctx context.Context, tx pgx.Tx, p 
 	err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_sync_stays WHERE unit_id=$1
         AND arrival<$3 AND departure>$2 AND state NOT IN ('cancelled','no_show')
         AND id IS DISTINCT FROM NULLIF($4,'')::uuid
+        AND NOT EXISTS (SELECT FROM booking_inquiries i JOIN direct_trips d ON d.inquiry_id=i.id
+            WHERE i.connection_id=booking_sync_stays.connection_id AND 'stay:'||i.reference=booking_sync_stays.identity
+            AND booking_sync_stays.kind='availability.read' AND i.state='request' AND i.expires_at<=clock_timestamp())
         AND NOT(connection_id=$5 AND identity='stay:'||$6 AND kind='availability.read')
         UNION ALL SELECT FROM booking_inventory_nights WHERE unit_id=$1 AND night>=$2 AND night<$3
         AND (settings @> '{"maintenance":true}' OR settings @> '{"hold":true}'))`,
@@ -269,7 +282,11 @@ func (c reservationCommand) updateStay(ctx context.Context, tx pgx.Tx, p booking
 		if c.Arrival == arrival && c.Departure == departure || state == "active" && c.Arrival != arrival {
 			return "", workConflict("Change the stay dates. After check-in only departure can move.")
 		}
-		if err = c.checkAvailability(ctx, tx, p, c.Target); err != nil {
+		if p.direct() {
+			if err := c.recheckDirect(ctx, tx, p, c.Target); err != nil {
+				return "", err
+			}
+		} else if err = c.checkAvailability(ctx, tx, p, c.Target); err != nil {
 			return "", err
 		}
 		arrival, departure = c.Arrival, c.Departure

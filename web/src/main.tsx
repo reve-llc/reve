@@ -15,7 +15,6 @@ import { IncomeDetails, NewIncomeReceipt, PropertyActivity } from "./property-ac
 import { OwnerBrowser } from "./booking-browser";
 import { GuestInbox } from "./guest-inbox";
 import { ReservationCalendar } from "./reservations";
-import { BookingAccounts } from "./booking-accounts";
 import { AssignJob, JobProfiles, PropertySchedule } from "./job-profiles";
 import { ChecklistTemplates, JobPlanDetails, PropertyChecklistPage, ScheduleJobPage, scheduleDate } from "./scheduling";
 import { RentalDetails, RentalListings, RentalsHeader, type Section } from "./rentals/site";
@@ -33,6 +32,8 @@ function lazyPage(label: string, load: () => Promise<ComponentType>) {
   };
 }
 
+const GuestTrips = lazyPage("My trips", () => import("./rentals/trips").then(m => m.GuestTrips));
+const BookingAccounts = lazyPage("Booking accounts", () => import("./booking-accounts").then(m => m.BookingAccounts));
 const BookingAccounting = lazyPage("Booking accounting", () => import("./booking-accounting").then(m => m.BookingAccounting));
 const GuestCases = lazyPage("Guest cases", () => import("./guest-cases").then(m => m.GuestCases));
 const StayWorkspace = lazyPage("Stay earnings", () => import("./stay-workspace").then(m => m.StayWorkspace));
@@ -464,6 +465,7 @@ function App() {
       <Route index element={<RentalListings key={section} section={section} signedIn={signedIn} />} />
       <Route path="property/:id" element={<RentalDetails section={section} signedIn={signedIn} />} />
     </Route>)}
+    <Route path="/trips/:id?" element={<div className="rentals-site"><RentalsHeader signedIn={signedIn} /><GuestTrips /></div>} />
     <Route path="/sign-in" element={sessionStatus ?? (signedIn
       ? <Navigate replace to={workspaceReturnPath(location.state?.from ?? new URLSearchParams(location.search).get("returnTo"))} />
       : <AuthPage key="sign-in" onSignIn={onSignIn} />)} />

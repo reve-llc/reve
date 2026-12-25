@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useParams, useSearchParams } from "react-router-dom";
+import { StartTrip, total, useQuotes } from "./direct";
 import { listings, type Listing } from "./catalog";
 import heroDesktop from "./hero-photo-1280.avif";
 import heroMobile from "./hero-photo-mobile-640.avif";
@@ -23,6 +24,7 @@ export function RentalsHeader({ signedIn = false }: { signedIn?: boolean }) {
       <Link to="/" className="rentals-logo" aria-label="Reve Rentals home">reve rentals</Link>
       <nav aria-label="Rental listings">
         {Object.entries(sections).map(([id, section]) => <NavLink key={id} to={`/${id}`}>{section.label}</NavLink>)}
+        <NavLink to="/trips">My trips</NavLink>
         <a href="/#pilot">Pilot</a>
       </nav>
       <NavLink className="rentals-sign-in" to={signedIn ? "/workspace" : "/sign-in"}>{signedIn ? "My workspace" : "Sign in"}</NavLink>
@@ -115,10 +117,11 @@ function Filters({ section }: { section: Section }) {
 
 export function RentalListings({ section, signedIn }: { section: Section; signedIn: boolean }) {
   const [search] = useSearchParams();
+  const { quotes, loading, error } = useQuotes(section, search);
   const location = search.get("location");
   const guests = Number(search.get("guests")) || 0;
   const listingsToShow = listings.filter(listing => listing.prices[sections[section].price] !== undefined &&
-    (!location || listing.location === location) && (section !== "stays" || listing.guests >= guests));
+    (!quotes || quotes[listing.id]) && (!location || listing.location === location) && (section !== "stays" || listing.guests >= guests));
   return <div className="rentals-site">
     <RentalsHeader signedIn={signedIn} />
     <main>
@@ -134,9 +137,9 @@ export function RentalListings({ section, signedIn }: { section: Section; signed
         <section className="rentals-collection" aria-labelledby="rentals-collection-heading">
           <div className="rentals-collection-intro">
             <h2 id="rentals-collection-heading">{section === "stays" ? "Vacation rentals" : sections[section].label}</h2>
-            <p>Demo listings and prices in the Dominican Republic.</p>
+            <p>Demo listings and prices in the Dominican Republic. {section === "stays" && "Choose dates within 60 days for direct stays."}</p>
           </div>
-          {listingsToShow.length ? <div className="rentals-grid">
+          {loading ? <p role="status">Checking availability…</p> : error ? <p role="alert">{error}</p> : listingsToShow.length ? <div className="rentals-grid">
             {listingsToShow.map(listing => <article key={listing.id}>
               <Link aria-label={`View ${listing.name}`} to={{ pathname: `/${section}/property/${listing.id}`, search: search.toString() }}>
                 <img src={listing.image} alt="" loading="lazy" width="720" height="480" />
@@ -144,7 +147,7 @@ export function RentalListings({ section, signedIn }: { section: Section; signed
                   <p className="rentals-place">{listing.location}</p>
                   <h3>{listing.name}</h3>
                   {listing.bedrooms > 0 && <p>{listing.bedrooms} bedrooms · {listing.baths} baths</p>}
-                  <p className="rentals-price">{priceLabel(listing, section)}</p>
+                  <p className="rentals-price">{quotes ? total(quotes[listing.id]) : priceLabel(listing, section)}</p>
                 </div>
               </Link>
             </article>)}
@@ -163,7 +166,8 @@ export function RentalDetails({ section, signedIn }: { section: Section; signedI
   const start = search.get("start") ?? "";
   const end = search.get("end") ?? "";
   const nights = nightCount(start, end);
-  const showEstimate = section === "stays" && start >= arrivalToday() && Number.isInteger(nights) && nights > 0;
+  const { quotes, loading, error } = useQuotes(section, search);
+  const quote = listing && quotes?.[listing.id];
   return <div className="rentals-site">
     <RentalsHeader signedIn={signedIn} />
     <main className="rentals-width rentals-detail">
@@ -174,13 +178,16 @@ export function RentalDetails({ section, signedIn }: { section: Section; signedI
         <div className="rentals-detail-grid">
           <img src={listing.image} alt={listing.name} width="720" height="480" />
           <div>
-            <p className="rentals-price">{priceLabel(listing, section)}</p>
-            {showEstimate && <p>{nights} {nights === 1 ? "night" : "nights"} · {currency.format(nights * (listing.prices.nightly ?? 0))} USD estimated</p>}
+            <p className="rentals-price">{quote ? nights + (nights === 1 ? " night · " : " nights · ") + total(quote) : priceLabel(listing, section)}</p>
             <p>{listing.description}</p>
             {listing.bedrooms > 0 && <p>{listing.guests} guests · {listing.bedrooms} bedrooms · {listing.baths} baths</p>}
             <h2>Property features</h2>
             <ul>{listing.amenities.map(amenity => <li key={amenity}>{amenity}</li>)}</ul>
-            <p className="rentals-place">Demo listing. Rates and dates are for illustration.</p>
+            {section !== "stays" ? <p className="rentals-place">Demo listing. Rates and dates are for illustration.</p> :
+              loading ? <p role="status">Checking availability…</p> :
+              quote ? <StartTrip listing={listing.id} search={search} quote={quote} /> :
+              <p>{error || (start ? "Direct requests are unavailable for these dates." : "Check availability for a direct demo stay.")}{" "}
+                <Link to={"/stays?location=" + encodeURIComponent(listing.location)}>Choose dates</Link></p>}
           </div>
         </div>
       </> : <h1>Listing not found</h1>}
