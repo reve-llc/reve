@@ -50,3 +50,7 @@ In [Booking accounting](../../booking-accounting.md) on web, review earned compo
 ## Resolve a schedule conflict
 
 Open Configure schedule. Ask to start immediately. Compare the original, create a Casa Maré exception and inspect history. Replace the system schedule, open the outdated request, then restore it once or permanently.
+
+## Supplies
+
+Open All → Supplies → Setup. Configure the group, items and staff, then enable the counted property. Review Available work and Assigned work. Use Property targets to schedule an urgent shortage or record an exception. See [Storage and fulfillment](../../stock.md).

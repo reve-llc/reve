@@ -1,3 +1,4 @@
+import {Stock} from "./stock";
 import { actorFor, destination, Directory, Settings, WorkspaceNav } from "./workspace";
 import { useApi, Actor, type Access } from "./api";
 import { ScheduleNotifications } from "./reservation-operations";
@@ -207,6 +208,7 @@ function JobDetails({ role }: { role: User["role"] }) {
     <Link className="back" to="/workspace/jobs">Jobs</Link>
     <RecordView<Job> key={id} path={"/jobs/" + encodeURIComponent(id ?? "")}>{(job) => <>
       <h1>{job.title}</h1>
+      {role !== "owner" && (job.checkinMode || job.checkoutAccessMethod) && <Stock job={job.id}/>}
       {role === "worker" && job.checklist ? <>
         <p>{job.propertyName}</p>
         <JobWorkView job={job} role={role} />
@@ -352,6 +354,7 @@ function WorkspacePage({initial,session,onSignOut}:{initial:Access;session:User;
         {sessionError && <p className="error" role="alert">{sessionError}</p>}
         {!actor ? <p role="alert">This section is unavailable. {access.sections.length ? <Link to="/workspace/all">View available sections</Link> : "No property access is assigned."}</p> :
         <Actor.Provider key={actor.id} value={actor.id}>
+        {access.sections.includes("stock") && location.pathname !== "/workspace/stock" && <Stock opening access={access}/>}
         {access.profiles.filter(p=>p.role!=="owner").map(p=>
           <Actor.Provider key={p.id} value={p.id}><ScheduleNotifications role={p.role}/></Actor.Provider>)}
         <Routes>
@@ -389,6 +392,7 @@ function WorkspacePage({initial,session,onSignOut}:{initial:Access;session:User;
             <Route path="jobs/checklist-instructions/:id" element={<PropertyChecklistPage />} />
             <Route path="jobs/schedule/:id" element={<ScheduleJobPage />} />
           </>}
+          <Route path="stock" element={<Stock access={access}/>}/>
           <Route path="claims" element={<><h1>Claims</h1><p>Choose a job to open supplies and claims.</p><RecordView<Job[]> path="/jobs">{jobs=><ul className="records">{jobs.map(j=><li key={j.id}><Link to={"/workspace/jobs/"+j.id+"#supplies"}>{j.title} · {j.propertyName}</Link></li>)}</ul>}</RecordView></>} />
           <Route path="jobs/:id" element={<>
             {access.profiles.some(p=>p.role==="manager"&&p.jobs.includes(id))&&user.role==="worker"&&<Link to="?review">Review job and claims</Link>}

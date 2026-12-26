@@ -223,6 +223,7 @@ func TestWorkspace(t *testing.T) {
 	}
 	get("/api/v1/properties", "", 401)
 	get("/workspace/jobs/"+casaJob, "", 200)
+	get("/workspace/stock", "", 200)
 	get("/api/v1/jobs", "", 401)
 	manager := signIn("manager@example.test")
 	propertyIDs(manager, []string{casaID, villaID})

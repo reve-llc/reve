@@ -142,6 +142,15 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL, private val act
         }
     }
 
+    internal suspend fun stock(token: String, path: String, command: JSONObject?): String =
+        request(path, token, if (command == null) "GET" else "POST", command)
+
+    internal suspend fun stockPhoto(token: String, id: String): android.graphics.Bitmap {
+        var image: android.graphics.Bitmap? = null
+        request("/stock/photos/$id", token, readImage = { image = readPhoto(it) })
+        return image ?: throw IOException("Could not read the photo.")
+    }
+
     internal suspend fun bookings(token: String, profile: String, path: String) =
         JSONObject(request("/booking/$path", token, profile = profile))
 

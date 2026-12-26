@@ -16,13 +16,17 @@ type fulfillmentClaim struct {
 
 func lockFulfillmentClaim(ctx context.Context, tx pgx.Tx, property, id string) (fulfillmentClaim, error) {
 	var claim fulfillmentClaim
+	var linked bool
 	err := tx.QueryRow(ctx, `SELECT claim.kind,claim.job_id,claim.worker_id,COALESCE(claim.resolution,''),
 		COALESCE(claim.spending_request_id::text,''),COALESCE(claim.follow_up_job_id::text,''),
-		claim.tracked,claim.storage_short,claim.items,claim.picked,claim.delivered,reimbursement.quantities
+		claim.tracked,claim.storage_short,claim.items,claim.picked,claim.delivered,reimbursement.quantities,EXISTS(SELECT FROM stock_claim_links WHERE stock_claim_links.claim=claim.id)
 		FROM worker_claims claim LEFT JOIN worker_reimbursements reimbursement ON reimbursement.claim_id=claim.id
 		WHERE claim.property_id=$1 AND claim.id=$2 FOR NO KEY UPDATE OF claim`, property, id).
 		Scan(&claim.Kind, &claim.SourceJob, &claim.Worker, &claim.Resolution, &claim.Spending, &claim.FollowUp,
-			&claim.Tracked, &claim.StorageShort, &claim.Items, &claim.Picked, &claim.Delivered, &claim.Purchased)
+			&claim.Tracked, &claim.StorageShort, &claim.Items, &claim.Picked, &claim.Delivered, &claim.Purchased, &linked)
+	if err == nil && linked {
+		return claim, workConflict("This claim is handled in Supplies.")
+	}
 	return claim, err
 }
 

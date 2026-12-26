@@ -39,6 +39,8 @@ type spendingEvent struct {
 }
 
 type spendingDraft struct {
+	// Only the inventory transaction can bind an issue to purchased stock.
+	stockTask      string
 	WorkerPurchase bool   `json:"workerPurchase,omitempty"`
 	OperationID    string `json:"operationId"`
 	PropertyID     string `json:"propertyId"`
@@ -276,11 +278,17 @@ func submitSpending(ctx context.Context, tx pgx.Tx, account user, draft spending
 			}
 		}
 	}
+	if draft.stockTask != "" {
+		if _, err = tx.Exec(ctx, "INSERT INTO stock_permissions VALUES($1,$2)", id, draft.stockTask); err != nil {
+			return err
+		}
+	}
 	if automatic {
 		if _, err = tx.Exec(ctx, `INSERT INTO spending_decisions(request_id,decided_by,decision)
 				SELECT id,approval_rule_owner,'approved' FROM spending_requests s WHERE id=$1
                 AND EXISTS(SELECT FROM property_members m WHERE m.user_id=s.approval_rule_owner AND m.property_id=s.property_id)
                 AND independent_review(property_id,'approval',approval_rule_owner,requested_by)
+                AND independent_stock_approval(s.id,s.property_id,s.approval_rule_owner)
                 AND NOT EXISTS(SELECT FROM worker_claims c WHERE c.spending_request_id=s.id AND NOT independent_review(s.property_id,'approval',s.approval_rule_owner,c.worker_id))`, id); err != nil {
 			return err
 		}
@@ -330,6 +338,7 @@ func (a *app) decideSpendingRequest(w http.ResponseWriter, r *http.Request, acco
 			SELECT request.id,$1,$3,$4,$5 FROM spending_requests request
 			JOIN property_members m ON m.property_id=request.property_id AND m.user_id=$1
 			WHERE request.id=$2 AND independent_review(request.property_id,'approval',$1,request.requested_by)
+            AND independent_stock_approval(request.id,request.property_id,$1)
             AND NOT EXISTS(SELECT FROM worker_claims c WHERE c.spending_request_id=request.id AND NOT independent_review(request.property_id,'approval',$1,c.worker_id))
             ON CONFLICT DO NOTHING`, account.ID, id, input.OperationID, input.Decision, input.Note)
 		if err != nil {

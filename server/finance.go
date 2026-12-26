@@ -354,6 +354,18 @@ func (f *financeWork) insert(t integration.Transaction, source string, historica
 	if err := t.Validate(); err != nil {
 		return financeProblem(err.Error())
 	}
+	// Serialize a statement import against a concurrent receipt match.
+	if _, err := f.Exec(f.Context, "SELECT pg_advisory_xact_lock(hashtextextended(upper($1), 511))", t.Reference); err != nil {
+		return err
+	}
+	var duplicate bool
+	if err := f.row(`SELECT EXISTS(SELECT FROM stock_purchases WHERE upper(operation::text)=upper($1)) OR EXISTS(SELECT FROM stock_permissions WHERE upper(spending::text)=upper($1))
+ OR EXISTS(SELECT FROM stock_matches m JOIN stock_sites s ON s.company=m.company JOIN property_members pm ON pm.property_id=s.property WHERE pm.user_id=$2 AND m.reference=upper($1))`, t.Reference, f.user.ID).Scan(&duplicate); err != nil {
+		return err
+	}
+	if duplicate {
+		return financeProblem("This stock reference is already recorded. Use the original storage issue.")
+	}
 	var id string
 	err := f.row(`INSERT INTO finance_items(manager,operation,source,account,reference,counterparty,booked,currency,amount,deduction,kind)
  VALUES($1,$2,nullif($3,'')::uuid,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT DO NOTHING RETURNING id`, f.user.ID, f.Operation, source, f.Account, t.Reference, t.Counterparty, t.Date, t.Currency, t.Amount, t.Deduction, t.Kind).Scan(&id)

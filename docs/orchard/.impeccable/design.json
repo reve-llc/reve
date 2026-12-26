@@ -544,6 +544,14 @@
   },
   "components": [
     {
+      "name": "Daily confirmation",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Confirm the expected balance online before work.",
+      "html": "<p>Expected pocket money · 3,500.00 DOP</p><button type=\"button\" class=\"ds-primary\">Confirm amount</button>",
+      "css": ".ds-primary{cursor:pointer;min-height:48px;padding:6px 16px;border-radius:24px;border:1px solid var(--active, #005770);font:720 1rem Hanken, Roboto, system-ui, sans-serif;background:var(--active, #005770);color:var(--active-ink, #ffffff)}.ds-primary:hover:not(:disabled),.ds-primary:active:not(:disabled){filter:brightness(.91)}.ds-primary:focus-visible{outline:2px solid var(--active, #005770);outline-offset:3px}.ds-primary:disabled{opacity:.66;cursor:default}"
+    },
+    {
       "name": "Primary button",
       "kind": "button",
       "refersTo": "button-primary",

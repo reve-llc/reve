@@ -21,7 +21,7 @@ class WorkspaceAccessTest {
             Page.PropertyDetails("a") to "owner", Page.PropertyDetails("b") to "manager",
             Page.SpendingDetails("pending") to "owner", Page.NewSpendingRequest() to "manager",
             Page.ChatThread("team") to "worker", Page.ChatThread("property") to "manager",
-            Page.Inspections to "inspector", Page.Notifications to "owner"
+            Page.Supplies to "manager", Page.Inspections to "inspector", Page.Notifications to "owner"
         )
         examples.forEach { (page, expected) -> assertEquals(expected, access.resolve(page, login)?.id) }
         assertEquals(listOf("finance","jobs"), access.favorites)
@@ -33,6 +33,13 @@ class WorkspaceAccessTest {
         val revoked = login.withAccess(WorkspaceAccess("""{"profiles":[]}"""))
         assertFalse(revoked.includes("inspector"))
         assertFalse(revoked.includes("worker"))
+    }
+
+    @Test fun onlyPostStartStockUpdatesCanBeSavedOffline() {
+        listOf("start", "claim", "assign", "confirm", "declare", "purchase", "authorize").forEach {
+            assertFalse(offlineStockAction(it))
+        }
+        listOf("collect", "depart", "deliver", "place").forEach { assertTrue(offlineStockAction(it)) }
     }
 
     @Test fun mergedFindingsRetainTheirOwnActor() {

@@ -34,3 +34,7 @@ The [web workspace](../../../web/src/main.tsx) opens on **Jobs**. Reach supplies
 ## Check a purchase
 
 [Try check a purchase](../../../prototype/reve-android/index.html?scene=receipt). Follow the [guided interaction rules](../guided-work.md).
+
+## Supplies
+
+Put the daily amount above its decisions. Keep expected counts beside the visit. Separate Available work from My work and show the item, location and remaining quantity. See [Storage and fulfillment](../../stock.md).

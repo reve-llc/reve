@@ -437,3 +437,32 @@ See [guest communication rules](guest-automation.md) for template approvals, sch
 See [Guest cases](guest-cases.md) for the Admin case API, private inspection evidence, synthetic provider rules and settlement boundaries.
 
 See [Case records](case-records.md) for linked evidence, photo approvals, repairs, spending and simulated settlement matches.
+
+## Physical stock and pocket money
+
+Use the existing session and linked profile headers. Each family accepts GET for a fresh list of permitted records and POST for an operation. The server reevaluates membership, eligible staff, workday, stock and assignments for every mutation. See [the rollout and reconciliation guide](stock.md).
+
+| Family under /api/v1 | Scope | Operations |
+| --- | --- | --- |
+| /stock | Group Admin | setup, join, item, room, bin, receive, transferStock, loss, target, policy, enable, correct, except, link |
+| /stock?job={jobId} | Assigned visit | count |
+| /fulfillment | Eligible staff or group Admin | claim, assign, start, handoff, authorize, purchase, cancel, spending, match, collect, depart, deliver, place, return |
+| /workday | Current person | confirm, declare |
+| /pocket-money | Current person or group Admin | open, issue, transfer, adjust, returnCash, card, revoke, rule, removeRule, review |
+
+GET returns an array of rows. Each has company, revision, section, subject, title, detail, an optional photo ID and actions. Each action supplies its name, label and fields. Use each field's key and initial value. A select accepts a listed ID, multi accepts comma-separated IDs, number accepts a nonnegative integer through max and photo accepts a base64 JPEG or PNG up to 8 MiB decoded. A count uses one field per target with the expected quantity as its initial value. Fetch evidence at GET /api/v1/stock/photos/{id} with the acting profile. Personal claims still use the job supply endpoints.
+
+Submit to the same family with a fresh operation UUID. For example, when two units are available, a claim can take one.
+
+```json
+{
+  "company": "10000000-0000-4000-8000-000000000001",
+  "revision": 12,
+  "subject": "20000000-0000-4000-8000-000000000003",
+  "operationId": "30000000-0000-4000-8000-000000000004",
+  "action": "claim",
+  "values": {"quantity": "1"}
+}
+```
+
+HTTP 200 returns the accepted operationId. Retry an uncertain submission unchanged, including the original actor, revision and body. A changed payload, stale revision or invalid transition returns 409. Reload the row and review quantities before starting another operation. The company revision also covers shared storage and pocket money. Only collect, depart, deliver and place can be saved for offline retry after Start work succeeds. A pending action has no effect on readiness, balances or custody until the server accepts it.

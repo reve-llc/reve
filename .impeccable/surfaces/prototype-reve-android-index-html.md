@@ -32,3 +32,7 @@ Use the [role index](../../docs/roles/README.md) for the master design, requirem
 **JOB TYPES** — Check profile inheritance, an override and a recurring rule. Tasks accept optional evidence. Workflows preserve their required steps.
 
 **FINANCE AND CLAIMS** — Open Owner · Finance and follow the supplier charge to its markup and property discussion. Worker · Claims shows a sample receipt and a link to the inspection. Inspector has no financial tabs. All captures and decisions are simulated.
+
+## Supplies
+
+Keep the expected balance with its currency above the daily confirmation. Put expected quantities beside editable counts. Separate claiming from Start work and show delivery and placement as distinct actions when required.

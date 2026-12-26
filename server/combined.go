@@ -31,10 +31,10 @@ type workspaceAccess struct {
 }
 
 var roleSections = map[string][]string{
-	"worker":    {"jobs", "claims", "chat", "inspections"},
+	"worker":    {"jobs", "claims", "chat", "inspections", "stock"},
 	"inspector": {"inspections", "findings", "chat"},
 	"owner":     {"properties", "finance", "spending", "jobs", "chat", "inspections", "notifications", "bookings"},
-	"manager":   {"jobs", "properties", "finance", "chat", "spending", "inspections", "invitations", "profiles", "templates", "bookings", "guest-inbox", "guest-reviews", "guest-cases", "booking-accounting"},
+	"manager":   {"jobs", "properties", "finance", "chat", "spending", "inspections", "invitations", "profiles", "templates", "bookings", "guest-inbox", "guest-reviews", "guest-cases", "booking-accounting", "stock"},
 }
 var rolePermissions = map[string][]string{
 	"worker":    {"work.assigned", "claims.submit", "corrections.submit"},

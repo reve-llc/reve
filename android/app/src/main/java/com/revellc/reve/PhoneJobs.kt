@@ -314,6 +314,8 @@ internal fun FocusedJobScreen(model: WorkspaceModel, page: Page.JobDetails, guid
     val date = job.startTime?.let { scheduleDate(it.toString()) }
     val supporting = if (section == JobSection.Supplies || section == JobSection.Visit) job.title else job.propertyName
     Text(listOfNotNull(supporting, date).joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if ((job.checkinMode != null || job.checkoutAccessMethod != null) && model.account?.role != "owner"
+        && section in listOf(JobSection.Overview, JobSection.Checklist)) StockScreen(model, job.id)
     when (section) {
         JobSection.Overview -> JobOverview(model, job, chatKind)
         JobSection.Checklist -> JobWorkScreen(model, job, guide)

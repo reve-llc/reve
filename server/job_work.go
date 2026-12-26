@@ -303,6 +303,9 @@ func applyWorkAction(ctx context.Context, tx pgx.Tx, job string, target *workTar
 		}
 		work.CompletedSteps++
 		if work.CompletedSteps == len(target.steps) {
+			if err := checkStockCompletion(ctx, tx, job, work.Attempt); err != nil {
+				return err
+			}
 			work.State = workCompleted
 		}
 	case "block":

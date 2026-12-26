@@ -138,7 +138,7 @@ function Controls({ initial, path, property, templates }: {
   </>;
 }
 
-type ScheduleNotice = { id: string; propertyName: string; createdAt: string };
+type ScheduleNotice = { kind:string; title:string; id: string; propertyName: string; createdAt: string };
 export function ScheduleNotifications({ role }: { role: Role }) {
   const api = useApi();
   const [read, mark] = useState<string[]>([]);
@@ -146,7 +146,7 @@ export function ScheduleNotifications({ role }: { role: Role }) {
   const destination = role === "manager" ? "properties/booking-accounts" : role === "inspector" ? "inspections" : "jobs";
   return <RecordView<ScheduleNotice[]> path="/schedule-notifications">{items => <>
     {items.filter(n => !read.includes(n.id)).map(n => <div key={n.id} className="page-actions">
-      <Link to={"/workspace/" + destination}>{n.propertyName} · {role === "manager" ? "Review scheduling decisions" : "Check schedule changes"} · {scheduleDate(n.createdAt)}</Link>
+      <Link to={"/workspace/" + (n.kind.startsWith("stock_") ? "stock" : destination)}>{n.propertyName} · {n.kind.startsWith("stock_") ? n.title : role === "manager" ? "Review scheduling decisions" : "Check schedule changes"} · {scheduleDate(n.createdAt)}</Link>
       <button className="secondary" disabled={saving} onClick={() => void save(async () => {
         await api("/notifications/" + n.id + "/read", { method: "PUT" });
         mark(previous => [...previous, n.id]);

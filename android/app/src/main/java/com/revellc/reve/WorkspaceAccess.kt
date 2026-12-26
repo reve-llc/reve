@@ -29,6 +29,7 @@ data class WorkspaceAccess(val snapshot: String) {
             ?: owner?.takeIf { id in it.jobs }
         val current = actors.find { it.id == previous.id }
         return when (page) {
+            Page.Supplies -> admin ?: worker
             Page.Claims -> worker
             Page.Jobs -> worker ?: admin ?: owner
             is Page.JobDetails -> if (page.review) admin else job(page.id) ?: current

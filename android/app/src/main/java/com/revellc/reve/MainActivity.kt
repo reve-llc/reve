@@ -199,6 +199,7 @@ internal fun WorkspacePage(
             FinanceScreen(model, page.id)
         }
         is Page.Stays, is Page.Stay, is Page.GuestMessages -> StayWorkspace(model, page)
+        Page.Supplies -> StockScreen(model)
         Page.Claims -> {
             val jobs = (model.jobs + model.downloadedJobs).distinctBy { it.id }
             if (jobs.isEmpty() && !model.busy) Text("No assigned jobs.")

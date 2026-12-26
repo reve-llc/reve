@@ -69,6 +69,7 @@ private fun WorkspaceModel.pageTitle(): String = when (val current = page) {
     is Page.GuestMessages -> "Guest conversation"
     Page.Inspections -> "Inspections"
     Page.Findings -> "Findings"
+    Page.Supplies -> "Supplies"
     Page.Claims -> "Claims"
     Page.Notifications -> "Notifications"
     Page.More -> "All sections"
@@ -129,6 +130,9 @@ internal fun WorkspaceApp(
                         .padding(start = screenInset(), end = screenInset(), top = 18.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    if (account?.access?.sections?.contains("stock") == true && model.page != Page.Supplies) {
+                        StockScreen(model, opening = true)
+                    }
                     model.error?.let {
                         PhoneNotice(it, NoticeKind.Blocked)
                     }
@@ -208,6 +212,7 @@ private data class WorkspaceTab(val page: Page, val label: String, val icon: Int
 
 private val destinations = mapOf(
     "jobs" to WorkspaceTab(Page.Jobs, "Jobs", R.drawable.workspace_jobs),
+    "stock" to WorkspaceTab(Page.Supplies, "Supplies", R.drawable.workspace_jobs),
     "claims" to WorkspaceTab(Page.Claims, "Claims", R.drawable.workspace_spending),
     "properties" to WorkspaceTab(Page.Properties, "Properties", R.drawable.workspace_properties, "Homes"),
     "finance" to WorkspaceTab(Page.Finance, "Finance", R.drawable.workspace_spending),

@@ -19,3 +19,7 @@ See [permissions](../../property-workflows.md), [automatic jobs](../../api.md#au
 ## Resolve a schedule conflict
 
 Changing a source invalidates its exception. Verify original author, joint and supervisor approvals before confirmation.
+
+## Supplies
+
+Enable counts only after initialization. Test shared storage access, a partial reassignment, an overdue task, a readiness exception and independent cash review. See [Storage and fulfillment](../../stock.md).

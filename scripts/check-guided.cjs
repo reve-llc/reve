@@ -29,6 +29,23 @@ const { chromium } = require("playwright-core"),
     const check = async (text) =>
       assert.ok((await p.locator("#screen").innerText()).includes(text), text);
     const help = () => p.locator("#screen summary").first().click();
+    await goto("stock");
+    await check("3,500.00 DOP");
+    await click("stock:open");
+    await check("Expected 6");
+    await click("stock:counted");
+    await check("Available work");
+    await click("stock:step");
+    await check("Start work");
+    for (let i = 0; i < 5; i++) await click("stock:step");
+    for (let i = 0; i < 7; i++) await click("stock:buy");
+    assert.equal(await p.getByText("Placed", {exact: true}).count(), 2);
+    await goto("store");
+    await click("stock:assigned");
+    await check("Awaiting start");
+    await p.locator('[data-field="reason"]').fill("Spare at reception");
+    await click("stock:except");
+    await check("Still missing 1 spoon");
     await goto("combined");
     await click("go:receipt");
     assert.ok(await p.locator('[data-demo="go:all"]').isDisabled());

@@ -39,3 +39,7 @@ In booking tools, lead with property, unit, channel and sync state. Put conflict
 ## Resolve a schedule conflict
 
 [Try resolve a schedule conflict](../../../prototype/reve-android/index.html?scene=configure). Follow the [guided interaction rules](../guided-work.md).
+
+## Supplies
+
+Keep storage configuration, assignments, cash review and company expenses in separate Supplies views. Show the location, remaining quantity and deadline with the next action. See [Storage and fulfillment](../../stock.md).

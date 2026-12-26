@@ -4,6 +4,8 @@
 function guidedLibrary(scene) {
   const examples = {
     receipt: ["Worker", "receipt"],
+    stock: ["Worker", "stock"],
+    store: ["Admin", "store"],
     compare: ["Inspector", "compare"],
     decision: ["Owner", "decision"],
     configure: ["Admin", "configure"],
@@ -15,7 +17,7 @@ function guidedLibrary(scene) {
   };
   const [name, start] = examples[scene] || [state.role, state.page];
   const catalogs = {
-    Worker: ["jobs", "claims", "chat", "receipt", "inspections"],
+    Worker: ["jobs", "claims", "chat", "receipt", "inspections", "stock"],
     Inspector: ["inspections", "findings", "chat", "compare"],
     Admin: [
       "jobs",
@@ -27,6 +29,7 @@ function guidedLibrary(scene) {
       "profiles",
       "invitations",
       "templates",
+      "store",
       "configure",
       "audit",
     ],
@@ -61,6 +64,8 @@ function guidedLibrary(scene) {
     templates: "Checklists",
     invitations: "Invite",
     receipt: "Submit receipt",
+    stock: "Supplies",
+    store: "Storage",
     compare: "Check terrace",
     decision: "Decide repair",
     configure: "Configure",
@@ -73,6 +78,8 @@ function guidedLibrary(scene) {
   };
   const symbols = {
     receipt: "spending",
+    stock: "checklist",
+    store: "properties",
     audit: "spending",
     finance: "spending",
     claims: "spending",
@@ -366,6 +373,17 @@ function guidedLibrary(scene) {
     const [cmd, k] = button.dataset.demo.split(":");
     const id = state.page,
       s = data.saved[id];
+    if (cmd === "stock") {
+      if (k === "except") supplies.reason = screen.querySelector("input").value.trim();
+      if (k === "except" && !supplies.reason) return message("Enter a reason.");
+      if (k === "open" && supplies.change && (!supplies.reported || +supplies.reported < 0 || !supplies.reason)) return message("Enter the balance and explanation.");
+      if (k === "counted" && [supplies.paper,supplies.spoons].some(v => v === "" || !Number.isInteger(+v) || +v < 0)) return message("Check both quantities.");
+      if (["step","buy"].includes(k)) supplies[k]++;
+      else supplies[k] = true;
+      save();
+      render();
+      return;
+    }
     if (cmd === "reset") {
       localStorage.removeItem(key);
       return location.reload();
@@ -487,7 +505,38 @@ function guidedLibrary(scene) {
     go("all");
     if (cmd === "end") message("Ended incomplete.");
   }
+  const supplies = data.saved.stock ??= { paper: 2, spoons: 7, step: 0, buy: 0 };
+  function stockPage(admin) {
+    const s = supplies;
+    const meta = heading(admin ? "Storage" : "Supplies", "Casa Maré · Simulated visit");
+    const form = html => meta + '<div class="form">' + html + '</div>';
+    if (admin) return form(
+      '<h2>Bathroom · Toilet paper</h2><p>Expected 6 · Found 2 · Central storage has 4 rolls</p>' +
+      '<p>Strict deadline · 15:00</p>' +
+      (s.assigned ? '<p>Assigned to Alex Rivera · Awaiting start</p>' : action("stock:assigned", "Assign 4 rolls to Alex", true)) +
+      '<h2>Kitchen · Spoons</h2><p>Expected 8 · Found 7 · Buy 1</p>' +
+      (s.except ? '<p>Admin exception recorded · Still missing 1 spoon</p>' :
+        '<p class="warning">Guest readiness on hold</p><label>Reason<input data-field="reason"></label>' + action("stock:except", "Allow readiness")));
+    if (!s.open) return form('<h2>Start your working day</h2><p>Expected pocket money</p><h2>3,500.00 DOP</h2>' +
+      (s.change ? '<label>Reported DOP<input data-field="reported" type="number" min="0" step=".01"></label><label>Explanation<input data-field="reason"></label>' + action("stock:open","Report balance",true) :
+        action("stock:open","Confirm amount",true) + action("stock:change","Enter different amount")));
+    if (!s.counted) return form('<h2>Count supplies</h2>' +
+      '<label>Toilet paper · Expected 6<input type="number" min="0" data-field="paper" value="'+escapeHTML(s.paper)+'"></label>' +
+      '<label>Spoons · Expected 8<input type="number" min="0" data-field="spoons" value="'+escapeHTML(s.spoons)+'"></label>' + action("stock:counted","Confirm count",true));
+    const steps = ["Claim", "Start work", "Collect", "In transit", "Confirm delivery", "Confirm placement"];
+    const purchase = ["Claim", "Start work", "Simulate card purchase · 22.00 DOP", "Simulate Owner approval", "Collect", "In transit", "Deliver and place"];
+    function line(key, title, count, actions) {
+      if (count <= 0) return "";
+      const index = s[key];
+      return '<h2>'+title+' × '+count+'</h2>' + (index === actions.length ? '<p>Placed</p>' :
+        '<p>'+(index ? 'My work' : 'Available work')+'</p>' + action("stock:"+key, actions[index],true));
+    }
+    return form(line("step","Toilet paper · Central storage",6-s.paper,steps) +
+      line("buy","Spoons · Kitchen",8-s.spoons,purchase) || "<p>Nothing missing.</p>");
+  }
   Object.assign(renderers, {
+    stock: () => stockPage(false),
+    store: () => stockPage(true),
     all: () =>
       heading("All", name) +
       `<div class="form">${available.map((k) => action("go:" + k, `${icon(symbols[k] || k)}${titles[k]}${data.saved[k] ? " · Resume" : ""}`)).join("")}</div>`,
