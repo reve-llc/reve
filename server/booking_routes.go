@@ -14,13 +14,13 @@ import (
 func routeBookingRecord(ctx context.Context, tx pgx.Tx, connectionID string, source integration.BookingSource, kind integration.Operation, listingID, externalUnitID string) (integration.PropertyMapping, error) {
 	m := integration.PropertyMapping{Account: source.Account, ListingID: listingID, ExternalUnitID: externalUnitID, State: "pending"}
 	supported := kind == integration.OpReservations || kind == integration.OpAvailability
-	if !supported || source.Connector != "simulator" || !bookingText(source.ExternalID) || !bookingText(listingID) || !bookingText(externalUnitID) {
+	if !supported || !bookingText(source.ExternalID) || !bookingText(listingID) || !bookingText(externalUnitID) {
 		return m, invalidBooking("Check the booking source and record identity.")
 	}
 	var manager string
 	err := tx.QueryRow(ctx, `SELECT manager_id FROM booking_connections
-		WHERE id=$1 AND channel=$2 AND external_id=$3 AND simulated FOR UPDATE`,
-		connectionID, source.Account.Channel, source.Account.ExternalID).Scan(&manager)
+		WHERE id=$1 AND channel=$2 AND external_id=$3 AND $4=CASE WHEN simulated THEN 'simulator' ELSE 'production' END FOR UPDATE`,
+		connectionID, source.Account.Channel, source.Account.ExternalID, source.Connector).Scan(&manager)
 	if err != nil {
 		return m, err
 	}
@@ -28,7 +28,7 @@ func routeBookingRecord(ctx context.Context, tx pgx.Tx, connectionID string, sou
 	if err != nil {
 		return m, err
 	}
-	if err = tx.QueryRow(ctx, `SELECT c.id FROM booking_connections c WHERE `+visibleBookingConnection+`
+	if err = tx.QueryRow(ctx, `SELECT c.id FROM booking_connections c WHERE `+managedBookingConnection+`
 		AND c.id=$3`, manager, properties, connectionID).Scan(&connectionID); err != nil {
 		return m, err
 	}

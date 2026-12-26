@@ -22,7 +22,7 @@ For repeated expenses, open **Automatic approvals**, select property, currency, 
 
 Open **Finance → Stay earnings** on Android or **Stay earnings** on web. Filter by property or dates. Clear filters for an empty result. Refresh pending dates. Compare the bank receipt with the allocation after fees. Follow **Statement entry → View reservation** or **Case decision** to see the permitted evidence. Avoid adding booking stages together.
 
-On web, open the property’s [reservation calendar](../../reservations.md) to check occupancy. For the optional [Owner browser pilot](../../owner-browser.md), use the Admin’s Owner setup link, review the synthetic permission record and choose whether to allow replies before pairing.
+On web, open the property’s [reservation calendar](../../reservations.md) to check occupancy. Select the production unit for real dates and the synthetic unit for a rehearsal. For the optional [Owner browser pilot](../../owner-browser.md), use the Admin’s Owner setup link, review the synthetic permission record and choose whether to allow replies before pairing.
 
 ## Follow a notification
 

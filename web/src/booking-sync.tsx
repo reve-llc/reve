@@ -5,6 +5,7 @@ import { RecordView } from "./records";
 import { useSave } from "./scheduling";
 
 type Stream = {
+  connector: string; nextPollAt: string | null; pollFailures: number;
   id: string; method: string; kind: string; checkpoint: number;
   lastSuccess: string | null; retryAt: string | null; attempts: number; problem: string;
   stale: boolean; duplicates: number; lag: number; pending: number; uncertain: number; waiting: number; conflicts: number;
@@ -52,10 +53,14 @@ export function BookingSync({ connection, active, methods }: Props) {
       {!streams.length && <p>No reservation or availability feed started yet.</p>}
       {streams.map(s => <div key={s.id}>
         <h3>{methods[s.method]} · {s.kind === "reservation.read" ? "Reservations" : "Availability"}</h3>
-        <p>Last successful poll · {s.lastSuccess ? new Date(s.lastSuccess).toLocaleString() : "Never"}<br/>
+        {s.connector === "production" && <p>{s.method === "calendar" ? "Scheduled every 15 minutes. Check each mapped feed below." :
+          s.method === "email" ? "On delivery from the authorized relay." : "On webhook delivery and every 5 minutes, subject to quota."}</p>}
+        {s.pollFailures > 0 && <p role="alert">Recovery polls failed · {s.pollFailures}. Check adapter access and quota.</p>}
+        {s.nextPollAt && active.includes(s.method) && <p>Next recovery poll · {new Date(s.nextPollAt).toLocaleString()}</p>}
+        <p>{s.connector === "production" ? "Last successful import" : "Last successful poll"} · {s.lastSuccess ? new Date(s.lastSuccess).toLocaleString() : "Never"}<br/>
           Through position {s.checkpoint} · {s.lag} {s.lag === 1 ? "position" : "positions"} behind · {s.pending} {s.pending === 1 ? "acknowledgment" : "acknowledgments"} pending<br/>
           {s.attempts} consecutive poll {s.attempts === 1 ? "failure" : "failures"} · {s.duplicates} duplicate {s.duplicates === 1 ? "delivery" : "deliveries"} ignored</p>
-        {s.stale && active.includes(s.method) && <p role="alert">No successful poll for five minutes. Check the scheduler and method access.</p>}
+        {s.stale && active.includes(s.method) && <p role="alert">Poll overdue. Check the scheduler and method access.</p>}
         {!active.includes(s.method) && <p>Restore method access before resuming.</p>}
         {s.problem === "gap" && <p>Supply the missing feed starting at position {s.checkpoint + 1}. Later changes are held.</p>}
         {s.problem === "import" && <p>Import interrupted. Check property access and the source, then replay.</p>}

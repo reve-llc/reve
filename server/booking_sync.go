@@ -14,6 +14,7 @@ import (
 const bookingRetryLimit = 5
 
 type bookingStream struct {
+	Connector    string
 	ID           string
 	ConnectionID string
 	Method       integration.ConnectionMethod
@@ -26,11 +27,11 @@ type bookingStream struct {
 func lockBookingStream(ctx context.Context, tx pgx.Tx, id, admin string) (bookingStream, error) {
 	var s bookingStream
 	var manager string
-	err := tx.QueryRow(ctx, `SELECT s.id,c.id,s.method,s.kind,c.channel,c.external_id,c.manager_id
+	err := tx.QueryRow(ctx, `SELECT s.id,c.id,s.method,s.kind,c.channel,c.external_id,c.manager_id,s.connector
 		FROM booking_streams s JOIN booking_connections c ON c.id=s.connection_id
-		WHERE s.id=$1 AND s.connector='simulator' AND c.simulated
+		WHERE s.id=$1 AND s.connector=CASE WHEN c.simulated THEN 'simulator' ELSE 'production' END
 		FOR UPDATE OF c`, id).Scan(&s.ID, &s.ConnectionID, &s.Method, &s.Kind,
-		&s.Account.Channel, &s.Account.ExternalID, &manager)
+		&s.Account.Channel, &s.Account.ExternalID, &manager, &s.Connector)
 	if err != nil {
 		return s, err
 	}
@@ -41,7 +42,7 @@ func lockBookingStream(ctx context.Context, tx pgx.Tx, id, admin string) (bookin
 	if err != nil {
 		return s, err
 	}
-	if err = tx.QueryRow(ctx, `SELECT c.id FROM booking_connections c WHERE `+visibleBookingConnection+`
+	if err = tx.QueryRow(ctx, `SELECT c.id FROM booking_connections c WHERE `+managedBookingConnection+`
 		AND c.id=$3`, manager, properties, s.ConnectionID).Scan(&s.ConnectionID); err != nil {
 		return s, err
 	}
@@ -176,14 +177,21 @@ func pollBookingPage(ctx context.Context, tx pgx.Tx, s bookingStream, now time.T
 		if err := applyBookingEvent(ctx, tx, s, item); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `INSERT INTO booking_outbox(event_id,operation,available) VALUES($1,$2,$3)`,
-			item.ID, integration.OpAcknowledge, now); err != nil {
+		if s.Connector == "production" {
+			_, err = tx.Exec(ctx, `INSERT INTO booking_source_receipts(event_id) VALUES($1)`, item.ID)
+		} else {
+			_, err = tx.Exec(ctx, `INSERT INTO booking_outbox(event_id,operation,available) VALUES($1,$2,$3)`,
+				item.ID, integration.OpAcknowledge, now)
+		}
+		if err != nil {
 			return err
 		}
 		pos++
 	}
-	_, err = tx.Exec(ctx, `UPDATE booking_streams SET checkpoint=$2,last_success=$3,attempts=0,retry_at=NULL,problem=''
-		WHERE id=$1`, s.ID, pos, now)
+	_, err = tx.Exec(ctx, `UPDATE booking_streams SET checkpoint=$2,
+        last_success=CASE WHEN $4 AND checkpoint=$2 THEN last_success ELSE $3 END,
+        attempts=0,retry_at=NULL,problem=''
+		WHERE id=$1`, s.ID, pos, now, replay && s.Connector == "production")
 	return err
 }
 
@@ -196,7 +204,7 @@ func failBookingPage(ctx context.Context, tx pgx.Tx, id string, now time.Time, p
 
 func applyBookingEvent(ctx context.Context, tx pgx.Tx, s bookingStream, item stagedBooking) error {
 	e := item.Event
-	source := integration.BookingSource{Account: s.Account, Method: s.Method, Connector: "simulator",
+	source := integration.BookingSource{Account: s.Account, Method: s.Method, Connector: s.Connector,
 		ExternalID: e.RecordID, Revision: strconv.FormatInt(e.Revision, 10)}
 	m, err := routeBookingRecord(ctx, tx, s.ConnectionID, source, s.Kind, e.ListingID, e.ExternalUnitID)
 	result := "waiting"

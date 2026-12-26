@@ -15,6 +15,19 @@ import (
 	"github.com/reve-llc/reve/server/integration"
 )
 
+// A production relay may only attest the sender approved for this account.
+func checkRelaySender(ctx context.Context, tx pgx.Tx, connection, admin, sender string) error {
+	var account integration.BookingAccount
+	var simulated bool
+	if err := tx.QueryRow(ctx, `SELECT channel,external_id,simulated FROM booking_connections WHERE id=$1`, connection).Scan(&account.Channel, &account.ExternalID, &simulated); err != nil {
+		return err
+	}
+	if !simulated && sender != bookingSource(admin, account).EmailSender {
+		return pgx.ErrNoRows
+	}
+	return nil
+}
+
 // Both intake and review lock the account before checking the source or
 // changing a delivery. A revocation invalidates the relay even after reconnect.
 func lockEmailAccount(ctx context.Context, tx pgx.Tx, connection, admin string) error {
@@ -22,7 +35,7 @@ func lockEmailAccount(ctx context.Context, tx pgx.Tx, connection, admin string) 
 	if err != nil {
 		return err
 	}
-	if err = tx.QueryRow(ctx, `SELECT c.id FROM booking_connections c WHERE `+visibleBookingConnection+`
+	if err = tx.QueryRow(ctx, `SELECT c.id FROM booking_connections c WHERE `+managedBookingConnection+`
 		AND c.id=$3 FOR UPDATE`, admin, properties, connection).Scan(&connection); err != nil {
 		return err
 	}
@@ -72,6 +85,9 @@ func (a *app) receiveEmail(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		if err := tx.QueryRow(ctx, permitted, id, hash, sender).Scan(&admin); err != nil {
+			return err
+		}
+		if err := checkRelaySender(ctx, tx, id, admin, sender); err != nil {
 			return err
 		}
 		return receiveBookingEmail(ctx, tx, id, admin, sender, raw)
@@ -185,6 +201,12 @@ func (a *app) bookingEmail(w http.ResponseWriter, r *http.Request, u user) {
 				if err != nil || addr.Address != in.Sender || !validEmail(in.Sender) {
 					return invalidBooking("Enter the exact sender address.")
 				}
+				if err := checkRelaySender(ctx, tx, id, u.ID, in.Sender); err != nil {
+					if errors.Is(err, pgx.ErrNoRows) {
+						return workConflict("Use the sender approved by the operator for this account.")
+					}
+					return err
+				}
 				view.Bearer = token()
 				_, err = tx.Exec(ctx, `INSERT INTO booking_email_sources(connection_id,sender,bearer_hash) VALUES($1,$2,$3)
 					ON CONFLICT(connection_id) DO UPDATE SET sender=excluded.sender,bearer_hash=excluded.bearer_hash`,
@@ -202,6 +224,9 @@ func (a *app) bookingEmail(w http.ResponseWriter, r *http.Request, u user) {
 					JOIN booking_email_sources s ON s.connection_id=d.connection_id AND s.sender=d.sender
 					WHERE d.connection_id=$1 AND d.id=$2 AND d.outcome='review'`, id, in.Delivery).Scan(&raw, &sender)
 				if err != nil {
+					return err
+				}
+				if err := checkRelaySender(ctx, tx, id, u.ID, sender); err != nil {
 					return err
 				}
 				msg, _, err := readBookingMail(raw, sender)

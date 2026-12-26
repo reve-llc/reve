@@ -114,7 +114,7 @@ func (a *app) inventory(w http.ResponseWriter, r *http.Request, u user) {
 			return workConflict("The inventory decision changed. Reload this night.")
 		}
 		return tx.QueryRow(ctx, `SELECT count(*) FROM booking_units u
-            WHERE u.property_id=$1 AND EXISTS(SELECT FROM booking_mappings m JOIN booking_listings l ON l.id=m.listing_key
+            WHERE u.property_id=$1 AND u.simulated AND EXISTS(SELECT FROM booking_mappings m JOIN booking_listings l ON l.id=m.listing_key
                 WHERE m.unit_id=u.id AND l.state='confirmed' AND m.ended_at IS NULL)
             AND NOT EXISTS(SELECT FROM booking_sync_stays WHERE unit_id=u.id AND arrival<=$2 AND departure>$2
                 AND state NOT IN ('cancelled','no_show'))

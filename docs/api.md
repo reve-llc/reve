@@ -69,16 +69,16 @@ Membership is checked again for direct links and downloads. Worker and Inspector
 
 ## Booking accounts and units
 
-Admin opens **Properties → a property → Booking accounts** to manage synthetic accounts across their assigned properties. Send the current Admin profile ID as `X-Reve-Profile` for every request. Use only synthetic IDs and listing details. This interface stores no provider credentials and contacts no live providers.
+Open **Properties → Booking accounts** and send the current Admin profile ID as `X-Reve-Profile` for each request. Production intake requires an [operator-approved binding](booking-pilot.md#production-source-rehearsal). Keep credentials out of workspace requests.
 
-`GET /booking/accounts` returns `{properties, connections}`. Each property includes its rentable units. Each connection includes the channel account, revision, methods with grants, health and effective capabilities, listing review states and counts of records awaiting review or replay. Only the connecting Admin can see a connection, and only while assigned to all its current and proposed properties.
+`GET /booking/accounts` returns `{properties, connections}`. Each property includes its rentable units with a `production` flag. Each connection has an immutable `mode` of `synthetic` or `production`. Only units of the same mode can be mapped. Each connection includes the channel account, revision, methods with grants, health and effective capabilities, listing review states and counts of records awaiting review or replay. Only the connecting Admin can see a connection, and only while assigned to all its current and proposed properties.
 
 `POST /booking/accounts` returns the updated directory. Include `action` and the fields below. Except for `connect`, send `connectionId` and the current `revision`. If the revision changed, reload and review the current mapping before retrying.
 
 | Action | Fields | Result |
 | --- | --- | --- |
-| `connect` | `account: {channel, externalId}`, `method` | Register one synthetic account per channel and external ID. Methods are `api`, `calendar` and `email`. |
-| `authorize`, `revoke` | `method` | Enable or revoke just that simulated method. |
+| `connect` | `account: {channel, externalId}`, `method`, `mode` | Register one account per mode, channel and external ID. Omitted mode defaults to synthetic. Methods are `api`, `calendar` and `email`. |
+| `authorize`, `revoke` | `method` | Enable or revoke just that method. Production checks the operator binding independently for each grant. |
 | `disconnect` | | Revoke all methods and retain mappings. |
 | `import`, `identify` | `method`, `listingId`, `externalUnitId`, `title`, `unitName`, `amenities` (array), proposed `propertyId` | Simulate discovery with the listing read grant or enter known IDs manually with `identify`. New units wait for confirmation. Conflicting property suggestions pause routing. |
 | `confirm` | Listing `key`, `propertyId` and either `unitId` or `newUnit` (name) | Confirm the assignment. Choose an existing unit to share it with another listing. |
@@ -87,7 +87,11 @@ The importer calls `routeBookingRecord` in the import transaction. Only a confir
 
 ### Booking synchronization
 
-The scheduler polls simulated changes once a minute while the server runs. The regular schedule command and authenticated schedule trigger run the same sweep. The simulator uses separate reservation and availability feeds per account and method. Only normalized synthetic changes belong here. Keep provider payloads, guest information and live credentials out of these feeds.
+The scheduler polls simulated changes once a minute while the server runs. The regular schedule command and authenticated schedule trigger run the same sweep. The simulator uses separate reservation and availability feeds per account and method. Keep raw provider payloads, guest details and live credentials outside normalized event pages.
+
+Production accepts independent calendar and verified email streams, plus an optional free reservation API adapter. Configure its private HTTPS `apiUrl` and `apiToken` on the operator binding. Use an account-specific endpoint authorized to return the normalized event format below. A poll sends a bearer-authenticated GET with `after` set to the committed position and `limit=50`. Return HTTP 200 and `{"events":[]}` when caught up. Return the same event keys, contents and positions by webhook and poll. The adapter must honor upstream quotas and report any additional delay via `Retry-After` (seconds or HTTP date). The scheduler checks up to three due accounts per sweep at five-minute intervals, preserves longer delays across restarts and rechecks access before importing. Inspect `connector`, `nextPollAt` and `pollFailures` on each stream. Calendar freshness is measured per mapping. Email waits for deliveries. Each UTC date gets a durable reconciliation request per active production connection, independent of polling.
+
+Production rejects `publish` and `provider`. Only the production API stream permits `rotate`. A production webhook stages its page and applies contiguous changes on arrival. A 202 confirms durable ingestion, including any events held for a missing position. The local acceptance receipt commits atomically with the applied event, queued domain effects and checkpoint. The API adapter remains responsible for any channel-specific acknowledgment.
 
 Use the connecting Admin session and current `X-Reve-Profile` for `GET` and `POST /booking/accounts/{id}/sync`. The account must remain within that Admin's assigned properties. Each POST supplies `method`, `kind` and `action`. Choose `reservation.read` for API or email and `availability.read` for API or calendar.
 
@@ -120,13 +124,13 @@ For example, after mapping a Casa Maré listing and unit, publish a simulated AP
 }
 ```
 
-A simulated webhook sends only `{"events":[…]}` to `POST /booking/webhooks/{webhookId}` with `Authorization: Bearer <bearer>`. A 202 response means the page was stored. This credential allows ingestion only. Both request paths accept JSON up to 128 KiB and check current method access.
+A webhook sends only `{"events":[…]}` to `POST /booking/webhooks/{webhookId}` with `Authorization: Bearer <bearer>`. A 202 response means the page was stored. This credential allows ingestion only. Both request paths accept JSON up to 128 KiB and check current method access.
 
 Use positive sequential positions starting at 1 per stream. Retrying an identical event is safe. Use a new event ID and position for each change. Send the provider revision as an increasing positive integer per record, independent of arrival order. Supply property-local ISO dates and an exclusive departure. Reservations accept `confirmed`, `active`, `completed`, `no_show` or `cancelled`. Availability accepts `blocked` or `cancelled`. Supply a shared provider `reference` to link different record IDs across methods. An unreferenced calendar UID stays a separate block until corroborated. A calendar change cannot cancel a reservation.
 
 In **Booking accounts → Synchronization**, refresh to see the last successful poll, checkpoint, lag in feed positions, pending acknowledgments and review counts for each stream. The GET response exposes the same fields under `streams`. A missing position holds later changes. Backfill with the original positions and event IDs. Receipt of the next missing position resumes polling immediately. A failed page rolls back its assignments, checkpoint and outgoing acknowledgments together.
 
-Each stream includes `stale` after five minutes without a successful poll and `duplicates`, the cumulative count of identical feed redeliveries since migration 042. Redelivery requires the same position, event ID and normalized data. Links across methods do not increment the count. The response also includes an account-level `monitor` snapshot with `asOf`, `queueSeconds` for the oldest unresolved work, `uncertain` for unconfirmed writes, `unmatched` for outstanding allocation rows and `unsettled` for incomplete case settlements. Optional timestamps give paired browser expiry (`accessUntil`), the earliest active case cutoff (`claimDue`) and the next reservation request expiry (`requestDue`). Queue times for preexisting outbox items begin at migration. See [monitoring and recovery](booking-pilot.md#monitor-and-recover).
+Each simulated stream includes `stale` after five minutes without a successful poll and `duplicates`, the cumulative count of identical feed redeliveries since migration 042. Redelivery requires the same position, event ID and normalized data. Links across methods do not increment the count. The response also includes an account-level `monitor` snapshot with `asOf`, `queueSeconds` for the oldest unresolved work, `uncertain` for unconfirmed writes, `unmatched` for outstanding allocation rows and `unsettled` for incomplete case settlements. Optional timestamps give paired browser expiry (`accessUntil`), the earliest active case cutoff (`claimDue`) and the next reservation request expiry (`requestDue`). Queue times for preexisting outbox items begin at migration. See [monitoring and recovery](booking-pilot.md#monitor-and-recover).
 
 Check overlapping stays or conflicting references with the provider before publishing a corrected revision. Confirm unmapped listings, then replay. The scheduler retries failed polls with exponential backoff and pauses after five attempts. Acknowledgments run only after commit. A lost reply triggers a status lookup using the original operation ID. Only a verified `not_applied` for the same operation and target permits resubmission. An unavailable outcome or exhausted retry budget requires review. Replay requests another status lookup.
 

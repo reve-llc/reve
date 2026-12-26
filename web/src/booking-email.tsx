@@ -9,12 +9,13 @@ type Delivery = {
 };
 type MailView = { offset: number; more: boolean; sender: string; bearer?: string; deliveries: Delivery[] };
 
-export function BookingEmail({ connection }: { connection: string }) {
+export function BookingEmail({ connection, production }: { connection: string; production: boolean }) {
   const path = "/booking/accounts/" + connection + "/email";
   return <section>
     <h2>Booking email</h2>
     <RecordView<MailView> path={path}>{value =>
-      <EmailReview path={path} connection={connection} initial={value} />
+      <><p>{production ? "Use the approved sender and a trusted relay that verifies each original booking notice." : "Use a trusted relay with synthetic notifications only."} Revoke Email above to stop intake and retire the relay key.</p>
+      <EmailReview path={path} connection={connection} initial={value} /></>
     }</RecordView>
   </section>;
 }
@@ -27,7 +28,6 @@ function EmailReview({ path, connection, initial }: { path: string; connection: 
     setView(await api<MailView>(path + "?offset=" + offset, body ? { method: "POST", body } : {}));
   });
   return <>
-    <p>Use a trusted relay with synthetic notifications only. Revoke Email above to stop intake and retire the relay key.</p>
     <form className="task-form" onSubmit={event => {
       event.preventDefault();
       const sender = new FormData(event.currentTarget).get("sender");
