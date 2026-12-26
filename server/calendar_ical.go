@@ -17,9 +17,10 @@ const calendarUIDDomain = "@calendar.reve.invalid"
 var invalidCalendar = errors.New("Check the feed. It must contain a complete iCalendar with individual all-day events and valid revisions.")
 
 type calendarEvent struct {
-	Key, Arrival, Departure, Reference, State string
-	Sequence                                  int
-	Modified                                  int64
+	Key, Arrival, Departure, State string
+	Reference                      string `json:"-"`
+	Sequence                       int
+	Modified                       int64
 }
 
 func calendarDate(p *ical.Prop) (string, error) {
@@ -36,81 +37,129 @@ func calendarDate(p *ical.Prop) (string, error) {
 // DATE values are already local to the property. Do not convert them to
 // instants or try to infer reservation IDs from a summary or guest name.
 func readCalendar(data []byte, mapping string) ([]calendarEvent, error) {
+	feed := decodeCalendar(data, mapping)
+	if feed.problem != "" {
+		return nil, invalidCalendar
+	}
+	return feed.events, nil
+}
+
+type calendarFeed struct {
+	start, end, problem string
+	events              []calendarEvent
+}
+
+func decodeCalendar(data []byte, mapping string) calendarFeed {
+	if len(bytes.TrimSpace(data)) == 0 {
+		return calendarFeed{problem: "empty_response"}
+	}
 	decoder := ical.NewDecoder(bytes.NewReader(data))
 	cal, err := decoder.Decode()
+	var feed calendarFeed
 	if err != nil {
-		return nil, invalidCalendar
-	}
-	if _, err = decoder.Decode(); err != io.EOF {
-		return nil, invalidCalendar
+		// A cut-off transport may still contain complete events. Decode
+		// the intact prefix only, and never apply a release from it.
+		last := bytes.LastIndex(bytes.ToUpper(data), []byte("\nEND:VEVENT"))
+		if last < 0 {
+			return calendarFeed{problem: "malformed"}
+		}
+		prefix := data[:last+len("\nEND:VEVENT")]
+		cal, err = ical.NewDecoder(io.MultiReader(bytes.NewReader(prefix), strings.NewReader("\r\nEND:VCALENDAR\r\n"))).Decode()
+		if err != nil {
+			return calendarFeed{problem: "malformed"}
+		}
+		feed.problem = "partial"
+	} else if _, err = decoder.Decode(); err != io.EOF {
+		feed.problem = "partial"
 	}
 	version := cal.Props.Get("VERSION")
-	if version == nil || version.Value != "2.0" || len(cal.Children) > 1000 {
-		return nil, invalidCalendar
+	if version == nil || version.Value != "2.0" || len(cal.Props.Values("VERSION")) != 1 || len(cal.Props.Values("METHOD")) > 1 || len(cal.Children) > 1000 {
+		return calendarFeed{problem: "malformed"}
+	}
+	const start, end = "X-REVE-COVERAGE-START", "X-REVE-COVERAGE-END"
+	if cal.Props.Get(start) != nil || cal.Props.Get(end) != nil {
+		from, startErr := calendarDate(cal.Props.Get(start))
+		to, endErr := calendarDate(cal.Props.Get(end))
+		if startErr != nil || endErr != nil || to <= from || len(cal.Props.Values(start)) != 1 || len(cal.Props.Values(end)) != 1 {
+			feed.problem = "partial"
+		} else {
+			feed.start, feed.end = from, to
+		}
 	}
 	method, _ := cal.Props.Text("METHOD")
-	var events []calendarEvent
 	for _, component := range cal.Children {
 		if component.Name == "VTIMEZONE" {
 			continue
 		}
-		p := component.Props
-		if component.Name != "VEVENT" || p.Get("RRULE") != nil || p.Get("RDATE") != nil || p.Get("RECURRENCE-ID") != nil || p.Get("DURATION") != nil {
-			return nil, invalidCalendar
+		e, err := decodeCalendarEvent(component, method, mapping)
+		if err != nil {
+			feed.problem = "partial"
+		} else if e.Key != "" {
+			feed.events = append(feed.events, e)
 		}
-		for _, key := range []string{"UID", "DTSTART", "DTEND", "STATUS", "SEQUENCE", "LAST-MODIFIED", "X-REVE-RESERVATION-ID", "TRANSP"} {
-			if len(p.Values(key)) > 1 {
-				return nil, invalidCalendar
-			}
-		}
-		uid, err := p.Text("UID")
-		if err != nil || strings.TrimSpace(uid) == "" || len(uid) > 1024 {
-			return nil, invalidCalendar
-		}
-		if strings.HasSuffix(uid, calendarUIDDomain) {
-			continue
-		}
-		e := calendarEvent{Key: fmt.Sprintf("ical-%x", tokenHash(mapping+"\x00"+uid)), State: "blocked", Sequence: -1}
-		if seq := p.Get("SEQUENCE"); seq != nil {
-			value, err := strconv.ParseInt(seq.Value, 10, 32)
-			if err != nil || value < 0 {
-				return nil, invalidCalendar
-			}
-			e.Sequence = int(value)
-		}
-		if mod := p.Get("LAST-MODIFIED"); mod != nil {
-			at, err := time.Parse("20060102T150405Z", mod.Value)
-			if err != nil {
-				return nil, invalidCalendar
-			}
-			e.Modified = at.Unix()
-		}
-		if ref := p.Get("X-REVE-RESERVATION-ID"); ref != nil {
-			if !bookingText(ref.Value) {
-				return nil, invalidCalendar
-			}
-			e.Reference = ref.Value
-		}
-		status, _ := p.Text("STATUS")
-		transparency, _ := p.Text("TRANSP")
-		if strings.EqualFold(status, "CANCELLED") || strings.EqualFold(method, "CANCEL") {
-			e.State = "cancelled"
-		} else if strings.EqualFold(transparency, "TRANSPARENT") {
-			continue
-		}
-		if e.State != "cancelled" || p.Get("DTSTART") != nil || p.Get("DTEND") != nil {
-			e.Arrival, err = calendarDate(p.Get("DTSTART"))
-			if err != nil {
-				return nil, err
-			}
-			e.Departure, err = calendarDate(p.Get("DTEND"))
-			if err != nil || e.Departure <= e.Arrival {
-				return nil, invalidCalendar
-			}
-		}
-		events = append(events, e)
 	}
-	return events, nil
+	if feed.problem == "partial" && len(feed.events) == 0 {
+		feed.problem = "malformed"
+	}
+	return feed
+}
+
+func decodeCalendarEvent(component *ical.Component, method, mapping string) (calendarEvent, error) {
+	p := component.Props
+	if component.Name != "VEVENT" || p.Get("RRULE") != nil || p.Get("RDATE") != nil || p.Get("RECURRENCE-ID") != nil || p.Get("DURATION") != nil {
+		return calendarEvent{}, invalidCalendar
+	}
+	for _, key := range []string{"UID", "DTSTART", "DTEND", "STATUS", "SEQUENCE", "LAST-MODIFIED", "X-REVE-RESERVATION-ID", "TRANSP"} {
+		if len(p.Values(key)) > 1 {
+			return calendarEvent{}, invalidCalendar
+		}
+	}
+	uid, err := p.Text("UID")
+	if err != nil || strings.TrimSpace(uid) == "" || len(uid) > 1024 {
+		return calendarEvent{}, invalidCalendar
+	}
+	if strings.HasSuffix(uid, calendarUIDDomain) {
+		return calendarEvent{}, nil
+	}
+	e := calendarEvent{Key: fmt.Sprintf("ical-%x", tokenHash(mapping+"\x00"+uid)), State: "blocked", Sequence: -1}
+	if seq := p.Get("SEQUENCE"); seq != nil {
+		value, err := strconv.ParseInt(seq.Value, 10, 32)
+		if err != nil || value < 0 {
+			return calendarEvent{}, invalidCalendar
+		}
+		e.Sequence = int(value)
+	}
+	if mod := p.Get("LAST-MODIFIED"); mod != nil {
+		at, err := time.Parse("20060102T150405Z", mod.Value)
+		if err != nil {
+			return calendarEvent{}, invalidCalendar
+		}
+		e.Modified = at.Unix()
+	}
+	if ref := p.Get("X-REVE-RESERVATION-ID"); ref != nil {
+		if !bookingText(ref.Value) {
+			return calendarEvent{}, invalidCalendar
+		}
+		e.Reference = ref.Value
+	}
+	status, _ := p.Text("STATUS")
+	transparency, _ := p.Text("TRANSP")
+	if strings.EqualFold(status, "CANCELLED") || strings.EqualFold(method, "CANCEL") {
+		e.State = "cancelled"
+	} else if strings.EqualFold(transparency, "TRANSPARENT") {
+		return calendarEvent{}, nil
+	}
+	if e.State != "cancelled" || p.Get("DTSTART") != nil || p.Get("DTEND") != nil {
+		e.Arrival, err = calendarDate(p.Get("DTSTART"))
+		if err != nil {
+			return calendarEvent{}, err
+		}
+		e.Departure, err = calendarDate(p.Get("DTEND"))
+		if err != nil || e.Departure <= e.Arrival {
+			return calendarEvent{}, invalidCalendar
+		}
+	}
+	return e, nil
 }
 
 type exportedNightRange struct {

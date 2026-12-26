@@ -418,6 +418,8 @@ A new chat message and its eligible Android push deliveries commit together. Cha
 
 The [calendar guide](calendar-sync.md) describes supported iCalendar files, authorization, refresh behavior and private export links.
 
+For the connecting Admin, `GET /api/v1/booking/accounts/{id}/calendars` returns `health` per mapping (`pending`, `paused`, `current`, `stale`, `incomplete` or `inconsistent`), `lastFetch`, `lastSuccess` (last valid import), `next`, `coverageStart` and exclusive `coverageEnd`. Times may be null before the first check. `review` lists outstanding reasons, messages and affected local arrival and checkout dates when known. A current feed can have open reviews. No raw UID, source URL or guest text is returned. See [feed integrity](calendar-sync.md#check-feed-integrity) for timing and recovery rules.
+
 ## Booking capability discovery
 
 `GET /api/v1/booking/capabilities` returns the Admin-only pre-connection

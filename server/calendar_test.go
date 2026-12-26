@@ -150,7 +150,9 @@ func TestBookingCalendar(t *testing.T) {
 	if requests != 1 || !admin("", "").Calendars[0].Stale {
 		t.Fatal("source change needs approval")
 	}
-	admin("enable", mapping)
+	if pending := admin("enable", mapping).Calendars[0]; pending.Health != "pending" || pending.LastSuccess == nil || len(pending.Review) == 0 {
+		t.Fatalf("reauthorization lost the baseline or certified an unchecked source: %+v", pending)
+	}
 	f.check(runCalendars(ctx, f.db, now.Add(2*calendarInterval), func(context.Context, string) ([]byte, error) {
 		admin("pause", mapping)
 		return []byte(strings.ReplaceAll(maintenance, "maintenance-", "late-")), nil
@@ -246,4 +248,16 @@ func TestBookingCalendarExport(t *testing.T) {
 	_, err = f.db.Exec(ctx, `DELETE FROM property_members WHERE user_id=$1 AND property_id=$2`, f.admin, villaID)
 	f.check(err)
 	f.do("GET", before, nil, "", nil, 404)
+}
+
+func TestCalendarPartialHTTP(t *testing.T) {
+	original := calendarClient
+	t.Cleanup(func() { calendarClient = original })
+	calendarClient = &http.Client{Transport: fixtureCalendarTransport(func(*http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: http.StatusPartialContent, Body: io.NopCloser(strings.NewReader(exampleCalendar))}, nil
+	})}
+	data, err := fetchCalendar(t.Context(), "https://example.test/partial")
+	if !errors.Is(err, calendarPartial) || len(decodeCalendar(data, casaID).events) != 1 {
+		t.Fatal("partial result lost or treated as complete")
+	}
 }
