@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { api, type ChecklistVersion, type Role } from "./api";
+import { useApi, type ChecklistVersion, type Role } from "./api";
 import { RecordView } from "./records";
 import { scheduleDate, serviceName, useSave } from "./scheduling";
 
@@ -43,6 +43,7 @@ export function ReservationOperations({ connection, properties }: {
 function Controls({ initial, path, property, templates }: {
   initial: View; path: string; property: string; templates: ChecklistVersion[];
 }) {
+  const api = useApi();
   const [view, setView] = useState(initial);
   const [mode, select] = useState(view.rules.mode);
   const [days, interval] = useState(view.rules.everyDays);
@@ -139,6 +140,7 @@ function Controls({ initial, path, property, templates }: {
 
 type ScheduleNotice = { id: string; propertyName: string; createdAt: string };
 export function ScheduleNotifications({ role }: { role: Role }) {
+  const api = useApi();
   const [read, mark] = useState<string[]>([]);
   const { save, saving, error } = useSave();
   const destination = role === "manager" ? "properties/booking-accounts" : role === "inspector" ? "inspections" : "jobs";

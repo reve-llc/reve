@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api } from "./api";
+import { useApi } from "./api";
 import { RecordView } from "./records";
 import { scheduleDate, serviceName, useSave } from "./scheduling";
 
@@ -33,6 +33,7 @@ function format(key: string, value: string) {
 }
 
 function NightControls({ initial, path, refresh }: { initial: Night; path: string; refresh: () => Promise<void> }) {
+  const api = useApi();
   const [data, set] = useState(initial);
   const [field, select] = useState<keyof Fields>("rate");
   const { save, saving, error } = useSave();

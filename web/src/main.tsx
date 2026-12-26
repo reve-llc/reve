@@ -1,3 +1,5 @@
+import { actorFor, destination, Directory, Settings, WorkspaceNav } from "./workspace";
+import { useApi, Actor, type Access } from "./api";
 import { ScheduleNotifications } from "./reservation-operations";
 import {Inspections} from "./inspections";
 import {Finance,sections} from "./finance";
@@ -6,8 +8,8 @@ import { NotificationInbox, OpenNotification, PropertyNotificationPreferences } 
 import { JobWorkView, workStateLabel } from "./job-work";
 import { lazy, Suspense, type ComponentType, useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
-import { api, APIError, setWorkspaceProfile, workspaceName, type Job, type Property, type User } from "./api";
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
+import { api, APIError, setWorkspaceProfile, type Job, type Property, type User } from "./api";
 import { RecordView } from "./records";
 import { NewSpendingRequest, SpendingDetails, SpendingList } from "./spending";
 import { ApprovalRules } from "./approval-rules";
@@ -140,7 +142,7 @@ function AuthPage({ accept = false, onSignIn }: { accept?: boolean; onSignIn: (u
 
 function Properties() {
   return <><h1>Properties</h1>
-    <RecordView<Property[]> path="/properties">{(properties) => (
+    <RecordView<Property[]> path="/workspace/properties">{(properties) => (
       properties.length ? <ul className="records">
         {properties.map((property) => <li key={property.id}>
           <Link to={property.id}><strong>{property.name}</strong></Link>
@@ -151,7 +153,7 @@ function Properties() {
 }
 
 function JobsList({ propertyId }: { propertyId?: string }) {
-  const path = propertyId ? "/jobs?propertyId=" + encodeURIComponent(propertyId) : "/jobs";
+  const path = propertyId ? "/jobs?propertyId=" + encodeURIComponent(propertyId) : "/workspace/jobs";
   return <RecordView<Job[]> path={path}>{(jobs) => (
     jobs.length ? <ul className="records">
       {jobs.map((job) => <li key={job.id}>
@@ -258,6 +260,7 @@ function InviteForm({ properties }: { properties: Property[] }) {
 }
 
 function EmailInviteForm({ properties }: { properties: Property[] }) {
+  const api = useApi();
   const [sent, setSent] = useState<{ token: string; expiresAt: string }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -306,29 +309,29 @@ function EmailInviteForm({ properties }: { properties: Property[] }) {
 }
 
 function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
-  const [sessionError, setSessionError] = useState("");
-  const [switching, setSwitching] = useState(false);
-  const [signingOut, setSigningOut] = useState(false);
-  const home = user.role === "inspector" ? "/workspace/inspections" : user.role === "owner" ? "/workspace/properties" : "/workspace/jobs";
-  async function switchRole(role: User["role"]) {
-    setSessionError("");
-    setSwitching(true);
-    try {
-      await api("/session/role", { method: "POST", body: { role } });
-      window.location.replace("/workspace");
-    } catch (error) {
-      setSessionError(notice(error));
-      setSwitching(false);
-    }
-  }
+  const location = useLocation();
+  return <RecordView<Access> key={location.pathname} path="/workspace">{access =>
+    <WorkspacePage initial={access} session={user} onSignOut={onSignOut} />
+  }</RecordView>;
+}
 
+function WorkspacePage({initial,session,onSignOut}:{initial:Access;session:User;onSignOut:()=>void}) {
+  const [access,update] = useState(initial);
+  const location = useLocation();
+  const [sessionError,setSessionError] = useState("");
+  const [signingOut,setSigningOut] = useState(false);
+  const home = destination(access.favorites[0] ?? "all");
+  const actor = actorFor(access,location.pathname,location.search);
+  const has = (role:User["role"])=>access.profiles.some(p=>p.role===role);
+  const user = {...session,...actor};
+  const id = location.pathname.split("/")[3];
   return (
     <div className="workspace">
       <header className="topbar">
         <Link to={home} className="wordmark">Reve</Link>
         <div className="account"><Link to="/">Rentals</Link><span>{user.name}</span><button
           className="secondary"
-          disabled={signingOut || switching}
+          disabled={signingOut}
           onClick={async () => {
             setSessionError("");
             setSigningOut(true);
@@ -344,43 +347,28 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           }}
         >{signingOut ? "Signing out…" : "Sign out"}</button></div>
       </header>
-      <aside className="sidebar">
-        {user.roles && user.roles.length > 1
-          ? <label>Workspace<select value={user.role} disabled={signingOut || switching}
-            onChange={(event) => void switchRole(event.target.value as User["role"])}>
-            {user.roles.map(role => <option key={role} value={role}>{workspaceName[role]}</option>)}
-          </select></label>
-          : <p>{workspaceName[user.role]}</p>}
-        <nav aria-label={workspaceName[user.role]}>
-          <NavLink to="/workspace/inspections">Inspections</NavLink>
-          {user.role !== "inspector" && <>
-          {sections.filter(name=>user.role==="manager"||user.role==="owner"&&["Accounting","Agreements","Bills and payments"].includes(name)).map(name=><NavLink key={name} to={"/workspace/finance/"+name}>{name}</NavLink>)}
-          {user.role !== "worker" && <NavLink to="/workspace/bookings">Stay earnings</NavLink>}
-          {user.role !== "worker" && <NavLink to="/workspace/properties">Properties</NavLink>}
-          <NavLink to="/workspace/jobs">{user.role === "manager" ? "Maintenance" : "Jobs"}</NavLink>
-          {user.role === "manager" && <NavLink to="/workspace/guest-inbox">Guest inbox</NavLink>}
-          {user.role === "manager" && <NavLink to="/workspace/booking-accounting">Booking accounting</NavLink>}
-          {user.role === "manager" && <NavLink to="/workspace/guest-cases">Guest cases</NavLink>}
-          {user.role === "manager" && <NavLink to="/workspace/guest-reviews">Guest reviews</NavLink>}
-          <NavLink to="/workspace/chat">{user.role === "manager" ? "Communications" : "Chat"}</NavLink>
-          {user.role !== "worker" && <NavLink to="/workspace/spending">Spending</NavLink>}
-          {user.role === "owner" && <NavLink to="/workspace/notifications">Notifications</NavLink>}
-          {user.role === "manager" && <NavLink to="/workspace/invitations">Invitations</NavLink>}
-          </>}
-        </nav>
-      </aside>
+      <WorkspaceNav favorites={access.favorites} />
       <main className="workspace-content">
-        {user.role !== "owner" && <ScheduleNotifications role={user.role}/>}
         {sessionError && <p className="error" role="alert">{sessionError}</p>}
+        {!actor ? <p role="alert">This section is unavailable. {access.sections.length ? <Link to="/workspace/all">View available sections</Link> : "No property access is assigned."}</p> :
+        <Actor.Provider key={actor.id} value={actor.id}>
+        {access.profiles.filter(p=>p.role!=="owner").map(p=>
+          <Actor.Provider key={p.id} value={p.id}><ScheduleNotifications role={p.role}/></Actor.Provider>)}
         <Routes>
-          <Route path="inspections" element={<Inspections role={user.role}/>} />
+          <Route index element={<Navigate replace to={home} />} />
+          <Route path="all" element={<Directory access={access} />} />
+          <Route path="settings" element={<Settings access={access} update={update} />} />
+          <Route path="inspections" element={<Inspections profiles={access.profiles}/>} />
+          {has("inspector") && <Route path="findings" element={<Inspections profiles={access.profiles} findings/>} />}
+          {user.role==="inspector" && <Route path="chat" element={<Inspections profiles={access.profiles} />} />}
           {user.role==="inspector" ? <Route path="*" element={<Navigate replace to={home}/>} /> : <>
           {sections.filter(name=>user.role==="manager"||user.role==="owner"&&["Accounting","Agreements","Bills and payments"].includes(name)).map(name=><Route key={name} path={"finance/"+name} element={<Finance key={name} section={name} admin={user.role==="manager"}/>} />)}
-          <Route index element={<Navigate replace to={home} />} />
           {user.role !== "worker" && <>
             <Route path="bookings/:id?" element={<StayWorkspace />} />
             <Route path="properties" element={<Properties />} />
-            <Route path="properties/:id" element={<PropertyDetails role={user.role} />} />
+            <Route path="properties/:id" element={<>
+              {user.role==="manager"&&access.profiles.some(p=>p.role==="owner"&&p.properties.includes(id))&&<Link to="notification-preferences">Notification preferences</Link>}
+              <PropertyDetails role={user.role} /></>} />
             <Route path="properties/:id/reservations" element={<ReservationCalendar />} />
           </>}
           <Route path="jobs" element={<><h1>Jobs</h1>
@@ -401,12 +389,16 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
             <Route path="jobs/checklist-instructions/:id" element={<PropertyChecklistPage />} />
             <Route path="jobs/schedule/:id" element={<ScheduleJobPage />} />
           </>}
-          <Route path="jobs/:id" element={<JobDetails role={user.role} />} />
+          <Route path="claims" element={<><h1>Claims</h1><p>Choose a job to open supplies and claims.</p><RecordView<Job[]> path="/jobs">{jobs=><ul className="records">{jobs.map(j=><li key={j.id}><Link to={"/workspace/jobs/"+j.id+"#supplies"}>{j.title} · {j.propertyName}</Link></li>)}</ul>}</RecordView></>} />
+          <Route path="jobs/:id" element={<>
+            {access.profiles.some(p=>p.role==="manager"&&p.jobs.includes(id))&&user.role==="worker"&&<Link to="?review">Review job and claims</Link>}
+            {access.profiles.some(p=>p.role==="worker"&&p.jobs.includes(id))&&user.role==="manager"&&<Link to=".">Continue assigned work</Link>}
+            <JobDetails role={user.role} /></>} />
           <Route path="chat" element={<ChatInbox />} />
           <Route path="chat/:id" element={<ChatDetails viewerId={user.id} />} />
           {user.role !== "worker" && <>
             <Route path="income/:id" element={<IncomeDetails role={user.role} />} />
-            <Route path="spending" element={<SpendingList role={user.role} />} />
+            <Route path="spending" element={<SpendingList role={user.role} canCreate={has("manager")} />} />
             <Route path="spending/:id" element={<SpendingDetails role={user.role} />} />
           </>}
           {user.role === "manager" && <Route path="spending/new" element={<NewSpendingRequest />} />}
@@ -424,6 +416,7 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           <Route path="*" element={<h1>Page not found</h1>} />
           </>}
         </Routes>
+        </Actor.Provider>}
       </main>
     </div>
   );

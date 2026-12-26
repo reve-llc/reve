@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
-import { api, type ChecklistVersion, type Job, type Property, type PropertyWorker } from "./api";
+import { useApi, type ChecklistVersion, type Job, type Property, type PropertyWorker } from "./api";
 import { RecordView } from "./records";
 import { serviceName, useSave } from "./scheduling";
 
@@ -34,6 +34,7 @@ function WorkerOptions({ workers }: {workers: PropertyWorker[]}) {
 }
 
 export function AssignJob({job}: {job: Job}) {
+  const api = useApi();
   const { save, saving, error } = useSave();
   return <RecordView<PropertyWorker[]> path={`/properties/${job.propertyId}/workers`}>{workers =>
     workers.length ? <form className="task-form" onSubmit={event => {
@@ -67,6 +68,7 @@ export function JobProfiles() {
 }
 
 function Profiles({initial, templates, workers}: Options & {initial: Profile[]}) {
+  const api = useApi();
   const [profiles, setProfiles] = useState(initial);
   const [name, setName] = useState("Default");
   const [editing, edit] = useState<Rule | null>();
@@ -221,6 +223,7 @@ function deviceTime(value: string) {
 function ScheduleSettings({property, initial, profiles, templates, workers}: Options & {
   property:Property; initial:Automation; profiles:Profile[];
 }) {
+  const api = useApi();
   const {save, saving, error} = useSave();
   const [saved, setSaved] = useState(initial);
   const [profile, setProfile] = useState(initial.profile || "Default");

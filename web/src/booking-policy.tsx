@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api } from "./api";
+import { useApi } from "./api";
 import { RecordView } from "./records";
 import { useSave } from "./scheduling";
 
@@ -79,6 +79,7 @@ function ProviderAccess({ provider, operation, choices }: {
 }
 
 function Controls({ initial, path }: { initial: Policy; path: string }) {
+  const api = useApi();
   const [policy, setPolicy] = useState(initial);
   const [notice, setNotice] = useState("");
   const [operation, setOperation] = useState("message.send");

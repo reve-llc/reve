@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { api, operationFor } from "./api";
+import { useApi, operationFor } from "./api";
 import { Inventory } from "./inventory";
 import { RecordView } from "./records";
 import { scheduleDate, serviceName, useSave } from "./scheduling";
@@ -205,6 +205,7 @@ function Decisions({ view, send }: { view: Calendar; send: Send }) {
 }
 
 function CalendarView({ initial, path }: { initial: Calendar; path: string }) {
+  const api = useApi();
   const [view, setView] = useState(initial);
   useEffect(() => {
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();

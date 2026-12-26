@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { api, operationFor } from "./api";
+import { useApi, operationFor } from "./api";
 import { RecordView } from "./records";
 import { scheduleDate, serviceName, useSave } from "./scheduling";
 
@@ -28,6 +28,7 @@ type Directory = {
 };
 
 function ImportMessage({ directory }: { directory: Directory }) {
+  const api = useApi();
   const navigate = useNavigate();
   const { saving, error, save } = useSave();
   const units = directory.connections.flatMap(c => c.listings.filter(l => l.state === "confirmed").map(l => {
@@ -111,6 +112,7 @@ async function encode(file: FormDataEntryValue | null) {
 }
 
 function ThreadDetail({ initial, path }: { initial: Conversation; path: string }) {
+  const api = useApi();
   const [t, update] = useState(initial);
   const [now, setNow] = useState(Date.now);
   const expires = Date.parse(t.retainUntil);
@@ -148,7 +150,7 @@ function ThreadDetail({ initial, path }: { initial: Conversation; path: string }
       {t.messages.map(m => <article key={m.id}>
         <strong>{m.author} · {scheduleDate(m.sentAt)}</strong>
         <p style={{ whiteSpace: "pre-wrap" }}>{m.body}</p>
-        {m.files.map((f, index) => <p key={f.id}><a download href={"/api/v1" + path + "/files/" + f.id}>
+        {m.files.map((f, index) => <p key={f.id}><a download href={api.media("/api/v1" + path + "/files/" + f.id)}>
           Download attachment {index + 1} · {f.mediaType}
         </a></p>)}
         <small className="muted">{m.method || m.source} · {m.externalId} · Revision {m.revision}</small>

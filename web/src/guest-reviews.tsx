@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { api, operationFor } from "./api";
+import { useApi, operationFor } from "./api";
 import { RecordView } from "./records";
 import { scheduleDate, serviceName, useSave } from "./scheduling";
 
@@ -26,6 +26,7 @@ type Directory = {
 };
 
 function ImportReview({ directory }: { directory: Directory }) {
+  const api = useApi();
   const navigate = useNavigate();
   const { saving, save, error } = useSave();
   const [withdrawn, withdraw] = useState(false);
@@ -93,6 +94,7 @@ function ReviewList({ items }: { items: Review[] }) {
 }
 
 function ReviewDetail({ initial, path }: { initial: Detail; path: string }) {
+  const api = useApi();
   const [r, update] = useState(initial);
   const [parts, choose] = useState([0, 0, 0]);
   const [lost, drop] = useState(false);

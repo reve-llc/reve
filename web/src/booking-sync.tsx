@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { api } from "./api";
+import { useApi } from "./api";
 import { RecordView } from "./records";
 import { useSave } from "./scheduling";
 
@@ -41,6 +41,7 @@ function Activity({ monitor: m }: { monitor: Monitor }) {
 }
 
 export function BookingSync({ connection, active, methods }: Props) {
+  const api = useApi();
   const [refresh, setRefresh] = useState(0);
   const { save, saving, error } = useSave();
   const path = "/booking/accounts/" + connection + "/sync";

@@ -2,7 +2,7 @@ import { GuestRules } from "./guest-rules";
 import { ReservationOperations } from "./reservation-operations";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { api } from "./api";
+import { useApi } from "./api";
 import { BookingCalendars } from "./booking-calendars";
 import { RecordView } from "./records";
 import { BookingPolicy } from "./booking-policy";
@@ -60,6 +60,7 @@ export function BookingAccounts() {
 }
 
 function Accounts({ initial }: { initial: Directory }) {
+  const api = useApi();
   const [{ properties, connections }, setDirectory] = useState(initial);
   const [selected, select] = useState(initial.connections[0]?.id ?? "");
   const [notice, setNotice] = useState("");

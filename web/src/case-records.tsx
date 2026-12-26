@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
-import { api, operationFor } from "./api";
+import { useApi, operationFor } from "./api";
 import { RecordView } from "./records";
 import { scheduleDate, serviceName, useSave } from "./scheduling";
 
@@ -33,6 +33,7 @@ function Amount({ currency }: { currency?: string }) {
 }
 
 function CaseFile({ initial, path }: { initial: View; path: string }) {
+  const api = useApi();
   const [v, setView] = useState(initial);
   const [notice, notify] = useState("");
   const [preview, show] = useState(false);
@@ -101,7 +102,7 @@ function CaseFile({ initial, path }: { initial: View; path: string }) {
           <div className="page-actions">
             {s.job && <Link to={"/workspace/jobs/" + s.job + (s.kind === "worker_claim" ? "#claim-" + s.id : "")}>Open job</Link>}
             {s.kind === "spending" && <Link to={"/workspace/spending/" + s.id}>Review spending</Link>}
-            {s.file && <a href={"/api/v1" + endpoint + "/" + key(s)}>Download evidence</a>}
+            {s.file && <a href={api.media("/api/v1" + endpoint + "/" + key(s))}>Download evidence</a>}
             {(["guest", "owner"] as const).map(audience => {
               if (!s[audience] && (!s.shareable || (audience === "guest" && !v.thread))) return null;
               const action = s[audience] ? "revoke" : "share";
@@ -114,7 +115,7 @@ function CaseFile({ initial, path }: { initial: View; path: string }) {
         </article>)}
         {v.thread && <button className="secondary" onClick={() => show(!preview)} aria-expanded={preview}>Guest preview</button>}
         {v.thread && preview && <RecordView<Pick<Source, "id" | "kind">[]> key={v.revision} path={path + "/preview"}>{photos =>
-          photos.length ? <ul>{photos.map((photo, i) => <li key={photo.id}><a href={"/api/v1" + path + "/preview/" + photo.kind + "/" + photo.id}>Photo {i + 1}</a></li>)}</ul>
+          photos.length ? <ul>{photos.map((photo, i) => <li key={photo.id}><a href={api.media("/api/v1" + path + "/preview/" + photo.kind + "/" + photo.id)}>Photo {i + 1}</a></li>)}</ul>
             : <p>No photos shared.</p>
         }</RecordView>}
       </section>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api } from "./api";
+import { useApi } from "./api";
 import { RecordView } from "./records";
 import { useSave } from "./scheduling";
 
@@ -11,6 +11,7 @@ type Calendar = {
 type Status = { calendars: Calendar[]; exportPath?: string };
 
 export function BookingCalendars({ connection }: { connection: string }) {
+  const api = useApi();
   const path = "/booking/accounts/" + connection + "/calendars";
   const [version, setVersion] = useState(0);
   const [link, setLink] = useState({ mapping: "", url: "" });

@@ -1,3 +1,4 @@
+import { useApi } from "./api";
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { RecordView } from "./records";
@@ -27,7 +28,7 @@ const home = "/workspace/bookings";
 const dates = (s: Dates) => s.arrival + " to " + s.departure;
 const caption = (s: Stay) => [s.unit, s.channel, s.state.replaceAll("_", " "), s.guest, s.reference].filter(Boolean).join(" · ");
 
-function Results({ stays, receipts }: View) {
+function Results({ stays, receipts, admin }: View) {
   if (!stays.length) return <p role="status">No matching stays. Try a different property or date.</p>;
   const byId = new Map(stays.map(s => [s.id, s]));
   return <>
@@ -36,18 +37,19 @@ function Results({ stays, receipts }: View) {
       <p>{r.date} · Matching stays</p>
       {r.shares.map(share => {
         const s = byId.get(share.stayId)!;
-        return <p key={s.id}><Link to={home + "/" + s.id}>{s.property} · {dates(s)}</Link> · {share.amount}</p>;
+        return <p key={s.id}><Link to={home + "/" + s.id + (admin ? "" : "?statement")}>{s.property} · {dates(s)}</Link> · {share.amount}</p>;
       })}
     </article>)}
     <h2>Reservations</h2>
     {stays.map(s => <article key={s.id}>
-      <Link to={home + "/" + s.id}>{s.property} · {dates(s)}</Link>
+      <Link to={home + "/" + s.id + (admin ? "" : "?statement")}>{s.property} · {dates(s)}</Link>
       <p>{caption(s)}{s.pending && " · Sync pending"}</p>
     </article>)}
   </>;
 }
 
 function Reservation({ stay, detail, admin }: { stay: Stay; detail: Detail; admin: boolean }) {
+  const api = useApi();
   return <>
     <h2>{stay.property} · {dates(stay)}</h2>
     <p>{caption(stay)}</p>
@@ -65,7 +67,7 @@ function Reservation({ stay, detail, admin }: { stay: Stay; detail: Detail; admi
         {line.label} · <strong>{line.amount}</strong>{line.reference && " · " + line.reference}
         {line.net && <><br/>Fee {line.fee} · Owner allocation {line.net}</>}
         {detail.cases?.some(c => c.id === line.caseId) && <> · <a href={"#case-" + line.caseId}>Case decision</a></>}
-        {line.journalId && <> · <Link to={"/workspace/finance/Accounting#entry-" + line.journalId}>Statement entry</Link></>}
+        {line.journalId && <> · <Link to={"/workspace/finance/Accounting" + (admin ? "" : "?statement") + "#entry-" + line.journalId}>Statement entry</Link></>}
       </p>)}
     </article>)}
     {detail.cases?.map(c => <article key={c.id} id={"case-" + c.id}>
@@ -73,8 +75,8 @@ function Reservation({ stay, detail, admin }: { stay: Stay; detail: Detail; admi
       <p>{c.remedy.replaceAll("_", " ")}{c.approved && " · Approved " + c.approved} · Settlement {c.settlement}</p>
       <div className="page-actions">
         {admin && <Link to={"/workspace/guest-cases/" + c.id}>Review case</Link>}
-        {c.photos?.map((photo, i) => <a key={photo.id} href={"/api/v1/booking/cases/" + c.id +
-          (admin ? "/records/" : "/shared/") + photo.kind + "/" + photo.id}>Photo {i + 1}</a>)}
+        {c.photos?.map((photo, i) => <a key={photo.id} href={api.media("/api/v1/booking/cases/" + c.id +
+          (admin ? "/records/" : "/shared/") + photo.kind + "/" + photo.id)}>Photo {i + 1}</a>)}
       </div>
     </article>)}
     {detail.threads?.map((id, i) => <p key={id}><Link to={"/workspace/guest-inbox/" + id}>Guest conversation {i + 1}</Link></p>)}

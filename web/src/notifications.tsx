@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { api, type Notification, type NotificationPreferences, type Property } from "./api";
+import { useApi, type Notification, type NotificationPreferences, type Property } from "./api";
 import { RecordView } from "./records";
 import { scheduleDate, serviceName } from "./scheduling";
 
@@ -21,6 +21,7 @@ export function NotificationInbox() {
 }
 
 export function OpenNotification() {
+  const api = useApi();
   const { id } = useParams();
   const navigate = useNavigate();
   const [error, setError] = useState("");
@@ -78,6 +79,7 @@ export function PropertyNotificationPreferences() {
 }
 
 function PreferenceForm({ path, initial }: { path: string; initial: NotificationPreferences }) {
+  const api = useApi();
   const [incomeEnabled, setIncomeEnabled] = useState(initial.incomeEnabled);
   const [serviceMode, setServiceMode] = useState(initial.serviceMode);
   const [serviceTypes, setServiceTypes] = useState(initial.serviceTypes);
