@@ -19,3 +19,7 @@ Open the trip, read the conversation and send a message. Reopen it to check the 
 ## Leave a shared browser
 
 In **My trips**, choose **End guest access**. Cancel to keep the trip list. Confirm to end access and verify the browser no longer lists those trips. The reservation remains in place.
+
+## Request a stay by example
+
+Choose the pictured home, dates and guest count. Check the dated total, confirm and open My trips. Use Messages to ask about arrival.

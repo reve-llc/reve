@@ -9,16 +9,19 @@ Choose the person doing the work. Each **master design** defines the screens, th
 | Owner | Properties | [Review a property](owner/DESIGN.md) | [Owner requirements](owner/REQUIREMENTS.md) | [Owner flows](owner/FLOWS.md) |
 | Inspector | Inspections | [Verify work](inspector/DESIGN.md) | [Inspector requirements](inspector/REQUIREMENTS.md) | [Inspector flows](inspector/FLOWS.md) |
 | Guest | Stays | [Find a stay](guest/DESIGN.md) | [Guest requirements](guest/REQUIREMENTS.md) | [Guest flows](guest/FLOWS.md) |
+| Accountant | Reconciliation | [Verify payments](accountant/DESIGN.md) | [Accountant requirements](accountant/REQUIREMENTS.md) | [Accountant flows](accountant/FLOWS.md) |
+
+See the [shared workflow and configuration guide](guided-work.md) and [interactive library](../../prototype/index.html).
 
 ## Where each design applies
 
-- **Android** uses [Service Handover](../../DESIGN.md) in light and dark. It supplies the shared tokens, type and controls for the first four roles. Use the [screen guide](../android-design.md) for navigation, accessibility, cross-role checks and the source map. The [comparison](../../prototype/index.html) uses sample data. [Orchard](../orchard/DESIGN.md) is a browser concept only.
-- **Web workspace** uses its own [navigation](../../web/src/main.tsx) and [styles](../../web/src/style.css). Follow the web guidance in each master for differences from Android. Keep the green workspace controls, visible focus and labeled fields. Use the sidebar for workspace destinations.
+- **Android** uses [Service Handover](../../DESIGN.md) in light and dark. It supplies the shared tokens, type and controls for the workspace designs. Use the [screen guide](../android-design.md) for navigation, accessibility, cross-role checks and the source map. The [comparison](../../prototype/index.html) uses sample data. [Orchard](../orchard/DESIGN.md) is a browser concept only.
+- **Web workspace** uses its own [navigation](../../web/src/main.tsx) and [styles](../../web/src/style.css). Follow the web guidance in each master for differences from Android. Keep the green workspace controls, visible focus and labeled fields. Use up to three account favorites, All and Settings. Combine authorized sections without a role picker. In guided workflows show step actions at the top and capture beside the image.
 - **Public web** uses the Guest master and the rentals styles. Guest access belongs to the current browser. Guest never appears in a workspace role picker.
 
 ## Shared requirements
 
-The [workspace roles](../../web/src/api.ts) are Admin (stored as `manager`), Worker, Owner and Inspector. Use the active profile and current [property permissions](../property-workflows.md) for every record, linked file and action. A person with multiple roles sees only assigned choices in **More → Role** on Android or **Workspace** on web. Mark the active role. After switching, open its home and clear the previous role’s details. A single profile needs no picker.
+The [workspace roles](../../web/src/api.ts) are Admin (stored as `manager`), Worker, Owner and Inspector. Use up to three account favorites, All and Settings. Combine authorized sections without a role picker. In guided workflows show step actions at the top and capture beside the image. Accountant uses Admin permissions.
 
 For first access, use the [invitation flow](admin/FLOWS.md#invite-a-teammate-or-owner). On Android, a Worker, Owner or Inspector can scan a QR code or paste a device link. Keep validation errors visible without exposing the code. After acceptance, verify the role and property before opening work.
 

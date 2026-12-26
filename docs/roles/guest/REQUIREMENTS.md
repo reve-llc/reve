@@ -13,3 +13,7 @@
 | Exit | Confirm ending guest access. Clearing cookies or ending access leaves existing reservations intact. Show a route back to search for an empty trip list. |
 
 See [direct booking rules](../../direct-bookings.md) and [photo disclosure](../../case-records.md#link-evidence-and-work).
+
+## Request a stay by example
+
+Keep the demo hold and messages in the original browser. Offer a picker alongside speech.

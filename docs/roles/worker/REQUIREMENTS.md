@@ -14,3 +14,7 @@
 | Correction | Show Request verification only for returned work on the assigned job. A correction leaves the required inspection open until a confirmed pass. |
 
 See [permissions](../../property-workflows.md), [pilot checks](../../limited-pilot.md) and the Android [job](../../../android/app/src/main/java/com/revellc/reve/JobWork.kt) and [supplies](../../../android/app/src/main/java/com/revellc/reve/JobSupplies.kt) screens.
+
+## Check a purchase
+
+After camera denial or failed speech, preserve the step and offer retry. Require confirmation even for a confident reading.

@@ -29,4 +29,8 @@ On Android, select **Download job** while online. Resolve any missing examples. 
 
 ## Correct returned work
 
-Open **More → Inspections** on Android or **Inspections** on web. Review the finding, correct the issue, describe the change and choose **Request verification**. The [Inspector reviews it](../inspector/FLOWS.md#verify-a-correction). A second return requires another correction. In the comparison use **Confirm correction**.
+Open **All → Inspections** on Android or **Inspections** on web. Review the finding, correct the issue, describe the change and choose **Request verification**. The [Inspector reviews it](../inspector/FLOWS.md#verify-a-correction). A second return requires another correction. In the comparison use **Confirm correction**.
+
+## Check a purchase
+
+Capture all four corners. Correct the uncertain total by voice or keypad and verify DOP. Confirm once and check the pending review.

@@ -13,3 +13,7 @@
 | Maintenance | Keep a maintenance report on its inspection. Staff coordinate a follow-up job separately. Sending a message or reporting maintenance leaves the decision unchanged. |
 
 See [inspection permissions and handoffs](../../property-workflows.md) and [Android inspection records](../../../android/app/src/main/java/com/revellc/reve/PropertyRecords.kt).
+
+## Check the terrace
+
+Keep entry blocked on return. Use a different reviewer for the person’s own work unless an operator exception applies.

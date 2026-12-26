@@ -13,7 +13,7 @@ Start with the day’s work. An Admin should be able to identify a blocked arriv
 
 ## Layout
 
-Use [Service Handover](../../../DESIGN.md) in light and dark on Android. Order the tabs **Jobs · Properties · Finance · Chat · More**. Give the date and **Schedule job** the first row when they fit. Wrap the action below the date on narrow phones. Follow with property and attention filters, then the queue grouped by day.
+Use [Service Handover](../../../DESIGN.md) in light and dark on Android. Suggest **Jobs · Properties · Finance · Chat** as favorites. Use All and Settings for other destinations. Give the date and **Schedule job** the first row when they fit. Wrap the action below the date on narrow phones. Follow with property and attention filters, then the queue grouped by day.
 
 On the [web workspace](../../../web/src/main.tsx), start at **Maintenance** (Jobs). Use **Communications** for team chat. Keep Guest inbox, Guest cases, Guest reviews and Booking accounting separate. Properties leads to the reservation calendar and Booking accounts. Inspections, Spending and Invitations have direct navigation.
 
@@ -25,7 +25,7 @@ On the [web workspace](../../../web/src/main.tsx), start at **Maintenance** (Job
 | Guest handover | Put property and arrival above the blocking reason. Connect checkout, cleaning and check-in vertically. Show any required inspection with the work it gates. Give only actionable steps a chevron. |
 | Properties | Use thumbnail or fallback, then name. Separate activity, income, jobs, checklist instructions and **Automatic jobs and stays**. Keep staff and guest dates with their property. |
 | Schedule job | Group type and instructions, time and access, worker, prerequisites and evidence. Show the time zone. Distinguish a task from an ordered workflow before choosing a template. |
-| More | Group Inspections, Spending, Invitations, Job profiles and Checklist templates. Show role, property and expiry beside invitation sharing. In each profile row show title, trigger, timing and assignment. |
+| All | Group Inspections, Spending, Invitations, Job profiles and Checklist templates. Show role, property and expiry beside invitation sharing. In each profile row show title, trigger, timing and assignment. |
 | Job review | Keep visit history, evidence and claims distinct. Show the final attempt and standing positions before changing a reference. Present spending and follow-up actions beside the originating claim. |
 | Finance | Group by currency. Expand a posted entry for its reference, fee, agreement, evidence and discussion. Link Stay earnings from the property, linked job, Finance and related entry. |
 | Chat | Identify the record and audience before the first message. Keep job, property and inspection discussions distinct from guest correspondence. |
@@ -35,3 +35,7 @@ On web, keep the selected bank amount visible beside the allocation list on wide
 In booking tools, lead with property, unit, channel and sync state. Put conflicts, deadlines and missing receipts beside the affected decision. Separate internal evidence, each audience’s approved photos and the outgoing text.
 
 [Preview Jobs](../../../prototype/reve-android/index.html?design=handover&scene=manager) · [Guest handover](../../../prototype/reve-android/index.html?design=handover&scene=handover) · [Job profiles](../../../prototype/reve-android/index.html?design=handover&scene=profiles)
+
+## Resolve a schedule conflict
+
+[Try resolve a schedule conflict](../../../prototype/reve-android/index.html?scene=configure). Follow the [guided interaction rules](../guided-work.md).

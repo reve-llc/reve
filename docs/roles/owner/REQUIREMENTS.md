@@ -13,3 +13,7 @@
 | Notifications | Respect property preferences independently of device permission. Recheck access when opening a notification. Denied Android push must leave the in-app inbox usable. |
 
 See [permissions](../../property-workflows.md), [approval rules](../../../android/app/src/main/java/com/revellc/reve/ApprovalRules.kt), [accounting](../../accounting.md) and [stay earnings](../../booking-accounting.md#trace-a-deposit).
+
+## Decide a repair
+
+Require an explicit decision and independent review of a request created by the same person.

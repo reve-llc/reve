@@ -34,3 +34,7 @@ Keep **Stays · Long stays · For sale · My trips · Pilot** in the header. Kee
 | End guest access | Keep the action on the trips list. Explain the loss of browser access and the effect on existing reservations before confirmation. |
 
 See the [catalog and details](../../../web/src/rentals/site.tsx), [request form](../../../web/src/rentals/direct.tsx) and [trip screens](../../../web/src/rentals/trips.tsx).
+
+## Request a stay by example
+
+[Try request a stay by example](../../../prototype/reve-android/index.html?scene=stay). Follow the [guided interaction rules](../guided-work.md).
