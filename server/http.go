@@ -276,7 +276,7 @@ func (a *app) serveWeb(w http.ResponseWriter, r *http.Request) {
 		path == "/workspace/booking-accounting", path == "/workspace/guest-inbox", strings.HasPrefix(path, "/workspace/guest-inbox/"),
 		path == "/trips", strings.HasPrefix(path, "/trips/"), path == "/stays", path == "/living", path == "/properties",
 		strings.HasPrefix(path, "/stays/property/"), strings.HasPrefix(path, "/living/property/"), strings.HasPrefix(path, "/properties/property/"),
-		path == "/workspace/all", path == "/workspace/settings", path == "/workspace/claims", path == "/workspace/findings", path == "/workspace/inspections", path == "/workspace/properties", path == "/workspace/jobs", path == "/workspace/notifications", path == "/workspace/chat", path == "/workspace/invitations", path == "/workspace/spending",
+		path == "/workspace/stock", path == "/workspace/all", path == "/workspace/settings", path == "/workspace/claims", path == "/workspace/findings", path == "/workspace/inspections", path == "/workspace/properties", path == "/workspace/jobs", path == "/workspace/notifications", path == "/workspace/chat", path == "/workspace/invitations", path == "/workspace/spending",
 		strings.HasPrefix(path, "/workspace/notifications/"), strings.HasPrefix(path, "/workspace/chat/"), strings.HasPrefix(path, "/workspace/spending/"), strings.HasPrefix(path, "/workspace/income/"),
 		strings.HasPrefix(path, "/workspace/properties/"), strings.HasPrefix(path, "/workspace/jobs/"):
 		w.Header().Set("Cache-Control", "no-cache")
