@@ -8,7 +8,14 @@ android
 
 ## Users
 
-Admins coordinate property work, assign inspections and review finances. Workers complete jobs, submit claims and correct issues. Owners review statements, agreements and spending for their properties. Inspectors verify assigned work and record findings.
+Each Android role has its own master design, requirements and flows in the [role index](docs/roles/README.md).
+
+- [Admin](docs/roles/admin/DESIGN.md) coordinates property work, assigns inspections and reviews finances.
+- [Worker](docs/roles/worker/DESIGN.md) completes jobs, submits claims and corrects issues.
+- [Owner](docs/roles/owner/DESIGN.md) reviews statements, agreements and spending for assigned properties.
+- [Inspector](docs/roles/inspector/DESIGN.md) verifies assigned work and records findings.
+
+- [Accountant](docs/roles/accountant/DESIGN.md) reconciles records with Admin permissions.
 
 ## Product Purpose
 
@@ -16,19 +23,15 @@ Reve connects property work and evidence with approvals, charges and discussion.
 
 ## Operating Context
 
-Workers repeat a property walkthrough one stop at a time. An Admin chooses a completed visit and keeps that reference until explicitly replacing it. At every stop show where to stand and the corresponding photo or playable video. Keep the example in view through live capture and review. Each workflow step has exactly one action. Accepting its live photo or video advances to the next stop.
-
-Admins schedule workflow jobs and tasks manually or through reusable job profiles. Rules use guest stays or calendar times. Properties inherit Default unless an Admin selects a replacement. Tasks allow optional live evidence and a single completion action.
-
-Admins can link checkout, cleaning and check-in work. A required inspection can keep check-in blocked after cleaning. Inspectors can save findings and photos against previously loaded assignments offline and retry after reconnecting. Workers can download jobs and save supported updates while offline. Queued work syncs after reconnecting. Owners can receive notifications for property activity.
+A property visit connects the [Admin’s schedule](docs/roles/admin/FLOWS.md), the [Worker’s walkthrough](docs/roles/worker/FLOWS.md), the [Inspector’s check](docs/roles/inspector/FLOWS.md) and the [Owner’s review](docs/roles/owner/FLOWS.md). A required inspection can keep check-in blocked after cleaning. Workers and Inspectors can save supported work offline on Android and sync after reconnecting.
 
 ## Capabilities and Constraints
 
-One sign-in can have multiple roles. Display the backend role `manager` as **Admin**. The active role controls navigation and access. Keep worker claims separate from property statements. Inspectors see only their assigned checks and related messages, with no financial access. Distinguish job completion, inspection outcome, readiness, sync, posting and payment. The existing Android implementation uses Kotlin and Jetpack Compose.
+One sign-in can have multiple roles. Display the backend role `manager` as **Admin**. Use up to three account favorites, All and Settings. Combine authorized sections without a role picker. In guided workflows show step actions at the top and capture beside the image. Keep worker claims separate from property statements. Inspectors see only their assigned checks and related messages, with no financial access. Distinguish job completion, inspection outcome, readiness, sync, posting and payment. The existing Android implementation uses Kotlin and Jetpack Compose.
 
 ## Evidence on Hand
 
-The limited pilot uses Casa Maré and Villa Jacaranda. Existing documentation includes the Android workflow in README.md and the pilot in docs/limited-pilot.md. The browser comparison uses illustrative records from the original Android draft. The production web app is outside these phone design rules.
+The limited pilot uses Casa Maré and Villa Jacaranda. Existing documentation includes the Android workflow in README.md and the pilot in docs/limited-pilot.md. The browser comparison uses illustrative records from the original Android draft. Web uses separate styles. The [Guest master](docs/roles/guest/DESIGN.md) covers public rentals and direct trips outside the workspace.
 
 ## Design Scope
 

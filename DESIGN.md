@@ -1,6 +1,6 @@
 ---
 name: Reve Android · Service Handover
-description: Property work, inspections and finance for Admin, Worker, Owner and Inspector.
+description: Shared visual foundation for the five Android designs.
 colors:
   surface: "#fbf9f3"
   panel: "#fffdf9"
@@ -107,7 +107,7 @@ components:
 
 ## Overview
 
-Service Handover is the Android design for all four roles in light and dark appearance. A person opening a job should see the property, the current state and the next available action together. Admins can trace a blocked arrival to the work or inspection it depends on. Workers can distinguish a saved step from a confirmed one. Owners can trace a charge to its agreement. Inspectors can review findings before passing work or requesting a correction.
+Service Handover supplies shared Android colors, typography, layout and controls in light and dark. Keep the property, current state and next available action together. Use the [role index](docs/roles/README.md) for each role’s master design, requirements and flows.
 
 Follow the [screen guide](docs/android-design.md) and use Hanken Grotesk throughout the Android app. The [Orchard concept](docs/orchard/DESIGN.md) lives in the browser comparison. Its title token above lets Impeccable recognize Bitter in that prototype.
 
@@ -132,7 +132,7 @@ Use the bundled Hanken Grotesk family. The frontmatter describes browser equival
 
 ## Layout
 
-Center a single scrolling column up to 440 dp wide. Inset both sides by 16 dp, reduced to 12 dp through 350 dp. Keep 12 dp between page elements and 8 dp between related actions. Place the schedule action beside the date when it fits. Wrap filters and metadata before cutting off their labels. Protect the keyboard and system bar insets.
+Center a single scrolling column up to 440 dp wide. Inset both sides by 16 dp, reduced to 12 dp through 350 dp. Keep 12 dp between page elements and 8 dp between related actions. Wrap filters and metadata before cutting off their labels. Protect the keyboard and system bar insets.
 
 ## Elevation & Depth
 
@@ -144,19 +144,17 @@ Use pill actions, 10 dp filters, 8 dp inputs and thumbnails, 12 dp notices and c
 
 ## Components
 
-- **Invitations** — Let an Admin invite a Worker, Owner or Inspector by QR code, link or email. Keep the role and property visible. Label the comparison as a preview and never issue a real code there.
+- **Record rows** — Make the entire row tappable. Pair a bold title with property and state. Use a thumbnail or fallback for a property. Reserve a time column only for scheduled work.
+- **Notices** — Name the affected record and explain a block or sync state in text. Keep a recovery action close to the reason.
+- **Decision panels** — Show the evidence and terms before actions. After confirmation show the result and history.
+- **Forms and navigation** — Keep persistent field labels, visible focus, Material press feedback and named controls. Use up to three account favorites, All and Settings. Combine authorized sections without a role picker. In guided workflows show step actions at the top and capture beside the image. Respect the platform animation settings.
 
-- **Queue** — Lead with a 43 dp minimum time column. A bold title sits above property and status. Add a claim count or download state on its own line. Make the entire row tappable.
-- **Guest handover** — Pair arrival time with the property, follow with the gate explanation and connect the linked jobs vertically in sequence. Only actionable steps carry a chevron.
-- **Job profiles** — Show each rule’s job title, trigger, schedule and assignment. Identify the inherited profile or property override. Show unassigned work under Needs attention.
-- **Task** — Show instructions and optional live evidence. Pin Back and Done at the bottom. Reserve step numbers, positions and reference matching for workflows.
+Use the role masters for screen composition and actions.
 
-- **Guided walkthrough** — Require one action per workflow step. Choose either Photo or Video. Accepting the capture advances or finishes the visit. Show one stop, where to stand and the Admin’s chosen photo or playable video. Keep the example above the live camera and the new take. Pin Back, the current action and Job options to the bottom above system navigation. Scroll the instructions and example independently. During capture and review, keep Cancel or Retake beside the primary action at the bottom. Never offer a gallery picker. Separate entry restrictions and pending sync from step progress. Only an Admin can replace the reference from a completed visit.
-- **Inspections** — Group each property, job, state and checklist with its evidence. Use a blocked notice for **Required before check-in**. Keep a locally saved finding and **Retry sync** visible until confirmed. A worker correction still needs an Inspector’s decision.
-- **Finance** — Group balances by currency. Show opening balances, owner transfers and refunds separately from net income, expenses, fees and outstanding amounts. Apply a reversal to its original subtotal. Expand an entry in place for its reference, evidence, fee, agreement and discussion. Keep spending requests in Owner → Approvals.
-- **Claims** — Show the Worker’s assigned and downloaded jobs by title and property. Open the selected job’s supplies and claims.
-- **Spending** — Show property, amount, status, category and reason before decision controls. Fill the approval button and outline decline. Preserve quote, rule, notes and history where available.
-- **Forms and navigation** — Keep persistent field labels, visible focus, Material press feedback and named controls. Place the page title opposite Reve in the top bar. Allow two lines and keep the full title accessible. Show it once. Show **More → Role** for accounts with multiple roles. Mark the active role and offer only assigned roles. Respect the platform animation settings.
+- [Admin](docs/roles/admin/DESIGN.md) covers dispatch, handover, invitations, profiles and financial review.
+- [Worker](docs/roles/worker/DESIGN.md) covers tasks, guided capture, claims and corrections.
+- [Owner](docs/roles/owner/DESIGN.md) covers property activity, statements, approvals and notifications.
+- [Inspector](docs/roles/inspector/DESIGN.md) covers assignments, findings and verification.
 
 ## Do's and Don'ts
 

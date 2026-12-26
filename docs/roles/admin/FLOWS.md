@@ -1,0 +1,52 @@
+# Admin flows
+
+[Master design](DESIGN.md) · [Requirements](REQUIREMENTS.md) · [All roles](../README.md)
+
+## Invite a teammate or Owner
+
+1. Open **All → Invitations** on Android or **Invitations** on web. Choose one property, the role and the person’s name.
+2. Show the one-time QR code, share link and expiry together. Choose email separately. Confirm before replacing or revoking device access.
+3. The recipient opens **Accept an invitation** and scans or pastes the link. Keep paste available after camera denial. Replace an expired invitation before trying again.
+
+## Schedule a visit
+
+1. In **Jobs → Schedule job**, choose a property. Select a task with instructions or a workflow with ordered evidence. Set the time, access window, worker and prerequisites.
+2. For recurring work, open **All → Job profiles**. Set a guest offset or calendar rule, access duration and assignment. Under **Properties → Automatic jobs and stays**, check the local time zone, guest dates, worker by service and any profile or workflow override.
+3. Check **Needs attention**. Assign an eligible Worker to unassigned work. Open the job, then go Back and check the filters. Clear filters if no rows match.
+4. In **All → Inspections**, choose the job and Inspector, enter standards and known issues, then **Assign required inspection** where needed. The [Inspector](../inspector/FLOWS.md) receives the check.
+
+## Choose a walkthrough reference
+
+1. Give each photo or video its own step. Specify a landmark and framing cue. For video, name the start, direction and end. For example, “Stand in the terrace doorway. Start on the sofa and pan slowly right to the sea.”
+2. Open a completed job’s checklist and check the final attempt for private details. Choose **Set as reference**, confirm each standing position, then **Use this walkthrough**.
+3. Assign the same route to a [different Worker](../worker/FLOWS.md#complete-a-walkthrough). Verify that a new completion leaves the guide intact. To change it, open another completed visit and choose **Replace reference → Confirm replacement**.
+
+## Check arrival readiness
+
+Open **Staffed check-in → View guest handover**. Read the arrival time and follow the block to checkout, cleaning or a required inspection. A returned check goes through [correction](../worker/FLOWS.md#correct-returned-work) and another inspection. Refresh after confirmation. A pass clears only the inspection condition. Check the other prerequisites before announcing readiness.
+
+## Handle a claim
+
+Open the job’s **Supplies and claims**. Check quantities and storage or inspect the repair evidence. Arrange a follow-up job where needed. Create a spending request with the reason and quote for [Owner review](../owner/FLOWS.md#decide-a-request). When eligible, authorize a Worker purchase within a stated limit. Review the receipt, delivery and reimbursement separately.
+
+## Decide a stay
+
+1. On web, open **Properties → Booking accounts**, confirm the listing and physical unit, then check [routing](../../booking-routing.md), inventory and [service rules](../../reservation-jobs.md). Enable **Direct stays** for a [demo request](../guest/FLOWS.md#request-dates).
+2. Open the [reservation calendar](../../reservations.md). Check conflicts, dates, price and expiry. Review the proposal and confirm acceptance or propose and confirm a decline. Discarding the proposal leaves the request open. A changed price requires a fresh quote.
+3. Check the confirmed reservation and service decisions. A direct hold expires or releases on decline. Check sync alerts and verify uncertain receipts before repeating an operation.
+
+## Resolve a guest issue
+
+On web, open [Guest inbox](../../guest-inbox.md), check the conversation and any [scheduled reply](../../guest-automation.md). In [Guest cases](../../guest-cases.md), link the stay and evidence, choose the remedy and review disclosures. Schedule repair and spending separately. Check the decision and match any simulated settlement. In [Guest reviews](../../guest-reviews.md), assign internal follow-up and preview the public draft. Review the current revision and response window, then check the simulated publication receipt. Resolve the internal work separately.
+
+## Review a property account
+
+Open the property’s activity and record received income against the correct currency. Propose agreement terms and wait for [Owner confirmation](../owner/FLOWS.md#check-a-charge). On web, use **Migration Center** for private source documents. In **Accounting**, check the bank amount against property allocations and fees before posting. Use a linked reversal and replacement for a correction. Review outstanding bills, payment authority and automation separately. For period close, reconcile the sources, check balances by currency and export the journal from Reports.
+
+## Reconcile a deposit
+
+In [Booking accounting](../../booking-accounting.md) on web, review earned components and confirm the simulated payout. In **Reconciliation**, record the receipt. Match it to the payout and review allocations, fees and any outstanding amount. Open **Stay earnings → Statement entry** to check the property share. Use [Accounting](../../accounting.md) for posting and corrections. A partial receipt leaves the balance open.
+
+## Resolve a schedule conflict
+
+Open Configure schedule. Ask to start immediately. Compare the original, create a Casa Maré exception and inspect history. Replace the system schedule, open the outdated request, then restore it once or permanently.

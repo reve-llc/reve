@@ -1,0 +1,13 @@
+# Accountant flows
+
+[Master](DESIGN.md) · [Requirements](REQUIREMENTS.md)
+
+## Reconcile a supplier payment
+
+1. Open the Casa Maré queue. Compare receipt 0180 to the image, including 850.00 DOP.
+2. Try debit TX-12. Explain the 45.00 DOP difference and keep both records open. Select TX-13 by voice or tap.
+3. Verify the zero difference and confirm the match. Check the posted entry separately before handing the statement to the [Owner](../owner/FLOWS.md#check-a-charge).
+
+## Clear an exception
+
+Request another capture for a cropped invoice. For a partial settlement, allocate the documented portion and leave the remainder open. Ask the [Admin](../admin/FLOWS.md#reconcile-a-deposit) about missing evidence in the linked discussion. Correct a posted error with a linked reversal and replacement. Recheck totals by currency and export the period journal.
