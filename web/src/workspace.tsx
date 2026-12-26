@@ -6,6 +6,7 @@ import { sections } from "./finance";
 const labels: Record<string, string> = {
   jobs: "Jobs",
   claims: "Claims",
+  stock: "Supplies",
   chat: "Chat",
   properties: "Properties",
   inspections: "Inspections",
@@ -50,6 +51,8 @@ export function actorFor(access: Access, pathname: string, search: string) {
       return manager ?? inspector ?? worker ?? owner;
     case "notifications":
       return owner;
+    case "stock":
+      return manager ?? worker;
     case "claims":
       return worker;
     case "jobs":

@@ -31,6 +31,7 @@ sealed interface Page {
     data class GuestMessages(val id: String) : Page
     data object Inspections : Page
     data object Findings : Page
+    data object Supplies : Page
     data object Claims : Page
     data object Jobs : Page
     data object Chat : Page
@@ -317,6 +318,16 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    internal suspend fun stock(actor: String, path: String, command: JSONObject? = null): String {
+        require(account?.includes(actor) == true)
+        return ReveApi(actor = actor).stock(checkNotNull(token), path, command)
+    }
+
+    internal suspend fun stockPhoto(actor: String, id: String): android.graphics.Bitmap {
+        require(account?.includes(actor) == true)
+        return ReveApi(actor = actor).stockPhoto(checkNotNull(token), id)
+    }
+
     internal suspend fun casePhoto(path: String): android.graphics.Bitmap =
         api.casePhoto(checkNotNull(token), checkNotNull(account).id, path)
 
@@ -368,7 +379,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
             account = previous.copy(id = actor.id, role = actor.role)
         }
         val viewer = account ?: return
-        if (next == Page.More || next == Page.Settings) return
+        if (next == Page.More || next == Page.Settings || next == Page.Supplies) return
         val finance = next == Page.Finance || next == Page.Statement || next is Page.StatementEntry
         if (finance || showsInspections(next, viewer.role)) {
             loadRecords(key, viewer, finance)

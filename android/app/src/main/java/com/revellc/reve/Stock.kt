@@ -1,0 +1,235 @@
+package com.revellc.reve
+
+import android.content.Context
+import android.util.Base64
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.IOException
+import java.util.UUID
+
+private const val openingTitle = "Start your working day"
+private val workViews = listOf("Available work", "My work")
+internal fun offlineStockAction(action: String) = action in setOf("collect", "depart", "deliver", "place")
+
+private data class StockRecord(val actor: String, val path: String, val data: JSONObject) {
+    val section = data.getString("section")
+    val id = listOf(section, data.getString("subject"), data.getString("title"))
+}
+
+@Composable
+internal fun StockScreen(model: WorkspaceModel, job: String? = null, opening: Boolean = false) {
+    val account = model.account ?: return
+    val actors = if (job != null) listOf(account.id) else account.access?.actors
+        ?.filter { it.role == "manager" || it.role == "worker" }?.map { it.id } ?: listOf(account.id)
+    val scope = rememberCoroutineScope()
+    val prefs = LocalContext.current.getSharedPreferences("stock", Context.MODE_PRIVATE)
+    val pendingKey = actors.sorted().joinToString()
+    val standalone = job == null && !opening
+    var pending by remember(pendingKey) { mutableStateOf(if (standalone) prefs.getString(pendingKey, null) else null) }
+    var discard by remember { mutableStateOf(false) }
+    var reload by remember { mutableIntStateOf(0) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    var notice by remember { mutableStateOf("") }
+    var section by rememberSaveable { mutableStateOf(workViews.first()) }
+    var rows by remember { mutableStateOf<List<StockRecord>?>(null) }
+    LaunchedEffect(actors, job, reload) {
+        error = ""
+        try {
+            val paths = when {
+                job != null -> listOf("/stock?job=$job")
+                opening -> listOf("/workday")
+                else -> listOf("/workday", "/fulfillment", "/stock", "/pocket-money")
+            }
+            val records = actors.flatMap { actor ->
+                paths.flatMap { path ->
+                    val list = JSONArray(model.stock(actor, path))
+                    List(list.length()) { StockRecord(actor, path, list.getJSONObject(it)) }
+                }
+            }
+            rows = records.groupBy { it.id }.values.map { group -> group.maxBy { it.data.rows("actions").size } }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            error = e.message ?: "Could not load supplies."
+        }
+    }
+    val needsCash = rows.orEmpty().any { it.section == openingTitle }
+    if (opening && !needsCash || job != null && error.isBlank() && rows.isNullOrEmpty()) return
+    val view = when {
+        needsCash -> openingTitle
+        job != null -> "Visit stock"
+        else -> section
+    }
+    fun send(actor: String, path: String, body: JSONObject) {
+        busy = true
+        notice = ""
+        error = ""
+        val action = body.getString("action")
+        scope.launch {
+            try {
+                model.stock(actor, path, body)
+                if (path == "/fulfillment" && pending != null) {
+                    prefs.edit().remove(pendingKey).apply()
+                    pending = null
+                }
+                if (action == "claim") section = "My work"
+                notice = "Confirmed by Reve."
+                reload++
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (e is IOException && e !is ApiError && offlineStockAction(action)) {
+                    val draft = JSONObject().put("actor", actor).put("body", body).toString()
+                    prefs.edit().putString(pendingKey, draft).apply()
+                    pending = draft
+                } else error = e.message ?: "Could not confirm this action."
+            } finally {
+                busy = false
+            }
+        }
+    }
+    if (standalone && !needsCash) {
+        Choice("View", section, (workViews + rows.orEmpty().map { it.section }).distinct(), { it }) { section = it }
+    } else SectionHeading(view)
+    if (standalone || error.isNotEmpty()) {
+        TextButton(onClick = { reload++ }, enabled = !busy) { Text("Refresh supplies") }
+    }
+    if (error.isNotEmpty()) PhoneNotice(error, NoticeKind.Blocked)
+    if (notice.isNotEmpty()) PhoneNotice(notice, NoticeKind.Ready)
+    if (busy || rows == null && error.isBlank()) LinearProgressIndicator(Modifier.fillMaxWidth())
+    pending?.let { draft ->
+        val saved = JSONObject(draft)
+        PhoneNotice("Saved on this device. Reconnect to confirm " + saved.getJSONObject("body").getString("action") + ".", NoticeKind.Info)
+        Button(enabled = !busy, onClick = { send(saved.getString("actor"), "/fulfillment", saved.getJSONObject("body")) }) { Text("Retry sync") }
+        TextButton(enabled = !busy, onClick = {
+            if (discard) {
+                prefs.edit().remove(pendingKey).apply()
+                pending = null
+            }
+            discard = !discard
+        }) { Text(if (discard) "Confirm discard" else "Discard unsynced action") }
+    }
+    val shown = rows.orEmpty().filter { it.section == view }
+    if (rows != null && shown.isEmpty()) Text(if (view == "My work") "No work claimed. Choose Available work to claim a quantity." else "No outstanding work here.")
+    shown.forEach { row ->
+        key(row.id, row.actor, row.data.getLong("revision")) {
+            HorizontalDivider()
+            Text(row.data.getString("title"), style = MaterialTheme.typography.titleMedium)
+            row.data.optString("detail").takeIf { it.isNotEmpty() }?.let { Text(it) }
+            row.data.optString("photo").takeIf { it.isNotEmpty() }?.let { photo ->
+                var image by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+                LaunchedEffect(photo) {
+                    try { image = model.stockPhoto(row.actor, photo) } catch (_: IOException) { error = "Photo unavailable. Refresh to retry." }
+                }
+                image?.let { Image(it.asImageBitmap(), row.data.getString("title"), Modifier.fillMaxWidth().heightIn(max = 320.dp)) }
+            }
+            StockActions(row.data, !busy && (pending == null || needsCash)) { body -> send(row.actor, row.path, body) }
+        }
+    }
+}
+
+@Composable
+private fun StockActions(row: JSONObject, enabled: Boolean, send: (JSONObject) -> Unit) {
+    val actions = row.rows("actions")
+    var selected by remember { mutableStateOf(actions.find { it.getString("action") == "count" }) }
+    val values = remember { mutableStateMapOf<String, String>() }
+    var operation by remember { mutableStateOf(UUID.randomUUID().toString()) }
+    fun submit(a: JSONObject) {
+        val input = JSONObject()
+        a.rows("fields").forEach { f ->
+            val name = f.getString("key")
+            input.put(name, values[name] ?: f.getString("value"))
+        }
+        send(JSONObject().put("operationId", operation).put("company", row.getString("company"))
+            .put("revision", row.getLong("revision")).put("subject", row.getString("subject"))
+            .put("action", a.getString("action")).put("values", input))
+    }
+    val active = selected
+    if (active == null) {
+        actions.forEach { a ->
+            OutlinedButton(enabled = enabled, onClick = {
+                if (a.rows("fields").isEmpty()) submit(a) else selected = a
+            }) { Text(a.getString("label")) }
+        }
+        return
+    }
+    val fields = active.rows("fields")
+    fun value(f: JSONObject) = values[f.getString("key")] ?: f.getString("value")
+    fields.forEach { f ->
+        val name = f.getString("key")
+        key(name) {
+            StockInput(f, value(f), enabled) {
+                values[name] = it
+                operation = UUID.randomUUID().toString()
+            }
+        }
+    }
+    Button(enabled = enabled && fields.all { it.optBoolean("optional") || value(it).isNotBlank() },
+        onClick = { submit(active) }) { Text(active.getString("label")) }
+    if (active.getString("action") != "count") TextButton(enabled = enabled, onClick = {
+        values.clear()
+        selected = null
+        operation = UUID.randomUUID().toString()
+    }) { Text("Cancel") }
+}
+
+@Composable
+private fun StockInput(f: JSONObject, value: String, enabled: Boolean, change: (String) -> Unit) {
+    val label = f.getString("label")
+    val choices = f.rows("choices")
+    when (f.getString("type")) {
+        "select" -> Choice(label, value, choices.map { it.getString("id") },
+            { id -> choices.find { it.getString("id") == id }?.getString("name") ?: "Choose" }, change)
+        "multi" -> {
+            Text(label)
+            val ids = value.split(",").filter { it.isNotBlank() }
+            choices.forEach { c ->
+                val id = c.getString("id")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(id in ids, enabled = enabled, onCheckedChange = { checked ->
+                        change((if (checked) ids + id else ids - id).joinToString(","))
+                    })
+                    Text(c.getString("name"))
+                }
+            }
+        }
+        "number" -> {
+            Text(label)
+            val n = value.toIntOrNull() ?: 0
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { change((n - 1).toString()) }, enabled = enabled && n > 0) { Text("−") }
+                OutlinedTextField(value, change, Modifier.weight(1f), singleLine = true,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number))
+                OutlinedButton(onClick = { change((n + 1).toString()) }, enabled = enabled && n < f.getInt("max")) { Text("+") }
+            }
+        }
+        "photo" -> {
+            val scope = rememberCoroutineScope()
+            Text(if (value.isEmpty()) label else "$label attached")
+            LiveCapture("photo", label, enabled) { file ->
+                scope.launch {
+                    change(withContext(Dispatchers.IO) {
+                        try { Base64.encodeToString(file.readBytes(), Base64.NO_WRAP) } finally { file.delete() }
+                    })
+                }
+            }
+        }
+        else -> Field(label, value, change, enabled = enabled)
+    }
+}
