@@ -7,3 +7,7 @@
 - Show gross, fees, property share and unapplied amount in the source currency. Never net different currencies. Prevent a duplicate match and refuse to close a period with unexplained differences.
 - Preserve the original document and approver. An approval cannot also represent a transfer. Apply independent reimbursement review unless the operator records a property exception.
 - On lost confirmation retrieve the journal by operation before retrying. A local draft cannot change a balance.
+
+## Supplies
+
+Check that the original purchase and the approved issue reconcile once. Preserve FIFO unit costs, cash history and separate personal reimbursements. See [Storage and fulfillment](../../stock.md).

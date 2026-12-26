@@ -11,3 +11,7 @@ This is a design for work performed with existing Admin permissions. Start in Re
 Show an upright receipt with vendor, reference, service date and total. On desktop pin it beside the candidate list. On phones show the document above the selector. Align figures by decimal place. Show the original currency on every row. Keep any difference and its reason beside the affected allocation. Use a separate confirmation screen with the property, bank line and proposed journal before posting. Keep adjustment history attached to the entry.
 
 [Try the simulated bank match](../../../prototype/reve-android/index.html?scene=audit)
+
+## Supplies
+
+In Supplies, show company expenses with vendor, receipt, currency and masked payment details. Keep the property issue in Finance. See [Storage and fulfillment](../../stock.md).

@@ -162,3 +162,7 @@ Use the role masters for screen composition and actions.
 - Do keep the property visible when context changes.
 - Don't announce readiness from an unsynced checklist step.
 - Don't use color alone, hide currency or place several unrelated tasks inside one card.
+
+## Supplies
+
+Keep the expected balance with its currency above the daily confirmation. Put expected quantities beside editable counts. Separate claiming from Start work and show delivery and placement as distinct actions when required.

@@ -18,3 +18,7 @@ See [permissions](../../property-workflows.md), [pilot checks](../../limited-pil
 ## Check a purchase
 
 After camera denial or failed speech, preserve the step and offer retry. Require confirmation even for a confident reading.
+
+## Supplies
+
+Check daily confirmation including zero, simultaneous claims and online start. Save supported movement updates for retry. Company purchases must never show repayment. See [Storage and fulfillment](../../stock.md).

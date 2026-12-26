@@ -97,3 +97,7 @@ The trial checks a plain heading and a deliberate gradient regression, then scan
 ## Assets and scope
 
 The prototype, listing photos and Hanken Grotesk web font came from the Service Handover working draft associated with [PR #48](https://github.com/reve-llc/reve/pull/48). Android packages the pilot WebP assets, Hanken Grotesk and [its license](../android/app/src/main/assets/licenses). The [prototype assets](../prototype/reve-android/assets) also include [Bitter Bold](https://github.com/google/fonts/tree/main/ofl/bitter) and its license for Orchard. The comparison is separate from the deployed web client.
+
+## Supplies
+
+[Stock.kt](../android/app/src/main/java/com/revellc/reve/Stock.kt) uses the shared choice, field, notice and live capture components. Check the [Worker count and delivery](roles/worker/FLOWS.md#supplies) and [Admin assignment](roles/admin/FLOWS.md#supplies) in both browser examples. In native testing, disconnect after Start work and check retry, reassign, then verify that an old action cannot change the new assignment. Confirm the [Owner decision](roles/owner/FLOWS.md#supplies) and [Accountant reconciliation](roles/accountant/FLOWS.md#supplies) separately.

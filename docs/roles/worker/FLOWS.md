@@ -34,3 +34,7 @@ Open **All → Inspections** on Android or **Inspections** on web. Review the fi
 ## Check a purchase
 
 Capture all four corners. Correct the uncertain total by voice or keypad and verify DOP. Confirm once and check the pending review.
+
+## Supplies
+
+Confirm pocket money, then check supplies during a visit. Claim a quantity and start in My work. Collect or buy, deliver, then confirm placement or release a handoff. See [Storage and fulfillment](../../stock.md).

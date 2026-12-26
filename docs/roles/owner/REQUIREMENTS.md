@@ -17,3 +17,7 @@ See [permissions](../../property-workflows.md), [approval rules](../../../androi
 ## Decide a repair
 
 Require an explicit decision and independent review of a request created by the same person.
+
+## Supplies
+
+Check automatic and manual approval of a storage issue. Keep staff balances, payment references and private receipts out of the Owner workspace. See [Storage and fulfillment](../../stock.md).

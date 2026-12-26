@@ -33,3 +33,7 @@ The [web workspace](../../../web/src/main.tsx) starts at Properties. Use **Spend
 ## Decide a repair
 
 [Try decide a repair](../../../prototype/reve-android/index.html?scene=decision). Follow the [guided interaction rules](../guided-work.md).
+
+## Supplies
+
+Use the existing spending decision screen for storage issues. Show the property, quantity, item, currency and charge. See [Storage and fulfillment](../../stock.md).

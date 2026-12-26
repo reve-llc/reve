@@ -31,3 +31,7 @@ Set **Notification preferences** on a property. Open **All → Notifications** o
 ## Decide a repair
 
 Check the latch quote and property. Select a decision and confirm. Read the result without treating it as a payment.
+
+## Supplies
+
+Open Approvals or Spending. Check the requested quantity and charge for your property. Decide once and verify the result in history. See [Storage and fulfillment](../../stock.md).

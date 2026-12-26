@@ -11,3 +11,7 @@
 ## Clear an exception
 
 Request another capture for a cropped invoice. For a partial settlement, allocate the documented portion and leave the remainder open. Ask the [Admin](../admin/FLOWS.md#reconcile-a-deposit) about missing evidence in the linked discussion. Correct a posted error with a linked reversal and replacement. Recheck totals by currency and export the period journal.
+
+## Supplies
+
+Compare Company expenses with the receipt. Find the spending reference in Finance after delivery and reconcile that issue once. Review a cash discrepancy only for another person. See [Storage and fulfillment](../../stock.md).

@@ -32,3 +32,7 @@ Use the [role index](../../docs/roles/README.md) for the master design, requirem
 **INSPECTIONS** — Test a previously loaded assignment offline. Save a finding with a photo, reopen Findings and retry sync. Keep the required check-in block visible until the server confirms a pass. Limit Inspector Chat to assigned work.
 
 **FINANCE** — Check balances by currency. Separate opening funds, owner transfers and refunds from operating income. Expand an entry for evidence, the agreement and discussion. Keep Owner approvals separate from Worker claims. Open Claims and select an assigned job.
+
+## Supplies
+
+Keep the expected balance with its currency above the daily confirmation. Put expected quantities beside editable counts. Separate claiming from Start work and show delivery and placement as distinct actions when required.

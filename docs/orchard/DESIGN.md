@@ -180,3 +180,7 @@ Use pill buttons, circular handover markers and rounded rectangles for property 
 - **Do** preserve the time column when a job title wraps.
 - **Don't** use a selected filter to indicate that entry is ready.
 - **Don't** treat a locally saved step as confirmation that it has synced.
+
+## Supplies
+
+Keep the expected balance with its currency above the daily confirmation. Put expected quantities beside editable counts. Separate claiming from Start work and show delivery and placement as distinct actions when required.
