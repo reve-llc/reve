@@ -194,3 +194,13 @@ func TestBookingEmailAmbiguousReferenceAndHistory(t *testing.T) {
 		t.Fatal("missing last page")
 	}
 }
+
+func TestBookingEmailLimits(t *testing.T) {
+	m := setupMail(t)
+	m.do("POST", m.endpoint, bytes.Repeat([]byte("a"), emailLimit+1), m.bearer, m.relay, 413)
+	headers := append([]byte("Subject: "+strings.Repeat("a", 64<<10)+"\r\n"), fixtureEmail("headers", confirmation, "")...)
+	m.do("POST", m.endpoint, headers, m.bearer, m.relay, 400)
+	m.send("text", confirmation+strings.Repeat(" ", 16<<10), "")
+	m.expect("SELECT count(*) FROM booking_email_deliveries WHERE outcome='review'", 1)
+	m.expect("SELECT count(*) FROM booking_sync_stays", 0)
+}

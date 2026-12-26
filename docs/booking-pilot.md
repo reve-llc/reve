@@ -199,11 +199,12 @@ has checked it. Never infer reliable availability from an empty queue.
    second source. Revocation preserves cursors and retires the method's links
    and intake keys. Reconnect and configure its delivery again to resume.
 3. Configure the [mapping-specific HTTPS feed](calendar-sync.md) and enable
-   imports. The Admin authorizes the approved sender in **Booking email**
-   and gives the per-account key to the trusted relay. It must authenticate
-   the original sender and deliver the [normalized notice](api.md#booking-email)
-   immediately. Only reservation notices are enabled for production here.
-   Forwarding addresses and provider-native formats require separate setup.
+   imports. For **Booking email**, configure your receiving domain and gateway
+   first. Use a lowercase domain, one exact approved sender and a separate
+   random signing key of at least 32 bytes for each approved account. Keep
+   this key on the gateway and server. Replace the empty key below before
+   enabling Email. Never put it in the browser, a forwarding rule or a log.
+   Enable only validated [reservation formats](api.md#production-relay-contract).
 4. Review the independent streams under **Synchronization**. Check individual
    feed status under **Calendar feeds** and quarantine under **Booking email**.
    The [optional adapter contract](api.md#booking-synchronization) covers
@@ -214,9 +215,26 @@ has checked it. Never infer reliable availability from an empty queue.
   "adminId": "10000000-0000-4000-8000-000000000009",
   "account": {"channel": "airbnb", "externalId": "approved-example"},
   "calendar": true,
-  "emailSender": "notifications@example.test"
+  "emailSender": "notifications@example.test",
+  "emailDomain": "relay.example.test",
+  "emailRelayKey": ""
 }]
 ```
+
+### Test the forwarding route
+
+1. Under **Booking email** check the permitted sender, then select **Create forwarding address**. Give the trusted gateway the exact address, account, endpoint and one-time bearer securely. Configure the route using the SMTP envelope recipient. Migration 047 retires previous production keys. It preserves prior delivery history and quarantines old originals until expiry. Use a new Message-ID to submit a fresh verified copy.
+2. Forward only the approved account's reservation notices. Complete any mailbox confirmation directly with the mailbox operator. Keep confirmation links and codes in the authorized mailbox. The operator must verify the provider and account independently before signing a notification.
+3. On the gateway run `python3 scripts/test-booking-relay.py` and enter the approved Reve endpoint, channel key, external ID, alias, sender and both keys when prompted. The script posts a signed test directly to Reve. It cannot import a reservation. Select **Refresh notifications** and check **Test received**. A test validates gateway settings only. Separately check real mail routing through the authorized mailbox and verify a permitted delivery before relying on this source.
+4. If no test arrives, check the domain, routing and current credentials. For **Needs review**, compare the authorized original and mapped listing, unit and local dates. Correct the mapping or parser before **Retry import**. Replacing or revoking the address stops that route immediately. Keep calendar sync active and verify disputed dates on the channel. [Access and retention](api.md#mime-limits-and-retention) apply even when access ends.
+
+### Verified email rehearsal
+
+Run `go test -count=1 ./server -run 'TestVerifiedBookingEmail|TestBookingEmail|TestProductionSources'` with test PostgreSQL. These local checks used synthetic gateways and provider-specific plain text fixtures. They establish no live mailbox, DNS or provider access.
+
+- Airbnb, Booking.com, Vrbo, Expedia and Agoda each produced one stay and one email checkpoint for two Message-IDs. Replay after mapping and an uninterrupted import agreed on unit, dates, state and revision. A supported PDF did not prevent protection or leave a downloadable file.
+- An amendment through May 8 survived a delayed original, a conflicting revision, an unknown template and an unverified cancellation. A signed later cancellation applied once. Invalid signatures, retired addresses, missing grants and lost property membership blocked access. Villa Jacaranda retained calendar occupancy before any email arrived.
+- In local Chrome at 390 and 1280 pixels wide, the Admin created distinct addresses for Airbnb at Villa Jacaranda and Booking.com at Casa Maré. Signed tests and repeated confirmations produced one occupied range per account without iCal input.
 
 ### Local results
 

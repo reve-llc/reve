@@ -14,12 +14,14 @@ import (
 // access to this provider account. The browser cannot supply a grant,
 // select a poll endpoint or retrieve its credential.
 type bookingSourceConfig struct {
-	AdminID     string           `json:"adminId"`
-	Account     b.BookingAccount `json:"account"`
-	Calendar    bool             `json:"calendar"`
-	EmailSender string           `json:"emailSender"`
-	APIURL      string           `json:"apiUrl"`
-	APIToken    string           `json:"apiToken"`
+	AdminID       string           `json:"adminId"`
+	Account       b.BookingAccount `json:"account"`
+	Calendar      bool             `json:"calendar"`
+	EmailSender   string           `json:"emailSender"`
+	EmailDomain   string           `json:"emailDomain"`
+	EmailRelayKey string           `json:"emailRelayKey"`
+	APIURL        string           `json:"apiUrl"`
+	APIToken      string           `json:"apiToken"`
 }
 
 func bookingSource(admin string, account b.BookingAccount) bookingSourceConfig {
@@ -48,7 +50,7 @@ func (cfg bookingSourceConfig) capabilities(method b.ConnectionMethod) []b.Capab
 		}
 		read = b.OpAvailability
 	case b.Email:
-		if !validEmail(cfg.EmailSender) {
+		if !cfg.approvedRelay() {
 			return nil
 		}
 		read = b.OpReservations

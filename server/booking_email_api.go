@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
 	"io"
 	"mime"
@@ -14,19 +15,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/reve-llc/reve/server/integration"
 )
-
-// A production relay may only attest the sender approved for this account.
-func checkRelaySender(ctx context.Context, tx pgx.Tx, connection, admin, sender string) error {
-	var account integration.BookingAccount
-	var simulated bool
-	if err := tx.QueryRow(ctx, `SELECT channel,external_id,simulated FROM booking_connections WHERE id=$1`, connection).Scan(&account.Channel, &account.ExternalID, &simulated); err != nil {
-		return err
-	}
-	if !simulated && sender != bookingSource(admin, account).EmailSender {
-		return pgx.ErrNoRows
-	}
-	return nil
-}
 
 // Both intake and review lock the account before checking the source or
 // changing a delivery. A revocation invalidates the relay even after reconnect.
@@ -60,12 +48,12 @@ func (a *app) receiveEmail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
-	var admin string
+	var admin, address string
 	sender := r.Header.Get("X-Reve-Verified-From")
-	const permitted = `SELECT c.manager_id FROM booking_email_sources s JOIN booking_connections c ON c.id=s.connection_id
+	const permitted = `SELECT c.manager_id,s.address FROM booking_email_sources s JOIN booking_connections c ON c.id=s.connection_id
 		WHERE s.connection_id=$1 AND s.bearer_hash=$2 AND s.sender=$3`
 	hash := tokenHash(bearer)
-	err := a.db.QueryRow(ctx, permitted, id, hash, sender).Scan(&admin)
+	err := a.db.QueryRow(ctx, permitted, id, hash, sender).Scan(&admin, &address)
 	if errors.Is(err, pgx.ErrNoRows) {
 		w.WriteHeader(http.StatusUnauthorized)
 		return
@@ -84,13 +72,24 @@ func (a *app) receiveEmail(w http.ResponseWriter, r *http.Request) {
 		if err := lockEmailAccount(ctx, tx, id, admin); err != nil {
 			return err
 		}
-		if err := tx.QueryRow(ctx, permitted, id, hash, sender).Scan(&admin); err != nil {
+		if err := tx.QueryRow(ctx, permitted, id, hash, sender).Scan(&admin, &address); err != nil {
 			return err
 		}
-		if err := checkRelaySender(ctx, tx, id, admin, sender); err != nil {
+		route, err := loadMailRoute(ctx, tx, id, admin)
+		if err != nil {
 			return err
 		}
-		return receiveBookingEmail(ctx, tx, id, admin, sender, raw)
+		if !route.accepts(sender, address) {
+			return pgx.ErrNoRows
+		}
+		origin, err := route.origin(r.Header, id, sender, address, raw)
+		if err != nil {
+			return err
+		}
+		if origin != "verified" {
+			return recordRelayCheck(ctx, tx, id, origin, sender, raw)
+		}
+		return receiveBookingEmail(ctx, tx, id, admin, route, address, sender, raw)
 	})
 	var denied *integration.CapabilityError
 	switch {
@@ -113,30 +112,45 @@ type emailDelivery struct {
 	Kind      string    `json:"kind"`
 	Record    string    `json:"record"`
 	Revision  int64     `json:"revision"`
+	Parser    string    `json:"parser"`
+	Retryable bool      `json:"retryable"`
 	Files     []string  `json:"files"`
 }
 
 type emailView struct {
-	Offset     int             `json:"offset"`
-	More       bool            `json:"more"`
-	Sender     string          `json:"sender"`
-	Bearer     string          `json:"bearer,omitempty"`
-	Deliveries []emailDelivery `json:"deliveries"`
+	Offset         int             `json:"offset"`
+	More           bool            `json:"more"`
+	Sender         string          `json:"sender"`
+	ApprovedSender string          `json:"approvedSender"`
+	Address        string          `json:"address"`
+	TestedAt       *time.Time      `json:"testedAt"`
+	VerifiedAt     *time.Time      `json:"verifiedAt"`
+	Problem        string          `json:"problem"`
+	Bearer         string          `json:"bearer,omitempty"`
+	Deliveries     []emailDelivery `json:"deliveries"`
 }
 
-func (v *emailView) load(ctx context.Context, tx pgx.Tx, id, admin string) error {
-	err := tx.QueryRow(ctx, `SELECT COALESCE((SELECT sender FROM booking_email_sources WHERE connection_id=$1),'')`, id).Scan(&v.Sender)
-	if err != nil {
+func (v *emailView) load(ctx context.Context, tx pgx.Tx, id, admin string, route mailRoute) error {
+	v.ApprovedSender = route.Sender
+	err := tx.QueryRow(ctx, `SELECT sender,address,tested_at,verified_at,problem FROM booking_email_sources WHERE connection_id=$1`, id).
+		Scan(&v.Sender, &v.Address, &v.TestedAt, &v.VerifiedAt, &v.Problem)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return err
+	}
+	if v.Address != "" && !route.accepts(v.Sender, v.Address) {
+		v.Problem = "The approved relay settings changed. Replace this address before forwarding."
+		v.VerifiedAt, v.TestedAt = nil, nil
+		v.Address = ""
 	}
 	rows, err := tx.Query(ctx, `SELECT d.id,d.message_id,d.received_at,d.outcome,d.reason,d.attempts,
 			COALESCE(n.kind,''),COALESCE(n.record_key,''),COALESCE(n.revision,0),
+			d.parser,COALESCE(d.original IS NOT NULL AND d.recipient=$4 AND d.received_at>now()-interval '30 days', false),
 			ARRAY(SELECT id::text FROM booking_email_files WHERE notice_id=n.id ORDER BY id)
 		FROM booking_email_deliveries d LEFT JOIN booking_email_notices n ON n.id=d.notice_id
 		LEFT JOIN booking_units u ON u.id=n.unit_id
 		WHERE d.connection_id=$1 AND (n.id IS NULL OR EXISTS(
 			SELECT FROM property_members WHERE user_id=$2 AND property_id=u.property_id))
-		ORDER BY d.outcome='review' DESC,d.received_at DESC,d.id LIMIT 51 OFFSET $3`, id, admin, v.Offset)
+		ORDER BY d.outcome='review' DESC,d.received_at DESC,d.id LIMIT 51 OFFSET $3`, id, admin, v.Offset, v.Address)
 	v.Deliveries, err = collect(rows, err, pgx.RowToStructByPos[emailDelivery])
 	if len(v.Deliveries) > 50 {
 		v.More = true
@@ -194,6 +208,10 @@ func (a *app) bookingEmail(w http.ResponseWriter, r *http.Request, u user) {
                     JOIN booking_listings l ON l.id=map.listing_key AND l.connection_id=t.connection_id AND l.state='confirmed'
                     WHERE m.id=n.guest_message_id AND t.retain_until>now() AND NOT t.purged))`, id, file, u.ID).Scan(&content)
 		}
+		route, err := loadMailRoute(ctx, tx, id, u.ID)
+		if err != nil {
+			return err
+		}
 		if r.Method == http.MethodPost {
 			switch in.Action {
 			case "rotate":
@@ -201,17 +219,20 @@ func (a *app) bookingEmail(w http.ResponseWriter, r *http.Request, u user) {
 				if err != nil || addr.Address != in.Sender || !validEmail(in.Sender) {
 					return invalidBooking("Enter the exact sender address.")
 				}
-				if err := checkRelaySender(ctx, tx, id, u.ID, in.Sender); err != nil {
-					if errors.Is(err, pgx.ErrNoRows) {
-						return workConflict("Use the sender approved by the operator for this account.")
-					}
-					return err
+				if !route.Simulated && in.Sender != route.Sender {
+					return workConflict("Use the sender approved by the operator for this account.")
 				}
 				view.Bearer = token()
-				_, err = tx.Exec(ctx, `INSERT INTO booking_email_sources(connection_id,sender,bearer_hash) VALUES($1,$2,$3)
-					ON CONFLICT(connection_id) DO UPDATE SET sender=excluded.sender,bearer_hash=excluded.bearer_hash`,
-					id, in.Sender, tokenHash(view.Bearer))
+				address := "booking-" + hex.EncodeToString(randBytes()[:16]) + "@" + route.Domain
+				_, err = tx.Exec(ctx, `INSERT INTO booking_email_sources(connection_id,sender,bearer_hash,address) VALUES($1,$2,$3,$4)
+					ON CONFLICT(connection_id) DO UPDATE SET sender=excluded.sender,bearer_hash=excluded.bearer_hash,
+						address=excluded.address,tested_at=NULL,verified_at=NULL,problem=''`,
+					id, in.Sender, tokenHash(view.Bearer), address)
 				if err != nil {
+					return err
+				}
+			case "revoke":
+				if _, err := tx.Exec(ctx, `DELETE FROM booking_email_sources WHERE connection_id=$1`, id); err != nil {
 					return err
 				}
 			case "retry":
@@ -219,28 +240,29 @@ func (a *app) bookingEmail(w http.ResponseWriter, r *http.Request, u user) {
 					return pgx.ErrNoRows
 				}
 				var raw []byte
-				var sender string
-				err := tx.QueryRow(ctx, `SELECT d.original,d.sender FROM booking_email_deliveries d
+				var sender, address string
+				err := tx.QueryRow(ctx, `SELECT d.original,d.sender,d.recipient FROM booking_email_deliveries d
 					JOIN booking_email_sources s ON s.connection_id=d.connection_id AND s.sender=d.sender
-					WHERE d.connection_id=$1 AND d.id=$2 AND d.outcome='review'`, id, in.Delivery).Scan(&raw, &sender)
+					WHERE d.connection_id=$1 AND d.id=$2 AND d.outcome='review' AND d.recipient=s.address
+						AND d.original IS NOT NULL AND d.received_at>now()-interval '30 days'`, id, in.Delivery).Scan(&raw, &sender, &address)
 				if err != nil {
 					return err
 				}
-				if err := checkRelaySender(ctx, tx, id, u.ID, sender); err != nil {
-					return err
+				if !route.accepts(sender, address) {
+					return pgx.ErrNoRows
 				}
 				msg, _, err := readBookingMail(raw, sender)
 				if err != nil {
 					return err
 				}
-				if err = processBookingEmail(ctx, tx, id, u.ID, in.Delivery, msg); err != nil {
+				if err = processBookingEmail(ctx, tx, id, u.ID, in.Delivery, route, msg); err != nil {
 					return err
 				}
 			default:
-				return invalidBooking("Choose rotate or retry.")
+				return invalidBooking("Choose rotate, revoke or retry.")
 			}
 		}
-		return view.load(ctx, tx, id, u.ID)
+		return view.load(ctx, tx, id, u.ID, route)
 	})
 	var denied *integration.CapabilityError
 	if errors.As(err, &denied) {

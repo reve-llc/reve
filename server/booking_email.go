@@ -23,7 +23,7 @@ func (e mailReview) Error() string { return string(e) }
 
 const checkMailRoute mailReview = "Verify the listing, unit and reservation reference before retrying."
 
-func receiveBookingEmail(ctx context.Context, tx pgx.Tx, connection, admin, sender string, raw []byte) error {
+func receiveBookingEmail(ctx context.Context, tx pgx.Tx, connection, admin string, route mailRoute, address, sender string, raw []byte) error {
 	msg, messageID, err := readBookingMail(raw, sender)
 	if err != nil {
 		return err
@@ -44,8 +44,8 @@ func receiveBookingEmail(ctx context.Context, tx pgx.Tx, connection, admin, send
 	h.Write(content)
 	sum := h.Sum(nil)
 	var id string
-	err = tx.QueryRow(ctx, `INSERT INTO booking_email_deliveries(connection_id,sender,message_id,fingerprint,original)
-		VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING RETURNING id`, connection, sender, messageID, sum, raw).Scan(&id)
+	err = tx.QueryRow(ctx, `INSERT INTO booking_email_deliveries(connection_id,sender,message_id,fingerprint,original,recipient)
+		VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING RETURNING id`, connection, sender, messageID, sum, raw, address).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		var same bool
 		if err := tx.QueryRow(ctx, `SELECT fingerprint=$3 FROM booking_email_deliveries
@@ -60,24 +60,36 @@ func receiveBookingEmail(ctx context.Context, tx pgx.Tx, connection, admin, send
 	if err != nil {
 		return err
 	}
-	return processBookingEmail(ctx, tx, connection, admin, id, msg)
+	if _, err = tx.Exec(ctx, `UPDATE booking_email_sources SET verified_at=now() WHERE connection_id=$1`, connection); err != nil {
+		return err
+	}
+	return processBookingEmail(ctx, tx, connection, admin, id, route, msg)
 }
 
-func processBookingEmail(ctx context.Context, tx pgx.Tx, connection, admin, id string, msg *mail.Message) error {
+func processBookingEmail(ctx context.Context, tx pgx.Tx, connection, admin, id string, route mailRoute, msg *mail.Message) error {
 	var noticeID, reason string
 	outcome := "linked"
+	parser := "synthetic/v1"
+	if !route.Simulated {
+		parser = reservationMailFormats[route.Account.Channel].version
+	}
 	err := pgx.BeginFunc(ctx, tx, func(work pgx.Tx) error {
 		var parts emailParts
 		if err := parts.read(textproto.MIMEHeader(msg.Header), msg.Body, 0); err != nil {
 			return mailReview(err.Error())
 		}
-		n, err := parseBookingNotice(parts.text)
+		n, err := parseBookingNotice(parts.text, route)
 		if err != nil {
 			return mailReview(err.Error())
 		}
 		op := map[string]integration.Operation{"reservation": integration.OpReservations, "message": integration.OpMessages, "payout": integration.OpPayouts, "claim": integration.OpClaims}[n.Kind]
 		if err = requireBookingMethod(ctx, work, connection, integration.Email, op); err != nil {
 			return err
+		}
+		// Production trusts reservation text only. Validate MIME above but
+		// never persist files or require a file grant to protect the stay.
+		if !route.Simulated && n.Kind == "reservation" {
+			parts.files = nil
 		}
 		if len(parts.files) > 0 {
 			if err = requireBookingMethod(ctx, work, connection, integration.Email, integration.OpAttachment); err != nil {
@@ -135,7 +147,7 @@ func processBookingEmail(ctx context.Context, tx pgx.Tx, connection, admin, id s
 		outcome, noticeID = "review", ""
 	}
 	_, err = tx.Exec(ctx, `UPDATE booking_email_deliveries SET outcome=$2,reason=$3,notice_id=NULLIF($4,'')::uuid,
-		attempts=attempts+1,original=CASE WHEN $2='review' THEN original END WHERE id=$1`, id, outcome, reason, noticeID)
+		parser=$5,attempts=attempts+1,original=CASE WHEN $2='review' THEN original END WHERE id=$1`, id, outcome, reason, noticeID, parser)
 	return err
 }
 

@@ -136,20 +136,51 @@ Check overlapping stays or conflicting references with the provider before publi
 
 ## Booking email
 
-In **Booking accounts**, enable Email, confirm a unit mapping and authorize the exact sender for a trusted relay. Use only synthetic accounts and sample messages in the pilot. The relay must independently verify the original sender before forwarding a notification. Never take a verification result from the received message itself. There is no mailbox login or outgoing email action.
+In **Booking accounts**, enable Email and confirm a unit mapping. For production, first complete [operator setup](booking-pilot.md#operator-setup). Reve issues the address under an operator-controlled receiving domain. The operator routes incoming mail to Reve through a trusted gateway. Reve has no mailbox login or outgoing email action.
 
 Use the connecting Admin session and current `X-Reve-Profile` on `/booking/accounts/{id}/email`.
 
-- `POST {"action":"rotate","sender":"notifications@example.test"}` replaces the source and returns the private `bearer` once. Store it only in the trusted relay. Revoking Email or disconnecting the account invalidates it permanently.
-- `GET` lists notification outcomes, Message-IDs, record references, revisions and file IDs. Review items come first. Query `?offset=50` for the next 50 rows when `more` is true.
-- `POST {"action":"retry","delivery":"<id>"}` reparses an original after a mapping correction, arrival of a missing reservation or parser update. Only the current authorized sender's review items can be replayed. For corrected source content send a new Message-ID. Keep a stable provider record and advance its revision on a change.
+- `POST {"action":"rotate","sender":"notifications@example.test"}` creates or replaces the unique `address` and returns the private `bearer` once. Store that key only in the trusted relay. Production requires the configured `approvedSender`.
+- `POST {"action":"revoke"}` retires the address and bearer. Replacement, revoking Email or disconnecting the account also retires them. Existing stays and checkpoints remain intact.
+- `GET` shows the active address, sender, last successful test (`testedAt`), last new authenticated notification (`verifiedAt`) and relay `problem`. It lists outcomes, Message-IDs, parser versions, record references, revisions and file IDs. A verified sender can still have a notification awaiting review. Review items come first. Query `?offset=50` for the next 50 rows when `more` is true.
+- `POST {"action":"retry","delivery":"<id>"}` reparses an original after a mapping correction, arrival of a missing reservation or parser update. Replay requires `retryable`, the current sender and address, and a retained original less than 30 days old. For corrected source content send a new Message-ID. Keep a stable provider record and advance its revision on a change.
 - `GET /booking/accounts/{id}/email/files/{file}` downloads an untrusted file as a private binary attachment. The importing Admin must retain the original property's membership and attachment access. Reve never serves raw mail or review attachments.
 
 ### Relay delivery
 
 Send one raw MIME message per `POST /booking/email/{id}` request with `Content-Type: message/rfc822`, `Authorization: Bearer <bearer>` and `X-Reve-Verified-From: notifications@example.test`. Use the connection ID. Sender verification must match the configured address and single From address exactly. A 202 means durable receipt, including review. Retry interrupted requests with the original Message-ID and payload. Reusing an ID for changed content returns 409. Copies with new IDs link to the same provider notice and deduplicate attachments by content.
 
-The pilot accepts a normalized relay template with one plain text part and one field per line. The following example uses a synthetic reservation.
+#### Production relay contract
+
+The operator must independently authenticate the original provider and account at the inbound gateway, for example through the authorized mailbox route and a validated aligned DKIM signature covering the complete original. Reject ambiguous forwarding chains. Ignore sender-supplied authentication results, subjects, display names and To headers. Never infer a revision or account from the destination alone. Remove attachments at the gateway. Route unsupported content for review without guessing missing fields.
+
+Include three additional HTTP headers. Sign the SMTP envelope recipient in `X-Reve-Recipient` and the gateway decision in `X-Reve-Origin`. Use `verified` only for an authenticated original. Use `unverified` to alert the Admin without storing the payload or changing a stay. Use `test` for a single plain text body of `Reve forwarding test`. Test results only affect forwarding status. The operator can use [the test script](booking-pilot.md#test-the-forwarding-route).
+
+Compute `X-Reve-Signature` as hex HMAC-SHA256 using the UTF-8 bytes of the operator's private `emailRelayKey`. Start with these seven UTF-8 values in order, each followed by one LF byte. Append the exact RFC 822 request bytes, with no further newline or encoding.
+
+1. `reve-mail-v1`
+2. Connection ID from the URL
+3. Channel key
+4. External account ID
+5. Envelope recipient
+6. Approved sender from `X-Reve-Verified-From`
+7. Origin decision
+
+A missing signature, wrong destination or changed payload returns 401. Check both keys, method access and the account binding. A malformed message returns 400 and an oversized request returns 413. Use a fresh Message-ID for a corrected delivery.
+
+The versioned parsers accept the following plain text gateway formats. These are testable contracts for authorized relays. Real provider templates and their revisions still require validation on each account. Send exactly one field per line. Include `Template`, `Account` (external ID), `Notification` (`confirmation`, `amendment`, `change` or `cancellation`), `Listing`, `Unit`, positive integer `Revision` and the three fields in the selected row. Dates use property-local YYYY-MM-DD with exclusive departure.
+
+| Template | Reference field | Arrival field | Departure field |
+| --- | --- | --- | --- |
+| airbnb/v1 | Confirmation code | Check-in | Check-out |
+| booking.com/v1 | Reservation number | Arrival | Departure |
+| vrbo/v1 | Reservation ID | Check-in | Check-out |
+| expedia/v1 | Itinerary number | Arrival | Departure |
+| agoda/v1 | Booking ID | Check-in | Check-out |
+
+#### Synthetic relay
+
+The synthetic pilot retains the original bearer and verified sender contract for normalized test messages. Only the simulator allows omission of the signed envelope. The following example uses a synthetic reservation.
 
 ```text
 From: notifications@example.test
@@ -173,7 +204,11 @@ Departure: 2027-05-05
 
 Use the same Reservation reference across APIs, email and calendar feeds. Claims and payouts may omit it for a unit-level notice. Messages can precede a booking with a stable Thread ID. Include Author and Sent-At for the original guest and time. See the [guest inbox](guest-inbox.md) for reply windows, retention and file access. If supplied, the reference must match the same account and mapped unit. Use USD or DOP with up to two decimal places. Payout notices remain reconciliation inputs. No financial or guest actions result from email.
 
-The message limit is 4 MiB. Use UTF-8 plain text up to 16 KiB, optionally inside multipart/mixed or multipart/alternative. HTML alternatives are ignored. Up to four PDF, JPEG or PNG attachments of at most 1 MiB each must match their declared media types. Unsupported content and ambiguous matches remain isolated for review.
+#### MIME limits and retention
+
+The message limit is 4 MiB with 64 KiB of top-level headers, up to 24 MIME nodes and three levels of nesting. Use UTF-8 plain text up to 16 KiB, optionally inside multipart/mixed or multipart/alternative. HTML alternatives are ignored. Up to four PDF, JPEG or PNG attachments of at most 1 MiB each must match their declared media types. Unsupported content and ambiguous matches remain isolated for review. Production discards supported files after validating MIME. Only the synthetic method with attachment access retains separate files.
+
+Successful and duplicate deliveries discard the original immediately. Raw review mail stays in private PostgreSQL storage until successful replay or the first scheduler sweep after 30 days. Limit database and backup access to authorized operators under the deployment retention policy. The API never serves originals. The connecting Admin needs current property access to view metadata and retry. Check the original in the authorized mailbox. After expiry or address replacement, request a new delivery with a new Message-ID. Delivery metadata and normalized records remain for audit.
 
 ## Invitations
 
