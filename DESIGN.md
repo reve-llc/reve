@@ -1,6 +1,6 @@
 ---
 name: Reve Android · Service Handover
-description: Shared visual foundation for the four Android role designs.
+description: Shared visual foundation for the five Android designs.
 colors:
   surface: "#fbf9f3"
   panel: "#fffdf9"
@@ -147,7 +147,7 @@ Use pill actions, 10 dp filters, 8 dp inputs and thumbnails, 12 dp notices and c
 - **Record rows** — Make the entire row tappable. Pair a bold title with property and state. Use a thumbnail or fallback for a property. Reserve a time column only for scheduled work.
 - **Notices** — Name the affected record and explain a block or sync state in text. Keep a recovery action close to the reason.
 - **Decision panels** — Show the evidence and terms before actions. After confirmation show the result and history.
-- **Forms and navigation** — Keep persistent field labels, visible focus, Material press feedback and named controls. Place the page title opposite Reve in the top bar. Allow two lines and keep the full title accessible. Show it once. Show **More → Role** for accounts with multiple roles. Mark the active role and offer only assigned roles. Respect the platform animation settings.
+- **Forms and navigation** — Keep persistent field labels, visible focus, Material press feedback and named controls. Use up to three account favorites, All and Settings. Combine authorized sections without a role picker. In guided workflows show step actions at the top and capture beside the image. Respect the platform animation settings.
 
 Use the role masters for screen composition and actions.
 

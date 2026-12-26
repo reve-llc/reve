@@ -15,3 +15,7 @@
 | Guest records on web | Keep staff notes, receipts and private files internal. Approve eligible photos independently for Guests and Owners. Separate case decisions, settlements, repairs and Worker reimbursement. |
 
 See [permissions](../../property-workflows.md), [automatic jobs](../../api.md#automatic-jobs), [accounting](../../accounting.md), [booking policy](../../booking-routing.md) and [case evidence](../../case-records.md).
+
+## Resolve a schedule conflict
+
+Changing a source invalidates its exception. Verify original author, joint and supervisor approvals before confirmation.

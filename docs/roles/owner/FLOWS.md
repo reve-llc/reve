@@ -4,7 +4,7 @@
 
 ## Review a service
 
-Select **Properties → property**. Open activity or jobs, choose the visit and check its history and evidence. Review the result under **More → Inspections** on Android or **Inspections** on web. Use the property or job discussion to ask the Admin about follow-up.
+Select **Properties → property**. Open activity or jobs, choose the visit and check its history and evidence. Review the result under **All → Inspections** on Android or **Inspections** on web. Use the property or job discussion to ask the Admin about follow-up.
 
 ## Check a charge
 
@@ -26,4 +26,8 @@ On web, open the property’s [reservation calendar](../../reservations.md) to c
 
 ## Follow a notification
 
-Set **Notification preferences** on a property. Open **More → Notifications** on Android or **Notifications** on web and follow an unread item. Test with push disabled. If access changed, return to the inbox without showing the private record.
+Set **Notification preferences** on a property. Open **All → Notifications** on Android or **Notifications** on web and follow an unread item. Test with push disabled. If access changed, return to the inbox without showing the private record.
+
+## Decide a repair
+
+Check the latch quote and property. Select a decision and confirm. Read the result without treating it as a payment.

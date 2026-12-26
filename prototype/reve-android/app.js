@@ -59,7 +59,7 @@ const sections = {
   Inspector: [["inspections","Inspections","check"],["findings","Findings","checklist"],["chat","Chat","chat"],["more","More","more"]],
   Worker: [["jobs", "My jobs", "jobs"], ["claims","Claims","spending"], ["chat", "Chat", "chat"], ["more", "More", "more"]],
 };
-const roleDescriptions = { Inspector: "Verify assigned work", Admin: "Coordinate jobs and properties", Owner: "Review activity and spending", Worker: "Complete assigned work" };
+let library;
 const screen = document.querySelector("#screen");
 const walkActions = document.querySelector(".walk-actions");
 const pageTitle = document.querySelector("#page-title");
@@ -199,15 +199,18 @@ function cleaningPage(job) {
   }
   walkActions.innerHTML = `
     ${camera ? `<button class="detail-link" data-action="walk-back">${phase === "review" ? "Retake" : "Cancel"}</button>` : backButton()}
-    <button class="button" data-action="walk-next">${next[phase]}</button>${camera ? "" : options}`;
+    <strong>${walk.step+1} of 2</strong>
+    ${phase==="review"?'<button class="button" data-action="walk-next">'+next[phase]+'</button>':""}${camera ? "" : options}`;
   return `${camera ? "" : header}
     <section class="walkthrough ${camera ? "camera" : ""}">
-      <p class="walk-progress">Step ${walk.step + 1} of 2 · Camera simulation</p>
+      <p class="walk-progress">Camera simulation · Casa Maré</p>
       ${camera ? "" : `<h2>${checklist[walk.step]}</h2>`}
       <p><strong>Where to stand</strong><br>${position}</p>
       <div><strong>Match this ${kind}</strong>${media("Reference " + kind)}</div>
       ${camera ? `<div><strong>${phase === "review" ? "Your " + kind : phase === "recording" ? "Recording" : "Live camera"}</strong>
         ${media("Simulated " + kind, phase === "recording")}</div>` : ""}
+      ${phase!=="review"?'<button class="button" data-action="walk-next">'+next[phase]+'</button>':""}
+      <button class="button secondary" data-demo="listen">Listen</button><p id="feedback" role="status"></p>
     </section>`;
 }
 
@@ -281,32 +284,6 @@ function alertsPage() {
     ${row({ title: "Checkout complete", meta: "Casa Maré · Today, 10:20", symbol: "check", page: "job", detail: "checkout" })}
     ${row({ title: "Spending request received", meta: "Villa Jacaranda · Lockbox latch", symbol: "spending", page: "request", detail: "lock" })}
   </ul>`;
-}
-
-function rolePicker() {
-  if (preview.get("roles") === "single") return "";
-  return `<details class="role-picker">
-    <summary class="entry-button">
-      <span class="entry-info"><strong>Role</strong><span class="entry-meta">${state.role}</span></span>
-      ${icon("next", 16)}
-    </summary>
-    <div class="role-options">${Object.keys(sections).map(role => `<button class="role-option" type="button" data-role="${role}" aria-pressed="${state.role === role}">
-      <span>${role}</span><small>${roleDescriptions[role]}</small>${state.role === role ? icon("check", 17) : ""}</button>`).join("")}</div>
-  </details>`;
-}
-
-function morePage() {
-  const destinations = state.role === "Admin" ? [
-    ["Spending", "Track requests for your properties", "spending", "spending"],
-    ["Invitations", "Invite an owner or worker to a property", "invitation", "invitations"],
-    ["Job profiles", "Set automatic jobs, timing and assignments", "jobs", "profiles"],
-    ["Checklist templates", "Review the steps assigned to a job", "checklist", "templates"],
-  ] : state.role === "Owner" ? [["Notifications", "Review recent property activity", "bell", "updates"]] : [];
-  if (state.role !== "Inspector") destinations.push(["Inspections","Review checks and corrections","check","inspections"]);
-  return `${heading("More")}${rolePicker()}
-    ${destinations.length ? `<ul class="entries">${destinations.map(([title, meta, symbol, page]) => row({ title, meta, symbol, page, detail: "" })).join("")}</ul>` : ""}
-    <div class="action-row"><button class="button secondary" data-action="theme" aria-pressed="${document.documentElement.dataset.theme === "dark"}">Dark appearance</button></div>
-    `;
 }
 
 function schedulePage() {
@@ -480,7 +457,7 @@ const renderers = {
     '<section class="action-panel"><h2>6,600.00 DOP</h2><p>Ferretería Central · HC-0180</p><p>Supplies 6,000.00 DOP plus 10% markup under the agreement effective 1 January 2026.</p>' +
     link("Discuss charge", "thread", "property-mare") + '</section>',
   profiles: profilesPage, rule: rulePage, stays: staysPage,
-  jobs: jobsPage, properties: propertiesPage, chat: chatPage, updates: alertsPage, more: morePage,
+  jobs: jobsPage, properties: propertiesPage, chat: chatPage, updates: alertsPage,
   spending: spendingPage, schedule: schedulePage, invitations: invitationsPage, templates: templatesPage,
   job: () => {
     const job = jobs.find(item => item.id === state.detail);
@@ -496,13 +473,11 @@ const renderers = {
 };
 
 function render() {
-  const destinations = sections[state.role];
-  navigation.hidden = !destinations.some(([id]) => id === state.page);
-  navigation.innerHTML = destinations.map(([id, title, symbol]) => `<button class="nav-item" data-nav="${id}" ${state.page === id ? 'aria-current="page"' : ""}>
-    <span class="nav-icon">${icon(symbol)}</span><span>${title}</span></button>`).join("");
+  library?.before();
   walkActions.hidden = true;
   walkActions.replaceChildren();
   screen.innerHTML = renderers[state.page]();
+  library?.after();
   if (state.page === "rule") ruleFields(screen.querySelector("form"));
 }
 
@@ -535,7 +510,7 @@ function message(text) {
 }
 
 function closePicker() {
-  const picker = document.querySelector(".role-picker[open], .job-menu[open]");
+  const picker = document.querySelector(".job-menu[open]");
   if (!picker) return false;
   picker.open = false;
   picker.querySelector("summary").focus();
@@ -548,7 +523,7 @@ document.addEventListener("click", (event) => {
   }
   const button = event.target.closest("button");
   if (!button) return;
-  const { role, nav, page, detail, action } = button.dataset;
+  const { nav, page, detail, action } = button.dataset;
   if (action === "photo") {
     check.photo = true;
     button.textContent = "Simulated photo attached";
@@ -559,12 +534,7 @@ document.addEventListener("click", (event) => {
     check.notes.push("Worker · Corrected and ready for verification");
     return render();
   }
-  if (role) {
-    if (role === state.role) return closePicker();
-    Object.assign(state, { role, page: sections[role][0][0], detail: "", property: "all", attention: false, trail: [] });
-    render();
-    positionScreen();
-  } else if (nav) openPage(nav, "", true);
+  if (nav) openPage(nav, "", true);
   else if (page) openPage(page, detail);
   else if (action === "back") goBack();
   else if (action === "done" || action?.startsWith("sample-")) {
@@ -720,4 +690,7 @@ switch (preview.get("scene")) {
     openPage("properties", "", true);
     break;
 }
+root.dataset.layout=preview.get("layout");
+library=guidedLibrary(preview.get("scene"));
+library.init();
 initializing = false;

@@ -15,6 +15,8 @@ Each Android role has its own master design, requirements and flows in the [role
 - [Owner](docs/roles/owner/DESIGN.md) reviews statements, agreements and spending for assigned properties.
 - [Inspector](docs/roles/inspector/DESIGN.md) verifies assigned work and records findings.
 
+- [Accountant](docs/roles/accountant/DESIGN.md) reconciles records with Admin permissions.
+
 ## Product Purpose
 
 Reve connects property work and evidence with approvals, charges and discussion. The goal is to reduce repetitive accounting work while keeping each charge traceable to its source and agreement. The Android app and web workspace use the same records and access rules.
@@ -25,7 +27,7 @@ A property visit connects the [Admin’s schedule](docs/roles/admin/FLOWS.md), t
 
 ## Capabilities and Constraints
 
-One sign-in can have multiple roles. Display the backend role `manager` as **Admin**. The active role controls navigation and access. Keep worker claims separate from property statements. Inspectors see only their assigned checks and related messages, with no financial access. Distinguish job completion, inspection outcome, readiness, sync, posting and payment. The existing Android implementation uses Kotlin and Jetpack Compose.
+One sign-in can have multiple roles. Display the backend role `manager` as **Admin**. Use up to three account favorites, All and Settings. Combine authorized sections without a role picker. In guided workflows show step actions at the top and capture beside the image. Keep worker claims separate from property statements. Inspectors see only their assigned checks and related messages, with no financial access. Distinguish job completion, inspection outcome, readiness, sync, posting and payment. The existing Android implementation uses Kotlin and Jetpack Compose.
 
 ## Evidence on Hand
 

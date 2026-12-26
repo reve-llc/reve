@@ -152,7 +152,7 @@ Center one scrolling column (440dp maximum). Use 16dp side insets, reduced to 12
 
 ## Elevation & Depth
 
-Separate flat rows with fine lines. Tint notices and outline the request summary. In the browser, shadows distinguish the role menu, transient notice and outer phone preview. Only animate the menu when motion preferences allow it.
+Separate flat rows with fine lines. Tint notices and outline the request summary. In the browser, shadows distinguish the section menu, transient notice and outer phone preview. Only animate the menu when motion preferences allow it.
 
 ## Shapes
 
@@ -162,12 +162,12 @@ Use pill buttons, circular handover markers and rounded rectangles for property 
 
 - **Invitations** — Let an Admin invite a Worker, Owner or Inspector by QR code, link or email. Keep the role and property visible. Label the comparison as a preview and never issue a real code there.
 
-- **Navigation.** Place the page title opposite Reve in the top bar. Allow two lines and keep the full title accessible. Show it once. Show **More → Role** for accounts with multiple roles. Mark the active role and offer only assigned roles. Highlight the current tab with a capsule behind its icon (50 × 28dp) and a bold label. Details use Back.
+- **Navigation.** Use up to three account favorites, All and Settings. Combine authorized sections without a role picker. In guided workflows show step actions at the top and capture beside the image. Highlight the current tab with a capsule behind its icon (50 × 28dp) and a bold label. Details use Back.
 - **Admin.** Lead each job row with the time. On Guest handover, explain entry readiness above the linked steps. Connect their markers with a fine vertical line.
 - **Job profiles** — Show each rule’s job title, trigger, schedule and assignment. Identify the inherited profile or property override. Show unassigned work under Needs attention.
-- **Task** — Show instructions and optional live evidence. Pin Back and Done at the bottom. Reserve step numbers, positions and reference matching for workflows.
+- **Task** — Show instructions and optional live evidence. Place Back and Done at the top. Reserve step numbers, positions and reference matching for workflows.
 
-- **Guided walkthrough** — Require one action per workflow step. Choose either Photo or Video. Accepting the capture advances or finishes the visit. Show one stop, where to stand and the Admin’s chosen photo or playable video. Keep the example above the live camera and the new take. Pin Back, the current action and Job options to the bottom above system navigation. Scroll the instructions and example independently. During capture and review, keep Cancel or Retake beside the primary action at the bottom. Never offer a gallery picker. Separate entry restrictions and pending sync from step progress. Only an Admin can replace the reference from a completed visit.
+- **Guided walkthrough** — Require one action per workflow step. Choose either Photo or Video. Accepting the capture advances or finishes the visit. Show one stop, where to stand and the Admin’s chosen photo or playable video. Keep the example above the live camera and the new take. Use up to three account favorites, All and Settings. Combine authorized sections without a role picker. In guided workflows show step actions at the top and capture beside the image. Never offer a gallery picker. Separate entry restrictions and pending sync from step progress. Only an Admin can replace the reference from a completed visit.
 - **Owner.** Pair property names with cropped thumbnails (76 × 56dp) or a house icon. Give the spending summary 16dp of padding. On a pending request, follow the decision note with a filled Approve request button and an outlined Decline request button.
 - **Inspections.** Put the check-in requirement above the checklist and previous findings. Use the warning tint until the inspection passes. Keep Severity, Findings and the simulated photo together. Stack Pass inspection and Request correction below them.
 - **Finance.** Use a Bitter heading for the available balance. Separate the contribution, supplies, markup and outstanding amount with fine dividers. Let tabular amounts wrap with their currency. Open the supplier row for the charge explanation and discussion.

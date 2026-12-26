@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Reve · Android design comparison</title>
+<title>Reve · Design library</title>
 <style>
 @font-face { font-family: Hanken; src: url(reve-android/assets/hanken-grotesk-latin.woff2) format("woff2"); font-weight: 100 900; }
 * { box-sizing: border-box; }
@@ -29,31 +29,40 @@ iframe { display: block; border: 0; width: 100%; height: clamp(620px, calc(100dv
   iframe { height: 740px; }
   header { margin-bottom: 10px; }
 }
-</style>
+.wide main {max-width:1200px} .wide article{grid-template-columns:100%} .wide section+section{display:none} .wide h2{font-size:0} .wide h2::after{content:"Responsive web";font-size:1.125rem} select{min-width:0} .controls{min-width:0;max-width:100%}</style>
 </head>
 <body>
 <main>
   <header>
-    <h1>Reve for Android</h1>
+    <h1>Reve · Design library</h1>
     <div class="controls">
       <select aria-label="Compare a task" id="scene">
+        <option value="receipt">Worker · Receipt</option>
+        <option value="compare">Inspector · Compare terrace</option>
+        <option value="decision">Owner · Decide repair</option>
+        <option value="configure">Admin · Configure cleaning</option>
+        <option value="audit">Accountant · Match debit</option>
+        <option value="stay">Guest · Request a stay</option>
+        <option value="combined">Worker + Inspector</option>
+        <option value="oversight">Owner + Admin</option>
+        <option value="everyone">All workspace roles</option>
         <option value="manager">Admin · Jobs</option>
         <option value="profiles">Admin · Job profiles</option>
         <option value="task">Worker · Task</option>
         <option value="handover">Admin · Guest handover</option>
-        <option value="inspector" selected>Inspector · Turnover check</option>
+        <option value="inspector">Inspector · Turnover check</option>
         <option value="finance">Owner · Finance</option>
         <option value="claims">Worker · Claims</option>
         <option value="worker">Worker · Guided walkthrough</option>
         <option value="properties">Owner · Properties</option>
         <option value="owner">Owner · Spending request</option>
       </select>
-      <label><input type="checkbox" id="single-role"> Single role</label>
+      <label><input type="checkbox" id="wide"> Web</label>
       <button id="theme">Use dark appearance</button>
       <button id="reset">Reset</button>
     </div>
   </header>
-  <p>Try the photo and video steps in either design. These samples simulate the camera. The app uses your live camera.</p>
+  <p>Sample accounts · Camera, voice, OCR and AI are simulated. Try Settings to change how a workflow ends.</p>
   <article>
     <section><div><h2>Service Handover · Android</h2><a target="_blank" rel="noopener">Open separately</a></div>
       <iframe title="Service Handover" data-design="handover"></iframe></section>
@@ -64,13 +73,14 @@ iframe { display: block; border: 0; width: 100%; height: clamp(620px, calc(100dv
 <script>
 const scenes = document.querySelector("#scene");
 const theme = document.querySelector("#theme");
-const singleRole = document.querySelector("#single-role");
+const wide = document.querySelector("#wide");
 let dark = false;
 function update(reset) {
+  document.body.classList.toggle("wide",wide.checked);
   for (const frame of document.querySelectorAll("iframe")) {
     const appearance = dark ? "dark" : "light";
     const url = "reve-android/index.html?" + new URLSearchParams({
-      design: frame.dataset.design, scene: scenes.value, theme: appearance, roles: singleRole.checked ? "single" : "multiple"
+      design: frame.dataset.design, scene: scenes.value, theme: appearance, layout: wide.checked ? "web" : "phone"
     });
     frame.closest("section").querySelector("a").href = url;
     if (reset || location.protocol === "file:") frame.src = url;
@@ -80,7 +90,10 @@ function update(reset) {
     }
   }
 }
-singleRole.onchange = scenes.onchange = document.querySelector("#reset").onclick = () => update(true);
+wide.onchange = scenes.onchange = () => update(true);
+document.querySelector("#reset").onclick = () => {
+  for(const frame of document.querySelectorAll("iframe")) frame.contentWindow.postMessage("reset-example","*");
+};
 theme.onclick = () => {
   dark = !dark;
   theme.textContent = dark ? "Use light appearance" : "Use dark appearance";

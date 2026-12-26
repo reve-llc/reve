@@ -4,16 +4,16 @@
 
 ## Invite a teammate or Owner
 
-1. Open **More → Invitations** on Android or **Invitations** on web. Choose one property, the role and the person’s name.
+1. Open **All → Invitations** on Android or **Invitations** on web. Choose one property, the role and the person’s name.
 2. Show the one-time QR code, share link and expiry together. Choose email separately. Confirm before replacing or revoking device access.
 3. The recipient opens **Accept an invitation** and scans or pastes the link. Keep paste available after camera denial. Replace an expired invitation before trying again.
 
 ## Schedule a visit
 
 1. In **Jobs → Schedule job**, choose a property. Select a task with instructions or a workflow with ordered evidence. Set the time, access window, worker and prerequisites.
-2. For recurring work, open **More → Job profiles**. Set a guest offset or calendar rule, access duration and assignment. Under **Properties → Automatic jobs and stays**, check the local time zone, guest dates, worker by service and any profile or workflow override.
+2. For recurring work, open **All → Job profiles**. Set a guest offset or calendar rule, access duration and assignment. Under **Properties → Automatic jobs and stays**, check the local time zone, guest dates, worker by service and any profile or workflow override.
 3. Check **Needs attention**. Assign an eligible Worker to unassigned work. Open the job, then go Back and check the filters. Clear filters if no rows match.
-4. In **More → Inspections**, choose the job and Inspector, enter standards and known issues, then **Assign required inspection** where needed. The [Inspector](../inspector/FLOWS.md) receives the check.
+4. In **All → Inspections**, choose the job and Inspector, enter standards and known issues, then **Assign required inspection** where needed. The [Inspector](../inspector/FLOWS.md) receives the check.
 
 ## Choose a walkthrough reference
 
@@ -46,3 +46,7 @@ Open the property’s activity and record received income against the correct cu
 ## Reconcile a deposit
 
 In [Booking accounting](../../booking-accounting.md) on web, review earned components and confirm the simulated payout. In **Reconciliation**, record the receipt. Match it to the payout and review allocations, fees and any outstanding amount. Open **Stay earnings → Statement entry** to check the property share. Use [Accounting](../../accounting.md) for posting and corrections. A partial receipt leaves the balance open.
+
+## Resolve a schedule conflict
+
+Open Configure schedule. Ask to start immediately. Compare the original, create a Casa Maré exception and inspect history. Replace the system schedule, open the outdated request, then restore it once or permanently.

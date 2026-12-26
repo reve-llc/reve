@@ -1,6 +1,6 @@
 # Android design guide
 
-Start with the [role index](roles/README.md). The four [Android](../PRODUCT.md) masters share [Service Handover](../DESIGN.md). **More → Appearance** switches between light and dark and remembers the choice on this device. On first use the app follows the system setting. The [Orchard master](orchard/DESIGN.md) documents a browser-only alternative.
+Start with the [role index](roles/README.md). The five [Android](../PRODUCT.md) masters share [Service Handover](../DESIGN.md). **Settings → Appearance** switches between light and dark and remembers the choice on this device. On first use the app follows the system setting. The [Orchard master](orchard/DESIGN.md) documents a browser-only alternative.
 
 | Design | Visual cues | Impeccable component examples |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ These browser examples illustrate hierarchy and interactions with sample data. T
 | Owner | [Properties and approvals](roles/owner/DESIGN.md) | [Owner requirements](roles/owner/REQUIREMENTS.md) | [Owner flows](roles/owner/FLOWS.md) |
 | Inspector | [Checks and findings](roles/inspector/DESIGN.md) | [Inspector requirements](roles/inspector/REQUIREMENTS.md) | [Inspector flows](roles/inspector/FLOWS.md) |
 
-Apply the [shared access and role switching rules](roles/README.md#shared-requirements). In the comparison, check **Single role** to verify that the Role row disappears. Opening a detail hides the tabs. Back returns to the previous context.
+Apply the [shared access rules](roles/README.md#shared-requirements). Check single and combined examples. Back returns to the previous context.
 
 ## Inspection and correction
 

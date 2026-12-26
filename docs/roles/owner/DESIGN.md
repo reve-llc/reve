@@ -13,7 +13,7 @@ Start with the Owner’s properties. From a property, follow a completed service
 
 ## Layout
 
-Use [Service Handover](../../../DESIGN.md) in light and dark on Android. Order the tabs **Properties · Finance · Approvals · Chat · More**. Give Properties and Approvals room to wrap. Reach Inspections and Notifications through More. Open jobs through a property.
+Use [Service Handover](../../../DESIGN.md) in light and dark on Android. Suggest **Properties · Finance · Approvals · Chat** as favorites. Use All and Settings for other destinations. Give Properties and Approvals room to wrap. Reach Inspections and Notifications through All. Open jobs through a property.
 
 The [web workspace](../../../web/src/main.tsx) starts at Properties. Use **Spending** for requests and rules. Accounting, Agreements, Bills and payments, Stay earnings, Jobs, Inspections, Chat and Notifications have direct navigation. Open the reservation calendar from a property.
 
@@ -29,3 +29,7 @@ The [web workspace](../../../web/src/main.tsx) starts at Properties. Use **Spend
 | Notifications and Chat | Pair property and time with unread state. Open the related record. Identify the property, job or entry before discussion. Keep device push controls separate from property preferences. |
 
 [Preview Properties](../../../prototype/reve-android/index.html?design=handover&scene=properties) · [Finance](../../../prototype/reve-android/index.html?design=handover&scene=finance) · [Spending request](../../../prototype/reve-android/index.html?design=handover&scene=owner)
+
+## Decide a repair
+
+[Try decide a repair](../../../prototype/reve-android/index.html?scene=decision). Follow the [guided interaction rules](../guided-work.md).

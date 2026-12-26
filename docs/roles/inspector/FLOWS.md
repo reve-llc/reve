@@ -22,4 +22,8 @@ Refresh the assignment after the Worker requests verification. Compare the corre
 
 Open **Chat** for the assigned inspection on Android or **Send message** in the web assignment. For a repair use **Report maintenance**. Check the inspection history and coordinate follow-up with the Admin.
 
-In the comparison start with **Inspector · Turnover check**, use **Simulate photo** and return the work. Switch to Worker in the same pane, confirm correction and switch back to pass. Changing the task resets both samples.
+In the comparison start with **Inspector · Turnover check**, use **Simulate photo** and return the work. Use the combined sample for a handoff between independent participants. Changing the task resets both samples.
+
+## Check the terrace
+
+Match the reference, take a photo and select the loose latch by voice or tap. Choose severity and confirm the return.

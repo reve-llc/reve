@@ -418,3 +418,29 @@ input, textarea { caret-color: var(--active); }
 .ledger-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .finding-photo { display: block; width: 100%; border-radius: 8px; }
 .form input::placeholder { color: var(--secondary); opacity: 1; }
+.walk-actions {background:var(--mast);color:var(--mast-ink);justify-content:space-between;gap:6px;flex-wrap:wrap;padding-block:8px}
+.walk-actions :is(.button.secondary,.detail-link,.job-menu summary) {color:inherit;border:none}
+.walk-actions .job-menu .detail-links {top:100%;bottom:auto;color:var(--active)}
+.walk-actions .button {flex:0 1 auto;padding:6px 10px}
+.walk-actions .button:not(.secondary){background:var(--selected);color:var(--ink)}
+.guided {margin-top:0;gap:16px}
+.form>* {min-width:0;overflow-wrap:anywhere}
+.form .button {display:flex;align-items:center;justify-content:center;gap:8px}
+.guided img {width:100%;object-fit:contain;border-radius:8px;max-height:33vh}
+.guided summary {cursor:pointer;padding-block:14px;color:var(--active);font-weight:700}
+.guided .warning {color:var(--warning);background:var(--warning-bg);padding:12px;border-radius:12px}
+.guided .warning .button {color:inherit;border-color:currentColor;margin-top:8px}
+.pair {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.pair strong {margin-right:auto}
+.paper {font-variant-numeric:tabular-nums;background:var(--panel);max-width:100%;width:260px;justify-self:center;padding:24px;box-shadow:0 6px 18px var(--shadow);transform:rotate(-2deg);margin-block:10px}
+.paper hr {border:0;border-bottom:1px dashed var(--outline);margin-block:16px}
+[data-layout="web"] .app {max-width:none;--active:#205a48;--active-ink:#fff;--mast:#193c32;--selected:#d9efe1;--rail:#edf4f0}
+[data-layout="web"][data-theme="dark"] .app {--active:#ade4c9;--active-ink:#193c32;--selected:#233e32;--rail:#162a24}
+[data-layout="web"] .screen {width:min(100%,740px);margin:auto;height:100%}
+[data-layout="web"] :is(.app-bar,.navigation,.walk-actions) {padding-inline:max(12px,calc((100% - 760px)/2))}
+@media(min-width:800px) {
+ [data-layout="web"] .guided {grid-template-columns:1fr 1fr;align-items:start}
+ [data-layout="web"] .guided>* {grid-column:2}
+ [data-layout="web"] .guided:has(.paper,img) :is(.paper,img) {grid-column:1;grid-row:1/span 8}
+ [data-layout="web"] .guided:not(:has(.paper,img))>* {grid-column:1/-1}
+}
