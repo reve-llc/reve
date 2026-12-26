@@ -32,7 +32,7 @@ On the [web workspace](../../../web/src/main.tsx), start at **Maintenance** (Job
 
 On web, keep the selected bank amount visible beside the allocation list on wide screens. Place **Confirm and post** after the calculation. Keep Overview, Accounting, Reconciliation, Bills and payments, Agreements, Reports, Automation and Migration Center distinct. See the [finance brief](../../../.impeccable/surfaces/web-src-finance-tsx.md).
 
-In booking tools, lead with property, unit, channel and sync state. On web label the account mode and show each source’s checkpoint and recovery separately. Keep production occupancy read only. Put conflicts, deadlines and missing receipts beside the affected decision. Separate internal evidence, each audience’s approved photos and the outgoing text.
+In booking tools, lead with property, unit, channel and sync state. On web label the account mode and show each source’s checkpoint and recovery separately. For Calendar feeds show the latest check separately from the last valid import. Put outstanding unit reviews and disputed local dates above the import controls. Keep production occupancy read only. Put conflicts, deadlines and missing receipts beside the affected decision. Separate internal evidence, each audience’s approved photos and the outgoing text.
 
 [Preview Jobs](../../../prototype/reve-android/index.html?design=handover&scene=manager) · [Guest handover](../../../prototype/reve-android/index.html?design=handover&scene=handover) · [Job profiles](../../../prototype/reve-android/index.html?design=handover&scene=profiles)
 

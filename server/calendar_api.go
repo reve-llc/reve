@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -39,22 +40,31 @@ type calendarBlock struct {
 }
 
 type calendarView struct {
-	Mapping     string          `json:"mapping"`
-	Title       string          `json:"title"`
-	Unit        string          `json:"unit"`
-	Configured  bool            `json:"configured"`
-	Enabled     bool            `json:"enabled"`
-	Exporting   bool            `json:"exporting"`
-	LastSuccess *time.Time      `json:"lastSuccess"`
-	Next        *time.Time      `json:"next"`
-	Problem     string          `json:"problem"`
-	Stale       bool            `json:"stale"`
-	Blocks      []calendarBlock `json:"blocks"`
+	Mapping       string            `json:"mapping"`
+	Title         string            `json:"title"`
+	Unit          string            `json:"unit"`
+	Configured    bool              `json:"configured"`
+	Enabled       bool              `json:"enabled"`
+	Exporting     bool              `json:"exporting"`
+	Health        string            `json:"health"`
+	LastFetch     *time.Time        `json:"lastFetch"`
+	CoverageStart string            `json:"coverageStart"`
+	CoverageEnd   string            `json:"coverageEnd"`
+	Review        []calendarFinding `json:"review"`
+	LastSuccess   *time.Time        `json:"lastSuccess"`
+	Next          *time.Time        `json:"next"`
+	Problem       string            `json:"problem"`
+	Stale         bool              `json:"stale"`
+	Blocks        []calendarBlock   `json:"blocks"`
 }
 
 func listCalendars(ctx context.Context, tx pgx.Tx, connection string, sources map[string]string) ([]calendarView, error) {
 	rows, err := tx.Query(ctx, `SELECT m.id,l.title,u.name,c.source_hash,c.export_hash IS NOT NULL,
         c.last_success,c.refresh_after,COALESCE(c.problem,''),
+        CASE WHEN c.pending THEN 'pending' ELSE COALESCE(s.health,'pending') END,s.fetched_at,COALESCE(s.coverage_start::text,''),COALESCE(s.coverage_end::text,''),
+        ARRAY(SELECT json_build_object('reason',reason,'arrival',arrival,'departure',departure)
+              FROM booking_calendar_incidents WHERE mapping_id=m.id AND resolved_at IS NULL
+              GROUP BY reason,arrival,departure ORDER BY arrival,departure,reason),
         ARRAY(SELECT json_build_object('source',origin.channel || ' · ' || CASE WHEN b.state='blocked' THEN 'Block' ELSE 'Stay' END,
                 'arrival',b.arrival,'departure',b.departure,'conflict',EXISTS(
                     SELECT FROM booking_sync_stays o WHERE o.unit_id=u.id AND o.id<>b.id AND o.state NOT IN ('cancelled','no_show')
@@ -63,17 +73,32 @@ func listCalendars(ctx context.Context, tx pgx.Tx, connection string, sources ma
             WHERE b.unit_id=u.id AND b.state NOT IN ('cancelled','no_show') ORDER BY b.arrival,b.departure,b.id)
         FROM booking_listings l JOIN booking_mappings m ON m.listing_key=l.id AND m.ended_at IS NULL
         JOIN booking_units u ON u.id=m.unit_id LEFT JOIN booking_calendars c ON c.mapping_id=m.id
+        LEFT JOIN LATERAL (SELECT health,fetched_at,coverage_start,coverage_end FROM booking_calendar_snapshots
+            WHERE mapping_id=m.id ORDER BY generation DESC LIMIT 1) s ON true
         WHERE l.connection_id=$1 AND l.state='confirmed' ORDER BY l.title,u.name,m.id`, connection)
 	return collect(rows, err, func(row pgx.CollectableRow) (calendarView, error) {
 		var v calendarView
 		var hash []byte
-		err := row.Scan(&v.Mapping, &v.Title, &v.Unit, &hash, &v.Exporting, &v.LastSuccess, &v.Next, &v.Problem, &v.Blocks)
+		err := row.Scan(&v.Mapping, &v.Title, &v.Unit, &hash, &v.Exporting, &v.LastSuccess, &v.Next, &v.Problem, &v.Health, &v.LastFetch, &v.CoverageStart, &v.CoverageEnd, &v.Review, &v.Blocks)
 		v.Configured = sources[v.Mapping] != ""
 		v.Enabled = hash != nil
-		if v.Enabled && (!v.Configured || !bytes.Equal(hash, tokenHash(sources[v.Mapping]))) {
-			v.Problem = "Source changed. Verify the configured calendar and enable it again."
+		for i := range v.Review {
+			v.Review[i].Message = calendarProblems[v.Review[i].Reason]
 		}
-		v.Stale = v.Enabled && (v.Problem != "" || v.LastSuccess != nil && time.Since(*v.LastSuccess) > 2*calendarInterval || v.Next != nil && time.Since(*v.Next) > calendarInterval)
+		switch {
+		case !v.Enabled:
+			v.Health = "paused"
+		case !v.Configured || !bytes.Equal(hash, tokenHash(sources[v.Mapping])):
+			v.Health, v.Problem = "stale", calendarProblems["source"]
+		case v.Next != nil && time.Since(*v.Next) > calendarInterval || v.Health != "pending" && v.LastFetch != nil && time.Since(*v.LastFetch) > calendarFreshness:
+			v.Health, v.Problem = "stale", calendarProblems["missed"]
+			if !slices.ContainsFunc(v.Review, func(f calendarFinding) bool { return f.Reason == "missed" }) {
+				v.Review = append(v.Review, calendarFinding{Reason: "missed", Message: v.Problem})
+			}
+		case v.Health != "pending" && v.LastSuccess != nil && time.Since(*v.LastSuccess) > calendarFreshness:
+			v.Health = "stale"
+		}
+		v.Stale = v.Enabled && (v.Health == "stale" || v.Problem != "")
 		return v, err
 	})
 }
@@ -123,7 +148,7 @@ func (a *app) bookingCalendars(w http.ResponseWriter, r *http.Request, account u
 				if sources[mapping] == "" {
 					return workConflict("Configure an authorized calendar for this mapping first.")
 				}
-				_, err = tx.Exec(ctx, `UPDATE booking_calendars SET source_hash=$2,refresh_after=now(),generation=generation+1
+				_, err = tx.Exec(ctx, `UPDATE booking_calendars SET source_hash=$2,refresh_after=now(),generation=generation+1,pending=true,problem=''
                     WHERE mapping_id=$1`, mapping, tokenHash(sources[mapping]))
 			case "pause":
 				_, err = tx.Exec(ctx, `UPDATE booking_calendars SET source_hash=NULL,refresh_after=NULL,problem='',generation=generation+1

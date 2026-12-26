@@ -5,7 +5,9 @@ import { useSave } from "./scheduling";
 
 type Calendar = {
   mapping: string; title: string; unit: string; configured: boolean; enabled: boolean; exporting: boolean;
-  lastSuccess: string | null; next: string | null; problem: string; stale: boolean;
+  lastSuccess: string | null; lastFetch: string | null; next: string | null; problem: string;
+  health: "pending" | "paused" | "current" | "incomplete" | "inconsistent" | "stale";
+  review: { reason: string; message: string; arrival: string; departure: string }[];
   blocks: { source: string; arrival: string; departure: string; conflict: boolean }[];
 };
 type Status = { calendars: Calendar[]; exportPath?: string };
@@ -31,12 +33,21 @@ export function BookingCalendars({ connection }: { connection: string }) {
       {!calendars.length && <p>Confirm a listing and unit to start sharing dates.</p>}
       {calendars.map(c => <div key={c.mapping} className="task-form">
         <h3>{c.title} · {c.unit}</h3>
-        <p>Last successful import · {c.lastSuccess ? new Date(c.lastSuccess).toLocaleString() : "Never"}<br/>
-          {c.enabled && c.next ? "Next check · " + new Date(c.next).toLocaleString() : "Imports off"}</p>
-        {c.stale && <p className="error" role="alert">Calendar may be out of date. {c.problem || "Check the scheduler before relying on these dates."}</p>}
+        <p><strong>Feed · {{ pending: "Waiting for a check", paused: "Imports off", current: "Current", incomplete: "Incomplete", inconsistent: "Inconsistent", stale: "Stale" }[c.health]}</strong><br/>
+          Last check · {c.lastFetch ? new Date(c.lastFetch).toLocaleString() : "Never"}<br/>
+          Last valid import · {c.lastSuccess ? new Date(c.lastSuccess).toLocaleString() : "Never"}
+          {c.enabled && c.next && <><br/>Next check · {new Date(c.next).toLocaleString()}</>}</p>
+        {c.problem && !c.review.some(f => f.message === c.problem) && <p className="error" role="alert">{c.problem}</p>}
+        {c.review.length > 0 && <div role="alert">
+          <strong className="error">Unit needs review</strong>
+          <p>Keep disputed nights closed until you verify them with the channel and reconcile the records.</p>
+          <ul>{c.review.map(f => <li key={f.reason + f.arrival + f.departure}>
+            {f.arrival && <strong>{f.arrival} to {f.departure} · </strong>}{f.message}
+          </li>)}</ul>
+        </div>}
         {!c.configured && <p>To import dates, have the operator configure an authorized iCal feed for mapping <code style={{ overflowWrap: "anywhere" }}>{c.mapping}</code>.</p>}
         <div className="work-actions">
-          {c.configured && (!c.enabled || c.problem) && <button disabled={saving} onClick={() => change(c.mapping, "enable")}>
+          {c.configured && (!c.enabled || c.health === "stale") && <button disabled={saving} onClick={() => change(c.mapping, "enable")}>
             {c.enabled ? "Reauthorize and retry" : "Enable imports every 15 minutes"}</button>}
           {c.enabled && <button className="secondary" disabled={saving} onClick={() => change(c.mapping, "pause")}>Pause imports</button>}
         </div>

@@ -56,6 +56,14 @@ to the minor unit. The two net Owner allocations were USD 160 and USD 80
 after management fees. The grouped single-deposit control in
 `TestBookingMoneyGrouped` posts five entries for one USD 290 receipt.
 
+### Calendar integrity rehearsal
+
+Run `go test -count=1 -v -run 'TestCalendar|TestBookingCalendar|TestProductionSources' ./server` with the test database selected above. These checks use isolated PostgreSQL schemas, local account bindings and injected calendar responses. No provider request, production credential or live availability check is involved.
+
+- `TestCalendarIntegrity` removes one Airbnb event at Casa Maré, then sends an empty document and empty body. Both adjoining blocks remain. Villa Jacaranda receives an older Vrbo revision and conflicting range. Replaying after reopening the pool keeps two blocks, zero confirmed stays and the same two findings. The Booking.com control remains current. An interval of exactly 30 minutes passes. One second longer records a missed check even on a valid response. The three accounts retain five blocks and five source receipts. The Admin cannot pause another property's mapping or read Casa after losing access.
+- `TestCalendarCoverageAndCancellations` exercises synthetic Expedia and Agoda calendars, a shortened coverage window, partial and malformed documents, independent UIDs sharing a reference and a range that disagrees with a confirmed stay. Verify one confirmed stay survives cancellation and the unrelated disputed night stays closed. The tests reject unapproved calendar access for all five external channels and Direct Reve as a calendar account.
+- In a separate local Chrome run with an injected Booking.com response on Casa Maré, the Admin saw **Incomplete**, the previous last valid import and **Unit needs review** at 390 and 1280 CSS pixels wide. The missing May 1–5 event and the new May 12–15 range both stayed occupied. Villa Jacaranda's Airbnb account was unchanged. To repeat with the [interactive fixture](#repeat-on-web-and-android), inject this changed response on the next due Casa poll before starting its loopback server. The standard fixture keeps the scheduler stopped.
+
 ### Other acceptance checks
 
 | Test group | Observed result |
