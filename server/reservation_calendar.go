@@ -21,8 +21,9 @@ type reservationCalendar struct {
 }
 
 type reservationUnit struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	Production bool   `json:"production"`
+	ID         string `json:"id"`
+	Name       string `json:"name"`
 }
 
 type reservationAccount struct {
@@ -120,7 +121,7 @@ func (v *reservationCalendar) load(ctx context.Context, tx pgx.Tx, viewer, prope
 	if err != nil {
 		return err
 	}
-	rows, err := tx.Query(ctx, `SELECT id,name FROM booking_units WHERE property_id=$1 ORDER BY name`, property)
+	rows, err := tx.Query(ctx, `SELECT NOT simulated,id,name FROM booking_units WHERE property_id=$1 ORDER BY name,simulated`, property)
 	v.Units, err = collect(rows, err, pgx.RowToStructByPos[reservationUnit])
 	if err != nil {
 		return err

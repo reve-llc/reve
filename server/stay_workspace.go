@@ -126,7 +126,7 @@ func (a *app) stayWorkspace(w http.ResponseWriter, r *http.Request, u user) {
 		CROSS JOIN LATERAL (SELECT $3::boolean
 			AND EXISTS(SELECT FROM booking_mappings m JOIN booking_listings l ON l.id=m.listing_key
 				WHERE m.unit_id=s.unit_id AND m.ended_at IS NULL AND l.state='confirmed' AND l.connection_id=c.id) AS allowed) access
-		WHERE s.kind='reservation.read' AND p.id=ANY($2::uuid[]) AND (NOT $3 OR `+visibleBookingConnection+`)
+		WHERE c.simulated AND s.kind='reservation.read' AND p.id=ANY($2::uuid[]) AND (NOT $3 OR `+visibleBookingConnection+`)
 			AND ($4='' OR s.id=nullif($4,'')::uuid) AND ($5='' OR p.id=nullif($5,'')::uuid)
 			AND ($6='' OR EXISTS(SELECT FROM jobs j WHERE j.id=nullif($6,'')::uuid AND j.property_id=p.id AND j.withdrawn_at IS NULL
 				AND (EXISTS(SELECT FROM reservation_jobs r WHERE r.job_id=j.id AND r.stay_id=s.id)

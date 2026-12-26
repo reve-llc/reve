@@ -20,7 +20,7 @@ func openBookingStream(ctx context.Context, tx pgx.Tx, admin, connection string,
 	if err != nil {
 		return s, err
 	}
-	if err = tx.QueryRow(ctx, `SELECT c.id FROM booking_connections c WHERE `+visibleBookingConnection+`
+	if err = tx.QueryRow(ctx, `SELECT c.id FROM booking_connections c WHERE `+managedBookingConnection+`
 		AND c.id=$3 FOR UPDATE`, admin, properties, connection).Scan(&connection); err != nil {
 		return s, err
 	}
@@ -29,7 +29,7 @@ func openBookingStream(ctx context.Context, tx pgx.Tx, admin, connection string,
 	}
 	var id string
 	err = tx.QueryRow(ctx, `INSERT INTO booking_streams(connection_id,method,connector,kind)
-		VALUES($1,$2,'simulator',$3) ON CONFLICT(connection_id,method,connector,kind)
+		SELECT $1,$2,CASE WHEN simulated THEN 'simulator' ELSE 'production' END,$3 FROM booking_connections WHERE id=$1 ON CONFLICT(connection_id,method,connector,kind)
 		DO UPDATE SET kind=excluded.kind RETURNING id`, connection, method, kind).Scan(&id)
 	if err != nil {
 		return s, err
@@ -38,21 +38,24 @@ func openBookingStream(ctx context.Context, tx pgx.Tx, admin, connection string,
 }
 
 type bookingStreamView struct {
-	ID          string                       `json:"id"`
-	Method      integration.ConnectionMethod `json:"method"`
-	Kind        integration.Operation        `json:"kind"`
-	Checkpoint  int64                        `json:"checkpoint"`
-	LastSuccess *time.Time                   `json:"lastSuccess"`
-	RetryAt     *time.Time                   `json:"retryAt"`
-	Attempts    int                          `json:"attempts"`
-	Problem     string                       `json:"problem"`
-	Lag         int64                        `json:"lag"`
-	Pending     int                          `json:"pending"`
-	Uncertain   int                          `json:"uncertain"`
-	Waiting     int                          `json:"waiting"`
-	Conflicts   int                          `json:"conflicts"`
-	Duplicates  int64                        `json:"duplicates"`
-	Stale       bool                         `json:"stale"`
+	PollFailures int                          `json:"pollFailures"`
+	Connector    string                       `json:"connector"`
+	NextPollAt   *time.Time                   `json:"nextPollAt"`
+	ID           string                       `json:"id"`
+	Method       integration.ConnectionMethod `json:"method"`
+	Kind         integration.Operation        `json:"kind"`
+	Checkpoint   int64                        `json:"checkpoint"`
+	LastSuccess  *time.Time                   `json:"lastSuccess"`
+	RetryAt      *time.Time                   `json:"retryAt"`
+	Attempts     int                          `json:"attempts"`
+	Problem      string                       `json:"problem"`
+	Lag          int64                        `json:"lag"`
+	Pending      int                          `json:"pending"`
+	Uncertain    int                          `json:"uncertain"`
+	Waiting      int                          `json:"waiting"`
+	Conflicts    int                          `json:"conflicts"`
+	Duplicates   int64                        `json:"duplicates"`
+	Stale        bool                         `json:"stale"`
 }
 
 func bookingSyncStatus(ctx context.Context, tx pgx.Tx, admin, connection string) ([]bookingStreamView, error) {
@@ -60,11 +63,11 @@ func bookingSyncStatus(ctx context.Context, tx pgx.Tx, admin, connection string)
 	if err != nil {
 		return nil, err
 	}
-	if err = tx.QueryRow(ctx, `SELECT c.id FROM booking_connections c WHERE `+visibleBookingConnection+`
+	if err = tx.QueryRow(ctx, `SELECT c.id FROM booking_connections c WHERE `+managedBookingConnection+`
 		AND c.id=$3 FOR SHARE`, admin, properties, connection).Scan(&connection); err != nil {
 		return nil, err
 	}
-	rows, err := tx.Query(ctx, `SELECT s.id,s.method,s.kind,s.checkpoint,s.last_success,s.retry_at,s.attempts,s.problem,
+	rows, err := tx.Query(ctx, `SELECT s.poll_failures,s.connector,s.next_poll_at,s.id,s.method,s.kind,s.checkpoint,s.last_success,s.retry_at,s.attempts,s.problem,
 		COALESCE(MAX(e.position),0)-s.checkpoint,
 		COUNT(*) FILTER (WHERE o.state<>'confirmed'),
 		COUNT(*) FILTER (WHERE o.state='review'),
@@ -73,7 +76,7 @@ func bookingSyncStatus(ctx context.Context, tx pgx.Tx, admin, connection string)
 		COUNT(DISTINCT b.id) FILTER (WHERE b.state NOT IN ('cancelled','no_show') AND EXISTS(
 			SELECT FROM booking_sync_stays other WHERE other.unit_id=b.unit_id AND other.id<>b.id
 			AND other.state NOT IN ('cancelled','no_show') AND other.arrival<b.departure AND other.departure>b.arrival)),
-		s.duplicate_deliveries,coalesce(s.last_success,s.started_at)<=now()-interval '5 minutes'
+		s.duplicate_deliveries,CASE WHEN s.connector='production' THEN COALESCE(s.next_poll_at<=now()-interval '5 minutes',false) ELSE coalesce(s.last_success,s.started_at)<=now()-interval '5 minutes' END
 		FROM booking_streams s LEFT JOIN booking_sync_events e ON e.stream_id=s.id
 		LEFT JOIN booking_outbox o ON o.event_id=e.id LEFT JOIN booking_sync_stays b ON b.id=e.stay_id
 		WHERE s.connection_id=$1 GROUP BY s.id ORDER BY s.method,s.kind`, connection)
@@ -121,6 +124,9 @@ func (a *app) bookingSync(w http.ResponseWriter, r *http.Request, account user) 
 			if err != nil {
 				return err
 			}
+			if s.Connector == "production" && input.Action != "replay" && !(input.Action == "rotate" && s.Method == integration.OfficialAPI) {
+				return invalidBooking("Production imports require a verified source.")
+			}
 			switch input.Action {
 			case "rotate":
 				response.WebhookID = s.ID
@@ -153,7 +159,7 @@ func (a *app) bookingSync(w http.ResponseWriter, r *http.Request, account user) 
 	writeRecord(w, response, err)
 }
 
-// A method-scoped bearer authenticates the synthetic webhook independently
+// A method-scoped bearer authenticates the webhook independently
 // of a browser session. It permits ingestion only, never reads or replay.
 func (a *app) bookingWebhook(w http.ResponseWriter, r *http.Request) {
 	id, ok := checkedPathID(w, r)
@@ -189,7 +195,13 @@ func (a *app) bookingWebhook(w http.ResponseWriter, r *http.Request) {
 		if err = tx.QueryRow(ctx, `SELECT id FROM booking_streams WHERE id=$1 AND webhook_hash=$2`, id, tokenHash(raw)).Scan(&id); err != nil {
 			return err
 		}
-		return stageBookingPage(ctx, tx, s, page.Events)
+		if err := stageBookingPage(ctx, tx, s, page.Events); err != nil {
+			return err
+		}
+		if s.Connector == "production" {
+			return pollBookingPage(ctx, tx, s, time.Now().UTC(), false)
+		}
+		return nil
 	})
 	var denied *integration.CapabilityError
 	switch {

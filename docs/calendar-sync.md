@@ -1,6 +1,6 @@
 # Calendar feeds
 
-Use **Booking accounts** with synthetic listings. Add the Calendar method and confirm a listing and its unit. Import and export are independent. Neither needs a paid channel manager. No source is configured by default.
+Use **Booking accounts** with synthetic listings or an [approved production source](booking-pilot.md#production-source-rehearsal). Add the Calendar method and confirm a listing and its unit. Import and export are independent. Neither needs a paid channel manager. No source is configured by default.
 
 ## Import
 

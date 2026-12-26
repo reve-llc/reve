@@ -29,6 +29,10 @@ Open **Staffed check-in → View guest handover**. Read the arrival time and fol
 
 Open the job’s **Supplies and claims**. Check quantities and storage or inspect the repair evidence. Arrange a follow-up job where needed. Create a spending request with the reason and quote for [Owner review](../owner/FLOWS.md#decide-a-request). When eligible, authorize a Worker purchase within a stated limit. Review the receipt, delivery and reimbursement separately.
 
+## Connect a booking source
+
+On web, open **Properties → Booking accounts**. Choose **Synthetic** for rehearsal or **Production** for an [approved source](../../booking-pilot.md#production-source-rehearsal). Confirm a matching unit and configure each method. Check **Synchronization** and each feed before relying on dates. Verify production availability directly on the channel. Revoke a single method to stop it independently.
+
 ## Decide a stay
 
 1. On web, open **Properties → Booking accounts**, confirm the listing and physical unit, then check [routing](../../booking-routing.md), inventory and [service rules](../../reservation-jobs.md). Enable **Direct stays** for a [demo request](../guest/FLOWS.md#request-dates).

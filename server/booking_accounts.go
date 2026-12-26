@@ -15,8 +15,9 @@ type bookingProperty struct {
 	ID    string `json:"id"`
 	Name  string `json:"name"`
 	Units []struct {
-		ID   string `json:"id"`
-		Name string `json:"name"`
+		Production bool   `json:"production"`
+		ID         string `json:"id"`
+		Name       string `json:"name"`
 	} `json:"units"`
 }
 
@@ -31,6 +32,7 @@ type bookingListing struct {
 
 type bookingConnection struct {
 	integration.BookingConnection
+	Mode     string           `json:"mode"`
 	Revision int64            `json:"revision"`
 	Listings []bookingListing `json:"listings"`
 	Waiting  []struct {
@@ -46,6 +48,7 @@ type bookingDirectory struct {
 }
 
 type bookingChange struct {
+	Mode           string                       `json:"mode,omitempty"`
 	Action         string                       `json:"action"`
 	Account        integration.BookingAccount   `json:"account"`
 	ConnectionID   string                       `json:"connectionId"`
@@ -108,7 +111,9 @@ func bookingProperties(ctx context.Context, tx pgx.Tx, manager string) ([]string
 
 // A method can affect every listing of an account. A manager who loses
 // membership of even one linked property cannot administer that account.
-const visibleBookingConnection = `c.manager_id=$1 AND c.simulated AND NOT EXISTS (
+// Pilot-only workflows must explicitly opt in to production support.
+const visibleBookingConnection = `c.simulated AND ` + managedBookingConnection
+const managedBookingConnection = `c.manager_id=$1 AND NOT EXISTS (
 	SELECT FROM booking_listings l
 	LEFT JOIN booking_mappings m ON m.listing_key=l.id AND m.ended_at IS NULL
 	LEFT JOIN booking_units u ON u.id=m.unit_id
@@ -117,14 +122,14 @@ const visibleBookingConnection = `c.manager_id=$1 AND c.simulated AND NOT EXISTS
 
 func (view *bookingDirectory) load(ctx context.Context, tx pgx.Tx, manager string, properties []string) error {
 	rows, err := tx.Query(ctx, `SELECT p.id,p.name,ARRAY(
-			SELECT json_build_object('id',u.id,'name',u.name)
+			SELECT json_build_object('id',u.id,'name',u.name,'production',NOT u.simulated)
 			FROM booking_units u WHERE u.property_id=p.id ORDER BY u.name)
 		FROM properties p WHERE p.id=ANY($1::uuid[]) ORDER BY p.name,p.id`, properties)
 	view.Properties, err = collect(rows, err, pgx.RowToStructByPos[bookingProperty])
 	if err != nil {
 		return err
 	}
-	rows, err = tx.Query(ctx, `SELECT c.id,c.channel,c.external_id,c.revision,
+	rows, err = tx.Query(ctx, `SELECT c.id,c.channel,c.external_id,c.revision,CASE WHEN c.simulated THEN 'synthetic' ELSE 'production' END,
 		ARRAY(SELECT json_build_object('method',method,'connector',connector,
 			'health',health,'revoked',revoked_at IS NOT NULL,'grants',grants)
 			FROM booking_methods WHERE connection_id=c.id ORDER BY method,connector),
@@ -138,14 +143,24 @@ func (view *bookingDirectory) load(ctx context.Context, tx pgx.Tx, manager strin
 		ARRAY(SELECT json_build_object('listingId',listing_id,'externalUnitId',external_unit_id,'count',count(*))
 			FROM booking_record_routes WHERE connection_id=c.id AND mapping_id IS NULL
 			GROUP BY listing_id,external_unit_id ORDER BY listing_id,external_unit_id)
-		FROM booking_connections c WHERE `+visibleBookingConnection+` ORDER BY c.channel,c.external_id`, manager, properties)
+		FROM booking_connections c WHERE `+managedBookingConnection+` ORDER BY c.channel,c.external_id`, manager, properties)
 	view.Connections, err = collect(rows, err, func(row pgx.CollectableRow) (bookingConnection, error) {
 		var c bookingConnection
-		err := row.Scan(&c.ID, &c.Account.Channel, &c.Account.ExternalID, &c.Revision, &c.Methods, &c.Listings, &c.Waiting)
+		err := row.Scan(&c.ID, &c.Account.Channel, &c.Account.ExternalID, &c.Revision, &c.Mode, &c.Methods, &c.Listings, &c.Waiting)
 		for i := range c.Methods {
 			access := &c.Methods[i]
 			access.Account = c.Account
-			access.Capabilities = simulatedBookingCapabilities(access.Method)
+			if c.Mode == "production" {
+				access.Capabilities = bookingSource(manager, c.Account).capabilities(access.Method)
+				if len(access.Capabilities) == 0 {
+					access.Capabilities = []integration.Capability{}
+					if !access.Revoked {
+						access.Health = "operator approval missing"
+					}
+				}
+			} else {
+				access.Capabilities = simulatedBookingCapabilities(access.Method)
+			}
 			sync := access.Inspect(integration.OpSync)
 			for j, cap := range access.Capabilities {
 				effective := access.Inspect(cap.Operation)
@@ -206,30 +221,37 @@ func (in bookingChange) apply(ctx context.Context, tx pgx.Tx, manager string, pr
 			return invalidBooking("Choose a supported booking channel.")
 		}
 		if !bookingText(in.Account.ExternalID) {
-			return invalidBooking("Enter a synthetic account ID.")
+			return invalidBooking("Enter a channel account ID.")
+		}
+		if in.Mode != "" && in.Mode != "synthetic" && in.Mode != "production" {
+			return invalidBooking("Choose a synthetic or production account.")
 		}
 		err := tx.QueryRow(ctx, `INSERT INTO booking_connections(manager_id,simulated,channel,external_id)
-			VALUES ($1,true,$2,$3) ON CONFLICT DO NOTHING RETURNING id`,
-			manager, in.Account.Channel, in.Account.ExternalID).Scan(&in.ConnectionID)
+			VALUES ($1,$4,$2,$3) ON CONFLICT DO NOTHING RETURNING id`,
+			manager, in.Account.Channel, in.Account.ExternalID, in.Mode != "production").Scan(&in.ConnectionID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return workConflict("This account is already connected. Use the existing account to manage methods.")
 		}
 		if err != nil {
 			return err
 		}
-		return in.authorize(ctx, tx)
+		return in.authorize(ctx, tx, manager)
 	}
 	if !validID(in.ConnectionID) {
 		return pgx.ErrNoRows
 	}
 	var revision int64
-	var channel integration.Channel
-	err := tx.QueryRow(ctx, `SELECT c.revision,c.channel FROM booking_connections c WHERE `+visibleBookingConnection+`
-		AND c.id=$3 FOR UPDATE`, manager, properties, in.ConnectionID).Scan(&revision, &channel)
+	var simulated bool
+	err := tx.QueryRow(ctx, `SELECT c.revision,c.channel,c.external_id,c.simulated FROM booking_connections c WHERE `+managedBookingConnection+`
+		AND c.id=$3 FOR UPDATE`, manager, properties, in.ConnectionID).Scan(&revision, &in.Account.Channel, &in.Account.ExternalID, &simulated)
 	if err != nil {
 		return err
 	}
-	if channel == integration.Direct {
+	in.Mode = "synthetic"
+	if !simulated {
+		in.Mode = "production"
+	}
+	if in.Account.Channel == integration.Direct {
 		return workConflict("Use Routing and costs to pause this direct listing.")
 	}
 	if in.Revision != revision {
@@ -240,7 +262,7 @@ func (in bookingChange) apply(ctx context.Context, tx pgx.Tx, manager string, pr
 	}
 	switch in.Action {
 	case "authorize":
-		return in.authorize(ctx, tx)
+		return in.authorize(ctx, tx, manager)
 	case "revoke", "disconnect":
 		tag, err := tx.Exec(ctx, `UPDATE booking_methods SET revoked_at=now(), health='revoked'
 			WHERE connection_id=$1 AND ($2 OR method=$3) AND revoked_at IS NULL`,
@@ -280,8 +302,7 @@ func (in bookingChange) apply(ctx context.Context, tx pgx.Tx, manager string, pr
 	}
 }
 
-// Only the simulator can be provisioned here. Real grants and health must
-// come from the authorized adapter, never from the browser.
+// Simulator permissions are never used as production grants.
 func simulatedBookingCapabilities(method integration.ConnectionMethod) []integration.Capability {
 	ops := []integration.Operation{integration.OpSync, integration.OpAcknowledge, integration.OpOperationStatus}
 	switch method {
@@ -303,7 +324,10 @@ func simulatedBookingCapabilities(method integration.ConnectionMethod) []integra
 	return capabilities
 }
 
-func (in bookingChange) authorize(ctx context.Context, tx pgx.Tx) error {
+func (in bookingChange) authorize(ctx context.Context, tx pgx.Tx, admin string) error {
+	if in.Mode == "production" {
+		return in.authorizeProduction(ctx, tx, admin)
+	}
 	if in.Method == integration.Browser {
 		return invalidBooking("The Owner must authorize the browser from its pairing page.")
 	}
@@ -322,13 +346,19 @@ func (in bookingChange) authorize(ctx context.Context, tx pgx.Tx) error {
 }
 
 func requireBookingMethod(ctx context.Context, tx pgx.Tx, id string, method integration.ConnectionMethod, op integration.Operation) error {
-	access := integration.ConnectionAccess{Method: method, Connector: "simulator", Capabilities: simulatedBookingCapabilities(method)}
-	err := tx.QueryRow(ctx, `SELECT c.channel,c.external_id,m.grants,m.health,m.revoked_at IS NOT NULL
+	access := integration.ConnectionAccess{Method: method}
+	var admin string
+	err := tx.QueryRow(ctx, `SELECT c.channel,c.external_id,m.grants,m.health,m.revoked_at IS NOT NULL,c.manager_id,m.connector
 		FROM booking_methods m JOIN booking_connections c ON c.id=m.connection_id
-		WHERE c.id=$1 AND c.simulated AND m.method=$2 AND m.connector='simulator' FOR SHARE`,
-		id, method).Scan(&access.Account.Channel, &access.Account.ExternalID, &access.Grants, &access.Health, &access.Revoked)
+		WHERE c.id=$1 AND m.method=$2 AND m.connector=CASE WHEN c.simulated THEN 'simulator' ELSE 'production' END FOR SHARE`,
+		id, method).Scan(&access.Account.Channel, &access.Account.ExternalID, &access.Grants, &access.Health, &access.Revoked, &admin, &access.Connector)
 	if err != nil {
 		return err
+	}
+	if access.Connector == "production" {
+		access.Capabilities = bookingSource(admin, access.Account).capabilities(method)
+	} else {
+		access.Capabilities = simulatedBookingCapabilities(method)
 	}
 	if method == integration.Browser {
 		if err := requireBrowserConsent(ctx, tx, id, access.Account); err != nil {
@@ -392,14 +422,14 @@ func (in bookingChange) confirm(ctx context.Context, tx pgx.Tx, manager string) 
 		return pgx.ErrNoRows
 	}
 	if in.UnitID == "" {
-		err = tx.QueryRow(ctx, `INSERT INTO booking_units(property_id,name) VALUES ($1,$2)
-			ON CONFLICT DO NOTHING RETURNING id`, in.PropertyID, in.NewUnit).Scan(&in.UnitID)
+		err = tx.QueryRow(ctx, `INSERT INTO booking_units(property_id,name,simulated) SELECT $1,$2,simulated FROM booking_connections WHERE id=$3
+			ON CONFLICT DO NOTHING RETURNING id`, in.PropertyID, in.NewUnit, in.ConnectionID).Scan(&in.UnitID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return workConflict("A unit with this name exists. Choose it from the list.")
 		}
 	} else {
-		err = tx.QueryRow(ctx, `SELECT id FROM booking_units WHERE property_id=$1 AND id=$2`,
-			in.PropertyID, in.UnitID).Scan(&in.UnitID)
+		err = tx.QueryRow(ctx, `SELECT id FROM booking_units WHERE property_id=$1 AND id=$2 AND simulated=(SELECT simulated FROM booking_connections WHERE id=$3)`,
+			in.PropertyID, in.UnitID, in.ConnectionID).Scan(&in.UnitID)
 	}
 	if err != nil {
 		return err

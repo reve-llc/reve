@@ -168,3 +168,63 @@ property and connection, then explicit route selection.
 check that a missing grant cannot silently trigger paid service or bypass
 a pending delivery. Keep financial providers simulated pending separate
 production authorization.
+
+## Production source rehearsal
+
+Migration 045 keeps existing accounts, units, streams, cursors and history in
+the synthetic namespace. Production is opt-in for inbound data. A production
+connection cannot enable pilot policies, send messages, run a paired browser
+or activate a paid adapter. Continue to verify external availability and
+closures manually. A registered nightly run is pending work until reconciliation
+has checked it. Never infer reliable availability from an empty queue.
+
+### Operator setup
+
+1. Verify the connecting Admin's authority over the external account and
+   the intended source. Store `REVE_BOOKING_SOURCES` privately on the API and
+   scheduler as a JSON array. Omit unapproved methods. Missing or duplicate
+   bindings disable access. A sample with calendar and reservation email is
+   shown below. Replace all sample identifiers before deployment.
+2. The Admin selects **Production** in **Booking accounts** and supplies
+   the matching channel and account ID. Confirm the listing, external unit
+   and a production unit. Use **Add Calendar** or **Add Email** for the
+   second source. Revocation preserves cursors and retires the method's links
+   and intake keys. Reconnect and configure its delivery again to resume.
+3. Configure the [mapping-specific HTTPS feed](calendar-sync.md) and enable
+   imports. The Admin authorizes the approved sender in **Booking email**
+   and gives the per-account key to the trusted relay. It must authenticate
+   the original sender and deliver the [normalized notice](api.md#booking-email)
+   immediately. Only reservation notices are enabled for production here.
+   Forwarding addresses and provider-native formats require separate setup.
+4. Review the independent streams under **Synchronization**. Check individual
+   feed status under **Calendar feeds** and quarantine under **Booking email**.
+   The [optional adapter contract](api.md#booking-synchronization) covers
+   webhook delivery and rate-limited recovery. Never supply paid credentials.
+
+```json
+[{
+  "adminId": "10000000-0000-4000-8000-000000000009",
+  "account": {"channel": "airbnb", "externalId": "approved-example"},
+  "calendar": true,
+  "emailSender": "notifications@example.test"
+}]
+```
+
+### Local results
+
+Run `go test -count=1 ./server -run 'TestProduction|TestBookingPilotRecovery'`
+with the test database above. These are local fixtures. No external channel
+was accessed or certified.
+
+- In PostgreSQL, one interrupted page committed zero changes. Two webhook
+  deliveries then produced one source event and one local receipt. One failed
+  Airbnb feed left both email checkpoints at 1 while the Booking.com feed
+  completed. Reopening the pool preserved the cursor. A quota delay deferred
+  the recovery poll without blocking the daily registration. Reconnection
+  preserved progress and rejected the old webhook key.
+- In Chrome at 390 and 1280 pixels wide, the local React workspace connected
+  Airbnb to Villa Jacaranda and Booking.com to Casa Maré with test operator
+  bindings. The Admin confirmed mappings, checked the two streams and revoked
+  and restored Email independently of Calendar. After reload each property's
+  synthetic inventory still counted one available unit alongside its separate
+  production-mode fixture.

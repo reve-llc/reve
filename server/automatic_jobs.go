@@ -51,7 +51,7 @@ func runSchedules(ctx context.Context, db *pgxpool.Pool, now time.Time) error {
 			failures = append(failures, err)
 		}
 	}
-	failures = append(failures, runRecurring(ctx, db, now), runBookingSync(ctx, db, now), expireBookingRequests(ctx, db, now))
+	failures = append(failures, runRecurring(ctx, db, now), runBookingSync(ctx, db, now), runProductionSources(ctx, db, now, fetchRecoveryPage), expireBookingRequests(ctx, db, now))
 	failures = append(failures, runGuestSchedules(ctx, db, now), runGuestInbox(ctx, db, now))
 	failures = append(failures, reconcileReviews(ctx, db))
 	failures = append(failures, workflow.Drain(ctx, db, now, &mockPayments, &mockBooks))

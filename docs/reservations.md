@@ -12,7 +12,7 @@ Owners assigned to a property can see occupancy, channels, dates and status hist
 4. Use **Manage stay** to change dates, cancel, check in, record a no-show or complete an active stay. The simulator supports advancing through those states without waiting for the stay dates. A future confirmed arrival shows as upcoming using the property's automation time zone, its selected profile or UTC.
 5. Import the same booking through the API, calendar and email with the same account and reference. The original inquiry and reservation histories remain attached. A calendar UID without a corroborating reference remains a separate block. Distinct imports are never combined on dates alone.
 
-Use synthetic information only. This pilot keeps the normalized histories after cancellation and checkout. No live reservation writes or live guest records are enabled. A live adapter must enforce its channel's retention requirements before handling guest information.
+The web calendar labels production and synthetic units separately. Production occupancy is read only. Check external availability directly with the channel. Use synthetic information only for simulator actions. This pilot keeps the normalized histories after cancellation and checkout. No live reservation writes or live guest records are enabled. A live adapter must enforce its channel's retention requirements before handling guest information.
 
 ## Calendar API
 

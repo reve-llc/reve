@@ -41,7 +41,7 @@ func (in bookingChange) publishDirect(ctx context.Context, tx pgx.Tx, admin stri
 	// Avoid accidentally creating a second unit that doubles capacity.
 	if in.UnitID == "" {
 		err = tx.QueryRow(ctx, `INSERT INTO booking_units(property_id,name) SELECT $1,'Whole property'
-            WHERE NOT EXISTS(SELECT FROM booking_units WHERE property_id=$1) RETURNING id`, in.PropertyID).Scan(&in.UnitID)
+            WHERE NOT EXISTS(SELECT FROM booking_units WHERE property_id=$1 AND simulated) RETURNING id`, in.PropertyID).Scan(&in.UnitID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return workConflict("Choose an existing unit for this property.")
 		}
@@ -53,7 +53,7 @@ func (in bookingChange) publishDirect(ctx context.Context, tx pgx.Tx, admin stri
 		return pgx.ErrNoRows
 	}
 	err = tx.QueryRow(ctx, `INSERT INTO booking_listings(connection_id,listing_id,external_unit_id,title,unit_name,amenities,review_property_id,state)
-        SELECT $1,$2,'home',$3,name,'{}',property_id,'confirmed' FROM booking_units WHERE id=$4 AND property_id=$5 RETURNING id`,
+        SELECT $1,$2,'home',$3,name,'{}',property_id,'confirmed' FROM booking_units WHERE id=$4 AND property_id=$5 AND simulated RETURNING id`,
 		in.ConnectionID, l.slug, l.name, in.UnitID, in.PropertyID).Scan(&in.Key)
 	if err != nil {
 		return err

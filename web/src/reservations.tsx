@@ -20,7 +20,7 @@ type Command = {
 };
 type Decision = { id: string; connectionId: string; request: Command; outcome: string; reason: string };
 type Calendar = {
-  name: string; admin: boolean; units: { id: string; name: string }[]; stays: Stay[];
+  name: string; admin: boolean; units: { id: string; name: string; production: boolean }[]; stays: Stay[];
   accounts?: Account[]; inquiries?: Inquiry[]; decisions?: Decision[];
 };
 type Send = (connectionId: string, command: Command, action?: string, id?: string) => void;
@@ -226,7 +226,11 @@ function CalendarView({ initial, path }: { initial: Calendar; path: string }) {
     operation.current = undefined;
   });
   const account = (e: Entry) => view.accounts?.find(a => a.id === e.connectionId);
-  const name = (e: Entry) => view.units.find(u => u.id === e.unitId)?.name;
+  const production = (id: string) => view.units.find(u => u.id === id)?.production;
+  const unitName = (id: string) => {
+    const selected = view.units.find(u => u.id === id);
+    return selected?.name + (selected?.production ? " · Production" : " · Synthetic");
+  };
   const stays = view.stays.filter(e => !unit || unit === e.unitId);
   const visible = stays.filter(s => !day || holds(s, day));
   const inquiries = view.inquiries?.filter(e => !e.stayId && (!unit || unit === e.unitId));
@@ -238,17 +242,18 @@ function CalendarView({ initial, path }: { initial: Calendar; path: string }) {
     </div>
     <label>Show units<select value={unit} onChange={e => setUnit(e.target.value)}>
       <option value="">All units</option>
-      {view.units.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
+      {view.units.map(u => <option key={u.id} value={u.id}>{unitName(u.id)}</option>)}
     </select></label>
     <Month stays={stays} day={day} select={select} />
     {error && <p className="error" role="alert">{error}</p>}
     {view.admin && (!day || !inventoryUnit ?
       <p className="muted">Select a unit and night to manage availability, prices and restrictions.</p> :
+      production(inventoryUnit) ? <p>Production occupancy is read only. Verify availability on the channel before taking a booking.</p> :
       view.accounts?.some(a => a.units.includes(inventoryUnit)) ?
         <Inventory key={epoch} path={path} unit={inventoryUnit} day={day} refresh={refreshCalendar} /> :
         <p>Confirm a listing for this unit to manage inventory.</p>)}
     <fieldset disabled={saving}>
-      {view.admin && <section>
+      {view.admin && !production(inventoryUnit) && <section>
         <h2>Booking simulator</h2>
         <p>Use synthetic guests only. Changes stay in the pilot. Set each action’s routing and approval mode in Booking accounts.</p>
         <NewEntry key={view.inquiries?.length} view={view} send={send} />
@@ -257,7 +262,7 @@ function CalendarView({ initial, path }: { initial: Calendar; path: string }) {
       {!!inquiries?.length && <section>
         <h2>Inquiries and requests</h2>
         {inquiries.map(i => <article id={i.id} key={i.id}>
-          <strong>{name(i)} · {i.guest} · {serviceName(i.state)}</strong>
+          <strong>{unitName(i.unitId)} · {i.guest} · {serviceName(i.state)}</strong>
           <p>{account(i)?.name} · {i.reference} · Conversation {i.thread}</p>
           <p>{i.arrival} to {i.departure}</p>
           <DirectQuote {...i} />
@@ -275,15 +280,15 @@ function CalendarView({ initial, path }: { initial: Calendar; path: string }) {
           const lead = view.inquiries?.find(i => i.stayId === s.id);
           const block = s.kind === "availability.read";
           return <article id={s.id} key={s.id + s.revision}>
-            <strong>{name(s)} · {s.channel} · {block ? "Block" : "Reservation"} · {serviceName(s.state)}
+            <strong>{unitName(s.unitId)} · {s.channel} · {block ? "Block" : "Reservation"} · {serviceName(s.state)}
               {s.upcoming && " (upcoming)"}</strong>
             <p>{s.arrival} to {s.departure} {s.reference && " · " + s.reference}</p>
             {s.conflict && <p className="error">Conflict · Review overlapping dates for this unit.</p>}
             {lead && <><DirectQuote {...lead} /><p>{lead.guest} · Conversation {lead.thread}</p><History entry={lead} title="Inquiry history" /></>}
             {lead?.conversation && <Link to={"/workspace/guest-inbox/" + lead.conversation}>Open guest conversation</Link>}
             <History entry={s} title="Reservation history" />
-            {!block && <Link to={"/workspace/bookings/" + s.id}>Stay earnings</Link>}
-            {!block && view.admin && <EntryActions entry={s} account={account(s)} send={send} />}
+            {!block && !production(s.unitId) && <Link to={"/workspace/bookings/" + s.id}>Stay earnings</Link>}
+            {!block && !production(s.unitId) && view.admin && <EntryActions entry={s} account={account(s)} send={send} />}
           </article>;
         })}
       </section>

@@ -27,7 +27,10 @@ const permissions: Record<string, string> = {
   "reservation.read": "Read reservations", "availability.read": "Read availability",
 };
 type Named = { id: string; name: string };
-type Property = Named & { units: Named[] };
+type Property = Named & { units: (Named & { production: boolean })[] };
+function unitsFor(properties: Property[], production: boolean) {
+  return properties.map(p => ({ ...p, units: p.units.filter(u => u.production === production) }));
+}
 type Access = {
   method: string; health: string; revoked: boolean;
   capabilities: { operation: string; available: boolean; requiredGrant: string; limitation?: string }[];
@@ -38,6 +41,7 @@ type Listing = Identity & {
   reviewPropertyId: string; propertyId: string; unitId: string;
 };
 type Connection = {
+  mode: "production" | "synthetic";
   id: string; account: { channel: string; externalId: string }; revision: number;
   listings: Listing[]; methods: Access[]; waiting: (Identity & { count: number })[];
 };
@@ -54,7 +58,7 @@ export function BookingAccounts() {
   return <>
     <Link className="back" to="/workspace/properties">Properties</Link>
     <h1>Booking accounts</h1>
-    <p><strong>Simulated accounts.</strong> Use sample IDs and listings. Only enable authorized feeds for synthetic data. Never enter passwords, keys or guest information.</p>
+    <p>Use synthetic accounts for tests. Production requires operator approval for each source. Never enter passwords, keys or guest information.</p>
     <RecordView<Directory> path={path}>{initial => <Accounts initial={initial}/>}</RecordView>
   </>;
 }
@@ -63,6 +67,7 @@ function Accounts({ initial }: { initial: Directory }) {
   const api = useApi();
   const [{ properties, connections }, setDirectory] = useState(initial);
   const [selected, select] = useState(initial.connections[0]?.id ?? "");
+  const [production, setProduction] = useState(false);
   const [notice, setNotice] = useState("");
   const { save, saving, error } = useSave();
   const current = connections.find(c => c.id === selected);
@@ -81,16 +86,16 @@ function Accounts({ initial }: { initial: Directory }) {
         select(event.target.value);
         setNotice("");
       }}>
-        {connections.map(c => <option key={c.id} value={c.id}>{channels[c.account.channel] ?? "Direct Reve"} · {c.account.externalId}</option>)}
+        {connections.map(c => <option key={c.id} value={c.id}>{channels[c.account.channel] ?? "Direct Reve"} · {c.account.externalId} · {c.mode}</option>)}
         <option value="">Connect another account</option>
       </select></label>
     </form>}
     {error && <p className="error" role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
-    {current ? <Account key={current.id + current.revision} account={current} properties={properties} saving={saving}
+    {current ? <Account key={current.id + current.revision} account={current} properties={unitsFor(properties, current.mode === "production")} saving={saving}
       change={(body, message) => change({ ...body, connectionId: current.id, revision: current.revision }, message)} />
       : <>
-        {properties.filter(p => directHomes[p.id] && !connections.some(c => c.account.channel === "direct" && c.account.externalId === directHomes[p.id])).map(p =>
+        {unitsFor(properties, false).filter(p => directHomes[p.id] && !connections.some(c => c.account.channel === "direct" && c.account.externalId === directHomes[p.id])).map(p =>
           <details key={p.id}>
             <summary>Direct stays at {p.name}</summary>
             <form className="task-form" onSubmit={event => {
@@ -108,13 +113,19 @@ function Accounts({ initial }: { initial: Directory }) {
           </details>)}
         <form className="task-form" onSubmit={event => {
         const get = fields(event);
-        change({ action: "connect", account: { channel: get("channel"), externalId: get("externalId") },
-          method: get("method") }, "Simulated account connected. Add a listing to review its property.");
+        change({ action: "connect", mode: get("mode"), account: { channel: get("channel"), externalId: get("externalId") },
+          method: get("method") }, production ? "Production account connected. Confirm a listing and configure each source." : "Simulated account connected. Add a listing to review its property.");
       }}>
+        <label>Account mode<select name="mode" value={production ? "production" : "synthetic"}
+          onChange={e => setProduction(e.target.value === "production")}>
+          <option value="synthetic">Synthetic · test data</option>
+          <option value="production">Production · authorized sources</option>
+        </select></label>
+        {production && <p>Choose the method your operator approved. Add other sources after connecting. No paid service will be activated.</p>}
         <label>Channel<select name="channel">{Object.entries(channels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
-        <label>Sample account ID<input name="externalId" required maxLength={160}/></label>
-        <label>Initial method<select name="method">{Object.entries(methods).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
-        <button disabled={saving}>Connect simulated account</button>
+        <label>{production ? "Channel account ID" : "Sample account ID"}<input key={String(production)} name="externalId" required maxLength={160}/></label>
+        <label>Initial method<select key={String(production)} name="method" defaultValue={production ? "calendar" : "api"}>{Object.entries(methods).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+        <button disabled={saving}>{production ? "Connect production account" : "Connect simulated account"}</button>
       </form></>}
   </>;
 }
@@ -135,11 +146,13 @@ function Account({ account, properties, saving, change }: {
       <BookingPolicy connection={account.id} properties={mapped} />
     </>;
   }
+  const production = account.mode === "production";
   const active = account.methods.filter(m => m.capabilities.some(c => c.operation === "connection.sync" && c.available));
   const catalog = active.find(m => m.capabilities.some(c => c.operation === "listing.read" && c.available));
   return <>
     <section>
       <h2>Connection methods</h2>
+      {production && <p><strong>Production · read only.</strong> Calendar and verified email run independently once configured. The optional API needs a free approved adapter. Check external availability before accepting a booking.</p>}
       <ul className="template-list">{Object.entries(methods).map(([method, label]) => {
         const access = account.methods.find(m => m.method === method);
         const enabled = access && !access.revoked;
@@ -153,13 +166,13 @@ function Account({ account, properties, saving, change }: {
           </div>
           <button disabled={saving} className="secondary" onClick={() => change(
             { action: enabled ? "revoke" : "authorize", method },
-            enabled ? label + " access revoked." : label + " access enabled in the simulator.",
+            enabled ? label + " access revoked." : label + (production ? " access enabled." : " access enabled in the simulator."),
           )}>{enabled ? "Revoke" : access ? "Reconnect" : "Add"} {label}</button>
         </li>;
       })}</ul>
     </section>
-    {active.some(m => m.method === "email") && <BookingEmail connection={account.id} />}
-    <BrowserPanel connection={account.id} />
+    {active.some(m => m.method === "email") && <BookingEmail connection={account.id} production={production} />}
+    {!production && <BrowserPanel connection={account.id} />}
     <BookingSync connection={account.id} active={active.map(m => m.method)} methods={{...methods,browser:"Owner browser"}} />
     <section>
       <h2>Listings and units</h2>
@@ -169,7 +182,7 @@ function Account({ account, properties, saving, change }: {
       </p>)}
       {account.listings.map(item => <Mapping key={item.key} item={item} properties={properties} change={change} saving={saving}/>)}
       {active.length ? <details open={!account.listings.length}>
-        <summary>Add or update a simulated listing</summary>
+        <summary>Add or update a {production ? "production" : "simulated"} listing</summary>
         <form className="task-form" onSubmit={event => {
           const get = fields(event);
           change({ action: catalog ? "import" : "identify", method: (catalog ?? active[0]).method,
@@ -188,16 +201,18 @@ function Account({ account, properties, saving, change }: {
         </form>
       </details> : <p>Reconnect a method to add listings.</p>}
     </section>
+    {!production && <>
     <ReservationOperations connection={account.id}
       properties={properties.filter(p => account.listings.some(l => l.state === "confirmed" && l.propertyId === p.id))} />
     <GuestRules connection={account.id}
       properties={properties.filter(p => account.listings.some(l => l.state === "confirmed" && l.propertyId === p.id))} />
     <BookingPolicy connection={account.id}
       properties={properties.filter(p => account.listings.some(l => l.state === "confirmed" && l.propertyId === p.id))} />
+    </>}
     {active.some(m => m.method === "calendar") && <BookingCalendars connection={account.id} />}
     {account.methods.some(m => !m.revoked) && <section>
       <button className="secondary" disabled={saving} onClick={() => {
-        if (window.confirm("Revoke all methods for this simulated account? The existing mappings will be kept.")) {
+        if (window.confirm("Revoke all methods for this " + account.mode + " account? The existing mappings will be kept.")) {
           change({ action: "disconnect" }, "All methods disconnected. Mappings retained.");
         }
       }}>Disconnect account</button>

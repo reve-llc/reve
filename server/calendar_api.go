@@ -15,7 +15,7 @@ import (
 // this account, its properties and the calendar method at the time of use.
 func calendarAccess(ctx context.Context, tx pgx.Tx, connection, admin string) (string, error) {
 	var manager string
-	if err := tx.QueryRow(ctx, `SELECT manager_id FROM booking_connections WHERE id=$1 AND simulated FOR UPDATE`, connection).Scan(&manager); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT manager_id FROM booking_connections WHERE id=$1 FOR UPDATE`, connection).Scan(&manager); err != nil {
 		return "", err
 	}
 	if admin != "" && admin != manager {
@@ -25,7 +25,7 @@ func calendarAccess(ctx context.Context, tx pgx.Tx, connection, admin string) (s
 	if err != nil {
 		return "", err
 	}
-	if err = tx.QueryRow(ctx, `SELECT c.id FROM booking_connections c WHERE `+visibleBookingConnection+` AND c.id=$3`, manager, properties, connection).Scan(&connection); err != nil {
+	if err = tx.QueryRow(ctx, `SELECT c.id FROM booking_connections c WHERE `+managedBookingConnection+` AND c.id=$3`, manager, properties, connection).Scan(&connection); err != nil {
 		return "", err
 	}
 	return manager, requireBookingMethod(ctx, tx, connection, integration.Calendar, integration.OpAvailability)
