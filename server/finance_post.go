@@ -178,6 +178,15 @@ func (f *financeWork) post(id string, parts []reconciliation.Split, rule string)
 	totals := map[string]int64{}
 	for _, p := range splits {
 		p.Evidence = strings.TrimSpace(p.Evidence)
+		var invalidIssue bool
+		if err := f.row(`SELECT EXISTS(SELECT FROM stock_permissions a LEFT JOIN stock_issues i ON i.spending=a.spending
+ WHERE (upper(a.spending::text)=upper($1) OR i.finance_item=$2) AND (i.finance_item IS DISTINCT FROM $2 OR upper(a.spending::text)<>upper($1) OR $3<>1))
+ OR EXISTS(SELECT FROM stock_purchases p WHERE upper(p.operation::text)=upper($1))`, p.Evidence, id, len(splits)).Scan(&invalidIssue); err != nil {
+			return err
+		}
+		if invalidIssue {
+			return financeProblem("Reconcile this stock issue once, against its original spending request.")
+		}
 		if p.Category == "" || p.Evidence == "" {
 			return financeProblem("Add a category and supporting evidence.")
 		}

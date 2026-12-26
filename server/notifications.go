@@ -54,7 +54,11 @@ const notificationAudience = `(n.kind <> 'chat_message' OR EXISTS (
 const notificationsQuery = `SELECT n.id,n.kind,n.property_id,p.name AS property_name,
 	n.record_id,m.conversation_id,CASE n.kind
 		WHEN 'income_received' THEN 'Income received'
-		WHEN 'schedule_changed' THEN 'Job schedule updated'
+		WHEN 'stock_due' THEN 'Supplies due within 24 hours'
+ WHEN 'stock_overdue' THEN 'Supplies overdue'
+ WHEN 'stock_assigned' THEN 'Supplies assigned'
+ WHEN 'stock_handoff' THEN 'Supply handoff'
+ WHEN 'schedule_changed' THEN 'Job schedule updated'
 		WHEN 'chat_message' THEN 'New chat message'
 		ELSE 'Service completed' END AS title,
 	n.created_at,n.read_at
@@ -63,7 +67,7 @@ const notificationsQuery = `SELECT n.id,n.kind,n.property_id,p.name AS property_
 	WHERE n.recipient_id=$1 AND ` + notificationAudience
 
 func (a *app) scheduleNotifications(w http.ResponseWriter, r *http.Request, account user) {
-	rows, err := a.db.Query(r.Context(), notificationsQuery+` AND n.kind='schedule_changed' AND n.read_at IS NULL ORDER BY n.created_at DESC`, account.ID)
+	rows, err := a.db.Query(r.Context(), notificationsQuery+` AND (n.kind='schedule_changed' OR n.kind LIKE 'stock_%') AND n.read_at IS NULL ORDER BY n.created_at DESC`, account.ID)
 	result, err := collect(rows, err, pgx.RowToStructByName[notification])
 	writeRecord(w, result, err)
 }
@@ -82,7 +86,7 @@ func (a *app) getNotification(w http.ResponseWriter, r *http.Request, account us
 	if !ok {
 		return
 	}
-	rows, err := a.db.Query(r.Context(), notificationsQuery+` AND n.id=$2 AND ($3='owner' OR n.kind IN ('chat_message','schedule_changed'))`, account.ID, id, account.Role)
+	rows, err := a.db.Query(r.Context(), notificationsQuery+` AND n.id=$2 AND ($3='owner' OR n.kind IN ('chat_message','schedule_changed','stock_assigned','stock_handoff','stock_due','stock_overdue'))`, account.ID, id, account.Role)
 	if err != nil {
 		serverError(w, err)
 		return
@@ -97,7 +101,7 @@ func (a *app) readNotification(w http.ResponseWriter, r *http.Request, account u
 		return
 	}
 	result, err := a.db.Exec(r.Context(), `UPDATE notifications n SET read_at=COALESCE(read_at,now())
-		WHERE recipient_id=$1 AND id=$2 AND ($3='owner' OR n.kind IN ('chat_message','schedule_changed')) AND `+notificationAudience, account.ID, id, account.Role)
+		WHERE recipient_id=$1 AND id=$2 AND ($3='owner' OR n.kind IN ('chat_message','schedule_changed','stock_assigned','stock_handoff','stock_due','stock_overdue')) AND `+notificationAudience, account.ID, id, account.Role)
 	switch {
 	case err != nil:
 		serverError(w, err)

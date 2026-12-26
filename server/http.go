@@ -55,6 +55,21 @@ func (a *app) requireAccount(next accountHandler) http.HandlerFunc {
 				serverError(w, err)
 				return
 			}
+			if r.Method != "GET" && r.Method != "HEAD" {
+				family, _, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/api/v1/"), "/")
+				switch family {
+				case "stock", "fulfillment", "pocket-money", "workday":
+					// Checked under the company lock, after replay detection.
+				case "session", "native", "workspace", "notifications", "push-device":
+					// Session and navigation controls remain usable.
+				default:
+					spending := family == "finance" || family == "spending-requests" || strings.Contains(r.Pattern, "/supplies/photo") && r.URL.Query().Get("kind") == "receipt"
+					if err := checkWorkday(r.Context(), a.db, account.loginID, spending); err != nil {
+						writeRecord(w, nil, err)
+						return
+					}
+				}
+			}
 			next(w, r, account)
 		}
 	}
@@ -62,6 +77,11 @@ func (a *app) requireAccount(next accountHandler) http.HandlerFunc {
 
 func (a *app) handler() http.Handler {
 	api := http.NewServeMux()
+	for _, family := range []string{"stock", "fulfillment", "workday", "pocket-money"} {
+		handler := a.requireAccount(a.stockEndpoint(family))
+		api.HandleFunc("GET /api/v1/"+family, handler)
+		api.HandleFunc("POST /api/v1/"+family, handler)
+	}
 	api.HandleFunc("GET /api/v1/workspace", a.requireAccount(a.workspace))
 	api.HandleFunc("PUT /api/v1/workspace/favorites", a.requireAccount(a.workspace))
 	api.HandleFunc("GET /api/v1/workspace/{kind}", a.requireAccount(a.workspaceRecords))
@@ -212,6 +232,7 @@ func (a *app) handler() http.Handler {
 	api.HandleFunc("GET /api/v1/conversations/{id}/messages", a.requireAccount(a.listChatMessages))
 	api.HandleFunc("POST /api/v1/conversations/{id}/messages", a.requireAccount(a.sendChatMessage))
 	api.HandleFunc("PUT /api/v1/conversations/{id}/read", a.requireAccount(a.readConversation))
+	api.HandleFunc("GET /api/v1/stock/photos/{id}", a.requireAccount(a.stockPhoto))
 	api.HandleFunc("GET /api/v1/media/{id}", a.requireAccount(a.getMedia))
 	api.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) { missing(w) })
 
