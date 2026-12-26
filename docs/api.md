@@ -13,7 +13,27 @@ Both clients use the same HTTPS API at `/api/v1`. Responses are JSON except for 
 | `GET /session` | | `200 {user}` |
 | `DELETE /session` | | `204`. Ends the server session and clears the browser cookie. |
 
-A user is `{id, email, name, role}`. Roles are `owner`, `worker` and `manager`. Reve remembers the last signed-in workspace by default. A password or Google session lasts 365 days and renews on authenticated use at most once per day. A still-valid older session renews on its next use. Browser sessions use a persistent HttpOnly cookie. Android encrypts its credential with an Android Keystore key. The server stores only a hash of the credential. Sign out on shared devices. Signing out, removing local data, revocation or expiry requires a new sign-in. A browser cannot read an authenticated response across origins.
+A user is `{id, email, name, role, roles}`. The four profiles are `owner`, `worker`, `inspector` and `manager` (Admin). Reve remembers the last signed-in workspace by default. A password or Google session lasts 365 days and renews on authenticated use at most once per day. A still-valid older session renews on its next use. Browser sessions use a persistent HttpOnly cookie. Android encrypts its credential with an Android Keystore key. The server stores only a hash of the credential. Sign out on shared devices. Signing out, removing local data, revocation or expiry requires a new sign-in. A browser cannot read an authenticated response across origins.
+
+## Combined workspace
+
+After sign-in, fetch `GET /workspace`. The result includes `loginId`, ordered `favorites`, `sections`, a summary of `permissions`, a map of property IDs to authorized profile IDs and per-profile permissions and record IDs in `profiles`. A profile's `properties` lists memberships. Workers need a current assignment and Inspectors need an assigned check. The permission summary supports navigation only. Resolve each action within the selected record and property.
+
+- `GET /workspace/properties`, `/workspace/jobs`, `/workspace/conversations` and `/workspace/spending-requests` return the corresponding list shapes once per ID. Prefer the assigned Worker for work and the Owner for decisions. Use the Admin projection for management actions. Inspector discussions remain part of their inspections.
+- Send the resulting profile ID in `X-Reve-Context` with the matching `X-Reve-Profile` for requests on existing routes. Media elements use the `workspaceProfile` query parameter. The API checks the link to this login and applies the ordinary role, membership, assignment and file checks. Other tabs and sessions keep their credentials. Refresh on changed access. Android stores the profile map with its encrypted session. Queued work stays keyed by the originating profile and sync checks the live link before sending.
+- `PUT /workspace/favorites` accepts `{"favorites":["jobs","chat"]}` and returns the new workspace. Use zero to three distinct available section IDs. An empty list hides every shortcut. All and Settings stay visible. Web-only tools remain on web.
+- Older clients can omit the context. Keep both legacy session role endpoints until those versions have been replaced. Monitor their use before removal. Guest cookies remain independent.
+
+### Operator exceptions
+
+Use a separate operator database identity. Grant the API database role read access to `review_policy_events` and reserve insert access for operators. Give neither role update or delete access to policy history. The application exposes no HTTP policy editor. The default requires independent review across every linked profile. For example, an operator can record a temporary change and revoke it with a second event.
+
+```sh
+go run ./server review-policy "$PROPERTY_ID" inspection allow "Pilot coverage, ticket 32"
+go run ./server review-policy "$PROPERTY_ID" inspection deny "Second inspector assigned, ticket 32"
+```
+
+Use `approval` for spending, agreements and invoices, or `reimbursement` for receipt review and repayment. Each event records database identity, property, operation, reason, value, time and revision. The latest revision for that pair wins. Existing decision records retain their original actor.
 
 ## Properties and jobs
 
@@ -173,7 +193,7 @@ Share the invitation privately. The QR code and link carry the same random one-t
 | Method and path | Request | Response |
 | --- | --- | --- |
 | `POST /invitations` | `{email, role, propertyId}` | `201 {token, expiresAt}`. A manager can invite an owner or worker to an assigned property. |
-| `POST /invitations/accept` | `{token, name, password}` | `204`. A name is required for a new account. Existing accounts use their current password and keep their role. |
+| `POST /invitations/accept` | `{token, name, password}` | `204`. A name is required for a new account. Existing accounts use their current password and keep earlier grants. |
 
 A code is bound to an email address, role and property. It expires after 48 hours and can be accepted once. Issue manager invitations with the operator CLI. The invitation issuer must share the code privately with the intended person. Accepting a worker invitation adds property membership. The worker sees jobs only after assignment.
 

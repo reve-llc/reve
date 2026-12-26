@@ -27,7 +27,7 @@ func main() {
 func run(args []string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if len(args) == 0 || (len(args) != 1 && (len(args) != 3 || args[0] != "invite-manager")) {
+	if len(args) == 0 || (len(args) != 1 && !(len(args) == 5 && args[0] == "review-policy") && (len(args) != 3 || args[0] != "invite-manager")) {
 		return errors.New("usage: reve migrate | seed | serve | schedule | invite-manager EMAIL PROPERTY_ID")
 	}
 	dbURL := os.Getenv("DATABASE_URL")
@@ -40,6 +40,12 @@ func run(args []string) error {
 	}
 	defer db.Close()
 	switch args[0] {
+	case "review-policy":
+		if len(args) != 5 || !validID(args[1]) || (args[3] != "allow" && args[3] != "deny") || strings.TrimSpace(args[4]) == "" {
+			return errors.New("usage: reve review-policy PROPERTY_ID inspection|approval|reimbursement allow|deny REASON")
+		}
+		_, err = db.Exec(ctx, `INSERT INTO review_policy_events(property_id,operation,allowed,reason) VALUES($1,$2,$3,$4)`, args[1], args[2], args[3] == "allow", args[4])
+		return err
 	case "migrate":
 		return migrate(ctx, db)
 	case "seed":

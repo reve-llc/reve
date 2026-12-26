@@ -17,9 +17,9 @@ const (
 	propertyVisible = propertyMember + ` AND ($2 <> 'worker' OR EXISTS (
 		SELECT FROM jobs j WHERE j.property_id = p.id AND j.worker_id = $1 AND j.withdrawn_at IS NULL))`
 	jobVisible   = propertyMember + ` AND j.withdrawn_at IS NULL AND ($2 <> 'worker' OR j.worker_id = $1)`
-	mediaVisible = propertyMember + ` AND ($2 <> 'worker' OR j.worker_id = $1)`
+	mediaVisible = propertyMember + ` AND ($2 <> 'worker' OR (j.worker_id = $1 AND j.withdrawn_at IS NULL))`
 	chatVisible  = propertyMember + ` AND ($2 = 'manager' OR
-		($2 = 'owner' AND c.job_id IS NULL) OR ($2 = 'worker' AND j.worker_id = $1))`
+		($2 = 'owner' AND c.job_id IS NULL) OR ($2 = 'worker' AND j.worker_id = $1 AND j.withdrawn_at IS NULL))`
 )
 
 type property struct {

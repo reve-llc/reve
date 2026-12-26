@@ -15,7 +15,7 @@ import (
 // existing roles just because its handler checks only for worker restrictions.
 func inspectionRoute(pattern string) bool {
 	switch pattern {
-	case "GET /api/v1/schedule-notifications", "PUT /api/v1/notifications/{id}/read",
+	case "GET /api/v1/workspace", "GET /api/v1/workspace/{kind}", "PUT /api/v1/workspace/favorites", "GET /api/v1/schedule-notifications", "PUT /api/v1/notifications/{id}/read",
 		"GET /api/v1/session", "POST /api/v1/session/role", "POST /api/v1/native/session/role", "GET /api/v1/inspections", "POST /api/v1/inspections":
 		return true
 	}
@@ -51,7 +51,7 @@ func (a *app) inspections(w http.ResponseWriter, r *http.Request, u user) {
 			err = a.db.QueryRow(ctx, `SELECT coalesce(jsonb_agg(q),'[]') FROM (
  SELECT p.name property,j.title,j.id job,u.name,u.id FROM property_members m JOIN properties p ON p.id=m.property_id JOIN jobs j ON j.property_id=p.id
  JOIN property_members other ON other.property_id=p.id JOIN users u ON u.id=other.user_id AND u.role='inspector'
- WHERE m.user_id=$1 AND j.withdrawn_at IS NULL ORDER BY p.name,j.title,u.name) q`, u.ID).Scan(&people)
+ WHERE m.user_id=$1 AND j.withdrawn_at IS NULL AND independent_review(j.property_id,'inspection',u.id,j.worker_id) ORDER BY p.name,j.title,u.name) q`, u.ID).Scan(&people)
 		}
 		if err != nil {
 			serverError(w, err)
@@ -87,7 +87,8 @@ func (a *app) inspections(w http.ResponseWriter, r *http.Request, u user) {
 			return tx.QueryRow(ctx, `INSERT INTO inspections(id,job_id,assigned_by,inspector,standards,required)
  SELECT $1,j.id,$2,u.id,$5,$6 FROM jobs j JOIN property_members m ON m.property_id=j.property_id AND m.user_id=$2
  JOIN property_members a ON a.property_id=j.property_id JOIN users u ON u.id=a.user_id AND u.role='inspector'
- WHERE j.id=$3 AND u.id=$4 AND j.withdrawn_at IS NULL FOR SHARE OF j ON CONFLICT(id) DO UPDATE SET id=excluded.id WHERE inspections.assigned_by=excluded.assigned_by AND inspections.job_id=excluded.job_id AND inspections.inspector=excluded.inspector AND inspections.standards=excluded.standards AND inspections.required=excluded.required RETURNING id`, c.Operation, u.ID, c.Job, c.Inspector, c.Note, c.Required).Scan(&id)
+ WHERE j.id=$3 AND u.id=$4 AND j.withdrawn_at IS NULL
+ AND independent_review(j.property_id,'inspection',u.id,j.worker_id) FOR SHARE OF j ON CONFLICT(id) DO UPDATE SET id=excluded.id WHERE inspections.assigned_by=excluded.assigned_by AND inspections.job_id=excluded.job_id AND inspections.inspector=excluded.inspector AND inspections.standards=excluded.standards AND inspections.required=excluded.required RETURNING id`, c.Operation, u.ID, c.Job, c.Inspector, c.Note, c.Required).Scan(&id)
 		}
 		if !validID(c.ID) {
 			return pgx.ErrNoRows
@@ -104,6 +105,13 @@ func (a *app) inspections(w http.ResponseWriter, r *http.Request, u user) {
 		case "returned", "passed":
 			if u.Role != "inspector" || state != "assigned" && state != "corrected" {
 				return pgx.ErrNoRows
+			}
+			var independent bool
+			if err := tx.QueryRow(ctx, "SELECT independent_review(j.property_id,'inspection',$1,j.worker_id)"+inspectionScope+" AND i.id=$3", u.ID, u.Role, c.ID).Scan(&independent); err != nil {
+				return err
+			}
+			if !independent {
+				return workConflict("Another inspector must review your work.")
 			}
 			var blocked bool
 			if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM reservation_jobs r JOIN job_entry_status g ON g.job_id=r.job_id

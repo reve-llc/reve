@@ -62,16 +62,18 @@ func (a *app) registerPushDevice(w http.ResponseWriter, r *http.Request, account
 	err := pgx.BeginFunc(ctx, a.db, func(tx pgx.Tx) error {
 		var session []byte
 		if err := tx.QueryRow(ctx, `SELECT token_hash FROM sessions
-			WHERE token_hash=$1 AND user_id=$2 AND expires_at>now() FOR UPDATE`, sessionHash, account.ID).Scan(&session); err != nil {
+			WHERE token_hash=$1 AND EXISTS (SELECT FROM users a JOIN users b
+                ON coalesce(a.login_id,a.id)=coalesce(b.login_id,b.id) WHERE a.id=user_id AND b.id=$2)
+                AND expires_at>now() FOR UPDATE`, sessionHash, account.ID).Scan(&session); err != nil {
 			return err
 		}
 		// Rebinding an installation or changing its ID discards deliveries addressed to the old registration.
 		if _, err := tx.Exec(ctx, `DELETE FROM android_push_devices
-			WHERE (session_hash=$1 AND installation_id<>$2) OR (session_hash<>$1 AND installation_id=$2)`, sessionHash, input.InstallationID); err != nil {
+			WHERE (session_hash=$1 AND (installation_id<>$2 OR recipient_id IS DISTINCT FROM $3)) OR (session_hash<>$1 AND installation_id=$2)`, sessionHash, input.InstallationID, account.ID); err != nil {
 			return err
 		}
-		_, err := tx.Exec(ctx, `INSERT INTO android_push_devices(session_hash,installation_id) VALUES($1,$2)
-			ON CONFLICT (session_hash) DO UPDATE SET refreshed_at=now()`, sessionHash, input.InstallationID)
+		_, err := tx.Exec(ctx, `INSERT INTO android_push_devices(session_hash,installation_id,recipient_id) VALUES($1,$2,$3)
+			ON CONFLICT (session_hash) DO UPDATE SET refreshed_at=now()`, sessionHash, input.InstallationID, account.ID)
 		return err
 	})
 	var conflict *pgconn.PgError
@@ -210,11 +212,14 @@ func sendNextNotification(ctx context.Context, db *pgxpool.Pool, sender notifica
 		// Recheck after locking, using a fresh statement snapshot. A previous
 		// dispatcher might have finished between the first scan and its lock.
 		err = tx.QueryRow(ctx, `SELECT q.notification_id,d.installation_id,q.attempts,
-			n.created_at<=now()-interval '1 day' OR s.expires_at<=now() OR d.refreshed_at<=now()-interval '30 days' OR NOT (`+notificationAudience+`),
+			n.created_at<=now()-interval '1 day' OR s.expires_at<=now() OR d.refreshed_at<=now()-interval '30 days' OR NOT EXISTS (
+                SELECT FROM users origin JOIN users recipient ON coalesce(origin.login_id,origin.id)=coalesce(recipient.login_id,recipient.id)
+                WHERE origin.id=s.user_id AND recipient.id=n.recipient_id)
+            OR NOT (`+notificationAudience+`),
 			n.created_at+interval '1 day'
 			FROM notification_push_outbox q
 			JOIN android_push_devices d ON d.id=q.device_id JOIN notifications n ON n.id=q.notification_id
-			JOIN sessions s ON s.token_hash=d.session_hash AND s.user_id=n.recipient_id
+			JOIN sessions s ON s.token_hash=d.session_hash AND coalesce(d.recipient_id,s.user_id)=n.recipient_id
 			WHERE q.device_id=$1 AND q.next_attempt_at<=now()
 			ORDER BY q.next_attempt_at,q.notification_id LIMIT 1 FOR KEY SHARE OF n`, deviceID).
 			Scan(&notificationID, &installationID, &attempts, &obsolete, &expiresAt)

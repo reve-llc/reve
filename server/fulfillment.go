@@ -195,14 +195,14 @@ func recordReimbursement(ctx context.Context, tx pgx.Tx, claim, manager, action 
 	var result int64
 	if action == "review_receipt" {
 		tag, err := tx.Exec(ctx, `UPDATE worker_reimbursements SET reviewed_by=$2,reviewed_at=now()
-			WHERE claim_id=$1 AND reviewed_at IS NULL`, claim, manager)
+			WHERE claim_id=$1 AND reviewed_at IS NULL AND independent_review(property_id,'reimbursement',$2,worker_id)`, claim, manager)
 		if err != nil {
 			return err
 		}
 		result = tag.RowsAffected()
 	} else {
 		tag, err := tx.Exec(ctx, `UPDATE worker_reimbursements SET paid_by=$2,paid_at=now()
-			WHERE claim_id=$1 AND reviewed_at IS NOT NULL AND paid_at IS NULL`, claim, manager)
+			WHERE claim_id=$1 AND reviewed_at IS NOT NULL AND paid_at IS NULL AND independent_review(property_id,'reimbursement',$2,worker_id)`, claim, manager)
 		if err != nil {
 			return err
 		}

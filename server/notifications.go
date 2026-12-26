@@ -49,7 +49,7 @@ const notificationAudience = `(n.kind <> 'chat_message' OR EXISTS (
 	JOIN users recipient ON recipient.id=n.recipient_id LEFT JOIN jobs assigned ON assigned.id=thread.job_id
 	WHERE message.id=n.record_id AND (recipient.role='manager' OR
 		(recipient.role='owner' AND thread.job_id IS NULL) OR
-		(recipient.role='worker' AND assigned.worker_id=recipient.id))))`
+		(recipient.role='worker' AND assigned.worker_id=recipient.id AND assigned.withdrawn_at IS NULL))))`
 
 const notificationsQuery = `SELECT n.id,n.kind,n.property_id,p.name AS property_name,
 	n.record_id,m.conversation_id,CASE n.kind
@@ -208,8 +208,8 @@ func notifyPropertyOwners(ctx context.Context, tx pgx.Tx, propertyID, kind, reco
 }
 
 const enqueueNotificationPush = `INSERT INTO notification_push_outbox (notification_id,device_id)
-	SELECT added.id,d.id FROM added JOIN sessions s ON s.user_id=added.recipient_id
-	JOIN android_push_devices d ON d.session_hash=s.token_hash
+	SELECT added.id,d.id FROM added JOIN android_push_devices d ON d.recipient_id IS NULL OR d.recipient_id=added.recipient_id
+    JOIN sessions s ON d.session_hash=s.token_hash AND coalesce(d.recipient_id,s.user_id)=added.recipient_id
 	WHERE s.expires_at > now() AND d.refreshed_at > now() - interval '30 days' FOR KEY SHARE OF d`
 
 func notifyChatAudience(ctx context.Context, tx pgx.Tx, thread conversation, authorID, messageID string) error {
