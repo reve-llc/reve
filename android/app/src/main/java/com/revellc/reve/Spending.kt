@@ -57,7 +57,7 @@ private fun spendingStatus(status: String) = when (status) {
 
 @Composable
 internal fun SpendingListScreen(model: WorkspaceModel) {
-    if (model.account?.role == "manager") {
+    if (model.account?.roles?.contains("manager") == true) {
         TextButton(onClick = { model.open(Page.NewSpendingRequest(), rememberCurrent = true) }) {
             Text("New spending request")
         }

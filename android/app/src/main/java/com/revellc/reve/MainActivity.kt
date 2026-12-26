@@ -189,10 +189,11 @@ internal fun WorkspacePage(
         }
         is Page.JobDetails -> FocusedJobScreen(model, page)
         is Page.GuestHandover -> GuestHandoverScreen(model)
-        Page.More -> MoreScreen(model, darkAppearance, setDarkAppearance)
+        Page.More -> AllSections(model)
+        Page.Settings -> SettingsScreen(model, darkAppearance, setDarkAppearance)
         Page.Chat -> if (model.account?.role == "inspector") InspectionScreen(model) else ChatInbox(model)
         Page.Inspections, Page.Findings -> InspectionScreen(model)
-        Page.Finance -> FinanceScreen(model)
+        Page.Finance, Page.Statement -> FinanceScreen(model)
         is Page.StatementEntry -> {
             PhoneBack(model, Page.Finance)
             FinanceScreen(model, page.id)

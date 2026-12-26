@@ -25,8 +25,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -35,11 +33,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +42,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -63,7 +58,7 @@ private fun WorkspaceModel.pageTitle(): String = when (val current = page) {
     Page.SignInPage -> "Sign in"
     Page.AcceptInvitation -> "Accept invitation"
     Page.Properties -> "Properties"
-    Page.Jobs -> if (account?.role == "worker") "My jobs" else "Jobs"
+    Page.Jobs -> if (account?.roles == listOf("worker")) "My jobs" else "Jobs"
     Page.Chat -> "Chat"
     is Page.ChatThread -> conversation?.subject ?: "Chat"
     Page.Spending -> if (account?.role == "owner") "Approvals" else "Spending"
@@ -76,7 +71,9 @@ private fun WorkspaceModel.pageTitle(): String = when (val current = page) {
     Page.Findings -> "Findings"
     Page.Claims -> "Claims"
     Page.Notifications -> "Notifications"
-    Page.More -> "More"
+    Page.More -> "All sections"
+    Page.Settings -> "Settings"
+    Page.Statement -> "My statement"
     Page.ScheduleProperty -> "Choose a property"
     is Page.NotificationTarget -> "Notification"
     is Page.NotificationPreferences -> "Notification preferences"
@@ -109,7 +106,7 @@ internal fun WorkspaceApp(
     BackHandler(enabled = model.canGoBack(), onBack = model::back)
     val account = model.account
     val guide = rememberWalkthrough(model)
-    val tabs = if (account != null && !model.switchingRole) workspaceTabs(account.role) else emptyList()
+    val tabs = account?.let(::workspaceTabs).orEmpty()
     val savedJobs = key(account?.id) { rememberSaveableStateHolder() }
     Scaffold(
         modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
@@ -122,7 +119,7 @@ internal fun WorkspaceApp(
         },
         bottomBar = {
             if (guide != null) WalkthroughActions(model, guide)
-            else if (tabs.any { it.page == model.page }) PhoneNavigation(tabs, model)
+            else if (tabs.isNotEmpty() && (tabs.any { it.page == model.page } || destinations.values.any { it.page == model.page })) PhoneNavigation(tabs, model)
         }
     ) { insets ->
         Box(Modifier.fillMaxSize().padding(insets).imePadding(), contentAlignment = Alignment.TopCenter) {
@@ -138,7 +135,6 @@ internal fun WorkspaceApp(
                     model.status?.let { PhoneNotice(it, NoticeKind.Info) }
                     when {
                         account == null -> AuthForm(model, accepting = model.page == Page.AcceptInvitation)
-                        model.switchingRole -> Text("Switching workspace…", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                         guide != null -> FocusedJobScreen(model, guide.page, guide)
                         else -> WorkspacePage(model, darkAppearance, setDarkAppearance)
                     }
@@ -208,65 +204,28 @@ private fun PhoneAppBar(title: String) {
     }
 }
 
-@Composable
-private fun RolePicker(account: Account, model: WorkspaceModel) {
-    var expanded by remember(account.id, account.role) { mutableStateOf(false) }
-    Column {
-        RecordRow("Role", workspaceName(account.role).removeSuffix(" workspace")) { expanded = true }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            listOf("manager", "owner", "worker", "inspector").filter { it in account.roles }.forEach { role ->
-                DropdownMenuItem(
-                    text = {
-                        Column {
-                            Text(workspaceName(role).removeSuffix(" workspace"), fontWeight = FontWeight.Bold)
-                            Text(
-                                when (role) {
-                                    "manager" -> "Coordinate jobs and properties"
-                                    "inspector" -> "Verify assigned work"
-                                    "owner" -> "Review activity and spending"
-                                    else -> "Complete assigned work"
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    },
-                    trailingIcon = if (role == account.role) {
-                        { PhoneIcon(R.drawable.workspace_check, 18, MaterialTheme.colorScheme.primary) }
-                    } else null,
-                    onClick = {
-                        expanded = false
-                        if (role != account.role) model.switchRole(role)
-                    }
-                )
-            }
-        }
-    }
-}
+private data class WorkspaceTab(val page: Page, val label: String, val icon: Int, val short: String = label)
 
-private data class WorkspaceTab(val page: Page, val label: String, val icon: Int)
+private val destinations = mapOf(
+    "jobs" to WorkspaceTab(Page.Jobs, "Jobs", R.drawable.workspace_jobs),
+    "claims" to WorkspaceTab(Page.Claims, "Claims", R.drawable.workspace_spending),
+    "properties" to WorkspaceTab(Page.Properties, "Properties", R.drawable.workspace_properties, "Homes"),
+    "finance" to WorkspaceTab(Page.Finance, "Finance", R.drawable.workspace_spending),
+    "inspections" to WorkspaceTab(Page.Inspections, "Inspections", R.drawable.workspace_check, "Checks"),
+    "findings" to WorkspaceTab(Page.Findings, "Findings", R.drawable.workspace_blocked),
+    "spending" to WorkspaceTab(Page.Spending, "Spending", R.drawable.workspace_spending),
+    "notifications" to WorkspaceTab(Page.Notifications, "Notifications", R.drawable.workspace_chat, "Alerts"),
+    "chat" to WorkspaceTab(Page.Chat, "Chat", R.drawable.workspace_chat),
+    "invitations" to WorkspaceTab(Page.Invitations, "Invitations", R.drawable.workspace_properties, "Invite"),
+    "profiles" to WorkspaceTab(Page.JobProfiles, "Job profiles", R.drawable.workspace_jobs, "Rules"),
+    "templates" to WorkspaceTab(Page.ChecklistTemplates, "Checklist templates", R.drawable.workspace_check, "Lists"),
+    "bookings" to WorkspaceTab(Page.Stays(), "Stay earnings", R.drawable.workspace_properties, "Stays")
+)
 
-private fun workspaceTabs(role: String) = buildList {
-    val jobs = WorkspaceTab(Page.Jobs, if (role == "worker") "My jobs" else "Jobs", R.drawable.workspace_jobs)
-    val properties = WorkspaceTab(Page.Properties, "Properties", R.drawable.workspace_properties)
-    when (role) {
-        "inspector" -> {
-            add(WorkspaceTab(Page.Inspections, "Inspections", R.drawable.workspace_check))
-            add(WorkspaceTab(Page.Findings, "Findings", R.drawable.workspace_blocked))
-        }
-        "worker" -> {
-            add(jobs)
-            add(WorkspaceTab(Page.Claims, "Claims", R.drawable.workspace_spending))
-        }
-        else -> {
-            if (role == "manager") add(jobs)
-            add(properties)
-            add(WorkspaceTab(Page.Finance, "Finance", R.drawable.workspace_spending))
-            if (role == "owner") add(WorkspaceTab(Page.Spending, "Approvals", R.drawable.workspace_check))
-        }
-    }
-    add(WorkspaceTab(Page.Chat, "Chat", R.drawable.workspace_chat))
-    add(WorkspaceTab(Page.More, "More", R.drawable.workspace_more))
+private fun workspaceTabs(account: Account) = buildList {
+    account.access?.favorites?.mapNotNullTo(this) { destinations[it] }
+    add(WorkspaceTab(Page.More, "All", R.drawable.workspace_more))
+    add(WorkspaceTab(Page.Settings, "Settings", R.drawable.workspace_settings))
 }
 
 @Composable
@@ -277,14 +236,9 @@ private fun PhoneNavigation(tabs: List<WorkspaceTab>, model: WorkspaceModel) {
         Row(Modifier.widthIn(max = phoneWidth).fillMaxWidth().selectableGroup().padding(horizontal = 2.dp)) {
             tabs.forEach { tab ->
                 val selected = tab.page == model.page
-                // Leave space for the two long owner labels on compact phones.
-                val weight = when (tab.page) {
-                    Page.Properties, Page.Inspections, Page.Spending -> 1.60f
-                    Page.Finance, Page.Findings -> 1.25f
-                    else -> 1f
-                }
+                val weight = if (tab.page == Page.More) .8f else 1f
                 Column(
-                    Modifier.weight(weight).heightIn(min = 65.dp)
+                    Modifier.weight(weight).semantics { contentDescription = tab.label }.heightIn(min = 65.dp)
                         .selectable(selected, role = Role.Tab, onClick = { if (!selected) model.open(tab.page) })
                         .padding(horizontal = 2.dp, vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -296,7 +250,7 @@ private fun PhoneNavigation(tabs: List<WorkspaceTab>, model: WorkspaceModel) {
                         contentAlignment = Alignment.Center
                     ) { PhoneIcon(tab.icon, 20, if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant) }
                     Text(
-                        tab.label,
+                        tab.short,
                         style = MaterialTheme.typography.labelMedium,
                         color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -324,26 +278,48 @@ internal fun PhoneBack(model: WorkspaceModel, fallback: Page = Page.Jobs, onBack
 }
 
 @Composable
-internal fun MoreScreen(
-    model: WorkspaceModel, darkAppearance: Boolean, setDarkAppearance: (Boolean) -> Unit
-) {
-    val account = model.account ?: return
-    if (account.roles.size > 1) RolePicker(account, model)
-    if (account.role != "inspector") RecordRow("Inspections", "Review property checks and corrections") {
-        model.open(Page.Inspections, rememberCurrent = true)
-    }
-    when (account.role) {
-        "manager" -> {
-            RecordRow("Spending", "Track requests for your properties") { model.open(Page.Spending, rememberCurrent = true) }
-            RecordRow("Invitations", "Invite an owner, worker or inspector to a property") { model.open(Page.Invitations, rememberCurrent = true) }
-            RecordRow("Job profiles", "Set automatic jobs, timing and assignments") { model.open(Page.JobProfiles, rememberCurrent = true) }
-            RecordRow("Checklist templates", "Review the steps assigned to a job") { model.open(Page.ChecklistTemplates, rememberCurrent = true) }
+internal fun AllSections(model: WorkspaceModel) {
+    val access = model.account?.access
+    if (access == null) Text("Reconnect to load your sections.")
+    else {
+        access.sections.mapNotNull { destinations[it] }.forEach { tab ->
+            RecordRow(tab.label) { model.open(tab.page, rememberCurrent = true) }
         }
-        "owner" -> RecordRow("Notifications", "Review recent property activity") { model.open(Page.Notifications, rememberCurrent = true) }
+        if (access.actor("owner") != null && access.actor("manager") != null) {
+            RecordRow("My statement", "Review agreements and bills") { model.open(Page.Statement, true) }
+        }
+        if (access.sections.any { it !in destinations }) Text("Use the web workspace for guest operations and booking accounting.")
+    }
+    TextButton(onClick = model::refreshAccess, enabled = !model.busy) { Text("Refresh access") }
+}
+
+@Composable
+internal fun SettingsScreen(model: WorkspaceModel, darkAppearance: Boolean, setDarkAppearance: (Boolean) -> Unit) {
+    val access = model.account?.access
+    if (access != null) {
+        val pins = access.favorites
+        SectionHeading("Favorites · ${pins.size} of 3")
+        Text("Choose up to three shortcuts. All and Settings stay in place.")
+        (pins + (access.sections - pins.toSet())).forEach { id ->
+            val index = pins.indexOf(id)
+            val label = destinations[id]?.label ?: id.replace('-', ' ') + " (web)"
+            if (index >= 0 || (pins.size < 3 && id in destinations)) {
+                HorizontalDivider()
+                Text(label, fontWeight = FontWeight.Bold)
+                Row {
+                    if (index > 0) TextButton(enabled = !model.busy, onClick = {
+                        model.saveFavorites(pins.toMutableList().apply { add(index - 1, removeAt(index)) })
+                    }) { Text("Move up") }
+                    TextButton(enabled = !model.busy, onClick = {
+                        model.saveFavorites(if (index >= 0) pins - id else pins + id)
+                    }) { Text(if (index >= 0) "Remove" else "Add") }
+                }
+            }
+        }
     }
     SectionHeading("Appearance")
     TextButton(onClick = { setDarkAppearance(!darkAppearance) }) {
         Text(if (darkAppearance) "Use light appearance" else "Use dark appearance")
     }
-    TextButton(enabled = !model.switchingRole, onClick = model::signOut) { Text("Sign out") }
+    TextButton(onClick = model::signOut) { Text("Sign out") }
 }

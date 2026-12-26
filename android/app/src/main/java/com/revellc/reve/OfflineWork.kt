@@ -162,7 +162,7 @@ internal class OfflineWork(private val context: Context) {
     private fun saveSession(file: AtomicFile, value: SignIn) {
         val payload = JSONObject().put("id", value.account.id).put("name", value.account.name)
             .put("role", value.account.role).put("roles", JSONArray(value.account.roles))
-            .put("token", value.token).toString().encodeToByteArray()
+            .put("access", value.account.access?.snapshot).put("token", value.token).toString().encodeToByteArray()
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, sessionKey())
         file.commit(cipher.iv + cipher.doFinal(payload))
@@ -237,7 +237,7 @@ internal class OfflineWork(private val context: Context) {
     }
 
     fun append(account: String, operation: PendingOperation) = synchronized(lock) {
-        if (session()?.account?.id != account) throw IOException("Sign in again to save this work.")
+        if (session()?.account?.includes(account) != true) throw IOException("Sign in again to save this work.")
         val state = state(account)
         val job = state.getJSONObject("jobs").optJSONObject(operation.jobId)
         if (job == null || job.optBoolean("unavailable")) throw IOException("Download an available job before using offline work.")
@@ -359,11 +359,21 @@ class JobSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorke
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val account = inputData.getString("account") ?: return@withContext Result.failure()
         val store = OfflineWork(applicationContext)
-        val api = ReveApi()
+        val api = ReveApi(actor = account)
+        val original = store.session()?.takeIf { it.account.includes(account) } ?: return@withContext Result.success()
+        // Check the live link before reading local evidence. Each upload is checked again by the API.
+        val live = try {
+            api.access(original.token).actors.find { it.id == account } ?: return@withContext Result.success()
+        } catch (failure: ApiError) {
+            if (failure.status == 401) store.expire(original)
+            return@withContext if (failure.status >= 500) Result.retry() else Result.success()
+        } catch (_: IOException) {
+            return@withContext Result.retry()
+        }
         var retry = false
         val findings = File(applicationContext.noBackupFilesDir, "findings-" + account)
         for (pending in findings.listFiles().orEmpty().filter { it.isFile && !it.name.endsWith(".tmp") }) {
-            val session = store.session()?.takeIf { it.account.id == account } ?: return@withContext Result.success()
+            val session = store.session()?.takeIf { it.token == original.token && it.account.includes(account) } ?: return@withContext Result.success()
             try {
                 val change = JSONObject(pending.readText())
                 api.records(session.token, false, change)
@@ -382,7 +392,12 @@ class JobSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         val queue = store.pending(account)
         val paused = queue.filter { it.error != null }.mapTo(mutableSetOf()) { it.jobId to it.group }
         for (operation in queue) {
-            val session = store.session()?.takeIf { it.account.id == account } ?: return@withContext Result.success()
+            val session = store.session()?.takeIf { it.token == original.token && it.account.includes(account) } ?: return@withContext Result.success()
+            if (live.role != "worker" || operation.jobId !in live.jobs) {
+                store.hideJob(account, operation.jobId)
+                store.reject(account, operation, "This job is no longer assigned to you.")
+                continue
+            }
             val lane = operation.jobId to operation.group
             if (lane in paused || !store.visible(account, operation.jobId)) continue
             try {
