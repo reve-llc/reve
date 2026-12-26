@@ -11,6 +11,8 @@ Mode: Operate
 
 The browser prototype covers the Android phone shell and the daily work of Admin, Worker, Owner and Inspector. It uses illustrative records from the two pilot properties. Compare all four roles in Service Handover and the Orchard concept. Only Service Handover ships on Android. The task picker sets the same starting point for both frames.
 
+Use the [role index](../../docs/roles/README.md) for the master design, requirements and flows of each affected workspace role.
+
 ## Direction contract
 
 **THESIS** — The next operator can tell what has happened, what is waiting and what they can do now.

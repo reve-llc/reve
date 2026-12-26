@@ -9,6 +9,8 @@ related_targets: ["android/app/src/main/java/com/revellc/reve/PhoneTheme.kt","an
 
 Mode: Operate
 
+Use the [role index](../../docs/roles/README.md) for the master design, requirements and flows of each affected workspace role.
+
 ## Direction contract
 
 **THESIS** — Admins coordinate handovers, Workers complete jobs, Inspectors verify corrections and Owners review charges. Keep every role one tap from its own work.

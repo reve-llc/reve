@@ -1,0 +1,17 @@
+# Admin requirements
+
+[Master design](DESIGN.md) · [Flows](FLOWS.md) · [Shared requirements](../README.md#shared-requirements)
+
+| Area | Acceptance criteria |
+| --- | --- |
+| Access | Display **Admin** for `manager`. Limit coordination to current properties. Check connection ownership for private guest records. A delegated review permits internal follow-up and drafting. Only the connecting Admin can assign or publish that response. Check access again when opening a linked record. |
+| Invitations | Offer Worker, Owner and Inspector for one property. Keep email separate from one-time device links and QR codes. Confirm replacement or revocation. The comparison never issues credentials. |
+| Dispatch | Support manual jobs and rules triggered by guest stays or calendar times. Inherit Default unless the property overrides it. Show unassigned jobs, restrict assignment to eligible staff and preserve filters after Back. |
+| Walkthrough | Require exactly one live photo or video per workflow step. Choose the final attempt of a completed visit and confirm each position. Restrict reuse to the same property, checklist version and ordered steps. Keep the reference until explicit replacement. |
+| Readiness | Show each unmet prerequisite. Only confirmed completion and any required pass satisfy the corresponding gate. Keep any permitted Admin exception explicit. An Inspector decides the inspection. |
+| Claims | Keep supply, repair and service requests tied to the job. Distinguish storage, purchase authorization, receipt review and reimbursement. Route spending to the Owner or an applicable approval rule. |
+| Finance | Separate opening balance, transfers, refunds, net income, expenses, fees and outstanding charges. Apply reversals to the original subtotal. Separate approval, posting, reconciliation and payment. Preserve references and evidence through corrections. |
+| Booking operations on web | Show mapping, local dates, conflicts, sync alerts, routing limits and outstanding decisions. Restrict proposals and actions to authorized methods. Check an uncertain receipt before retrying. Keep simulated amounts and deliveries labeled. |
+| Guest records on web | Keep staff notes, receipts and private files internal. Approve eligible photos independently for Guests and Owners. Separate case decisions, settlements, repairs and Worker reimbursement. |
+
+See [permissions](../../property-workflows.md), [automatic jobs](../../api.md#automatic-jobs), [accounting](../../accounting.md), [booking policy](../../booking-routing.md) and [case evidence](../../case-records.md).

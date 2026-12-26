@@ -1,0 +1,31 @@
+---
+name: Reve · Owner
+description: Review property activity, explain a charge and decide spending.
+---
+
+# Owner master design
+
+[All roles](../README.md) · [Requirements](REQUIREMENTS.md) · [Flows](FLOWS.md)
+
+## Overview
+
+Start with the Owner’s properties. From a property, follow a completed service to its evidence or follow earnings to a statement. A pending request needs its own decision screen with the amount, reason and terms in view.
+
+## Layout
+
+Use [Service Handover](../../../DESIGN.md) in light and dark on Android. Order the tabs **Properties · Finance · Approvals · Chat · More**. Give Properties and Approvals room to wrap. Reach Inspections and Notifications through More. Open jobs through a property.
+
+The [web workspace](../../../web/src/main.tsx) starts at Properties. Use **Spending** for requests and rules. Accounting, Agreements, Bills and payments, Stay earnings, Jobs, Inspections, Chat and Notifications have direct navigation. Open the reservation calendar from a property.
+
+## Components
+
+| Screen | Reading order and action |
+| --- | --- |
+| Properties | Pair a recognizable thumbnail or house fallback with the full name. Keep activity, income receipts, jobs, Stay earnings and notification preferences distinct. Show an explanatory empty state when no property is assigned. |
+| Finance | Lead with available balance for each currency. Follow with opening funds, transfers, refunds, income after deductions, expenses, fees and outstanding charges. Separate proposed agreements and outstanding decisions from posted history. |
+| Statement entry | Expand the selected entry in place. Group amount, reference, fee, agreement and evidence above the discussion field. Link back to the originating stay when available. |
+| Stay earnings | Lead with property, unit, dates and sync state. Show each stage by currency. Keep the bank receipt and amount after management fees distinct. Put permitted photos with the corresponding case decision. |
+| Approvals | Separate pending requests from history. Put property, amount and currency, status, category and reason in one decision panel. Follow with quote, applicable rule, notes and history where available. Place a filled **Approve request** and outlined **Decline request** after the decision note. |
+| Notifications and Chat | Pair property and time with unread state. Open the related record. Identify the property, job or entry before discussion. Keep device push controls separate from property preferences. |
+
+[Preview Properties](../../../prototype/reve-android/index.html?design=handover&scene=properties) · [Finance](../../../prototype/reve-android/index.html?design=handover&scene=finance) · [Spending request](../../../prototype/reve-android/index.html?design=handover&scene=owner)
