@@ -1,7 +1,7 @@
 import { ChatAction } from "./chat";
 import { useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { api, APIError, operationFor, type Job, type Property, type Role, type SpendingRequest } from "./api";
+import { useApi, APIError, operationFor, type Job, type Property, type Role, type SpendingRequest } from "./api";
 import { RecordView } from "./records";
 import { scheduleDate } from "./scheduling";
 
@@ -14,16 +14,16 @@ function spendingStatus(request: SpendingRequest) {
   return statusLabel[request.approvalEvaluation?.outcome === "automatic" ? "automatically_approved" : request.status];
 }
 
-export function SpendingList({ role }: { role: Role }) {
+export function SpendingList({ role, canCreate }: { role: Role; canCreate:boolean }) {
   return <>
     <h1>Spending</h1>
-    {role === "manager" && <div className="page-actions">
+    {canCreate && <div className="page-actions">
       <Link to="/workspace/spending/new">New spending request</Link>
     </div>}
     {role === "owner" && <div className="page-actions">
       <Link to="/workspace/spending/approval-rules">Automatic approvals</Link>
     </div>}
-    <RecordView<SpendingRequest[]> path="/spending-requests">{(requests) => role === "owner"
+    <RecordView<SpendingRequest[]> path="/workspace/spending-requests">{(requests) => role === "owner"
       ? <>
         <section aria-labelledby="pending-approvals">
           <h2 id="pending-approvals">Approvals</h2>
@@ -66,6 +66,7 @@ export function NewSpendingRequest() {
 function SpendingForm({ properties, propertyId, jobId, sourceClaim, workerPurchase, repair }: {
   properties: Property[]; propertyId: string; jobId: string; sourceClaim: string; workerPurchase: boolean; repair: boolean;
 }) {
+  const api = useApi();
   const initial = properties.find((property) => property.id === propertyId);
   const [property, setProperty] = useState(initial?.id ?? properties[0]?.id ?? "");
   const [job, setJob] = useState(jobId);
@@ -144,6 +145,7 @@ export function SpendingDetails({ role }: { role: Role }) {
 }
 
 function SpendingRecord({ initial, role }: { initial: SpendingRequest; role: Role }) {
+  const api = useApi();
   const [request, setRequest] = useState(initial);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);

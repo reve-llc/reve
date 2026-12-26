@@ -1,3 +1,4 @@
+import {createContext, useContext, useMemo} from "react";
 export type Role = "manager" | "owner" | "worker" | "inspector";
 export type User = { id: string; email: string; name: string; role: Role; roles?: Role[] };
 export type Property = { id: string; name: string; accessInstructions: string };
@@ -102,13 +103,6 @@ export type PropertyChecklistSettings = { accessInstructions?: string; instructi
 type PropertyChecklistSettingsForJob = { propertyInstructions: string; problemSpots: string[] };
 export type PropertyWorker = { id: string; name: string };
 
-export const workspaceName: Record<Role, string> = {
-  manager: "Admin workspace",
-  inspector: "Inspector workspace",
-  owner: "Owner workspace",
-  worker: "Worker workspace",
-};
-
 export function operationFor(previous: { payload: string; id: string } | undefined, data: object) {
   const payload = JSON.stringify(data);
   return previous?.payload === payload ? previous : { payload, id: crypto.randomUUID() };
@@ -118,6 +112,26 @@ export class APIError extends Error {
   constructor(message: string, readonly status: number) {
     super(message);
   }
+}
+
+export type Profile = {id: string; role: Role; properties: string[]; jobs: string[]; spending: string[]; income:string[]; conversations: string[]};
+export type Access = { loginId: string; profiles: Profile[]; sections: string[]; favorites: string[] };
+export const Actor = createContext<string | undefined>(undefined);
+
+// Capture the actor when rendering. Async uploads and retries keep their origin
+// even if another screen is mounted before they finish.
+export function useApi() {
+  const actor = useContext(Actor);
+  return useMemo(() => {
+    function bound<T>(path: string, options: Parameters<typeof api>[1] = {}) {
+      return api<T>(path, { ...options, headers: {
+        ...(actor ? { "X-Reve-Profile": actor, "X-Reve-Context": actor } : {}),
+        ...options.headers,
+      } });
+    }
+    bound.media = (url: string) => actor ? url + (url.includes("?") ? "&" : "?") + "workspaceProfile=" + encodeURIComponent(actor) : url;
+    return bound;
+  }, [actor]);
 }
 
 let workspaceProfile: string | undefined;
@@ -136,7 +150,7 @@ export async function api<T>(
       method,
       headers: {
         ...(body === undefined ? {} : { "Content-Type": body instanceof Blob ? body.type || "application/octet-stream" : "application/json" }),
-        ...(workspaceProfile ? { "X-Reve-Profile": workspaceProfile } : {}),
+        ...(workspaceProfile && !path.startsWith("/direct/") ? { "X-Reve-Profile": workspaceProfile } : {}),
         ...headers,
       },
       body: body instanceof Blob ? body : body === undefined ? undefined : JSON.stringify(body),

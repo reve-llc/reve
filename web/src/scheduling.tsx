@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { api, type ChecklistStep, type EvidenceKind, type FulfillmentPolicy, type ChecklistVersion, type Job, type Property, type PropertyChecklistSettings, type PropertyWorker } from "./api";
+import { useApi, type ChecklistStep, type EvidenceKind, type FulfillmentPolicy, type ChecklistVersion, type Job, type Property, type PropertyChecklistSettings, type PropertyWorker } from "./api";
 import { SupplyRows, supplyItems, type SupplyRow } from "./supply-rows";
 import { RecordView } from "./records";
 
@@ -74,6 +74,7 @@ function ChecklistStepsEditor({ label, steps, onChange, allowEmpty = false }: {
 }
 
 function ChecklistEditor({ previous, onSaved }: { previous?: ChecklistVersion; onSaved: () => void }) {
+  const api = useApi();
   const [steps, setSteps] = useState<ChecklistStep[]>(previous?.steps ?? [{ title: "", instructions: "", requiredEvidence: ["photo"] }]);
   const { save, saving, error } = useSave();
 
@@ -132,6 +133,7 @@ export function ChecklistTemplates() {
 function PropertyInstructionsForm({
   path, settings,
 }: { path: string; settings: PropertyChecklistSettings }) {
+  const api = useApi();
   const { save, saving, error } = useSave();
   const [saved, setSaved] = useState(false);
   const [mode, setMode] = useState<FulfillmentPolicy["mode"]>(settings.fulfillment?.mode ?? "storage_only");
@@ -230,6 +232,7 @@ export function PropertyChecklistPage() {
 function ScheduleJobForm({ property, workers, templates, jobs, sourceClaimId }: {
   property: Property; workers: PropertyWorker[]; templates: ChecklistVersion[]; jobs: Job[]; sourceClaimId?: string;
 }) {
+  const api = useApi();
   const [task, setTask] = useState(!templates.length && !sourceClaimId);
   const [relative, setRelative] = useState(false);
   const [templateId, setTemplateId] = useState(templates[0]?.id ?? "");

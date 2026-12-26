@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef, type FormEvent } from "react";
-import { api, operationFor } from "./api";
+import { useApi, operationFor } from "./api";
 import { Link, useLocation } from "react-router-dom";
 import "./finance.css";
 
@@ -1219,6 +1219,7 @@ function PropertyTimeline({ events }: { events: NonNullable<Book["timeline"]> })
 }
 
 export function Finance({ section, admin }: { section: string; admin: boolean }) {
+  const api = useApi();
   const [book, load] = useState<Book>(),
     [error, fail] = useState(""),
     [busy, wait] = useState(false),
@@ -1427,7 +1428,7 @@ export function Finance({ section, admin }: { section: string; admin: boolean })
                   <p>
                     {s.account} · {s.coverage_start} to {s.coverage_end}
                   </p>
-                  <a href={"/api/v1/finance?source=" + s.id}>Download original</a>
+                  <a href={api.media("/api/v1/finance?source=" + s.id)}>Download original</a>
                   {s.preview.rows?.map((r, i) => (
                     <p key={i}>
                       {r.date} · {r.counterparty} · {r.kind} · {r.reference} · {money(r.amount, r.currency)}{" "}
@@ -1453,7 +1454,7 @@ export function Finance({ section, admin }: { section: string; admin: boolean })
                     <p key={filename}>
                       <a
                         href={
-                          "/api/v1/finance?source=" + s.id + "&attachment=" + encodeURIComponent(filename)
+                          api.media("/api/v1/finance?source=" + s.id + "&attachment=" + encodeURIComponent(filename))
                         }
                         download={filename}
                       >

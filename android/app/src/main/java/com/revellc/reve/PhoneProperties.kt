@@ -82,7 +82,7 @@ internal fun PhonePropertyDetails(model: WorkspaceModel) {
         PhoneLink("Stay earnings") { model.open(Page.Stays(property = property.id), rememberCurrent = true) }
         PhoneLink("Property activity") { model.open(Page.PropertyActivity(property.id), rememberCurrent = true) }
     }
-    if (role == "owner") {
+    if (role == "owner" || model.account?.access?.actor("owner")?.properties?.contains(property.id) == true) {
         PhoneLink("Notification preferences") { model.open(Page.NotificationPreferences(property.id), rememberCurrent = true) }
     }
     if (role == "manager") {

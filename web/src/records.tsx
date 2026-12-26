@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { api, APIError } from "./api";
+import { useApi, APIError } from "./api";
 
 type Result<T> = { value?: T; error?: string; denied?: boolean };
 
 export function RecordView<T>({ path, children }: { path: string; children: (value: T) => ReactNode }) {
+  const api = useApi();
   const [state, setState] = useState<Result<T>>({});
   const [attempt, setAttempt] = useState(0);
 

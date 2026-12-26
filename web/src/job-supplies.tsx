@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 
-import { api, type Job, type JobWork, type Role, type SupplyItem, type WorkerClaim } from "./api";
+import { useApi, type Job, type JobWork, type Role, type SupplyItem, type WorkerClaim } from "./api";
 import { LiveCapture } from "./live-capture";
 import { ChatAction } from "./chat";
 import { scheduleDate } from "./scheduling";
@@ -22,6 +22,7 @@ type SupplyAction =
   | { kind: "repair_complete" | "storage_short" | "review_receipt" | "record_repayment"; claimId: string };
 
 export function JobSupplies({ job, work, role, onChange }: { job: Job; work: JobWork; role: Role; onChange: (work: JobWork) => void }) {
+  const api = useApi();
   const { supplies } = work;
   const [form, setForm] = useState<WorkerClaim["kind"]>();
   const [repairPhoto, setRepairPhoto] = useState<File>();
@@ -224,7 +225,8 @@ export function JobSupplies({ job, work, role, onChange }: { job: Job; work: Job
 }
 
 function PhotoLink({ id, label }: { id: string; label: string }) {
-  return <a className="evidence-link" href={`/api/v1/media/${id}`} target="_blank" rel="noreferrer">{label}</a>;
+  const api = useApi();
+  return <a className="evidence-link" href={api.media(`/api/v1/media/${id}`)} target="_blank" rel="noreferrer">{label}</a>;
 }
 
 function ReadinessCheckbox() {

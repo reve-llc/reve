@@ -38,6 +38,8 @@ sealed interface Page {
     data object Spending : Page
     data object Notifications : Page
     data object More : Page
+    data object Settings : Page
+    data object Statement : Page
     data object ScheduleProperty : Page
     data class NotificationTarget(val id: String) : Page
     data class NotificationPreferences(val propertyId: String) : Page
@@ -58,12 +60,13 @@ sealed interface Page {
     data class PropertyActivity(val id: String) : Page
     data class NewIncomeReceipt(val propertyId: String) : Page
     data class IncomeDetails(val id: String) : Page
-    data class JobDetails(val id: String, val sourceClaimId: String? = null, val section: JobSection = JobSection.Overview) : Page
+    data class JobDetails(val id: String, val sourceClaimId: String? = null, val section: JobSection = JobSection.Overview, val review: Boolean = false) : Page
     data class GuestHandover(val checkinId: String) : Page
 }
 
 class WorkspaceModel(application: Application) : AndroidViewModel(application) {
-    private val api = ReveApi()
+    private val api get() = ReveApi(actor = account?.id)
+    private class Request(val api: ReveApi)
     private val offline = OfflineWork(application)
     private val restored = offline.session()
     private var token: String? = restored?.token
@@ -133,7 +136,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
     internal var notificationPreferences by mutableStateOf<NotificationPreferences?>(null)
         private set
     internal val pushAvailable = PushNotifications.available(application)
-    internal var pushEnabled by mutableStateOf(restored?.let { PushNotifications.consent(application, it.account.id) } == true)
+    internal var pushEnabled by mutableStateOf(restored?.let { PushNotifications.consent(application, it.account.ownerId) } == true)
         private set
 
     internal var profiles by mutableStateOf<List<JobProfile>>(emptyList())
@@ -155,8 +158,6 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
     var records by mutableStateOf<JSONObject?>(null)
         private set
 
-    var switchingRole by mutableStateOf(false)
-        private set
 
     init {
         viewModelScope.launch {
@@ -165,7 +166,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
                 snapshotFlow { busy }.first { !it }
                 val viewer = account ?: return@collect
                 val key = token ?: return@collect
-                if (!switchingRole && viewer.id == profile && showsInspections(page, viewer.role)) {
+                if (viewer.includes(profile) && showsInspections(page, viewer.role)) {
                     loadRecords(key, viewer, finance = false)
                 }
             }
@@ -174,22 +175,24 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
             openHome(restored.account)
             viewModelScope.launch {
                 try {
-                    val current = api.session(restored.token)
-                    if (token == restored.token && account?.id == current.id && !switchingRole) {
+                    val current = api.session(restored.token).withAccess(api.access(restored.token))
+                    if (token == restored.token) {
                         offline.setSession(SignIn(current, restored.token))
-                        account = current
+                        updateAccount(current)
+                        if (current.access != restored.account.access) reload()
                     }
-                } catch (_: IOException) {
+                } catch (failure: IOException) {
+                    if (failure is ApiError && failure.status == 401 && token == restored.token) clearSession()
                     // An offline restart can still show the last signed-in workspace.
                 }
             }
-            scheduleSync(restored.account.id)
+            scheduleProfiles(restored.account)
             if (pushEnabled) PushNotifications.scheduleRegistration(application)
         }
         if (pushAvailable && offline.pendingPushSignOuts().isNotEmpty()) PushNotifications.scheduleSignOut(application)
         viewModelScope.launch {
             OfflineWork.changes.collect {
-                if (switchingRole) return@collect
+
                 if (account != null && offline.session() == null) {
                     clearSession()
                     error = "Sign in to sync your saved work."
@@ -199,7 +202,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun openHome(user: Account) =
-        open(when (user.role) {
+        open(when (user.access?.actors?.firstOrNull()?.role ?: user.role) {
             "owner" -> Page.Properties
             "inspector" -> Page.Inspections
             else -> Page.Jobs
@@ -231,7 +234,6 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun open(next: Page, rememberCurrent: Boolean = false) {
-        if (switchingRole) return
         if (rememberCurrent) history = history + page else history = emptyList()
         navigate(next)
     }
@@ -242,19 +244,20 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         navigate(previous)
     }
 
-    fun canGoBack() = !switchingRole && history.isNotEmpty()
+    fun canGoBack() = history.isNotEmpty()
 
     fun reload() = navigate(page)
 
     internal fun searchStays(next: Page.Stays) {
-        if (page is Page.Stays && !switchingRole) navigate(next)
+        if (page is Page.Stays) navigate(next)
     }
 
     internal fun submitRecord(
-        change: JSONObject, finance: Boolean = false, saved: File? = null, photo: File? = null
+        change: JSONObject, finance: Boolean = false, saved: File? = null, photo: File? = null, actorId: String? = null
     ) {
         val key = token ?: return
-        val profile = account?.id ?: return
+        val profile = actorId ?: account?.id ?: return
+        if (account?.includes(profile) != true) return
         val fresh = !change.has("operation")
         if (fresh) change.put("operation", java.util.UUID.randomUUID().toString())
         runRequest {
@@ -269,7 +272,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             try {
-                api.records(key, finance, change)
+                ReveApi(actor = profile).records(key, finance, change)
                 if (saved != null) withContext(Dispatchers.IO) { acknowledgeFinding(saved, change) }
             } catch (failure: IOException) {
                 if (saved == null || failure is ApiError && failure.status < 500 &&
@@ -291,9 +294,20 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         val cache = File(getApplication<Application>().noBackupFilesDir, "inspections-" + viewer.id)
         runRequest {
             val result = try {
-                val data = api.records(key, finance)
-                if (viewer.role == "inspector") withContext(Dispatchers.IO) { cache.writeText(data.toString()) }
-                data
+                if (finance) api.records(key, true)
+                else {
+                    val access = viewer.access
+                    if (access == null) api.records(key, false)
+                    else {
+                        val queues = access.actors.map { actor ->
+                            val queue = ReveApi(actor = actor.id).records(key, false)
+                            // The offline copy must never contain another profile's checks or people.
+                            if (actor.role == "inspector") withContext(Dispatchers.IO) { cache.writeText(queue.toString()) }
+                            actor to queue
+                        }
+                        mergeInspections(queues)
+                    }
+                }
             } catch (failure: IOException) {
                 if (failure is ApiError || viewer.role != "inspector" || !cache.exists()) throw failure
                 withContext(Dispatchers.IO) { JSONObject(cache.readText()).put("offline", true) }
@@ -347,9 +361,15 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         settingsService = null
         publishedTemplateId = null
         val key = token ?: return
+        val previous = account ?: return
+        val actor = previous.access?.resolve(next, previous)
+        if (actor != null && actor.id != previous.id) {
+            downloadedJobs = emptyList()
+            account = previous.copy(id = actor.id, role = actor.role)
+        }
         val viewer = account ?: return
-        if (next == Page.More) return
-        val finance = next == Page.Finance || next is Page.StatementEntry
+        if (next == Page.More || next == Page.Settings) return
+        val finance = next == Page.Finance || next == Page.Statement || next is Page.StatementEntry
         if (finance || showsInspections(next, viewer.role)) {
             loadRecords(key, viewer, finance)
             return
@@ -378,16 +398,21 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
                     apply
                 }
                 Page.Properties, Page.ScheduleProperty -> {
-                    val result = api.properties(key)
-                    val apply = { properties = result }
+                    val result = if (next == Page.Properties) api.workspaceProperties(key) else api.properties(key)
+                    val access = api.access(key)
+                    val apply = { updateAccess(access); properties = result }
                     apply
                 }
-                Page.Finance, Page.Inspections, Page.Findings -> error("Handled before job navigation")
+                Page.Settings, Page.Statement, Page.Finance, Page.Inspections, Page.Findings -> error("Handled before job navigation")
                 Page.Claims, Page.Jobs -> {
-                    val result = if (viewer.role == "worker") offlineFallback { api.jobs(key) } else api.jobs(key)
+                    val access = offlineFallback { api.access(key) }
+                    val result = if (viewer.role == "worker") offlineFallback {
+                        if (next == Page.Claims) api.jobs(key) else api.workspaceJobs(key)
+                    } else api.workspaceJobs(key)
                     val apply = {
-                        if (viewer.role == "worker" && result != null) {
-                            offline.reconcileAssignments(viewer.id, result.map { it.id }.toSet())
+                        if (access != null) updateAccess(access)
+                        if (viewer.role == "worker" && result != null && access != null) {
+                            offline.reconcileAssignments(viewer.id, access.actor("worker")?.jobs.orEmpty().toSet())
                             refreshOfflineView()
                         }
                         usingDownloads = result == null
@@ -396,13 +421,15 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
                     apply
                 }
                 Page.Spending -> {
+                    val access = api.access(key)
                     val result = api.spendingRequests(key)
-                    val apply = { spendingRequests = result }
+                    val apply = { updateAccess(access); spendingRequests = result }
                     apply
                 }
                 Page.Chat -> {
+                    val access = api.access(key)
                     val result = api.conversations(key)
-                    val apply = { conversations = result }
+                    val apply = { updateAccess(access); conversations = result }
                     apply
                 }
                 is Page.ChatThread -> {
@@ -901,10 +928,10 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         }
         runRequest {
             PushNotifications.withRegisteredInstallation { installation ->
-                if (token == key) api.registerPush(key, installation)
+                if (token == key) ReveApi(actor = owner.ownerId).registerPush(key, installation)
                 // Preserve consent across navigation, but never switch it to another account.
                 if (token == key) {
-                    PushNotifications.setConsent(context, owner.id)
+                    PushNotifications.setConsent(context, owner.ownerId)
                     pushEnabled = true
                 }
             }
@@ -931,37 +958,49 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun signIn(email: String, password: String) = runRequest {
-        val result = api.signIn(email, password)
+        val result = configured(api.signIn(email, password))
         val apply = { installSession(result) }
         apply
     }
 
-    fun switchRole(role: String) {
-        val current = account ?: return
+    private suspend fun configured(session: SignIn): SignIn {
+        val access = api.access(session.token)
+        return session.copy(account = session.account.withAccess(access))
+    }
+
+    private fun scheduleProfiles(user: Account) {
+        user.access?.actors?.forEach { scheduleSync(it.id) } ?: scheduleSync(user.id)
+    }
+
+    private fun updateAccount(user: Account) {
+        val active = user.access?.actors?.find { it.id == account?.id }
+        account = if (active == null) user else user.copy(id = active.id, role = active.role)
+        scheduleProfiles(user)
+    }
+
+    private fun updateAccess(access: WorkspaceAccess) {
+        val session = offline.session()?.takeIf { it.token == token } ?: return
+        if (session.account.access == access) return
+        val updated = session.account.withAccess(access)
+        offline.setSession(session.copy(account = updated))
+        updateAccount(updated)
+    }
+
+    fun refreshAccess() {
         val key = token ?: return
-        if (busy || switchingRole || role == current.role || role !in current.roles) return
-        switchingRole = true
-        error = null
-        status = null
-        WorkSync.cancel(getApplication(), current.id)
-        viewModelScope.launch {
-            try {
-                val result = api.switchRole(key, role)
-                switchingRole = false
-                downloadedJobs = emptyList()
-                pendingPushTarget = null
-                installSession(result)
-            } catch (failure: ApiError) {
-                switchingRole = false
-                if (failure.status == 401) clearSession() else scheduleSync(current.id)
-                error = failure.message
-            } catch (_: IOException) {
-                switchingRole = false
-                scheduleSync(current.id)
-                error = "Could not switch workspace. Check your connection and try again."
-            } finally {
-                switchingRole = false
-            }
+        runRequest {
+            val result = api.access(key)
+            val apply = { updateAccess(result); status = "Access updated." }
+            apply
+        }
+    }
+
+    fun saveFavorites(favorites: List<String>) {
+        val key = token ?: return
+        runRequest {
+            val result = api.favorites(key, favorites)
+            val apply = { updateAccess(result); status = "Favorites saved." }
+            apply
         }
     }
 
@@ -969,10 +1008,10 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         offline.setSession(result)
         token = result.token
         account = result.account
-        pushEnabled = PushNotifications.consent(getApplication(), result.account.id)
+        pushEnabled = PushNotifications.consent(getApplication(), result.account.ownerId)
         val pending = pendingPushTarget
         if (pending == null) openHome(result.account) else open(Page.NotificationTarget(pending))
-        scheduleSync(result.account.id)
+        scheduleProfiles(result.account)
         if (pushEnabled) PushNotifications.scheduleRegistration(getApplication())
     }
 
@@ -986,10 +1025,9 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun signOut() {
-        if (switchingRole) return
         val key = token ?: return
         val context = getApplication<Application>()
-        val session = account?.let { SignIn(it, key) }
+        val session = offline.session()
         pendingPushTarget = null
         if (pushAvailable && session != null) {
             offline.deferPushSignOut(session)
@@ -1209,7 +1247,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
     private class WorkInputError(message: String) : IOException(message)
 
     fun join(code: String) = runRequest {
-        val result = api.join(code)
+        val result = configured(api.join(code))
         val apply = { installSession(result) }
         apply
     }
@@ -1249,7 +1287,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun clearSession() {
-        account?.let { WorkSync.cancel(getApplication(), it.id) }
+        account?.access?.actors?.forEach { WorkSync.cancel(getApplication(), it.id) } ?: account?.let { WorkSync.cancel(getApplication(), it.id) }
         if (pushAvailable) PushNotifications.setConsent(getApplication(), null, resetSeen = true)
         pushEnabled = false
         offline.setSession(null)
@@ -1259,15 +1297,16 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         open(Page.SignInPage)
     }
 
-    private fun runRequest(operation: suspend () -> () -> Unit) {
+    private fun runRequest(operation: suspend Request.() -> () -> Unit) {
         if (busy) return
         busy = true
         error = null
         status = null
         val current = navigationVersion
+        val request = Request(api)
         viewModelScope.launch {
             try {
-                val apply = operation()
+                val apply = request.operation()
                 if (current == navigationVersion) apply()
             } catch (cancelled: CancellationException) {
                 throw cancelled

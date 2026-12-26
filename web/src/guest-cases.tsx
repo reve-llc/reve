@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { api, operationFor } from "./api";
+import { useApi, operationFor } from "./api";
 import { RecordView } from "./records";
 import { scheduleDate, serviceName, useSave } from "./scheduling";
 
@@ -37,6 +37,7 @@ function money(value: number, currency: string) {
 }
 
 function useCaseSave() {
+  const api = useApi();
   const operation = useRef<ReturnType<typeof operationFor> | undefined>(undefined);
   const { saving, save, error } = useSave();
   const change = (path: string, data: object, done: (k: Detail) => void) => save(async () => {
@@ -110,6 +111,7 @@ function CaseIndex({ index }: { index: Index }) {
 }
 
 function CaseDetail({ initial }: { initial: Detail }) {
+  const api = useApi();
   const [k, set] = useState(initial);
   const [action, choose] = useState("manual");
   const { change, error, saving } = useCaseSave();
@@ -203,7 +205,7 @@ function CaseDetail({ initial }: { initial: Detail }) {
         <p>{e.actor} · {scheduleDate(e.at)} · Revision {e.revision}</p>
         {e.amount != null && <p>{money(e.amount,e.currency || k.currency)}</p>}
         {e.note && <p>{e.note}</p>}{e.reason && <p>{e.reason}</p>}
-        {e.inspectionEvent && <a href={"/api/v1" + endpoint + "/" + k.id + "/photos/" + e.inspectionEvent} target="_blank" rel="noreferrer">Inspection photo</a>}
+        {e.inspectionEvent && <a href={api.media("/api/v1" + endpoint + "/" + k.id + "/photos/" + e.inspectionEvent)} target="_blank" rel="noreferrer">Inspection photo</a>}
         {e.workerClaimId && <p>Worker claim · {e.workerClaimId}</p>}
       </article>)}
     </section>

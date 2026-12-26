@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { api } from "./api";
+import { useApi } from "./api";
 import { RecordView } from "./records";
 import { serviceName, useSave } from "./scheduling";
 
@@ -30,6 +30,7 @@ export function GuestRules({ connection, properties }: {
 }
 
 function Rules({ initial, path }: { initial: View; path: string }) {
+  const api = useApi();
   const [view, setView] = useState(initial);
   const [workflow, select] = useState("inquiry");
   const [notice, setNotice] = useState("");

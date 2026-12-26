@@ -184,7 +184,8 @@ func (f *financeWork) apply() error {
 		if f.user.Role != "owner" {
 			return invalidFinance
 		}
-		return f.exec(`UPDATE finance_terms SET confirmed_at=now() WHERE id=$1 AND owner_id=$2 AND confirmed_at IS NULL AND property_id=$3`, c.ID, actor, c.Property)
+		return f.exec(`UPDATE finance_terms SET confirmed_at=now() WHERE id=$1 AND owner_id=$2 AND confirmed_at IS NULL AND property_id=$3
+            AND independent_review(property_id,'approval',$2,(SELECT actor FROM finance_operations WHERE id=$1))`, c.ID, actor, c.Property)
 	case "simulate":
 		return f.simulate(&integration.Simulator{Duplicate: true, Offline: c.Mode == "offline"})
 	case "close":

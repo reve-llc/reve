@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { api, APIError, operationFor } from "./api";
+import { useApi, APIError, operationFor } from "./api";
 import { RecordView } from "./records";
 import { scheduleDate } from "./scheduling";
 
@@ -20,6 +20,7 @@ type Context = {
 };
 
 export function ChatAction({ context, label }: { context: Context; label: string }) {
+  const api = useApi();
   const navigate = useNavigate();
   const inFlight = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -50,6 +51,7 @@ export function ChatAction({ context, label }: { context: Context; label: string
 }
 
 export function ChatInbox() {
+  const api = useApi();
   const [threads, setThreads] = useState<Conversation[]>();
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -60,7 +62,7 @@ export function ChatInbox() {
       if (pending || document.visibilityState === "hidden") return;
       pending = true;
       try {
-        const current = await api<Conversation[]>("/conversations", { signal: abort.signal });
+        const current = await api<Conversation[]>("/workspace/conversations", { signal: abort.signal });
         if (!abort.signal.aborted) {
           setThreads(current);
           setError("");
@@ -133,6 +135,7 @@ function mergeMessages(existing: Message[], incoming: Message[]) {
 function ChatThread({ thread, viewerId, initialReference, path }: {
   thread: Conversation; viewerId: string; initialReference?: Reference; path: string;
 }) {
+  const api = useApi();
   const [page, setPage] = useState<Page>();
   const [reference, setReference] = useState(initialReference);
   const [draft, setDraft] = useState("");

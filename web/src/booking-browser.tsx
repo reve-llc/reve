@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { api, operationFor } from "./api";
+import { useApi, operationFor } from "./api";
 import { RecordView } from "./records";
 import { useSave } from "./scheduling";
 
@@ -29,6 +29,7 @@ export function BrowserPanel({ connection, owner = false }: { connection: string
 }
 
 function Controls({initial, path, owner, connection}: {initial: BrowserState; path: string; owner: boolean; connection: string}) {
+  const api = useApi();
   const [state, update] = useState(initial);
   const {save, saving, error} = useSave();
   const [text, setText] = useState("");

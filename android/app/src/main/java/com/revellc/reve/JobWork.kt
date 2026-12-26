@@ -284,7 +284,7 @@ internal class Walkthrough(
 @Composable
 internal fun rememberWalkthrough(model: WorkspaceModel): Walkthrough? {
     val page = model.page as? Page.JobDetails ?: return null
-    if (page.jobSection != JobSection.Checklist || model.account?.role != "worker" || model.switchingRole) return null
+    if (page.jobSection != JobSection.Checklist || model.account?.role != "worker") return null
     val work = model.work
     val operations = model.pendingWork.filter { it.group == WorkGroup.Checklist }
     val attempt = work?.optInt("attempt")

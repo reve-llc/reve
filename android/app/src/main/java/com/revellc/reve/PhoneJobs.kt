@@ -116,7 +116,7 @@ internal fun JobsPage(model: WorkspaceModel, propertyName: String? = null) {
     ) {
         Text(propertyName ?: dayLabel.format(today), Modifier.align(Alignment.CenterVertically),
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (root && role == "manager") {
+        if (root && model.account?.roles?.contains("manager") == true) {
             Button(onClick = { model.open(Page.ScheduleProperty, rememberCurrent = true) }) { Text("Schedule job") }
         }
     }
@@ -195,7 +195,7 @@ internal fun JobsPage(model: WorkspaceModel, propertyName: String? = null) {
                     job = job, time = time, status = status, showProperty = root,
                     context = listOfNotNull("Task".takeIf { job.task }, "Automatic".takeIf { job.automatic }, "Downloaded".takeIf { job.id in downloaded }, claims).joinToString(" · "),
                     onOpen = {
-                        val section = if (role == "worker" && job.checklist != null && job.checkinMode == null) {
+                        val section = if (model.account?.access?.actor("worker")?.jobs?.contains(job.id) == true && job.checklist != null && job.checkinMode == null) {
                             JobSection.Checklist
                         } else JobSection.Overview
                         model.open(Page.JobDetails(job.id, section = section), rememberCurrent = true)
@@ -351,7 +351,10 @@ private fun JobOverview(model: WorkspaceModel, job: Job, chatKind: String) {
         PhoneLink("Visit") { model.open(Page.JobDetails(job.id, section = JobSection.Visit), rememberCurrent = true) }
     }
     if (model.work?.has("supplies") == true) {
-        PhoneLink("Supplies and claims") { model.open(Page.JobDetails(job.id, section = JobSection.Supplies), rememberCurrent = true) }
+        PhoneLink("Supplies and claims") { model.open(Page.JobDetails(job.id, section = JobSection.Supplies, review = model.account?.role == "manager"), rememberCurrent = true) }
+    }
+    if (model.account?.role == "worker" && model.account?.access?.actor("manager")?.jobs?.contains(job.id) == true) {
+        PhoneLink("Review job and claims") { model.open(Page.JobDetails(job.id, review = true), true) }
     }
     JobOfflineControls(model, job)
     if (!model.usingDownloads) {

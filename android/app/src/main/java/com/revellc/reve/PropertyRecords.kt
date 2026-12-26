@@ -129,9 +129,10 @@ internal fun InspectionScreen(model: WorkspaceModel) {
     if (account.role != "inspector") PhoneBack(model, Page.More)
     val data = model.records ?: return
     if (data.optBoolean("offline")) PhoneNotice("Offline · Showing saved assignments", NoticeKind.Info)
-    val folder = File(LocalContext.current.noBackupFilesDir, "findings-" + account.id)
+    val files = LocalContext.current.noBackupFilesDir
+    fun pendingFile(row: JSONObject) = File(File(files, "findings-" + row.optString("actorId", account.id)), row.getString("id"))
     val assignments = data.rows("people")
-    if (account.role == "manager" && assignments.isNotEmpty()) {
+    if ("manager" in account.roles && assignments.isNotEmpty() && model.page == Page.Inspections) {
         var selected by remember { mutableStateOf(assignments.first()) }
         var standards by remember { mutableStateOf("") }
         Choice("Job and inspector", selected, assignments, {
@@ -140,18 +141,20 @@ internal fun InspectionScreen(model: WorkspaceModel) {
         OutlinedTextField(standards, { standards = it }, label = { Text("Checklist and known issues") })
         Button(enabled = standards.isNotBlank() && !model.busy, onClick = {
             model.submitRecord(JSONObject().put("action","assign").put("required",true)
-                .put("job",selected.getString("job")).put("inspector",selected.getString("id")).put("note",standards))
+                .put("job",selected.getString("job")).put("inspector",selected.getString("id")).put("note",standards), actorId = account.access?.actor("manager")?.id)
         }) { Text("Assign required inspection") }
     }
     TextButton(onClick = model::reload, enabled = !model.busy) { Text("Refresh inspections") }
     val records = data.rows("records").filter {
-        model.page != Page.Findings || it.rows("history").isNotEmpty() || File(folder,it.getString("id")).exists()
+        model.page != Page.Findings || it.rows("history").isNotEmpty() || pendingFile(it).exists()
     }
     if (records.isEmpty()) Text(if (model.page == Page.Findings) "No findings yet." else "No inspections assigned.")
-    records.forEach { i -> key(i.getString("id")) {
+    records.forEach { i -> key(i.getString("id"), i.optString("actorId")) {
         val state = i.getString("state")
         val id = i.getString("id")
-        val pending = File(folder, id)
+        val pending = pendingFile(i)
+        val role = i.optString("actorRole", account.role)
+        val actor = i.optString("actorId", account.id)
         HorizontalDivider()
         SectionHeading(i.getString("property"))
         Text(i.getString("title") + " · " + state)
@@ -189,7 +192,7 @@ internal fun InspectionScreen(model: WorkspaceModel) {
                     "Saved on this phone · " + draft.getString("action") + " · " + draft.getString("note"),
                     NoticeKind.Info
                 )
-                Button(enabled = !model.busy, onClick = { model.submitRecord(draft, saved = pending) }) {
+                Button(enabled = !model.busy, onClick = { model.submitRecord(draft, saved = pending, actorId = actor) }) {
                     Text("Retry sync")
                 }
             }
@@ -208,18 +211,18 @@ internal fun InspectionScreen(model: WorkspaceModel) {
                 photo?.let { ShotPreview(it, "photo", "Finding", Modifier.fillMaxWidth().heightIn(max = 220.dp)) }
             }
             val actions = when {
-                account.role == "owner" -> emptyList()
+                role == "owner" -> emptyList()
                 chat -> listOf("message" to "Send message")
-                account.role == "inspector" && state in listOf("assigned","corrected") ->
+                role == "inspector" && state in listOf("assigned","corrected") ->
                     listOf("passed" to "Pass inspection","returned" to "Request correction")
-                account.role == "worker" && state == "returned" -> listOf("corrected" to "Request verification")
+                role == "worker" && state == "returned" -> listOf("corrected" to "Request verification")
                 else -> listOf("message" to "Send message")
             }
             (actions + ("maintenance" to "Report maintenance")).forEach { (action,label) ->
                 Button(enabled = !model.busy && text.isNotBlank(), onClick = {
                     val change = JSONObject().put("action", action).put("id", id)
                         .put("note", text).put("severity", severity)
-                    model.submitRecord(change, saved = pending, photo = photo)
+                    model.submitRecord(change, saved = pending, photo = photo, actorId = actor)
                 }) { Text(label) }
             }
         }

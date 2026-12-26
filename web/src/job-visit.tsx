@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { api, type JobVisit, type JobWork, type VisitEvent } from "./api";
+import { useApi, type JobVisit, type JobWork, type VisitEvent } from "./api";
 import { scheduleDate } from "./scheduling";
 
 const events = [
@@ -8,6 +8,7 @@ const events = [
 ] as const;
 
 export function JobVisitPanel({ jobId, initial, worker }: { jobId: string; initial: JobVisit; worker: boolean }) {
+  const api = useApi();
   const [visit, setVisit] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

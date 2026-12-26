@@ -48,18 +48,11 @@ section + section { margin-top: 1.75rem; }
 button.google-sign-in { display: inline-grid; place-items: center; padding: 0; border: 0; background: none; }
 .google-sign-in:hover:not(:disabled) img { filter: brightness(.96); }
 .auth-content > p.error { color: var(--error); }
-.workspace { display: grid; grid-template-columns: 15rem minmax(0, 1fr); grid-template-rows: auto 1fr; min-height: 100vh; }
+.workspace { display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: auto 1fr auto; min-height: 100dvh; }
 .topbar { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; }
-.account { display: flex; align-items: center; gap: .75rem; min-width: 0; }
+.account { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; min-width: 0; }
 .account span { overflow-wrap: anywhere; color: var(--muted); }
 .account button { flex: none; }
-.sidebar { padding: 1.5rem 1rem; background: var(--surface); border-right: 1px solid var(--border); }
-.sidebar p { margin: 0 .6rem .75rem; font-size: .875rem; font-weight: 600; }
-.sidebar label { margin: 0 .6rem .75rem; font-size: .875rem; }
-.sidebar nav { display: flex; flex-direction: column; gap: .25rem; }
-.sidebar a { display: flex; align-items: center; padding: .55rem .65rem; min-height: 44px; border-radius: .45rem; text-decoration: none; }
-.sidebar a:hover, .sidebar a[aria-current="page"] { background: var(--selected); }
-.sidebar a[aria-current="page"] { font-weight: 650; }
 .workspace-content { width: min(100%, 62rem); padding: 2.5rem clamp(1.25rem, 5vw, 3.5rem); }
 .records { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border); }
 .records li { border-bottom: 1px solid var(--border); }
@@ -78,11 +71,7 @@ button.google-sign-in { display: inline-grid; place-items: center; padding: 0; b
 .back { display: inline-block; margin-bottom: .9rem; padding-block: .5rem; }
 
 @media (max-width: 620px) {
-  .workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr; }
   .topbar, .auth-header { padding-inline: 1rem; }
-  .sidebar { border-right: 0; border-bottom: 1px solid var(--border); padding: .8rem 1rem; }
-  .sidebar nav { flex-direction: row; flex-wrap: wrap; }
-  .sidebar p { margin-bottom: .25rem; }
   .workspace-content { padding-top: 1.5rem; }
 }
 
@@ -199,3 +188,43 @@ button.google-sign-in { display: inline-grid; place-items: center; padding: 0; b
 .reservation-grid button.occupied { background: var(--selected); }
 .reservation-grid button:hover { border-color: var(--hover); }
 .reservation-grid button[aria-pressed=true], .reservation-grid button[aria-pressed=true] small { color: var(--white); background: var(--ink); }
+.workspace-content { margin-inline: auto; min-width: 0; grid-row: 2; }
+.workspace-nav {
+  grid-row: 3;
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: center;
+  padding: .35rem .25rem calc(.35rem + env(safe-area-inset-bottom));
+}
+.workspace-nav a, .directory a {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: .5rem;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+  font-weight: 600;
+}
+.workspace-nav a {
+  flex: 1 1 0;
+  max-width: 10rem;
+  min-width: 0;
+  justify-content: center;
+  text-align: center;
+  border-radius: .5rem;
+}
+.workspace-nav a:hover, .directory a:hover, .workspace-nav [aria-current] { background: var(--selected); }
+.workspace-nav [aria-current] { text-decoration: underline; }
+.directory { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(14rem,100%),1fr)); gap:0 1rem; margin-bottom:1.5rem; }
+.directory a, .favorite-list li { border-bottom:1px solid var(--border); }
+.favorite-list { list-style:none; padding:0; }
+.favorite-list li { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; padding-block:.5rem; min-height: 56px; }
+.favorite-list strong { margin-right:auto; }
+.favorite-list button { min-height: 48px; }
+@media(max-width:480px) {
+  .workspace-nav a { flex:1 1 auto; min-width:48px; padding:.25rem .05rem; font-size:.75rem; }
+}

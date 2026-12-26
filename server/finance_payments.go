@@ -16,7 +16,7 @@ func (f *financeWork) payment() error {
 			return invalidFinance
 		}
 		if err := f.exec(`UPDATE finance_bills b SET owner_approved=true,state=CASE WHEN payment_ref IS NULL THEN 'validated' ELSE 'settled' END FROM finance_terms a
- WHERE b.agreement=a.id AND a.owner_id=$1 AND b.property_id=$2 AND b.id=$3 AND b.state IN ('awaiting owner','settled') AND NOT b.owner_approved`, f.user.ID, c.Property, c.ID); err != nil {
+ WHERE b.agreement=a.id AND a.owner_id=$1 AND b.property_id=$2 AND b.id=$3 AND b.state IN ('awaiting owner','settled') AND NOT b.owner_approved AND independent_review(b.property_id,'approval',$1,b.manager)`, f.user.ID, c.Property, c.ID); err != nil {
 			return err
 		}
 		return f.event(c.ID, "", "Owner approved invoice")
@@ -61,6 +61,11 @@ func (f *financeWork) payment() error {
 	charge := t.Amount + agreement.Fee(t.Amount, terms.Rate(r.Category, false))
 	state := "validated"
 	approved := charge <= terms.Limit
+	if approved {
+		if err := f.row("SELECT independent_review($1,'approval',$2,$3)", c.Property, c.Owner, f.user.ID).Scan(&approved); err != nil {
+			return err
+		}
+	}
 	if !approved {
 		state = "awaiting owner"
 	}

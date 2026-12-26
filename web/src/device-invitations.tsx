@@ -1,3 +1,4 @@
+import { useApi } from "./api";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { QRCodeCanvas } from "qrcode.react";
@@ -97,6 +98,7 @@ function Share({ sent, property, done }: { sent: Invitation; property: string; d
 }
 
 export function DeviceAccounts({ properties }: { properties: Property[] }) {
+  const api = useApi();
   const [sent, setSent] = useState<Invitation>();
   const [devices, setDevices] = useState<Device[]>([]);
   const [busy, setBusy] = useState(true);

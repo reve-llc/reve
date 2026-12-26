@@ -13,7 +13,7 @@ import java.net.URI
 
 private const val API_ROOT = "/api/v1"
 
-data class Account(val id: String, val name: String, val role: String, val roles: List<String> = listOf(role)) {
+data class Account(val id: String, val name: String, val role: String, val roles: List<String> = listOf(role), val access: WorkspaceAccess? = null) {
     val workspaceName: String get() = workspaceName(role)
 }
 
@@ -28,7 +28,7 @@ internal fun JSONObject.account(): Account {
     val role = getString("role")
     val roles = optJSONArray("roles")
     return Account(getString("id"), getString("name"), role,
-        roles?.let { List(it.length(), it::getString) } ?: listOf(role))
+        roles?.let { List(it.length(), it::getString) } ?: listOf(role), optString("access").takeIf { it.isNotBlank() }?.let(::WorkspaceAccess))
 }
 
 data class Property(val id: String, val name: String, val accessInstructions: String)
@@ -70,7 +70,7 @@ private fun JSONObject.deviceAccount() = DeviceAccount(
 
 class ApiError(val status: Int, message: String) : IOException(message)
 
-class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
+class ReveApi(private val baseUrl: String = BuildConfig.API_URL, private val actor: String? = null) {
     internal suspend fun records(token: String, finance: Boolean, changes: JSONObject? = null) =
         JSONObject(request(if (finance) "/finance" else "/inspections", token,
             if (changes == null) "GET" else "POST", changes))
@@ -97,6 +97,10 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
             connection.connectTimeout = 10_000
             connection.readTimeout = 15_000
             connection.setRequestProperty("Accept", if (download == null && readImage == null) "application/json" else "*/*")
+            if (actor != null && token != null && !path.startsWith("/session") && !path.startsWith("/workspace")) {
+                connection.setRequestProperty("X-Reve-Context", actor)
+                connection.setRequestProperty("X-Reve-Profile", actor)
+            }
             profile?.let {
                 connection.useCaches = false
                 connection.setRequestProperty("X-Reve-Profile", it)
@@ -158,17 +162,23 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
     suspend fun session(token: String): Account =
         JSONObject(request("/session", token)).getJSONObject("user").account()
 
-    suspend fun switchRole(token: String, role: String): SignIn {
-        val result = JSONObject(request("/native/session/role", token, "POST", JSONObject().put("role", role)))
-        return SignIn(result.getJSONObject("user").account(), result.getString("token"))
-    }
+    suspend fun access(token: String) = WorkspaceAccess(request("/workspace", token))
+
+    suspend fun favorites(token: String, sections: List<String>) =
+        WorkspaceAccess(request("/workspace/favorites", token, "PUT", JSONObject().put("favorites", JSONArray(sections))))
+
+    suspend fun workspaceProperties(token: String) =
+        JSONArray(request("/workspace/properties", token)).records { property(it) }
+
+    suspend fun workspaceJobs(token: String) =
+        JSONArray(request("/workspace/jobs", token)).records { job(it) }
 
     suspend fun signOut(token: String) {
         request("/session", token, method = "DELETE")
     }
 
     internal suspend fun conversations(token: String): List<Conversation> =
-        JSONArray(request("/conversations", token)).records(::conversation)
+        JSONArray(request("/workspace/conversations", token)).records(::conversation)
 
     internal suspend fun conversation(token: String, id: String): Conversation =
         conversation(JSONObject(request("/conversations/$id", token)))
@@ -320,7 +330,7 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL) {
     }
 
     internal suspend fun spendingRequests(token: String): List<SpendingRequest> =
-        JSONArray(request("/spending-requests", token)).records(::spendingRequest)
+        JSONArray(request("/workspace/spending-requests", token)).records(::spendingRequest)
 
     internal suspend fun approvalRules(token: String, propertyId: String): List<ApprovalRule> =
         JSONArray(request("/properties/$propertyId/approval-rules", token)).records(::approvalRule)

@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { api, operationFor } from "./api";
+import { useApi, operationFor } from "./api";
 import { RecordView } from "./records";
 import { serviceName, useSave } from "./scheduling";
 
@@ -32,6 +32,7 @@ const fields = <>
 </>;
 
 function Entries({ data, book, saved }: { data: Account; book: Book; saved: () => void }) {
+  const api = useApi();
   const [stay, choose] = useState(data.stays[0]?.id);
   const [kind, setKind] = useState("gross");
   const { save, saving, error } = useSave();

@@ -75,7 +75,7 @@ internal object PushNotifications {
 
     suspend fun unregisterIfDisabled(context: Context, remove: suspend () -> Unit = {}) = registrationLock.withLock {
         val account = OfflineWork(context).session()?.account
-        if (available(context) && (account == null || !consent(context, account.id) || !allowed(context))) {
+        if (available(context) && (account == null || !consent(context, account.ownerId) || !allowed(context))) {
             remove()
             withTimeoutOrNull(20_000) {
                 FirebaseMessaging.getInstance().unregister().await()
@@ -98,7 +98,7 @@ internal object PushNotifications {
     fun showUpdate(context: Context, id: String) = synchronized(lock) {
         if (!notificationID.matches(id) || !allowed(context)) return
         val account = OfflineWork(context).session()?.account ?: return
-        if (!consent(context, account.id)) return
+        if (!consent(context, account.ownerId)) return
         val store = context.getSharedPreferences("workspace-push", Context.MODE_PRIVATE)
         val seen = store.getString(SEEN, "").orEmpty().split(',').filter(String::isNotEmpty)
         if (id in seen) return
@@ -141,11 +141,11 @@ class PushRegistrationWorker(context: Context, parameters: WorkerParameters) : C
         val context = applicationContext
         val offline = OfflineWork(context)
         val session = offline.session() ?: return Result.success()
-        val api = ReveApi()
+        val api = ReveApi(actor = session.account.ownerId)
         return try {
-            if (PushNotifications.consent(context, session.account.id) && PushNotifications.allowed(context)) {
+            if (PushNotifications.consent(context, session.account.ownerId) && PushNotifications.allowed(context)) {
                 PushNotifications.withRegisteredInstallation { installation ->
-                    if (offline.session() == session && PushNotifications.consent(context, session.account.id)) {
+                    if (offline.session() == session && PushNotifications.consent(context, session.account.ownerId)) {
                         api.registerPush(session.token, installation)
                     }
                 }

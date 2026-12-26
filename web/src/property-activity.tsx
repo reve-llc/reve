@@ -1,7 +1,7 @@
 import { ChatAction } from "./chat";
 import { useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { api, APIError, operationFor, type IncomeReceipt, type Property, type PropertyActivityEntry, type Role } from "./api";
+import { useApi, APIError, operationFor, type IncomeReceipt, type Property, type PropertyActivityEntry, type Role } from "./api";
 import { RecordView } from "./records";
 import { scheduleDate, serviceName } from "./scheduling";
 
@@ -57,6 +57,7 @@ export function IncomeDetails({ role }: { role: Role }) {
 }
 
 function IncomeRecord({ initial, canCorrect }: { initial: IncomeReceipt; canCorrect: boolean }) {
+  const api = useApi();
   const [record, setRecord] = useState(initial);
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -94,6 +95,7 @@ function IncomeForm({ path, initial, onSaved, onCancel, onReload }: {
   path: string; initial?: IncomeReceipt; onSaved: (result: IncomeReceipt) => void;
   onCancel?: () => void; onReload?: () => Promise<void>;
 }) {
+  const api = useApi();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [conflict, setConflict] = useState(false);

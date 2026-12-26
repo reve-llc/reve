@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api } from "./api";
+import { useApi } from "./api";
 import { RecordView } from "./records";
 import { useSave } from "./scheduling";
 
@@ -20,6 +20,7 @@ export function BookingEmail({ connection }: { connection: string }) {
 }
 
 function EmailReview({ path, connection, initial }: { path: string; connection: string; initial: MailView }) {
+  const api = useApi();
   const [view, setView] = useState(initial);
   const { save, saving, error } = useSave();
   const submit = (body?: object, offset = view.offset) => void save(async () => {
@@ -61,7 +62,7 @@ function EmailReview({ path, connection, initial }: { path: string; connection: 
         <button className="secondary" disabled={saving || !view.sender} onClick={() => submit({ action: "retry", delivery: d.id })}>Retry import</button>
       </> : <p>{d.record} · revision {d.revision}</p>}
       {d.files.map((file, index) => <p key={file}>
-        <a href={"/api/v1" + path + "/files/" + file} download>Download untrusted attachment {index + 1}</a>
+        <a href={api.media("/api/v1" + path + "/files/" + file)} download>Download untrusted attachment {index + 1}</a>
       </p>)}
     </article>)}
     {(view.more || view.offset > 0) && <div className="work-actions">

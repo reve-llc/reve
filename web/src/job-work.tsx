@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { api, type ChecklistStep, type EvidenceKind, type Job, type JobWork, type Role, type WorkAction, type WorkState } from "./api";
+import { useApi, type ChecklistStep, type EvidenceKind, type Job, type JobWork, type Role, type WorkAction, type WorkState } from "./api";
 import { LiveCapture } from "./live-capture";
 import { JobSupplies } from "./job-supplies";
 import { JobVisitPanel } from "./job-visit";
@@ -59,6 +59,7 @@ function JobWorkContent({ initial, path, job, role, refresh }: {
 function JobWorkPanel({ path, work, setWork, job, steps, role, refresh }: {
   path: string; work: JobWork; setWork: (value: JobWork) => void; job: Job; steps: ChecklistStep[]; role: Role; refresh: () => void;
 }) {
+  const api = useApi();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [options, setOptions] = useState(false);
@@ -181,7 +182,8 @@ function JobWorkPanel({ path, work, setWork, job, steps, role, refresh }: {
 }
 
 function EvidenceLink({ item }: { item: JobWork["evidence"][number] }) {
-  return <a className="evidence-link" href={`/api/v1/media/${item.mediaId}`} target="_blank" rel="noreferrer">View {item.kind}</a>;
+  const api = useApi();
+  return <a className="evidence-link" href={api.media(`/api/v1/media/${item.mediaId}`)} target="_blank" rel="noreferrer">View {item.kind}</a>;
 }
 
 function SelectReference({ steps, work, busy, save }: {
@@ -212,6 +214,7 @@ function CurrentStop({ step, index, count, work, path, job, busy, complete, capt
   step: ChecklistStep; index: number; count: number; work: JobWork; path: string; job: Job; busy: boolean;
   complete: () => void; capture: (id: string, file: File) => Promise<boolean>;
 }) {
+  const api = useApi();
   const [extra, setExtra] = useState<EvidenceKind>();
   const [loaded, setLoaded] = useState<string>();
   const [unavailable, setUnavailable] = useState(false);
@@ -236,8 +239,8 @@ function CurrentStop({ step, index, count, work, path, job, busy, complete, capt
         {reference ? <div>
           <strong>Match this {kind}</strong>
           {unavailable ? <p>Reference unavailable. Check your connection and refresh.</p> :
-            kind === "photo" ? <img src={`/api/v1${path}/reference/${reference.mediaId}`} onLoad={() => setLoaded(reference.mediaId)} onError={() => setUnavailable(true)} alt="Reference photo" /> :
-              <video src={`/api/v1${path}/reference/${reference.mediaId}`} onLoadedMetadata={() => setLoaded(reference.mediaId)} onError={() => setUnavailable(true)} aria-label="Reference video" playsInline controls />}
+            kind === "photo" ? <img src={api.media(`/api/v1${path}/reference/${reference.mediaId}`)} onLoad={() => setLoaded(reference.mediaId)} onError={() => setUnavailable(true)} alt="Reference photo" /> :
+              <video src={api.media(`/api/v1${path}/reference/${reference.mediaId}`)} onLoadedMetadata={() => setLoaded(reference.mediaId)} onError={() => setUnavailable(true)} aria-label="Reference video" playsInline controls />}
         </div> : job.kind !== "task" && <p>No reference {kind} yet. Follow the position above.</p>}
         <LiveCapture key={kind} kind={kind} busy={busy || !!reference && (unavailable || loaded !== reference.mediaId)} onUse={async (file, id) => {
           const accepted = await capture(id, file);

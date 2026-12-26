@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { api, type ApprovalRule, type Property } from "./api";
+import { useApi, type ApprovalRule, type Property } from "./api";
 import { RecordView } from "./records";
 
 export function ApprovalRules() {
@@ -26,6 +26,7 @@ function PropertyRules({ properties }: { properties: Property[] }) {
 }
 
 function RuleEditor({ path, initial }: { path: string; initial: ApprovalRule[] }) {
+  const api = useApi();
   const [rules, setRules] = useState(initial);
   const [editing, setEditing] = useState<ApprovalRule>();
   const [byCategory, setByCategory] = useState(false);
