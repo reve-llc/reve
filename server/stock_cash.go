@@ -14,10 +14,10 @@ import (
 func checkWorkday(ctx context.Context, db queryRow, login string, spending bool) error {
 	var missing, suspended, restricted bool
 	err := db.QueryRow(ctx, `SELECT
- EXISTS(SELECT FROM cash_accounts a JOIN stock_groups g ON g.id=a.company WHERE a.person=$1 AND NOT EXISTS(
+ EXISTS(SELECT FROM active_cash a JOIN stock_groups g ON g.id=a.company WHERE a.person=$1 AND NOT EXISTS(
  SELECT FROM cash_declarations d WHERE d.account=a.id AND d.business_day=(now() AT TIME ZONE g.zone)::date)),
- EXISTS(SELECT FROM pending_cash WHERE person=$1 AND restriction='Suspend work'),
- EXISTS(SELECT FROM pending_cash WHERE person=$1 AND restriction='Restrict spending')`, login).Scan(&missing, &suspended, &restricted)
+ EXISTS(SELECT FROM pending_cash d JOIN active_cash a ON a.id=d.account WHERE a.person=$1 AND d.restriction='Suspend work'),
+ EXISTS(SELECT FROM pending_cash d JOIN active_cash a ON a.id=d.account WHERE a.person=$1 AND d.restriction='Restrict spending')`, login).Scan(&missing, &suspended, &restricted)
 	if err != nil {
 		return err
 	}
@@ -77,7 +77,7 @@ func (s *stockSession) moneyRows(name string) error {
 			if a.Confirmed {
 				continue
 			}
-			r := s.add("Start your working day", a.ID, name+" · "+a.Day, "Expected pocket money · "+stockMoney(a.Amount)+" "+a.Currency)
+			r := s.add("Start your working day", a.ID, name+" · "+a.Day, "Expected pocket money · "+stockMoney(a.Amount)+"\u00a0"+a.Currency)
 			r.offer("confirm", "Confirm amount", func() error { return s.declare(a, a.Amount) })
 			r.offer("declare", "Enter different amount", func() error {
 				n, err := stockAmount(v["amount"], a.Currency)

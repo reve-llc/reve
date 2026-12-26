@@ -116,7 +116,7 @@ func (s *stockSession) taskRows() error {
 					if err := s.split(t, n); err != nil {
 						return err
 					}
-					draft := spendingDraft{PropertyID: t.Property, OperationID: s.Operation, Amount: stockMoney(t.Cost * int64(n)), Currency: t.Currency, Category: "Supplies", Reason: fmt.Sprintf("Storage issue · %d %s · %s", n, t.Item, t.Place)}
+					draft := spendingDraft{stockTask: t.ID, PropertyID: t.Property, OperationID: s.Operation, Amount: stockMoney(t.Cost * int64(n)), Currency: t.Currency, Category: "Supplies", Reason: fmt.Sprintf("Storage issue · %d %s · %s", n, t.Item, t.Place)}
 					if msg := draft.normalize(); msg != "" {
 						return workConflict(msg)
 					}
@@ -127,9 +127,6 @@ func (s *stockSession) taskRows() error {
 					}
 					if replay {
 						return invalidStock
-					}
-					if err := s.exec("INSERT INTO stock_permissions VALUES($1,$2)", result.ID, t.ID); err != nil {
-						return err
 					}
 					return s.exec("UPDATE fulfillment_tasks SET spending=$2 WHERE id=$1", t.ID, result.ID)
 				}, qty)
@@ -213,8 +210,11 @@ func (s *stockSession) taskRows() error {
 					return workConflict("The payment must match the original receipt total.")
 				}
 				ref := strings.ToUpper(s.Values["reference"])
+				if err = s.exec("SELECT pg_advisory_xact_lock(hashtextextended(upper($1), 511))", ref); err != nil {
+					return err
+				}
 				var exists bool
-				if err = s.row("SELECT EXISTS(SELECT FROM finance_items WHERE upper(reference)=$1 AND manager=$2)", ref, s.actor.ID).Scan(&exists); err != nil {
+				if err = s.row("SELECT EXISTS(SELECT FROM finance_items f JOIN property_members pm ON pm.user_id=f.manager JOIN stock_sites site ON site.property=pm.property_id WHERE upper(f.reference)=$1 AND site.company=$2)", ref, s.Company).Scan(&exists); err != nil {
 					return err
 				}
 				if exists {

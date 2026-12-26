@@ -218,6 +218,11 @@ func TestStockLifecycle(t *testing.T) {
 	run(queue, admin, "spending", "Spoon")
 	var spending string
 	check(db.QueryRow(ctx, "SELECT spending FROM stock_permissions").Scan(&spending))
+	// A linked owner must not approve the purchaser's own issue.
+	linkedOwner := id()
+	exec("INSERT INTO users(id,name,role,login_id) VALUES($1,'Mateo','owner',$2)", linkedOwner, person)
+	exec("INSERT INTO property_members VALUES($1,$2)", casaID, linkedOwner)
+	do("POST", "/api/v1/spending-requests/"+spending+"/decision", spendingDecision{OperationID: id(), Decision: "approved"}, worker, map[string]string{"X-Reve-Context": linkedOwner, "X-Reve-Profile": linkedOwner}, 409)
 	do("POST", "/api/v1/spending-requests/"+spending+"/decision", spendingDecision{OperationID: id(), Decision: "approved"}, owner, nil, 200)
 	run(queue, worker, "claim", "Spoon")
 	for _, a := range []string{"start", "collect", "depart", "deliver", "place"} {

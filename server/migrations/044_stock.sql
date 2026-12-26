@@ -204,3 +204,21 @@ CREATE TABLE stock_matches (
 );
 CREATE TRIGGER immutable BEFORE UPDATE OR DELETE ON stock_matches
     FOR EACH ROW EXECUTE FUNCTION reject_stock_edit();
+
+-- A former staff member must not be blocked from work for a different
+-- company by a declaration they no longer have permission to submit.
+CREATE VIEW active_cash AS
+SELECT a.* FROM cash_accounts a WHERE EXISTS (
+    SELECT FROM stock_sites s JOIN property_members m ON m.property_id=s.property
+    JOIN users u ON u.id=m.user_id WHERE s.company=a.company
+    AND u.role IN ('worker','manager') AND coalesce(u.login_id,u.id)=a.person
+);
+
+CREATE FUNCTION independent_stock_approval(request uuid,home uuid,reviewer uuid)
+RETURNS boolean LANGUAGE sql STABLE AS $$
+    SELECT NOT EXISTS (
+        SELECT FROM stock_permissions p JOIN fulfillment_tasks task ON task.id=p.task
+        JOIN stock_lots lot ON lot.id=task.lot JOIN stock_movements purchase ON purchase.operation=lot.purchased
+        WHERE p.spending=request AND NOT independent_review(home,'approval',reviewer,purchase.actor)
+    )
+$$;
