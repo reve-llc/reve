@@ -578,7 +578,7 @@ document.addEventListener("click", (event) => {
 });
 
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !closePicker() && state.trail.length) goBack();
+  if (event.key === "Escape" && !closePicker() && state.trail.length && !navigation.querySelector("button:disabled")) goBack();
 });
 screen.addEventListener("change", ({ target }) => {
   if (target.form?.dataset.form === "invite" && target.name === "method") {

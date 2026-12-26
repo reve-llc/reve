@@ -29,7 +29,7 @@ iframe { display: block; border: 0; width: 100%; height: clamp(620px, calc(100dv
   iframe { height: 740px; }
   header { margin-bottom: 10px; }
 }
-.wide main {max-width:1200px} .wide article{grid-template-columns:100%} .wide section+section{display:none} .wide h2{font-size:0} .wide h2::after{content:"Responsive web";font-size:1.125rem} select{min-width:0} .controls{min-width:0;max-width:100%}</style>
+.wide main {max-width:1200px} .wide article{grid-template-columns:100%} .wide section+section{display:none}  select{min-width:0} .controls{min-width:0;max-width:100%}</style>
 </head>
 <body>
 <main>
@@ -77,6 +77,7 @@ const wide = document.querySelector("#wide");
 let dark = false;
 function update(reset) {
   document.body.classList.toggle("wide",wide.checked);
+  document.querySelector("section h2").textContent = wide.checked ? "Responsive web" : "Service Handover · Android";
   for (const frame of document.querySelectorAll("iframe")) {
     const appearance = dark ? "dark" : "light";
     const url = "reve-android/index.html?" + new URLSearchParams({

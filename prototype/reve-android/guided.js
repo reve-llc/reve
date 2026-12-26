@@ -315,6 +315,17 @@ function guidedLibrary(scene) {
       ${instruction(flow[step])}${body}<p role="status" id="feedback"></p></div>`;
   }
   function go(id) {
+    if (
+      data.current &&
+      data.current !== id &&
+      data.saved[data.current] &&
+      !data.saved[data.current].block
+    ) {
+      if (data.policy[data.current]?.retain === "Discard")
+        delete data.saved[data.current];
+      data.current = null;
+      save();
+    }
     state.role = roles.find((r) => catalogs[r].includes(id)) || roles[0];
     if (state.role === "Accountant") state.role = "Admin";
     if (id === "inspections" && roles.includes("Inspector"))
@@ -359,6 +370,15 @@ function guidedLibrary(scene) {
       localStorage.removeItem(key);
       return location.reload();
     }
+    if (cmd === "walk-block") {
+      screen.innerHTML =
+        '<div class="form"><h2>Supervisor notified</h2><p>Access blocked. This visit stays incomplete.</p>' +
+        action("walk-release", "Simulate supervisor release") +
+        "</div>";
+      walkActions.innerHTML = "<strong>Blocked</strong>";
+      return;
+    }
+    if (cmd === "walk-release") return go("all");
     if (cmd === "go")
       return locked ? message("Finish this step or report a blocker.") : go(k);
     if (cmd === "listen")
@@ -407,8 +427,10 @@ function guidedLibrary(scene) {
       s.failure =
         "Camera permission denied. Allow access in device settings and retry.";
     else if (cmd === "retry") delete s.failure;
-    else if (cmd === "block") s.block = "Access blocked. Supervisor notified.";
-    else if (cmd === "release") {
+    else if (cmd === "block") {
+      s.block = "Access blocked. Supervisor notified.";
+      s.exit = "release";
+    } else if (cmd === "release") {
       delete s.block;
       if (s.exit) {
         const exit = s.exit;
@@ -416,9 +438,13 @@ function guidedLibrary(scene) {
         return leave(id, exit);
       }
     } else if (cmd === "back") s.step--;
-    else if (cmd === "cancel" && policy.cancel === "Step")
-      data.saved[id] = { step };
-    else if (["cancel", "pause", "end", "done"].includes(cmd)) {
+    else if (cmd === "cancel" && policy.cancel === "Step") {
+      // Cancel only the unconfirmed input. A prior accepted amount or
+      // decision must survive cancellation of the confirmation screen.
+      if (step === flow.length - 2) s.step--;
+      else if (step > 0 || id === "decision") data.saved[id] = { step };
+      else delete s.failure;
+    } else if (["cancel", "pause", "end", "done"].includes(cmd)) {
       if (
         cmd !== "done" &&
         policy.reason === "Required" &&
@@ -490,10 +516,26 @@ function guidedLibrary(scene) {
     if (
       state.page === "job" &&
       state.detail === "clean" &&
-      state.role === "Worker" &&
-      jobs[1].status !== "done"
+      state.role === "Worker"
     ) {
-      navigation.querySelectorAll("button").forEach((b) => (b.disabled = true));
+      const complete = jobs.find((j) => j.id === "clean").status === "done";
+      data.walk = complete
+        ? null
+        : {
+            ...walk,
+            phase: walk.phase === "recording" ? "camera" : walk.phase,
+          };
+      save();
+      if (!complete) {
+        navigation
+          .querySelectorAll("button")
+          .forEach((b) => (b.disabled = true));
+        walkActions.querySelector('[data-action="back"]')?.remove();
+        screen.insertAdjacentHTML(
+          "beforeend",
+          action("walk-block", "Report a blocker"),
+        );
+      }
     }
     if (state.page === "profiles")
       screen.insertAdjacentHTML(
@@ -508,7 +550,8 @@ function guidedLibrary(scene) {
       !data.saved[data.current]?.block
     )
       data.saved[data.current] = { step: 0 };
-    if (examples[scene]) go(data.current || start);
+    if (data.walk && scene === "worker") Object.assign(walk, data.walk);
+    if (data.current || examples[scene]) go(data.current || start);
     else render();
   }
   return { before, after, init };

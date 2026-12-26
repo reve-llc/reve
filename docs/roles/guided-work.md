@@ -41,3 +41,15 @@ Open Settings or Configure schedule. Resolve system, property profile, property,
 Ask only for missing scope or intent. Show original words beside a summary, affected homes, schedule and exceptions. Compare all applicable active versions before writing. A conflict shows both requests and links to their originals. Keep, replace, narrow to an exception, edit or cancel. Require the editor by default, or the configured original author, delegate, supervisor or both parties. No pending decision changes behavior.
 
 Append immutable versions with author, date, original, summary, scope, resulting values, predecessor and decision trail. Supersede ordinary revisions. Mark replaced rules outdated. Invalidate a remembered exception when either linked version changes. Exclude inactive history from normal answers. Search it for a restore request, show the difference and ask once or permanently. A one-time override expires after its occurrence. Permanent restore appends a version linked to both source and current versions. Never delete intervening records.
+
+## Repeat the browser checks
+
+With Chrome and Node installed, serve the prototype using `python3 -m http.server 8000 --bind 127.0.0.1 --directory prototype`. In another terminal run the following commands from the project root.
+
+```sh
+tools=$(mktemp -d)
+npm install --prefix "$tools" playwright-core
+NODE_PATH="$tools/node_modules" node scripts/check-guided.cjs
+```
+
+The check uses a separate browser context per design. It exercises locked navigation, amount validation, supervisor release, interruption recovery, joint approval and one-time restoration. It also completes the walkthrough, debit match, stay request, inspection return and spending decision with synthetic data.

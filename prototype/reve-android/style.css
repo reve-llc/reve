@@ -151,24 +151,6 @@ svg { display: block; flex: none; }
 }
 .brand { flex: none; display: flex; align-items: center; gap: 6px; font-size: 1.55rem; font-weight: 760; letter-spacing: -.035em; }
 .brand svg { width: 26px; height: 26px; color: var(--brand); }
-.role-option {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  width: 100%;
-  min-height: 52px;
-  gap: 6px 12px;
-  align-items: center;
-  padding: 9px 11px;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  text-align: left;
-  font-weight: 700;
-}
-.role-option span, .role-option small { grid-column: 1; }
-.role-option small { color: var(--secondary); font-size: .81rem; font-weight: 550; }
-.role-option[aria-pressed="true"], .role-option:hover { background: var(--rail); }
-.role-option svg { grid-column: 2; grid-row: 1 / 3; color: var(--active); }
 .navigation {
   display: flex;
   gap: 0;
@@ -302,11 +284,6 @@ button.step:hover { background: var(--rail); }
   background: transparent;
   text-align: left;
 }
-.role-picker { border-bottom: 1px solid var(--line); }
-.role-picker summary { grid-template-columns: 1fr 16px; cursor: pointer; list-style: none; }
-.role-picker summary::-webkit-details-marker { display: none; }
-.role-picker[open] summary svg { transform: rotate(90deg); }
-.role-options { margin-bottom: 8px; }
 .entry-button:hover { background: var(--rail); }
 .entry-button > svg:last-child { align-self: center; color: var(--secondary); }
 .entry-time { padding-top: 1px; color: var(--secondary); font-weight: 700; font-size: .83rem; font-variant-numeric: tabular-nums; }
@@ -373,7 +350,6 @@ button.step:hover { background: var(--rail); }
 .navigation:not([hidden]) + .notice { bottom: calc(80px + env(safe-area-inset-bottom)); }
 .notice:not(:empty) { padding: 11px 16px; box-shadow: 0 5px 22px var(--shadow); }
 @media (prefers-reduced-motion: no-preference) {
-  .role-picker[open] .role-options { animation: settle 160ms ease-out; }
   @keyframes settle { from { transform: translateY(-4px); opacity: .8; } to { transform: none; opacity: 1; } }
 }
 @media (min-width: 465px) and (min-height: 530px) {

@@ -51,9 +51,9 @@ function configurationDemo(data, save, action, field) {
       const item = history[detail];
       body = `<h2>Request #${detail + 1} · ${item.status}</h2><p>${e(item.request)}</p>
         <p>${e(item.summary)} · ${e(item.scope)}</p><p>${item.author} · ${item.date} · ${item.offset} min</p>
-        <p>${e(item.decision)}</p>${item.parent != null ? action("record:" + item.parent, "Earlier request #" + (item.parent + 1)) : ""}
+        <p>${e(item.decision)}</p>${item.source != null ? action("record:" + item.source, "Restored from #" + (item.source + 1)) : ""}${item.parent != null ? action("record:" + item.parent, "Earlier request #" + (item.parent + 1)) : ""}
         ${history.map((h, i) => (h.parent === detail ? action("record:" + i, "Later request #" + (i + 1)) : "")).join("")}
-        ${!draft && item.status !== "Active" ? action("restore:" + detail, "Restore this version") : ""}${action("close", "Back to conversation")}`;
+        ${!draft && ["Outdated", "Superseded"].includes(item.status) ? action("restore:" + detail, "Restore this version") : ""}${action("close", "Back to conversation")}`;
     } else if (draft) {
       const old = history[previous];
       body = `${old ? `<section class="warning"><strong>You previously asked</strong><p>${e(old.request)}</p>${action("record:" + previous, "Open original #" + (previous + 1))}</section>` : ""}
@@ -63,7 +63,9 @@ function configurationDemo(data, save, action, field) {
         body +=
           action("keep", "Keep previous") +
           action("replace", "Replace") +
-          action("exception", "Make a Casa Maré exception");
+          (old.scope === scopes[2]
+            ? ""
+            : action("exception", "Make a Casa Maré exception"));
       else if (mode === "restore")
         body +=
           action("once", "Apply once") +
@@ -80,7 +82,8 @@ function configurationDemo(data, save, action, field) {
       body += action("modify", "Modify request") + action("discard", "Cancel");
     } else {
       body = `<h2>When should cleaning start?</h2>
-      <p>Turnover · Casa Maré</p>${field("scope", "Change for", scopes, data.scope)}
+      <p>Turnover · Casa Maré</p>
+      <p>Current schedule · ${e(history.findLast((h) => h.status === "Active" && h.scope === scopes[2])?.summary ?? history.findLast((h) => h.status === "Active" && h.scope === "System")?.summary ?? "No instruction")}</p>${field("scope", "Change for", scopes, data.scope)}
       ${field("rule", "Conflict approval", ["Person editing", "Original author", "Designated approver", "Supervisor", "Joint"], data.rule)}
       <label>Message<input id="prompt" placeholder="Start immediately after checkout"></label>
       <div class="pair">${action("voice", icon("mic") + "Speak")}${action("send", "Send", true)}</div>
@@ -130,7 +133,8 @@ function configurationDemo(data, save, action, field) {
       if (/restore|revert|undo/i.test(request)) {
         k = history.findLastIndex(
           (h) =>
-            h.status === "Outdated" && h.scope === (data.scope || "System"),
+            ["Outdated", "Superseded"].includes(h.status) &&
+            h.scope === (data.scope || "System"),
         );
         if (k < 0) return message("No earlier schedule for this scope.");
         cmd = "restore";
@@ -179,7 +183,15 @@ function configurationDemo(data, save, action, field) {
     if (cmd === "modify") edit = draft.request;
     if (["modify", "discard", "keep"].includes(cmd)) {
       if (cmd === "keep") {
-        history[previous].decision += " · Alex kept this schedule";
+        history.push({
+          ...draft,
+          author: "Alex",
+          date: new Date().toISOString().slice(0, 10),
+          parent: previous,
+          status: "Kept previous",
+          decision:
+            "Alex kept request #" + (previous + 1) + ". No change applied.",
+        });
         save();
       }
       draft = null;
