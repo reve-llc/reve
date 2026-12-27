@@ -12,7 +12,7 @@ type Schedule = {
   id: string; workflow: string; version: number; thread: string; unit: string; admin: string;
   due: string; deadline: string; outcome: string; reason: string; escalated: string | null;
 };
-type View = { zone: string; mode: string; rules: Rule[]; schedules: Schedule[] };
+type View = { native?: boolean; zone: string; mode: string; rules: Rule[]; schedules: Schedule[] };
 
 export function GuestRules({ connection, properties }: {
   connection: string; properties: { id: string; name: string }[];
@@ -102,8 +102,8 @@ function Rules({ initial, path }: { initial: View; path: string }) {
         <label>Response window in minutes<input name="minutes" type="number" min="1" max="10080" defaultValue={settings?.minutes ?? 60} required/></label>
         <p>An earlier provider deadline takes precedence.</p>
         <label>Message template<textarea name="template" rows={4} maxLength={4000} defaultValue={settings?.template} required/></label>
-        <p>{"Use {{guest}}, {{property}}, {{unit}}, {{reference}}, {{arrival}} or {{departure}}. Missing values stop delivery."}</p>
-        <p>Approval applies to current eligible conversations and new events. Saving a draft pauses this trigger. Replies stay in the simulator.</p>
+        <p>{view.native ? "Use {{guest}}, {{property}}, {{arrival}} or {{departure}}. Private unit and reference fields stop delivery." : "Use {{guest}}, {{property}}, {{unit}}, {{reference}}, {{arrival}} or {{departure}}. Missing values stop delivery."}</p>
+        <p>Approval applies to current eligible conversations and new events. Saving a draft pauses this trigger. {view.native ? "Confirmed replies reach the guest in My trips." : "Replies stay in the simulator."}</p>
         <div className="work-actions">
           <button name="choice" value="draft" disabled={saving} className="secondary">Save draft and pause</button>
           <button name="choice" value="approve" disabled={saving}>Approve version {version + 1}</button>

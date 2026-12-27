@@ -69,10 +69,14 @@ func guestRules(ctx context.Context, tx pgx.Tx, p bookingPolicy) ([]guestRule, e
 }
 
 func guestZone(ctx context.Context, tx pgx.Tx, p bookingPolicy) (*time.Location, error) {
+	fallback := "UTC"
+	if p.Native {
+		fallback = "America/Santo_Domingo"
+	}
 	var zone string
-	err := tx.QueryRow(ctx, `SELECT coalesce(nullif(a.settings->>'zone',''),j.zone,'UTC')
+	err := tx.QueryRow(ctx, `SELECT coalesce(nullif(a.settings->>'zone',''),j.zone,$3)
         FROM properties b LEFT JOIN property_automation a ON a.manager_id=$1 AND a.property_id=b.id
-        LEFT JOIN job_profiles j ON j.manager_id=$1 AND j.name=coalesce(a.profile,'Default') WHERE b.id=$2`, p.admin, p.property).Scan(&zone)
+        LEFT JOIN job_profiles j ON j.manager_id=$1 AND j.name=coalesce(a.profile,'Default') WHERE b.id=$2`, p.admin, p.property, fallback).Scan(&zone)
 	if err != nil {
 		return nil, err
 	}
@@ -99,6 +103,12 @@ func messageContext(ctx context.Context, tx pgx.Tx, t guestThread) (guestContext
         LEFT JOIN booking_sync_stays s ON s.id=nullif($3,'')::uuid
         LEFT JOIN LATERAL (SELECT id,recorded_at FROM booking_reservation_events WHERE stay_id=s.id ORDER BY revision LIMIT 1) e ON true
         WHERE t.id=$1`, t.ID, t.InquiryID, t.StayID).Scan(&c.InquiryAt, &c.StayEvent, &c.ConfirmedAt, &c.Arrival, &c.Departure)
+	if err == nil && t.Native {
+		// Use the published name from first contact. Internal unit names and
+		// reservation identifiers are not guest template variables.
+		c.Unit, c.Reference = "", ""
+		err = tx.QueryRow(ctx, "SELECT listing_title FROM direct_trips WHERE inquiry_id=$1", t.InquiryID).Scan(&c.Property)
+	}
 	return c, err
 }
 
@@ -186,8 +196,8 @@ func (r guestRule) route(p bookingPolicy) (bookingRoute, string) {
 	if route.Effective == "" {
 		return route, route.Reason
 	}
-	if route.Effective != b.Simulation && route.Effective != b.ChannelManager {
-		return route, "Choose a supported mock message.send method."
+	if route.Effective != b.Simulation && route.Effective != b.ChannelManager && !(p.Native && route.Effective == b.Native) {
+		return route, "Choose a supported message.send method."
 	}
 	if route.Mode != r.Settings.Mode && route.Mode != "automatic" && r.Settings.Mode != "observation" {
 		return route, "Review the message.send approval mode in Routing and costs."

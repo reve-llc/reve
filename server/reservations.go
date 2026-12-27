@@ -125,7 +125,7 @@ func (in reservationChange) apply(ctx context.Context, tx pgx.Tx, admin, propert
 		return err
 	}
 	intent := bookingIntent{Workflow: "reservation", ID: in.ID, Operation: reservationOperations[c.Kind], Request: request}
-	if in.Action == "propose" && (c.Kind == "create" || c.Kind == "accept") {
+	if in.Action == "propose" && (c.Kind == "create" || c.Kind == "accept" || p.Native && c.Kind == "modify") {
 		var existing bool
 		if err = tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM booking_proposals WHERE id=$1)", in.ID).Scan(&existing); err != nil {
 			return err
@@ -157,7 +157,11 @@ func (in reservationChange) apply(ctx context.Context, tx pgx.Tx, admin, propert
 					return err
 				}
 			}
-			if err = c.checkAvailability(ctx, tx, p, ""); err != nil {
+			except := ""
+			if c.Kind == "modify" {
+				except = c.Target
+			}
+			if err = c.checkAvailability(ctx, tx, p, except); err != nil {
 				return err
 			}
 		}
@@ -213,7 +217,7 @@ func (c reservationCommand) startInquiry(ctx context.Context, tx pgx.Tx, p booki
 }
 
 func dispatchReservation(ctx context.Context, tx pgx.Tx, p bookingPolicy, a bookingProposal, check bool) (bool, error) {
-	if a.Method != b.Simulation {
+	if a.Method != b.Simulation && !(p.Native && a.Method == b.Native) {
 		return false, workConflict("Select the simulator in Booking accounts. Live reservation writes are unavailable.")
 	}
 	if !check {
@@ -224,7 +228,7 @@ func dispatchReservation(ctx context.Context, tx pgx.Tx, p bookingPolicy, a book
 		if err := lockReservationUnit(ctx, tx, p, c.UnitID); err != nil {
 			return false, err
 		}
-		if c.Kind == "create" || c.Kind == "accept" {
+		if c.Kind == "create" || c.Kind == "accept" || p.Native && c.Kind == "modify" {
 			if !p.direct() {
 				if err := checkListingSales(ctx, tx, p.connection, c.UnitID, ""); err != nil {
 					return false, err
@@ -292,6 +296,11 @@ func (c reservationCommand) execute(ctx context.Context, tx pgx.Tx, p bookingPol
 			return "", err
 		}
 	default:
+		if p.direct() {
+			if err := c.verifyGuestChange(ctx, tx, p, id); err != nil {
+				return "", err
+			}
+		}
 		return c.updateStay(ctx, tx, p)
 	}
 	if p.direct() {

@@ -13,6 +13,7 @@ import (
 )
 
 type guestThread struct {
+	Native       bool       `json:"native,omitempty"`
 	Production   bool       `json:"production" db:"-"`
 	ID           string     `json:"id"`
 	ConnectionID string     `json:"connectionId"`
@@ -77,7 +78,7 @@ func guestThreads(ctx context.Context, tx pgx.Tx, admin, id, search string) ([]g
 	if err != nil {
 		return nil, err
 	}
-	rows, err := tx.Query(ctx, `SELECT t.id,c.id,u.id,p.id,p.name,u.name,c.channel,t.external_id,t.guest,a.name,t.reference,
+	rows, err := tx.Query(ctx, `SELECT NOT c.simulated,t.id,c.id,u.id,p.id,p.name,u.name,c.channel,t.external_id,t.guest,a.name,t.reference,
         coalesce(i.id::text,''),coalesce(s.id::text,''),coalesce(s.state,i.state,''),
         t.reply_until,t.retain_until,t.ambiguous OR t.guest='' OR EXISTS(
             SELECT FROM booking_inquiries x WHERE x.connection_id=c.id AND x.reference=t.reference AND x.thread_id<>t.external_id),
@@ -89,7 +90,7 @@ func guestThreads(ctx context.Context, tx pgx.Tx, admin, id, search string) ([]g
           AND i.reference=t.reference AND NOT t.ambiguous
        LEFT JOIN booking_sync_stays s ON s.connection_id=c.id AND s.identity='stay:'||t.reference AND s.kind='reservation.read'
           AND s.unit_id=u.id AND NOT t.ambiguous
-       WHERE `+visibleBookingConnection+` AND p.id=ANY($2::uuid[]) AND t.retain_until>clock_timestamp() AND NOT t.purged
+       WHERE `+localBookingConnection+` AND p.id=ANY($2::uuid[]) AND t.retain_until>clock_timestamp() AND NOT t.purged
         AND EXISTS(SELECT FROM booking_mappings map JOIN booking_listings l ON l.id=map.listing_key
            WHERE map.unit_id=u.id AND map.ended_at IS NULL AND l.connection_id=c.id AND l.state='confirmed')
         AND ($3='' OR t.id=nullif($3,'')::uuid)
@@ -200,7 +201,7 @@ func (a *app) guestInbox(w http.ResponseWriter, r *http.Request, u user) {
 			var source string
 			err = tx.QueryRow(ctx, `SELECT f.content,f.source FROM guest_files f JOIN guest_messages m ON m.id=f.message_id
                 WHERE m.thread_id=$1 AND f.id=$2`, id, file).Scan(&content, &source)
-			if err != nil || source == "reply" {
+			if err != nil || source == "reply" || p.Native && source == "direct" {
 				return err
 			}
 			return requireBookingMethod(ctx, tx, p.connection, b.ConnectionMethod(source), b.OpAttachment)

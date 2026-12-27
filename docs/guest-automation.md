@@ -1,11 +1,11 @@
 # Guest communication rules
 
-Use synthetic guests and properties. Replies use the pilot inbox and its mock provider receipts. This feature sends no live messages and activates no paid service.
+Use synthetic guests and properties for rehearsals. Simulated accounts use mock receipts. Approved [Direct Reve](direct-bookings.md) accounts deliver native replies in My trips. Use the Direct Reve method for those accounts. Templates can use the saved public title, guest, arrival and departure. Private unit and reference fields block delivery. No paid service is needed.
 
 ## Configure a trigger
 
-1. In **Booking accounts**, confirm a listing and unit. In **Routing and costs**, choose the property, enable the simulator and authorize `message.send`. To send automatically, authorize `message.automate` with the same method, automatic mode and a daily limit. The lower of the two UTC daily limits applies.
-2. Under **Guest communication**, select the same property and open **Templates and triggers**. Choose a trigger, mode and response window. Use only synthetic text and the approved variables `{{guest}}`, `{{property}}`, `{{unit}}`, `{{reference}}`, `{{arrival}}` and `{{departure}}`. Values come from the current conversation and reservation. The renderer substitutes values once. Internal notes and files are unavailable.
+1. In **Booking accounts**, confirm a listing and unit. In **Routing and costs**, choose the property, select the Direct Reve method or enable the simulator for a demo, then authorize `message.send`. To send automatically, authorize `message.automate` with the same method, automatic mode and a daily limit. The lower of the two UTC daily limits applies.
+2. Under **Guest communication**, select the same property and open **Templates and triggers**. Choose a trigger, mode and response window. For demos use only synthetic text and the approved variables `{{guest}}`, `{{property}}`, `{{unit}}`, `{{reference}}`, `{{arrival}}` and `{{departure}}`. Values come from the current conversation and reservation. The renderer substitutes values once. Internal notes and files are unavailable.
 3. Choose **Approve version** to evaluate current eligible conversations and new events. **Save draft and pause** stops this trigger, including outstanding unsent proposals. Every save records a new version, the exact template variables, the Admin and the decision.
 4. Check **Refresh reply schedule** for the assigned Admin, due time, response deadline and delivery status. Use **Review in guest inbox** to inspect a proposal and approve, decide or decline it. **Dismiss without sending** closes a blocked item without contacting the guest.
 
@@ -17,7 +17,7 @@ Use synthetic guests and properties. Replies use the pilot inbox and its mock pr
 | Departure | Local departure date plus the selected day offset |
 | Follow-up | On or after local departure, once the stay is completed |
 
-Choose offsets within 30 days and a response window from 1 minute to 7 days. The property automation time zone applies, then the selected job profile, then UTC. The earliest of the response deadline, provider reply cutoff and retention cutoff applies. Check deadlines before approving a template on existing threads.
+Choose offsets within 30 days and a response window from 1 minute to 7 days. The property automation time zone applies, then the selected job profile, then America/Santo_Domingo for native Direct or UTC for other accounts. The earliest of the response deadline, provider reply cutoff and retention cutoff applies. Check deadlines before approving a template on existing threads.
 
 | Mode | Result |
 | --- | --- |

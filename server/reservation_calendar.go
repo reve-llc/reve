@@ -38,6 +38,7 @@ type reservationUnit struct {
 }
 
 type reservationAccount struct {
+	Native    bool                         `json:"native,omitempty"`
 	ID        string                       `json:"id"`
 	Name      string                       `json:"name"`
 	Units     []string                     `json:"units"`
@@ -204,7 +205,7 @@ func (v *reservationCalendar) loadAccounts(ctx context.Context, tx pgx.Tx, viewe
 	rows, err := tx.Query(ctx, `SELECT c.id,c.channel,l.id,u.id,u.property_id,l.listing_id,l.external_unit_id,c.external_id||' · '||l.title
         FROM booking_connections c JOIN booking_listings l ON l.connection_id=c.id
         JOIN booking_mappings m ON m.listing_key=l.id JOIN booking_units u ON u.id=m.unit_id
-        WHERE `+managedBookingConnection+` AND NOT c.simulated AND m.ended_at IS NULL AND l.state='confirmed'
+        WHERE `+managedBookingConnection+` AND NOT c.simulated AND c.channel<>'direct' AND m.ended_at IS NULL AND l.state='confirmed'
         AND u.property_id=$3 AND l.review_property_id=$3 ORDER BY c.channel,c.id,l.id`, viewer, properties, property)
 	v.Providers, err = collect(rows, err, pgx.RowToStructByPos[providerCalendar])
 	if err != nil {
@@ -214,7 +215,7 @@ func (v *reservationCalendar) loadAccounts(ctx context.Context, tx pgx.Tx, viewe
         JOIN booking_listings l ON l.connection_id=c.id AND l.state='confirmed'
         JOIN booking_mappings m ON m.listing_key=l.id AND m.ended_at IS NULL
         JOIN booking_units u ON u.id=m.unit_id AND u.property_id=$3
-        WHERE `+visibleBookingConnection+` GROUP BY c.id ORDER BY c.id`, viewer, properties, property)
+        WHERE `+localBookingConnection+` GROUP BY c.id ORDER BY c.id`, viewer, properties, property)
 	v.Accounts, err = collect(rows, err, func(row pgx.CollectableRow) (reservationAccount, error) {
 		var a reservationAccount
 		err := row.Scan(&a.ID, &a.Name, &a.Units)
@@ -232,6 +233,7 @@ func (v *reservationCalendar) loadAccounts(ctx context.Context, tx pgx.Tx, viewe
 		v.Accounts[i].Routes = p.Routes
 		v.Accounts[i].Simulator = p.Simulator
 		v.Accounts[i].Direct = p.direct()
+		v.Accounts[i].Native = p.Native
 		ids = append(ids, a.ID)
 	}
 	return ids, nil

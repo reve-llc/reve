@@ -224,7 +224,7 @@ func (a *app) guestCases(w http.ResponseWriter, r *http.Request, u user) {
 			if err != nil {
 				return err
 			}
-			rows, err := tx.Query(ctx, caseSelect+` WHERE `+visibleBookingConnection+` AND k.created_by=$1 AND p.id=ANY($2::uuid[])
+			rows, err := tx.Query(ctx, caseSelect+` WHERE `+localBookingConnection+` AND k.created_by=$1 AND p.id=ANY($2::uuid[])
 				AND EXISTS(SELECT FROM booking_mappings m JOIN booking_listings l ON l.id=m.listing_key
 					WHERE m.unit_id=u.id AND l.connection_id=c.id AND m.ended_at IS NULL AND l.state='confirmed')
 				ORDER BY k.state='resolved',k.created_at DESC`, u.ID, props)

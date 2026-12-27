@@ -69,3 +69,7 @@ Lead with the physical unit, local night and approval state. Put independent hol
 ## Guest inbox on web
 
 Label production and simulated conversations separately in one list. Put the property, guest, channel and conversation above the reply window. Show the listing and room, linked stay, permitted downloads and current reply method. Keep local refresh separate from a channel read. Show outstanding delivery checks before a new reply. Keep the channel inbox link available for manual review.
+
+## Direct Reve on web
+
+Separate **Direct Reve · production stays** and **Direct Reve · simulated stays** in Property listings. Show the production unit and operator approval beside the draft. Keep native prices and restrictions on the unit calendar. Put the guest's proposed dates and response deadline beside the reservation decision. In Guest inbox label Direct Reve delivery and distinguish queued messages from confirmed receipts.

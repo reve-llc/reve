@@ -92,7 +92,7 @@ function CaseIndex({ index }: { index: Index }) {
   const list = index.cases.filter(k => !id || k.threadId === id);
   return <>
     <h1>Guest complaints and host claims</h1>
-    <p>Use synthetic data only. To keep a conversation linked, open the case from the <Link to="/workspace/guest-inbox">guest inbox</Link>.</p>
+    <p>Use sample details for simulated accounts. To keep a conversation linked, open the case from the <Link to="/workspace/guest-inbox">guest inbox</Link>.</p>
     {id && <Link to={cases}>All cases</Link>}
     <RecordView<Directory> path="/booking/accounts">{directory => id ?
       <RecordView<Thread> key={id} path={"/booking/guest-inbox/" + encodeURIComponent(id)}>{thread =>

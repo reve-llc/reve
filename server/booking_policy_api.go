@@ -100,6 +100,9 @@ func (p bookingPolicy) audit(ctx context.Context, tx pgx.Tx, action string, deta
 }
 
 func (p bookingPolicy) apply(ctx context.Context, tx pgx.Tx, in bookingPolicyChange) error {
+	if p.Native && (in.Action != "rule" || in.Rule.Method != "" && in.Rule.Method != b.Native) {
+		return workConflict("Use native Direct rules only. Manage Direct sales in Property listings.")
+	}
 	var detail any = map[string]bool{}
 	switch in.Action {
 	case "accept":

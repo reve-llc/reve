@@ -1,3 +1,4 @@
+import { encodeGuestFile } from "./guest-file";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useApi, operationFor } from "./api";
@@ -9,7 +10,7 @@ const endpoint = "/booking/guest-inbox";
 const accounts = "/workspace/properties/booking-accounts";
 
 type Thread = {
-  production: boolean;
+  production: boolean; native?: boolean;
   id: string; propertyId: string; property: string; unit: string; channel: string; externalId: string;
   guest: string; admin: string; reference: string; inquiryId: string; stayId: string; state: string;
   unread: number; latest?: string; replyUntil: string; retainUntil: string; ambiguous: boolean;
@@ -95,22 +96,13 @@ function ThreadList() {
         <ul className="records">{threads.map(t => <li key={t.id}>
           <Link to={inbox + "/" + t.id}>
             <strong>{t.guest || "Guest unverified"} {t.unread > 0 && " · " + t.unread + " unread"}</strong>
-            <span>{t.property} · {t.unit} · {t.channel} · {t.production ? "Production" : "Simulated"} · {t.externalId}</span>
+            <span>{t.property} · {t.unit} · {t.channel} · {t.native ? "Direct Reve" : t.production ? "Production" : "Simulated"} · {t.externalId}</span>
             <span className="muted">{t.ambiguous ? "Verify recipient" : serviceName(t.state || "conversation")}
               {t.latest && " · " + scheduleDate(t.latest)}</span>
           </Link>
         </li>)}</ul>
     }</RecordView>
   </>;
-}
-
-async function encode(file: FormDataEntryValue | null) {
-  if (!(file instanceof File) || !file.size) return undefined;
-  if (file.size > 1024 * 1024) throw new Error("Choose a file up to 1 MiB.");
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  let binary = "";
-  for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
-  return btoa(binary);
 }
 
 function ThreadDetail({ initial, path }: { initial: Conversation; path: string }) {
@@ -135,11 +127,11 @@ function ThreadDetail({ initial, path }: { initial: Conversation; path: string }
   return <>
     <Link className="back" to={inbox}>Guest inbox</Link>
     <h1>{t.guest || "Guest unverified"} · {t.property}</h1>
-    <p>{t.unit} · {t.channel} · {t.production ? "Production" : "Simulated"} · Conversation {t.externalId} · Admin {t.admin}</p>
+    <p>{t.unit} · {t.channel} · {t.native ? "Direct Reve" : t.production ? "Production" : "Simulated"} · Conversation {t.externalId} · Admin {t.admin}</p>
     {t.production && <p>Listing {t.listing} · Room or allocation {t.allocation} · {t.stayId ? serviceName(t.state) + " · " + t.reference : "No confirmed stay linked"}</p>}
     <p>Reply until {scheduleDate(t.replyUntil)} · History until {scheduleDate(t.retainUntil)}</p>
     <div className="page-actions">
-      {!t.production && t.stayId && <Link to={"/workspace/bookings/" + t.stayId}>Stay earnings</Link>}
+      {!t.production && !t.native && t.stayId && <Link to={"/workspace/bookings/" + t.stayId}>Stay earnings</Link>}
       {!t.production && (t.stayId || t.inquiryId) && <Link to={"/workspace/properties/" + t.propertyId + "/reservations#" + (t.stayId || t.inquiryId)}>
         {serviceName(t.state)} · {t.reference}
       </Link>}
@@ -202,14 +194,14 @@ function ThreadDetail({ initial, path }: { initial: Conversation; path: string }
         const form = e.currentTarget;
         const data = new FormData(form);
         void save(async () => {
-          const reply = { mode: t.production ? t.mode : undefined, body: String(data.get("body")).trim(), file: await encode(data.get("file")) };
+          const reply = { mode: t.production ? t.mode : undefined, body: String(data.get("body")).trim(), file: await encodeGuestFile(data.get("file")) };
           operation.current = operationFor(operation.current, reply);
           await request({ action: "propose", id: operation.current.id, ...reply });
           operation.current = undefined;
           form.reset();
         });
       }}>
-        <p>{t.production ? t.method === "api" ? "Authorized API" : "Local draft" : "Simulated delivery · " + t.method} · {serviceName(t.mode)} mode
+        <p>{t.native ? "Direct Reve delivery" : t.production ? t.method === "api" ? "Authorized API" : "Local draft" : "Simulated delivery · " + t.method} · {serviceName(t.mode)} mode
           {t.mode === "automatic" && t.dailyLimit && " · Up to " + t.dailyLimit + " per UTC day"}</p>
         <label>Message<textarea name="body" required maxLength={4000} disabled={saving}/></label>
         {t.fileReason ? <p className="muted">{t.fileReason}</p> :

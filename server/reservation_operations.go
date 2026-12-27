@@ -153,7 +153,7 @@ func (s reservationScope) load(ctx context.Context, tx pgx.Tx, v *operationView)
 		return err
 	}
 	profile, _ := channel.Lookup(provider)
-	if !simulated && !profile.Guided() {
+	if !simulated && provider != b.Direct && !profile.Guided() {
 		return pgx.ErrNoRows
 	}
 	return nil

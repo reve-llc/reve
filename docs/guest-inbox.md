@@ -1,6 +1,6 @@
 # Guest inbox
 
-Open **Guest inbox** as the Admin who connected the channel. Your current property memberships and confirmed unit mappings determine which threads appear. The list labels simulated and production conversations separately. Direct questions stay in the guest’s original browser and the connecting Admin’s inbox. Search covers the guest, channel, unit, property, conversation ID, booking reference and message text. Use **Communications** separately for internal property and job notes.
+Open **Guest inbox** as the Admin who connected the channel. Your current property memberships and confirmed unit mappings determine which threads appear. The list labels simulated and production conversations separately. Direct questions stay in the guest’s authorized browser and the connecting Admin’s inbox. [Recovering one trip](direct-access.md) moves access to its conversation and files. Native replies are queued until the scheduler confirms a receipt. Search covers the guest, channel, unit, property, conversation ID, booking reference and message text. Use **Communications** separately for internal property and job notes.
 
 ## Reply to an external guest
 

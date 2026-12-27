@@ -20,7 +20,7 @@ type NightField = {
 type Supply = { restore?: boolean; listing: string; room: string; dashboard: string; fields: NightField[] | null };
 type Night = {
   night: string; revision: number; remaining: number; availableUnits: number; conflict: boolean; bookings: number; blocks: number;
-  protection?: string[]; settings: Fields; channels: { mappingId: string; name: string; unrouted?: boolean; fields: Difference[]; supply?: Supply }[];
+  protection?: string[]; settings: Fields; channels: { native?: boolean; mappingId: string; name: string; unrouted?: boolean; fields: Difference[]; supply?: Supply }[];
 };
 
 const labels: Record<string, string> = {
@@ -98,6 +98,7 @@ function NightControls({ initial, path, refresh, production }: { initial: Night;
   const [data, set] = useState(initial);
   const [field, select] = useState<keyof Fields>("rate");
   const { save, saving, error } = useSave();
+  const native = data.channels.find(c => c.native);
   const value = data.settings[field];
   const price = typeof value === "object" ? value : undefined;
   const send = (action: string, change?: object) => save(async () => {
@@ -119,15 +120,15 @@ function NightControls({ initial, path, refresh, production }: { initial: Night;
         {data.settings[key] ? "End " : "Add "}{labels[key].toLowerCase()}
       </button>)}
     </div>
-    {!production && <details>
-      <summary>Change prices and restrictions</summary>
+    {(!production || native) && <details>
+      <summary>Change {native && "Direct Reve "}prices and restrictions</summary>
       <form key={data.revision} className="task-form" onSubmit={e => {
         e.preventDefault();
         const form = new FormData(e.currentTarget);
         const input = form.get("value");
         const setting = form.has("currency") ? { amount: Math.round(Number(input) * 100), currency: form.get("currency") }
           : field === "minimum" ? Number(input) : input === "yes";
-        send("edit", { settings: { [field]: setting } });
+        send(native ? "direct_price" : "edit", { mappingId: native?.mappingId, settings: { [field]: setting } });
       }}>
         <label>Field<select value={field} onChange={e => select(e.target.value as keyof Fields)}>
           {["rate", "fee", "minimum", "closedToArrival", "closedToDeparture"].map(key =>

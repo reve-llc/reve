@@ -46,7 +46,7 @@ func guestReplyReason(t guestThread, p bookingPolicy, file bool, now time.Time) 
 	if route.Effective == "" {
 		return route.Reason
 	}
-	if route.Effective != b.Simulation && route.Effective != b.ChannelManager {
+	if route.Effective != b.Simulation && route.Effective != b.ChannelManager && !(p.Native && route.Effective == b.Native) {
 		return "This method cannot address this thread. Use the simulator or reply in the provider inbox."
 	}
 	if file {
@@ -81,6 +81,9 @@ func sendGuestReply(ctx context.Context, tx pgx.Tx, p bookingPolicy, in guestRep
 	}
 	intent := guestIntent{Thread: t.ID, File: in.File != nil, Fault: in.Fault}
 	if action == "propose" {
+		if p.Native && in.Fault != "" {
+			return invalidBooking("Simulation is unavailable on Direct stays.")
+		}
 		if !guestText(in.Body) || in.Fault != "" && in.Fault != "lost" && in.Fault != "reject" {
 			return invalidBooking("Check the reply text and simulation.")
 		}
