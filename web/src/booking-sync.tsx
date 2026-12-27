@@ -14,8 +14,20 @@ type Monitor = {
   asOf: string; queueSeconds: number; uncertain: number; unmatched: number; unsettled: number;
   accessUntil?: string; claimDue?: string; requestDue?: string;
 };
-type Status = { streams: Stream[]; monitor: Monitor };
-type Props = { connection: string; active: string[]; methods: Record<string, string> };
+type Comparison = {
+  requestedAt: string; completedAt: string | null; manual: boolean;
+  checks: {
+    property: string; checkedAt: string | null; sources: number; attempts: number;
+    findings: { unit: string; source: string; reason: string; arrival: string; departure: string }[];
+  }[];
+};
+type Status = { streams: Stream[]; monitor: Monitor; reconciliation?: Comparison };
+const reasons: Record<string, string> = {
+  unlinked: "Block without a verified reference", missing: "Missing booking", disagreement: "Dates or status disagree", overlap: "Overlapping stays or blocks",
+  disputed: "Disputed nights blocked", ambiguous: "Check the reservation reference",
+  receipt: "Receipt unconfirmed", calendar: "Check the calendar feed",
+};
+type Props = { connection: string; active: string[]; methods: Record<string, string>; direct?: boolean };
 
 function Activity({ monitor: m }: { monitor: Monitor }) {
   const asOf = Date.parse(m.asOf);
@@ -41,16 +53,39 @@ function Activity({ monitor: m }: { monitor: Monitor }) {
   </>;
 }
 
-export function BookingSync({ connection, active, methods }: Props) {
+export function BookingSync({ connection, active, methods, direct }: Props) {
   const api = useApi();
   const [refresh, setRefresh] = useState(0);
   const { save, saving, error } = useSave();
   const path = "/booking/accounts/" + connection + "/sync";
   return <section>
     <h2>Synchronization</h2>
-    <RecordView<Status> path={path} key={refresh}>{({ streams, monitor }) => <>
+    <RecordView<Status> path={path} key={refresh}>{({ streams, monitor, reconciliation: run }) => <>
       <Activity monitor={monitor}/>
-      {!streams.length && <p>No reservation or availability feed started yet.</p>}
+      <h3>Reservation reconciliation</h3>
+      <p>{direct ? "Compare direct stays, holds and simulator receipts." :
+        "Compare saved records after an outage. Check disputed dates with the channel before reopening any nights."}</p>
+      {!run ? <p>No comparison yet.</p> : <>
+        <p>{run.manual ? "On demand" : "Nightly"} · {run.completedAt ?
+          "Completed " + new Date(run.completedAt).toLocaleString() :
+          "Pending since " + new Date(run.requestedAt).toLocaleString()}</p>
+        {!run.checks.length && run.completedAt && <p>No mapped properties to check.</p>}
+        {run.checks.map((check, i) => <div key={i}>
+          <p><strong>{check.property}</strong> · {!check.checkedAt ?
+            (check.attempts ? "Interrupted. Retry to finish." : "Waiting") :
+            direct ? "Direct stays and holds checked" : check.sources + (check.sources === 1 ? " source record" : " source records")}</p>
+          {check.checkedAt && (!check.findings.length ? <p>No differences found.</p> :
+            <ul>{check.findings.map((item, j) => <li key={j}>
+              {item.unit && <strong>{item.unit} · </strong>}{methods[item.source] || item.source} · {reasons[item.reason] || item.reason}
+              {item.arrival && <><br/>{item.arrival} to {item.departure} (checkout)</>}
+            </li>)}</ul>)}
+        </div>)}
+      </>}
+      <button className="secondary" disabled={saving} onClick={() => void save(async () => {
+        await api<Status>(path, { method: "POST", body: { action: "reconcile" } });
+        setRefresh(n => n + 1);
+      })}>Reconcile now</button>
+      {!direct && !streams.length && <p>No reservation or availability feed started yet.</p>}
       {streams.map(s => <div key={s.id}>
         <h3>{methods[s.method]} · {s.kind === "reservation.read" ? "Reservations" : "Availability"}</h3>
         {s.connector === "production" && <p>{s.method === "calendar" ? "Scheduled every 15 minutes. Check each mapped feed below." :

@@ -37,6 +37,8 @@ Under **Booking email**, check the permitted sender and choose **Create forwardi
 
 Under **Calendar feeds**, compare **Last check** with **Last valid import**. If **Unit needs review** appears, check the affected dates and current revision with the channel. Keep disputed nights closed through reconciliation, even after a [current response](../../calendar-sync.md#check-feed-integrity).
 
+After an outage, [recover the missing changes](../../booking-pilot.md#reconcile-reservations-after-an-outage) and choose **Synchronization → Reconcile now**. Check the comparison time, property and unit. Verify each missing record, disagreement and receipt with its source. Retry interrupted comparisons. Keep disputed dates closed until the evidence agrees.
+
 ## Decide a stay
 
 1. On web, open **Properties → Booking accounts**, confirm the listing and physical unit, then check [routing](../../booking-routing.md), inventory and [service rules](../../reservation-jobs.md). Enable **Direct stays** for a [demo request](../guest/FLOWS.md#request-dates).

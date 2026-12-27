@@ -141,6 +141,7 @@ function Account({ account, properties, saving, change }: {
         <p>Use the simulator switch below to publish or pause new demo requests. The guest conversation stays available.</p>
         <Link to={"/workspace/properties/" + p.id + "/reservations"}>Review requests</Link>
       </section>)}
+      <BookingSync connection={account.id} active={[]} methods={methods} direct />
       <ReservationOperations connection={account.id} properties={mapped} />
       <GuestRules connection={account.id} properties={mapped} />
       <BookingPolicy connection={account.id} properties={mapped} />

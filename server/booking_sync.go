@@ -223,40 +223,140 @@ func applyBookingEvent(ctx context.Context, tx pgx.Tx, s bookingStream, item sta
 	}
 	_, err = tx.Exec(ctx, `UPDATE booking_sync_events SET result=$2,stay_id=NULLIF($3,'')::uuid WHERE id=$1`,
 		item.ID, result, stayID)
+	if err != nil {
+		return err
+	}
+	switch result {
+	case "applied", "linked":
+		return protectSourceDates(ctx, tx, stayID, false)
+	case "review":
+		// A changed reference or listing cannot transfer a source link. If
+		// the incoming listing is mapped, still close those nights.
+		if e.State != "cancelled" && e.State != "no_show" {
+			return protectUnmatched(ctx, tx, s.ConnectionID, item.ID, e)
+		}
+	}
+	return nil
+}
+
+// Disputes are occupancy only. Existing inventory, calendar export and
+// acceptance checks see these blocks under the same physical unit lock.
+// The immutable event identifies the evidence even after another replay.
+func protectUnmatched(ctx context.Context, tx pgx.Tx, connection, key string, e bookingObservation) error {
+	_, err := tx.Exec(ctx, `INSERT INTO booking_sync_stays(connection_id,unit_id,identity,kind,revision,arrival,departure,state)
+		SELECT l.connection_id,u.id,'dispute:'||$4,'availability.read',1,$5,$6,'blocked'
+		FROM booking_listings l JOIN booking_mappings m ON m.listing_key=l.id
+		JOIN booking_units u ON u.id=m.unit_id
+		WHERE l.connection_id=$1 AND l.listing_id=$2 AND l.external_unit_id=$3
+		AND l.state='confirmed' AND m.ended_at IS NULL
+		AND NOT EXISTS(SELECT FROM booking_sync_stays b WHERE b.connection_id=l.connection_id AND b.unit_id=u.id
+		    AND b.identity='stay:'||$7 AND b.state NOT IN ('cancelled','no_show') AND b.arrival<=$5 AND b.departure>=$6)
+		FOR UPDATE OF u ON CONFLICT DO NOTHING`, connection, e.ListingID, e.ExternalUnitID, key, e.Arrival, e.Departure, e.Reference)
 	return err
 }
 
-// One connection lock covers identity, source links and revision decisions.
-// An occupancy feed cannot overwrite a booking, even with a larger local
-// revision. Same dates alone never identify an existing stay.
+// The Admin's verified local cancellation covers the known itinerary.
+// An external cancellation can retire only that source's support. Every
+// other active source still needs a block, even on identical dates.
+func protectSourceDates(ctx context.Context, tx pgx.Tx, stay string, local bool) error {
+	_, err := tx.Exec(ctx, `WITH heads AS (
+		SELECT 'dispute:'||e.stream_id||':'||e.record_key AS identity,e.arrival,e.departure,b.connection_id,b.unit_id,
+			e.state NOT IN ('cancelled','no_show') AND (
+				e.arrival<b.arrival OR e.departure>b.departure OR
+				b.state IN ('cancelled','no_show') AND NOT $2::boolean AND NOT EXISTS(
+					SELECT FROM booking_reservation_receipts r JOIN booking_proposals p ON p.id=r.operation_id
+					WHERE r.stay_id=b.id AND p.request->>'kind' IN ('cancel','no_show')
+					AND p.dispatched_at>=e.received_at)) AS disputed
+		FROM booking_sync_stays b JOIN booking_current_sources e ON e.stay_id=b.id
+		WHERE b.id=$1
+	), retired AS (
+		UPDATE booking_sync_stays hold SET state='cancelled',revision=hold.revision+1
+		FROM heads h WHERE hold.connection_id=h.connection_id AND hold.unit_id=h.unit_id
+		AND hold.identity=h.identity AND hold.state='blocked' AND NOT h.disputed
+	)
+	INSERT INTO booking_sync_stays AS hold(connection_id,unit_id,identity,kind,revision,arrival,departure,state)
+		SELECT connection_id,unit_id,identity,'availability.read',1,arrival,departure,'blocked'
+		FROM heads WHERE disputed
+		ON CONFLICT (connection_id,identity) DO UPDATE SET state='blocked',revision=hold.revision+1,
+			arrival=excluded.arrival,departure=excluded.departure
+		WHERE hold.unit_id=excluded.unit_id AND
+			(hold.state,hold.arrival,hold.departure)<>(excluded.state,excluded.arrival,excluded.departure)`, stay, local)
+	return err
+}
+
+// The connection lock serializes source identity decisions. Only a verified
+// link or explicit reference can join different streams, never a record key,
+// guest name or date. Local commands have no incoming stream.
 func mergeBookingStay(ctx context.Context, tx pgx.Tx, s bookingStream, unit string, e bookingObservation) (string, string, error) {
-	// Serialize inventory decisions with every import, including holds
-	// from other connections. Independent provider stays remain visible.
 	if err := tx.QueryRow(ctx, "SELECT id FROM booking_units WHERE id=$1 FOR UPDATE", unit).Scan(&unit); err != nil {
 		return "", "", err
 	}
 	if echo, err := inventoryEcho(ctx, tx, s, unit, e); err != nil || echo {
 		return "", "echo", err
 	}
-	identity := "stay:" + e.Reference
-	if e.Reference == "" {
-		identity = "stay:" + e.RecordID
-		if s.Kind == integration.OpAvailability {
-			identity = "block:" + e.RecordID
+
+	var prior bookingObservation
+	var linked, knownRef string
+	if s.ID != "" {
+		err := tx.QueryRow(ctx, `SELECT stay_id,data,CASE WHEN b.identity LIKE 'stay:%' THEN substr(b.identity,6) ELSE '' END
+			FROM booking_current_sources e JOIN booking_sync_stays b ON b.id=e.stay_id
+			WHERE e.stream_id=$1 AND e.record_key=$2`,
+			s.ID, e.RecordID).Scan(&linked, &prior, &knownRef)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return "", "", err
 		}
+		if e.Revision < prior.Revision {
+			return linked, "stale", nil
+		}
+		if e.Revision == prior.Revision {
+			if e.Arrival != prior.Arrival || e.Departure != prior.Departure || e.State != prior.State || e.Reference != prior.Reference {
+				return "", "review", nil
+			}
+			if e.Gross != nil {
+				var conflict bool
+				err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_sync_events WHERE stream_id=$1
+					AND record_key=$2 AND data->>'revision'=$3 AND result IN ('applied','linked')
+					AND data->'gross'<>$4::jsonb)`, s.ID, e.RecordID, strconv.FormatInt(e.Revision, 10), e.Gross).Scan(&conflict)
+				if err != nil {
+					return "", "", err
+				}
+				if conflict {
+					return "", "review", nil
+				}
+			}
+			return linked, "linked", nil
+		}
+		if knownRef != "" {
+			if e.Reference != "" && e.Reference != knownRef {
+				return "", "review", nil
+			}
+			if e.Reference == "" {
+				e.Reference = knownRef
+			}
+		}
+	}
+
+	identity, kind, state := "stay:"+e.Reference, s.Kind, e.State
+	if e.Reference == "" {
+		identity = "source:" + s.ID + ":" + e.RecordID
+		kind = integration.OpAvailability
+		if state != "cancelled" && state != "no_show" {
+			state = "blocked"
+		}
+	}
+	release := state == "cancelled" || state == "no_show"
+	if release && (s.Method == integration.Browser || kind == integration.OpAvailability && (linked == "" || prior.Arrival != e.Arrival || prior.Departure != e.Departure)) {
+		return "", "review", nil
 	}
 	type match struct {
 		ID, Unit, Identity, State string
 		Kind                      integration.Operation
 		Revision                  int64
-		Same                      bool
+		SameDates                 bool
 	}
-	rows, err := tx.Query(ctx, `SELECT b.id,b.unit_id,b.identity,b.state,b.kind,b.revision,
-		(b.state=$5 AND b.arrival=$6 AND b.departure=$7)
-		FROM booking_sync_stays b WHERE b.connection_id=$1 AND (b.identity=$2 OR b.id IN (
-			SELECT e.stay_id FROM booking_sync_events e JOIN booking_streams s ON s.id=e.stream_id
-			WHERE s.connection_id=$1 AND s.kind=$3 AND e.record_key=$4 AND e.stay_id IS NOT NULL))
-		ORDER BY b.identity=$2 LIMIT 3`, s.ConnectionID, identity, s.Kind, e.RecordID, e.State, e.Arrival, e.Departure)
+	rows, err := tx.Query(ctx, `SELECT id,unit_id,identity,state,kind,revision,arrival=$4 AND departure=$5
+		FROM booking_sync_stays WHERE connection_id=$1 AND (identity=$2 OR id=NULLIF($3,'')::uuid)
+		ORDER BY identity=$2`, s.ConnectionID, identity, linked, e.Arrival, e.Departure)
 	candidates, err := collect(rows, err, pgx.RowToStructByPos[match])
 	if err != nil {
 		return "", "", err
@@ -264,62 +364,94 @@ func mergeBookingStay(ctx context.Context, tx pgx.Tx, s bookingStream, unit stri
 	if len(candidates) == 0 {
 		var id string
 		err := tx.QueryRow(ctx, `INSERT INTO booking_sync_stays(connection_id,unit_id,identity,kind,revision,arrival,departure,state)
-			VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`, s.ConnectionID, unit, identity, s.Kind, e.Revision, e.Arrival, e.Departure, e.State).Scan(&id)
+			VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`, s.ConnectionID, unit, identity, kind, e.Revision, e.Arrival, e.Departure, state).Scan(&id)
 		return id, "applied", err
 	}
 	m := candidates[0]
-	// A newer change to the same provisional calendar UID may finally
-	// include its provider reference. Preserve every source and the stable
-	// reservation ID if a reservation already arrived by another method.
-	if s.Kind == integration.OpAvailability && m.Kind == s.Kind && m.Identity == "block:"+e.RecordID &&
-		e.Reference != "" && m.Unit == unit && e.Revision > m.Revision {
-		switch {
-		case len(candidates) == 1:
-			if _, err := tx.Exec(ctx, `UPDATE booking_sync_stays SET identity=$2 WHERE id=$1`, m.ID, identity); err != nil {
-				return "", "", err
+	if m.Unit != unit {
+		return "", "review", nil
+	}
+	// A newer change may supply a reference for a provisional block.
+	// Move its history to the existing stay without firing a second stay event.
+	if m.Identity != identity {
+		if m.Kind != integration.OpAvailability || knownRef != "" || linked != m.ID {
+			return "", "review", nil
+		}
+		if len(candidates) == 2 {
+			if candidates[1].Unit != unit || candidates[1].Kind != integration.OpReservations {
+				return "", "review", nil
 			}
-			m.Identity = identity
-		case len(candidates) == 2 && candidates[1].Unit == unit && candidates[1].Identity == identity &&
-			candidates[1].Kind == integration.OpReservations:
 			if _, err := tx.Exec(ctx, `UPDATE booking_sync_events SET stay_id=$2 WHERE stay_id=$1`, m.ID, candidates[1].ID); err != nil {
 				return "", "", err
 			}
-			_, err := tx.Exec(ctx, `DELETE FROM booking_sync_stays WHERE id=$1`, m.ID)
-			return candidates[1].ID, "linked", err
-		}
-	}
-	switch {
-	case len(candidates) > 1 || m.Unit != unit || e.Reference != "" && m.Identity != identity:
-		return "", "review", nil
-	case m.Kind == integration.OpReservations && s.Kind == integration.OpAvailability:
-		return m.ID, "linked", nil
-	case m.Kind == s.Kind && e.Revision < m.Revision:
-		return m.ID, "stale", nil
-	case m.Kind == s.Kind && e.Revision == m.Revision:
-		if !m.Same {
-			return "", "review", nil
-		}
-		// A corroborating source may omit the gross. If both sources
-		// supplied it for this revision, require identical minor units
-		// and currency before linking a second event to the stay.
-		if e.Gross != nil {
-			var conflict bool
-			err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_sync_events
-				WHERE stay_id=$1 AND data->>'revision'=$2 AND data->'gross'<>$3::jsonb)`,
-				m.ID, strconv.FormatInt(e.Revision, 10), e.Gross).Scan(&conflict)
-			if err != nil {
+			if _, err = tx.Exec(ctx, `DELETE FROM booking_sync_stays WHERE id=$1`, m.ID); err != nil {
 				return "", "", err
 			}
-			if conflict {
-				return "", "review", nil
+			m = candidates[1]
+		} else if _, err = tx.Exec(ctx, `UPDATE booking_sync_stays SET identity=$2 WHERE id=$1`, m.ID, identity); err != nil {
+			return "", "", err
+		}
+	}
+	if m.Kind == integration.OpReservations && kind == integration.OpAvailability {
+		return m.ID, "linked", nil
+	}
+	if m.Kind == kind && m.State == state && m.SameDates {
+		return m.ID, "linked", nil
+	}
+	if m.Kind == integration.OpReservations && !validStayTransition(m.State, state) {
+		// Never resurrect a terminal stay. A later independent source is
+		// still evidence of occupancy, unlike a rejected reopening from
+		// a source already covered by its own or an Admin cancellation.
+		if linked == m.ID && (prior.State == "cancelled" || prior.State == "no_show") {
+			return linked, "stale", nil
+		}
+		if linked == m.ID && (m.State == "cancelled" || m.State == "no_show") {
+			var local bool
+			if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_reservation_receipts r
+				JOIN booking_proposals p ON p.id=r.operation_id WHERE r.stay_id=$1 AND p.request->>'kind' IN ('cancel','no_show'))`, m.ID).Scan(&local); err != nil {
+				return "", "", err
+			}
+			if local {
+				return linked, "stale", nil
 			}
 		}
-		return m.ID, "linked", nil
-	case m.Kind == integration.OpReservations && !validStayTransition(m.State, e.State):
+		if !release && (m.State == "cancelled" || m.State == "no_show") {
+			return m.ID, "linked", nil
+		}
 		return "", "review", nil
 	}
+	if s.ID != "" && m.Kind == kind {
+		var otherRecord, authoritative bool
+		err = tx.QueryRow(ctx, `SELECT
+			EXISTS(SELECT FROM booking_current_sources WHERE stay_id=$1 AND stream_id=$2 AND record_key<>$3),
+			EXISTS(SELECT FROM booking_current_sources WHERE stay_id=$1 AND method='api' AND kind='reservation.read' AND stream_id<>$2)`,
+			m.ID, s.ID, e.RecordID).Scan(&otherRecord, &authoritative)
+		if err != nil {
+			return "", "", err
+		}
+		if otherRecord {
+			return "", "review", nil
+		}
+		if release && !m.SameDates {
+			if linked == m.ID && prior.Arrival == e.Arrival && prior.Departure == e.Departure {
+				return m.ID, "linked", nil
+			}
+			return "", "review", nil
+		}
+		// Keep the API's dates when independent observations disagree.
+		// The other source's own head advances and protects its full range.
+		if !release && (authoritative || s.Method == integration.Browser) {
+			return m.ID, "linked", nil
+		}
+	}
+	// The local version orders domain changes. A source's first reservation
+	// can replace a calendar block regardless of its sequence number.
+	version := e.Revision
+	if m.Kind == kind {
+		version = max(version, m.Revision+1)
+	}
 	_, err = tx.Exec(ctx, `UPDATE booking_sync_stays SET kind=$2,revision=$3,arrival=$4,departure=$5,state=$6 WHERE id=$1`,
-		m.ID, s.Kind, e.Revision, e.Arrival, e.Departure, e.State)
+		m.ID, kind, version, e.Arrival, e.Departure, state)
 	return m.ID, "applied", err
 }
 

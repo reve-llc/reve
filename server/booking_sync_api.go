@@ -73,7 +73,12 @@ func bookingSyncStatus(ctx context.Context, tx pgx.Tx, admin, connection string)
 		COUNT(*) FILTER (WHERE o.state='review'),
 		COUNT(*) FILTER (WHERE e.result='waiting'),
 		COUNT(DISTINCT e.id) FILTER (WHERE e.result='review') +
-		COUNT(DISTINCT b.id) FILTER (WHERE b.state NOT IN ('cancelled','no_show') AND EXISTS(
+		COUNT(DISTINCT b.id) FILTER (WHERE EXISTS(
+			SELECT FROM booking_current_sources h WHERE h.id=e.id AND (
+				(h.arrival,h.departure)<>(b.arrival,b.departure)
+				OR (h.state IN ('cancelled','no_show'))<>(b.state IN ('cancelled','no_show'))
+				OR (h.kind=b.kind AND h.state<>b.state)))
+			OR b.state NOT IN ('cancelled','no_show') AND EXISTS(
 			SELECT FROM booking_sync_stays other WHERE other.unit_id=b.unit_id AND other.id<>b.id
 			AND other.state NOT IN ('cancelled','no_show') AND other.arrival<b.departure AND other.departure>b.arrival)),
 		s.duplicate_deliveries,CASE WHEN s.connector='production' THEN COALESCE(s.next_poll_at<=now()-interval '5 minutes',false) ELSE coalesce(s.last_success,s.started_at)<=now()-interval '5 minutes' END
@@ -110,13 +115,20 @@ func (a *app) bookingSync(w http.ResponseWriter, r *http.Request, account user) 
 	w.Header().Set("Cache-Control", "no-store")
 	ctx := r.Context()
 	var response struct {
-		Streams   []bookingStreamView `json:"streams"`
-		Monitor   bookingMonitor      `json:"monitor"`
-		WebhookID string              `json:"webhookId,omitempty"`
-		Bearer    string              `json:"bearer,omitempty"`
+		Reconciliation *reconciliationStatus `json:"reconciliation,omitempty"`
+		Streams        []bookingStreamView   `json:"streams"`
+		Monitor        bookingMonitor        `json:"monitor"`
+		WebhookID      string                `json:"webhookId,omitempty"`
+		Bearer         string                `json:"bearer,omitempty"`
+	}
+	if mutate && input.Action == "reconcile" {
+		if err := runBookingReconciliation(ctx, a.db, time.Now(), account.ID, connection); err != nil {
+			writeRecord(w, nil, err)
+			return
+		}
 	}
 	err := pgx.BeginFunc(ctx, a.db, func(tx pgx.Tx) error {
-		if mutate {
+		if mutate && input.Action != "reconcile" {
 			if input.Method == integration.Browser && input.Action != "replay" {
 				return invalidBooking("Only the paired browser can supply browser observations.")
 			}
@@ -147,6 +159,10 @@ func (a *app) bookingSync(w http.ResponseWriter, r *http.Request, account user) 
 		}
 		var err error
 		response.Streams, err = bookingSyncStatus(ctx, tx, account.ID, connection)
+		if err != nil {
+			return err
+		}
+		response.Reconciliation, err = latestReconciliation(ctx, tx, account.ID, connection)
 		if err != nil {
 			return err
 		}

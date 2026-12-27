@@ -244,6 +244,9 @@ func (c reservationCommand) execute(ctx context.Context, tx pgx.Tx, p bookingPol
 	if err == nil && result != "applied" {
 		return "", workConflict("Check the existing reservation for this reference.")
 	}
+	if err == nil {
+		err = protectSourceDates(ctx, tx, stay, true)
+	}
 	return stay, err
 }
 
@@ -292,5 +295,8 @@ func (c reservationCommand) updateStay(ctx context.Context, tx pgx.Tx, p booking
 		arrival, departure = c.Arrival, c.Departure
 	}
 	_, err = tx.Exec(ctx, `UPDATE booking_sync_stays SET state=$2,arrival=$3,departure=$4,revision=revision+1 WHERE id=$1`, c.Target, next, arrival, departure)
+	if err == nil {
+		err = protectSourceDates(ctx, tx, c.Target, true)
+	}
 	return c.Target, err
 }

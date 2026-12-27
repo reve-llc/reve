@@ -15,7 +15,7 @@ import (
 	"github.com/reve-llc/reve/server/integration"
 )
 
-// Roll back all domain effects on an uncertain match but retain the original
+// Roll back uncertain links and attachments but retain the original
 // privately for reprocessing after a parser, mapping or reference correction.
 type mailReview string
 
@@ -68,6 +68,7 @@ func receiveBookingEmail(ctx context.Context, tx pgx.Tx, connection, admin strin
 
 func processBookingEmail(ctx context.Context, tx pgx.Tx, connection, admin, id string, route mailRoute, msg *mail.Message) error {
 	var noticeID, reason string
+	var disputed *bookingNotice
 	outcome := "linked"
 	parser := "synthetic/v1"
 	if !route.Simulated {
@@ -95,6 +96,9 @@ func processBookingEmail(ctx context.Context, tx pgx.Tx, connection, admin, id s
 			if err = requireBookingMethod(ctx, work, connection, integration.Email, integration.OpAttachment); err != nil {
 				return err
 			}
+		}
+		if n.Kind == "reservation" && n.State != "cancelled" && n.State != "no_show" {
+			disputed = &n
 		}
 		var same, allowed bool
 		err = work.QueryRow(ctx, `SELECT n.id,n.details=$5::jsonb, EXISTS (
@@ -145,6 +149,13 @@ func processBookingEmail(ctx context.Context, tx pgx.Tx, connection, admin, id s
 	}
 	if reason != "" {
 		outcome, noticeID = "review", ""
+		// The savepoint withheld the ambiguous link. Keep credible dates on
+		// a confirmed assignment even when the sender reused a revision.
+		if disputed != nil && (errors.Is(err, pgx.ErrNoRows) || errors.As(err, &review)) {
+			if err = protectUnmatched(ctx, tx, connection, id, disputed.observation(1, id)); err != nil {
+				return err
+			}
+		}
 	}
 	_, err = tx.Exec(ctx, `UPDATE booking_email_deliveries SET outcome=$2,reason=$3,notice_id=NULLIF($4,'')::uuid,
 		parser=$5,attempts=attempts+1,original=CASE WHEN $2='review' THEN original END WHERE id=$1`, id, outcome, reason, noticeID, parser)
