@@ -65,18 +65,6 @@ func (h hostScope) startRoomAction(ctx context.Context, tx pgx.Tx, v hostView, i
 			return workConflict("Verify delivery in the original traveler thread before sending again.")
 		}
 	}
-	if f.Number == 15 {
-		var pending bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_host_actions a JOIN booking_mappings m ON m.id=a.mapping_id
-			JOIN booking_listings l ON l.id=m.listing_key WHERE l.connection_id=$1 AND l.listing_id=$2 AND a.feature=15
-			AND a.fields->>'ratePlan'=$3 AND a.started_at IS NOT NULL AND a.checked_at IS NULL
-			AND a.fields->>'arrival'<$5 AND a.fields->>'departure'>$4)`, h.connection, h.listing, fields["ratePlan"], fields["arrival"], fields["departure"]).Scan(&pending); err != nil {
-			return err
-		}
-		if pending {
-			return workConflict("Verify the previous rate change for this plan first.")
-		}
-	}
 	if in.Action == "dispatch" {
 		return h.reserveHostAction(ctx, tx, v, in, fields)
 	}
@@ -151,7 +139,7 @@ func (h hostScope) deliverHostAction(ctx context.Context, tx pgx.Tx, v hostView,
 	var complete bool
 	var fields map[string]string
 	if err := tx.QueryRow(ctx, `SELECT bridge_hash,request_hash,checked_at IS NOT NULL,fields FROM booking_host_actions WHERE id=$1
-		AND mapping_id=$2 AND feature=$3 AND bridge_hash IS NOT NULL AND started_at IS NOT NULL FOR UPDATE`,
+		AND mapping_id=$2 AND feature=$3 AND night_field IS NULL AND bridge_hash IS NOT NULL AND started_at IS NOT NULL FOR UPDATE`,
 		in.ID, h.mapping, in.Feature).Scan(&endpoint, &hash, &complete, &fields); err != nil {
 		return err
 	}
@@ -201,4 +189,20 @@ func (h hostScope) deliverHostAction(ctx context.Context, tx pgx.Tx, v hostView,
 		return refreshUnitProtection(ctx, tx, h.unit)
 	}
 	return err
+}
+
+// The connection lock serializes the host guide with calendar sends. Two
+// separate allocations can still publish the same plan on one listing.
+func (h hostScope) checkPlanPending(ctx context.Context, tx pgx.Tx, plan, start, end string) error {
+	var pending bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_host_actions a JOIN booking_mappings m ON m.id=a.mapping_id
+            JOIN booking_listings l ON l.id=m.listing_key WHERE l.connection_id=$1 AND l.listing_id=$2 AND a.feature=15
+            AND coalesce(a.fields->>'ratePlan','standard')=$3 AND a.started_at IS NOT NULL AND a.checked_at IS NULL
+            AND a.fields->>'arrival'<$5 AND a.fields->>'departure'>$4)`, h.connection, h.listing, plan, start, end).Scan(&pending); err != nil {
+		return err
+	}
+	if pending {
+		return workConflict("Verify the previous rate change for this plan first.")
+	}
+	return nil
 }

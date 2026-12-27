@@ -268,8 +268,12 @@ func testHostActions(t *testing.T, provider b.Channel) {
 	} else {
 		f.send("reservation", hostBooking)
 	}
+	if provider == b.BookingCom || provider == b.Airbnb {
+		f.binding.Nightly = map[string]nightlyGrant{f.mapping: {Currency: "USD", Manual: []b.Operation{b.OpBlock, b.OpRates, b.OpUpdateRates, b.OpFees, b.OpUpdateFees, b.OpRestrictions, b.OpUpdateRestrictions, b.OpMinimumStay, b.OpUpdateMinimumStay}}}
+		f.bind()
+	}
 	f.send("question", hostMessage)
-	values := map[string]string{"reference": "ABC", "thread": "guest-thread", "amount": "20.50", "currency": "USD", "sales": "pause",
+	values := map[string]string{"status": "active", "reference": "ABC", "thread": "guest-thread", "amount": "20.50", "currency": "USD", "sales": "pause",
 		"arrival": "2096-06-01", "departure": "2096-06-04", "deadline": "2096-05-10T10:00:00Z", "before": "old", "after": "new",
 		"minimum": "3", "inventory": "block", "quantity": "0", "ratePlan": "standard", "occupancy": "single", "pricingModel": "occupancy", "roomType": "suite", "decision": "decline", "type": "PDF", "checkin": "allowed", "checkout": "closed"}
 	v := f.host(hostCommand{}, 200)
@@ -330,6 +334,7 @@ func testHostActions(t *testing.T, provider b.Channel) {
 			f.host(cmd, 200)
 			f.host(cmd, 200)
 			cmd.Action = "start"
+			cmd.Quote, cmd.Currency = "20.50", "USD"
 			if provider == b.Agoda {
 				full := f.binding.Agoda[f.mapping]
 				denied := full
@@ -370,7 +375,7 @@ func testHostActions(t *testing.T, provider b.Channel) {
 			f.host(cmd, 400)
 			cmd.Listing = "listing"
 			cmd.Thread = "guest-thread"
-			if feature.Number == 20 || feature.Number == 21 {
+			if feature.Number == 19 || feature.Number == 20 || feature.Number == 21 {
 				f.host(cmd, 409)
 				cmd.Action = "unchanged"
 			}
@@ -378,16 +383,16 @@ func testHostActions(t *testing.T, provider b.Channel) {
 			f.host(cmd, 200)
 		})
 	}
-	f.expect("SELECT count(*) FROM booking_host_actions WHERE checked_at IS NOT NULL", 21)
+	f.expect("SELECT count(*) FROM booking_host_actions WHERE checked_at IS NOT NULL", 22)
 	f.expect("SELECT count(*) FROM booking_browsers", 0)
 	f.expect("SELECT count(*) FROM booking_outbox", 0)
 	f.expect("SELECT count(*) FROM guest_case_receipts", 0)
 	f.expect("SELECT count(*) FROM booking_financial_lines", 0)
 	f.change(bookingChange{Action: "disconnect"}, 200)
 	off := f.host(hostCommand{}, 200)
-	threads, visible := 1, 21
+	threads, visible := 1, 22
 	if provider == b.Expedia || provider == b.Agoda {
-		threads, visible = 0, 17
+		threads, visible = 0, 18
 	} // Withhold four private thread preparations on revocation.
 	if len(off.Methods) != 0 || len(off.Threads) != threads || len(off.History) != visible {
 		t.Fatal("disabled methods affected audit history")
@@ -404,7 +409,7 @@ func testHostActions(t *testing.T, provider b.Channel) {
 func TestAirbnbHostPending(t *testing.T) {
 	f := newHostFixture(t, casaID, "Casa Maré")
 	f.send("reservation", hostBooking)
-	amend := hostCommand{ID: reservationID(600), Action: "prepare", Feature: 20, Fields: map[string]string{"reference": "ABC", "arrival": "2096-06-01", "departure": "2096-06-04"}}
+	amend := hostCommand{ID: reservationID(600), Action: "prepare", Feature: 20, Quote: "150", Currency: "USD", Fields: map[string]string{"amount": "150", "currency": "USD", "deadline": "2096-05-10T12:00:00Z", "reference": "ABC", "arrival": "2096-06-01", "departure": "2096-06-04"}}
 	f.host(amend, 200)
 	amend.Action = "start"
 	if !f.host(amend, 200).Approval {

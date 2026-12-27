@@ -47,3 +47,7 @@ Choose the pictured home, dates and guest count. Check the dated total, confirm 
 ## Return after a listing closes
 
 If a home no longer appears in Stays, open **My trips** in the original browser to review a prior request, contact the property or report an eligible issue. For a new request choose another published home. The [Admin](../admin/FLOWS.md#manage-property-listings-on-web) can still manage the original stay.
+
+## Check a changed trip on the web
+
+Before requesting dates, expand **Rates and fees by night** to check the total. After requesting, open **My trips**, choose the trip and expand **Original nightly quote** to check the rate and fee on each date. Use **Trip history** to compare an earlier request with the latest dates and decision. Older trips may have only a quoted total. Ask the property about penalties or refunds in the conversation.

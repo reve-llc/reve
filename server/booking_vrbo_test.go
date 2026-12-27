@@ -248,7 +248,7 @@ func TestVrboInbox(t *testing.T) {
 	f.expect("SELECT count(*) FROM booking_email_notices WHERE details->>'Stage'='request'", 1)
 	f.expect("SELECT count(*) FROM booking_sync_stays", 1)
 	decision := hostCommand{ID: reservationID(605), Feature: 18, Action: "prepare", Fields: map[string]string{
-		"request": "msg2", "arrival": "2096-07-01", "departure": "2096-07-04", "deadline": "2096-06-20T12:00:00Z", "decision": "accept", "requestChecked": "yes",
+		"amount": "150", "currency": "USD", "request": "msg2", "arrival": "2096-07-01", "departure": "2096-07-04", "deadline": "2096-06-20T12:00:00Z", "decision": "accept", "requestChecked": "yes",
 	}}
 	f.host(decision, 200)
 	decision.Action = "start"

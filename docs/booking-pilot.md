@@ -604,3 +604,24 @@ These checks passed with synthetic data, local provider bindings and the Go API.
 | `TestDirectPublication` group | A new home received a public handle and a simulated request. Published capacity, price and currency controlled search. Withdrawal blocked a new request and inquiry conversion while retaining messages and the original request decision. A concurrent pause beat a stale sales attempt. |
 
 For a separately authorized live check, follow the [Admin flow](roles/admin/FLOWS.md#manage-property-listings-on-web). Compare the host dashboard against the exact account, assignment and saved revision. Check existing bookings and guest access after a change. Record the observed outcome and receipt privately. If the result is uncertain, keep the check open and look up the original action. Synthetic results confer no provider access.
+
+## Nightly inventory and reservation rehearsal
+
+For #125 use disposable PostgreSQL via `REVE_TEST_DATABASE_URL`, the local Chrome setup above and synthetic provider bindings only.
+
+```sh
+go test -count=1 -run '^Test(Inventory|Reservation|UnitProtection|.*HostActions|AirbnbHostPending|Expedia|BookingCom|DirectAirbnbRaceAndExpiry|DirectQuotedTerms|BookingMoneySourceQuoteReplay|CalendarIntegrity|AgodaDispatch|PropertyListingChannels)' ./server
+npm --prefix web run build
+REVE_TEST_PROVIDER=airbnb go test -count=1 -run '^TestHostGuideClients$' ./server
+```
+
+| Local check | Result |
+| --- | --- |
+| Compiled React, local Go API and Chrome at 390 and 1280 CSS pixels | On Casa Maré and Villa Jacaranda, added independent maintenance and temporary holds, ended each separately and recorded USD 178.25 on the selected night. A reload retained the pending operation. The exact listing and room readback confirmed one rate per property. The Admin reviewed a separate request, checked its quote and recorded a verified no-change outcome. |
+| `TestDirectAirbnbRaceAndExpiry`, `TestDirectQuotedTerms` | A competing Direct request lost to staged Airbnb evidence. Another maintenance closure survived. Adjacent checkout was available after its own closure ended. An expired hold was excluded before the sweep. A different fee and rate with an unchanged total required a fresh quote. Replay preserved one trip history and the original quote. |
+| `TestInventoryBookingComSupply` | A test bridge lost the response to one USD 125.25 room rate write. The first status lookup returned a mismatched hash. The second confirmed the original operation. The USD 100.00 observation, unavailable fee and independent DOP plan stayed separate. Wrong model and currency failed. |
+| `TestInventoryProductionGrants`, `TestInventoryProductionClosures`, `TestInventoryProductionSharedPlan` | Airbnb, Booking.com, Vrbo, Expedia and Agoda each denied cross-property access, duplicate starts, incorrect room IDs and revoked readback. Calendar-only access could not start a price change. An exact closure echo was ignored. An unrelated UID and an independent closure survived a failed release. Two Expedia allocations could not write the same plan concurrently. A removed plan left a visible warning. |
+| `TestReservationProviderExpedia`, `TestReservationProviderLifecycle` | Casa Maré with uninterrupted delivery and Villa Jacaranda with redelivery each recorded a confirmation, amendment and cancellation once. Six scheduled visits became eight, then eight were withdrawn. The Airbnb test required an incoming confirmation before recording creation, followed by one arrival and one checkout despite repeated readback. |
+| `TestBookingMoneySourceQuoteReplay` | Repeated amounts produced one adjustment per source revision. A changed currency required comparison and cancellation reversed the last quoted value. No financial posting occurred. |
+
+All production-handler evidence used local fixtures. No live account, grant, partner payload, traveler, financial transaction or external write was verified. For separately authorized live work, follow [production nightly changes](booking-inventory.md#production-nightly-changes) and [provider stay checks](reservations.md#manage-provider-stays). Verify the exact listing and operation in the original dashboard before relying on any result. Do not reopen disputed nights until the affected accounts reconcile.

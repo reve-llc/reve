@@ -15,22 +15,23 @@ import (
 // Normalized free adapter contract, separate from partner-native wire formats.
 // A confirmed receipt must identify the exact immutable payload.
 type HostWrite struct {
-	ID         string       `json:"operationId"`
-	Operation  b.Operation  `json:"operation"`
-	Account    string       `json:"partnerAccount"`
-	Property   string       `json:"propertyId"`
-	Allocation string       `json:"allocationId,omitempty"`
-	Type       string       `json:"roomTypeId,omitempty"`
-	Room       string       `json:"roomId,omitempty"`
-	AgodaPlan  *AgodaPlan   `json:"agodaRatePlan,omitempty"`
-	Quantity   *int         `json:"quantity,omitempty"`
-	Plan       *ExpediaPlan `json:"ratePlan,omitempty"`
-	Amount     int64        `json:"amountMinor,omitempty"`
-	Arrival    string       `json:"arrival,omitempty"`
-	Departure  string       `json:"departure,omitempty"`
-	Thread     string       `json:"threadId,omitempty"`
-	Reference  string       `json:"reference,omitempty"`
-	Text       string       `json:"text,omitempty"`
+	ID          string       `json:"operationId"`
+	Operation   b.Operation  `json:"operation"`
+	Account     string       `json:"partnerAccount"`
+	Property    string       `json:"propertyId"`
+	Allocation  string       `json:"allocationId,omitempty"`
+	Type        string       `json:"roomTypeId,omitempty"`
+	Room        string       `json:"roomId,omitempty"`
+	BookingPlan *RatePlan    `json:"bookingRatePlan,omitempty"`
+	AgodaPlan   *AgodaPlan   `json:"agodaRatePlan,omitempty"`
+	Quantity    *int         `json:"quantity,omitempty"`
+	Plan        *ExpediaPlan `json:"ratePlan,omitempty"`
+	Amount      int64        `json:"amountMinor,omitempty"`
+	Arrival     string       `json:"arrival,omitempty"`
+	Departure   string       `json:"departure,omitempty"`
+	Thread      string       `json:"threadId,omitempty"`
+	Reference   string       `json:"reference,omitempty"`
+	Text        string       `json:"text,omitempty"`
 }
 
 type HostReceipt struct {

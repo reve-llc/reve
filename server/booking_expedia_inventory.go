@@ -103,9 +103,9 @@ func (h hostScope) lodgingNights(ctx context.Context, tx pgx.Tx, ids []string, s
 		WHERE m.id=ANY($1::uuid[]) AND u.property_id=$2 AND l.connection_id=$3 AND l.listing_id=$4 AND m.ended_at IS NULL AND l.state='confirmed'
 	), days AS (SELECT $5::date+i AS night FROM generate_series(0,13) i),
 	counts AS (SELECT d.night,r.unit,
-		(SELECT count(*) FROM booking_sync_stays s WHERE s.unit_id=r.unit AND s.state NOT IN ('cancelled','no_show') AND s.kind='reservation.read'
+		(SELECT count(*) FROM booking_calendar_stays s WHERE s.unit_id=r.unit AND s.state NOT IN ('cancelled','no_show') AND s.kind='reservation.read'
 			AND s.arrival<=d.night AND s.departure>d.night) bookings,
-		NOT EXISTS(SELECT FROM booking_sync_stays s WHERE s.unit_id=r.unit AND s.state NOT IN ('cancelled','no_show') AND s.arrival<=d.night AND s.departure>d.night
+		NOT EXISTS(SELECT FROM booking_calendar_stays s WHERE s.unit_id=r.unit AND s.state NOT IN ('cancelled','no_show') AND s.arrival<=d.night AND s.departure>d.night
 			UNION ALL SELECT FROM booking_guarded_dates g WHERE g.unit_id=r.unit AND g.arrival<=d.night AND g.departure>d.night
 			UNION ALL SELECT FROM booking_inventory_nights i WHERE i.unit_id=r.unit AND i.night=d.night
 				AND (settings @> '{"maintenance":true}' OR settings @> '{"hold":true}')) available

@@ -51,6 +51,8 @@ type hostAction struct {
 }
 
 type hostCommand struct {
+	Quote      string            `json:"quote"`
+	Currency   string            `json:"currency"`
 	Allocation string            `json:"allocation"`
 	Thread     string            `json:"thread"`
 	Action     string            `json:"action"`
@@ -108,37 +110,7 @@ func (a *app) bookingHost(w http.ResponseWriter, r *http.Request, u user) {
 		if !h.profile.Guided() {
 			return pgx.ErrNoRows
 		}
-		v.Mapping = h.mapping
-		v.Features = h.profile.Guide.Features()
-		if h.account.Channel == b.Expedia && !h.simulated {
-			a := bookingSource(h.admin, h.account).lodging(h.mapping, h.listing, h.room)
-			v.Lodging = &a
-		}
-		if h.account.Channel == b.Agoda && !h.simulated {
-			a := bookingSource(h.admin, h.account).agodaRoom(h.mapping, h.listing, h.room)
-			v.Agoda = &agodaView{access: a, Plans: a.Plans, Manual: a.Manual, Messaging: a.Messaging, Mapped: a.Room != ""}
-		}
-		if h.account.Channel != b.Airbnb {
-			v.Requirements = map[b.Operation]channel.Requirement{}
-			for _, f := range v.Features {
-				for _, op := range f.Operations {
-					v.Requirements[op] = h.profile.Requirement(op)
-				}
-			}
-		}
-		if h.account.Channel == b.Vrbo && !h.simulated {
-			r := h.rental()
-			v.Rental = &rentalView{Owner: r.Owner != "", Calendar: r.Calendar, Inbox: r.Inbox, Manual: r.Manual, Manager: bookingText(r.Manager)}
-		}
-		if h.account.Channel == b.BookingCom {
-			room := channel.BookingRoomAccess{}
-			if !h.simulated {
-				room = bookingSource(h.admin, h.account).roomAccess(h.mapping, h.listing, h.room)
-			}
-			room.RequestMessaging = room.PreBooking()
-			v.Room = &room
-		}
-		if err = h.permissions(ctx, tx, &v); err != nil {
+		if err = h.access(ctx, tx, &v); err != nil {
 			return err
 		}
 		if post {
@@ -174,6 +146,58 @@ func (a *app) bookingHost(w http.ResponseWriter, r *http.Request, u user) {
 		err = pgx.BeginFunc(ctx, a.db, run)
 	}
 	writeRecord(w, v, err)
+}
+
+func (h hostScope) access(ctx context.Context, tx pgx.Tx, v *hostView) error {
+	v.Mapping = h.mapping
+	v.Features = h.profile.Guide.Features()
+	if !h.simulated {
+		for i := range v.Features {
+			f := &v.Features[i]
+			switch f.Number {
+			case 18:
+				f.Name = "Request or new reservation"
+				f.Operations = append(f.Operations, b.OpCreateReservation)
+				f.Fields = append(f.Fields, "amount", "currency")
+			case 19:
+				f.Name = "Check-in, no-show or checkout"
+				f.Operations = []b.Operation{b.OpModifyReservation}
+				f.Fields = []string{"reference", "status"}
+				f.Instruction += " Verify the new status in the original reservation before recording the result."
+			case 20:
+				f.Fields = append(f.Fields, "amount", "currency", "deadline")
+			}
+		}
+	}
+	if h.account.Channel == b.Expedia && !h.simulated {
+		a := bookingSource(h.admin, h.account).lodging(h.mapping, h.listing, h.room)
+		v.Lodging = &a
+	}
+	if h.account.Channel == b.Agoda && !h.simulated {
+		a := bookingSource(h.admin, h.account).agodaRoom(h.mapping, h.listing, h.room)
+		v.Agoda = &agodaView{access: a, Plans: a.Plans, Manual: a.Manual, Messaging: a.Messaging, Mapped: a.Room != ""}
+	}
+	if h.account.Channel != b.Airbnb {
+		v.Requirements = map[b.Operation]channel.Requirement{}
+		for _, f := range v.Features {
+			for _, op := range f.Operations {
+				v.Requirements[op] = h.profile.Requirement(op)
+			}
+		}
+	}
+	if h.account.Channel == b.Vrbo && !h.simulated {
+		r := h.rental()
+		v.Rental = &rentalView{Owner: r.Owner != "", Calendar: r.Calendar, Inbox: r.Inbox, Manual: r.Manual, Manager: bookingText(r.Manager)}
+	}
+	if h.account.Channel == b.BookingCom {
+		room := channel.BookingRoomAccess{}
+		if !h.simulated {
+			room = bookingSource(h.admin, h.account).roomAccess(h.mapping, h.listing, h.room)
+		}
+		room.RequestMessaging = room.PreBooking()
+		v.Room = &room
+	}
+	return h.permissions(ctx, tx, v)
 }
 
 func (h hostScope) permissions(ctx context.Context, tx pgx.Tx, v *hostView) error {
@@ -247,6 +271,9 @@ func (h hostScope) permissions(ctx context.Context, tx pgx.Tx, v *hostView) erro
 			if v.Rental != nil && !v.Rental.Inbox && method == b.Email && cap.Operation != b.OpSync && cap.Operation != b.OpReservations {
 				continue
 			}
+			if v.Room != nil && cap.Operation == b.OpUpdateRates && !cfg.bookingSupply(h.mapping, cap.Operation) {
+				continue
+			}
 			if v.Room != nil && (cap.Operation == b.OpAcknowledge || cap.Operation == b.OpOperationStatus) && v.Room.Format != "ota-xml" {
 				continue
 			}
@@ -294,7 +321,7 @@ func (h hostScope) load(ctx context.Context, tx pgx.Tx, v *hostView) error {
 		}
 	}
 	rows, err := tx.Query(ctx, `SELECT a.bridge_hash IS NOT NULL,a.id,a.feature,a.fields,a.prepared_at,a.started_at,a.checked_at,coalesce(a.outcome,''),coalesce(a.receipt,'')
-        FROM booking_host_actions a LEFT JOIN guest_threads t ON t.id=a.thread_id WHERE a.mapping_id=$1
+        FROM booking_host_actions a LEFT JOIN guest_threads t ON t.id=a.thread_id WHERE a.mapping_id=$1 AND a.night_field IS NULL
         AND (a.thread_id IS NULL OR ($2 AND ($5 OR (t.external_id=ANY($6::text[]) AND NOT t.ambiguous AND (a.feature<>26 OR t.external_id=ANY($7::text[])))) AND NOT t.purged AND t.retain_until>now()
 			AND CASE WHEN t.reference='' THEN $3::boolean ELSE $4::boolean END))
         ORDER BY a.checked_at IS NULL DESC,a.prepared_at DESC`, h.mapping, inbox, v.threadAccess(b.OpInquiries), v.threadAccess(b.OpConversations), v.Agoda == nil, readable, files)

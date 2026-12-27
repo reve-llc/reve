@@ -172,7 +172,7 @@ func dispatchInventory(ctx context.Context, tx pgx.Tx, p bookingPolicy, a bookin
 // block. Verify the exact immutable receipt, including its original mapping.
 func inventoryEcho(ctx context.Context, tx pgx.Tx, s bookingStream, unit string, e bookingObservation) (bool, error) {
 	id, ok := strings.CutPrefix(e.RecordID, "reve-inventory-")
-	if !ok || !validID(id) || s.Kind != b.OpAvailability || e.Reference != "" {
+	if !ok || !validID(id) || s.Kind != b.OpAvailability || e.Reference != "" || e.Arrival == "" || e.Departure == "" {
 		return false, nil
 	}
 	var matched bool
@@ -180,9 +180,14 @@ func inventoryEcho(ctx context.Context, tx pgx.Tx, s bookingStream, unit string,
         JOIN booking_mappings m ON p.request->>'mappingId'=m.id::text
         JOIN booking_listings l ON l.id=m.listing_key
         WHERE p.id=$1 AND p.connection_id=$2 AND p.workflow='inventory' AND p.outcome='confirmed'
-        AND m.unit_id=$3 AND l.listing_id=$4 AND l.external_unit_id=$5
+        AND m.ended_at IS NULL AND m.unit_id=$3 AND l.listing_id=$4 AND l.external_unit_id=$5
         AND p.request->>'night'=$6::date::text AND $6::date+1=$7::date
-        AND p.operation=CASE WHEN $8='blocked' THEN 'availability.block' ELSE 'availability.release' END)`,
+        AND p.operation=CASE WHEN $8='blocked' THEN 'availability.block' ELSE 'availability.release' END
+        UNION ALL SELECT FROM booking_host_actions a JOIN booking_mappings m ON m.id=a.mapping_id
+        JOIN booking_listings l ON l.id=m.listing_key WHERE a.id=$1 AND a.night_field='remaining' AND a.outcome='verified'
+        AND l.connection_id=$2 AND m.ended_at IS NULL AND m.unit_id=$3 AND l.listing_id=$4 AND l.external_unit_id=$5
+        AND a.fields->>'arrival'=$6::date::text AND a.fields->>'departure'=$7::date::text
+        AND a.fields->>'operation'=CASE WHEN $8='blocked' THEN 'availability.block' ELSE 'availability.release' END)`,
 		id, s.ConnectionID, unit, e.ListingID, e.ExternalUnitID, e.Arrival, e.Departure, e.State).Scan(&matched)
 	return matched, err
 }

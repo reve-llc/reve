@@ -16,7 +16,7 @@ const updateUnitProtection = `WITH targets AS MATERIALIZED (
 	JOIN booking_connections c ON c.id=l.connection_id
 	WHERE m.unit_id=$1 AND m.ended_at IS NULL
 ), active AS MATERIALIZED (
-	SELECT * FROM booking_sync_stays WHERE unit_id=$1 AND state NOT IN ('cancelled','no_show')
+	SELECT * FROM booking_calendar_stays WHERE unit_id=$1 AND state NOT IN ('cancelled','no_show')
 ), risks(reason,mapping_id,arrival,departure) AS MATERIALIZED (
 	SELECT 'calendar',t.id,NULL::date,NULL::date FROM targets t JOIN booking_calendars c ON c.mapping_id=t.id
 	WHERE c.source_hash IS NOT NULL AND (c.pending OR c.problem<>'' OR c.last_success IS NULL
@@ -35,8 +35,8 @@ const updateUnitProtection = `WITH targets AS MATERIALIZED (
 	UNION SELECT 'receipt',a.mapping_id,coalesce((a.fields->>'arrival')::date,s.arrival),coalesce((a.fields->>'departure')::date,s.departure)
         FROM booking_host_actions a JOIN booking_mappings m ON m.id=a.mapping_id
         LEFT JOIN booking_sync_stays s ON s.id=a.stay_id
-        WHERE m.unit_id=$1 AND a.feature IN (14,18,20,21) AND a.started_at IS NOT NULL AND a.checked_at IS NULL
-        AND (a.feature<>18 OR a.fields->>'decision'='accept')
+        WHERE m.unit_id=$1 AND a.feature IN (14,18,19,20,21) AND a.started_at IS NOT NULL AND a.checked_at IS NULL
+        AND (a.feature<>19 OR a.fields->>'status'='no_show') AND (a.feature<>18 OR a.fields->>'decision' IN ('accept','create'))
     UNION SELECT 'receipt',a.mapping_id,e.arrival,e.departure
         FROM booking_host_actions a JOIN booking_reservation_events e ON e.stay_id=a.stay_id AND e.revision=a.revision
         WHERE e.unit_id=$1 AND a.feature=20 AND a.started_at IS NOT NULL AND a.checked_at IS NULL

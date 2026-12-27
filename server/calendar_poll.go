@@ -285,6 +285,16 @@ func importCalendar(ctx context.Context, tx pgx.Tx, s bookingStream, mapping, li
 	}
 	for _, e := range report.events {
 		old, found := prior[e.Key]
+		if !found && !ambiguous[e.Key] && e.operation != "" {
+			echo, err := inventoryEcho(ctx, tx, s, unitID, bookingObservation{RecordID: "reve-inventory-" + e.operation, Reference: e.Reference,
+				ListingID: listing, ExternalUnitID: unit, Arrival: e.Arrival, Departure: e.Departure, State: e.State})
+			if err != nil {
+				return err
+			}
+			if echo {
+				continue
+			}
+		}
 		o := old.Observation
 		if e.Arrival == "" {
 			e.Arrival, e.Departure = o.Arrival, o.Departure

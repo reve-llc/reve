@@ -76,6 +76,12 @@ func TestHostGuideClients(t *testing.T) {
 		change(bookingChange{Action: "confirm", Key: c.Listings[0].Key, PropertyID: pid, NewUnit: "Guest house"})
 		var mapping string
 		f.check(f.db.QueryRow(t.Context(), "SELECT id FROM booking_mappings WHERE listing_key=$1", c.Listings[0].Key).Scan(&mapping))
+		if provider == b.Airbnb {
+			bindings[i].Nightly = map[string]nightlyGrant{mapping: {Currency: "USD", Manual: []b.Operation{b.OpUpdateRates, b.OpRates}}}
+			cfg, err = json.Marshal(bindings)
+			f.check(err)
+			t.Setenv("REVE_BOOKING_SOURCES", string(cfg))
+		}
 		if provider == b.Vrbo || provider == b.Expedia || provider == b.Agoda {
 			if provider == b.Agoda {
 				bindings[i].Agoda = testAgodaAccess(mapping)
@@ -136,4 +142,8 @@ func TestHostGuideClients(t *testing.T) {
 	f.expect("SELECT count(*) FROM booking_sync_stays WHERE identity='stay:HELD' AND state='confirmed'", 2)
 	f.expect("SELECT count(*) FROM booking_sync_stays", stays+2)
 	f.expect("SELECT count(*) FROM booking_remap_previews", 2)
+	if provider == b.Airbnb {
+		f.expect("SELECT count(*) FROM booking_host_actions WHERE night_field='rate' AND outcome='verified' AND observed_value='USD 17825'", 2)
+		f.expect("SELECT count(*) FROM booking_host_actions WHERE feature=18 AND outcome='unchanged'", 2)
+	}
 }

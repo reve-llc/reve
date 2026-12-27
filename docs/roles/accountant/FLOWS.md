@@ -15,3 +15,7 @@ Request another capture for a cropped invoice. For a partial settlement, allocat
 ## Supplies
 
 Compare Company expenses with the receipt. Find the spending reference in Finance after delivery and reconcile that issue once. Review a cash discrepancy only for another person. See [Storage and fulfillment](../../stock.md).
+
+## Check a cancellation
+
+Ask the Admin to compare the revised booking with **Reservation quote changes** in the web pilot. Check the cancellation terms, penalty and any actual return of funds against separate evidence before adjusting the ledger.

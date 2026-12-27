@@ -56,6 +56,7 @@ type inventoryNight struct {
 }
 
 type inventoryChannel struct {
+	Supply   *nightlySupply   `json:"supply,omitempty"`
 	Mapping  string           `json:"mappingId"`
 	Name     string           `json:"name"`
 	Unrouted bool             `json:"unrouted,omitempty"`
@@ -177,7 +178,7 @@ func (t inventoryTarget) snapshot(ctx context.Context, tx pgx.Tx, day string) (i
             string_agg(s.id||'/'||s.revision,',' ORDER BY s.id) source,
             bool_or(s.connection_id=$4 AND origin.here) owned,
             bool_or(s.connection_id=$4 AND origin.here IS NULL) unrouted
-            FROM booking_sync_stays s LEFT JOIN LATERAL (
+            FROM booking_calendar_stays s LEFT JOIN LATERAL (
                 SELECT bool_or(r.mapping_id=$3) here
                 FROM booking_sync_events e JOIN booking_streams b ON b.id=e.stream_id
                 JOIN booking_record_routes r ON r.connection_id=b.connection_id AND r.kind=b.kind AND r.method=b.method AND r.external_id=e.record_key
@@ -240,9 +241,9 @@ func (s inventorySnapshot) differences(p bookingPolicy, mapping string) []invent
 		case key == "remaining" && s.Owned:
 			d.Status = "source"
 			d.Reason = "This listing already holds the night."
-		case key == "remaining" && observed.Manual && value == "0":
+		case key == "remaining" && observed.Manual && observed.Value == "0" && value == "0":
 			d.Status, d.Reason = "confirmed", "An Admin verified the closure on the channel."
-		case key == "remaining" && observed.Manual && !observed.Managed && value == "1":
+		case key == "remaining" && observed.Manual && observed.Value == "0" && !observed.Managed && value == "1":
 			d.Status, d.Reason = "conflict", "Verify all remaining holds and reopen this manually closed night on the channel."
 		case key == "remaining" && known && observed.Value == "0" && !observed.Managed && d.Observed == "":
 			// A write-only grant cannot turn an independent closure into
@@ -250,7 +251,7 @@ func (s inventorySnapshot) differences(p bookingPolicy, mapping string) []invent
 			d.Status, d.Reason = "unsynchronized", "Verify availability access and the origin of this night before changing it."
 		case key == "remaining" && value == "1" && known && observed.Value == "0" && !observed.Managed:
 			d.Status, d.Reason = "conflict", "Another channel closure remains. Review its origin before reopening."
-		case known && observed.Value == value && (observed.Managed || d.Observed != ""):
+		case known && observed.Value == value && (observed.Managed || observed.Manual || d.Observed != ""):
 			d.Status = "confirmed"
 		case key == "remaining" && value == "1" && !known:
 			d.Status = "free"
@@ -283,7 +284,7 @@ func (s inventorySnapshot) differences(p bookingPolicy, mapping string) []invent
 			if s.Retries[key] != "" && d.Status == "queued" {
 				d.Closure = "failed"
 			}
-			if d.Closure != "verified" {
+			if d.Closure != "verified" && !(observed.Value == "0" && !observed.Managed && !observed.Manual) {
 				d.Verification = fmt.Sprintf("%x", tokenHash(fmt.Sprintf("%v/%s/%s", d.Command, d.Decision, s.Retries[key])))
 			}
 		}

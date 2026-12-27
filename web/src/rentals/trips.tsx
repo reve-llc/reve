@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api";
 import { listings } from "./catalog";
-import { path, problem, total, useGuestAction, type Trip } from "./direct";
+import { NightlyQuote, path, problem, total, useGuestAction, type Trip } from "./direct";
 
 const label = (s: string) => s.replaceAll("_", " ");
 const property = (t: Trip) => t.title || listings.find(l => l.id === t.listing)?.name || "Direct stay";
@@ -81,6 +81,14 @@ function TripDetails({ trip: t, update, refresh }: { trip: Trip; update: (t: Tri
       <button className="secondary" disabled={busy} onClick={refresh}>Refresh</button>
     </div>
     {["declined", "expired", "cancelled"].includes(t.state) && <Link to="/stays">Search other dates</Link>}
+    {t.quotedNights && <NightlyQuote title="Original nightly quote" nights={t.quotedNights} currency={t.quote.currency} />}
+    {t.history && <details>
+      <summary>Trip history</summary>
+      <ol>{t.history.map((event, i) => <li key={i}>
+        <strong>{label(event.kind)}</strong> · {event.arrival} to {event.departure}<br/>
+        {new Date(event.at).toLocaleString()}
+      </li>)}</ol>
+    </details>}
     <h2>Conversation</h2>
     {t.messages?.map((m, i) => <article key={i}>
       <strong>{m.guest ? "You" : "Property"}</strong> · {new Date(m.sentAt).toLocaleString()}

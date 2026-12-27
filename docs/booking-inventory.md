@@ -2,9 +2,9 @@
 
 Open **Properties → Reservation calendar** as an Admin. Select a mapped unit and a night. One physical unit has one slot per property-local night, regardless of how many listings advertise it. Property capacity counts distinct mapped units. Checkout leaves the night free unless another stay, calendar block, temporary hold or maintenance closure remains. Conflicts leave both records in the calendar. Review these before changing a booking.
 
-**Add maintenance** and **Add temporary hold** affect only the selected night. End each independently. Private calendar exports include anonymous closures and their cancellations. **Change prices and restrictions** sets one field at a time for all listings of the unit. The current pilot supports a nightly rate, a fee, a minimum stay and separate arrival and departure closures. Existing reservation charges are unchanged.
+**Add maintenance** and **Add temporary hold** affect only the selected night. End each independently. Private calendar exports include anonymous closures and their cancellations. For synthetic units **Change prices and restrictions** sets one field at a time for all listings of the unit. For production, choose the [mapped plan](#production-nightly-changes) first. The current pilot supports a nightly rate, a fee, a minimum stay and separate arrival and departure closures. Existing reservation charges are unchanged.
 
-## Channel access
+## Synthetic channel access
 
 Under **Booking accounts → Routing and costs**, enable the free simulator for the property and connection. Set the simulator as the method for each required operation. Use synthetic records only. Real provider writes remain disabled.
 
@@ -59,3 +59,26 @@ For an unconfirmed night, check the listing directly, close it if necessary and 
 The inventory API returns the active unit reasons in `protection`. When a check is available, send `action: "verify_closure"` with the channel’s `mappingId`, the current `remaining` field’s `verification` token and the reference in `evidence` to the same unit and night. Refresh on conflict. Reassignment, changed occupancy or an intervening decision invalidates a stale check.
 
 Resolve the source or receipt problem. Run **Synchronization → Reconcile now** on each linked account, including Direct Reve. Wait for every property check to finish. A finding on this unit, a missing verification or an older check keeps approval in place. After recovery, the next sync can release a Reve closure only where no other stay, block, temporary hold or maintenance remains. Reopen a manually closed listing directly on the channel after checking those holds.
+
+
+## Production nightly changes
+
+Select the production unit and night on the reservation calendar. Maintenance and temporary holds are local changes shared by all listings. A manual closure requires a separate check for every affected listing. A verified closure can be reopened manually only after the night is free, sales are open and the original verification belongs to that listing. Resolve discrepancies and reconcile all linked accounts first. Independent channel blocks keep their own source and cannot be released through this workflow.
+
+For each listing, compare its external IDs, plan, occupancy, model and currency with the dashboard. Expand one field. The last proposal, independent observation and last confirmed value can differ. **Record an observation only** saves a comparison without requesting a change. **Start manual change** records the intended value before opening the dashboard. Read back the actual value, IDs and provider reference. A mismatch leaves the previous confirmation intact. **Send nightly rate via API** and **Send available units via API** are explicit actions only where granted. An uncertain response requires **Check API receipt** or an authorized manual comparison. Restore missing permission or the original plan if requested. Do not repeat the send.
+
+### Operator setup
+
+Configure only verified access in the server's `REVE_BOOKING_SOURCES` entry for that Admin and account. Use the mapping UUID as the key. An active method, an exact assignment and a current grant for each operation are required. The simulator, feed and email do not supply price permissions.
+
+| Provider | Manual checks | Optional free adapter |
+| --- | --- | --- |
+| Airbnb | `nightly[mapping].currency` and `.manual` list the single plan currency and separate operations | None |
+| Vrbo | Use the same currency setting and the verified rental's `manual` list | None |
+| Booking.com | Use the verified room's `ratePlans` and `nightly[mapping].manual` | For OTA XML only, require the `RATES_AVAILABILITY` connection and both `rate.update` and `operation.status` in the mapping's `nightly[mapping].api` and account approval. Reauthorize after changes. Send the exact room and `bookingRatePlan` with currency and occupancy. |
+| Expedia | Use the allocation's `manual` and `ratePlans` with room type, model and occupancy | Rate with status access on the same approved allocation |
+| Agoda | Use the room's `manual` and `ratePlans` | Rate or closure with status access on the same approved room |
+
+Use the [permission table](#synthetic-channel-access) for operation names. Each POST to the inventory URL selects one `mappingId`, exact `plan` from the response, `field`, local `revision`, field's `latest` ID if present, and fresh operation UUID `id`. Send `action` of `observe`, `manual` or `dispatch`. A `value` is a string such as `USD 12525` in minor units, `0` or `1` for remaining capacity, `3` for minimum stay, or `true` or `false` for an arrival or departure restriction. Keep the original plan currency. An explicit zero fee clears it. A readback or observation also takes the exact `listing`, `room` and `evidence`. Use the existing operation ID for `readback` and `check`.
+
+The adapter uses the existing free host bridge and exact request hash. Only a verified receipt updates the confirmation. No scheduled production sends occur. If an adapter returns an iCal UID of `reve-inventory-{operation UUID}`, Reve ignores only a previously verified matching listing, assignment, action and single-night range without a reservation reference. An unmatched block remains protected.

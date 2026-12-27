@@ -10,7 +10,18 @@ import (
 	b "github.com/reve-llc/reve/server/integration"
 )
 
+type providerCalendar struct {
+	Connection string `json:"connection"`
+	Provider   string `json:"provider"`
+	Key        string `json:"key"`
+	Unit       string `json:"unitId"`
+	Property   string `json:"propertyId"`
+	Listing    string `json:"listingId"`
+	Room       string `json:"externalUnitId"`
+	Label      string `json:"label"`
+}
 type reservationCalendar struct {
+	Providers []providerCalendar    `json:"providers,omitempty"`
 	Name      string                `json:"name"`
 	Units     []reservationUnit     `json:"units"`
 	Stays     []calendarStay        `json:"stays"`
@@ -137,7 +148,7 @@ func (v *reservationCalendar) load(ctx context.Context, tx pgx.Tx, viewer, prope
 	}
 	rows, err = tx.Query(ctx, `SELECT s.id::text,s.unit_id,c.channel,s.kind,s.state,s.revision,s.arrival::text,s.departure::text,
         s.state='confirmed' AND s.arrival>(now() AT TIME ZONE COALESCE(NULLIF(a.settings->>'zone',''),profile.zone,'UTC'))::date,
-        s.state NOT IN ('cancelled','no_show') AND EXISTS(SELECT FROM booking_sync_stays other
+        s.state NOT IN ('cancelled','no_show') AND EXISTS(SELECT FROM booking_calendar_stays other
             WHERE other.unit_id=s.unit_id AND other.id<>s.id AND other.state NOT IN ('cancelled','no_show')
             AND other.arrival<s.departure AND other.departure>s.arrival
             UNION ALL SELECT FROM booking_inventory_nights WHERE unit_id=s.unit_id AND night>=s.arrival AND night<s.departure
@@ -147,13 +158,13 @@ func (v *reservationCalendar) load(ctx context.Context, tx pgx.Tx, viewer, prope
         COALESCE((SELECT json_agg(json_build_object('revision',e.revision,'kind',e.kind,'arrival',e.arrival,
             'departure',e.departure,'at',e.recorded_at) ORDER BY e.revision)
             FROM booking_reservation_events e WHERE e.stay_id=s.id),'[]')
-        FROM booking_sync_stays s JOIN booking_units u ON u.id=s.unit_id JOIN booking_connections c ON c.id=s.connection_id
+        FROM booking_calendar_stays s JOIN booking_units u ON u.id=s.unit_id JOIN booking_connections c ON c.id=s.connection_id
         LEFT JOIN property_automation a ON a.property_id=u.property_id AND a.manager_id=c.manager_id
         LEFT JOIN job_profiles profile ON profile.manager_id=a.manager_id AND profile.name=COALESCE(a.profile,'Default')
         WHERE u.property_id=$1
         UNION ALL SELECT n.unit_id||'-'||night||'-'||flag.key,n.unit_id,'Reve · '||flag.label,
             'availability.read','blocked',n.revision,night::text,(night+1)::text,false,
-            (n.settings @> '{"maintenance":true,"hold":true}' OR EXISTS(SELECT FROM booking_sync_stays s
+            (n.settings @> '{"maintenance":true,"hold":true}' OR EXISTS(SELECT FROM booking_calendar_stays s
                 WHERE s.unit_id=n.unit_id AND s.arrival<=n.night AND s.departure>n.night AND s.state NOT IN ('cancelled','no_show'))),
             NULL,NULL,'[]'::json
             FROM booking_inventory_nights n JOIN booking_units u ON u.id=n.unit_id
@@ -190,7 +201,16 @@ func (v *reservationCalendar) loadAccounts(ctx context.Context, tx pgx.Tx, viewe
 	if err != nil {
 		return nil, err
 	}
-	rows, err := tx.Query(ctx, `SELECT c.id,c.channel||' · '||c.external_id,array_agg(DISTINCT u.id::text) FROM booking_connections c
+	rows, err := tx.Query(ctx, `SELECT c.id,c.channel,l.id,u.id,u.property_id,l.listing_id,l.external_unit_id,c.external_id||' · '||l.title
+        FROM booking_connections c JOIN booking_listings l ON l.connection_id=c.id
+        JOIN booking_mappings m ON m.listing_key=l.id JOIN booking_units u ON u.id=m.unit_id
+        WHERE `+managedBookingConnection+` AND NOT c.simulated AND m.ended_at IS NULL AND l.state='confirmed'
+        AND u.property_id=$3 AND l.review_property_id=$3 ORDER BY c.channel,c.id,l.id`, viewer, properties, property)
+	v.Providers, err = collect(rows, err, pgx.RowToStructByPos[providerCalendar])
+	if err != nil {
+		return nil, err
+	}
+	rows, err = tx.Query(ctx, `SELECT c.id,c.channel||' · '||c.external_id,array_agg(DISTINCT u.id::text) FROM booking_connections c
         JOIN booking_listings l ON l.connection_id=c.id AND l.state='confirmed'
         JOIN booking_mappings m ON m.listing_key=l.id AND m.ended_at IS NULL
         JOIN booking_units u ON u.id=m.unit_id AND u.property_id=$3

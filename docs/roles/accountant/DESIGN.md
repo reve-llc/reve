@@ -15,3 +15,7 @@ Show an upright receipt with vendor, reference, service date and total. On deskt
 ## Supplies
 
 In Supplies, show company expenses with vendor, receipt, currency and masked payment details. Keep the property issue in Finance. See [Storage and fulfillment](../../stock.md).
+
+## Reservation quotes
+
+Keep the Admin's **Reservation quote changes** separate from the settled lines in Finance. Preserve each currency in the history and flag changes of currency for comparison.
