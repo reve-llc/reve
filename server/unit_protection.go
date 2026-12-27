@@ -11,7 +11,7 @@ import (
 // A source listing owns only its own observations. Direct Reve shares our
 // inventory and never needs a separate outbound closure.
 const updateUnitProtection = `WITH targets AS MATERIALIZED (
-	SELECT m.id,l.connection_id,c.channel,l.state
+	SELECT m.id,l.connection_id,c.channel,l.state,c.direct_quote_key IS NOT NULL AS native
 	FROM booking_mappings m JOIN booking_listings l ON l.id=m.listing_key
 	JOIN booking_connections c ON c.id=l.connection_id
 	WHERE m.unit_id=$1 AND m.ended_at IS NULL
@@ -26,7 +26,19 @@ const updateUnitProtection = `WITH targets AS MATERIALIZED (
 			WHERE g.mapping_id=t.id AND g.reason='calendar' AND g.recovered_at IS NULL)
 	UNION SELECT 'calendar',i.mapping_id,i.arrival,i.departure FROM booking_calendar_incidents i
 		JOIN booking_mappings m ON m.id=i.mapping_id WHERE m.unit_id=$1 AND i.resolved_at IS NULL
-	UNION SELECT 'comparison',NULL,g.arrival,g.departure FROM booking_unit_protections g
+	-- A new Direct decision can arrive before the nightly comparison.
+    -- The two enabled free sources must agree on each occupied stay.
+    UNION SELECT 'comparison',NULL,a.arrival,a.departure
+        FROM active a JOIN booking_methods m ON m.connection_id=a.connection_id
+        WHERE EXISTS(SELECT FROM targets WHERE native) AND m.connector='production'
+        AND m.revoked_at IS NULL AND ((m.method='email' AND 'reservation.read'=ANY(m.grants))
+            OR (m.method='calendar' AND 'availability.read'=ANY(m.grants)))
+        AND (a.kind='reservation.read' OR (a.identity LIKE 'stay:%' AND EXISTS(
+            SELECT FROM booking_current_sources h WHERE h.stay_id=a.id AND h.method='calendar')))
+        AND NOT EXISTS(SELECT FROM booking_current_sources h WHERE h.stay_id=a.id
+            AND h.method=m.method AND h.state NOT IN ('cancelled','no_show')
+            AND (m.method='calendar' OR h.kind='reservation.read'))
+    UNION SELECT 'comparison',NULL,g.arrival,g.departure FROM booking_unit_protections g
 		JOIN booking_comparison_causes a ON a.protection_id=g.id
 		WHERE g.unit_id=$1 AND g.recovered_at IS NULL AND a.reason='missing'
 		AND NOT EXISTS(SELECT FROM booking_methods m WHERE m.connection_id=a.connection_id AND m.method=a.source

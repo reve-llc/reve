@@ -13,12 +13,12 @@ import (
 
 func (v *listingEditor) save(ctx context.Context, tx pgx.Tx, in listingCommand) error {
 	h := v.scope
-	if v.target == "direct" && h.mapping == "" {
+	if h.account.Channel == b.Direct && h.mapping == "" {
 		if in.UnitID != "" {
 			if !validID(in.UnitID) {
 				return pgx.ErrNoRows
 			}
-			if err := tx.QueryRow(ctx, `SELECT id FROM booking_units WHERE id=$1 AND property_id=$2 AND simulated`, in.UnitID, h.property).Scan(&v.UnitID); err != nil {
+			if err := tx.QueryRow(ctx, `SELECT id FROM booking_units WHERE id=$1 AND property_id=$2 AND simulated=$3`, in.UnitID, h.property, h.simulated).Scan(&v.UnitID); err != nil {
 				return err
 			}
 		} else {
@@ -37,7 +37,7 @@ func (v *listingEditor) save(ctx context.Context, tx pgx.Tx, in listingCommand) 
 		if slices.Contains(in.Content.Photos[:i], id) {
 			return invalidBooking("Remove the duplicate photo.")
 		}
-		if pilot, ok := directListings[h.property]; ok && pilot.slug == id {
+		if pilot, ok := directListings[h.property]; ok && pilot.slug == id && v.target != "native" {
 			continue
 		}
 		if !validID(id) || strings.ToLower(id) != id {
@@ -109,7 +109,7 @@ func (v *listingEditor) change(ctx context.Context, tx pgx.Tx, props []string, i
 		return v.save(ctx, tx, in)
 	}
 	next := nextSalesState(in.Action, v.Verified)
-	if !slices.Contains(v.Allowed, in.Action) || next == "" || !in.Checked || v.target == "direct" && v.key == "" && in.Action != "publish" {
+	if !slices.Contains(v.Allowed, in.Action) || next == "" || !in.Checked || h.account.Channel == b.Direct && v.key == "" && in.Action != "publish" {
 		return workConflict("Check the current sales state, account permissions and checklist first.")
 	}
 	if in.Action == "create" || in.Action == "publish" || in.Action == "edit" {
@@ -123,12 +123,12 @@ func (v *listingEditor) change(ctx context.Context, tx pgx.Tx, props []string, i
 	if h.account.Channel == b.Direct {
 		if v.key == "" {
 			c := bookingChange{PropertyID: h.property, UnitID: v.UnitID}
-			if err := c.publishDirectListing(ctx, tx, h.admin, props); err != nil {
+			if err := c.publishDirectListing(ctx, tx, h.admin, props, !h.simulated); err != nil {
 				return err
 			}
 			if err := tx.QueryRow(ctx, `SELECT l.id,l.listing_id,l.external_unit_id,m.unit_id FROM booking_listings l
 				JOIN booking_mappings m ON m.listing_key=l.id AND m.ended_at IS NULL JOIN booking_connections c ON c.id=l.connection_id
-				WHERE c.manager_id=$1 AND c.channel='direct' AND c.simulated AND c.external_id=$2`, h.admin, h.account.ExternalID).Scan(&v.key, &v.ListingID, &v.ExternalUnitID, &v.UnitID); err != nil {
+				WHERE c.manager_id=$1 AND c.channel='direct' AND c.simulated=$3 AND c.external_id=$2`, h.admin, h.account.ExternalID, h.simulated).Scan(&v.key, &v.ListingID, &v.ExternalUnitID, &v.UnitID); err != nil {
 				return err
 			}
 		}
@@ -248,7 +248,7 @@ func (v *listingEditor) bindCreated(ctx context.Context, tx pgx.Tx, in listingCo
 func (v *listingEditor) commitSales(ctx context.Context, tx pgx.Tx, action string) error {
 	if action == "publish" || action == "edit" || action == "create" {
 		title, amenities := v.Content.Fields["title"], v.Content.Fields["amenities"]
-		if v.target != "direct" {
+		if v.scope.account.Channel != b.Direct {
 			v.Source = map[string]string{"title": title, "amenities": amenities}
 			v.Baseline = maps.Clone(v.Source)
 		}

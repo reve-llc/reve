@@ -1,6 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api";
+import { encodeGuestFile } from "../guest-file";
+import { RecoverTrip, TripAccess } from "./access";
+import { TripChanges } from "./changes";
 import { listings } from "./catalog";
 import { NightlyQuote, path, problem, total, useGuestAction, type Trip } from "./direct";
 
@@ -40,14 +43,15 @@ function TripView({ id, refresh }: { id?: string; refresh: () => void }) {
   if (!Array.isArray(view)) return <TripDetails trip={view} update={set} refresh={refresh} />;
   return <>
     <h1>My trips</h1>
-    <p>Demo trips are private to this browser for up to 90 days. Payments and refunds are simulated.</p>
+    <p>Anyone using this browser can read your trips for up to 90 days. Payments and refunds are simulated.</p>
+    <RecoverTrip />
     {!view.length && <p>No trips here yet. <Link to="/stays">Search dates</Link></p>}
     {view.map(t => <article key={t.id}>
       <h2><Link to={"/trips/" + t.id}>{property(t)}</Link></h2>
-      <p>{t.arrival} to {t.departure} · {label(t.state)}</p>
+      <p>{t.native ? "Direct Reve" : "Demo"} · {t.arrival} to {t.departure} · {label(t.state)}</p>
     </article>)}
     {view.length > 0 && <button className="secondary" onClick={() => {
-      if (window.confirm("End guest access on this browser? You will lose access to these trips. Your reservations will remain.")) {
+      if (window.confirm("End guest access on this browser? Save recovery codes for Direct Reve trips first. Demo access will be lost. Your reservations will remain.")) {
         void api("/direct/session", { method: "DELETE" }).then(refresh).catch(e => fail(problem(e)));
       }
     }}>End guest access</button>}
@@ -56,24 +60,35 @@ function TripView({ id, refresh }: { id?: string; refresh: () => void }) {
 
 function TripDetails({ trip: t, update, refresh }: { trip: Trip; update: (t: Trip) => void; refresh: () => void }) {
   const { send, busy, error } = useGuestAction(t.id);
+  const [fileIssue, setFileIssue] = useState("");
   const base = "/api/v1" + path + "/" + t.id;
   useEffect(() => {
     if (!t.until || t.state !== "request") return;
     const timer = window.setTimeout(refresh, Math.max(1000, Date.parse(t.until) - Date.now() + 500));
     return () => window.clearTimeout(timer);
   }, [t.until, t.state, refresh]);
-  function submit(e: FormEvent<HTMLFormElement>, action: "case" | "message") {
+  async function submit(e: FormEvent<HTMLFormElement>, action: "case" | "message") {
     e.preventDefault();
     const form = e.currentTarget;
     const data = new FormData(form);
-    void send({ action, body: data.get("body"),
+    setFileIssue("");
+    let file;
+    try {
+      file = await encodeGuestFile(data.get("file"));
+    } catch (e) {
+      setFileIssue(problem(e));
+      return;
+    }
+    void send({ action, body: data.get("body"), file,
       ...(action === "case" && { category: data.get("category"), refund: Math.round(Number(data.get("refund")) * 100) }) },
     next => { update(next); form.reset(); });
   }
   return <>
     <h1>{property(t)}</h1>
     <p>{t.arrival} to {t.departure} · {t.guests} {t.guests === 1 ? "guest" : "guests"}</p>
-    <p>{total(t.quote)} · Simulated. No payment taken.</p>
+    <p>{t.native ? "Direct Reve" : "Demo"} · {total(t.quote)} · No payment taken.</p>
+    {t.policies && <details><summary>Guest policies at booking</summary><p>{t.policies}</p></details>}
+    {t.state === "inquiry" && t.quoteExpiry && <p>Quote expires {new Date(t.quoteExpiry).toLocaleString()}. <Link to="/stays">Search for a new quote</Link></p>}
     <p role="status"><strong>{t.state === "request" && t.until ? "Awaiting a decision · Held until " +
       new Date(t.until).toLocaleString() : label(t.state)}</strong></p>
     <div className="work-actions">
@@ -89,6 +104,8 @@ function TripDetails({ trip: t, update, refresh }: { trip: Trip; update: (t: Tri
         {new Date(event.at).toLocaleString()}
       </li>)}</ol>
     </details>}
+    {t.native && <TripChanges trip={t} update={update} />}
+    {t.native && <TripAccess tripId={t.id} />}
     <h2>Conversation</h2>
     {t.messages?.map((m, i) => <article key={i}>
       <strong>{m.guest ? "You" : "Property"}</strong> · {new Date(m.sentAt).toLocaleString()}
@@ -97,6 +114,8 @@ function TripDetails({ trip: t, update, refresh }: { trip: Trip; update: (t: Tri
     </article>)}
     <form className="direct-form" onSubmit={e => submit(e, "message")}>
       <label>Message the property<textarea required name="body" maxLength={1000} /></label>
+      {t.native && <label>JPEG, PNG or PDF up to 1 MiB<input type="file" name="file" accept="image/jpeg,image/png,application/pdf" /></label>}
+      {fileIssue && <p role="alert">{fileIssue}</p>}
       <button disabled={busy}>Send message</button>
     </form>
     {t.cases?.map(c => <article role="status" key={c.id}>

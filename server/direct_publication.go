@@ -26,11 +26,11 @@ const directCatalog = ` FROM booking_connections c
  JOIN booking_units u ON u.id=m.unit_id AND u.simulated=c.simulated AND u.property_id=l.review_property_id
  JOIN property_members pm ON pm.property_id=u.property_id AND pm.user_id=c.manager_id
  JOIN users z ON z.id=c.manager_id AND z.role='manager'
- WHERE c.simulated AND c.channel='direct'`
+ WHERE (c.simulated OR c.direct_quote_key IS NOT NULL) AND c.channel='direct'`
 
 func (a *app) publicListings(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
-	rows, err := a.db.Query(r.Context(), `SELECT c.external_id,u.property_id,l.sales_state,l.published_content,
+	rows, err := a.db.Query(r.Context(), `SELECT c.external_id,u.property_id,c.manager_id,u.id,NOT c.simulated,l.sales_state,l.published_content,
         ARRAY(SELECT photo FROM jsonb_array_elements_text(l.published_content->'photos') WITH ORDINALITY images(photo,position)
             WHERE (photo=c.external_id AND photo IN ('mare','jacaranda')) OR EXISTS (
                 SELECT FROM booking_listing_photos p WHERE p.id::text=photo AND p.admin_id=c.manager_id AND p.property_id=u.property_id)
@@ -42,24 +42,25 @@ func (a *app) publicListings(w http.ResponseWriter, r *http.Request) {
 	defer rows.Close()
 	result := make(map[string]*b.ListingContent)
 	for rows.Next() {
-		var slug, property, state string
+		var slug, property, admin, unit, state string
+		var native bool
 		var content *b.ListingContent
 		var photos []string
-		if err = rows.Scan(&slug, &property, &state, &content, &photos); err != nil {
+		if err = rows.Scan(&slug, &property, &admin, &unit, &native, &state, &content, &photos); err != nil {
 			serverError(w, err)
 			return
 		}
-		if slug != directSlug(property) {
+		if slug != directHandle(property, native) || native && !directSales(admin, property, unit) {
 			continue
 		}
 		if state != "published" {
 			// A tombstone hides a bundled pilot card. Never enumerate unpublished homes.
-			if _, pilot := directListings[property]; pilot {
+			if _, pilot := directListings[property]; pilot && !native {
 				result[slug] = nil
 			}
 			continue
 		}
-		if content == nil {
+		if content == nil || native && len(photos) == 0 {
 			continue
 		}
 		// Only explicitly guest-facing fields from the published revision.
@@ -78,8 +79,14 @@ func (a *app) publicListingPhoto(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var data []byte
-	err := a.db.QueryRow(r.Context(), `SELECT p.jpeg FROM booking_listing_photos p WHERE p.id=$1 AND EXISTS(SELECT 1`+directCatalog+`
-   AND l.sales_state='published' AND p.admin_id=c.manager_id AND p.property_id=u.property_id
-   AND (l.published_content->'photos') ? p.id::text)`, id).Scan(&data)
+	var admin, property, unit string
+	var simulated bool
+	err := a.db.QueryRow(r.Context(), `SELECT (SELECT jpeg FROM booking_listing_photos WHERE id=$1),c.manager_id,u.property_id,u.id,c.simulated`+directCatalog+`
+   AND l.sales_state='published' AND EXISTS(SELECT FROM booking_listing_photos p WHERE p.id=$1
+   AND p.admin_id=c.manager_id AND p.property_id=u.property_id AND (l.published_content->'photos') ? p.id::text) ORDER BY c.simulated DESC`, id).Scan(&data, &admin, &property, &unit, &simulated)
+	if err == nil && !simulated && !directSales(admin, property, unit) {
+		missing(w)
+		return
+	}
 	writeListingPhoto(w, data, err)
 }

@@ -68,7 +68,7 @@ func (h hostScope) readableGuests(ctx context.Context, tx pgx.Tx, v hostView, id
 			}
 		}
 	}
-	rows, err := tx.Query(ctx, `SELECT t.id,c.id,u.id,p.id,p.name,u.name,c.channel,t.external_id,t.guest,a.name,t.reference,
+	rows, err := tx.Query(ctx, `SELECT false,t.id,c.id,u.id,p.id,p.name,u.name,c.channel,t.external_id,t.guest,a.name,t.reference,
 		'',coalesce(s.id::text,''),coalesce(s.state,''),t.reply_until,t.retain_until,t.guest='' OR t.source_conflict,
 		g.unread,greatest(g.latest,r.latest),t.participant,CASE WHEN NOT t.source_more THEN t.source_endpoint END,t.source_more,t.window_at IS NOT NULL,g.ids
 		FROM guest_threads t JOIN booking_connections c ON c.id=t.connection_id JOIN users a ON a.id=c.manager_id

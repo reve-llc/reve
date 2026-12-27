@@ -140,21 +140,21 @@ export function RentalListings({ section, signedIn }: { section: Section; signed
         <section className="rentals-collection" aria-labelledby="rentals-collection-heading">
           <div className="rentals-collection-intro">
             <h2 id="rentals-collection-heading">{section === "stays" ? "Vacation rentals" : sections[section].label}</h2>
-            <p>Demo listings and prices in the Dominican Republic. {section === "stays" && "Choose dates within 60 days for direct stays."}</p>
+            <p>Rentals in the Dominican Republic. {section === "stays" && "Choose dates within 60 days for direct stays."}</p>
           </div>
           {loading || pending ? <p role="status">Checking availability…</p> : error || problem ? <p role="alert">{error || problem}</p> : listingsToShow.length ? <div className="rentals-grid">
             {listingsToShow.map(listing => <article key={listing.id}>
               <Link aria-label={`View ${listing.name}`} to={{ pathname: `/${section}/property/${listing.id}`, search: search.toString() }}>
                 <img src={listing.image} alt="" loading="lazy" width="720" height="480" />
                 <div className="rentals-listing-copy">
-                  <p className="rentals-place">{listing.location}</p>
+                  <p className="rentals-place">{listing.location} · {listing.id.startsWith("live-") ? "Direct Reve" : "Demo"}</p>
                   <h3>{listing.name}</h3>
                   {listing.guests > 0 && <p>{listing.guests} guests{listing.bedrooms > 0 && <> · {listing.bedrooms} bedrooms · {listing.baths} baths</>}</p>}
                   <p className="rentals-price">{quotes ? total(quotes[listing.id]) : priceLabel(listing, section)}</p>
                 </div>
               </Link>
             </article>)}
-          </div> : <p className="rentals-empty">No demo listings match these filters. Try another destination or group size.</p>}
+          </div> : <p className="rentals-empty">No listings match these filters. Try another destination or group size.</p>}
         </section>
         {section === "stays" && <PilotAccess signedIn={signedIn} />}
       </div>
@@ -178,7 +178,7 @@ export function RentalDetails({ section, signedIn }: { section: Section; signedI
       <Link className="back" to={{ pathname: `/${section}`, search: search.toString() }}>Back to {sections[section].label.toLowerCase()}</Link>
       {pending ? <p role="status">Loading listing…</p> : problem ? <p role="alert">{problem}</p> : listing ? <>
         <h1>{listing.name}</h1>
-        <p className="rentals-place">{listing.location}</p>
+        <p className="rentals-place">{listing.location} · {listing.id.startsWith("live-") ? "Direct Reve" : "Demo"}</p>
         <div className="rentals-detail-grid">
           <div>{(listing.photos??[listing.image]).map((src,i)=><img key={src} src={src} alt={listing.name+" · "+(i+1)} width="720" height="480" />)}</div>
           <div>
@@ -191,7 +191,7 @@ export function RentalDetails({ section, signedIn }: { section: Section; signedI
             {section !== "stays" ? <p className="rentals-place">Demo listing. Rates and dates are for illustration.</p> :
               loading ? <p role="status">Checking availability…</p> :
               quote ? <StartTrip listing={listing.id} search={search} quote={quote} /> :
-              <p>{error || (start ? "Direct requests are unavailable for these dates." : "Check availability for a direct demo stay.")}{" "}
+              <p>{error || (start ? "Direct requests are unavailable for these dates." : "Check availability for a stay.")}{" "}
                 <Link to={"/stays?location=" + encodeURIComponent(listing.location)}>Choose dates</Link></p>}
           </div>
         </div>

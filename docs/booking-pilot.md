@@ -162,7 +162,7 @@ per-operation **Routing and costs** panel.
 | [Vrbo](vrbo-expedia-agoda.md) | Rental, inquiry, calendar linkage and documented deposit checks | Verify rental integration, inbox rights and the stay's deposit terms, cutoff and filing rights. |
 | [Expedia](vrbo-expedia-agoda.md) | Lodging changes and cancellation, independent rate and message permissions | Confirm lodging account, property, room, rate plan and traveler messaging access. |
 | [Agoda](vrbo-expedia-agoda.md) | Inventory echoes and reservation reads continued after messaging revocation | Verify supply credentials and messaging entitlement independently. |
-| [Direct Reve](direct-bookings.md) | Browser-scoped guest access, competing holds, approval limits and post-stay service | Keep demo listings opt-in. Review guest account recovery, retention, pricing and payment authorization before real bookings. |
+| [Direct Reve](direct-bookings.md) | Native sales on approved units, independent demos, private transfers, competing holds and changes | See the [native rehearsal](#native-direct-rehearsal). Verify shared closures. Settlement remains simulated. |
 
 All six paths ran without connector charges. Provider pricing and live
 terms remain unverified. Official and delegated API grants require their
@@ -645,3 +645,24 @@ REVE_TEST_PROVIDER=airbnb go test -count=1 -run '^TestHostGuideClients$' ./serve
 | `TestGuestProductionDelivery` | With uninterrupted assisted delivery and replay after lost automatic delivery, each Airbnb operation produced one verified receipt and one outbound request. The one-reply limit, changed participant, changed endpoint, incomplete read and mismatched receipt prevented an extra send. A lookup succeeded after write permission was removed. Retention cleanup erased the participant and draft. |
 
 These results cover synthetic sources and test adapters. No live account, credentials, recipient, paid service or provider delivery were certified. For separately authorized work, follow the [Admin steps](roles/admin/FLOWS.md#reply-to-a-guest-on-web), verify [read permissions](guest-sources.md) and check the original partner inbox before relying on a delivery result.
+
+## Native Direct rehearsal
+
+For #127 run with isolated PostgreSQL in `REVE_TEST_DATABASE_URL`, the local Chrome dependencies above and fictional guests. The tests set temporary operator grants and use local email and calendar fixtures. Leave deployed settings unchanged.
+
+```sh
+npm --prefix web run build
+REVE_DIRECT_CLIENTS=1 go test -count=1 -run '^TestDirect' ./server
+go test -count=1 -run '^Test(Guest|Inventory|UnitProtection|Reservation|PropertyListing|BookingPolicy)' ./server
+```
+
+| Local check | Observed result |
+| --- | --- |
+| `TestDirectNativeClients` with compiled React, local Go API and Chrome at 390 and 1280 CSS pixels | Casa Maré and Villa Jacaranda each published an approved draft. Two isolated guest browsers asked questions and raced to hold the same three nights at USD 541.50. Each race produced one success and one conflict. The Admin confirmed the winner, unlisted, replied, then approved a date change and cancellation. Each property recorded three stay events and one native reply receipt. A recovery code moved the selected trip and the old browser lost access. |
+| Supplemental local Chrome check at both widths | Both homes used units shared with test Airbnb mappings. A guest transferred access after unlisting, failed to reuse the code, then obtained approval for new dates and cancellation. |
+| `TestDirectNativeAirbnbBeforeDecision` | A verified Airbnb notice arrived twice before the Direct decision. One external stay blocked confirmation and survived hold expiry. Villa remained available. The next free dates needed Admin approval. Matching iCal evidence and clean comparisons on both accounts restored automatic acceptance. No paid connector participated. |
+| `TestDirectNativeTerms`, `TestDirectNativeRace`, `TestDirectNativeRates` | Unapproved publication, cross-property assignments, unsupported methods, altered party size, stale quotes, a mixed-currency fee and a closed arrival failed. Expiry preserved maintenance. Demo availability stayed independent. |
+| `TestDirectRecovery`, `TestDirectGuestChanges` | Wrong browsers and reused, revoked or expired codes failed. A simultaneous recovery had one winner. A different rate and fee with the same total blocked a replacement. Replayed decisions preserved the original quote and recorded one change and one cancellation. |
+| `TestDirectNativeServiceHandoff`, `TestDirectNativeInboxAndCheckout` | No job started for a hold. Both the first confirmation and replay left one reservation event and six jobs. An approved template produced one native receipt. The guest saw only the confirmed reply. A private upload rejected another browser. Repeated requests for USD 15 after checkout left one case and zero journal entries. |
+
+No real guests, live provider evidence, payment, external write or deployment activation were tested. For separately authorized work, check the exact [Direct sales grant and shared unit](direct-bookings.md#configure-native-direct-sales), verify external closures and review each source before opening dates. External instant bookings remain possible until closures are verified. Follow [private guest access](direct-access.md) for a transfer. Keep codes out of support records.

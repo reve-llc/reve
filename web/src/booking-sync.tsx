@@ -70,7 +70,7 @@ export function BookingSync({ connection, active, methods, direct }: Props) {
       <BookingRecovery data={monitor} calendar={active.includes("calendar")} saving={saving} send={send}/>
       <Activity monitor={monitor}/>
       <h3>Reservation reconciliation</h3>
-      <p>{direct ? "Compare direct stays, holds and simulator receipts." :
+      <p>{direct ? "Compare Direct stays, holds and decision receipts." :
         "Compare saved records after an outage. Check disputed dates with the channel before reopening any nights."}</p>
       {!run ? <p>No comparison yet.</p> : <>
         <p>{run.manual ? "On demand" : "Nightly"} · {run.completedAt ?

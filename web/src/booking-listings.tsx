@@ -67,6 +67,7 @@ export function PropertyListings({
   if (!property) return null;
   const options: Target[] = [
     { id: "shared", label: "Shared property draft" },
+    { id: "native", label: "Direct Reve · production stays" },
     { id: "direct", label: "Direct Reve · simulated stays" },
   ];
   for (const c of connections) {
@@ -161,10 +162,11 @@ function ListingDraft({
   const [action, choose] = useState("");
   const { save, saving, error } = useSave();
   const shared = target.id === "shared",
-    direct = target.id === "direct",
+    native = target.id === "native",
+    direct = target.id === "direct" || native,
     create = target.id.startsWith("new.");
   const room = ["booking.com", "expedia", "agoda"].includes(target.account?.account.channel ?? "");
-  const pilot = listings.find((l) => l.id === home);
+  const pilot = native ? undefined : listings.find((l) => l.id === home);
   const sample: Content = {
     fields: {
       title: property.name,
@@ -181,7 +183,7 @@ function ListingDraft({
     photos: pilot ? [pilot.id] : [],
   };
   const preview = view.shared ?? sample;
-  const units = property.units.filter((u) => !u.production);
+  const units = property.units.filter((u) => u.production === native);
   const conflicts = Object.keys(view.source).filter((k) => view.source[k] !== view.baseline?.[k]);
   function edit(value: Content) {
     tell("");
@@ -277,6 +279,8 @@ function ListingDraft({
             </p>
           )}
           {view.receipt && <p>Last check · {view.receipt}</p>}
+          {native && <p>Direct Reve requests reserve the selected production unit across channels. Use an approved unit and upload a public property photo. Payments are simulated.</p>}
+          {native && view.problems.unitId && <p>{view.problems.unitId}</p>}
           {view.warning && <p>{view.warning}</p>}
           {!direct && <p>No listing write grant. Use the manual checklist with the authorized host. No browser automation runs.</p>}
         </>
@@ -365,7 +369,7 @@ function ListingDraft({
               </select>
             </label>
           ) : (
-            <p>Publication will create a whole-property demo unit.</p>
+            <p>{native ? "Confirm an existing production unit before opening Direct sales." : "Publication will create a whole-property demo unit."}</p>
           ))}
         {Object.entries(names)
           .filter(([k]) => k !== "ratePlan" || (room && !create))
@@ -473,7 +477,7 @@ function ListingDraft({
       )}
       {!shared && !dirty && !pending && (
         <fieldset disabled={saving}>
-          <legend>{direct ? "Direct demo sales" : "Manual channel actions"}</legend>
+          <legend>{native ? "Direct Reve sales" : direct ? "Direct demo sales" : "Manual channel actions"}</legend>
           <p>Pausing or unlisting stops new sales after confirmation. Keep the account connected to manage stays and guest messages.</p>
           {possible.map((a) => (
             <button

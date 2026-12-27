@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { api, operationFor } from "../api";
 
 type QuotedNight = { night: string; rate: number; fee: number };
-type Quote = { currency: string; amount: number; nights?: QuotedNight[] };
+type Quote = { quoteId?: string; expiresAt?: string; currency: string; amount: number; nights?: QuotedNight[] };
 
 export function NightlyQuote({ nights, currency, title }: { nights: QuotedNight[]; currency: string; title: string }) {
   return <details>
@@ -13,6 +13,8 @@ export function NightlyQuote({ nights, currency, title }: { nights: QuotedNight[
 }
 
 export type Trip = {
+  native?: boolean; revision?: number; change?: import("./changes").Change;
+  quoteExpiry?: string; policies?: string;
   id: string; listing: string; title?: string; arrival: string; departure: string; guests: number;
   quote: Quote; state: string; until?: string;
   quotedNights?: QuotedNight[];
@@ -78,7 +80,7 @@ export function StartTrip({ listing, search, quote }: { listing: string; search:
     e.preventDefault();
     const data = new FormData(e.currentTarget);
     const action = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") ?? "inquire";
-    void send({ action, listing, arrival, departure, guests, quotedNights: quote.nights,
+    void send({ action, listing, arrival, departure, guests, quotedNights: quote.nights, quoteId: quote.quoteId, expiresAt: quote.expiresAt,
       quote: { currency: quote.currency, amount: quote.amount }, guest: String(data.get("guest")).trim(),
       body: String(data.get("body")).trim() }, trip => navigate("/trips/" + trip.id));
   }}>
@@ -86,7 +88,9 @@ export function StartTrip({ listing, search, quote }: { listing: string; search:
     <p>{arrival} to {departure} · {guests} {guests === 1 ? "guest" : "guests"}</p>
     <strong>{total(quote)}</strong>
     {quote.nights && <NightlyQuote title="Rates and fees by night" nights={quote.nights} currency={quote.currency} />}
-    <p>Demo only. Use sample details. Requests hold dates for 15 minutes while the property decides. No payment is taken.</p>
+    {quote.expiresAt ? <p><strong>Direct Reve</strong> · Quote expires {new Date(quote.expiresAt).toLocaleString()}. Refresh to check the latest price.</p> :
+      <p>Demo only. Use sample details.</p>}
+    <p>Questions leave dates open. Requests hold dates for 15 minutes while the property decides. No payment is taken.</p>
     <label>Guest name<input name="guest" maxLength={100} autoComplete="off" required /></label>
     <label>Question or note<textarea name="body" maxLength={1000} /></label>
     {error && <p role="alert" className="error">{error}</p>}
@@ -94,6 +98,6 @@ export function StartTrip({ listing, search, quote }: { listing: string; search:
       <button value="request" disabled={busy}>Request dates</button>
       <button className="secondary" value="inquire" disabled={busy}>Ask a question</button>
     </div>
-    <p className="rentals-place">Return to My trips in this browser for updates. Anyone using this browser can see your demo trips.</p>
+    <p className="rentals-place">Return to My trips in this browser for updates. Anyone using this browser can see your trips.</p>
   </form>;
 }

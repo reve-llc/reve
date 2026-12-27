@@ -41,3 +41,7 @@ Respect the local checkout boundary, expiry, every remaining hold and each plan'
 ## Guest inbox on web
 
 Keep pre-booking questions separate from occupancy. Recheck the connecting Admin, original mapping and current message and file permissions on search, detail and download. Preserve authorized history after checkout and unlisting. Bind an outbound operation to the original recipient, thread, window and approved mode. Require fresh approval after a change. Keep unverified results visible until an exact receipt or verified manual outcome is recorded.
+
+## Direct Reve on web
+
+Require the operator-approved Admin, property and existing production unit before opening sales. Reject simulator and paid methods on that account. Recheck shared availability and terms at each decision. Preserve independent closures, require approval during uncertainty and retain service after unlisting. A question schedules no work. Confirm once, preserve the original until a change is approved, and record native replies against the same private conversation. Settlement remains simulated.

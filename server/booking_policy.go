@@ -38,6 +38,7 @@ type bookingRoute struct {
 }
 
 type bookingPolicy struct {
+	Native                      bool `json:"native,omitempty"`
 	admin, connection, property string
 	Revision                    int64                        `json:"revision"`
 	Simulator                   bool                         `json:"simulator"`
@@ -59,24 +60,28 @@ func loadBookingPolicy(ctx context.Context, tx pgx.Tx, admin, connection, proper
 		return p, pgx.ErrNoRows
 	}
 	var account b.BookingAccount
-	err = tx.QueryRow(ctx, `SELECT c.channel,c.external_id FROM booking_connections c WHERE `+visibleBookingConnection+`
+	err = tx.QueryRow(ctx, `SELECT c.channel,c.external_id,NOT c.simulated FROM booking_connections c WHERE `+localBookingConnection+`
 		AND c.id=$3 AND EXISTS(SELECT FROM booking_listings l JOIN booking_mappings m ON m.listing_key=l.id
 			JOIN booking_units u ON u.id=m.unit_id WHERE l.connection_id=c.id AND l.state='confirmed'
-			AND m.ended_at IS NULL AND u.property_id=$4) FOR UPDATE`, admin, props, connection, property).Scan(&account.Channel, &account.ExternalID)
+			AND m.ended_at IS NULL AND u.property_id=$4) FOR UPDATE`, admin, props, connection, property).Scan(&account.Channel, &account.ExternalID, &p.Native)
 	if err != nil {
 		return p, err
 	}
-	err = tx.QueryRow(ctx, `SELECT version,currency,amount,basis FROM booking_offer WHERE method='channel_manager' FOR SHARE`).
-		Scan(&p.Offer.Version, &p.Offer.Currency, &p.Offer.Amount, &p.Offer.Basis)
-	if err != nil {
-		return p, err
+	if !p.Native {
+		err = tx.QueryRow(ctx, `SELECT version,currency,amount,basis FROM booking_offer WHERE method='channel_manager' FOR SHARE`).
+			Scan(&p.Offer.Version, &p.Offer.Currency, &p.Offer.Amount, &p.Offer.Basis)
+		if err != nil {
+			return p, err
+		}
 	}
 	err = tx.QueryRow(ctx, `SELECT revision,simulator,accepted FROM booking_policy WHERE connection_id=$1 AND property_id=$2`, connection, property).
 		Scan(&p.Revision, &p.Simulator, &p.Accepted)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return p, err
 	}
-	if err = p.loadChoices(ctx, tx, account); err != nil {
+	if p.Native {
+		p.Choices = []bookingChoice{nativeChoice(account)}
+	} else if err = p.loadChoices(ctx, tx, account); err != nil {
 		return p, err
 	}
 	rows, err := tx.Query(ctx, `SELECT operation,method,mode,daily_limit FROM booking_rules WHERE connection_id=$1 AND property_id=$2`, connection, property)

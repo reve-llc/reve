@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -67,6 +68,15 @@ func (a *app) inventory(w http.ResponseWriter, r *http.Request, u user) {
 		if len(targets) == 0 {
 			return pgx.ErrNoRows
 		}
+		// Preserve the global connection lock order above. Apply a native
+		// rate edit before taking the other channel snapshots for this response.
+		if in.Action == "direct_price" {
+			i := slices.IndexFunc(targets, func(t inventoryTarget) bool { return t.Native && t.Mapping == in.Mapping })
+			if i < 0 {
+				return pgx.ErrNoRows
+			}
+			targets[i], targets[0] = targets[0], targets[i]
+		}
 		applied := r.Method == http.MethodGet
 		for i, t := range targets {
 			p, err := t.lock(ctx, tx)
@@ -83,7 +93,7 @@ func (a *app) inventory(w http.ResponseWriter, r *http.Request, u user) {
 				return err
 			}
 			var supply *nightlySupply
-			if t.Production {
+			if t.Production && !t.Native {
 				n, err := t.supply(ctx, tx, s)
 				if err != nil {
 					return err
@@ -102,6 +112,16 @@ func (a *app) inventory(w http.ResponseWriter, r *http.Request, u user) {
 					}
 					applied = true
 				}
+			case t.Production && in.Action == "direct_price":
+				if t.Native && in.Mapping == t.Mapping {
+					if in.Settings.Maintenance != nil || in.Settings.Hold != nil {
+						return invalidBooking("Use the unit controls for blocks.")
+					}
+					if err := in.edit(ctx, tx, p, unit, s); err != nil {
+						return err
+					}
+					applied = true
+				}
 			case t.Production && in.Action == "edit":
 				if in.Settings != (inventorySettings{Hold: in.Settings.Hold, Maintenance: in.Settings.Maintenance}) {
 					return workConflict("Choose one listing, plan and field.")
@@ -113,7 +133,7 @@ func (a *app) inventory(w http.ResponseWriter, r *http.Request, u user) {
 				}
 				applied = true
 			case t.Production && (in.Action == "manual" || in.Action == "dispatch" || in.Action == "readback" || in.Action == "observe" || in.Action == "check"):
-				if in.Mapping == t.Mapping {
+				if in.Mapping == t.Mapping && !t.Native {
 					if in.Settings != (inventorySettings{}) {
 						return invalidBooking("Send a single field for the selected plan.")
 					}
@@ -161,14 +181,14 @@ func (a *app) inventory(w http.ResponseWriter, r *http.Request, u user) {
 			if i == 0 {
 				view = s.inventoryNight
 			}
-			if t.Production && applied && r.Method == http.MethodPost {
+			if t.Production && !t.Native && applied && r.Method == http.MethodPost {
 				n, err := t.supply(ctx, tx, s)
 				if err != nil {
 					return err
 				}
 				supply = &n
 			}
-			channel := inventoryChannel{Supply: supply, Mapping: t.Mapping, Name: t.Name, Unrouted: s.Unrouted}
+			channel := inventoryChannel{Native: t.Native, Supply: supply, Mapping: t.Mapping, Name: t.Name, Unrouted: s.Unrouted}
 			for _, d := range s.differences(p, t.Mapping) {
 				if supply != nil && d.Key == "remaining" && len(supply.Fields) > 0 && supply.Fields[0].Pending {
 					d.Status, d.Reason, d.Verification = "pending", "Check the outstanding channel action before another change.", ""

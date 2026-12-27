@@ -30,6 +30,7 @@ type guestScheduleRow struct {
 }
 
 type guestRuleView struct {
+	Native    bool               `json:"native,omitempty"`
 	Zone      string             `json:"zone"`
 	Mode      string             `json:"mode"`
 	Rules     []guestRule        `json:"rules"`
@@ -113,6 +114,7 @@ func (a *app) guestAutomation(w http.ResponseWriter, r *http.Request, u user) {
 		if err != nil {
 			return err
 		}
+		view.Native = p.Native
 		view.Zone = zone.String()
 		view.Mode = p.Routes[b.OpSendMessage].Mode
 		view.Rules, err = guestRules(ctx, tx, p)

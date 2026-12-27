@@ -93,6 +93,24 @@ func TestDirectHoldCompetition(t *testing.T) {
 	if f.search()["mare"] != f.sample.Quote {
 		t.Fatal("published price")
 	}
+	f.raceHolds()
+	if len(f.search()) != 0 {
+		t.Fatal("held dates available")
+	}
+	f.check(expireBookingRequests(t.Context(), f.db, time.Now().Add(16*time.Minute)))
+	if f.search()["mare"] != f.sample.Quote {
+		t.Fatal("expired dates unavailable")
+	}
+	f.expect("SELECT count(*) FROM booking_sync_stays WHERE state='blocked'", 0)
+	f.exec(`INSERT INTO booking_inventory_nights(unit_id,night,settings) VALUES($1,$2,'{"maintenance":true}')`, f.unit, f.sample.Arrival)
+	if len(f.search()) != 0 {
+		t.Fatal("maintenance ignored")
+	}
+}
+
+func (f *directFixture) raceHolds() {
+	t := f.t
+	t.Helper()
 	handler := (&app{db: f.db}).handler()
 	raw, err := json.Marshal(f.sample)
 	f.check(err)
@@ -117,19 +135,8 @@ func TestDirectHoldCompetition(t *testing.T) {
 	f.expect("SELECT count(*) FROM booking_inquiries WHERE state='request'", 1)
 	f.expect("SELECT count(*) FROM booking_sync_stays WHERE state='blocked'", 1)
 	f.expect("SELECT count(*) FROM reservation_jobs", 0)
-	if len(f.search()) != 0 {
-		t.Fatal("held dates available")
-	}
-	f.check(expireBookingRequests(t.Context(), f.db, time.Now().Add(16*time.Minute)))
-	if f.search()["mare"] != f.sample.Quote {
-		t.Fatal("expired dates unavailable")
-	}
-	f.expect("SELECT count(*) FROM booking_sync_stays WHERE state='blocked'", 0)
-	f.exec(`INSERT INTO booking_inventory_nights(unit_id,night,settings) VALUES($1,$2,'{"maintenance":true}')`, f.unit, f.sample.Arrival)
-	if len(f.search()) != 0 {
-		t.Fatal("maintenance ignored")
-	}
 }
+
 func TestDirectPricingAndDecisions(t *testing.T) {
 	f := newDirectFixture(t, nil)
 	bad := f.sample

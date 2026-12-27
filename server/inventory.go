@@ -56,6 +56,7 @@ type inventoryNight struct {
 }
 
 type inventoryChannel struct {
+	Native   bool             `json:"native,omitempty"`
 	Supply   *nightlySupply   `json:"supply,omitempty"`
 	Mapping  string           `json:"mappingId"`
 	Name     string           `json:"name"`
@@ -79,11 +80,11 @@ type inventoryField struct {
 
 type inventoryTarget struct {
 	Manager, Property, Connection, Unit, Mapping, Name string
-	Production                                         bool
+	Production, Native                                 bool
 }
 
 const inventoryTargets = `SELECT c.manager_id,u.property_id,c.id,u.id,m.id,
-    c.channel||' · '||c.external_id||' · '||l.title||' · '||l.unit_name,NOT c.simulated
+    c.channel||' · '||c.external_id||' · '||l.title||' · '||l.unit_name,NOT c.simulated,c.direct_quote_key IS NOT NULL
     FROM booking_mappings m JOIN booking_listings l ON l.id=m.listing_key
     JOIN booking_connections c ON c.id=l.connection_id
     JOIN booking_units u ON u.id=m.unit_id
@@ -93,7 +94,7 @@ const inventoryTargets = `SELECT c.manager_id,u.property_id,c.id,u.id,m.id,
 // inventory and any decision stay consistent through the mock receipt.
 func (t inventoryTarget) lock(ctx context.Context, tx pgx.Tx) (bookingPolicy, error) {
 	p := bookingPolicy{admin: t.Manager, connection: t.Connection, property: t.Property}
-	if !t.Production {
+	if !t.Production || t.Native {
 		var err error
 		p, err = loadBookingPolicy(ctx, tx, t.Manager, t.Connection, t.Property)
 		if err != nil {
@@ -236,7 +237,8 @@ func (s inventorySnapshot) differences(p bookingPolicy, mapping string) []invent
 			d.Status, d.Reason, d.Decision = "pending", "Check the original operation. A replacement write is unsafe.", s.Uncertain
 		case key == "remaining" && s.SalesClosed && value == "1":
 			d.Status, d.Reason = "source", "Sales are closed for this listing. Keep the channel closed."
-		case key == "remaining" && p.direct():
+		case p.Native || key == "remaining" && p.direct():
+			d.ReadReason = ""
 			d.Status, d.Reason = "source", "Direct Reve uses this unit’s inventory."
 		case key == "remaining" && s.Owned:
 			d.Status = "source"

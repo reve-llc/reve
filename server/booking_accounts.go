@@ -140,6 +140,7 @@ func bookingProperties(ctx context.Context, tx pgx.Tx, manager string) ([]string
 // membership of even one linked property cannot administer that account.
 // Pilot-only workflows must explicitly opt in to production support.
 const visibleBookingConnection = `c.simulated AND ` + managedBookingConnection
+const localBookingConnection = `(c.simulated OR c.direct_quote_key IS NOT NULL) AND ` + managedBookingConnection
 const managedBookingConnection = `c.manager_id=$1 AND NOT EXISTS (
 	SELECT FROM booking_listings l
 	LEFT JOIN booking_mappings m ON m.listing_key=l.id AND m.ended_at IS NULL

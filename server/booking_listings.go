@@ -112,10 +112,10 @@ func (v *listingEditor) load(ctx context.Context, tx pgx.Tx, props []string) err
 	}
 
 	switch {
-	case v.target == "direct":
-		h.account = b.BookingAccount{Channel: b.Direct, ExternalID: directSlug(h.property)}
-		h.simulated = true
-		err = tx.QueryRow(ctx, `SELECT c.id FROM booking_connections c WHERE `+visibleBookingConnection+` AND c.channel='direct' AND c.external_id=$3 FOR UPDATE`, h.admin, props, h.account.ExternalID).Scan(&h.connection)
+	case v.target == "direct" || v.target == "native":
+		h.account = b.BookingAccount{Channel: b.Direct, ExternalID: directHandle(h.property, v.target == "native")}
+		h.simulated = v.target == "direct"
+		err = tx.QueryRow(ctx, `SELECT c.id FROM booking_connections c WHERE `+localBookingConnection+` AND c.channel='direct' AND c.external_id=$3 AND c.simulated=$4 FOR UPDATE`, h.admin, props, h.account.ExternalID, h.simulated).Scan(&h.connection)
 		v.Allowed = []string{"publish", "edit", "pause", "resume", "unlist"}
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
@@ -147,7 +147,7 @@ func (v *listingEditor) load(ctx context.Context, tx pgx.Tx, props []string) err
 		FROM booking_connections c JOIN booking_listings l ON l.connection_id=c.id
 		JOIN booking_mappings m ON m.listing_key=l.id JOIN booking_units u ON u.id=m.unit_id
 		WHERE `+managedBookingConnection+` AND l.state='confirmed' AND m.ended_at IS NULL AND u.property_id=$3 AND l.review_property_id=$3
-		AND CASE WHEN $4='direct' THEN c.id::text=$5 AND c.channel='direct' ELSE m.id::text=$4 AND c.channel<>'direct' END
+		AND CASE WHEN $4 IN ('direct','native') THEN c.id::text=$5 AND c.channel='direct' ELSE m.id::text=$4 AND c.channel<>'direct' END
 		FOR UPDATE OF c,u`, h.admin, props, h.property, v.target, h.connection).Scan(&h.connection, &h.account.Channel, &h.account.ExternalID, &h.simulated, &v.key, &h.listing, &h.room, &h.mapping, &h.unit, &v.Verified, &title, &amenities)
 	if err != nil {
 		return err
@@ -159,6 +159,13 @@ func (v *listingEditor) load(ctx context.Context, tx pgx.Tx, props []string) err
 		return err
 	}
 	if h.account.Channel == b.Direct {
+		if !h.simulated {
+			if !directSales(h.admin, h.property, h.unit) {
+				v.Warning = "Direct sales approval revoked. Existing stays and messages remain available."
+				v.Allowed = []string{"pause", "unlist"}
+			}
+			return nil
+		}
 		var active bool
 		if err = tx.QueryRow(ctx, "SELECT simulator FROM booking_policy WHERE connection_id=$1 AND property_id=$2", h.connection, h.property).Scan(&active); err != nil {
 			return err
@@ -283,6 +290,9 @@ func (v listingEditor) validate() map[string]string {
 	}
 	if f["currency"] != "USD" && f["currency"] != "DOP" {
 		problems["currency"] = "Choose USD or DOP."
+	}
+	if v.target == "native" && !directSales(v.scope.admin, v.scope.property, v.UnitID) {
+		problems["unitId"] = "Choose a production unit with operator approval."
 	}
 	if len(v.Content.Photos) == 0 {
 		problems["photos"] = "Add a photo approved for publication."

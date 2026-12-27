@@ -8,9 +8,9 @@ Open **Stays**, choose location, arrival, departure and party size, then **Find 
 
 ## Request dates
 
-1. Check the home, nights, guest count and currency. Use sample details. Enter a name and choose **Request dates**. Alternatively, enter a question, select **Ask a question**, then open **My trips → trip → Request a 15-minute hold**.
+1. Check the home, nights, guest count and currency. Check Direct Reve or Demo. Use sample details for demos. Enter a name and choose **Request dates**. Alternatively, enter a question, select **Ask a question**, then open **My trips → trip → Request a 15-minute hold**.
 2. Read the hold deadline while the [Admin decides](../admin/FLOWS.md#decide-a-stay). A request can wait for review even when the property usually confirms automatically. If the quote changed or the unit is taken, return to search. After a lost response retry the unchanged request.
-3. In the original browser, open **My trips** and **Refresh**. Check confirmation or use **Search other dates** after decline or expiry. No payment is taken.
+3. In the authorized browser, open **My trips** and **Refresh**. Check confirmation or use **Search other dates** after decline or expiry. No payment is taken.
 
 ## Contact the property
 
@@ -48,8 +48,15 @@ Choose the pictured home, dates and guest count. Check the dated total, confirm 
 
 ## Return after a listing closes
 
-If a home no longer appears in Stays, open **My trips** in the original browser to review a prior request, contact the property or report an eligible issue. For a new request choose another published home. The [Admin](../admin/FLOWS.md#manage-property-listings-on-web) can still manage the original stay.
+If a home no longer appears in Stays, open **My trips** in the authorized browser to review a prior request, contact the property or report an eligible issue. For a new request choose another published home. The [Admin](../admin/FLOWS.md#manage-property-listings-on-web) can still manage the original stay.
 
 ## Check a changed trip on the web
 
 Before requesting dates, expand **Rates and fees by night** to check the total. After requesting, open **My trips**, choose the trip and expand **Original nightly quote** to check the rate and fee on each date. Use **Trip history** to compare an earlier request with the latest dates and decision. Older trips may have only a quoted total. Ask the property about penalties or refunds in the conversation.
+
+## Manage a Direct Reve trip
+
+1. In **My trips**, select the trip. Read the guest policies, check the original quote and use **Save a recovery code**. Store it privately. A saved code still works after **End guest access**. **Revoke code** invalidates it.
+2. To [move one trip](../../direct-access.md), open **Recover a trip** in the new browser and enter the saved code. Check that the previous browser loses access and save a new code.
+3. Before arrival day, choose **Change dates → Check new dates**. Review the offer and expiry before **Request date change**. For cancellation choose **Cancel stay → Request cancellation** and confirm. Check **Refresh** for the decision. The original dates remain booked until the property accepts.
+4. Message the property for an exception or a different price. Attach a JPEG, PNG or PDF up to 1 MiB if needed. Use the same trip for follow-up after checkout.

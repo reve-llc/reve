@@ -17,7 +17,7 @@ type Provider = {
   operations: Record<string, { approval: string; next: string; evidence: string }>;
 };
 type Policy = {
-  provider?: Provider;
+  native?: boolean; provider?: Provider;
   revision: number; simulator: boolean; offer: Offer; accepted: Offer | null;
   choices: Choice[]; routes: Record<string, Route>;
   proposals: { id: string; outcome: string; reason: string; request: { body: string }; method: string }[];
@@ -26,7 +26,7 @@ type Policy = {
 };
 const labels: Record<string, string> = {
   api: "Official API", delegated_api: "Delegated API", calendar: "Calendar", email: "Email",
-  browser: "Owner browser", channel_manager: "Mock channel manager", simulator: "Simulator",
+  native: "Direct Reve", browser: "Owner browser", channel_manager: "Mock channel manager", simulator: "Simulator",
 };
 const modes: Record<string, string> = {
   manual: "Manual · Admin decides", observation: "Observation · record only",
@@ -103,9 +103,10 @@ function Controls({ initial, path }: { initial: Policy; path: string }) {
       {policy.choices.map(c => <div key={c.method}>
         <h3>{labels[c.method]} · {c.revoked ? "revoked" : c.health}</h3>
         <p>{c.method === "channel_manager" ? price(offer) : "No pilot fee"}. {c.restriction}</p>
-        {c.capabilities?.map(cap => <p key={cap.operation}>{cap.operation} · {cap.available ? "Pilot grant" : cap.limitation}</p>)}
+        {c.capabilities?.map(cap => <p key={cap.operation}>{cap.operation} · {cap.available ? policy.native ? "Granted" : "Pilot grant" : cap.limitation}</p>)}
       </div>)}
     </details>
+    {!policy.native && <>
     <details><summary>Optional mock channel manager · {price(offer)}</summary>
       <p>Simulated reservation and availability reads and guest replies only. Approval covers this connection and selected property. Choose a route separately. The mock plan never bills an account.</p>
       <p>Current terms · {offer.version} · {price(offer)}</p>
@@ -125,6 +126,7 @@ function Controls({ initial, path }: { initial: Policy; path: string }) {
     <button disabled={saving} className="secondary" onClick={() => change(
       { action: policy.simulator ? "disable_simulator" : "enable_simulator" }, "Simulator access updated.",
     )}>{policy.simulator ? "Disable" : "Enable"} booking simulator</button>
+    </>}
     <h3>Operations</h3>
     <div className="task-form"><label>Operation<select disabled={saving} value={operation} onChange={e => setOperation(e.target.value)}>
       {Object.entries(policy.routes).map(([op, r]) => <option key={op} value={op}>{op} · {labels[r.effective] ?? "Unavailable"}</option>)}
@@ -133,7 +135,7 @@ function Controls({ initial, path }: { initial: Policy; path: string }) {
     {policy.provider && <ProviderAccess provider={policy.provider} operation={operation} choices={policy.choices} />}
     {!(["event.acknowledge", "connection.connect", "connection.disconnect"].includes(operation)) &&
       <Rule key={operation + policy.revision} {...{ operation, route, choices: policy.choices, saving, change }} />}
-    {operation === "message.send" && <Replies {...{ policy, saving, change }} />}
+    {!policy.native && operation === "message.send" && <Replies {...{ policy, saving, change }} />}
     <details><summary>Recent routing history</summary>
       {!policy.history.length && <p>No changes yet.</p>}
       {policy.history.map(({ action, at, detail: d, actor }, index) => <p key={index}>

@@ -155,7 +155,9 @@ function Account({ account, properties, saving, change, refresh }: {
     return <>
       {mapped.map(p => <section key={p.id}>
         <h2>{p.name} · Direct stays</h2>
-        <p>Use Property listings to pause or unlist new sales. Keep the simulator on to manage existing trips.</p>
+        {account.mode === "production" ?
+          <p>Direct Reve · Production. Pause or unlist in Property listings to close new sales. Existing guests keep their trips and messages.</p> :
+          <p>Use Property listings to pause or unlist new sales. Keep the simulator on to manage existing trips.</p>}
         <Link to={"/workspace/properties/" + p.id + "/reservations"}>Review requests</Link>
       </section>)}
       <BookingSync connection={account.id} active={[]} methods={methods} direct />

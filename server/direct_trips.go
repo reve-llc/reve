@@ -56,6 +56,10 @@ func (a *app) directSession(w http.ResponseWriter, r *http.Request) {
 }
 
 type directCommand struct {
+	Revision     int64         `json:"revision,omitempty"`
+	QuoteID      string        `json:"quoteId,omitempty"`
+	ExpiresAt    *time.Time    `json:"expiresAt,omitempty"`
+	File         []byte        `json:"file,omitempty"`
 	QuotedNights []directNight `json:"quotedNights,omitempty"`
 	directDates
 	ID       string         `json:"id"`
@@ -68,8 +72,13 @@ type directCommand struct {
 }
 
 type directTrip struct {
-	QuotedNights []directNight   `json:"quotedNights,omitempty"`
-	History      json.RawMessage `json:"history,omitempty"`
+	Native       bool              `json:"native,omitempty"`
+	Policies     string            `json:"policies,omitempty"`
+	QuoteExpiry  *time.Time        `json:"quoteExpiry,omitempty"`
+	Revision     int64             `json:"revision,omitempty"`
+	Change       *directChangeView `json:"change,omitempty"`
+	QuotedNights []directNight     `json:"quotedNights,omitempty"`
+	History      json.RawMessage   `json:"history,omitempty"`
 	directDates
 	Title    string          `json:"title,omitempty"`
 	ID       string          `json:"id"`
@@ -85,13 +94,13 @@ type directTrip struct {
 
 // Bind the session to the original inquiry, thread and converted stay.
 // No workspace profile, email, reservation reference or URL grants access.
-const tripQuery = `SELECT i.id,c.external_id,coalesce(d.listing_title,''),coalesce(s.arrival,i.arrival)::text,coalesce(s.departure,i.departure)::text,
+const tripQuery = `SELECT NOT c.simulated,coalesce(d.policies,''),d.quote_expires_at,i.id,c.external_id,coalesce(d.listing_title,''),coalesce(s.arrival,i.arrival)::text,coalesce(s.departure,i.departure)::text,
     d.guests,d.currency,d.amount,coalesce(s.state,CASE WHEN i.state='request' AND i.expires_at<=clock_timestamp()
         THEN 'expired' ELSE i.state END),CASE WHEN i.state='request' THEN i.expires_at END,
     c.id,u.property_id,u.id,t.id,coalesce(s.id::text,''),i.reference
     FROM direct_trips d JOIN booking_inquiries i ON i.id=d.inquiry_id
-    JOIN booking_connections c ON c.id=i.connection_id AND c.channel='direct' AND c.simulated
-    JOIN booking_units u ON u.id=i.unit_id JOIN property_members pm ON pm.property_id=u.property_id AND pm.user_id=c.manager_id
+    JOIN booking_connections c ON c.id=i.connection_id AND c.channel='direct' AND (c.simulated OR c.direct_quote_key IS NOT NULL)
+    JOIN booking_units u ON u.id=i.unit_id AND u.simulated=c.simulated JOIN property_members pm ON pm.property_id=u.property_id AND pm.user_id=c.manager_id
     JOIN guest_threads t ON t.connection_id=c.id AND t.unit_id=u.id AND t.external_id=i.thread_id AND t.reference=i.reference
     LEFT JOIN booking_sync_stays s ON s.id=i.stay_id AND s.unit_id=u.id AND s.connection_id=c.id
         AND s.identity='stay:'||i.reference AND s.kind='reservation.read'
@@ -103,7 +112,7 @@ func directTrips(ctx context.Context, tx pgx.Tx, session, id string) ([]directTr
 	rows, err := tx.Query(ctx, tripQuery, session, id)
 	return collect(rows, err, func(row pgx.CollectableRow) (directTrip, error) {
 		var t directTrip
-		err := row.Scan(&t.ID, &t.Listing, &t.Title, &t.Arrival, &t.Departure, &t.Guests, &t.Quote.Currency, &t.Quote.Amount, &t.State, &t.Until,
+		err := row.Scan(&t.Native, &t.Policies, &t.QuoteExpiry, &t.ID, &t.Listing, &t.Title, &t.Arrival, &t.Departure, &t.Guests, &t.Quote.Currency, &t.Quote.Amount, &t.State, &t.Until,
 			&t.connection, &t.property, &t.unit, &t.thread, &t.stay, &t.ref)
 		return t, err
 	})
@@ -143,15 +152,14 @@ func (a *app) directTrips(w http.ResponseWriter, r *http.Request) {
 	mutate := r.Method == http.MethodPost
 	renew := mutate && id == ""
 	var in directCommand
-	if mutate && (!readJSON(w, r, &in) || !a.allowAuthAttempts(w, r, authBudget{"direct-action", 300, time.Minute})) {
+	if mutate && (!readJSONLimit(w, r, &in, 2<<20) || !a.allowAuthAttempts(w, r, authBudget{"direct-action", 300, time.Minute})) {
 		return
 	}
 	var result any
 	var download caseFile
 	ctx := r.Context()
 	err := pgx.BeginFunc(ctx, a.db, func(tx pgx.Tx) error {
-		var session string
-		err := tx.QueryRow(ctx, `SELECT id FROM direct_sessions WHERE token_hash=$1 AND expires_at>clock_timestamp() FOR UPDATE`, directHash(r)).Scan(&session)
+		session, err := currentGuest(ctx, tx, r)
 		if errors.Is(err, pgx.ErrNoRows) {
 			if id == "" && !mutate {
 				result = []directTrip{}
@@ -226,7 +234,7 @@ func (in directCommand) apply(ctx context.Context, tx pgx.Tx, session, id string
 	}
 	if id == "" {
 		if in.Action != "inquire" && in.Action != "request" || !bookingText(in.Guest) || in.Action == "inquire" && !guestText(in.Body) {
-			return "", invalidBooking("Enter a demo guest name and a question for an inquiry.")
+			return "", invalidBooking("Enter a guest name and a question for an inquiry.")
 		}
 		id = op
 		if err = in.start(ctx, tx, session, id); err != nil {
@@ -237,7 +245,14 @@ func (in directCommand) apply(ctx context.Context, tx pgx.Tx, session, id string
 	if err != nil {
 		return "", err
 	}
+	if in.File != nil && (!t.Native || in.Action != "message") {
+		return "", invalidBooking("Add files to a Direct trip message.")
+	}
 	switch in.Action {
+	case "modify", "cancel":
+		if err = t.change(ctx, tx, p, op, in); err != nil {
+			return "", err
+		}
 	case "inquire", "request", "message":
 		if in.Action == "inquire" && id != op {
 			return "", invalidBooking("Use the existing conversation.")
@@ -246,8 +261,12 @@ func (in directCommand) apply(ctx context.Context, tx pgx.Tx, session, id string
 			if !guestText(in.Body) {
 				return "", invalidBooking("Enter a message of up to 4,000 bytes.")
 			}
-			_, err = tx.Exec(ctx, `INSERT INTO guest_messages(connection_id,thread_id,external_id,revision,author,sent_at,body,source)
-                SELECT connection_id,id,$2,1,guest,clock_timestamp(),$3,'direct' FROM guest_threads WHERE id=$1`, t.thread, op, in.Body)
+			var message string
+			err = tx.QueryRow(ctx, `INSERT INTO guest_messages(connection_id,thread_id,external_id,revision,author,sent_at,body,source)
+                SELECT connection_id,id,$2,1,guest,clock_timestamp(),$3,'direct' FROM guest_threads WHERE id=$1 RETURNING id`, t.thread, op, in.Body).Scan(&message)
+			if err == nil && in.File != nil {
+				err = saveGuestFile(ctx, tx, message, "direct", in.File)
+			}
 			if err != nil {
 				return "", err
 			}
@@ -277,7 +296,7 @@ func (in directCommand) start(ctx context.Context, tx pgx.Tx, session, id string
 	if err != nil {
 		return err
 	}
-	if !p.Simulator {
+	if !p.Simulator && !p.Native {
 		return pgx.ErrNoRows
 	}
 	if err = lockReservationUnit(ctx, tx, p, s.unit); err != nil {
@@ -288,14 +307,23 @@ func (in directCommand) start(ctx context.Context, tx pgx.Tx, session, id string
 	if err != nil {
 		return err
 	}
-	if current.connection != s.connection || current.unit != s.unit || current.state != "published" {
+	if current.connection != s.connection || current.unit != s.unit || !current.open() {
 		return workConflict("This listing is closed to new requests.")
 	}
 	q, err := current.quote(ctx, tx, in.directDates, "", "")
 	if err != nil {
 		return err
 	}
-	if q.inventoryMoney != in.Quote || in.QuotedNights != nil && !slices.Equal(q.Nights, in.QuotedNights) {
+	var policies string
+	if current.native {
+		if err = in.verifyQuote(current, in.directDates, q, ""); err != nil {
+			return err
+		}
+		policies = current.content.Fields["policies"]
+	} else {
+		in.ExpiresAt = nil
+	}
+	if q.inventoryMoney != in.Quote || (current.native || in.QuotedNights != nil) && !slices.Equal(q.Nights, in.QuotedNights) {
 		return workConflict("The price changed. Check the latest rates and fees before requesting.")
 	}
 	c := reservationCommand{Kind: "inquire", UnitID: s.unit, Arrival: in.Arrival, Departure: in.Departure, Reference: id, Thread: id, Guest: in.Guest}
@@ -309,12 +337,16 @@ func (in directCommand) start(ctx context.Context, tx pgx.Tx, session, id string
 	if current.content != nil {
 		title = current.content.Fields["title"]
 	}
-	_, err = tx.Exec(ctx, `INSERT INTO direct_trips(inquiry_id,session_id,guests,currency,amount,listing_title,quoted_nights) VALUES($1,$2,$3,$4,$5,$6,$7)`, id, session, in.Guests, q.Currency, q.Amount, title, q.Nights)
+	_, err = tx.Exec(ctx, `INSERT INTO direct_trips(inquiry_id,session_id,guests,currency,amount,listing_title,quoted_nights,quote_expires_at,policies) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, id, session, in.Guests, q.Currency, q.Amount, title, q.Nights, in.ExpiresAt, policies)
 	return err
 }
 
 func (t directTrip) hold(ctx context.Context, tx pgx.Tx, p bookingPolicy, op string) error {
-	if t.State != "inquiry" || !p.Simulator || p.Routes[b.OpAcceptReservation].Effective != b.Simulation {
+	method := b.Simulation
+	if p.Native {
+		method = b.Native
+	}
+	if t.State != "inquiry" || p.Routes[b.OpAcceptReservation].Effective != method {
 		return workConflict("Requests are unavailable. Check this stay or message the property.")
 	}
 	until := time.Now().UTC().Add(15 * time.Minute)
@@ -407,6 +439,9 @@ func (t directTrip) casePhotos(ctx context.Context, tx pgx.Tx, p bookingPolicy, 
 }
 
 func (t *directTrip) detail(ctx context.Context, tx pgx.Tx, p bookingPolicy) error {
+	if err := t.loadChange(ctx, tx); err != nil {
+		return err
+	}
 	// Expose dates and state changes only inside this guest's scoped trip.
 	if err := tx.QueryRow(ctx, `SELECT d.quoted_nights,(
   SELECT json_agg(json_build_object('kind',e.kind,'arrival',e.arrival,'departure',e.departure,
@@ -423,7 +458,7 @@ func (t *directTrip) detail(ctx context.Context, tx pgx.Tx, p bookingPolicy) err
 		return err
 	}
 	err := tx.QueryRow(ctx, `SELECT coalesce(json_agg(json_build_object('body',m.body,'guest',m.source='direct','sentAt',m.sent_at,
-        'files',ARRAY(SELECT f.id FROM guest_files f WHERE f.message_id=m.id AND f.source='reply'))
+        'files',ARRAY(SELECT f.id FROM guest_files f WHERE f.message_id=m.id AND f.source=m.source))
         ORDER BY m.sent_at,m.id),'[]') FROM guest_messages m WHERE m.thread_id=$1 AND (m.source='direct' OR m.delivery='confirmed')`, t.thread).Scan(&t.Messages)
 	if err != nil {
 		return err
@@ -450,7 +485,7 @@ func (t directTrip) download(ctx context.Context, tx pgx.Tx, p bookingPolicy, r 
 	}
 	if r.PathValue("case") == "" {
 		return tx.QueryRow(ctx, `SELECT f.content FROM guest_files f JOIN guest_messages m ON m.id=f.message_id
-            WHERE m.thread_id=$1 AND m.delivery='confirmed' AND f.source='reply' AND f.id=$2`, t.thread, id).Scan(&out.data)
+            WHERE m.thread_id=$1 AND ((m.delivery='confirmed' AND f.source='reply') OR (m.source='direct' AND f.source='direct')) AND f.id=$2`, t.thread, id).Scan(&out.data)
 	}
 	k, photos, err := t.casePhotos(ctx, tx, p, r.PathValue("case"))
 	if err != nil {

@@ -1,6 +1,6 @@
 ---
 name: Reve Rentals · Guest
-description: Browse public listings, request demo dates and follow a private trip.
+description: Browse public listings, request dates and follow a private trip.
 ---
 
 # Guest master design
@@ -9,7 +9,7 @@ description: Browse public listings, request demo dates and follow a private tri
 
 ## Overview
 
-Guests use the public rentals site. Let them compare homes by location, capacity and price. Once they request dates, lead with the trip status and what happens next. Access stays in the same browser. Airbnb guests use Trips. Vrbo, Expedia and Agoda guests sign in to their original channel to check their trips. Booking.com guests use the original channel’s bookings page.
+Guests use the public rentals site. Let them compare homes by location, capacity and price. Once they request dates, lead with the trip status and what happens next. Keep browser access private and offer recovery for Direct Reve stays. Airbnb guests use Trips. Vrbo, Expedia and Agoda guests sign in to their original channel to check their trips. Booking.com guests use the original channel’s bookings page.
 
 ## Colors
 
@@ -29,8 +29,8 @@ Keep **Stays · Long stays · For sale · My trips · Pilot** in the header. Kee
 | --- | --- |
 | Stays | Follow the island photo with location, dates, guest count and **Find your stay**. Show search feedback next to the form. Lead each result with a photo in a 3:2 aspect ratio, location, property name, capacity and price. |
 | Long stays and For sale | Use the collection heading, location filter and listing grid. Label monthly and sale prices appropriately. Keep the direct request form exclusive to eligible stays. |
-| Listing | Preserve Back to results. Pair property image and features with dates, nights and quote. Place the demo and hold terms before name and note. Emphasize **Request dates** and offer **Ask a question** beside it. |
-| My trips | Show property, dates and state per trip. On detail show guests, simulated total, decision or hold deadline, then Refresh. Put messages and confirmed attachments before issue history and the issue form. |
+| Listing | Preserve Back to results. Pair property image and features with dates, nights and quote. Show Direct Reve or Demo, quote expiry when applicable and the hold terms before name and note. Emphasize **Request dates** and offer **Ask a question** beside it. |
+| My trips | Show property, dates and state per trip. On detail show guests, quoted total, decision or hold deadline, then Refresh. Put messages and confirmed attachments before issue history and the issue form. |
 | End guest access | Keep the action on the trips list. Explain the loss of browser access and the effect on existing reservations before confirmation. |
 
 See the [catalog and details](../../../web/src/rentals/site.tsx), [request form](../../../web/src/rentals/direct.tsx) and [trip screens](../../../web/src/rentals/trips.tsx).
@@ -44,3 +44,5 @@ See the [catalog and details](../../../web/src/rentals/site.tsx), [request form]
 Use the selected cover image, public name, location, guest capacity and base currency on each card. Show the remaining approved photos and guest policies in detail. Keep **My trips** available when the listing leaves Stays. Use the title recorded at first contact for existing trips.
 
 In **My trips**, place **Original nightly quote** and **Trip history** above the conversation. Keep the current dates and status visible when these sections are closed. Show the rate and fee for each original night in the quoted currency.
+
+On Direct Reve trips, show saved policies, original price and current state above the conversation. Keep **Change dates**, **Cancel stay** and **Save a recovery code** separate. Put the replacement offer, expiry and decision beside the affected dates. Show **Recover a trip** on the list even when empty. Hide the code after closing the panel.

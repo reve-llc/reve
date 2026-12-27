@@ -7,7 +7,7 @@ import { RecordView } from "./records";
 import { scheduleDate, serviceName, useSave } from "./scheduling";
 
 type Route = { effective: string; mode: string; reason: string };
-type Account = { id: string; name: string; units: string[]; simulator: boolean; direct?: boolean; routes: Record<string, Route> };
+type Account = { id: string; name: string; units: string[]; simulator: boolean; native?: boolean; direct?: boolean; routes: Record<string, Route> };
 type Revision = { revision: number; kind: string; at: string; arrival?: string; departure?: string };
 type Entry = {
   id: string; unitId: string; reference?: string; connectionId?: string; arrival: string; departure: string;
@@ -80,11 +80,11 @@ function History({ entry, title }: { entry: Entry; title: string }) {
 }
 
 function restriction(account: Account, kind: string) {
-  if (!account.simulator) return "Enable the booking simulator in Booking accounts.";
+  if (!account.simulator && !account.native) return "Enable the booking simulator in Booking accounts.";
   if (kind === "inquire" || kind === "request") return "";
   const op = ["check_in", "no_show", "complete"].includes(kind) ? "modify" : kind;
   const route = account.routes["reservation." + op];
-  return route?.effective === "simulator" ? "" : serviceName(op) + " unavailable. " +
+  return route?.effective === (account.native ? "native" : "simulator") ? "" : serviceName(op) + " unavailable. " +
     (route?.reason || "Choose the simulator for this operation in Booking accounts.");
 }
 
@@ -297,7 +297,7 @@ function CalendarView({ initial, path }: { initial: Calendar; path: string }) {
             {lead?.conversation && <Link to={"/workspace/guest-inbox/" + lead.conversation}>Open guest conversation</Link>}
             <History entry={s} title="Reservation history" />
             {!block && !production(s.unitId) && <Link to={"/workspace/bookings/" + s.id}>Stay earnings</Link>}
-            {!block && !production(s.unitId) && view.admin && <EntryActions entry={s} account={account(s)} send={send} />}
+            {!block && (!production(s.unitId) || account(s)?.native) && view.admin && <EntryActions entry={s} account={account(s)} send={send} />}
           </article>;
         })}
       </section>
