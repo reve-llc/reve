@@ -1,3 +1,4 @@
+import { BookingAlerts } from "./booking-alerts";
 import {Stock} from "./stock";
 import { actorFor, destination, Directory, Settings, WorkspaceNav } from "./workspace";
 import { useApi, Actor, type Access } from "./api";
@@ -356,7 +357,7 @@ function WorkspacePage({initial,session,onSignOut}:{initial:Access;session:User;
         <Actor.Provider key={actor.id} value={actor.id}>
         {access.sections.includes("stock") && location.pathname !== "/workspace/stock" && <Stock opening access={access}/>}
         {access.profiles.filter(p=>p.role!=="owner").map(p=>
-          <Actor.Provider key={p.id} value={p.id}><ScheduleNotifications role={p.role}/></Actor.Provider>)}
+          <Actor.Provider key={p.id} value={p.id}><ScheduleNotifications role={p.role}/>{p.role === "manager" && p.properties.length > 0 && <BookingAlerts/>}</Actor.Provider>)}
         <Routes>
           <Route index element={<Navigate replace to={home} />} />
           <Route path="all" element={<Directory access={access} />} />
@@ -387,7 +388,7 @@ function WorkspacePage({initial,session,onSignOut}:{initial:Access;session:User;
             <Route path="guest-cases/:id/records" element={<CaseRecords />} />
             <Route path="guest-inbox/:id?" element={<GuestInbox />} />
             <Route path="guest-reviews/:id?" element={<GuestReviews />} />
-            <Route path="properties/booking-accounts" element={<BookingAccounts />} />
+            <Route path="properties/booking-accounts" element={<BookingAccounts key={location.key} />} />
             <Route path="jobs/checklists" element={<ChecklistTemplates />} />
             <Route path="jobs/checklist-instructions/:id" element={<PropertyChecklistPage />} />
             <Route path="jobs/schedule/:id" element={<ScheduleJobPage />} />

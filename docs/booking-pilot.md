@@ -289,3 +289,24 @@ Run `go test -count=1 ./server -run 'TestUnitProtection|TestInventory|TestBookin
 | React in local Chrome at 390 and 1280 pixels | Casa Maré’s Booking.com listing and Villa Jacaranda’s Airbnb listing each shared inventory with an unsupported Vrbo listing. The Admin saw the external instant-booking warning, recorded the May 1 verification and saw approval remain required after closure was verified. |
 
 All records and channel operations were synthetic. No provider login, live delivery or real external closure was verified.
+
+## Investigate and recover a synchronization incident
+
+1. Open the **Booking alert** in the Admin workspace. Notices refresh every 30 seconds across accounts. Check property, unit, channel and account mode. **Acknowledge** records who took responsibility. Approval remains required and disputed local nights stay protected. Other units keep their configured policy.
+2. **Review nights and closures** opens the first affected night. Inspect each night up to checkout on every listing. External instant bookings remain possible until closure is confirmed. Check the original operation before retrying any write. When automatic closure is unavailable, close the night on the channel and [record the manual verification](booking-inventory.md#unit-protection-and-channel-closures).
+3. Compare the last attempt, valid checkpoint, remaining positions and next run under **Synchronization**. Check **Listings and units** before remapping. Historical stays keep their original assignment. Reconnect only authorized sources. In the simulator supply missing changes as a JSON array starting at the first missing position. For an approved API choose **Backfill from API** when its quota permits. Use **Replay changes and check deliveries** for saved work and **Retry import** for eligible verified email.
+4. For missing or incomplete iCal data, verify the reservation directly. Choose **Retry calendar** and wait for the scheduler. Refresh sync status and compare the new snapshot with all affected records. Enter a channel confirmation reference without names or private links. Choose **Verify calendar evidence**. A stale response, missing UID, uncovered night or unresolved disputed block keeps the review open. Never cancel a stay just because a feed omitted it.
+5. Run **Reconcile now** on every account sharing the unit, including Direct Reve. Obtain corrected evidence for missing sources, disputes or unconfirmed receipts and repeat the comparisons. Escalate unresolved discrepancies to the channel operator and keep dates closed. Check **Recovery history** for the actor, transition and receipt or snapshot. **Booking sync recovered** appears for 24 hours after the final clean comparison restores the configured policy. Occupied nights stay unavailable.
+
+### Synthetic evidence for issue 117
+
+Run `go test -count=1 ./server -run 'TestRecovery|TestUnitProtection|TestInventory|TestProduction|TestBookingPilot|TestCalendarIntegrity|TestDirect|TestReconciliation|TestAirbnbReconciliation'` with isolated test PostgreSQL.
+
+| Check | Local result |
+| --- | --- |
+| Airbnb and Vrbo | Dropping an Airbnb iCal booking and failing a Vrbo inventory write on Casa Maré showed both causes and no verified closure. Duplicate checks and a new PostgreSQL pool preserved the acknowledged group. Wrong account, wrong property, replaced snapshot and reduced coverage were rejected. Restoring iCal and reconnecting email kept approval required until email evidence arrived and both accounts reconciled. Replay and uninterrupted runs each retained one confirmed stay, one closed night and three acknowledgments. |
+| Airbnb, Booking.com, Vrbo, Expedia and Agoda | Each isolated stream gap on Casa Maré or Villa Jacaranda held the affected unit. Backfill and replay reached position 2 without bypassing approval. Revoked access and lost property membership prevented replay. The other property stayed unaffected. |
+| Direct Reve and unavailable methods | Direct acceptance honored the unit restriction. Calendar-only listings required verification on the channel. No export counted as a delivery receipt. |
+| React in local Chrome at 390 and 1280 pixels | From Jobs and the Airbnb account the alert opened Casa Maré’s Booking.com unit. Its empty calendar showed an unconfirmed closure and external instant-booking risk. Acknowledgment, retry with the event restored and recorded verification kept approval required until reconciliation. Recovery history showed actor and snapshot without the private reference. The workspace showed recovery after refresh. Villa Jacaranda’s Airbnb unit stayed healthy. |
+
+All checks were synthetic. No live mailbox, adapter endpoint, channel booking or external write was tested.

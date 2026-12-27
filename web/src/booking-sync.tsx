@@ -1,16 +1,17 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { BookingRecovery, type Recovery } from "./booking-recovery";
 import { useApi } from "./api";
 import { RecordView } from "./records";
 import { useSave } from "./scheduling";
 
 type Stream = {
-  connector: string; nextPollAt: string | null; pollFailures: number;
+  lastAttempt: string | null; connector: string; nextPollAt: string | null; pollFailures: number;
   id: string; method: string; kind: string; checkpoint: number;
   lastSuccess: string | null; retryAt: string | null; attempts: number; problem: string;
   stale: boolean; duplicates: number; lag: number; pending: number; uncertain: number; waiting: number; conflicts: number;
 };
-type Monitor = {
+type Monitor = Recovery & {
   asOf: string; queueSeconds: number; uncertain: number; unmatched: number; unsettled: number;
   accessUntil?: string; claimDue?: string; requestDue?: string;
 };
@@ -58,9 +59,15 @@ export function BookingSync({ connection, active, methods, direct }: Props) {
   const [refresh, setRefresh] = useState(0);
   const { save, saving, error } = useSave();
   const path = "/booking/accounts/" + connection + "/sync";
+  const send = (body: object) => void save(async () => {
+    await api<Status>(path, { method: "POST", body });
+    setRefresh(n => n + 1);
+  });
   return <section>
     <h2>Synchronization</h2>
+    {error && <p role="alert" className="error">{error}</p>}
     <RecordView<Status> path={path} key={refresh}>{({ streams, monitor, reconciliation: run }) => <>
+      <BookingRecovery data={monitor} calendar={active.includes("calendar")} saving={saving} send={send}/>
       <Activity monitor={monitor}/>
       <h3>Reservation reconciliation</h3>
       <p>{direct ? "Compare direct stays, holds and simulator receipts." :
@@ -81,10 +88,7 @@ export function BookingSync({ connection, active, methods, direct }: Props) {
             </li>)}</ul>)}
         </div>)}
       </>}
-      <button className="secondary" disabled={saving} onClick={() => void save(async () => {
-        await api<Status>(path, { method: "POST", body: { action: "reconcile" } });
-        setRefresh(n => n + 1);
-      })}>Reconcile now</button>
+      <button className="secondary" disabled={saving} onClick={() => send({ action: "reconcile" })}>Reconcile now</button>
       {!direct && !streams.length && <p>No reservation or availability feed started yet.</p>}
       {streams.map(s => <div key={s.id}>
         <h3>{methods[s.method]} · {s.kind === "reservation.read" ? "Reservations" : "Availability"}</h3>
@@ -92,6 +96,7 @@ export function BookingSync({ connection, active, methods, direct }: Props) {
           s.method === "email" ? "On delivery from the authorized relay." : "On webhook delivery and every 5 minutes, subject to quota."}</p>}
         {s.pollFailures > 0 && <p role="alert">Recovery polls failed · {s.pollFailures}. Check adapter access and quota.</p>}
         {s.nextPollAt && active.includes(s.method) && <p>Next recovery poll · {new Date(s.nextPollAt).toLocaleString()}</p>}
+        <p>Last attempt · {s.lastAttempt ? new Date(s.lastAttempt).toLocaleString() : "Never"}</p>
         <p>{s.connector === "production" ? "Last successful import" : "Last successful poll"} · {s.lastSuccess ? new Date(s.lastSuccess).toLocaleString() : "Never"}<br/>
           Through position {s.checkpoint} · {s.lag} {s.lag === 1 ? "position" : "positions"} behind · {s.pending} {s.pending === 1 ? "acknowledgment" : "acknowledgments"} pending<br/>
           {s.attempts} consecutive poll {s.attempts === 1 ? "failure" : "failures"} · {s.duplicates} duplicate {s.duplicates === 1 ? "delivery" : "deliveries"} ignored</p>
@@ -104,13 +109,26 @@ export function BookingSync({ connection, active, methods, direct }: Props) {
         {s.waiting > 0 && <p>Confirm the listing mappings below and replay {s.waiting} waiting changes.</p>}
         {s.conflicts > 0 && <p role="alert">{s.conflicts} overlaps or conflicting records. Verify references and dates with the source before sending corrections.</p>}
         {s.uncertain > 0 && <p role="alert">{s.uncertain} deliveries need review. Replay checks their status before any retry.</p>}
-        <button className="secondary" disabled={saving || !active.includes(s.method)} onClick={() => void save(async () => {
-          await api<Status>(path, { method: "POST", body: { action: "replay", method: s.method, kind: s.kind } });
-          setRefresh(n => n + 1);
-        })}>Replay changes and check deliveries</button>
+        {s.connector === "production" && s.method === "api" && active.includes(s.method) &&
+          <button className="secondary" disabled={saving || !!s.nextPollAt && Date.parse(s.nextPollAt) > Date.parse(monitor.asOf)}
+            onClick={() => send({ action: "backfill", streamId: s.id })}>Backfill from API</button>}
+        {s.connector === "simulator" && s.problem === "gap" && s.method !== "browser" && active.includes(s.method) &&
+          <form className="task-form" onSubmit={event => {
+            event.preventDefault();
+            const form = new FormData(event.currentTarget);
+            void save(async () => {
+              const events = JSON.parse(String(form.get("events")));
+              await api<Status>(path, { method: "POST", body: { action: "backfill", method: s.method, kind: s.kind, events } });
+              setRefresh(n => n + 1);
+            });
+          }}>
+            <label>Synthetic changes from position {s.checkpoint + 1} (JSON array)<textarea required name="events"/></label>
+            <button disabled={saving}>Backfill missing changes</button>
+          </form>}
+        <button className="secondary" disabled={saving || !active.includes(s.method)}
+          onClick={() => send({ action: "replay", method: s.method, kind: s.kind })}>Replay changes and check deliveries</button>
       </div>)}
     </>}</RecordView>
-    {error && <p role="alert" className="error">{error}</p>}
     <button className="secondary" disabled={saving} onClick={() => setRefresh(n => n + 1)}>Refresh sync status</button>
   </section>;
 }

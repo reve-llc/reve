@@ -171,6 +171,9 @@ func TestProductionSources(t *testing.T) {
 		t.Fatal("poll ignored quota")
 	}
 	f.expect("SELECT poll_failures FROM booking_streams WHERE id=$1 AND checkpoint=1", 1, hook.WebhookID)
+	backfill := map[string]string{"action": "backfill", "streamId": hook.WebhookID}
+	f.do("POST", url, backfill, manager, h, 409)
+	f.do("POST", path+"/"+v.ID+"/sync", backfill, manager, h, 404)
 	f.expect("SELECT count(*) FROM booking_reconciliation_runs WHERE run_date=$1", 2, now.Format(time.DateOnly))
 	f.check(runProductionSources(ctx, db, now.Add(2*recoveryInterval), fetch))
 	f.expect("SELECT checkpoint FROM booking_streams WHERE id=$1 AND poll_failures=0", 2, hook.WebhookID)

@@ -200,7 +200,7 @@ func pollBookingPage(ctx context.Context, tx pgx.Tx, s bookingStream, now time.T
 		}
 		pos++
 	}
-	_, err = tx.Exec(ctx, `UPDATE booking_streams SET checkpoint=$2,
+	_, err = tx.Exec(ctx, `UPDATE booking_streams SET checkpoint=$2,last_attempt=$3,
         last_success=CASE WHEN $4 AND checkpoint=$2 THEN last_success ELSE $3 END,
         attempts=0,retry_at=NULL,problem=''
 		WHERE id=$1`, s.ID, pos, now, replay && s.Connector == "production")
@@ -208,7 +208,7 @@ func pollBookingPage(ctx context.Context, tx pgx.Tx, s bookingStream, now time.T
 }
 
 func failBookingPage(ctx context.Context, tx pgx.Tx, id string, now time.Time, pos int64, reason string) error {
-	_, err := tx.Exec(ctx, `UPDATE booking_streams SET checkpoint=$2,attempts=LEAST(attempts+1,$5),
+	_, err := tx.Exec(ctx, `UPDATE booking_streams SET checkpoint=$2,last_attempt=$3,attempts=LEAST(attempts+1,$5),
 		retry_at=$3::timestamptz + interval '1 minute' * (1 << attempts),problem=$4 WHERE id=$1`,
 		id, pos, now, reason, bookingRetryLimit)
 	return err

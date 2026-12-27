@@ -206,5 +206,5 @@ func (in inventoryChange) verifyClosure(ctx context.Context, tx pgx.Tx, p bookin
 	if _, err = tx.Exec(ctx, `DELETE FROM booking_inventory_retries WHERE mapping_id=$1 AND night=$2 AND field='remaining'`, t.Mapping, s.Night); err != nil {
 		return err
 	}
-	return p.audit(ctx, tx, in.Action, map[string]any{"unitId": t.Unit, "night": s.Night, "mappingId": t.Mapping, "verificationId": id, "previous": d.Closure})
+	return p.audit(ctx, tx, in.Action, map[string]any{"unitId": t.Unit, "night": s.Night, "mappingId": t.Mapping, "verificationId": id, "previous": d.Closure, "before": d.Closure, "after": "verified", "receipt": id, "operationId": s.Uncertain})
 }

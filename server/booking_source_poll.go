@@ -83,7 +83,7 @@ func runProductionSources(ctx context.Context, db *pgxpool.Pool, now time.Time, 
 	results := make(chan error, len(ids))
 	for _, id := range ids {
 		go func() {
-			err := pollRecovery(pollCtx, db, id, now, fetch)
+			err := pollRecovery(pollCtx, db, id, now, fetch, "", "")
 			var denied *integration.CapabilityError
 			if errors.Is(err, pgx.ErrNoRows) || errors.As(err, &denied) {
 				// Move inaccessible sources behind the rest of the due queue.
@@ -101,19 +101,25 @@ func runProductionSources(ctx context.Context, db *pgxpool.Pool, now time.Time, 
 	return errors.Join(failures...)
 }
 
-func pollRecovery(ctx context.Context, db *pgxpool.Pool, id string, now time.Time, fetch recoveryFetch) error {
+func pollRecovery(ctx context.Context, db *pgxpool.Pool, id string, now time.Time, fetch recoveryFetch, admin, connection string) error {
 	var cfg bookingSourceConfig
 	var checkpoint, revision int64
 	reserved := now.Add(recoveryInterval)
 	err := pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
-		s, err := lockBookingStream(ctx, tx, id, "")
+		s, err := lockBookingStream(ctx, tx, id, admin)
 		if err != nil {
 			return err
 		}
+		if s.Connector != "production" || s.Method != integration.OfficialAPI || (connection != "" && connection != s.ConnectionID) {
+			return pgx.ErrNoRows
+		}
 		var manager string
-		err = tx.QueryRow(ctx, `UPDATE booking_streams s SET next_poll_at=$2
+		err = tx.QueryRow(ctx, `UPDATE booking_streams s SET next_poll_at=$2,last_attempt=$3
             FROM booking_connections c WHERE c.id=s.connection_id AND s.id=$1 AND s.next_poll_at<=$3
             RETURNING c.manager_id,c.revision,s.checkpoint`, id, reserved, now).Scan(&manager, &revision, &checkpoint)
+		if errors.Is(err, pgx.ErrNoRows) && admin != "" {
+			return workConflict("Wait for the next permitted API poll.")
+		}
 		if err == nil {
 			cfg = bookingSource(manager, s.Account)
 		}
@@ -122,6 +128,7 @@ func pollRecovery(ctx context.Context, db *pgxpool.Pool, id string, now time.Tim
 	if err != nil {
 		return err
 	}
+	before := checkpoint
 	page, next, fetchErr := fetch(ctx, cfg, checkpoint, now)
 	return pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
 		s, err := lockBookingStream(ctx, tx, id, cfg.AdminID)
@@ -146,10 +153,16 @@ func pollRecovery(ctx context.Context, db *pgxpool.Pool, id string, now time.Tim
 			})
 			if err == nil {
 				_, err = tx.Exec(ctx, `UPDATE booking_streams SET poll_failures=0 WHERE id=$1`, id)
+				if err == nil && admin != "" {
+					return recordStreamRecovery(ctx, tx, id, admin, "backfill", before)
+				}
 				return err
 			}
 		}
 		_, err = tx.Exec(ctx, `UPDATE booking_streams SET poll_failures=poll_failures+1 WHERE id=$1`, id)
+		if err == nil && admin != "" {
+			return recordStreamRecovery(ctx, tx, id, admin, "backfill", before)
+		}
 		return err
 	})
 }
