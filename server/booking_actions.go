@@ -21,11 +21,13 @@ type bookingProposal struct {
 }
 
 type bookingIntent struct {
-	Workflow  string
-	ID        string
-	Operation b.Operation
-	Request   json.RawMessage
-	Ambiguous bool
+	Workflow        string
+	ID              string
+	Operation       b.Operation
+	Request         json.RawMessage
+	Ambiguous       bool
+	AcceptanceScope string
+	Protected       bool
 }
 
 // A dispatcher must record a durable intent or a verified local receipt in
@@ -83,13 +85,15 @@ func (p bookingPolicy) act(ctx context.Context, tx pgx.Tx, in bookingIntent, act
 			}
 			if count >= r.DailyLimit {
 				a.Outcome, a.Reason = "escalated", "Daily automatic action limit reached."
+			} else if in.Protected {
+				a.Mode, a.Outcome, a.Reason = "assisted", "approval", "Admin approval required until this unit has been verified and reconciled."
 			} else {
 				a.Outcome = "pending"
 			}
 		}
-		tag, err := tx.Exec(ctx, `INSERT INTO booking_proposals(id,connection_id,property_id,operation,method,mode,revision,request,outcome,reason,workflow)
-			VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT DO NOTHING`,
-			a.ID, p.connection, p.property, a.Operation, a.Method, a.Mode, a.Revision, a.Request, a.Outcome, a.Reason, in.Workflow)
+		tag, err := tx.Exec(ctx, `INSERT INTO booking_proposals(id,connection_id,property_id,operation,method,mode,revision,request,outcome,reason,workflow,acceptance_scope)
+			VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,NULLIF($12,'')::jsonb) ON CONFLICT DO NOTHING`,
+			a.ID, p.connection, p.property, a.Operation, a.Method, a.Mode, a.Revision, a.Request, a.Outcome, a.Reason, in.Workflow, in.AcceptanceScope)
 		if err != nil {
 			return err
 		}

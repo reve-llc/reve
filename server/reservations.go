@@ -12,8 +12,11 @@ import (
 )
 
 func expireBookingRequests(ctx context.Context, db *pgxpool.Pool, now time.Time) error {
-	_, err := db.Exec(ctx, `UPDATE booking_inquiries SET state='expired',revision=revision+1
-        WHERE state='request' AND expires_at<=$1`, now)
+	_, err := db.Exec(ctx, `WITH locked AS MATERIALIZED (
+        SELECT u.id FROM booking_units u WHERE EXISTS(SELECT FROM booking_inquiries i
+            WHERE i.unit_id=u.id AND i.state='request' AND i.expires_at<=$1) ORDER BY u.id FOR UPDATE)
+        UPDATE booking_inquiries SET state='expired',revision=revision+1
+        WHERE state='request' AND expires_at<=$1 AND unit_id IN (SELECT id FROM locked)`, now)
 	return err
 }
 
@@ -121,7 +124,40 @@ func (in reservationChange) apply(ctx context.Context, tx pgx.Tx, admin, propert
 	if err != nil {
 		return err
 	}
-	return p.act(ctx, tx, bookingIntent{Workflow: "reservation", ID: in.ID, Operation: reservationOperations[c.Kind], Request: request}, in.Action, dispatchReservation)
+	intent := bookingIntent{Workflow: "reservation", ID: in.ID, Operation: reservationOperations[c.Kind], Request: request}
+	if in.Action == "propose" && (c.Kind == "create" || c.Kind == "accept") {
+		var existing bool
+		if err = tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM booking_proposals WHERE id=$1)", in.ID).Scan(&existing); err != nil {
+			return err
+		}
+		if existing {
+			return p.act(ctx, tx, intent, in.Action, dispatchReservation)
+		}
+		if err = refreshUnitProtection(ctx, tx, c.UnitID); err != nil {
+			return err
+		}
+		intent.AcceptanceScope, intent.Protected, err = acceptanceScope(ctx, tx, c.UnitID)
+		if err != nil {
+			return err
+		}
+		if intent.Protected && p.Routes[intent.Operation].Mode == "automatic" {
+			if c.Kind == "accept" {
+				err = tx.QueryRow(ctx, `SELECT reference,arrival::text,departure::text FROM booking_inquiries
+					WHERE id=$1 AND unit_id=$2 AND connection_id=$3 AND revision=$4 AND state='request'
+					AND expires_at>clock_timestamp()`, c.Target, c.UnitID, p.connection, c.Revision).Scan(&c.Reference, &c.Arrival, &c.Departure)
+				if errors.Is(err, pgx.ErrNoRows) {
+					return workConflict("The booking changed or expired.")
+				}
+				if err != nil {
+					return err
+				}
+			}
+			if err = c.checkAvailability(ctx, tx, p, ""); err != nil {
+				return err
+			}
+		}
+	}
+	return p.act(ctx, tx, intent, in.Action, dispatchReservation)
 }
 
 // Check the original immutable fields on redelivery, even if the inquiry
@@ -182,6 +218,22 @@ func dispatchReservation(ctx context.Context, tx pgx.Tx, p bookingPolicy, a book
 		}
 		if err := lockReservationUnit(ctx, tx, p, c.UnitID); err != nil {
 			return false, err
+		}
+		if c.Kind == "create" || c.Kind == "accept" {
+			if err := refreshUnitProtection(ctx, tx, c.UnitID); err != nil {
+				return false, err
+			}
+			scope, protected, err := acceptanceScope(ctx, tx, c.UnitID)
+			if err != nil {
+				return false, err
+			}
+			var current bool
+			if err = tx.QueryRow(ctx, `SELECT acceptance_scope IS NOT DISTINCT FROM $2::jsonb FROM booking_proposals WHERE id=$1`, a.ID, scope).Scan(&current); err != nil {
+				return false, err
+			}
+			if !current || protected && a.Mode == "automatic" {
+				return false, workConflict("The unit mapping or approval requirements changed. Discard this proposal and review the unit again.")
+			}
 		}
 		stay, err := c.execute(ctx, tx, p, a.ID)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -258,7 +310,9 @@ func (c reservationCommand) checkAvailability(ctx context.Context, tx pgx.Tx, p 
         AND NOT EXISTS (SELECT FROM booking_inquiries i JOIN direct_trips d ON d.inquiry_id=i.id
             WHERE i.connection_id=booking_sync_stays.connection_id AND 'stay:'||i.reference=booking_sync_stays.identity
             AND booking_sync_stays.kind='availability.read' AND i.state='request' AND i.expires_at<=clock_timestamp())
-        AND NOT(connection_id=$5 AND identity='stay:'||$6 AND kind='availability.read')
+        AND NOT(connection_id=$5 AND identity='stay:'||$6 AND kind='availability.read'
+            AND EXISTS(SELECT FROM booking_connections WHERE id=$5 AND channel='direct'))
+        UNION ALL SELECT FROM booking_guarded_dates WHERE unit_id=$1 AND arrival<$3 AND departure>$2
         UNION ALL SELECT FROM booking_inventory_nights WHERE unit_id=$1 AND night>=$2 AND night<$3
         AND (settings @> '{"maintenance":true}' OR settings @> '{"hold":true}'))`,
 		c.UnitID, c.Arrival, c.Departure, except, p.connection, c.Reference).Scan(&conflict)

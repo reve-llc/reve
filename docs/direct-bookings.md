@@ -37,3 +37,5 @@ Retry the same operation with the original UUID and payload. A changed payload r
 ## Verification
 
 With a test PostgreSQL database configured, run `go test -count=1 -run '^TestDirect' ./server`. The suite covers competing holds, expiry, pricing changes, daily limits, the post-stay conversation, guest-only evidence and revocation, dropped reply acknowledgments and session renewal. The three-night fixture produces one stay, six service jobs and one closure per night on the mapped external simulator even after replay.
+
+A stale feed or an unresolved [unit protection](booking-inventory.md#unit-protection-and-channel-closures) requires Admin review even when the normal rule is automatic. A request on an available date still gets the same 15-minute hold. Opening inventory does not invalidate that hold. The guest sees the pending request until a decision or expiry. Disputed dates remain unavailable.

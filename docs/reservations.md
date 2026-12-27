@@ -62,3 +62,9 @@ Run the acceptance tests with PostgreSQL and an isolated test database.
 ```sh
 REVE_TEST_DATABASE_URL=postgres:///reve_test go test -count=1 ./server -run TestReservation
 ```
+
+## When a unit needs Admin approval
+
+A delayed source, disputed record, competing confirmation, missing receipt or unresolved channel closure suspends automatic acceptance for the affected physical unit. Requests on other units keep their configured rules. Review the [closure status and recovery steps](booking-inventory.md#unit-protection-and-channel-closures) before deciding. An Admin can approve other available dates. Approval cannot override occupied or disputed dates.
+
+Migration 049 stores each reason, affected unit, optional mapping and local date range in `booking_unit_protections`. Booking proposals keep the mapping IDs and active protections visible when the proposal was made. A change requires a fresh decision. The transaction locks the unit, checks current evidence and occupancy, and applies the existing limits and permissions. Inbound confirmations remain visible even on conflicting dates. Resolve the conflict with the providers before changing either stay.

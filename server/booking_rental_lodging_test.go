@@ -122,7 +122,13 @@ func TestBookingChannelExpedia(t *testing.T) {
 	f.expect("SELECT count(*) FROM booking_sync_events WHERE result='stale'", 1)
 	f.expect("SELECT count(*) FROM booking_sync_stays", 1)
 	f.expect("SELECT count(*) FROM booking_sync_stays WHERE state='cancelled'", 1)
-	if n := f.night(nil, 200); n.Bookings != 0 || n.Remaining != 1 {
+	if n := f.night(nil, 200); n.Bookings != 0 || n.Remaining != 0 || len(n.Protection) == 0 {
+		t.Fatal(n)
+	}
+	for _, id := range []string{f.origin, f.second} {
+		f.check(runBookingReconciliation(t.Context(), f.db, time.Now(), f.admin, id))
+	}
+	if n := f.night(nil, 200); n.Bookings != 0 || n.Remaining != 1 || len(n.Protection) != 0 {
 		t.Fatal(n)
 	}
 }

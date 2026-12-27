@@ -434,6 +434,11 @@ func (in bookingChange) confirm(ctx context.Context, tx pgx.Tx, manager string) 
 	if err != nil {
 		return err
 	}
+	if _, err = tx.Exec(ctx, `SELECT id FROM booking_units WHERE id=$1 OR id IN (
+		SELECT unit_id FROM booking_mappings WHERE listing_key=$2 AND ended_at IS NULL)
+		ORDER BY id FOR UPDATE`, in.UnitID, in.Key); err != nil {
+		return err
+	}
 	if _, err = tx.Exec(ctx, `UPDATE booking_mappings SET ended_at=now()
 		WHERE listing_key=$1 AND ended_at IS NULL AND unit_id<>$2`, in.Key, in.UnitID); err != nil {
 		return err

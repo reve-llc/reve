@@ -42,7 +42,7 @@ After an outage, [recover the missing changes](../../booking-pilot.md#reconcile-
 ## Decide a stay
 
 1. On web, open **Properties → Booking accounts**, confirm the listing and physical unit, then check [routing](../../booking-routing.md), inventory and [service rules](../../reservation-jobs.md). Enable **Direct stays** for a [demo request](../guest/FLOWS.md#request-dates).
-2. Open the [reservation calendar](../../reservations.md). Check conflicts, dates, price and expiry. Review the proposal and confirm acceptance or propose and confirm a decline. Discarding the proposal leaves the request open. A changed price requires a fresh quote.
+2. Open the [reservation calendar](../../reservations.md). Check conflicts, dates, price and expiry. Review the proposal and confirm acceptance or propose and confirm a decline. Discarding the proposal leaves the request open. A changed price requires a fresh quote. When approval is required, check [channel closures](../../booking-inventory.md#unit-protection-and-channel-closures). Close and verify disputed nights directly on the channel before reconciling each account.
 3. Check the confirmed reservation and service decisions. A direct hold expires or releases on decline. Check sync alerts and verify uncertain receipts before repeating an operation.
 
 ## Resolve a guest issue

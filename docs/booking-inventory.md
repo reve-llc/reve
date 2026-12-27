@@ -42,3 +42,20 @@ POST to the same URL to update the selected night. Supply the current local revi
 Additional settings are `fee` (same format as rate) and boolean `closedToArrival`, `closedToDeparture`, `maintenance` and `hold`. Currency can be USD or DOP. Rates must be positive, amounts at most 12 digits and minimum stays between 1 and 365 nights. Use action `sync` to reconcile. Send the current `decision` UUID with `decide`, `approve` or `decline` for a held proposal. The server rechecks mapping, policy and current difference before dispatch.
 
 Run `go test -count=1 ./server -run TestInventory` with `REVE_TEST_DATABASE_URL` set to an isolated PostgreSQL database.
+
+## Unit protection and channel closures
+
+In the web **Reservation calendar**, choose the unit and affected night. Each listing shows a closure state. An originating listing can already hold the night. Direct Reve reads the shared inventory directly. On other listings, external instant bookings remain possible until closure is verified.
+
+| Closure | Admin action |
+| --- | --- |
+| Pending | Check the existing decision or operation. For an uncertain result, check the original receipt before any retry. |
+| Failed | Restore the permitted route and sync. A rolled-back attempt keeps its operation ID. A missing receipt stops automatic retries. |
+| Unsupported | Close the date on the channel. Downloading a calendar export cannot prove that the channel imported it. |
+| Verified | Check the source, channel receipt or recorded Admin verification. This confirms one listing and one local night. |
+
+For an unconfirmed night, check the listing directly, close it if necessary and confirm that it is unavailable. Choose **Verify a manual closure**, enter the channel confirmation reference without personal details and select **Record verified closure**. Repeat for every affected listing and date. Production allows recording this check without changing channel inventory. The simulator sends no live writes.
+
+The inventory API returns the active unit reasons in `protection`. When a check is available, send `action: "verify_closure"` with the channel’s `mappingId`, the current `remaining` field’s `verification` token and the reference in `evidence` to the same unit and night. Refresh on conflict. Reassignment, changed occupancy or an intervening decision invalidates a stale check.
+
+Resolve the source or receipt problem. Run **Synchronization → Reconcile now** on each linked account, including Direct Reve. Wait for every property check to finish. A finding on this unit, a missing verification or an older check keeps approval in place. After recovery, the next sync can release a Reve closure only where no other stay, block, temporary hold or maintenance remains. Reopen a manually closed listing directly on the channel after checking those holds.

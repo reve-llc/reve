@@ -85,6 +85,18 @@ func stageBookingPage(ctx context.Context, tx pgx.Tx, s bookingStream, page []bo
 	if len(page) == 0 || len(page) > 50 {
 		return invalidBooking("Supply between one and 50 changes.")
 	}
+	// Serialize the first durable evidence with local acceptance, even if a
+	// feed gap delays application. Use the same unit order as reconciliation.
+	listings, rooms := make([]string, len(page)), make([]string, len(page))
+	for i, e := range page {
+		listings[i], rooms[i] = e.ListingID, e.ExternalUnitID
+	}
+	if _, err := tx.Exec(ctx, `SELECT u.id FROM booking_units u JOIN booking_mappings m ON m.unit_id=u.id
+		JOIN booking_listings l ON l.id=m.listing_key
+		JOIN unnest($2::text[],$3::text[]) d(listing,room) ON d.listing=l.listing_id AND d.room=l.external_unit_id
+		WHERE l.connection_id=$1 AND m.ended_at IS NULL ORDER BY u.id FOR UPDATE OF u`, s.ConnectionID, listings, rooms); err != nil {
+		return err
+	}
 	duplicates := 0
 	for _, e := range page {
 		if !e.valid(s.Kind) {
@@ -228,7 +240,18 @@ func applyBookingEvent(ctx context.Context, tx pgx.Tx, s bookingStream, item sta
 	}
 	switch result {
 	case "applied", "linked":
-		return protectSourceDates(ctx, tx, stayID, false)
+		if err = protectSourceDates(ctx, tx, stayID, false); err != nil {
+			return err
+		}
+		// Escalate a competing external confirmation in the importing
+		// transaction. Both stays and the disputed local nights survive.
+		_, err = tx.Exec(ctx, `INSERT INTO booking_unit_protections(unit_id,reason,arrival,departure)
+			SELECT a.unit_id,'overlap',greatest(a.arrival,b.arrival),least(a.departure,b.departure)
+			FROM booking_sync_stays a JOIN booking_sync_stays b ON a.unit_id=b.unit_id
+			WHERE a.id=$1 AND a.id<>b.id AND a.state NOT IN ('cancelled','no_show')
+			AND b.state NOT IN ('cancelled','no_show') AND a.arrival<b.departure AND b.arrival<a.departure
+			AND a.kind='reservation.read' AND b.kind='reservation.read' ON CONFLICT DO NOTHING`, stayID)
+		return err
 	case "review":
 		// A changed reference or listing cannot transfer a source link. If
 		// the incoming listing is mapped, still close those nights.
