@@ -206,7 +206,7 @@ func (a *app) exportCalendar(w http.ResponseWriter, r *http.Request) {
 		rows, err := tx.Query(ctx, `SELECT b.id::text,b.arrival::text,b.departure::text,b.state,b.calendar_modified,b.calendar_sequence
             FROM booking_sync_stays b WHERE b.unit_id=$1 AND NOT EXISTS (
                 SELECT FROM booking_sync_events e JOIN booking_streams s ON s.id=e.stream_id
-                JOIN booking_record_routes r ON r.connection_id=s.connection_id AND r.kind=s.kind AND r.external_id=e.record_key
+                JOIN booking_record_routes r ON r.connection_id=s.connection_id AND r.kind=s.kind AND r.method=s.method AND r.external_id=e.record_key
                 WHERE e.stay_id=b.id AND r.mapping_id=$2)
             UNION ALL SELECT 'local-'||unit_id||'-'||night,night::text,(night+1)::text,
                 CASE WHEN settings @> '{"maintenance":true}' OR settings @> '{"hold":true}' THEN 'blocked' ELSE 'cancelled' END,

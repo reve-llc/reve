@@ -35,12 +35,17 @@ func routeBookingRecord(ctx context.Context, tx pgx.Tx, connectionID string, sou
 	if err = requireBookingMethod(ctx, tx, connectionID, source.Method, kind); err != nil {
 		return m, err
 	}
+	// Adopt legacy routes once, retaining the original assignment.
+	if _, err = tx.Exec(ctx, `UPDATE booking_record_routes SET method=$4
+        WHERE connection_id=$1 AND kind=$2 AND external_id=$3 AND method=''`, connectionID, kind, source.ExternalID, source.Method); err != nil {
+		return m, err
+	}
 	var original *string
-	err = tx.QueryRow(ctx, `INSERT INTO booking_record_routes AS r(connection_id,kind,external_id,listing_id,external_unit_id)
-		VALUES ($1,$2,$3,$4,$5)
-		ON CONFLICT(connection_id,kind,external_id) DO UPDATE SET external_id=excluded.external_id
+	err = tx.QueryRow(ctx, `INSERT INTO booking_record_routes AS r(connection_id,kind,external_id,listing_id,external_unit_id,method)
+		VALUES ($1,$2,$3,$4,$5,$6)
+		ON CONFLICT(connection_id,method,kind,external_id) DO UPDATE SET external_id=excluded.external_id
 		RETURNING r.mapping_id,r.listing_id,r.external_unit_id`,
-		connectionID, kind, source.ExternalID, listingID, externalUnitID).Scan(&original, &m.ListingID, &m.ExternalUnitID)
+		connectionID, kind, source.ExternalID, listingID, externalUnitID, source.Method).Scan(&original, &m.ListingID, &m.ExternalUnitID)
 	if err != nil {
 		return m, err
 	}
@@ -64,7 +69,7 @@ func routeBookingRecord(ctx context.Context, tx pgx.Tx, connectionID string, sou
 	}
 	if original == nil {
 		_, err = tx.Exec(ctx, `UPDATE booking_record_routes SET mapping_id=$4
-			WHERE connection_id=$1 AND kind=$2 AND external_id=$3`, connectionID, kind, source.ExternalID, assignment)
+			WHERE connection_id=$1 AND kind=$2 AND external_id=$3 AND method=$5`, connectionID, kind, source.ExternalID, assignment, source.Method)
 	}
 	return m, err
 }

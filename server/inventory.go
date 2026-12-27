@@ -162,7 +162,7 @@ func (t inventoryTarget) snapshot(ctx context.Context, tx pgx.Tx, day string) (i
             FROM booking_sync_stays s LEFT JOIN LATERAL (
                 SELECT bool_or(r.mapping_id=$3) here
                 FROM booking_sync_events e JOIN booking_streams b ON b.id=e.stream_id
-                JOIN booking_record_routes r ON r.connection_id=b.connection_id AND r.kind=b.kind AND r.external_id=e.record_key
+                JOIN booking_record_routes r ON r.connection_id=b.connection_id AND r.kind=b.kind AND r.method=b.method AND r.external_id=e.record_key
                 WHERE e.stay_id=s.id
             ) origin ON true WHERE s.unit_id=$1 AND s.arrival<=$2 AND s.departure>$2
                 AND s.state NOT IN ('cancelled','no_show')) holds

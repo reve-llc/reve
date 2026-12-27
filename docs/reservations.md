@@ -51,7 +51,11 @@ For an existing decision, reuse the proposal ID, connection and command kind wit
 
 ## Events and verification
 
-The shared ingestion and command paths update `booking_sync_stays`. A transaction records each effective stay change in `booking_reservation_events`. Deduplicate by event UUID or by `(stay_id, revision)`. Each row carries property, unit, connection, state and dates as of that change. Kinds are `confirmed`, `modified`, `active`, `cancelled`, `no_show` and `completed`. Earlier stays get one baseline on migration. Unchanged higher source revisions can skip event numbers. Blocks, unverified operations and inquiry activity never emit stay events.
+The shared ingestion and command paths update `booking_sync_stays`. A transaction records each effective stay change in `booking_reservation_events`. Deduplicate by event UUID or by `(stay_id, revision)`. Each row carries property, unit, connection, state and dates as of that change. Kinds are `confirmed`, `modified`, `active`, `cancelled`, `no_show` and `completed`. Earlier stays get one baseline on migration. A higher source revision with unchanged dates and state can advance the source history without creating a stay event. Blocks, unverified operations and inquiry activity never emit stay events.
+
+Migration 048 keeps the original source assignments, including listings that later moved. `booking_source_links` joins each event to its account, connector, method, listing, mapping, unit, source record, reference, provider revision, receipt time and reservation. `booking_current_sources` selects the most recent accepted revision per stream and source record. For calendar sequence and modification evidence, use the mapping’s calendar history. A method may reuse another method’s identifier without linking their records.
+
+For a shared reference on a mapped unit, the reservation replaces a provisional block. When reservation dates disagree, the API itinerary takes precedence over email for scheduling. Additional credible dates stay blocked separately without generating another job set. An external cancellation leaves blocks for other active sources until they also supply verified changes. A newer observation from its own source can retire a disputed block. A local Admin cancellation covers the known itinerary. Neither action releases unrelated blocks, maintenance or temporary holds.
 
 Run the acceptance tests with PostgreSQL and an isolated test database.
 

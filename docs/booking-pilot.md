@@ -183,8 +183,7 @@ Migration 045 keeps existing accounts, units, streams, cursors and history in
 the synthetic namespace. Production is opt-in for inbound data. A production
 connection cannot enable pilot policies, send messages, run a paired browser
 or activate a paid adapter. Continue to verify external availability and
-closures manually. A registered nightly run is pending work until reconciliation
-has checked it. Never infer reliable availability from an empty queue.
+closures manually. A [nightly comparison](#reconcile-reservations-after-an-outage) stays pending until every property check has completed. Never infer reliable availability from an empty queue.
 
 ### Operator setup
 
@@ -254,3 +253,25 @@ was accessed or certified.
   and restored Email independently of Calendar. After reload each property's
   synthetic inventory still counted one available unit alongside its separate
   production-mode fixture.
+
+## Reconcile reservations after an outage
+
+1. In **Properties → Booking accounts**, select the account and check its mode and mappings. Recover missing positions, retry eligible email notices and refresh calendars first. Check uncertain writes against the original operation ID before retrying.
+2. Choose **Synchronization → Reconcile now**. The comparison uses saved observations, native stays, calendar incidents and receipts. It does not fetch the channel, advance a cursor or send a write. The scheduler also runs it once per UTC date. After interruption, retry the action or let the scheduler resume. Each finished property retains its snapshot.
+3. Check each property and unit. Verify missing records and conflicting dates with the provider. An absent calendar event cannot cancel a stay. Keep disputed nights closed. Check overlapping records independently, even when dates and guest names match. For a receipt warning, compare the exact operation, destination and result.
+4. Import verified corrections, then compare again. Keep the prior run and source history for audit. Completion alone gives no assurance of external closure or permission to resume automatic acceptance.
+
+### Synthetic evidence for issue 115
+
+The isolated Go and PostgreSQL tests used Casa Maré and Villa Jacaranda. No provider calls, bookings, messages or paid operations ran against live accounts.
+
+| Check | Result |
+| --- | --- |
+| `TestBookingComSourceOrders` | Six orders plus concurrent calendar, email and API delivery. Replay retained one stay, one linked conversation, six jobs, three source histories, three receipts and one inventory range. |
+| `TestIndependentSourceRevisions`, `TestUncorroboratedRecordIDs` | Booking.com, Airbnb, Vrbo, Expedia and Agoda kept email revision 2 independent of API revision 785. Both date ranges stayed protected. A competing confirmation survived cancellation as a block. Stale mail left the unrelated hold intact. Revoking API access removed it from expected sources. Identical unverified record keys remained separate blocks. |
+| `TestAirbnbReconciliationResume` | Two references with the same guest and dates remained separate. Removing one event from the iCal response generated a missing-record finding and preserved both stays. After a forced failure on Villa Jacaranda, a new pool resumed only that property. The completed evidence and findings matched a clean run. Removing membership denied both reads and retries. |
+| `TestReconciliationDisputeRecovery` | Reused email revisions kept their disputed dates blocked. Two manual runs restored a missing block without additional reservation events. |
+| `TestDirectReconciliation` | The nightly check included Direct Reve without an external method. Removing the synthetic acceptance receipt triggered review on demand and preserved the stay. |
+| React in Chrome at 390 and 1280 pixels | Two manual runs per account showed three sources and a delayed receipt on Casa Maré’s Booking.com account, and one source with missing email and calendar records on Villa Jacaranda’s Airbnb account. Stream checkpoints stayed unchanged. |
+
+Live account access, provider completeness and channel closure remain unverified.

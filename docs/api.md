@@ -93,10 +93,11 @@ Production accepts independent calendar and verified email streams, plus an opti
 
 Production rejects `publish` and `provider`. Only the production API stream permits `rotate`. A production webhook stages its page and applies contiguous changes on arrival. A 202 confirms durable ingestion, including any events held for a missing position. The local acceptance receipt commits atomically with the applied event, queued domain effects and checkpoint. The API adapter remains responsible for any channel-specific acknowledgment.
 
-Use the connecting Admin session and current `X-Reve-Profile` for `GET` and `POST /booking/accounts/{id}/sync`. The account must remain within that Admin's assigned properties. Each POST supplies `method`, `kind` and `action`. Choose `reservation.read` for API or email and `availability.read` for API or calendar.
+Use the connecting Admin session and current `X-Reve-Profile` for `GET` and `POST /booking/accounts/{id}/sync`. The account must remain within that Admin's assigned properties. Each stream POST supplies `method`, `kind` and `action`. Account-wide reconciliation takes only `action`. Choose `reservation.read` for API or email and `availability.read` for API or calendar.
 
 | Action | Behavior |
 | --- | --- |
+| `reconcile` | Compare this account’s saved observations, stays and receipts for all authorized properties. Resume an interrupted manual run. |
 | `provider` | Stage one [channel-specific synthetic fixture](channel-adapters.md#import-a-synthetic-fixture) for the simulated API reservation stream. The Admin must select a confirmed mapping. |
 | `publish` | Stage a page of 1–50 events for the next poll. Validation or conflicting event IDs reject the entire page. |
 | `rotate` | Issue a webhook credential for one stream. Save the returned `webhookId` and one-time `bearer` privately. Rotation and method revocation invalidate older credentials. |
@@ -127,6 +128,8 @@ For example, after mapping a Casa Maré listing and unit, publish a simulated AP
 A webhook sends only `{"events":[…]}` to `POST /booking/webhooks/{webhookId}` with `Authorization: Bearer <bearer>`. A 202 response means the page was stored. This credential allows ingestion only. Both request paths accept JSON up to 128 KiB and check current method access.
 
 Use positive sequential positions starting at 1 per stream. Retrying an identical event is safe. Use a new event ID and position for each change. Send the provider revision as an increasing positive integer per record, independent of arrival order. Supply property-local ISO dates and an exclusive departure. Reservations accept `confirmed`, `active`, `completed`, `no_show` or `cancelled`. Availability accepts `blocked` or `cancelled`. Supply a shared provider `reference` to link different record IDs across methods. An unreferenced calendar UID stays a separate block until corroborated. A calendar change cannot cancel a reservation.
+
+The simulator and production scheduler compare each active account once per UTC date, including Direct Reve. After an outage, send `{"action":"reconcile"}` to the sync endpoint. GET and POST include the latest `reconciliation` when available. Inspect `requestedAt`, `manual`, `completedAt` and each property’s `checks` entry. A pending check has no `checkedAt`. Each completed check includes the current source record count and `findings` with unit, source, reason and affected local dates when known. Review missing records, ambiguous links, unlinked blocks, disagreements, calendar incidents, overlapping dates, disputed nights and missing receipts in [the pilot runbook](booking-pilot.md#reconcile-reservations-after-an-outage). A completed comparison can still contain findings.
 
 In **Booking accounts → Synchronization**, refresh to see the last successful poll, checkpoint, lag in feed positions, pending acknowledgments and review counts for each stream. The GET response exposes the same fields under `streams`. A missing position holds later changes. Backfill with the original positions and event IDs. Receipt of the next missing position resumes polling immediately. A failed page rolls back its assignments, checkpoint and outgoing acknowledgments together.
 
