@@ -76,6 +76,16 @@ func (f *hostFixture) bind() {
 	f.t.Setenv("REVE_BOOKING_SOURCES", string(data))
 }
 
+func (f *hostFixture) preview(in bookingChange) bookingChange {
+	f.t.Helper()
+	in.ConnectionID, in.Revision = f.account.ID, f.account.Revision
+	in.Action = "preview"
+	var dir bookingDirectory
+	decodeSchedulingResponse(f.t, f.do("POST", "/api/v1/booking/accounts", in, f.manager, f.headers, 200), &dir)
+	in.Action, in.PreviewID = "confirm", dir.Preview.ID
+	return in
+}
+
 func (f *hostFixture) change(in bookingChange, code int) {
 	f.t.Helper()
 	in.ConnectionID, in.Revision = f.account.ID, f.account.Revision
@@ -404,6 +414,8 @@ func TestAirbnbHostPending(t *testing.T) {
 	f.expect("SELECT count(*) FROM booking_sync_stays WHERE arrival='2096-05-01'", 1)
 	remap := bookingChange{Action: "confirm", Key: f.account.Listings[0].Key, PropertyID: villaID, NewUnit: "Replacement"}
 	f.change(remap, 409)
+	remap.Action = "preview"
+	f.change(remap, 409)
 	f.change(bookingChange{Action: "identify", Method: b.Email, PropertyID: villaID, ListingID: "listing", ExternalUnitID: "room", Title: "Reassigned", UnitName: "Home"}, 409)
 	amend.Action, amend.Receipt, amend.Listing = "verified", "checked", "listing"
 	f.host(amend, 409)
@@ -418,7 +430,7 @@ func TestAirbnbHostPending(t *testing.T) {
 	f.send("cancelled", strings.NewReplacer("confirmation", "cancellation", "Revision: 1", "Revision: 3", "2096-05", "2096-06").Replace(hostBooking))
 	cancel.Action, cancel.Receipt, cancel.Listing = "verified", "cancel-receipt", "listing"
 	f.host(cancel, 200)
-	f.change(remap, 200)
+	f.change(f.preview(remap), 200)
 	f.host(hostCommand{}, 404)
 }
 
@@ -462,7 +474,7 @@ func TestAirbnbHostMappingGap(t *testing.T) {
 	send(202)
 	f.expect("SELECT count(*) FROM booking_record_routes WHERE mapping_id=$1 AND method='api'", 1, f.mapping)
 	f.expect("SELECT count(*) FROM booking_sync_stays", 0)
-	f.change(bookingChange{Action: "confirm", Key: f.account.Listings[0].Key, PropertyID: villaID, NewUnit: "Replacement"}, 200)
+	f.change(f.preview(bookingChange{Key: f.account.Listings[0].Key, PropertyID: villaID, NewUnit: "Replacement"}), 200)
 	send(401)
 	var mapping string
 	f.check(f.db.QueryRow(t.Context(), "SELECT id FROM booking_mappings WHERE listing_key=$1 AND ended_at IS NULL", f.account.Listings[0].Key).Scan(&mapping))

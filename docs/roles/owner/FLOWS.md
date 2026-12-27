@@ -35,3 +35,7 @@ Check the latch quote and property. Select a decision and confirm. Read the resu
 ## Supplies
 
 Open Approvals or Spending. Check the requested quantity and charge for your property. Decide once and verify the result in history. See [Storage and fulfillment](../../stock.md).
+
+## Authorize one listing report
+
+Open the Admin’s **Owner listing import** link on web. Verify the property, channel account and written permission. Select **Authorize one listing import**. Follow the [offline import instructions](../../owner-browser.md#one-time-production-listing-import) on your device. Keep the key private. To stop, select **Revoke listing import**. Ask the Admin to refresh setup and verify any new assignments.

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { useApi, operationFor } from "./api";
 import { RecordView } from "./records";
 import { useSave } from "./scheduling";
@@ -13,6 +13,8 @@ type BrowserState = {
 
 export function OwnerBrowser() {
   const { id } = useParams();
+  const [params] = useSearchParams();
+  if (id && params.has("export")) return <ListingExport key={id} connection={id} owner />;
   return <><h1>Browser authorization</h1>
     {id && <BrowserPanel key={id} connection={id} owner />}
   </>;
@@ -88,4 +90,44 @@ function Controls({initial, path, owner, connection}: {initial: BrowserState; pa
         <button className="secondary" disabled={saving} onClick={() => submit({action:"revoke"})}>Revoke browser access</button>}
     </div>
   </>;
+}
+
+type ExportScope = {
+  account: BrowserState["account"]; property: string; revision: number;
+  grant?: { evidence: string; expires: string }; pairing?: string;
+};
+
+export function ListingExport({ connection, owner = false }: { connection: string; owner?: boolean }) {
+  const path = "/booking/accounts/" + connection + "/listing-export";
+  const api = useApi();
+  const {save, saving, error} = useSave();
+  const [key, setKey] = useState("");
+  const [stopped, setStopped] = useState(false);
+  function submit(scope: ExportScope, action: "authorize" | "revoke") {
+    setKey("");
+    setStopped(false);
+    void save(async () => {
+      const next = await api<ExportScope>(path, {method:"POST", body:{action, grant:scope.grant, revision:scope.revision}});
+      setKey(next.pairing ?? "");
+      setStopped(action === "revoke");
+    });
+  }
+  return <section>
+    {owner ? <h1>Listing import</h1> : <h2>Owner listing import</h2>}
+    <RecordView<ExportScope> path={path}>{scope => scope.grant ? <>
+      <p><strong>{scope.property} · {scope.account.channel} · {scope.account.externalId}</strong></p>
+      <p>Permission {scope.grant.evidence} · expires {new Date(scope.grant.expires).toLocaleString()}</p>
+      <p>Read listing and unit IDs once from an offline report. New listings wait for Admin review. This grants no access to guest details or provider actions.</p>
+      {owner ? <button disabled={saving} onClick={() => submit(scope,"authorize")}>Authorize one listing import</button> :
+        <label>Share this link with the designated Owner<input readOnly value={location.origin + "/workspace/properties/booking-browser/" + connection + "?export=1"}/></label>}
+      {key && <>
+        <label>Private one-time key<input readOnly value={key}/></label>
+        <p>Use the Owner browser tool within five minutes. Enter the key only at its hidden prompt. Use your approved report file in place of report.html.</p>
+        <code style={{overflowWrap:"anywhere"}}>npm --prefix scripts/owner-browser start -- {location.origin} {connection} report.html</code>
+      </>}
+      <div className="work-actions"><button className="secondary" disabled={saving} onClick={() => submit(scope,"revoke")}>Revoke listing import</button></div>
+      {stopped && <p role="status">Import permission revoked.</p>}
+      {error && <p role="alert" className="error">{error}</p>}
+    </> : <p>Automatic import is unavailable. Use manual entry or an approved free source above.</p>}</RecordView>
+  </section>;
 }

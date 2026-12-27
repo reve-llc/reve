@@ -279,7 +279,7 @@ func TestBookingComReceiptScope(t *testing.T) {
 	if a.Write.Target.ExternalID != e.EventID {
 		t.Fatal("stalled on conflicting delivery")
 	}
-	f.change(bookingChange{Action: "confirm", Key: f.account.Listings[0].Key, PropertyID: casaID, NewUnit: "Replacement"}, 200)
+	f.change(f.preview(bookingChange{Key: f.account.Listings[0].Key, PropertyID: casaID, NewUnit: "Replacement"}), 200)
 	var next string
 	f.check(f.db.QueryRow(ctx, "SELECT id FROM booking_mappings WHERE listing_key=$1 AND ended_at IS NULL", f.account.Listings[0].Key).Scan(&next))
 	f.binding.Approval.Mappings = []string{next}

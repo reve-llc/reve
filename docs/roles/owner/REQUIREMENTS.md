@@ -10,6 +10,7 @@
 | Approvals | Allow a decision only on a pending request. After confirmation replace both actions with the result and retain history. Preserve a failed decision as unconfirmed until refreshed. Keep spending approval separate from payment and charge approval. |
 | Rules | Scope automatic approvals to property and currency. A matching category rule takes precedence over the general limit. Test below, at and above the limit. Only amounts below the selected limit qualify under that rule. |
 | Stays | Show occupancy, dates, channel and status history without guest names, private conversations, external references or reservation controls. Show production occupancy read only and label simulated earnings. Show only permitted case evidence. |
+| Listing import on web | Require a current provider grant, matching Owner and explicit authorization for one offline listing report. Allow revocation. Keep new IDs pending Admin review. |
 | Notifications | Respect property preferences independently of device permission. Recheck access when opening a notification. Denied Android push must leave the in-app inbox usable. |
 
 See [permissions](../../property-workflows.md), [approval rules](../../../android/app/src/main/java/com/revellc/reve/ApprovalRules.kt), [accounting](../../accounting.md) and [stay earnings](../../booking-accounting.md#trace-a-deposit).

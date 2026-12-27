@@ -185,6 +185,17 @@ func TestOwnerBrowser(t *testing.T) {
 	if s := state(); s.Health != "revoked" {
 		t.Fatal(s)
 	}
+	// A same-property change still replaces the physical assignment.
+	// Consent on the old unit cannot authorize the replacement.
+	secret = pair(id, readOnly, owner, ownerHeader)
+	var key string
+	f.check(f.db.QueryRow(ctx, `SELECT c.revision,l.id FROM booking_connections c JOIN booking_listings l ON l.connection_id=c.id WHERE c.id=$1`, id).Scan(&rev, &key))
+	move := bookingChange{ConnectionID: id, Action: "preview", Revision: rev, Key: key, PropertyID: casaID, NewUnit: "Other room"}
+	var preview bookingDirectory
+	decodeSchedulingResponse(t, f.do("POST", "/api/v1/booking/accounts", move, admin, adminHeader, 200), &preview)
+	move.Action, move.PreviewID = "confirm", preview.Preview.ID
+	f.do("POST", "/api/v1/booking/accounts", move, admin, adminHeader, 200)
+	f.do("POST", task+id, poll, secret, nil, 401)
 	f.do("POST", task+villa, poll, key2, nil, 200)
 	_, err = f.db.Exec(ctx, "DELETE FROM property_members WHERE property_id=$1 AND user_id=$2", villaID, other.Owner)
 	f.check(err)

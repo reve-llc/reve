@@ -282,23 +282,7 @@ func (a *app) bookingEmail(w http.ResponseWriter, r *http.Request, u user) {
 				if !validID(in.Delivery) {
 					return pgx.ErrNoRows
 				}
-				var raw []byte
-				var sender, address string
-				err := tx.QueryRow(ctx, `SELECT d.original,d.sender,d.recipient FROM booking_email_deliveries d
-					JOIN booking_email_sources s ON s.connection_id=d.connection_id AND s.sender=d.sender
-					WHERE d.connection_id=$1 AND d.id=$2 AND d.outcome='review' AND d.recipient=s.address
-						AND d.original IS NOT NULL AND d.received_at>now()-interval '30 days'`, id, in.Delivery).Scan(&raw, &sender, &address)
-				if err != nil {
-					return err
-				}
-				if !route.accepts(sender, address) {
-					return pgx.ErrNoRows
-				}
-				msg, _, err := readBookingMail(raw, sender)
-				if err != nil {
-					return err
-				}
-				if err = processBookingEmail(ctx, tx, id, u.ID, in.Delivery, route, msg); err != nil {
+				if err := retryBookingEmail(ctx, tx, id, u.ID, in.Delivery, route); err != nil {
 					return err
 				}
 			default:
@@ -319,4 +303,24 @@ func (a *app) bookingEmail(w http.ResponseWriter, r *http.Request, u user) {
 		return
 	}
 	writeRecord(w, view, err)
+}
+
+func retryBookingEmail(ctx context.Context, tx pgx.Tx, id, admin, delivery string, route mailRoute) error {
+	var raw []byte
+	var sender, address string
+	err := tx.QueryRow(ctx, `SELECT d.original,d.sender,d.recipient FROM booking_email_deliveries d
+					JOIN booking_email_sources s ON s.connection_id=d.connection_id AND s.sender=d.sender
+					WHERE d.connection_id=$1 AND d.id=$2 AND d.outcome='review' AND d.recipient=s.address
+						AND d.original IS NOT NULL AND d.received_at>now()-interval '30 days'`, id, delivery).Scan(&raw, &sender, &address)
+	if err != nil {
+		return err
+	}
+	if !route.accepts(sender, address) {
+		return pgx.ErrNoRows
+	}
+	msg, _, err := readBookingMail(raw, sender)
+	if err != nil {
+		return err
+	}
+	return processBookingEmail(ctx, tx, id, admin, delivery, route, msg)
 }

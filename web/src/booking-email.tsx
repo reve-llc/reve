@@ -15,7 +15,7 @@ type MailView = {
 export function BookingEmail({ connection, production }: { connection: string; production: boolean }) {
   const path = "/booking/accounts/" + connection + "/email";
   return <section>
-    <h2>Booking email</h2>
+    <h2 id="booking-email">Booking email</h2>
     <RecordView<MailView> path={path}>{value =>
       <EmailReview path={path} connection={connection} initial={value} production={production} />
     }</RecordView>

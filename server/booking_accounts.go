@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/reve-llc/reve/server/integration"
@@ -23,6 +24,13 @@ type bookingProperty struct {
 }
 
 type bookingListing struct {
+	Gaps          []integration.ConnectionMethod `json:"gaps,omitempty"`
+	MappingID     string                         `json:"mappingId"`
+	Matched       bool                           `json:"matched"`
+	Check         string                         `json:"check,omitempty"`
+	FirstEmail    *time.Time                     `json:"firstEmail"`
+	FirstCalendar *time.Time                     `json:"firstCalendar"`
+
 	integration.PropertyMapping
 	Key              string   `json:"key"`
 	Title            string   `json:"title"`
@@ -32,24 +40,32 @@ type bookingListing struct {
 }
 
 type bookingConnection struct {
-	HostGuide bool `json:"hostGuide"`
+	Setup     bookingSetup `json:"setup"`
+	HostGuide bool         `json:"hostGuide"`
 	integration.BookingConnection
 	Mode     string           `json:"mode"`
 	Revision int64            `json:"revision"`
 	Listings []bookingListing `json:"listings"`
-	Waiting  []struct {
-		ListingID      string `json:"listingId"`
-		ExternalUnitID string `json:"externalUnitId"`
-		Count          int    `json:"count"`
-	} `json:"waiting"`
+	Waiting  []bookingWait    `json:"waiting"`
+}
+
+type bookingWait struct {
+	ListingID      string                       `json:"listingId"`
+	ExternalUnitID string                       `json:"externalUnitId"`
+	Count          int                          `json:"count"`
+	Method         integration.ConnectionMethod `json:"method"`
 }
 
 type bookingDirectory struct {
+	Preview     *remapPreview       `json:"preview,omitempty"`
 	Properties  []bookingProperty   `json:"properties"`
 	Connections []bookingConnection `json:"connections"`
 }
 
 type bookingChange struct {
+	PreviewID      string `json:"previewId,omitempty"`
+	preview        *remapPreview
+	matched        bool
 	Mode           string                       `json:"mode,omitempty"`
 	Action         string                       `json:"action"`
 	Account        integration.BookingAccount   `json:"account"`
@@ -89,12 +105,20 @@ func (a *app) bookingAccounts(w http.ResponseWriter, r *http.Request, account us
 			return err
 		}
 		if mutate {
+			if change.Action == "preview" {
+				view.Preview = &remapPreview{}
+				change.preview = view.Preview
+			}
 			if err := change.apply(ctx, tx, account.ID, properties); err != nil {
 				return err
 			}
 		}
 		return view.load(ctx, tx, account.ID, properties)
 	})
+	var denied *integration.CapabilityError
+	if errors.As(err, &denied) {
+		err = workConflict(denied.Error())
+	}
 	writeRecord(w, view, err)
 }
 
@@ -137,14 +161,23 @@ func (view *bookingDirectory) load(ctx context.Context, tx pgx.Tx, manager strin
 			FROM booking_methods WHERE connection_id=c.id ORDER BY method,connector),
 		ARRAY(SELECT json_build_object('key',l.id,'listingId',l.listing_id,'externalUnitId',l.external_unit_id,
 			'title',l.title,'unitName',l.unit_name,'amenities',l.amenities,'state',l.state,
-			'reviewPropertyId',l.review_property_id,'propertyId',u.property_id,'unitId',u.id)
+			'reviewPropertyId',l.review_property_id,'propertyId',u.property_id,'unitId',u.id,
+			'mappingId',m.id,'matched',m.matched,
+			'firstEmail',(SELECT min(h.received_at) FROM booking_source_links h WHERE h.mapping_id=m.id
+				AND h.method='email' AND h.result IN ('linked','applied')),
+			'firstCalendar',(SELECT min(fetched_at) FROM booking_calendar_snapshots
+				WHERE mapping_id=m.id AND health='current'))
 			FROM booking_listings l
 			LEFT JOIN booking_mappings m ON m.listing_key=l.id AND m.ended_at IS NULL
 			LEFT JOIN booking_units u ON u.id=m.unit_id
 			WHERE l.connection_id=c.id ORDER BY l.title,l.listing_id,l.external_unit_id),
-		ARRAY(SELECT json_build_object('listingId',listing_id,'externalUnitId',external_unit_id,'count',count(*))
-			FROM booking_record_routes WHERE connection_id=c.id AND mapping_id IS NULL
-			GROUP BY listing_id,external_unit_id ORDER BY listing_id,external_unit_id)
+		ARRAY(SELECT json_build_object('listingId',listing_id,'externalUnitId',external_unit_id,'count',count(*),'method',method)
+			FROM (SELECT listing_id,external_unit_id,method FROM booking_record_routes WHERE connection_id=c.id AND mapping_id IS NULL
+				UNION ALL SELECT listing_id,external_unit_id,'email' FROM booking_email_deliveries d
+				JOIN booking_email_sources s USING(connection_id)
+				WHERE connection_id=c.id AND outcome='review' AND listing_id IS NOT NULL
+				AND d.sender=s.sender AND d.recipient=s.address AND original IS NOT NULL AND received_at>now()-interval '30 days') held
+			GROUP BY listing_id,external_unit_id,method ORDER BY listing_id,external_unit_id,method)
 		FROM booking_connections c WHERE `+managedBookingConnection+` ORDER BY c.channel,c.external_id`, manager, properties)
 	view.Connections, err = collect(rows, err, func(row pgx.CollectableRow) (bookingConnection, error) {
 		var c bookingConnection
@@ -183,7 +216,8 @@ func (view *bookingDirectory) load(ctx context.Context, tx pgx.Tx, manager strin
 	if err != nil {
 		return err
 	}
-	for _, connection := range view.Connections {
+	for i := range view.Connections {
+		connection := &view.Connections[i]
 		for i := range connection.Methods {
 			access := &connection.Methods[i]
 			if connection.HostGuide && connection.Mode == "production" && access.Method == integration.OfficialAPI && !access.Revoked && len(access.Capabilities) > 0 {
@@ -210,6 +244,9 @@ func (view *bookingDirectory) load(ctx context.Context, tx pgx.Tx, manager strin
 					access.Capabilities[j].Limitation = status.Guidance
 				}
 			}
+		}
+		if err := connection.setup(ctx, tx, manager); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -248,7 +285,7 @@ func (in bookingChange) apply(ctx context.Context, tx pgx.Tx, manager string, pr
 		if err != nil {
 			return err
 		}
-		return in.authorize(ctx, tx, manager)
+		return in.startSetup(ctx, tx, manager, properties)
 	}
 	if !validID(in.ConnectionID) {
 		return pgx.ErrNoRows
@@ -270,12 +307,18 @@ func (in bookingChange) apply(ctx context.Context, tx pgx.Tx, manager string, pr
 	if in.Revision != revision {
 		return workConflict("The account changed. Reload and review the latest mappings.")
 	}
-	if _, err := tx.Exec(ctx, `UPDATE booking_connections SET revision=revision+1 WHERE id=$1`, in.ConnectionID); err != nil {
-		return err
+	if in.Action != "preview" {
+		if _, err := tx.Exec(ctx, `UPDATE booking_connections SET revision=revision+1 WHERE id=$1`, in.ConnectionID); err != nil {
+			return err
+		}
 	}
 	switch in.Action {
+	case "replay_mapping":
+		return in.replayMapping(ctx, tx, manager)
+	case "discover":
+		return in.discover(ctx, tx, manager, properties)
 	case "authorize":
-		return in.authorize(ctx, tx, manager)
+		return in.startSetup(ctx, tx, manager, properties)
 	case "revoke", "disconnect":
 		tag, err := tx.Exec(ctx, `UPDATE booking_methods SET revoked_at=now(), health='revoked'
 			WHERE connection_id=$1 AND ($2 OR method=$3) AND revoked_at IS NULL`,
@@ -302,7 +345,7 @@ func (in bookingChange) apply(ctx context.Context, tx pgx.Tx, manager string, pr
 			err = retireBrowser(ctx, tx, in.ConnectionID)
 		}
 		return err
-	case "identify", "import", "confirm":
+	case "identify", "import", "confirm", "preview":
 		if !slices.Contains(properties, in.PropertyID) {
 			return pgx.ErrNoRows
 		}
@@ -312,7 +355,7 @@ func (in bookingChange) apply(ctx context.Context, tx pgx.Tx, manager string, pr
 		err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_host_actions a
             JOIN booking_mappings m ON m.id=a.mapping_id JOIN booking_listings l ON l.id=m.listing_key
             WHERE l.connection_id=$1 AND m.ended_at IS NULL AND a.started_at IS NOT NULL AND a.checked_at IS NULL
-            AND CASE WHEN $2='confirm' THEN l.id::text=$3 AND m.unit_id::text<>$4
+            AND CASE WHEN $2 IN ('confirm','preview') THEN l.id::text=$3 AND m.unit_id::text<>$4
                 ELSE l.listing_id=$5 AND l.external_unit_id=$6 AND l.review_property_id<>$7 END)`,
 			in.ConnectionID, in.Action, strings.ToLower(in.Key), strings.ToLower(in.UnitID), in.ListingID, in.ExternalUnitID, in.PropertyID).Scan(&pending)
 		if err != nil {
@@ -321,8 +364,34 @@ func (in bookingChange) apply(ctx context.Context, tx pgx.Tx, manager string, pr
 		if pending {
 			return workConflict("Check the pending host action before changing this listing’s assignment.")
 		}
-		if in.Action != "confirm" {
+		if in.Action == "identify" || in.Action == "import" {
 			return in.importListing(ctx, tx)
+		}
+		if !validID(in.Key) {
+			return pgx.ErrNoRows
+		}
+		var current, mapping string
+		err = tx.QueryRow(ctx, `SELECT l.listing_id,l.external_unit_id,coalesce(m.unit_id::text,''),coalesce(m.id::text,'') FROM booking_listings l
+			LEFT JOIN booking_mappings m ON m.listing_key=l.id AND m.ended_at IS NULL WHERE l.connection_id=$1 AND l.id=$2`, in.ConnectionID, in.Key).Scan(&in.ListingID, &in.ExternalUnitID, &current, &mapping)
+		if err != nil {
+			return err
+		}
+		if in.Mode == "production" {
+			if current != in.UnitID {
+				mapping = ""
+			}
+			if issue := bookingSource(manager, in.Account).mappingProblem(in.ListingID, in.ExternalUnitID, mapping, in.PropertyID, in.UnitID); issue != "" {
+				return workConflict(issue)
+			}
+		}
+		previous, err := in.reviewRemap(ctx, tx)
+		if err != nil || in.Action == "preview" {
+			return err
+		}
+		if current == "" || previous != "" {
+			if err := in.retireAssignment(ctx, tx, previous, manager); err != nil {
+				return err
+			}
 		}
 		return in.confirm(ctx, tx, manager)
 	default:
@@ -489,7 +558,10 @@ func (in bookingChange) confirm(ctx context.Context, tx pgx.Tx, manager string) 
 			'previousMapping',id,'listingKey',$1::uuid) FROM previous`, in.Key, in.UnitID, in.ConnectionID, in.PropertyID, manager); err != nil {
 		return err
 	}
-	_, err = tx.Exec(ctx, `INSERT INTO booking_mappings(listing_key,unit_id,confirmed_by)
-		VALUES ($1,$2,$3) ON CONFLICT DO NOTHING`, in.Key, in.UnitID, manager)
-	return err
+	_, err = tx.Exec(ctx, `INSERT INTO booking_mappings(listing_key,unit_id,confirmed_by,matched)
+		VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING`, in.Key, in.UnitID, manager, in.matched)
+	if err != nil {
+		return err
+	}
+	return refreshUnitProtection(ctx, tx, in.UnitID)
 }

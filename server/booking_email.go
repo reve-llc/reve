@@ -68,8 +68,13 @@ func receiveBookingEmail(ctx context.Context, tx pgx.Tx, connection, admin strin
 }
 
 func processBookingEmail(ctx context.Context, tx pgx.Tx, connection, admin, id string, route mailRoute, msg *mail.Message) error {
+	if !route.Simulated {
+		if err := bookingSource(admin, route.Account).flagConflicts(ctx, tx, connection); err != nil {
+			return err
+		}
+	}
 	var noticeID, reason string
-	var disputed *bookingNotice
+	var disputed, held *bookingNotice
 	outcome := "linked"
 	parser := "synthetic/v1"
 	if !route.Simulated {
@@ -107,6 +112,23 @@ func processBookingEmail(ctx context.Context, tx pgx.Tx, connection, admin, id s
 		}
 		if n.Kind == "reservation" && n.State != "cancelled" && n.State != "no_show" {
 			disputed = &n
+		}
+		// Identify a verified reservation before any room-specific work.
+		// A missing assignment would otherwise roll back even the routing
+		// identifiers with the ingestion savepoint.
+		if n.Kind == "reservation" && n.Unit != "" {
+			var mapped bool
+			err := work.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_listings l
+				JOIN booking_mappings m ON m.listing_key=l.id AND m.ended_at IS NULL
+				WHERE l.connection_id=$1 AND l.listing_id=$2 AND l.external_unit_id=$3 AND l.state='confirmed')`,
+				connection, n.Listing, n.Unit).Scan(&mapped)
+			if err != nil {
+				return err
+			}
+			if !mapped {
+				held = &n
+				return pgx.ErrNoRows
+			}
 		}
 		var rentalMapping string
 		if !route.Simulated && (route.Account.Channel == integration.Vrbo || route.Account.Channel == integration.Expedia || route.Account.Channel == integration.Agoda) {
@@ -224,11 +246,29 @@ func processBookingEmail(ctx context.Context, tx pgx.Tx, connection, admin, id s
 	case err != nil:
 		return err
 	}
+	if held != nil {
+		var arrival, departure *string
+		if disputed != nil {
+			arrival, departure = &held.Arrival, &held.Departure
+		}
+		if _, err := tx.Exec(ctx, `UPDATE booking_email_deliveries SET listing_id=$2,external_unit_id=$3,
+			arrival=$4,departure=$5 WHERE id=$1`, id, held.Listing, held.Unit, arrival, departure); err != nil {
+			return err
+		}
+	}
 	if reason != "" {
 		outcome, noticeID = "review", ""
 		// The savepoint withheld the ambiguous link. Keep credible dates on
 		// a confirmed assignment even when the sender reused a revision.
-		if disputed != nil && (errors.Is(err, pgx.ErrNoRows) || errors.As(err, &review)) {
+		// On retries a pre-assignment delivery still has its own date
+		// guard. Do not duplicate it with a permanent dispute stay.
+		var guarded bool
+		if disputed != nil && held == nil {
+			if check := tx.QueryRow(ctx, `SELECT arrival IS NOT NULL FROM booking_email_deliveries WHERE id=$1`, id).Scan(&guarded); check != nil {
+				return check
+			}
+		}
+		if !guarded && disputed != nil && (errors.Is(err, pgx.ErrNoRows) || errors.As(err, &review)) {
 			if disputed.RoomType != "" && errors.Is(err, pgx.ErrNoRows) {
 				s := bookingStream{ConnectionID: connection, Account: route.Account, Method: integration.Email}
 				if err = s.holdExpediaRooms(ctx, tx, disputed.observation(1, id), disputed.RoomType); err != nil && !errors.Is(err, pgx.ErrNoRows) {

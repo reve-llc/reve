@@ -62,6 +62,16 @@ func TestHostGuideClients(t *testing.T) {
 		}
 		change(bookingChange{Action: "connect", Mode: "production", Account: account, Method: b.Calendar})
 		change(bookingChange{Action: "authorize", Method: b.Email})
+		var v emailView
+		decodeSchedulingResponse(t, f.do("POST", path+"/"+c.ID+"/email", map[string]string{"action": "rotate", "sender": mailSender}, manager, h, 200), &v)
+		deliver := func(origin, name, body string) {
+			raw := fixtureEmail(name, body, "")
+			f.do("POST", "/api/v1/booking/email/"+c.ID, raw, v.Bearer, relayEnvelope(c, v.Address, origin, raw), 202)
+		}
+		deliver("test", "pilot-test", "Reve forwarding test")
+		// A second confirmation predates the mapping. Replay it in the
+		// compiled client after checking this account's first free imports.
+		deliver("verified", "held", strings.NewReplacer("2027-05", "2096-07", "ABC", "HELD").Replace(providerConfirmation(account)))
 		change(bookingChange{Action: "identify", Method: b.Calendar, PropertyID: pid, Title: "Pilot " + code, UnitName: "Home", ListingID: "listing", ExternalUnitID: "room"})
 		change(bookingChange{Action: "confirm", Key: c.Listings[0].Key, PropertyID: pid, NewUnit: "Guest house"})
 		var mapping string
@@ -78,13 +88,6 @@ func TestHostGuideClients(t *testing.T) {
 			f.check(err)
 			t.Setenv("REVE_BOOKING_SOURCES", string(cfg))
 		}
-		var v emailView
-		decodeSchedulingResponse(t, f.do("POST", path+"/"+c.ID+"/email", map[string]string{"action": "rotate", "sender": mailSender}, manager, h, 200), &v)
-		deliver := func(origin, name, body string) {
-			raw := fixtureEmail(name, body, "")
-			f.do("POST", "/api/v1/booking/email/"+c.ID, raw, v.Bearer, relayEnvelope(c, v.Address, origin, raw), 202)
-		}
-		deliver("test", "pilot-test", "Reve forwarding test")
 		header := "Template: " + string(provider) + "/v1\nAccount: " + account.ExternalID + "\n"
 		thread := "\nThread: test-thread\nAuthor: Sample\nSent-At: " + time.Now().UTC().Format(time.RFC3339) + "\nListing: listing\nUnit: room\nRevision: 1\n"
 		deliver("verified", "inquiry", header+"Notification: inquiry\nRecord: msg1"+thread+"Text: Is "+code+" available?\n")
@@ -129,4 +132,8 @@ func TestHostGuideClients(t *testing.T) {
 		t.Fatalf("Chrome host guide: %v\n%s", err, out)
 	}
 	f.expect("SELECT count(*) FROM booking_host_actions WHERE feature=32 AND outcome='verified'", 2)
+	f.expect("SELECT count(*) FROM booking_email_deliveries WHERE outcome='linked' AND attempts=2", 2)
+	f.expect("SELECT count(*) FROM booking_sync_stays WHERE identity='stay:HELD' AND state='confirmed'", 2)
+	f.expect("SELECT count(*) FROM booking_sync_stays", stays+2)
+	f.expect("SELECT count(*) FROM booking_remap_previews", 2)
 }

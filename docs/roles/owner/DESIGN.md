@@ -17,6 +17,8 @@ Use [Service Handover](../../../DESIGN.md) in light and dark on Android. Suggest
 
 The [web workspace](../../../web/src/main.tsx) starts at Properties. Use **Spending** for requests and rules. Accounting, Agreements, Bills and payments, Stay earnings, Jobs, Inspections, Chat and Notifications have direct navigation. Open the reservation calendar from a property. Identify production and synthetic units separately.
 
+On the web listing import screen, show the property, channel, account, permission and expiry above the one-time authorization. Keep the private key on this screen and place revocation beside the setup instructions.
+
 ## Components
 
 | Screen | Reading order and action |

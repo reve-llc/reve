@@ -16,20 +16,22 @@ import (
 // access to this provider account. The browser cannot supply a grant,
 // select a poll endpoint or retrieve its credential.
 type bookingSourceConfig struct {
-	Agoda         map[string]channel.AgodaAccess       `json:"agoda,omitempty"`
-	Expedia       map[string]channel.ExpediaAccess     `json:"expedia,omitempty"`
-	Vrbo          map[string]channel.VrboAccess        `json:"vrbo,omitempty"`
-	BookingCom    map[string]channel.BookingRoomAccess `json:"bookingCom,omitempty"`
-	AdminID       string                               `json:"adminId"`
-	Account       b.BookingAccount                     `json:"account"`
-	Calendar      bool                                 `json:"calendar"`
-	EmailSender   string                               `json:"emailSender"`
-	EmailDomain   string                               `json:"emailDomain"`
-	EmailRelayKey string                               `json:"emailRelayKey"`
-	EmailScopes   []b.Operation                        `json:"emailScopes"`
-	Approval      channel.APIApproval                  `json:"approval"`
-	APIURL        string                               `json:"apiUrl"`
-	APIToken      string                               `json:"apiToken"`
+	ListingExport    *listingExportGrant                  `json:"listingExport,omitempty"`
+	VerifiedListings []verifiedListing                    `json:"verifiedListings,omitempty"`
+	Agoda            map[string]channel.AgodaAccess       `json:"agoda,omitempty"`
+	Expedia          map[string]channel.ExpediaAccess     `json:"expedia,omitempty"`
+	Vrbo             map[string]channel.VrboAccess        `json:"vrbo,omitempty"`
+	BookingCom       map[string]channel.BookingRoomAccess `json:"bookingCom,omitempty"`
+	AdminID          string                               `json:"adminId"`
+	Account          b.BookingAccount                     `json:"account"`
+	Calendar         bool                                 `json:"calendar"`
+	EmailSender      string                               `json:"emailSender"`
+	EmailDomain      string                               `json:"emailDomain"`
+	EmailRelayKey    string                               `json:"emailRelayKey"`
+	EmailScopes      []b.Operation                        `json:"emailScopes"`
+	Approval         channel.APIApproval                  `json:"approval"`
+	APIURL           string                               `json:"apiUrl"`
+	APIToken         string                               `json:"apiToken"`
 }
 
 func bookingSource(admin string, account b.BookingAccount) bookingSourceConfig {
@@ -131,7 +133,7 @@ func (cfg bookingSourceConfig) capabilities(method b.ConnectionMethod) []b.Capab
 // An approval binds to historical mapping IDs. Reassignment requires a
 // fresh approval. Never allow a scoped adapter to import into a new unit.
 func approvedAPI(ctx context.Context, tx pgx.Tx, connection string, cfg bookingSourceConfig) error {
-	rows, err := tx.Query(ctx, `SELECT m.id,l.listing_id,l.external_unit_id FROM booking_mappings m
+	rows, err := tx.Query(ctx, `SELECT m.id,l.listing_id,l.external_unit_id,l.review_property_id,m.unit_id FROM booking_mappings m
         JOIN booking_listings l ON l.id=m.listing_key WHERE m.id=ANY($1::uuid[]) AND m.ended_at IS NULL
         AND l.connection_id=$2 AND l.state='confirmed'`, cfg.Approval.Mappings, connection)
 	if err != nil {
@@ -140,9 +142,12 @@ func approvedAPI(ctx context.Context, tx pgx.Tx, connection string, cfg bookingS
 	defer rows.Close()
 	count := 0
 	for rows.Next() {
-		var id, listing, room string
-		if err := rows.Scan(&id, &listing, &room); err != nil {
+		var id, listing, room, property, unit string
+		if err := rows.Scan(&id, &listing, &room, &property, &unit); err != nil {
 			return err
+		}
+		if cfg.mappingProblem(listing, room, id, property, unit) != "" {
+			return pgx.ErrNoRows
 		}
 		if cfg.Account.Channel == b.Vrbo {
 			a := cfg.rentalAccess(id, listing, room)

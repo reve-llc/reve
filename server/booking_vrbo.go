@@ -31,14 +31,17 @@ func (cfg bookingSourceConfig) managerWebhooks() bool {
 // Recheck the exact rental before issuing or using a calendar capability.
 // A method can be authorized before the first listing is mapped.
 func checkRentalCalendar(ctx context.Context, tx pgx.Tx, connection, mapping string) error {
-	var admin, listing, unit string
+	var admin, listing, unit, property, physical string
 	var account b.BookingAccount
 	var simulated bool
-	err := tx.QueryRow(ctx, `SELECT c.manager_id,c.channel,c.external_id,c.simulated,l.listing_id,l.external_unit_id
+	err := tx.QueryRow(ctx, `SELECT c.manager_id,c.channel,c.external_id,c.simulated,l.listing_id,l.external_unit_id,l.review_property_id,m.unit_id
 		FROM booking_connections c JOIN booking_listings l ON l.connection_id=c.id
 		JOIN booking_mappings m ON m.listing_key=l.id
 		WHERE c.id=$1 AND m.id=$2 AND m.ended_at IS NULL AND l.state='confirmed'`, connection, mapping).
-		Scan(&admin, &account.Channel, &account.ExternalID, &simulated, &listing, &unit)
+		Scan(&admin, &account.Channel, &account.ExternalID, &simulated, &listing, &unit, &property, &physical)
+	if err == nil && !simulated && bookingSource(admin, account).mappingProblem(listing, unit, mapping, property, physical) != "" {
+		return pgx.ErrNoRows
+	}
 	if err == nil && !simulated && account.Channel == b.Agoda && !bookingSource(admin, account).agodaRoom(mapping, listing, unit).Calendar {
 		return pgx.ErrNoRows
 	}

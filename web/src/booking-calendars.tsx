@@ -5,7 +5,7 @@ import { useSave } from "./scheduling";
 
 type Calendar = {
   mapping: string; title: string; unit: string; configured: boolean; enabled: boolean; exporting: boolean;
-  lastSuccess: string | null; lastFetch: string | null; next: string | null; problem: string;
+  coverageStart: string; coverageEnd: string; lastSuccess: string | null; lastFetch: string | null; next: string | null; problem: string;
   health: "pending" | "paused" | "current" | "incomplete" | "inconsistent" | "stale";
   review: { reason: string; message: string; arrival: string; departure: string }[];
   blocks: { source: string; arrival: string; departure: string; conflict: boolean }[];
@@ -27,7 +27,7 @@ export function BookingCalendars({ connection }: { connection: string }) {
     });
   }
   return <section>
-    <h2>Calendar feeds</h2>
+    <h2 id="booking-calendars">Calendar feeds</h2>
     <p>Calendars share occupied nights only. Dates use local time at the property. The checkout date is available for another arrival.</p>
     <RecordView<Status> key={version} path={path}>{({ calendars }) => <>
       {!calendars.length && <p>Confirm a listing and unit to start sharing dates.</p>}
@@ -36,6 +36,7 @@ export function BookingCalendars({ connection }: { connection: string }) {
         <p><strong>Feed · {{ pending: "Waiting for a check", paused: "Imports off", current: "Current", incomplete: "Incomplete", inconsistent: "Inconsistent", stale: "Stale" }[c.health]}</strong><br/>
           Last check · {c.lastFetch ? new Date(c.lastFetch).toLocaleString() : "Never"}<br/>
           Last valid import · {c.lastSuccess ? new Date(c.lastSuccess).toLocaleString() : "Never"}
+          {c.lastFetch && <><br/>Last check covered · {c.coverageStart} to {c.coverageEnd}</>}
           {c.enabled && c.next && <><br/>Next check · {new Date(c.next).toLocaleString()}</>}</p>
         {c.problem && !c.review.some(f => f.message === c.problem) && <p className="error" role="alert">{c.problem}</p>}
         {c.review.length > 0 && <div role="alert">
