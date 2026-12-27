@@ -14,13 +14,16 @@ import (
 
 // Normalized free adapter contract, separate from partner-native wire formats.
 // A confirmed receipt must identify the exact immutable payload.
-type ExpediaWrite struct {
+type HostWrite struct {
 	ID         string       `json:"operationId"`
 	Operation  b.Operation  `json:"operation"`
 	Account    string       `json:"partnerAccount"`
 	Property   string       `json:"propertyId"`
-	Allocation string       `json:"allocationId"`
-	Type       string       `json:"roomTypeId"`
+	Allocation string       `json:"allocationId,omitempty"`
+	Type       string       `json:"roomTypeId,omitempty"`
+	Room       string       `json:"roomId,omitempty"`
+	AgodaPlan  *AgodaPlan   `json:"agodaRatePlan,omitempty"`
+	Quantity   *int         `json:"quantity,omitempty"`
 	Plan       *ExpediaPlan `json:"ratePlan,omitempty"`
 	Amount     int64        `json:"amountMinor,omitempty"`
 	Arrival    string       `json:"arrival,omitempty"`
@@ -30,7 +33,7 @@ type ExpediaWrite struct {
 	Text       string       `json:"text,omitempty"`
 }
 
-type ExpediaReceipt struct {
+type HostReceipt struct {
 	ID        string      `json:"operationId"`
 	Operation b.Operation `json:"operation"`
 	Hash      string      `json:"requestHash"`
@@ -38,7 +41,7 @@ type ExpediaReceipt struct {
 	Receipt   string      `json:"receipt"`
 }
 
-func (w ExpediaWrite) Hash() []byte {
+func (w HostWrite) Hash() []byte {
 	data, _ := json.Marshal(w)
 	sum := sha256.Sum256(data)
 	return sum[:]
@@ -46,7 +49,7 @@ func (w ExpediaWrite) Hash() []byte {
 
 // Never retry an uncertain write. Subsequent requests are GETs by operation
 // ID only. The caller pins the destination and checks fresh authorization.
-func (w ExpediaWrite) Submit(ctx context.Context, client *http.Client, endpoint, token string, check bool, hash []byte) string {
+func (w HostWrite) Submit(ctx context.Context, client *http.Client, endpoint, token string, check bool, hash []byte) string {
 	op, method := b.OpOperationStatus, http.MethodGet
 	var body io.Reader
 	if !check {
@@ -76,7 +79,7 @@ func (w ExpediaWrite) Submit(ctx context.Context, client *http.Client, endpoint,
 	defer res.Body.Close()
 	const limit = 8192
 	raw, err := io.ReadAll(io.LimitReader(res.Body, limit+1))
-	var r ExpediaReceipt
+	var r HostReceipt
 	if err != nil || res.StatusCode != http.StatusOK || len(raw) > limit || !singleJSON(raw, &r) || r.ID != w.ID || r.Operation != w.Operation || r.Hash != hex.EncodeToString(hash) || r.State != "confirmed" {
 		return ""
 	}

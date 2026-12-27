@@ -105,23 +105,37 @@ func processBookingEmail(ctx context.Context, tx pgx.Tx, connection, admin, id s
 		if !route.Simulated && n.Kind == "reservation" {
 			parts.files = nil
 		}
-		if len(parts.files) > 0 {
-			if err = requireBookingMethod(ctx, work, connection, integration.Email, integration.OpAttachment); err != nil {
-				return err
-			}
-		}
 		if n.Kind == "reservation" && n.State != "cancelled" && n.State != "no_show" {
 			disputed = &n
 		}
 		var rentalMapping string
-		if !route.Simulated && (route.Account.Channel == integration.Vrbo || route.Account.Channel == integration.Expedia) {
+		if !route.Simulated && (route.Account.Channel == integration.Vrbo || route.Account.Channel == integration.Expedia || route.Account.Channel == integration.Agoda) {
 			if err := work.QueryRow(ctx, `SELECT m.id FROM booking_mappings m JOIN booking_listings l ON m.listing_key=l.id
 				WHERE l.connection_id=$1 AND l.listing_id=$2 AND l.external_unit_id=$3 AND l.state='confirmed' AND m.ended_at IS NULL`,
 				connection, n.Listing, n.Unit).Scan(&rentalMapping); err != nil {
 				return err
 			}
 			cfg := bookingSource(admin, route.Account)
-			if route.Account.Channel == integration.Expedia {
+			if route.Account.Channel == integration.Agoda {
+				a := cfg.agodaRoom(rentalMapping, n.Listing, n.Unit)
+				if !a.Allows(integration.Email, op) {
+					return checkMailRoute
+				}
+				if n.Kind == "message" {
+					kind := integration.OpConversations
+					if n.Reference == "" {
+						kind = integration.OpInquiries
+					}
+					grant := a.Thread(n.Thread)
+					if grant.State == "" || !a.Allows(integration.Email, kind) {
+						return checkMailRoute
+					}
+					if len(parts.files) > 0 && (!grant.Files || !a.Allows(integration.Email, integration.OpAttachment)) {
+						parts.files = nil
+						outcome = "file omitted"
+					}
+				}
+			} else if route.Account.Channel == integration.Expedia {
 				a := cfg.lodging(rentalMapping, n.Listing, n.Unit)
 				other := integration.OpConversations
 				if n.Reference == "" {
@@ -132,6 +146,16 @@ func processBookingEmail(ctx context.Context, tx pgx.Tx, connection, admin, id s
 				}
 			} else if rental := cfg.rentalAccess(rentalMapping, n.Listing, n.Unit); rental.Owner == "" || n.Kind == "message" && !rental.Inbox {
 				return checkMailRoute
+			}
+		}
+		if len(parts.files) > 0 {
+			if err = requireBookingMethod(ctx, work, connection, integration.Email, integration.OpAttachment); err != nil {
+				var denied *integration.CapabilityError
+				if route.Simulated || route.Account.Channel != integration.Agoda || !errors.As(err, &denied) {
+					return err
+				}
+				parts.files = nil
+				outcome = "file omitted"
 			}
 		}
 		var same, allowed bool

@@ -12,7 +12,7 @@ import (
 const agodaSupply = "https://developer.agoda.com/supply/docs/"
 
 func init() {
-	register(Profile{Channel: b.Agoda, Name: "Agoda", Evidence: agodaSupply + "introduction",
+	register(Profile{Guide: &Guide{Dashboard: ycs, Inbox: ycs, Claims: ycs, Trips: "https://www.agoda.com/", ClaimName: "Agoda YCS", customize: agodaGuide}, Channel: b.Agoda, Name: "Agoda", Evidence: agodaSupply + "introduction",
 		Onboarding:  "Verify Supply Connectivity credentials, property access and room mapping. Messaging requires independent enablement.",
 		Requirement: agodaRequirement, Encode: encodeAgoda, Decode: decodeAgoda})
 }

@@ -11,22 +11,36 @@ import (
 )
 
 func (v hostView) lodgingInbox() bool {
-	return v.Lodging == nil || slices.Contains(v.Methods[b.OpMessages], b.Email)
+	return v.Lodging == nil && v.Agoda == nil || slices.Contains(v.Methods[b.OpMessages], b.Email)
 }
 
 func (v hostView) threadAccess(op b.Operation) bool {
-	return v.Lodging == nil || v.lodgingInbox() && slices.Contains(v.Methods[op], b.Email)
+	return v.Lodging == nil && v.Agoda == nil || v.lodgingInbox() && slices.Contains(v.Methods[op], b.Email)
 }
 
-func (h hostScope) lodgingStart(ctx context.Context, tx pgx.Tx, v hostView, in hostCommand, f channel.Feature, fields map[string]string) error {
-	a := v.Lodging
-	if a.Type == "" || fields["roomType"] != "" && fields["roomType"] != a.Type || len(v.Methods[b.OpSync]) == 0 {
-		return workConflict("Verify the Expedia allocation and account access first.")
-	}
-	if fields["ratePlan"] != "" && !slices.ContainsFunc(a.Plans, func(p channel.ExpediaPlan) bool {
-		return p.Valid() && p.ID == fields["ratePlan"] && p.Model == fields["pricingModel"] && p.Occupancy == fields["occupancy"] && (fields["currency"] == "" || p.Currency == fields["currency"])
-	}) {
-		return workConflict("Check this allocation’s plan, pricing model, occupancy and currency in Partner Central.")
+func (h hostScope) startRoomAction(ctx context.Context, tx pgx.Tx, v hostView, in hostCommand, f channel.Feature, fields map[string]string) error {
+	var manual []b.Operation
+	if a := v.Agoda; a != nil {
+		manual = a.Manual
+		if !a.Mapped || len(v.Methods[b.OpSync]) == 0 {
+			return workConflict("Verify the Agoda property, room and account access first.")
+		}
+		if plan := fields["ratePlan"]; plan != "" && !slices.ContainsFunc(a.Plans, func(p channel.AgodaPlan) bool {
+			return p.ID == plan && (fields["currency"] == "" || fields["currency"] == p.Currency)
+		}) {
+			return workConflict("Check the room, rate plan and currency in Agoda YCS.")
+		}
+	} else {
+		manual = v.Lodging.Manual
+		a := v.Lodging
+		if a.Type == "" || fields["roomType"] != "" && fields["roomType"] != a.Type || len(v.Methods[b.OpSync]) == 0 {
+			return workConflict("Verify the Expedia allocation and account access first.")
+		}
+		if fields["ratePlan"] != "" && !slices.ContainsFunc(a.Plans, func(p channel.ExpediaPlan) bool {
+			return p.Valid() && p.ID == fields["ratePlan"] && p.Model == fields["pricingModel"] && p.Occupancy == fields["occupancy"] && (fields["currency"] == "" || p.Currency == fields["currency"])
+		}) {
+			return workConflict("Check this allocation’s plan, pricing model, occupancy and currency in Partner Central.")
+		}
 	}
 	if fields["thread"] != "" {
 		var allowed bool
@@ -36,7 +50,7 @@ func (h hostScope) lodgingStart(ctx context.Context, tx pgx.Tx, v hostView, in h
 			return err
 		}
 		if !allowed {
-			return workConflict("Check traveler messaging access in Partner Central.")
+			return workConflict("Check the original thread and messaging permission.")
 		}
 	}
 	if f.Number >= 25 && f.Number <= 27 {
@@ -64,7 +78,7 @@ func (h hostScope) lodgingStart(ctx context.Context, tx pgx.Tx, v hostView, in h
 		}
 	}
 	if in.Action == "dispatch" {
-		return h.reserveExpedia(ctx, tx, v, in, fields)
+		return h.reserveHostAction(ctx, tx, v, in, fields)
 	}
 	ops := f.Operations
 	switch f.Number {
@@ -76,20 +90,35 @@ func (h hostScope) lodgingStart(ctx context.Context, tx pgx.Tx, v hostView, in h
 		ops = []b.Operation{"reservation." + b.Operation(fields["decision"])}
 	}
 	for _, op := range ops {
-		if op != b.OpOperationStatus && !slices.Contains(a.Manual, op) {
-			return workConflict("Verify manual permission for " + string(op) + " in Partner Central.")
+		if op != b.OpOperationStatus && !slices.Contains(manual, op) {
+			return workConflict("Verify manual permission for " + string(op) + " with the owner.")
 		}
 	}
 	return nil
 }
 
-func (h hostScope) reserveExpedia(ctx context.Context, tx pgx.Tx, v hostView, in hostCommand, fields map[string]string) error {
+func (h hostScope) reserveHostAction(ctx context.Context, tx pgx.Tx, v hostView, in hostCommand, fields map[string]string) error {
 	w := h.dispatch
-	w.ID, w.Account, w.Property, w.Type, w.Allocation = in.ID, h.account.ExternalID, h.listing, v.Lodging.Type, h.room
+	w.ID, w.Account, w.Property = in.ID, h.account.ExternalID, h.listing
+	if v.Agoda != nil {
+		w.Room = h.room
+	} else {
+		w.Type, w.Allocation = v.Lodging.Type, h.room
+	}
 	switch in.Feature {
+	case 14:
+		if v.Agoda == nil || fields["inventory"] != "block" || fields["quantity"] != "0" {
+			return workConflict("Verify room releases manually in Agoda YCS.")
+		}
+		w.Operation, w.Quantity = b.OpBlock, new(int)
+		w.Arrival, w.Departure = fields["arrival"], fields["departure"]
 	case 15:
 		w.Operation = b.OpUpdateRates
-		w.Plan = &channel.ExpediaPlan{ID: fields["ratePlan"], Currency: fields["currency"], Model: fields["pricingModel"], Occupancy: fields["occupancy"]}
+		if v.Agoda != nil {
+			w.AgodaPlan = &channel.AgodaPlan{ID: fields["ratePlan"], Currency: fields["currency"]}
+		} else {
+			w.Plan = &channel.ExpediaPlan{ID: fields["ratePlan"], Currency: fields["currency"], Model: fields["pricingModel"], Occupancy: fields["occupancy"]}
+		}
 		w.Amount, _ = b.Money(fields["amount"])
 		w.Arrival, w.Departure = fields["arrival"], fields["departure"]
 	case 25:
@@ -103,7 +132,7 @@ func (h hostScope) reserveExpedia(ctx context.Context, tx pgx.Tx, v hostView, in
 		return pgx.ErrNoRows
 	}
 	if !slices.Contains(v.Methods[w.Operation], b.OfficialAPI) || !slices.Contains(v.Methods[b.OpOperationStatus], b.OfficialAPI) {
-		return workConflict("Check the Expedia write and receipt permissions. Use Partner Central if unavailable.")
+		return workConflict("Verify permission for the write and for receipt checks. Use the partner portal if unavailable.")
 	}
 	cfg := bookingSource(h.admin, h.account)
 	_, err := tx.Exec(ctx, "UPDATE booking_host_actions SET bridge_hash=$2,request_hash=$3 WHERE id=$1", in.ID, tokenHash(cfg.APIURL), w.Hash())
@@ -113,28 +142,35 @@ func (h hostScope) reserveExpedia(ctx context.Context, tx pgx.Tx, v hostView, in
 // Dispatch only after the reservation commits. A crash leaves a status
 // lookup, never a queued resend. Hold the connection lock through the one
 // bounded call so a concurrent revoke cannot race the final grant check.
-func (h hostScope) deliverExpedia(ctx context.Context, tx pgx.Tx, v hostView, in hostCommand) error {
-	if v.Lodging == nil || !slices.Contains(v.Methods[b.OpOperationStatus], b.OfficialAPI) {
-		return workConflict("Check the result in Partner Central. Status access is unavailable.")
+func (h hostScope) deliverHostAction(ctx context.Context, tx pgx.Tx, v hostView, in hostCommand) error {
+	if v.Lodging == nil && v.Agoda == nil || !slices.Contains(v.Methods[b.OpOperationStatus], b.OfficialAPI) {
+		return workConflict("Check the result in the partner portal. Status access is unavailable.")
 	}
-	w := channel.ExpediaWrite{ID: in.ID}
+	w := channel.HostWrite{ID: in.ID}
 	var endpoint, hash []byte
 	var complete bool
-	if err := tx.QueryRow(ctx, `SELECT bridge_hash,request_hash,checked_at IS NOT NULL FROM booking_host_actions WHERE id=$1
+	var fields map[string]string
+	if err := tx.QueryRow(ctx, `SELECT bridge_hash,request_hash,checked_at IS NOT NULL,fields FROM booking_host_actions WHERE id=$1
 		AND mapping_id=$2 AND feature=$3 AND bridge_hash IS NOT NULL AND started_at IS NOT NULL FOR UPDATE`,
-		in.ID, h.mapping, in.Feature).Scan(&endpoint, &hash, &complete); err != nil {
+		in.ID, h.mapping, in.Feature).Scan(&endpoint, &hash, &complete, &fields); err != nil {
 		return err
 	}
 	if complete {
 		return nil
 	}
 	w.Operation = b.OpUpdateRates
+	if in.Feature == 14 {
+		w.Operation = b.OpBlock
+	}
 	if in.Feature == 25 {
+		if err := v.checkAgodaThread(ctx, tx, h.mapping, in, fields); err != nil {
+			return err
+		}
 		w.Operation = b.OpSendMessage
 	}
 	cfg := bookingSource(h.admin, h.account)
 	if !bytes.Equal(endpoint, tokenHash(cfg.APIURL)) {
-		return workConflict("The Expedia adapter changed. Check the original receipt in Partner Central.")
+		return workConflict("The adapter changed. Check the original receipt in the partner portal.")
 	}
 	check := in.Action == "check"
 	if !check {
@@ -150,8 +186,10 @@ func (h hostScope) deliverExpedia(ctx context.Context, tx pgx.Tx, v hostView, in
 				return workConflict("Recheck the traveler and messaging permission before proceeding.")
 			}
 		}
-		if !slices.Contains(v.Methods[w.Operation], b.OfficialAPI) || !bytes.Equal(hash, w.Hash()) || w.Type != v.Lodging.Type || w.Plan != nil && !v.Lodging.Plan(*w.Plan) {
-			return workConflict("Check current Expedia permissions and the original preparation.")
+		if !slices.Contains(v.Methods[w.Operation], b.OfficialAPI) || !bytes.Equal(hash, w.Hash()) ||
+			v.Lodging != nil && (w.Type != v.Lodging.Type || w.Plan != nil && !v.Lodging.Plan(*w.Plan)) ||
+			v.Agoda != nil && (w.Room != h.room || w.AgodaPlan != nil && !slices.Contains(v.Agoda.Plans, *w.AgodaPlan)) {
+			return workConflict("Check current permissions and the original preparation.")
 		}
 	}
 	receipt := w.Submit(ctx, calendarClient, cfg.APIURL, cfg.APIToken, check, hash)
@@ -159,5 +197,8 @@ func (h hostScope) deliverExpedia(ctx context.Context, tx pgx.Tx, v hostView, in
 		return nil
 	}
 	_, err := tx.Exec(ctx, "UPDATE booking_host_actions SET outcome='verified',receipt=$2,checked_at=clock_timestamp() WHERE id=$1", in.ID, receipt)
+	if err == nil && in.Feature == 14 {
+		return refreshUnitProtection(ctx, tx, h.unit)
+	}
 	return err
 }

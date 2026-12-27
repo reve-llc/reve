@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 
 const [, , base, claims] = process.argv;
 assert.match(base, /^http:\/\/127\.0\.0\.1:\d+$/);
+const agoda = claims === "https://ycs.agoda.com/";
 const expedia = claims === "https://www.expediapartnercentral.com/";
 const vrbo = claims.startsWith("https://help.vrbo.com/");
 const browser = await chromium.launch({ channel: "chrome" });
@@ -47,6 +48,17 @@ try {
       await task.selectOption("19");
       await guide.getByText(/B.XML has no acknowledgment/).waitFor();
     }
+    if (agoda) {
+      await task.selectOption("2");
+      await guide.getByText("Agoda property listing · Room room").waitFor();
+      await guide.getByText("Rate plans · standard · USD").waitFor();
+      await guide.getByText("Booking retrieval · email").waitFor();
+      await guide.getByText("Room calendar · Connected").waitFor();
+      await task.selectOption("13");
+      await guide.getByLabel("First night to compare").fill("2096-05-01");
+      await guide.getByRole("button", { name: "Compare 14 nights" }).click();
+      await guide.getByText(/2096-05-01 · 0 of 1 available · 1 booked/).waitFor();
+    }
     if (expedia) {
       await task.selectOption("2");
       await guide.getByText("Expedia property listing · Allocation room").waitFor();
@@ -68,6 +80,7 @@ try {
     }
     await task.selectOption("24");
     await guide.locator("summary").filter({ hasText: "test-thread" }).click();
+    if (agoda) await guide.getByText("Writable conversation · Files eligible").waitFor();
     await guide.getByText("Is " + who + " available?").waitFor();
     if (vrbo) await guide.getByText("Pre-approved without a hold.").waitFor();
     await guide.getByText("Thank you " + who + "!").waitFor();
@@ -140,7 +153,7 @@ async function checkClaim(guide, task, who) {
   await guide.getByText(/Awaiting a status check/).waitFor();
   assert.equal(await button("Save preparation").count(), 0);
   assert.equal(await guide.locator("a[target=_blank]").getAttribute("href"), claims);
-  if (expedia) await input("allocation").fill("room");
+  if (expedia || agoda) await input("allocation").fill("room");
   await input("listing").fill("wrong");
   await input("receipt").fill("manual-" + who);
   await input("outcome").selectOption("verified");

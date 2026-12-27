@@ -55,6 +55,7 @@ func lockBookingStream(ctx context.Context, tx pgx.Tx, id, admin string) (bookin
 // position within its feed. Revision orders changes to one provider record,
 // independently of delivery order. No raw provider data or guest details.
 type bookingObservation struct {
+	Agoda          *channel.AgodaPlan         `json:"agoda,omitempty"`
 	Expedia        *channel.ExpediaStay       `json:"expedia,omitempty"`
 	BookingCom     *bookingRoomEvent          `json:"bookingCom,omitempty"`
 	Position       int64                      `json:"position"`
@@ -102,6 +103,9 @@ func stageBookingPage(ctx context.Context, tx pgx.Tx, s bookingStream, page []bo
 		return err
 	}
 	for _, e := range page {
+		if e.Agoda != nil && (s.Account.Channel != integration.Agoda || s.Method != integration.OfficialAPI || s.Kind != integration.OpReservations) {
+			return invalidBooking("Choose the Agoda reservation feed.")
+		}
 		if s.Account.Channel == integration.Expedia && s.Method == integration.OfficialAPI && s.Kind == integration.OpReservations {
 			if err := s.checkLodging(ctx, tx, e); err != nil {
 				return err
@@ -140,6 +144,11 @@ func stageBookingPage(ctx context.Context, tx pgx.Tx, s bookingStream, page []bo
 			mapped, err := routeBookingRecord(ctx, tx, s.ConnectionID, source, s.Kind, e.ListingID, e.ExternalUnitID)
 			if err != nil {
 				return err
+			}
+			if mapped.State == "confirmed" && s.Account.Channel == integration.Agoda {
+				if err := s.pinAgoda(ctx, tx, mapped, e); err != nil {
+					return err
+				}
 			}
 			if mapped.State == "confirmed" && s.Account.Channel == integration.Expedia {
 				if err := s.pinLodging(ctx, tx, mapped, e); err != nil {
@@ -314,6 +323,9 @@ func applyBookingEvent(ctx context.Context, tx pgx.Tx, s bookingStream, item sta
 	}
 	if err == nil && m.State == "confirmed" && s.Account.Channel == integration.Expedia && e.Reference != "" {
 		err = s.pinLodging(ctx, tx, m, e)
+	}
+	if err == nil && m.State == "confirmed" && s.Account.Channel == integration.Agoda {
+		err = s.pinAgoda(ctx, tx, m, e)
 	}
 	result := "waiting"
 	var stayID string

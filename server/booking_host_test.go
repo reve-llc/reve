@@ -33,6 +33,9 @@ func newHostForChannel(t *testing.T, property, name string, provider b.Channel) 
 	account := b.BookingAccount{Channel: provider, ExternalID: name}
 	f.binding = bookingSourceConfig{AdminID: f.admin, Account: account, Calendar: true, EmailSender: mailSender, EmailDomain: mailDomain, EmailRelayKey: testRelayKey,
 		EmailScopes: []b.Operation{b.OpInquiries, b.OpMessages, b.OpConversations}}
+	if provider == b.Agoda {
+		f.binding.EmailScopes = append(f.binding.EmailScopes, b.OpAttachment)
+	}
 	if provider == b.Vrbo {
 		f.binding.EmailScopes = append(f.binding.EmailScopes, b.OpRequests)
 	}
@@ -46,6 +49,10 @@ func newHostForChannel(t *testing.T, property, name string, provider b.Channel) 
 	f.path = f.base + "/host?propertyId=" + property + "&unitId=" + l.UnitID + "&listingKey=" + l.Key
 	v := f.host(hostCommand{}, 200)
 	f.mapping = v.Mapping
+	if provider == b.Agoda {
+		f.binding.Agoda = testAgodaAccess(f.mapping)
+		f.bind()
+	}
 	if provider == b.Expedia {
 		f.binding.Expedia = testExpediaAccess(f.mapping)
 		f.bind()
@@ -233,7 +240,10 @@ func TestBookingComHostActions(t *testing.T) {
 func testHostActions(t *testing.T, provider b.Channel) {
 	f := newHostForChannel(t, villaID, "Villa Jacaranda", provider)
 	dashboard := "https://www.airbnb.com/"
-	if provider == b.Expedia {
+	if provider == b.Agoda {
+		dashboard = "https://ycs.agoda.com/"
+		f.send("reservation", agodaMail)
+	} else if provider == b.Expedia {
 		dashboard = "https://www.expediapartnercentral.com/"
 		f.send("reservation", expediaMail)
 	} else if provider == b.BookingCom {
@@ -256,6 +266,9 @@ func testHostActions(t *testing.T, provider b.Channel) {
 	for i, feature := range v.Features {
 		t.Run(feature.Name, func(t *testing.T) {
 			prefix := dashboard
+			if provider == b.Agoda && feature.Number == 22 {
+				prefix = "https://www.agoda.com/"
+			}
 			if provider == b.Expedia && feature.Number == 22 {
 				prefix = "https://www.expedia.com/"
 			}
@@ -271,7 +284,7 @@ func testHostActions(t *testing.T, provider b.Channel) {
 			for _, op := range feature.Operations {
 				active := len(v.Methods[op]) > 0
 				want := slices.Contains([]b.Operation{b.OpReservations, b.OpAvailability, b.OpInquiries, b.OpMessages, b.OpConversations, b.OpSync}, op)
-				if provider == b.Vrbo && op == b.OpRequests {
+				if provider == b.Vrbo && op == b.OpRequests || provider == b.Agoda && op == b.OpAttachment {
 					want = true
 				}
 				if active != want {
@@ -295,7 +308,10 @@ func testHostActions(t *testing.T, provider b.Channel) {
 				cmd.Fields["reference"] = "PAST"
 				cmd.Fields["deadline"] = f.binding.Vrbo[f.mapping].Damage["PAST"].Deadline
 			}
-			if (provider == b.Vrbo || provider == b.Expedia) && feature.Number == 27 {
+			if provider == b.Agoda && feature.Number == 26 {
+				cmd.Fields["draft"] = "Accompanying text"
+			}
+			if (provider == b.Vrbo || provider == b.Expedia || provider == b.Agoda) && feature.Number == 27 {
 				cmd.Fields["draft"] = "Other reply"
 			}
 			if feature.Number == 20 {
@@ -304,6 +320,17 @@ func testHostActions(t *testing.T, provider b.Channel) {
 			f.host(cmd, 200)
 			f.host(cmd, 200)
 			cmd.Action = "start"
+			if provider == b.Agoda {
+				full := f.binding.Agoda[f.mapping]
+				denied := full
+				denied.Manual = nil
+				f.binding.Agoda[f.mapping] = denied
+				f.bind()
+				f.host(cmd, 409)
+				f.binding.Agoda[f.mapping] = full
+				f.bind()
+				cmd.Allocation = "room"
+			}
 			if provider == b.Expedia {
 				access := f.binding.Expedia[f.mapping]
 				denied := access
@@ -349,7 +376,7 @@ func testHostActions(t *testing.T, provider b.Channel) {
 	f.change(bookingChange{Action: "disconnect"}, 200)
 	off := f.host(hostCommand{}, 200)
 	threads, visible := 1, 21
-	if provider == b.Expedia {
+	if provider == b.Expedia || provider == b.Agoda {
 		threads, visible = 0, 17
 	} // Withhold four private thread preparations on revocation.
 	if len(off.Methods) != 0 || len(off.Threads) != threads || len(off.History) != visible {

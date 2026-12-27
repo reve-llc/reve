@@ -16,6 +16,7 @@ import (
 // access to this provider account. The browser cannot supply a grant,
 // select a poll endpoint or retrieve its credential.
 type bookingSourceConfig struct {
+	Agoda         map[string]channel.AgodaAccess       `json:"agoda,omitempty"`
 	Expedia       map[string]channel.ExpediaAccess     `json:"expedia,omitempty"`
 	Vrbo          map[string]channel.VrboAccess        `json:"vrbo,omitempty"`
 	BookingCom    map[string]channel.BookingRoomAccess `json:"bookingCom,omitempty"`
@@ -74,6 +75,14 @@ func (cfg bookingSourceConfig) capabilities(method b.ConnectionMethod) []b.Capab
 			}
 		}
 	case b.OfficialAPI:
+		u, err := url.Parse(cfg.APIURL)
+		if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.Fragment != "" ||
+			(u.Port() != "" && u.Port() != "443") || cfg.APIToken == "" {
+			return nil
+		}
+		if cfg.Account.Channel == b.Agoda {
+			return cfg.agodaAPI()
+		}
 		if profile.Guided() {
 			if !cfg.Approval.Allows(b.OpReservations) || !bookingText(cfg.Approval.Program) || !bookingText(cfg.Approval.HostConsent) {
 				return nil
@@ -104,11 +113,6 @@ func (cfg bookingSourceConfig) capabilities(method b.ConnectionMethod) []b.Capab
 			if cfg.Approval.Allows(b.OpNotifications) && (cfg.Account.Channel != b.Expedia || cfg.lodgingScope(b.OpNotifications)) && (cfg.Account.Channel != b.Vrbo || cfg.managerWebhooks()) {
 				extra = append(extra, b.OpNotifications)
 			}
-		}
-		u, err := url.Parse(cfg.APIURL)
-		if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.Fragment != "" ||
-			(u.Port() != "" && u.Port() != "443") || cfg.APIToken == "" {
-			return nil
 		}
 		read = b.OpReservations
 	default:
@@ -145,6 +149,9 @@ func approvedAPI(ctx context.Context, tx pgx.Tx, connection string, cfg bookingS
 			if !bookingText(a.Manager) || !a.AllowsManager(b.OpReservations) || !a.AllowsManager(b.OpChanges) {
 				return pgx.ErrNoRows
 			}
+		}
+		if cfg.Account.Channel == b.Agoda && cfg.agodaRoom(id, listing, room).Room == "" {
+			return pgx.ErrNoRows
 		}
 		if cfg.Account.Channel == b.Expedia && !cfg.lodging(id, listing, room).Recovery() {
 			return pgx.ErrNoRows
@@ -189,8 +196,15 @@ func (in bookingChange) authorizeProduction(ctx context.Context, tx pgx.Tx, admi
 	if err != nil {
 		return err
 	}
+	kind := b.OpReservations
+	if in.Method == b.Calendar {
+		kind = b.OpAvailability
+	}
+	if !slices.Contains(grants, string(kind)) {
+		return nil
+	}
 	_, err = tx.Exec(ctx, `INSERT INTO booking_streams(connection_id,method,connector,kind,next_poll_at)
         VALUES ($1,$2,'production',$3,CASE WHEN $2='api' THEN now() END)
-        ON CONFLICT(connection_id,method,connector,kind) DO NOTHING`, in.ConnectionID, in.Method, caps[1].Operation)
+        ON CONFLICT(connection_id,method,connector,kind) DO NOTHING`, in.ConnectionID, in.Method, kind)
 	return err
 }

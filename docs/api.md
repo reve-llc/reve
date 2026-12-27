@@ -91,7 +91,7 @@ The scheduler polls simulated changes once a minute while the server runs. The r
 
 Production accepts independent calendar and verified email streams, plus an optional free reservation API adapter. Configure its private HTTPS `apiUrl` and `apiToken` on the operator binding. Use an account-specific endpoint authorized to return the normalized event format below. A poll sends a bearer-authenticated GET with `after` set to the committed position and `limit=50`. Return HTTP 200 and `{"events":[]}` when caught up. Return the same event keys, contents and positions by webhook and poll. The adapter must honor upstream quotas and report any additional delay via `Retry-After` (seconds or HTTP date). The scheduler checks up to three due accounts per sweep at five-minute intervals, preserves longer delays across restarts and rechecks access before importing. Inspect `connector`, `nextPollAt` and `pollFailures` on each stream. Calendar freshness is measured per mapping. Email waits for deliveries. Each UTC date gets a durable reconciliation request per active production connection, independent of polling.
 
-[Airbnb](channel-adapters.md#airbnb-host-guide), [Booking.com](channel-adapters.md#bookingcom-host-guide), [Vrbo](vrbo-expedia-agoda.md#vrbo-host-guide) and [Expedia](vrbo-expedia-agoda.md#expedia-host-guide) require mapping-specific API approval in addition to the operator URL and token.
+[Airbnb](channel-adapters.md#airbnb-host-guide), [Booking.com](channel-adapters.md#bookingcom-host-guide), [Vrbo](vrbo-expedia-agoda.md#vrbo-host-guide), [Expedia](vrbo-expedia-agoda.md#expedia-host-guide) and [Agoda](vrbo-expedia-agoda.md#agoda-host-guide) require mapping-specific API approval in addition to the operator URL and token.
 
 Production rejects `publish` and `provider`. Only the production API stream permits `rotate`. A production webhook stages its page and applies contiguous changes on arrival. A 202 confirms durable ingestion, including any events held for a missing position. The local acceptance receipt commits atomically with the applied event, queued domain effects and checkpoint. The adapter retains the provider delivery tokens. The [Booking.com OTA bridge](#bookingcom-room-delivery) accepts acknowledgment instructions after commit.
 
@@ -228,7 +228,7 @@ The versioned parsers accept the following plain text gateway formats. These are
 
 Booking.com accepts `Room reservation ID` alongside `Reservation number` on
 `booking.com/v1`. Use both for each room of a multi-room booking. The
-Booking.com, Airbnb, Vrbo and Expedia templates also accept separately authorized guest notifications.
+Booking.com, Airbnb, Vrbo, Expedia and Agoda templates also accept separately authorized guest notifications.
 Keep Template, Account, Listing, Unit and Revision. Use Notification
 `inquiry` without a reservation or `message` with the original reservation reference when known. Include Record, Thread, Author, Sent-At and Text. Supply
 RFC 3339 timestamps for Sent-At and optional Reply-Until and Retain-Until.
@@ -339,7 +339,7 @@ Only tasks 15 and 25 offer `dispatch` with the existing preparation ID,
 feature and mapping. Use `check` with the same identifiers after an
 interruption. A missing or mismatched receipt leaves the action pending.
 
-The approved free adapter accepts a POST with the [normalized request](../server/integration/channel/expedia_write.go)
+The approved free adapter accepts a POST with the [normalized request](../server/integration/channel/host_write.go)
 and the action UUID as Idempotency-Key. Query parameters are
 `operation=rate.update` or `operation=message.send` and `operationId`.
 Rates use integer minor units. For a lookup, use GET with
@@ -348,6 +348,34 @@ with exactly `operationId`, original `operation`, `requestHash` (lowercase
 hex SHA-256 of the exact POST body), `state` set to `confirmed` and a
 nonempty `receipt` only after verifying the outcome. Preserve the original
 endpoint across checks. A response acknowledging a queue is insufficient.
+
+### Agoda room delivery
+
+Use the verified property and room as `listingId` and `externalUnitId`.
+Use the original Agoda booking ID as both `recordId` and `reference`.
+Each normalized production API event includes the room plan, for example
+`"agoda":{"id":"standard","currency":"USD"}`. Preserve the booking ID,
+room and plan for an amendment or cancellation. Increase the revision
+and position and assign a new event ID. Send the latest dates with state
+`confirmed` for an amendment or `cancelled` for a cancellation. Use the
+same event for webhook and poll retries. Omit guest and financial details.
+Calendar and signed email do not require API enrollment or plan metadata.
+
+The [Agoda guide](vrbo-expedia-agoda.md#agoda-host-guide) returns
+`agoda`, 14 local `nights` from optional `night=YYYY-MM-DD` and permitted
+threads. For a manual outcome send the exact room ID in `allocation` and
+the original `thread` for any thread action. An attachment preparation
+requires accompanying text in `draft`. Files and scheduled sends stay
+manual. Use `dispatch` for an authorized block (14), rate (15) or text
+reply (25). Reuse the preparation ID, feature and mapping for `check`.
+
+The approved free adapter uses the [same receipt checks](#expedia-room-delivery)
+with `partnerAccount`, `propertyId` and `roomId`. For `availability.block`
+send `quantity` zero and the local arrival and exclusive departure.
+For `rate.update` send the dates, `agodaRatePlan` with ID and currency,
+and `amountMinor`. For `message.send` supply `threadId`, booking
+`reference` and `text`. Keep uncertain actions pending until a verified
+lookup or an authorized manual check. A status lookup never resends a write.
 
 ## Invitations
 

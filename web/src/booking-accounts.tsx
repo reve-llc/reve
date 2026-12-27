@@ -21,6 +21,7 @@ const directHomes: Record<string, string> = {
 };
 const methods: Record<string, string> = { api: "API", calendar: "Calendar", email: "Email" };
 const permissions: Record<string, string> = {
+  "availability.block":"Block rooms", "rate.update":"Update rates", "message.send":"Send guest messages",
   "event.receive":"Receive webhooks", "event.changes":"Poll changes",
   "inquiry.read":"Read inquiries", "conversation.read":"Read guest conversations",
   "event.acknowledge": "Acknowledge events", "operation.status": "Check delivery status",

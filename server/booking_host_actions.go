@@ -87,6 +87,9 @@ func (h hostScope) apply(ctx context.Context, tx pgx.Tx, v hostView, in hostComm
 			}
 		}
 		if target := in.Fields["thread"]; target != "" {
+			if err := v.checkAgodaThread(ctx, tx, h.mapping, in, in.Fields); err != nil {
+				return err
+			}
 			if !v.lodgingInbox() {
 				return workConflict("Verify traveler messaging access in Partner Central.")
 			}
@@ -127,6 +130,9 @@ func (h hostScope) apply(ctx context.Context, tx pgx.Tx, v hostView, in hostComm
 	if err != nil {
 		return err
 	}
+	if err := v.checkAgodaThread(ctx, tx, h.mapping, in, fields); err != nil {
+		return err
+	}
 	if outcome != "" {
 		if outcome == in.Action && receipt == in.Receipt {
 			return nil
@@ -135,14 +141,14 @@ func (h hostScope) apply(ctx context.Context, tx pgx.Tx, v hostView, in hostComm
 	}
 	switch in.Action {
 	case "start", "dispatch":
-		if in.Action == "dispatch" && v.Lodging == nil {
+		if in.Action == "dispatch" && v.Lodging == nil && v.Agoda == nil {
 			return pgx.ErrNoRows
 		}
 		if started != nil || !current || !threadValid {
 			return workConflict("Check the latest stay, conversation and action status before proceeding.")
 		}
-		if v.Lodging != nil {
-			if err := h.lodgingStart(ctx, tx, v, in, f, fields); err != nil {
+		if v.Lodging != nil || v.Agoda != nil {
+			if err := h.startRoomAction(ctx, tx, v, in, f, fields); err != nil {
 				return err
 			}
 		}
@@ -178,7 +184,8 @@ func (h hostScope) apply(ctx context.Context, tx pgx.Tx, v hostView, in hostComm
 		}
 		var pending bool
 		if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_host_actions WHERE mapping_id=$1 AND feature=$2
-            AND started_at IS NOT NULL AND checked_at IS NULL)`, h.mapping, f.Number).Scan(&pending); err != nil {
+            AND started_at IS NOT NULL AND checked_at IS NULL
+            AND thread_id IS NOT DISTINCT FROM (SELECT thread_id FROM booking_host_actions WHERE id=$3))`, h.mapping, f.Number, in.ID).Scan(&pending); err != nil {
 			return err
 		}
 		if pending {
@@ -208,6 +215,9 @@ func (h hostScope) apply(ctx context.Context, tx pgx.Tx, v hostView, in hostComm
 	case "verified", "unchanged":
 		if started == nil || !bookingText(in.Receipt) || in.Listing != h.listing {
 			return invalidBooking("Check the listing ID and supply a provider receipt or status reference.")
+		}
+		if v.Agoda != nil && (in.Allocation != h.room || fields["thread"] != "" && in.Thread != fields["thread"]) {
+			return invalidBooking("Check the original Agoda room and guest thread.")
 		}
 		if v.Lodging != nil {
 			if in.Allocation != h.room || f.Number >= 25 && f.Number <= 27 && in.Thread != fields["thread"] {
