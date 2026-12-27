@@ -43,7 +43,7 @@ listing and external unit to the confirmed mapping. Keep the original
 position and event ID for retries. For changes, increment both the feed
 position and source revision, and use a fresh event ID.
 
-These are local test formats with one booking and one unit. Preserve
+These local formats carry one booking. Expedia can include multiple room stays. Preserve
 property-local dates and the exclusive departure. Gross amounts use integer
 minor units in USD or DOP. No booking document establishes a settlement.
 
@@ -75,7 +75,22 @@ A pre-approval cannot establish occupancy.
 ```
 
 Use `MODIFIED` for revised dates and `CANCELLED` for cancellation. Keep the
-original ID and the latest dates on cancellation.
+original ID and the latest dates on cancellation. This legacy fixture uses
+the room type as its only allocation. For a multi-room fixture use the
+following array for `roomStays`. Select the first allocation in the request.
+The second room takes the next feed position. Send just the affected room
+on a partial amendment or cancellation and keep its room stay ID.
+
+```json
+[
+  {"roomStayId":"A","allocationId":"room","roomTypeId":"suite","ratePlanId":"standard",
+   "pricingModel":"occupancy","occupancy":"single","checkInDate":"2027-05-01",
+   "checkOutDate":"2027-05-05","currencyCode":"USD","totalMinor":24709},
+  {"roomStayId":"B","allocationId":"second","roomTypeId":"suite","ratePlanId":"standard",
+   "pricingModel":"occupancy","occupancy":"single","checkInDate":"2027-05-01",
+   "checkOutDate":"2027-05-05","currencyCode":"USD","totalMinor":24709}
+]
+```
 
 ### Agoda
 
@@ -195,3 +210,71 @@ The guide rechecks these facts against the current reservation when the
 Admin starts the manual check. Record the outcome after checking Vrbo.
 Track decisions and escalation separately under **Case follow-up**.
 The seven-day synthetic Guest cases rule applies only to the simulator.
+
+## Expedia host guide
+
+Connect verified email and any independently authorized private calendar
+under **Properties → Booking accounts**. Create one listing assignment
+per physical allocation. Use the lodging property as the listing ID, the
+allocation as the external unit ID and the actual Reve unit for that room.
+Do not map a room type to a single unit when it covers several rooms.
+Compare the IDs and plans in [Partner Central](https://www.expediapartnercentral.com/).
+
+Under the connecting Admin and account in
+[`REVE_BOOKING_SOURCES`](booking-pilot.md#operator-setup), key each
+`expedia` entry by the confirmed mapping UUID. Example values follow.
+Include only verified permissions. Replace the mapping UUID after remapping.
+
+```json
+{
+  "emailScopes": ["message.read","conversation.read","inquiry.read"],
+  "expedia": {
+    "20000000-0000-4000-8000-000000000001": {
+      "propertyId":"listing","allocationId":"room","roomTypeId":"suite",
+      "ratePlans":[{"id":"standard","currency":"USD","pricingModel":"occupancy","occupancy":"single"}],
+      "calendar":true,
+      "email":["reservation.read","message.read","conversation.read","inquiry.read"],
+      "manual":["message.send","rate.read","rate.update","availability.block"],
+      "api":["reservation.read","event.changes","event.receive"],
+      "changes":["confirmed","amended","cancelled"]
+    }
+  }
+}
+```
+
+- Repeat the block with a distinct allocation and mapping for each room.
+  Maintain the same itinerary and room stay IDs across methods. Use
+  `ABC/A` as the calendar reference for room stay A of itinerary ABC.
+  A single-room reference can remain bare across all methods.
+- Use a private URL per approved mapping under `REVE_CALENDAR_SOURCES`.
+  Compare 15-minute snapshots with [signed notices](api.md#production-relay-contract)
+  on arrival. Verify missing events before recovery. Check traveler
+  permissions on the account and each allocation. Add `attachment.read`
+  separately when permitted.
+- Leave API settings absent without a free approved bridge. Configure the
+  [account approval, host consent, URL and token](channel-adapters.md#airbnb-host-guide)
+  and authorize the API after verifying each mapping. Allow each inbound
+  change separately. The bridge can also normalize active, completed and
+  no_show states. Five-minute recovery polls respect quotas. Webhook
+  delivery needs `event.receive` at both levels. Nightly reconciliation
+  checks independent evidence. API revocation leaves free sources active.
+- For an approved API write, add only the permitted `rate.update` or
+  `message.send` plus `operation.status` to both the account approval
+  scopes and the allocation API list. Reauthorize the API after expanding
+  permissions. Check the [adapter contract](api.md#expedia-room-delivery)
+  first. Verify occupancy, currency and model for the exact plan. The
+  bridge accepts `occupancy` with its verified tier or `per-day` with
+  occupancy `room`. Use Partner Central for unsupported pricing.
+- **Nightly availability** compares 14 local nights for all verified
+  allocations of this type. Check oversold or unassigned rooms directly.
+  An unallocated confirmation guards candidate units until a higher
+  revision from the same source identifies the allocation. Reconcile
+  all linked accounts before reopening. Instant bookings remain possible
+  until each external closure is verified.
+- Save preparations locally. Use **Start manual check** only with the
+  owner's permission for the selected operation. For a permitted write,
+  choose the explicit API action or complete the change manually in
+  Partner Central. Check an outstanding API receipt by ID. If the bridge
+  is unavailable, verify the original property, allocation, traveler
+  thread and observed result in Partner Central before recording a status.
+  Never repeat an uncertain action. Keep financial work simulated.

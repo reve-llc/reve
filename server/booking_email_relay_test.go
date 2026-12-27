@@ -110,10 +110,14 @@ func TestVerifiedBookingEmail(t *testing.T) {
 			f.expect("SELECT checkpoint FROM booking_streams WHERE method='email'", 0)
 			c = change(bookingChange{Action: "identify", ConnectionID: c.ID, Revision: c.Revision, Method: b.Email, PropertyID: property, Title: account.ExternalID, UnitName: "Home", ListingID: "listing", ExternalUnitID: "room"})
 			c = change(bookingChange{Action: "confirm", ConnectionID: c.ID, Revision: c.Revision, PropertyID: property, Key: c.Listings[0].Key, NewUnit: "Home"})
-			if channel == b.Vrbo {
+			if channel == b.Vrbo || channel == b.Expedia {
 				var mapping string
 				f.check(f.db.QueryRow(ctx, "SELECT id FROM booking_mappings WHERE listing_key=$1", c.Listings[0].Key).Scan(&mapping))
-				cfg.Vrbo = testVrboRental(account.ExternalID, mapping)
+				if channel == b.Expedia {
+					cfg.Expedia = testExpediaAccess(mapping)
+				} else {
+					cfg.Vrbo = testVrboRental(account.ExternalID, mapping)
+				}
 				bind()
 			}
 			retry := map[string]string{"action": "retry", "delivery": review.Deliveries[0].ID}

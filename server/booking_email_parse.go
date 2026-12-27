@@ -130,6 +130,7 @@ func (p *emailParts) read(h textproto.MIMEHeader, body io.Reader, depth int) err
 // bookingNotice is the normalized, inbound-only notification. An amount is a
 // claim or payout observation in minor units, never a journal instruction.
 type bookingNotice struct {
+	RoomType                                  string `json:",omitempty"`
 	Kind, Record, Reference, Listing, Unit    string
 	Revision                                  int64
 	State, Arrival, Departure, Text, Currency string
@@ -197,8 +198,21 @@ func parseBookingNotice(text string, route mailRoute) (bookingNotice, error) {
 		}
 	}
 	n.Reference = take(format.reference)
-	if !route.Simulated && route.Account.Channel == integration.BookingCom && n.Reference != "" {
-		n.Reference = channel.BookingReference(n.Reference, take("room reservation id"))
+	if !route.Simulated && (route.Account.Channel == integration.BookingCom || route.Account.Channel == integration.Expedia) && n.Reference != "" {
+		key := "room reservation id"
+		if route.Account.Channel == integration.Expedia {
+			key = "room stay id"
+			if n.Kind != "message" {
+				n.RoomType = take("room type id")
+				if n.RoomType != "" && !channel.BookingID.MatchString(n.RoomType) {
+					return n, unsupportedEmail
+				}
+				if n.RoomType != "" && n.Unit == "" {
+					n.Unit = "?"
+				}
+			}
+		}
+		n.Reference = channel.BookingReference(n.Reference, take(key))
 		if n.Reference == "" {
 			return n, unsupportedEmail
 		}

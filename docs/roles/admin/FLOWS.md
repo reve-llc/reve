@@ -61,6 +61,12 @@ After an outage, [recover the missing changes](../../booking-pilot.md#reconcile-
 2. Open **Inquiries and pre-approvals**. Check the traveler thread. Wait for a verified reservation before scheduling work. If a reply receipt is missing, check delivery in the original inbox and confirm the listing and thread IDs. Share the [guest link](../guest/FLOWS.md#review-a-vrbo-trip) only.
 3. For a **Damage deposit claim**, choose the reservation and check the limit, currency, checkout and exact deadline. Record inspection evidence. Follow the [filing checks](../../vrbo-expedia-agoda.md#human-actions) before recording an outcome.
 
+## Check an Expedia room
+
+1. Under **Booking accounts → Expedia host guide**, compare property, room type and allocation with Partner Central. Select **Nightly availability** and the first date. Check the [14-night comparison](../../vrbo-expedia-agoda.md#expedia-host-guide) and investigate oversold or unassigned rooms.
+2. For a rate, compare the exact plan, currency, occupancy and pricing model. For a reply, verify the traveler and original room stay. Save the preparation and review each permission. Use an authorized API action or start a manual check.
+3. If a receipt is missing, choose **Check API receipt** or verify the original result in Partner Central. Confirm the allocation and any traveler thread. Keep disputed nights protected until all accounts reconcile. Share only the [guest trips link](../guest/FLOWS.md#review-an-expedia-trip).
+
 ## Decide a stay
 
 1. On web, open **Properties → Booking accounts**, confirm the listing and physical unit, then check [routing](../../booking-routing.md), inventory and [service rules](../../reservation-jobs.md). Enable **Direct stays** for a [demo request](../guest/FLOWS.md#request-dates).

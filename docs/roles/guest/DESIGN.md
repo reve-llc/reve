@@ -9,7 +9,7 @@ description: Browse public listings, request demo dates and follow a private tri
 
 ## Overview
 
-Guests use the public rentals site. Let them compare homes by location, capacity and price. Once they request dates, lead with the trip status and what happens next. Access stays in the same browser. Airbnb guests use Trips. Vrbo guests sign in to Vrbo to check their trips. Booking.com guests use the original channel’s bookings page.
+Guests use the public rentals site. Let them compare homes by location, capacity and price. Once they request dates, lead with the trip status and what happens next. Access stays in the same browser. Airbnb guests use Trips. Vrbo and Expedia guests sign in to their original channel to check their trips. Booking.com guests use the original channel’s bookings page.
 
 ## Colors
 

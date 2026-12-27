@@ -63,8 +63,12 @@ func TestHostGuideClients(t *testing.T) {
 		change(bookingChange{Action: "confirm", Key: c.Listings[0].Key, PropertyID: pid, NewUnit: "Guest house"})
 		var mapping string
 		f.check(f.db.QueryRow(t.Context(), "SELECT id FROM booking_mappings WHERE listing_key=$1", c.Listings[0].Key).Scan(&mapping))
-		if provider == b.Vrbo {
-			bindings[i].Vrbo = testVrboRental(code, mapping)
+		if provider == b.Vrbo || provider == b.Expedia {
+			if provider == b.Expedia {
+				bindings[i].Expedia = testExpediaAccess(mapping)
+			} else {
+				bindings[i].Vrbo = testVrboRental(code, mapping)
+			}
 			cfg, err = json.Marshal(bindings)
 			f.check(err)
 			t.Setenv("REVE_BOOKING_SOURCES", string(cfg))

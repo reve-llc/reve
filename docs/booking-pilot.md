@@ -422,3 +422,41 @@ The layout checks used 390 × 840 and 1280 × 840 CSS pixels.
 These results cover synthetic traffic and local fixtures at production
 handlers. No live owner authorization, partner schema, private calendar,
 mailbox, provider receipt, paid connector or financial transfer was tested.
+
+## Expedia host guide rehearsal
+
+Use the [local PostgreSQL and Chrome setup](#airbnb-host-guide-rehearsal)
+with disposable data and the [allocation contract](vrbo-expedia-agoda.md#expedia-host-guide).
+
+```sh
+npm --prefix web run build
+go test -count=1 ./server/integration/...
+go test -count=1 -v -run 'TestExpedia|TestBookingChannel|TestProduction|TestVerifiedBookingEmail|TestCalendarIntegrity|TestUnitProtection|TestBookingMoneyGrouped|TestRecovery' ./server
+REVE_TEST_PROVIDER=expedia go test -count=1 -run '^TestHostGuideClients$' ./server
+```
+
+The #121 rehearsal used Casa Maré and Villa Jacaranda. The verbose guide
+test records the effective method and fallback per operation across all
+37 tasks. It removes manual grants for all 21 preparations, restores
+them to check receipts and confirms disconnected routes. Local React in
+Chrome exercised both accounts at 390 and 1280 CSS pixels with identical
+external IDs. It checked availability, saved and discarded every form,
+rejected a conflicting acceptance and retained a checked claim on refresh.
+A separate local Chrome check on each property sent a permitted rate
+change and traveler reply to a test adapter. A mismatched reply receipt
+stayed pending across refresh. One status lookup verified it without a
+second send.
+
+| Tasks | Local evidence | Outstanding verification and manual path |
+| --- | --- | --- |
+| 1–6 | All six orders of signed email, iCal and API evidence converged to one stay. Webhook and poll redelivery preserved the same checkpoint. Calendar alone protected dates. Removal opened a review. Paid access was denied. Both free sources worked after API revocation. | Verify the assigned account, relay and calendar. Check each bridge permission separately. |
+| 7–12 | Local drafts and manual receipts required the selected property and allocation. Listing, media rights, edits, publication, sales and removal remained separate. Disconnection preserved the audit. | Review the existing listing, rights, changes and actual sales state in Partner Central. |
+| 13–17 | The 14-night comparison flagged overlapping reservations. A failed closure kept Admin approval active until verification and reconciliation. Interrupted recovery matched the uninterrupted result. One rate change succeeded and revocation prevented another dispatch. Fees and restrictions stayed separate. | Compare actual room-type totals, model, occupancy, plan, currency and restrictions. Instant bookings remain possible until each closure is verified. |
+| 18–22 | Villa Jacaranda had two allocations of one room type. Amending then cancelling A and replaying the amendment reopened only A after reconciliation. B retained its original nights. Cross-property delivery failed. Unassigned signed email and API confirmations guarded candidates without creating a stay. A higher assigned revision retired the provisional holds. | Check requests, exact room IDs and each allowed change. Resolve unassigned rooms in Partner Central. Share only the Expedia guest link. |
+| 23–28 | Inquiry and traveler history stayed in the mapped guide. Missing and mismatched receipts required lookup. Two sweeps in each source order retained one set of six jobs. | Verify each recipient, attachment, sending and automation grant. Check delivery before any further action. Review staffing exceptions. |
+| 29–33 | Reviews, response rights, complaints, claims and case decisions used local preparations and human verification. No claim was dispatched. | Check publication rights, deadlines, evidence and decisions with provider support. |
+| 34–37 | A simulated USD 200.00 gross less USD 20.00 commission matched USD 180.00 and balanced journals. | Verify statement access, settlement terms and owner allocations. Leave unmatched amounts outstanding. |
+
+All evidence above is synthetic, including the production-handler tests.
+No live account, vendor format, grant, traveler, payment, calendar,
+mailbox or external provider write was used or certified.

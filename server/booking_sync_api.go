@@ -239,6 +239,7 @@ func (a *app) bookingWebhook(w http.ResponseWriter, r *http.Request) {
 		if err = tx.QueryRow(ctx, `SELECT id FROM booking_streams WHERE id=$1 AND webhook_hash=$2`, id, tokenHash(raw)).Scan(&id); err != nil {
 			return err
 		}
+		s.Webhook = true
 		if err := stageBookingPage(ctx, tx, s, page.Events); err != nil {
 			return err
 		}

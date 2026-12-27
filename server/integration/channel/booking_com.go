@@ -77,6 +77,7 @@ var bookingPrice = regexp.MustCompile(`^[0-9]{1,10}(\.[0-9]{1,2})?$`)
 type BookingFixtureRoom struct {
 	Record
 	RoomReservation, RatePlan string
+	Expedia                   *ExpediaStay
 }
 
 func decodeBooking(data []byte) (Record, error) {
@@ -103,7 +104,7 @@ func DecodeBookingRooms(data []byte) ([]BookingFixtureRoom, error) {
 			(!BookingID.MatchString(room.RoomReservation) || !BookingID.MatchString(room.RatePlan)) {
 			return nil, ErrRecord
 		}
-		out = append(out, BookingFixtureRoom{r, room.RoomReservation, room.RatePlan})
+		out = append(out, BookingFixtureRoom{Record: r, RoomReservation: room.RoomReservation, RatePlan: room.RatePlan})
 	}
 	return out, nil
 }

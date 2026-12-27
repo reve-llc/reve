@@ -34,7 +34,9 @@ On web, keep the selected bank amount visible beside the allocation list on wide
 
 On web, show current booking alerts and recent recoveries across accounts above the active workspace. Link each notice to its unit. Under Synchronization show approval, channel closures and affected nights before stream details. Separate acknowledgment, evidence verification and recovery history.
 
-On web, place the Airbnb, Booking.com or Vrbo host guide below Listings and units for confirmed mappings. Keep the mapped property, unit, channel IDs and approval warning above the task. Group outstanding checks ahead of new preparations. Show the method separately for each operation. Keep private guest history in its mapped guide and distinguish prepared, awaiting check and verified outcomes.
+On web, place the Airbnb, Booking.com, Vrbo or Expedia host guide below Listings and units for confirmed mappings. Keep the mapped property, unit, channel IDs and approval warning above the task. Group outstanding checks ahead of new preparations. Show the method separately for each operation. Keep private guest history in its mapped guide and distinguish prepared, awaiting check and verified outcomes.
+
+For Expedia show the property, physical allocation, room type and authorized plans. Compare local capacity and unassigned or oversold rooms by night. Distinguish an explicit API send, a status lookup and manual verification in Partner Central.
 
 For Vrbo show the rental owner, calendar, inbox and manager checks separately. Keep pre-approval visible until a reservation is linked. Show the verified damage limit, checkout and filing deadline beside the selected rental.
 
