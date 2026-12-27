@@ -38,3 +38,7 @@ Capture all four corners. Correct the uncertain total by voice or keypad and ver
 ## Supplies
 
 Confirm pocket money, then check supplies during a visit. Claim a quantity and start in My work. Collect or buy, deliver, then confirm placement or release a handoff. See [Storage and fulfillment](../../stock.md).
+
+## Finish an amended reservation job
+
+Recheck your assigned time after a schedule notice. If you completed a visit offline before cancellation, reconnect and sync the original evidence. Report a service problem or repair through the assigned job. The [Admin](../admin/FLOWS.md#resolve-a-guest-issue) handles any guest case separately.

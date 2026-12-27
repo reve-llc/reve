@@ -13,6 +13,7 @@ export function NightlyQuote({ nights, currency, title }: { nights: QuotedNight[
 }
 
 export type Trip = {
+  review?: {rating:number; body:string; response?:string};
   native?: boolean; revision?: number; change?: import("./changes").Change;
   quoteExpiry?: string; policies?: string;
   id: string; listing: string; title?: string; arrival: string; departure: string; guests: number;

@@ -46,3 +46,7 @@ Use the selected cover image, public name, location, guest capacity and base cur
 In **My trips**, place **Original nightly quote** and **Trip history** above the conversation. Keep the current dates and status visible when these sections are closed. Show the rate and fee for each original night in the quoted currency.
 
 On Direct Reve trips, show saved policies, original price and current state above the conversation. Keep **Change dates**, **Cancel stay** and **Save a recovery code** separate. Put the replacement offer, expiry and decision beside the affected dates. Show **Recover a trip** on the list even when empty. Hide the code after closing the panel.
+
+## After checkout on web
+
+On a completed Direct trip place **Review your stay** above the conversation. Explain the private audience. After saving, show the rating, text and confirmed property response in the same place.

@@ -127,6 +127,8 @@ func TestDirectNativeInboxAndCheckout(t *testing.T) {
 	if !v.Native || len(v.Messages) != 1 || v.Messages[0].Body != "Welcome Sample to Casa Maré" || v.Messages[0].Delivery != "confirmed" {
 		t.Fatal(v)
 	}
+	review := directCommand{ID: reservationID(1660), Action: "review", Rating: 5, Body: "Great views"}
+	f.do("POST", directPath+"/"+trip.ID, review, "", f.guest, 409)
 	f.act(1642, "propose", reservationCommand{Kind: "check_in", Revision: 1, Target: stay}, 200)
 	f.act(1643, "propose", reservationCommand{Kind: "complete", Revision: 2, Target: stay}, 200)
 	path := directPath + "/" + trip.ID
@@ -150,6 +152,40 @@ func TestDirectNativeInboxAndCheckout(t *testing.T) {
 		t.Fatal(after)
 	}
 	f.expect("SELECT count(*) FROM guest_cases WHERE stay_id=$1 AND requested=1500", 1, stay)
+	records := recordsFixture{reservationFixture: f.reservationFixture, path: casePath + "/" + after.Cases[0].ID}
+	records.read()
+	attachment := v.Messages[1].Files[0].ID
+	records.link(1650, "attachment", attachment)
+	f.do("GET", records.path+"/records/attachment/"+attachment, nil, f.manager, nil, 200)
+	f.do("GET", records.path+"/records/attachment/"+attachment, nil, f.owner, nil, 404)
+
+	f.do("POST", path, review, "", f.otherGuest, 404)
+	f.trip(trip.ID, review)
+	if r := f.trip(trip.ID, review).Review; r == nil || r.Body != review.Body || r.Rating != 5 || r.Response != "" {
+		t.Fatal(r)
+	}
+	review.ID = reservationID(1661)
+	f.do("POST", path, review, "", f.guest, 409)
+	var id string
+	f.check(f.db.QueryRow(t.Context(), "SELECT id FROM guest_reviews WHERE external_id=$1", trip.ID).Scan(&id))
+	f.do("GET", reviewPath+"/"+id, nil, f.owner, nil, 403)
+	f.do("POST", reviewPath, incomingReview{Connection: f.id, Unit: f.unit, External: trip.ID, Revision: 2, ReviewedAt: time.Now(), Rating: 2, Scale: 5}, f.manager, map[string]string{"X-Reve-Profile": f.admin}, 404)
+	r := &reviewFixture{reservationFixture: f.reservationFixture, path: reviewPath + "/" + id, index: 1670}
+	r.refresh()
+	r.changeReview(reviewAction{Action: "note", Note: "Private manager note"}, 200)
+	r.changeReview(reviewAction{Action: "draft", Phrases: []int{0, 1, 0}}, 200)
+	r.changeReview(reviewAction{Action: "propose"}, 200)
+	if f.trip(trip.ID, nil).Review.Response != "" {
+		t.Fatal("draft visible")
+	}
+	proof := r.changeReview(reviewAction{Action: "decide"}, 200)
+	r.changeReview(proof, 200)
+	r.changeReview(reviewAction{Action: "propose"}, 409)
+	out := f.do("GET", path, nil, "", f.guest, 200).Body.String()
+	if !strings.Contains(out, reviewPhrases[0][0]) || strings.Contains(out, "Private manager note") {
+		t.Fatal("trip response mismatch")
+	}
+	f.expect("SELECT count(*) FROM guest_review_receipts", 1)
 	f.expect("SELECT count(*) FROM finance_journal", 0)
 }
 

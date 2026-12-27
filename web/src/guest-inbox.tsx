@@ -135,7 +135,7 @@ function ThreadDetail({ initial, path }: { initial: Conversation; path: string }
       {!t.production && (t.stayId || t.inquiryId) && <Link to={"/workspace/properties/" + t.propertyId + "/reservations#" + (t.stayId || t.inquiryId)}>
         {serviceName(t.state)} · {t.reference}
       </Link>}
-      {!t.production && <Link to={"/workspace/guest-cases?thread=" + t.id}>Guest cases</Link>}
+      <Link to={"/workspace/guest-cases?thread=" + t.id}>Guest cases</Link>
       {t.destination && <a href={t.destination} target="_blank" rel="noopener noreferrer">Open channel inbox</a>}
       {t.canRefresh && <button disabled={saving} onClick={() => act("refresh")}>Check channel for messages</button>}
       <Link to={accounts}>Booking accounts</Link>

@@ -66,7 +66,8 @@ func TestDirectNativeClients(t *testing.T) {
 	}
 	for _, g := range grants {
 		f.expect("SELECT count(*) FROM booking_sync_stays WHERE unit_id=$1 AND state='cancelled'", 1, g.Unit)
-		f.expect("SELECT count(*) FROM booking_reservation_events WHERE unit_id=$1", 3, g.Unit)
+		f.expect("SELECT count(*) FROM booking_reservation_events WHERE unit_id=$1", 6, g.Unit)
+		f.expect("SELECT count(*) FROM guest_review_receipts r JOIN guest_reviews v ON v.id=r.review_id WHERE v.unit_id=$1", 1, g.Unit)
 		f.expect("SELECT count(*) FROM guest_receipts r JOIN guest_threads g ON g.id=r.thread_id WHERE g.unit_id=$1 AND r.method='native'", 1, g.Unit)
 	}
 	f.expect("SELECT count(*) FROM finance_journal", 0)

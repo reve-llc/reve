@@ -69,7 +69,9 @@ try {
     await button(guest, "Ask a question");
     await guest.getByText("Is there a pool?").waitFor();
     const trip = guest.url();
+    const forbidden = other.waitForResponse(r => r.url() === base + "/api/v1/direct/trips/" + new URL(trip).pathname.split("/").at(-1));
     await other.goto(trip);
+    assert.equal((await forbidden).status(),404);
     await other.getByText(/Trip unavailable/).waitFor();
     await other.goto(base + "/stays/property/" + slug + "?start=" + date(10) + "&end=" + date(13) + "&guests=2");
     await other.getByLabel("Guest name").fill("Second guest");
@@ -87,7 +89,41 @@ try {
     await guest.getByText(/Awaiting a decision/).waitFor();
     await decide(property);
     await guest.getByText("confirmed", { exact: true }).first().waitFor();
+    assert.equal(await guest.getByText("Review your stay").count(),0);
+    const first = guest.url();
+    await guest.goto(base + "/stays/property/" + slug + "?start=" + date(25) + "&end=" + date(28) + "&guests=2");
+    await guest.getByLabel("Guest name").fill("Review guest");
+    await button(guest, "Request dates");
+    await guest.getByText(/Awaiting a decision/).waitFor();
+    await decide(property);
+    await guest.getByText("confirmed", {exact:true}).first().waitFor();
+    const completed = guest.url();
+    for (const action of ["Check in", "Complete stay"]) {
+      await admin.goto(base + "/workspace/properties/" + property + "/reservations");
+      const stay = admin.locator("article").filter({hasText: date(25)}).filter({hasText:"Manage stay"});
+      await stay.getByText("Manage stay", {exact:true}).click();
+      await button(stay, action);
+      await button(admin, "Confirm decision");
+      await admin.getByRole("button",{name:"Confirm decision"}).waitFor({state:"hidden"});
+    }
     await sales(property, "Unlist");
+    await guest.goto(completed);
+    await guest.getByText("Review your stay").click();
+    await guest.getByLabel("Stay rating").selectOption("5");
+    await guest.getByLabel("Your feedback").fill("Very helpful team.");
+    await button(guest, "Submit review");
+    await guest.getByText("Your review · 5/5").waitFor();
+    await admin.goto(base + "/workspace/guest-reviews");
+    await admin.getByRole("link").filter({hasText: "5/5 · Unanswered"}).click();
+    await admin.getByText("Compose response").click();
+    await button(admin, "Save draft");
+    await button(admin, "Propose saved response");
+    await button(admin, "Approve and publish");
+    await admin.getByText(/Published by/).waitFor();
+    await guest.reload();
+    await guest.getByText("Property response").waitFor();
+    assert.equal(await guest.getByText("Review your stay").count(),0);
+    await guest.goto(first);
     await admin.goto(base + "/workspace/properties/" + property + "/reservations");
     await admin.locator("article").filter({hasText: "Reservation · Confirmed"}).getByRole("link", {name: "Open guest conversation"}).click();
     await admin.getByText("Is there a pool?").waitFor();
@@ -134,7 +170,7 @@ try {
   }
   assert.deepEqual(failures, []);
 } catch (e) {
-  console.error(failures, admin.url(), (await admin.locator("body").innerText()).slice(0, 2200),
+  console.error(failures,other.url(),(await other.locator("body").innerText()).slice(0,850),admin.url(), (await admin.locator("body").innerText()).slice(0, 2200),
     guest.url(), (await guest.locator("body").innerText()).slice(0, 1400));
   throw e;
 } finally {

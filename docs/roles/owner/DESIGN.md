@@ -39,3 +39,7 @@ On the web listing import screen, show the property, channel, account, permissio
 ## Supplies
 
 Use the existing spending decision screen for storage issues. Show the property, quantity, item, currency and charge. See [Storage and fulfillment](../../stock.md).
+
+## Booking statements on web
+
+Show Production or Demo beside each stay in the web workspace. Label simulated settlement and keep the Owner’s net share beside the bank receipt.

@@ -30,7 +30,7 @@ func recordThread(ctx context.Context, tx pgx.Tx, k guestCase, p bookingPolicy) 
 	if k.ThreadID == "" {
 		return "", nil
 	}
-	t, err := loadGuestThread(ctx, tx, p.admin, k.ThreadID)
+	t, err := p.caseThread(ctx, tx, k.ThreadID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", nil
 	}
@@ -47,13 +47,26 @@ func recordThread(ctx context.Context, tx pgx.Tx, k guestCase, p bookingPolicy) 
 // contains only IDs. Never expose internal chat, bank imports or evidence
 // selected from another guest's thread.
 func caseSources(ctx context.Context, tx pgx.Tx, k guestCase, p bookingPolicy, thread string) ([]caseSource, error) {
+	var messages []string
+	var methods []b.ConnectionMethod
+	if p.service != nil && thread != "" {
+		list, err := productionGuests(ctx, tx, p.admin, thread, "")
+		if err != nil {
+			return nil, err
+		}
+		if len(list) != 1 || list[0].mapping != k.Mapping {
+			return nil, pgx.ErrNoRows
+		}
+		messages, methods = list[0].MessageIDs, list[0].methods(true)
+	}
 	rows, err := tx.Query(ctx, `WITH work AS (
 		SELECT id,title FROM jobs WHERE property_id=$1 AND withdrawn_at IS NULL
 	), sources(kind,id,name,revision,job,file,shareable) AS (
 		SELECT 'message',m.id,m.sent_at::text||' · '||left(m.body,80),m.revision,NULL::uuid,false,false
-			FROM guest_messages m WHERE m.thread_id=nullif($2,'')::uuid
+			FROM guest_messages m WHERE m.thread_id=nullif($2,'')::uuid AND ($5 OR m.id=ANY($6::uuid[]))
 		UNION ALL SELECT 'attachment',f.id,m.external_id||' · '||f.media_type,m.revision,NULL,true,false
-			FROM guest_files f JOIN guest_messages m ON m.id=f.message_id WHERE m.thread_id=nullif($2,'')::uuid
+			FROM guest_files f JOIN guest_messages m ON m.id=f.message_id WHERE m.thread_id=nullif($2,'')::uuid AND ($5 OR m.id=ANY($6::uuid[])
+            AND EXISTS(SELECT FROM guest_file_sources x WHERE x.file_id=f.id AND x.source=ANY($7::text[])))
 		UNION ALL SELECT 'job',j.id,j.title,coalesce(v.version,1),j.id,false,false
 			FROM work j LEFT JOIN job_plans a ON a.job_id=j.id LEFT JOIN checklist_versions v ON v.id=a.checklist_version_id
 		UNION ALL SELECT 'inspection',e.operation,j.title||' · '||e.action||' · '||e.created_at::text,1,j.id,
@@ -83,7 +96,7 @@ func caseSources(ctx context.Context, tx pgx.Tx, k guestCase, p bookingPolicy, t
 		coalesce((SELECT r.action='share' FROM guest_case_records r WHERE r.case_id=$4 AND r.kind=s.kind AND r.source_id=s.id
 			AND r.audience='owner' ORDER BY revision DESC LIMIT 1),false)
 	FROM sources s LEFT JOIN guest_case_links l ON l.case_id=$4 AND l.kind=s.kind AND l.source_id=s.id
-	ORDER BY s.kind,s.name,s.id`, k.PropertyID, thread, p.admin, k.ID)
+	ORDER BY s.kind,s.name,s.id`, k.PropertyID, thread, p.admin, k.ID, p.service == nil, messages, methods)
 	return collect(rows, err, pgx.RowToStructByPos[caseSource])
 }
 
@@ -123,7 +136,7 @@ func (f *caseFile) read(ctx context.Context, tx pgx.Tx, k guestCase, s caseSourc
 		var source string
 		err := tx.QueryRow(ctx, `SELECT f.source,f.content FROM guest_files f JOIN guest_messages m ON m.id=f.message_id
 			JOIN guest_threads t ON t.id=m.thread_id WHERE f.id=$1 AND m.thread_id=$2 AND t.retain_until>clock_timestamp() AND NOT t.purged`, s.ID, k.ThreadID).Scan(&source, &f.data)
-		if err != nil || source == "reply" {
+		if err != nil || source == "reply" || k.Mapping != "" || source == "direct" && k.Channel == "direct" && k.Production {
 			return err
 		}
 		return requireBookingMethod(ctx, tx, k.ConnectionID, b.ConnectionMethod(source), b.OpAttachment)

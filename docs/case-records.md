@@ -1,6 +1,6 @@
 # Evidence, repairs and settlement
 
-In **Guest cases**, open a case and choose **Evidence, repairs and settlement**. Use synthetic information only. The connecting Admin must still have access to the property and the confirmed unit mapping.
+In **Guest cases**, open a case and choose **Evidence, repairs and settlement**. Use synthetic information for rehearsals. For an external case, verify permission to use the records on the specific channel account and unit. The connecting Admin must still have access to the property and the confirmed unit mapping.
 
 ## Link evidence and work
 
@@ -23,6 +23,9 @@ Choose **Link source** to keep a reference to an existing record. The case keeps
 3. Open **Review spending**. Reve applies the existing category rule, currency, agreement, markup and Owner limit. A proposal above the limit waits for the usual decision. This action issues no payment and creates no reimbursement.
 
 ## Simulated settlement
+
+The web client checks `canMatch` on the current case. A demo match requires an active simulator. A production case needs a linked stay and [statement access](booking-accounting.md#reconcile-an-authorized-stay) through settlement. A Direct Reve case uses the original native reservation even after unlisting. Verify the matching case receipt in Booking accounting before recording the corresponding recovery or refund. Each case match can support one earned line.
+
 
 Resolving a financial case with a positive award creates a stable reference of the form `case:<case UUID>`. A host recovery is incoming. A guest refund is outgoing. Both use positive amounts in the case currency. Record only a confirmed synthetic receipt in **Match simulated receipt**. No payment or journal posting occurs here.
 

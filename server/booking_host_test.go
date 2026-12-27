@@ -269,6 +269,7 @@ func testHostActions(t *testing.T, provider b.Channel) {
 		f.send("reservation", hostBooking)
 	}
 	if provider == b.BookingCom || provider == b.Airbnb {
+		f.binding.GuestService = map[string][]b.Operation{f.mapping: {b.OpClaims, b.OpReviews}}
 		f.binding.Nightly = map[string]nightlyGrant{f.mapping: {Currency: "USD", Manual: []b.Operation{b.OpBlock, b.OpRates, b.OpUpdateRates, b.OpFees, b.OpUpdateFees, b.OpRestrictions, b.OpUpdateRestrictions, b.OpMinimumStay, b.OpUpdateMinimumStay}}}
 		f.bind()
 	}
@@ -335,6 +336,12 @@ func testHostActions(t *testing.T, provider b.Channel) {
 			f.host(cmd, 200)
 			cmd.Action = "start"
 			cmd.Quote, cmd.Currency = "20.50", "USD"
+			if feature.Number >= 29 && feature.Number <= 33 {
+				f.host(cmd, 409)
+				cmd.Action = "discarded"
+				f.host(cmd, 200)
+				return
+			}
 			if provider == b.Agoda {
 				full := f.binding.Agoda[f.mapping]
 				denied := full
@@ -390,8 +397,8 @@ func testHostActions(t *testing.T, provider b.Channel) {
 	f.expect("SELECT count(*) FROM booking_financial_lines", 0)
 	f.change(bookingChange{Action: "disconnect"}, 200)
 	off := f.host(hostCommand{}, 200)
-	// Revoking all source methods also hides the four private preparations.
-	threads, visible := 0, 18
+	// Revoking all source methods also hides private messages, reviews and cases.
+	threads, visible := 0, 14
 	if len(off.Methods) != 0 || len(off.Threads) != threads || len(off.History) != visible {
 		t.Fatal("disabled methods affected audit history")
 	}

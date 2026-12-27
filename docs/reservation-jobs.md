@@ -1,6 +1,6 @@
 # Schedule work from reservations
 
-Use synthetic stays and accounts. In **Booking accounts**, confirm the listing's unit, open **Reservation jobs** and choose a property. Open **Job rules** to set up the team. Each booking account and property has its own rules.
+Use a synthetic account for testing. A production assignment can schedule actual work. Review staffing and use Observation before enabling automatic changes. In **Booking accounts**, confirm the listing's unit, open **Reservation jobs** and choose a property. Open **Job rules** to set up the team. Each booking account and property has its own rules.
 
 1. In **Automatic jobs and stays**, set the property's local time zone. The zone defaults to the selected job profile, then UTC.
 2. Invite Workers and an Inspector to the property. Publish one checklist each for `guest_checkin`, `guest_checkout` and `cleaning`. Housekeeping can use a `housekeeping` or `cleaning` checklist.
@@ -19,7 +19,7 @@ These rules schedule local work. They do not authorize channel actions. Use the 
 
 ## Review and resolve changes
 
-Each occurrence keeps its job ID, assigned team, checklist version, evidence instructions and supply list. Dates and access windows can move while work is pending. The scheduler flags overlapping assignments, missing team members, nonexistent local times, and plans exceeding 512 housekeeping visits. Adjust the rules or correct the assignment, then retry any remaining exceptions. Dismissing a decision leaves existing jobs and readiness holds in place.
+Each occurrence keeps its job ID, assigned team, checklist version, evidence instructions and supply list. Dates and access windows can move while work is pending. On each amendment, the scheduler also rechecks future assignments whose hours stayed the same. Check the latest decision for staffing conflicts. Replaying the same canonical revision preserves jobs, evidence and notices. The scheduler flags overlapping assignments, missing team members, nonexistent local times, and plans exceeding 512 housekeeping visits. Adjust the rules or correct the assignment, then retry any remaining exceptions. Dismissing a decision leaves existing jobs and readiness holds in place.
 
 Cleaning requires checkout release. A generated inspection waits for validated cleaning. A pending check-in waits for the preceding stay's cleaning and required inspection on the same unit. A scheduling conflict for that turnover keeps the gate closed until the Admin corrects it. Existing property-wide required inspections and blocking claims still apply.
 

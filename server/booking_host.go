@@ -340,6 +340,13 @@ func (h hostScope) load(ctx context.Context, tx pgx.Tx, v *hostView) error {
 			($2 OR t.id=ANY($3::uuid[]) AND ($4 OR a.feature<>26 OR t.id=ANY($5::uuid[])))))
         ORDER BY a.checked_at IS NULL DESC,a.prepared_at DESC`, h.mapping, h.simulated, readable, v.Agoda == nil, files)
 	v.History, err = collect(rows, err, pgx.RowToStructByPos[hostAction])
+	if !h.simulated {
+		grants := h.serviceGrants(*v)
+		v.History = slices.DeleteFunc(v.History, func(a hostAction) bool {
+			return (a.Feature == 29 || a.Feature == 30) && !slices.Contains(grants, b.OpReviews) ||
+				a.Feature >= 31 && a.Feature <= 33 && !slices.Contains(grants, b.OpClaims)
+		})
+	}
 	if err != nil {
 		return err
 	}

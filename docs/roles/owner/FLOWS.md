@@ -39,3 +39,7 @@ Open Approvals or Spending. Check the requested quantity and charge for your pro
 ## Authorize one listing report
 
 Open the Admin’s **Owner listing import** link on web. Verify the property, channel account and written permission. Select **Authorize one listing import**. Follow the [offline import instructions](../../owner-browser.md#one-time-production-listing-import) on your device. Keep the key private. To stop, select **Revoke listing import**. Ask the Admin to refresh setup and verify any new assignments.
+
+## Booking statements on web
+
+In **Stay earnings** on web, choose a Production or Demo stay. Open **Bank receipts** and check **After management fees** against your statement entry. The receipt is simulated even when the stay is a production reservation.

@@ -38,3 +38,7 @@ The [web workspace](../../../web/src/main.tsx) opens on **Jobs**. Reach supplies
 ## Supplies
 
 Put the daily amount above its decisions. Keep expected counts beside the visit. Separate Available work from My work and show the item, location and remaining quantity. See [Storage and fulfillment](../../stock.md).
+
+## Reservation jobs
+
+Keep the assigned job, its schedule and sync state together. Present Worker reports under **Supplies and claims** on the job. Keep guest cases and review responses in the Admin workspace.

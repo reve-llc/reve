@@ -60,13 +60,13 @@ func (in directCommand) verifyQuote(s directSource, d directDates, q directQuote
 	return nil
 }
 
-var directWrites = []b.Operation{b.OpAcceptReservation, b.OpDeclineReservation, b.OpCancelReservation, b.OpModifyReservation, b.OpSendMessage, b.OpSendAttachment}
+var directWrites = []b.Operation{b.OpAcceptReservation, b.OpDeclineReservation, b.OpCancelReservation, b.OpModifyReservation, b.OpSendMessage, b.OpSendAttachment, b.OpRespondToReview}
 
 func nativeChoice(account b.BookingAccount) bookingChoice {
 	a := b.ConnectionAccess{Account: account, Method: b.Native, Connector: "native", Health: "healthy"}
-	for _, op := range append(slices.Clone(directWrites), b.OpSendAutomatedMessage, b.OpMessages, b.OpAttachment, b.OpReservations, b.OpAvailability, b.OpInquiries, b.OpConversations) {
+	for _, op := range append(slices.Clone(directWrites), b.OpReviews, b.OpSendAutomatedMessage, b.OpMessages, b.OpAttachment, b.OpReservations, b.OpAvailability, b.OpInquiries, b.OpConversations) {
 		a.Grants = append(a.Grants, string(op))
 		a.Capabilities = append(a.Capabilities, b.Capability{Operation: op, Available: true, RequiredGrant: string(op)})
 	}
-	return bookingChoice{a, "Only this property's Direct reservations and guest conversations. Settlement is simulated."}
+	return bookingChoice{a, "Only this property's Direct reservations, reviews and guest conversations. Settlement is simulated."}
 }

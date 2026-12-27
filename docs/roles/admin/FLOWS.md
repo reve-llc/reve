@@ -51,7 +51,7 @@ After an outage, [recover the missing changes](../../booking-pilot.md#reconcile-
 
 1. Open **Properties → Booking accounts → Airbnb host guide**. Choose the mapped listing. Check each method under **Permissions for this listing**.
 2. For an anonymous calendar block, compare the UID with the original host record and verified confirmation code. [Link the matching records](../../channel-adapters.md#airbnb-host-guide) and reconcile. Leave uncertain dates protected.
-3. For a claim choose **Resolution Center claim**. Confirm the stay, case reference, eligibility, currency, amount and deadline. Choose **Save preparation** and review it. Start the manual check before opening Airbnb. Enter the receipt and listing ID only after verifying the result. Check an uncertain submission in the Resolution Center before taking another action.
+3. For a claim choose **Resolution Center claim → Guest cases**. Confirm the stay, eligibility, currency, amount and deadline. Link evidence. Choose **Prepare manual action**. Enter the case reference, receipt, listing and unit IDs only after verifying the result. Check an uncertain submission in the Resolution Center before taking another action.
 4. Review **Guest history** using the original thread. Use **Guest self-service** to give the guest only the Trips link. Keep workspace records and internal evidence private.
 
 ## Check a Booking.com room
@@ -87,7 +87,9 @@ After an outage, [recover the missing changes](../../booking-pilot.md#reconcile-
 
 ## Resolve a guest issue
 
-On web, open [Guest inbox](../../guest-inbox.md), check the conversation and any [scheduled reply](../../guest-automation.md). In [Guest cases](../../guest-cases.md), link the stay and evidence, choose the remedy and review disclosures. Schedule repair and spending separately. Check the decision and match any simulated settlement. In [Guest reviews](../../guest-reviews.md), assign internal follow-up and preview the public draft. Review the current revision and response window, then check the simulated publication receipt. Resolve the internal work separately.
+1. On web, open [Guest inbox](../../guest-inbox.md), check the conversation and any [scheduled reply](../../guest-automation.md). In [Guest cases](../../guest-cases.md), distinguish a received complaint from a new claim. Link the stay and evidence, choose the remedy and review disclosures. Schedule repair and spending separately.
+2. Verify action rights and deadlines before each manual channel step. Record the matching receipt and provider decision. Record the final local outcome separately. Match any simulated settlement in [Booking accounting](../../booking-accounting.md).
+3. In [Guest reviews](../../guest-reviews.md), check the assignment, current revision and response deadline. Preview the response before proposing it. Check the channel before posting manually and record the matching receipt. For a [Direct Reve review](../guest/FLOWS.md#review-a-completed-direct-stay), confirm the reply in Reve. Resolve internal work separately.
 
 ## Review a property account
 

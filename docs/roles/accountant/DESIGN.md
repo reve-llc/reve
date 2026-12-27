@@ -19,3 +19,7 @@ In Supplies, show company expenses with vendor, receipt, currency and masked pay
 ## Reservation quotes
 
 Keep the Admin's **Reservation quote changes** separate from the settled lines in Finance. Preserve each currency in the history and flag changes of currency for comparison.
+
+## Booking statements on web
+
+On web, show the production assignment, revision, statement permissions and charge before the Owner split. Show the document reference and revision on the saved line.

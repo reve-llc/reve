@@ -2,6 +2,23 @@
 
 Open **Guest cases** as the Admin who connected the account. Choose a confirmed property, unit and account. For an existing conversation, use **Guest inbox → Guest cases** on the thread. The case can start before a reservation exists. Only the connecting Admin with current property and unit access can read the case, its history and linked photos.
 
+## Production channels
+
+Use the original Airbnb, Booking.com, Vrbo, Expedia or Agoda account with an active source on the confirmed assignment. Unlisting stops sales and leaves service history in place. A Worker uses their own job to report work or request reimbursement. A Worker report never files a claim against a guest.
+
+An operator verifies manual permissions under `REVE_BOOKING_SOURCES`. On Airbnb and Booking.com use `guestService` keyed by mapping UUID. For example, `{"guestService":{"<mapping UUID>":["claim.read","claim.status","review.read"]}}` allows transcription and status checks only. For Vrbo, Expedia and Agoda use the existing assignment’s `manual` list. Grant only operations verified for that rental or room. These Reve permissions enable no channel API, browser automation or paid method.
+
+1. From host tasks 31–33 open **Guest cases**, or open it on a conversation in **Guest inbox**. With `claim.read`, enter the permitted summary and category. For a complaint already received enter its channel ID and any verified response deadline. It opens as submitted. Use **Prepare remedy or link stay** before a decision to add an amount without resubmitting. Leave the reference empty for local intake.
+2. For a new claim, select the exact reservation, record eligibility and the channel’s submission cutoff, and check the currency and minor units. A revised stay needs a new check. Link inspection evidence for damage. Check [Vrbo’s deposit requirements](vrbo-expedia-agoda.md#human-actions) before proposing recovery. Missing terms, excess amount, wrong currency, unverified checkout, expired filing window or missing permission block the action.
+3. **Prepare manual action** checks `claim.submit`, `claim.respond` or `claim.escalate` separately. Check existing activity in the original channel first. Act manually only if authorized. Leave an uncertain result outstanding. Discard only after confirming nothing was sent. Use **Record channel receipt** with the listing, room or rental ID, case reference and unique receipt.
+4. With `claim.status`, record the provider decision, amount and receipt. Supply any verified escalation cutoff. Dispute, escalate and record the subsequent decision separately. A missing reply or escalation deadline leaves that action unavailable. Local follow-up and **Record final local outcome** create no channel receipt. Match an approved amount separately in [Booking accounting](booking-accounting.md).
+
+The API below uses `mappingId` for production channel intake, `externalId` for a received complaint and `deadline` for an applicable RFC 3339 cutoff. Supply `basis`, `stayId` and `deadline` on preparation of an open channel claim. For a pending manual action send `decide` with `proposalId`, `listing`, `room`, `externalId` and `receipt`. Include the same verification fields on `decision`. The deadline on a submitted claim receipt is for responses. The deadline on a provider decision is for escalation.
+
+Direct Reve guests report issues in their private trip. Resolve these cases locally. Send guest-facing explanations in the original conversation and keep [case records](case-records.md) private unless explicitly approved for sharing.
+
+## Synthetic accounts
+
 1. Choose the guest complaint or host claim category, severity and responsible party. Record a fictional summary. Intake creates a local case only.
 2. Choose **Prepare remedy or link stay**. Select the reservation once it exists. Cases opened from a thread can link only its matching stay. Enter USD or DOP cents. A positive refund or recovery requires a stay or a documented financial basis. Cancelled stays and no-shows require a separate basis. For [Vrbo deposits](vrbo-expedia-agoda.md), document the eligible arrangement and limit even when the stay is linked.
 3. Choose **Link evidence or worker claim** to reference a property inspection photo or an existing reimbursement record. Damage and deposit cases require a linked inspection photo before submission. These references stay private. No file is sent and no worker claim is created.

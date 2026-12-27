@@ -22,6 +22,10 @@ var reviewPhrases = [][]string{
 }
 
 type reviewAction struct {
+	Listing  string `json:"listing,omitempty"`
+	Room     string `json:"room,omitempty"`
+	External string `json:"externalId,omitempty"`
+	Receipt  string `json:"receipt,omitempty"`
 	ID       string `json:"id"`
 	Version  int64  `json:"version"`
 	Action   string `json:"action"`
@@ -51,6 +55,13 @@ func (v guestReview) unavailable(p bookingPolicy, now time.Time) string {
 		return "This review does not allow a public response."
 	case !now.Before(*v.ReplyUntil):
 		return "The response window has closed."
+	case p.service != nil:
+		return route.Reason
+	case p.Native:
+		if route.Effective != b.Native {
+			return "Enable Direct Reve for review.respond in Booking accounts."
+		}
+		return ""
 	case p.Routes[b.OpReviews].Effective != b.Simulation:
 		return "Restore simulator review.read access in Booking accounts."
 	case route.Effective != b.Simulation:
@@ -86,7 +97,7 @@ func (v guestReview) apply(ctx context.Context, tx pgx.Tx, p bookingPolicy, acto
 	var detail string
 	switch in.Action {
 	case "assign":
-		if !v.Controller || !validID(in.Assignee) {
+		if v.Production || !v.Controller || !validID(in.Assignee) {
 			return pgx.ErrNoRows
 		}
 		err = tx.QueryRow(ctx, `SELECT u.name FROM property_members m JOIN users u ON u.id=m.user_id
@@ -138,6 +149,9 @@ func (v guestReview) apply(ctx context.Context, tx pgx.Tx, p bookingPolicy, acto
 }
 
 func (v guestReview) publish(ctx context.Context, tx pgx.Tx, p bookingPolicy, in reviewAction) (string, error) {
+	if v.Production && in.Lost {
+		return "", invalidBooking("Lost receipts can only be simulated on test accounts.")
+	}
 	var draft, id string
 	if err := tx.QueryRow(ctx, "SELECT draft,coalesce(proposal::text,'') FROM guest_reviews WHERE id=$1", v.ID).Scan(&draft, &id); err != nil {
 		return "", err
@@ -151,6 +165,15 @@ func (v guestReview) publish(ctx context.Context, tx pgx.Tx, p bookingPolicy, in
 		if draft == "" || v.Outcome == "approval" || v.Outcome == "manual" {
 			return "", workConflict("Prepare a draft or decide the existing proposal.")
 		}
+		if p.service != nil {
+			var duplicate bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_host_actions WHERE mapping_id=$1 AND feature=30 AND fields->>'review'=$2 AND started_at IS NOT NULL AND (checked_at IS NULL OR outcome='verified'))`, v.Mapping, v.External).Scan(&duplicate); err != nil {
+				return "", err
+			}
+			if duplicate {
+				return "", workConflict("Check the existing host guide response first.")
+			}
+		}
 		id = in.ID
 	} else if id == "" || v.Outcome == "confirmed" || v.Outcome == "declined" {
 		return "", workConflict("Select an outstanding proposal.")
@@ -159,7 +182,28 @@ func (v guestReview) publish(ctx context.Context, tx pgx.Tx, p bookingPolicy, in
 	if err != nil {
 		return "", err
 	}
-	err = p.act(ctx, tx, bookingIntent{ID: id, Operation: b.OpRespondToReview, Workflow: "guest.review", Request: request}, in.Action, v.dispatch)
+	dispatch := v.dispatch
+	if p.service != nil {
+		dispatch = func(ctx context.Context, tx pgx.Tx, p bookingPolicy, a bookingProposal, check bool) (bool, error) {
+			if check || a.Method != manualService || in.External != v.External {
+				return false, invalidBooking("Verify the original review ID in the channel.")
+			}
+			if err := p.serviceReceipt(ctx, tx, id, in.Listing, in.Room, in.Receipt); err != nil {
+				return false, err
+			}
+			var saved reviewIntent
+			if err := json.Unmarshal(a.Request, &saved); err != nil {
+				return false, err
+			}
+			if saved.Review != v.ID || saved.Revision != v.Revision || saved.Response != draft {
+				return false, workConflict("Check the original review and response.")
+			}
+			_, err := tx.Exec(ctx, `INSERT INTO guest_review_receipts(operation_id,review_id,revision,published_by,external_id,response)
+                VALUES($1,$2,$3,$4,$5,$6)`, a.ID, v.ID, v.Revision, p.admin, in.Receipt, draft)
+			return err == nil, err
+		}
+	}
+	err = p.act(ctx, tx, bookingIntent{ID: id, Operation: b.OpRespondToReview, Workflow: "guest.review", Request: request}, in.Action, dispatch)
 	if err != nil {
 		return "", err
 	}
@@ -174,7 +218,7 @@ func (v guestReview) dispatch(ctx context.Context, tx pgx.Tx, p bookingPolicy, a
 	if err := json.Unmarshal(a.Request, &saved); err != nil {
 		return false, err
 	}
-	if saved.Review != v.ID || a.Method != b.Simulation {
+	if saved.Review != v.ID || (a.Method != b.Simulation && !(p.Native && a.Method == b.Native)) {
 		return false, workConflict("Verify the original review and connection.")
 	}
 	if !check {

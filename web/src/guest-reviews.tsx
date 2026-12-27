@@ -1,5 +1,6 @@
+import { type ServiceDirectory as Directory, serviceUnits, ChannelReceipt } from "./guest-service";
 import { useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useApi, operationFor } from "./api";
 import { RecordView } from "./records";
 import { scheduleDate, serviceName, useSave } from "./scheduling";
@@ -8,6 +9,7 @@ const endpoint = "/booking/reviews";
 const reviews = "/workspace/guest-reviews";
 const accounts = "/workspace/properties/booking-accounts";
 type Review = {
+  production: boolean; mappingId?: string; listing?: string; room?: string; destination?: string;
   id: string; property: string; propertyId: string; unit: string; channel: string; externalId: string;
   version: number; revision: number; rating: number; scale: number; reviewedAt: string; replyUntil?: string;
   withdrawn: boolean; assignee: string; resolved: boolean; outcome: string; controller: boolean; stayId?: string;
@@ -19,26 +21,19 @@ type Detail = Review & {
   history: { revision: number; rating?: number; scale?: number; body?: string; at: string }[];
   team: { id: string; name: string }[];
 };
-type Directory = {
-  properties: { id: string; name: string; units: { id: string; name: string }[] }[];
-  connections: { id: string; account: { channel: string; externalId: string };
-    listings: { propertyId: string; unitId: string; state: string }[] }[];
-};
 
 function ImportReview({ directory }: { directory: Directory }) {
   const api = useApi();
   const navigate = useNavigate();
   const { saving, save, error } = useSave();
   const [withdrawn, withdraw] = useState(false);
-  const units = directory.connections.flatMap(c => c.listings.filter(l => l.state === "confirmed").map(l => {
-    const p = directory.properties.find(p => p.id === l.propertyId);
-    return { connectionId: c.id, unitId: l.unitId,
-      name: [p?.name, p?.units.find(u => u.id === l.unitId)?.name, c.account.channel, c.account.externalId].join(" · ") };
-  }));
-  if (!units.length) return null;
-  return <details>
-    <summary>Simulate a review or revision</summary>
-    <p>Use fictional details only. Choose the simulator for review.read in <Link to={accounts}>Booking accounts</Link>.</p>
+  const [params] = useSearchParams();
+  const units = serviceUnits(directory, "review.read", params.get("mapping"));
+  if (!units.length) return <p>Review import requires permission for this assignment. Guests review Direct Reve stays from My trips.</p>;
+  return <details open={params.has("mapping")}>
+    <summary>Import a review or revision</summary>
+    <p>For production, copy permitted content and the exact reply window from the authorized channel.
+      Use fictional details for synthetic accounts. Check review.read in <Link to={accounts}>Booking accounts</Link>.</p>
     <form className="task-form" onSubmit={event => {
       event.preventDefault();
       const data = new FormData(event.currentTarget);
@@ -46,7 +41,7 @@ function ImportReview({ directory }: { directory: Directory }) {
       const unit = units[Number(get("unit"))];
       void save(async () => {
         const result = await api<{ id: string }>(endpoint, { method: "POST", body: {
-          connectionId: unit.connectionId, unitId: unit.unitId, externalId: get("external"), revision: Number(get("revision")),
+          mappingId: unit.mappingId, connectionId: unit.connectionId, unitId: unit.unitId, externalId: get("external"), revision: Number(get("revision")),
           reviewedAt: new Date(get("reviewedAt")).toISOString(), reference: get("reference"), withdrawn,
           rating: Number(get("rating")), scale: Number(get("scale")), body: get("body"),
           replyUntil: get("until") ? new Date(get("until")).toISOString() : undefined,
@@ -78,16 +73,18 @@ function summary(r: Review) {
 
 function ReviewList({ items }: { items: Review[] }) {
   const [open, filter] = useState(false);
-  const rows = items.filter(r => !open || !r.resolved);
+  const [params] = useSearchParams();
+  const rows = items.filter(r => (!params.has("mapping") || params.get("mapping") === r.mappingId) && (!open || !r.resolved));
   return <>
     <h1>Guest reviews</h1>
-    <p>Simulated public responses. Track internal follow-up here even after the guest conversation closes.</p>
+    <p>Keep follow-up private. Check each response in its original channel or in the Direct guest’s trip.</p>
+    {params.has("mapping") && <Link to={reviews}>All reviews</Link>}
     <RecordView<Directory> path="/booking/accounts">{d => <ImportReview directory={d}/>}</RecordView>
     <label><input type="checkbox" checked={open} onChange={e => filter(e.target.checked)}/> Open follow-up only</label>
     {!rows.length && <p>No matching reviews. Check your assignments or <Link to={accounts}>booking accounts</Link>.</p>}
     <ul className="records">{rows.map(r => <li key={r.id}><Link to={reviews + "/" + r.id}>
       <strong>{r.property} · {summary(r)}</strong>
-      <span>{r.channel} · {r.unit} · {r.externalId} · {scheduleDate(r.reviewedAt)}</span>
+      <span>{r.production ? "Production" : "Simulator"} · {r.channel} · {r.unit} · {r.externalId} · {scheduleDate(r.reviewedAt)}</span>
       <span>{r.assignee} · Follow-up {r.resolved ? "resolved" : "open"}</span>
     </Link></li>)}</ul>
   </>;
@@ -124,7 +121,8 @@ function ReviewDetail({ initial, path }: { initial: Detail; path: string }) {
     {error && <p className="error" role="alert">{error}</p>}
     <fieldset disabled={saving}>
       <section>
-        <h2>Public response · Simulator</h2>
+        <h2>{r.mappingId ? "Manual channel response" : r.production ? "Private response · Direct Reve" : "Public response · Simulator"}</h2>
+        {r.mappingId && <p>Listing {r.listing} · Room {r.room}. Reve records the result without posting to the channel.</p>}
         {r.replyUntil && <p>Reply until {scheduleDate(r.replyUntil)}</p>}
         {r.published ? <>
           <p>{r.published.response}</p>
@@ -132,10 +130,10 @@ function ReviewDetail({ initial, path }: { initial: Detail; path: string }) {
         </> : <>
           {r.reason && <p role="status">{r.reason}</p>}
           {r.controller && <Link to={accounts}>Booking accounts</Link>}
-          {r.draft && <p>Saved public draft · {r.draft}</p>}
-          {editable && <details><summary>Compose public draft</summary>
+          {r.draft && <p>Saved response · {r.draft}</p>}
+          {editable && <details><summary>Compose response</summary>
             <div className="task-form">
-              <p>Choose public phrases. Guest details, evidence and internal notes stay private.</p>
+              <p>Choose approved phrases. Guest details, evidence and internal notes stay private.</p>
               {r.options.map((group, i) => <label key={i}>{["Opening", "Response", "Closing"][i]}
                 <select value={parts[i]} onChange={e => choose(parts.map((v, n) => i === n ? Number(e.target.value) : v))}>
                   {group.map((option, j) => <option key={j} value={j}>{option || "Omit"}</option>)}
@@ -146,12 +144,23 @@ function ReviewDetail({ initial, path }: { initial: Detail; path: string }) {
             </div>
           </details>}
           {r.controller && r.draft && editable && !r.reason && <div className="task-form">
-            <label><input type="checkbox" checked={lost} onChange={e => drop(e.target.checked)}/> Simulate a lost acknowledgment</label>
+            {!r.production && <label><input type="checkbox" checked={lost} onChange={e => drop(e.target.checked)}/> Simulate a lost acknowledgment</label>}
             <button onClick={() => act("propose", { lost })}>
               {r.mode === "automatic" ? "Publish saved response" : r.mode === "observation" ? "Record observation" : "Propose saved response"}
             </button>
           </div>}
-          {r.controller && deciding && <div className="work-actions">
+          {r.controller && deciding && r.mappingId && <form className="task-form" onSubmit={e => {
+            e.preventDefault();
+            act("decide", Object.fromEntries(new FormData(e.currentTarget)));
+          }}>
+            {!r.reason && <>
+              <p>Check for an existing reply before posting the approved response manually. <a href={r.destination} target="_blank" rel="noreferrer">Open channel</a></p>
+              <ChannelReceipt review/>
+              <button>Record verified response</button>
+            </>}
+            <button type="button" className="secondary" onClick={() => act("decline")}>Discard unsent response</button>
+          </form>}
+          {r.controller && deciding && !r.mappingId && <div className="work-actions">
             <button disabled={!!r.reason} onClick={() => act(r.outcome === "manual" ? "decide" : "approve")}>Approve and publish</button>
             <button className="secondary" onClick={() => act("decline")}>Discard proposal</button>
           </div>}
@@ -162,7 +171,7 @@ function ReviewDetail({ initial, path }: { initial: Detail; path: string }) {
       <section>
         <h2>Internal follow-up · {r.resolved ? "Resolved" : "Open"}</h2>
         <p>Assigned to {r.assignee}</p>
-        {r.controller && <form className="task-form" onSubmit={e => {
+        {r.controller && !r.production && <form className="task-form" onSubmit={e => {
           e.preventDefault(); act("assign", { assignee: new FormData(e.currentTarget).get("staff") });
         }}>
           <label>Responder<select name="staff">{r.team.map(member => <option key={member.id} value={member.id}>{member.name}</option>)}</select></label>

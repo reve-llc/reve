@@ -19,3 +19,7 @@ Compare Company expenses with the receipt. Find the spending reference in Financ
 ## Check a cancellation
 
 Ask the Admin to compare the revised booking with **Reservation quote changes** in the web pilot. Check the cancellation terms, penalty and any actual return of funds against separate evidence before adjusting the ledger.
+
+## Booking statements on web
+
+Follow [Reconcile an authorized stay](../../booking-accounting.md#reconcile-an-authorized-stay). Enter the evidence reference for each charge and deduction. Check partial receipts in order. Confirm the remaining balance and each Owner allocation before closing the period.
