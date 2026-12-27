@@ -257,6 +257,9 @@ func TestProductionRecoveryFairness(t *testing.T) {
 			var mapping string
 			f.check(f.db.QueryRow(ctx, "SELECT id FROM booking_mappings WHERE listing_key=$1", c.Listings[0].Key).Scan(&mapping))
 			bindings[i].Approval = testAPIApproval(mapping)
+			if cfg.Account.Channel == b.Agoda {
+				bindings[i].Agoda = testAgodaAccess(mapping)
+			}
 			if cfg.Account.Channel == b.Expedia {
 				bindings[i].Expedia = testExpediaAccess(mapping)
 			}

@@ -67,6 +67,12 @@ After an outage, [recover the missing changes](../../booking-pilot.md#reconcile-
 2. For a rate, compare the exact plan, currency, occupancy and pricing model. For a reply, verify the traveler and original room stay. Save the preparation and review each permission. Use an authorized API action or start a manual check.
 3. If a receipt is missing, choose **Check API receipt** or verify the original result in Partner Central. Confirm the allocation and any traveler thread. Keep disputed nights protected until all accounts reconcile. Share only the [guest trips link](../guest/FLOWS.md#review-an-expedia-trip).
 
+## Check an Agoda room
+
+1. In **Booking accounts → Agoda host guide**, check the [room and plan](../../vrbo-expedia-agoda.md#agoda-host-guide) against Agoda YCS. Compare 14 nights under **Nightly availability**. Verify closures separately in the property calendar.
+2. Open **Guest history**. Check the original booking ID, conversation and reply rights. Include text with permitted files. Omit restricted attachments. If messaging is unavailable, continue in YCS and keep booking retrieval active. Share only the [guest link](../guest/FLOWS.md#review-an-agoda-booking).
+3. Review the preparation. Use an approved API action or **Start manual check**. Check any outstanding receipt or verify the exact room and thread in YCS before recording the outcome. Leave disputed nights closed through reconciliation.
+
 ## Decide a stay
 
 1. On web, open **Properties → Booking accounts**, confirm the listing and physical unit, then check [routing](../../booking-routing.md), inventory and [service rules](../../reservation-jobs.md). Enable **Direct stays** for a [demo request](../guest/FLOWS.md#request-dates).

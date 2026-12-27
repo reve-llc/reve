@@ -143,15 +143,24 @@ func (v *emailView) load(ctx context.Context, tx pgx.Tx, id, admin string, route
 		v.VerifiedAt, v.TestedAt = nil, nil
 		v.Address = ""
 	}
+	agoda := !route.Simulated && route.Account.Channel == integration.Agoda
+	var messages, files []string
+	if agoda {
+		messages, files, err = agodaMailAccess(ctx, tx, id, admin, route)
+		if err != nil {
+			return err
+		}
+	}
 	rows, err := tx.Query(ctx, `SELECT d.id,d.message_id,d.received_at,d.outcome,d.reason,d.attempts,
 			COALESCE(n.kind,''),COALESCE(n.record_key,''),COALESCE(n.revision,0),
 			d.parser,COALESCE(d.original IS NOT NULL AND d.recipient=$4 AND d.received_at>now()-interval '30 days', false),
-			ARRAY(SELECT id::text FROM booking_email_files WHERE notice_id=n.id ORDER BY id)
+			ARRAY(SELECT id::text FROM booking_email_files WHERE notice_id=n.id AND (NOT $5 OR g.thread_id=ANY($7::uuid[])) ORDER BY id)
 		FROM booking_email_deliveries d LEFT JOIN booking_email_notices n ON n.id=d.notice_id
 		LEFT JOIN booking_units u ON u.id=n.unit_id
-		WHERE d.connection_id=$1 AND (n.id IS NULL OR EXISTS(
+		LEFT JOIN guest_messages g ON g.id=n.guest_message_id
+		WHERE d.connection_id=$1 AND (NOT $5 OR n.kind IS DISTINCT FROM 'message' OR g.thread_id=ANY($6::uuid[])) AND (n.id IS NULL OR EXISTS(
 			SELECT FROM property_members WHERE user_id=$2 AND property_id=u.property_id))
-		ORDER BY d.outcome='review' DESC,d.received_at DESC,d.id LIMIT 51 OFFSET $3`, id, admin, v.Offset, v.Address)
+		ORDER BY d.outcome='review' DESC,d.received_at DESC,d.id LIMIT 51 OFFSET $3`, id, admin, v.Offset, v.Address, agoda, messages, files)
 	v.Deliveries, err = collect(rows, err, pgx.RowToStructByPos[emailDelivery])
 	if len(v.Deliveries) > 50 {
 		v.More = true
@@ -204,6 +213,16 @@ func (a *app) bookingEmail(w http.ResponseWriter, r *http.Request, u user) {
 			route, err := loadMailRoute(ctx, tx, id, u.ID)
 			if err != nil {
 				return err
+			}
+			if !route.Simulated && route.Account.Channel == integration.Agoda {
+				_, threads, err := agodaMailAccess(ctx, tx, id, u.ID, route)
+				if err != nil {
+					return err
+				}
+				if err := tx.QueryRow(ctx, `SELECT f.id FROM booking_email_files f JOIN booking_email_notices n ON n.id=f.notice_id
+					JOIN guest_messages g ON g.id=n.guest_message_id WHERE f.id=$1 AND n.connection_id=$2 AND g.thread_id=ANY($3::uuid[])`, file, id, threads).Scan(&file); err != nil {
+					return err
+				}
 			}
 			if !route.Simulated && (route.Account.Channel == integration.Vrbo || route.Account.Channel == integration.Expedia) {
 				var mapping, listing, unit string

@@ -278,3 +278,71 @@ Include only verified permissions. Replace the mapping UUID after remapping.
   is unavailable, verify the original property, allocation, traveler
   thread and observed result in Partner Central before recording a status.
   Never repeat an uncertain action. Keep financial work simulated.
+
+## Agoda host guide
+
+In **Properties → Booking accounts**, connect a signed email relay or
+an authorized calendar. Compare the account, property and room in
+[Agoda YCS](https://ycs.agoda.com/). Confirm one physical unit per
+independently sellable room. Resolve ambiguous or pooled rooms with the
+owner before mapping. Use the Agoda property for the listing ID and the
+room for the external unit. A new assignment needs fresh verification.
+
+Add `agoda` under the connecting Admin and account in
+[`REVE_BOOKING_SOURCES`](booking-pilot.md#operator-setup). Key each room by
+its current mapping UUID. Include only verified permissions. The following
+example uses a private calendar, signed email, manual checks and one
+eligible conversation. It works without an API.
+
+```json
+{
+  "calendar": true,
+  "emailScopes": ["message.read", "inquiry.read", "conversation.read", "attachment.read"],
+  "agoda": {
+    "20000000-0000-4000-8000-000000000001": {
+      "propertyId": "listing", "roomId": "room",
+      "ratePlans": [{"id":"standard","currency":"USD"}],
+      "calendar": true,
+      "email": ["reservation.read","message.read","inquiry.read","conversation.read","attachment.read"],
+      "manual": ["availability.block","availability.release","rate.read","rate.update","message.send"],
+      "messaging": true,
+      "threads": {"guest-thread":{"state":"read_write","files":true}}
+    }
+  }
+}
+```
+
+- Test [forwarding](api.md#production-relay-contract) and configure the
+  room's private URL in `REVE_CALENDAR_SOURCES`. Keep both eligible methods
+  active. Use the same Agoda booking ID on every revision and as the
+  calendar reference when available. Compare notices on arrival against
+  15-minute snapshots. Resolve missing events in YCS before reopening.
+- Verify messaging enrollment and each thread with the authorized owner.
+  Use `read_only` for a readable conversation without reply rights.
+  Remove a thread to withhold it or set `messaging` to false for the room.
+  Refresh both the guide and Booking email. This withholds conversations,
+  associated preparations and downloads while booking notices continue.
+  To withdraw files alone set `files` to false. Attachments need separate
+  read access. Check file type, privacy, accompanying text and manual
+  send rights before uploading in YCS. Review automation drafts manually.
+- For a free approved adapter configure the
+  [program, host consent, mapping, URL and token](channel-adapters.md#airbnb-host-guide).
+  List each operation in both `approval.scopes` and the room's `api`.
+  Use `reservation.read` with `event.changes` for five-minute recovery
+  polls. Add `event.receive` for webhook delivery. Preserve event IDs and
+  positions. The API checks the [plan and currency](api.md#agoda-room-delivery)
+  on every change. Nightly reconciliation checks independent evidence.
+- Authorize `availability.block`, `rate.update` and `message.send`
+  individually as applicable. Each requires `operation.status`. Supply
+  writes can run without booking retrieval. A reply requires a linked
+  booking and a writable thread. Reauthorize the method after adding
+  permissions. Keep paid, browser automation and live finance routes off.
+- Compare the 14 local nights against YCS. Check each action's permissions.
+  Save and review the preparation. Choose the explicit API action or
+  **Start manual check**. Use YCS for releases and other unsupported
+  actions. When permission is missing, ask the authorized owner to verify
+  the result. Never repeat an uncertain change. Check the original receipt
+  or verify the property, room and any guest thread in YCS before recording
+  a status. Confirm each affected night separately in the property calendar.
+  Instant bookings remain possible until a closure is verified. Investigate
+  alerts and reconcile all linked accounts before restoring automatic acceptance.

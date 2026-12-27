@@ -32,6 +32,10 @@ Sign in at [Vrbo](https://www.vrbo.com/) with the original booking account. Chec
 
 Sign in to [Expedia trips](https://www.expedia.com/trips) with the original booking account. Check each room and date on the itinerary before changing or cancelling. Contact the [host](../admin/FLOWS.md#check-an-expedia-room) through the original conversation.
 
+## Review an Agoda booking
+
+Sign in to [Agoda](https://www.agoda.com/) with the original account. Open **My bookings** and compare the booking ID and dates. Ask the [host](../admin/FLOWS.md#check-an-agoda-room) for help in the original conversation.
+
 ## Leave a shared browser
 
 In **My trips**, choose **End guest access**. Cancel to keep the trip list. Confirm to end access and verify the browser no longer lists those trips. The reservation remains in place.

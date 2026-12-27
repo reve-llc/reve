@@ -40,6 +40,9 @@ func TestHostGuideClients(t *testing.T) {
 			EmailSender: mailSender, EmailDomain: mailDomain, EmailRelayKey: testRelayKey,
 			EmailScopes: []b.Operation{b.OpMessages, b.OpInquiries, b.OpConversations},
 		})
+		if provider == b.Agoda {
+			bindings[i].EmailScopes = append(bindings[i].EmailScopes, b.OpAttachment)
+		}
 		cfg, err := json.Marshal(bindings)
 		f.check(err)
 		t.Setenv("REVE_BOOKING_SOURCES", string(cfg))
@@ -63,8 +66,10 @@ func TestHostGuideClients(t *testing.T) {
 		change(bookingChange{Action: "confirm", Key: c.Listings[0].Key, PropertyID: pid, NewUnit: "Guest house"})
 		var mapping string
 		f.check(f.db.QueryRow(t.Context(), "SELECT id FROM booking_mappings WHERE listing_key=$1", c.Listings[0].Key).Scan(&mapping))
-		if provider == b.Vrbo || provider == b.Expedia {
-			if provider == b.Expedia {
+		if provider == b.Vrbo || provider == b.Expedia || provider == b.Agoda {
+			if provider == b.Agoda {
+				bindings[i].Agoda = testAgodaAccess(mapping)
+			} else if provider == b.Expedia {
 				bindings[i].Expedia = testExpediaAccess(mapping)
 			} else {
 				bindings[i].Vrbo = testVrboRental(code, mapping)

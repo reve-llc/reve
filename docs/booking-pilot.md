@@ -460,3 +460,44 @@ second send.
 All evidence above is synthetic, including the production-handler tests.
 No live account, vendor format, grant, traveler, payment, calendar,
 mailbox or external provider write was used or certified.
+
+## Agoda host guide rehearsal
+
+Use the [local PostgreSQL and Chrome setup](#airbnb-host-guide-rehearsal)
+with disposable data and the [Agoda room contract](vrbo-expedia-agoda.md#agoda-host-guide).
+
+```sh
+npm --prefix web run build
+go test -count=1 ./server/integration/...
+go test -count=1 -v -run 'TestAgoda|TestBookingChannel|TestProduction|TestVerifiedBookingEmail|TestCalendar|TestUnitProtection|TestBookingMoneyGrouped|TestRecovery|TestIndependentSourceRevisions' ./server
+REVE_TEST_PROVIDER=agoda go test -count=1 -run '^TestHostGuideClients$' ./server
+```
+
+In the #122 rehearsal, `TestAgodaHostActions` logged the method and human
+fallback for all 37 tasks. Each of the 21 preparations was refused a
+manual start without permission and checked again after restoration.
+Disconnected methods were unavailable. Chrome checked two accounts with
+the same external IDs, guest history, 14-night comparisons, all task
+selectors and forms, conflicting acceptance and a verified claim after
+refresh. Layout checks used widths of 390 and 1280 CSS pixels.
+
+A separate local Chrome check used a test bridge with API booking
+retrieval disabled. Casa Maré and Villa Jacaranda each sent one block,
+one rate and one reply. A mismatched receipt required one status lookup
+per account. After revoking Casa messaging, the thread and old PDF were
+inaccessible. Two signed copies of an amendment updated the stay once.
+Villa retained access.
+
+| Tasks | Local evidence | Outstanding verification and human path |
+| --- | --- | --- |
+| 1–6 | All six email, calendar and webhook orders plus poll replay produced one stay. Calendar alone protected dates and disappearance opened a review. Paid access failed. Both free sources continued after API revocation. | Check the owner, mapped room, calendar and sender. Review gaps in Agoda YCS and reconcile before reopening. |
+| 7–12 | Drafts, media rights, edits, publication, sales and unlisting used separate local preparations and verified manual outcomes. | Check existing content, rights and actual sales state in YCS. Keep the mapping for existing stays. |
+| 13–17 | A supply-only bridge verified a rate with no reservation poll. Wrong plan, currency, duplicates and missing rights were denied. Two inventory echoes triggered zero additional writes. A failed closure held approval through recovery. Interrupted and uninterrupted results matched. | Verify local counts against YCS. Check closure by night. Instant bookings remain possible until verified. Release rooms manually and check fees and restrictions separately. |
+| 18–22 | A queued change required its original grant on replay. Cross-property booking reuse failed. Cancellation survived a stale amendment. | Verify request, original booking ID and changed dates in YCS. Share only the guest link. |
+| 23–28 | Duplicate retrieval retained one thread. Messaging revocation withheld replies, files, private history and downloads during an amendment and a room block. Another Owner was denied. A pending reply held its own conversation only. The six source orders each produced six jobs across two sweeps. | Check enrollment, writable state, files, text and automation permissions. Look up an uncertain reply before sending again. Review staffing conflicts. |
+| 29–33 | Review, response, complaint, claim and case preparations required permission to begin a manual check. No external filing occurred. | Check publication rights, deadlines, case evidence and decisions in YCS or with support. |
+| 34–37 | A simulated USD 200.00 charge and USD 20.00 commission matched USD 180.00 and balanced journals. | Verify statement access and property allocations. Keep unmatched amounts outstanding. |
+
+These tests used synthetic fixtures, including the production handlers.
+No live grant, provider format, calendar, mailbox, traveler, external write
+or financial transfer was certified.

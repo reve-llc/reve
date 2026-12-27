@@ -4,7 +4,7 @@
 
 | Area | Acceptance criteria |
 | --- | --- |
-| Identity | Keep demo trips available only in the original browser for up to 90 days per conversation. Explain shared-browser visibility. Do not promise email recovery or cross-device transfer. Guest access grants no workspace role. Direct Airbnb, Booking.com, Vrbo and Expedia guests to the original channel without sharing a Reve session or internal identifiers. |
+| Identity | Keep demo trips available only in the original browser for up to 90 days per conversation. Explain shared-browser visibility. Do not promise email recovery or cross-device transfer. Guest access grants no workspace role. Direct Airbnb, Booking.com, Vrbo, Expedia and Agoda guests to the original channel without sharing a Reve session or internal identifiers. |
 | Search | Accept eligible dates within the next 60 days and a valid party size. Use local property dates with exclusive checkout. Return only published, available demo homes for dated searches. Preserve the search when returning from detail. |
 | Quote | Distinguish an undated rate from a dated total. Show currency, nights and party size. Require a current quote in one currency before requesting dates. Explain when the dates or price must be checked again. |
 | Inquiry and hold | Require a guest name and text for a question. An inquiry holds no dates. A direct request holds the unit for 15 minutes pending a decision. Show expiry and prevent duplicate submissions while saving. Reuse the operation ID for an unchanged retry. |

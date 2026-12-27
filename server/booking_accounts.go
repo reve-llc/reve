@@ -394,7 +394,7 @@ func requireBookingMethod(ctx context.Context, tx pgx.Tx, id string, method inte
 			if err := approvedAPI(ctx, tx, id, cfg); err != nil {
 				return err
 			}
-			if err := access.Require(integration.OpChanges); err != nil {
+			if err := access.Require(integration.OpChanges); err != nil && (access.Account.Channel != integration.Agoda || op == integration.OpReservations || op == integration.OpNotifications) {
 				return err
 			}
 		}

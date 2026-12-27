@@ -7,7 +7,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	b "github.com/reve-llc/reve/server/integration"
-	"github.com/reve-llc/reve/server/integration/channel"
 )
 
 func (cfg bookingSourceConfig) roomMappings(property, roomType string) []string {
@@ -88,7 +87,7 @@ type lodgingNight struct {
 	Oversold   bool   `json:"oversold"`
 }
 
-func (h hostScope) lodgingNights(ctx context.Context, tx pgx.Tx, a channel.ExpediaAccess, start string) ([]lodgingNight, error) {
+func (h hostScope) lodgingNights(ctx context.Context, tx pgx.Tx, ids []string, start string) ([]lodgingNight, error) {
 	if start == "" {
 		zone, err := guestZone(ctx, tx, bookingPolicy{admin: h.admin, property: h.property})
 		if err != nil {
@@ -99,7 +98,6 @@ func (h hostScope) lodgingNights(ctx context.Context, tx pgx.Tx, a channel.Exped
 	if date, err := time.Parse(time.DateOnly, start); err != nil || date.Year() < 1 {
 		return nil, invalidBooking("Choose a valid first night.")
 	}
-	ids := bookingSource(h.admin, h.account).roomMappings(h.listing, a.Type)
 	rows, err := tx.Query(ctx, `WITH rooms AS (
 		SELECT m.id,u.id AS unit FROM booking_mappings m JOIN booking_listings l ON l.id=m.listing_key JOIN booking_units u ON u.id=m.unit_id
 		WHERE m.id=ANY($1::uuid[]) AND u.property_id=$2 AND l.connection_id=$3 AND l.listing_id=$4 AND m.ended_at IS NULL AND l.state='confirmed'

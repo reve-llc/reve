@@ -14,7 +14,7 @@ import (
 )
 
 type hostScope struct {
-	dispatch                                                  *channel.ExpediaWrite
+	dispatch                                                  *channel.HostWrite
 	admin, connection, mapping, property, unit, listing, room string
 	account                                                   b.BookingAccount
 	simulated                                                 bool
@@ -22,6 +22,7 @@ type hostScope struct {
 }
 
 type hostView struct {
+	Agoda        *agodaView                           `json:"agoda,omitempty"`
 	Nights       []lodgingNight                       `json:"nights,omitempty"`
 	Lodging      *channel.ExpediaAccess               `json:"lodging,omitempty"`
 	Rental       *rentalView                          `json:"rental,omitempty"`
@@ -84,7 +85,7 @@ func (a *app) bookingHost(w http.ResponseWriter, r *http.Request, u user) {
 	var v hostView
 	deliver := post && in.Action == "check"
 	if post && in.Action == "dispatch" {
-		h.dispatch = &channel.ExpediaWrite{}
+		h.dispatch = &channel.HostWrite{}
 	}
 	run := func(tx pgx.Tx) error {
 		v = hostView{}
@@ -110,7 +111,11 @@ func (a *app) bookingHost(w http.ResponseWriter, r *http.Request, u user) {
 			a := bookingSource(h.admin, h.account).lodging(h.mapping, h.listing, h.room)
 			v.Lodging = &a
 		}
-		if h.account.Channel == b.BookingCom || h.account.Channel == b.Vrbo || h.account.Channel == b.Expedia {
+		if h.account.Channel == b.Agoda && !h.simulated {
+			a := bookingSource(h.admin, h.account).agodaRoom(h.mapping, h.listing, h.room)
+			v.Agoda = &agodaView{access: a, Plans: a.Plans, Manual: a.Manual, Messaging: a.Messaging, Mapped: a.Room != ""}
+		}
+		if h.account.Channel != b.Airbnb {
 			v.Requirements = map[b.Operation]channel.Requirement{}
 			for _, f := range v.Features {
 				for _, op := range f.Operations {
@@ -138,7 +143,7 @@ func (a *app) bookingHost(w http.ResponseWriter, r *http.Request, u user) {
 				return pgx.ErrNoRows
 			}
 			if deliver {
-				err = h.deliverExpedia(ctx, tx, v, in)
+				err = h.deliverHostAction(ctx, tx, v, in)
 			} else {
 				err = h.apply(ctx, tx, v, in)
 			}
@@ -146,8 +151,14 @@ func (a *app) bookingHost(w http.ResponseWriter, r *http.Request, u user) {
 				return err
 			}
 		}
+		var rooms []string
 		if v.Lodging != nil && v.Lodging.Type != "" {
-			v.Nights, err = h.lodgingNights(ctx, tx, *v.Lodging, r.URL.Query().Get("night"))
+			rooms = bookingSource(h.admin, h.account).roomMappings(h.listing, v.Lodging.Type)
+		} else if v.Agoda != nil && v.Agoda.Mapped {
+			rooms = []string{h.mapping}
+		}
+		if len(rooms) > 0 {
+			v.Nights, err = h.lodgingNights(ctx, tx, rooms, r.URL.Query().Get("night"))
 			if err != nil {
 				return err
 			}
@@ -216,6 +227,9 @@ func (h hostScope) permissions(ctx context.Context, tx pgx.Tx, v *hostView) erro
 			}
 		}
 		for _, cap := range caps {
+			if v.Agoda != nil && !v.Agoda.access.Allows(method, cap.Operation) {
+				continue
+			}
 			if a := v.Lodging; a != nil {
 				if method == b.Email && cap.Operation != b.OpSync && !slices.Contains(a.Email, cap.Operation) {
 					continue
@@ -261,11 +275,26 @@ func (h hostScope) load(ctx context.Context, tx pgx.Tx, v *hostView) error {
 		return err
 	}
 	inbox := (v.Rental == nil || v.Rental.Inbox) && v.lodgingInbox()
+	var readable, writable, files []string
+	if v.Agoda != nil {
+		for id := range v.Agoda.access.Threads {
+			thread := v.Agoda.access.Thread(id)
+			if thread.State != "" {
+				readable = append(readable, id)
+				if thread.State == "read_write" {
+					writable = append(writable, id)
+				}
+				if thread.Files && slices.Contains(v.Methods[b.OpAttachment], b.Email) {
+					files = append(files, id)
+				}
+			}
+		}
+	}
 	rows, err := tx.Query(ctx, `SELECT a.bridge_hash IS NOT NULL,a.id,a.feature,a.fields,a.prepared_at,a.started_at,a.checked_at,coalesce(a.outcome,''),coalesce(a.receipt,'')
         FROM booking_host_actions a LEFT JOIN guest_threads t ON t.id=a.thread_id WHERE a.mapping_id=$1
-        AND (a.thread_id IS NULL OR ($2 AND NOT t.purged AND t.retain_until>now()
+        AND (a.thread_id IS NULL OR ($2 AND ($5 OR (t.external_id=ANY($6::text[]) AND NOT t.ambiguous AND (a.feature<>26 OR t.external_id=ANY($7::text[])))) AND NOT t.purged AND t.retain_until>now()
 			AND CASE WHEN t.reference='' THEN $3::boolean ELSE $4::boolean END))
-        ORDER BY a.checked_at IS NULL DESC,a.prepared_at DESC`, h.mapping, inbox, v.threadAccess(b.OpInquiries), v.threadAccess(b.OpConversations))
+        ORDER BY a.checked_at IS NULL DESC,a.prepared_at DESC`, h.mapping, inbox, v.threadAccess(b.OpInquiries), v.threadAccess(b.OpConversations), v.Agoda == nil, readable, files)
 	v.History, err = collect(rows, err, pgx.RowToStructByPos[hostAction])
 	if err != nil {
 		return err
@@ -296,7 +325,8 @@ func (h hostScope) load(ctx context.Context, tx pgx.Tx, v *hostView) error {
 	}
 	// Revisions order a single notice. When distinct notices share a
 	// timestamp, surface a pending decision before an earlier inquiry.
-	rows, err = tx.Query(ctx, `SELECT t.external_id,t.reference,coalesce(b.state,''),coalesce((
+	rows, err = tx.Query(ctx, `SELECT t.reply_until>now() AND coalesce(t.external_id=ANY($9::text[]),false),
+		coalesce(t.external_id=ANY($10::text[]),false),t.external_id,t.reference,coalesce(b.state,''),coalesce((
 		SELECT stage FROM (
             SELECT DISTINCT ON (m.external_id) n.details->>'Stage' AS stage, m.sent_at
             FROM booking_email_notices n JOIN guest_messages m ON m.id=n.guest_message_id
@@ -309,14 +339,16 @@ func (h hostScope) load(ctx context.Context, tx pgx.Tx, v *hostView) error {
         FROM guest_threads t LEFT JOIN booking_sync_stays b ON b.connection_id=t.connection_id AND b.unit_id=t.unit_id
         AND b.identity='stay:'||t.reference AND b.kind='reservation.read' AND EXISTS(
             SELECT FROM booking_current_sources e WHERE e.mapping_id=$3 AND e.stay_id=b.id AND e.kind='reservation.read')
-        WHERE t.connection_id=$1 AND t.unit_id=$2 AND NOT t.purged AND NOT t.ambiguous AND t.retain_until>now()
+        WHERE t.connection_id=$1 AND t.unit_id=$2 AND ($7 OR t.external_id=ANY($8::text[])) AND NOT t.purged AND NOT t.ambiguous AND t.retain_until>now()
         AND ($4 OR t.host_mapping=$3) AND CASE WHEN t.reference='' THEN $5::boolean ELSE $6::boolean END
-        ORDER BY t.external_id`, h.connection, h.unit, h.mapping, h.simulated, v.threadAccess(b.OpInquiries), v.threadAccess(b.OpConversations))
+        ORDER BY t.external_id`, h.connection, h.unit, h.mapping, h.simulated, v.threadAccess(b.OpInquiries), v.threadAccess(b.OpConversations), v.Agoda == nil, readable, writable, files)
 	v.Threads, err = collect(rows, err, pgx.RowToStructByPos[hostThread])
 	return err
 }
 
 type hostThread struct {
+	Writable  bool     `json:"writable,omitempty"`
+	Files     bool     `json:"files,omitempty"`
 	Thread    string   `json:"thread"`
 	Reference string   `json:"reference"`
 	State     string   `json:"state"`

@@ -38,10 +38,17 @@ const expediaMail = "Notification: confirmation\nItinerary number: ABC\nRevision
 func TestExpediaHostActions(t *testing.T) { testHostActions(t, b.Expedia) }
 func TestExpediaPayout(t *testing.T)      { testChannelPayout(t, b.Expedia) }
 
-func expediaAPI(f *hostFixture, extra ...b.Operation) func(int, ...bookingObservation) {
+func roomAPI(f *hostFixture, extra ...b.Operation) func(int, ...bookingObservation) {
 	f.binding.APIURL, f.binding.APIToken = "https://example.test/adapter", "fixture"
 	f.binding.Approval = testAPIApproval(f.mapping)
 	f.binding.Approval.Scopes = append(f.binding.Approval.Scopes, extra...)
+	for id, a := range f.binding.Agoda {
+		if id != f.mapping {
+			f.binding.Approval.Mappings = append(f.binding.Approval.Mappings, id)
+		}
+		a.API = append(a.API, extra...)
+		f.binding.Agoda[id] = a
+	}
 	for id, a := range f.binding.Expedia {
 		if id != f.mapping {
 			f.binding.Approval.Mappings = append(f.binding.Approval.Mappings, id)
@@ -94,7 +101,7 @@ func expediaSecond(f *hostFixture, property string) string {
 func TestExpediaRoomScopes(t *testing.T) {
 	f := newHostForChannel(t, villaID, "Villa Jacaranda", b.Expedia)
 	second := expediaSecond(f, villaID)
-	post := expediaAPI(f)
+	post := roomAPI(f)
 	a, c := expediaEvent(1, "room", "A"), expediaEvent(2, "second", "B")
 	first, other := f.binding.Expedia[f.mapping], f.binding.Expedia[second]
 	denied := other
@@ -159,7 +166,7 @@ func TestExpediaRoomScopes(t *testing.T) {
 func TestExpediaCrossProperty(t *testing.T) {
 	f := newHostForChannel(t, villaID, "Villa Jacaranda", b.Expedia)
 	expediaSecond(f, casaID)
-	post := expediaAPI(f)
+	post := roomAPI(f)
 	post(409, expediaEvent(1, "room", "A"), expediaEvent(2, "second", "B"))
 	f.expect("SELECT count(*) FROM booking_sync_events", 0)
 	f.do("GET", strings.Replace(f.path, villaID, casaID, 1), nil, f.manager, f.headers, 404)
@@ -169,11 +176,11 @@ func TestExpediaDispatch(t *testing.T) {
 	f := newHostForChannel(t, casaID, "Casa Maré", b.Expedia)
 	f.send("booking", expediaMail)
 	f.send("guest", strings.Replace(hostMessage, "inquiry", "message", 1)+"Itinerary number: ABC\n")
-	expediaAPI(f, b.OpOperationStatus, b.OpUpdateRates, b.OpSendMessage)
+	roomAPI(f, b.OpOperationStatus, b.OpUpdateRates, b.OpSendMessage)
 	orig := calendarClient
 	t.Cleanup(func() { calendarClient = orig })
 	writes, checks := 0, 0
-	var receipt channel.ExpediaReceipt
+	var receipt channel.HostReceipt
 	calendarClient = &http.Client{Transport: fixtureCalendarTransport(func(r *http.Request) (*http.Response, error) {
 		id := r.URL.Query().Get("operationId")
 		if r.Header.Get("Authorization") != "Bearer fixture" || !validID(id) {
@@ -181,12 +188,12 @@ func TestExpediaDispatch(t *testing.T) {
 		}
 		if r.Method == "POST" {
 			writes++
-			var w channel.ExpediaWrite
+			var w channel.HostWrite
 			if json.NewDecoder(r.Body).Decode(&w) != nil || w.ID != id || r.Header.Get("Idempotency-Key") != id || w.Account != f.binding.Account.ExternalID || w.Property != "listing" || w.Allocation != "room" || w.Type != "suite" || string(w.Operation) != r.URL.Query().Get("operation") {
 				return nil, errors.New("wrong target")
 			}
 			f.expect("SELECT count(*) FROM booking_host_actions WHERE id=$1 AND started_at IS NOT NULL AND checked_at IS NULL", 1, id)
-			receipt = channel.ExpediaReceipt{ID: id, Operation: w.Operation, Hash: hex.EncodeToString(w.Hash()), State: "confirmed", Receipt: "receipt-" + id}
+			receipt = channel.HostReceipt{ID: id, Operation: w.Operation, Hash: hex.EncodeToString(w.Hash()), State: "confirmed", Receipt: "receipt-" + id}
 			if w.Operation == b.OpSendMessage {
 				if w.Thread != "guest-thread" || w.Reference != "ABC" || w.Text != "Welcome!" {
 					t.Error("wrong recipient")
@@ -269,7 +276,7 @@ func TestExpediaUnassigned(t *testing.T) {
 			f := newHostForChannel(t, villaID, "Villa", b.Expedia)
 			expediaSecond(f, villaID)
 			f.path += "&night=2096-05-01"
-			post := expediaAPI(f)
+			post := roomAPI(f)
 			if method == b.Email {
 				raw := fixtureEmail("unresolved", "Template: expedia/v1\nAccount: Villa\nListing: listing\n"+expediaMail+"Room type ID: suite\nRoom stay ID: A\n", "")
 				f.do("POST", "/api/v1/booking/email/"+f.account.ID, raw, f.mail.Bearer, relayEnvelope(f.account, f.mail.Address, "verified", raw), 202)
@@ -297,7 +304,8 @@ func TestExpediaUnassigned(t *testing.T) {
 	}
 }
 
-func TestExpediaSources(t *testing.T) {
+func TestExpediaSources(t *testing.T) { testRoomSources(t, b.Expedia) }
+func testRoomSources(t *testing.T, provider b.Channel) {
 	for i, order := range []string{"ACE", "EAC", "CEA", "AEC", "ECA", "CAE"} {
 		t.Run(order, func(t *testing.T) {
 			ctx := t.Context()
@@ -305,11 +313,16 @@ func TestExpediaSources(t *testing.T) {
 			if i%2 == 1 {
 				pid, name = villaID, "Villa Jacaranda"
 			}
-			f := newHostForChannel(t, pid, name, b.Expedia)
+			f := newHostForChannel(t, pid, name, provider)
 			jobs := &operationsFixture{syncFixture: f.syncFixture, property: f.property, id: f.account.ID}
 			jobs.configure("automatic", "inspector@example.test")
-			post := expediaAPI(f)
+			post := roomAPI(f)
 			e := expediaEvent(1, "room", "A")
+			mail := expediaMail + "Room stay ID: A\n"
+			if provider == b.Agoda {
+				e = agodaEvent(1)
+				mail = agodaMail
+			}
 			now := time.Now().UTC().Add(time.Minute)
 			calendar := func(entries string) {
 				f.check(runCalendars(ctx, f.db, now, func(context.Context, string) ([]byte, error) {
@@ -320,14 +333,14 @@ func TestExpediaSources(t *testing.T) {
 			for j, source := range order {
 				switch source {
 				case 'C':
-					calendar(calendarEntry("room-a", 1, 1, 4, "X-REVE-RESERVATION-ID:ABC/A\r\n"))
+					calendar(calendarEntry("room-a", 1, 1, 4, "X-REVE-RESERVATION-ID:"+e.Reference+"\r\n"))
 					if j == 0 {
 						f.expect("SELECT count(*) FROM booking_sync_stays WHERE state='blocked'", 1)
 					}
 				case 'E':
-					f.send("book", expediaMail+"Room stay ID: A\n")
+					f.send("book", mail)
 					if i%2 == 0 {
-						f.send("book-copy", expediaMail+"Room stay ID: A\n")
+						f.send("book-copy", mail)
 					}
 				case 'A':
 					post(202, e)
@@ -351,7 +364,7 @@ func TestExpediaSources(t *testing.T) {
 			f.expect("SELECT count(*) FROM reservation_jobs", 6)
 			f.change(bookingChange{Action: "revoke", Method: b.OfficialAPI}, 200)
 			post(401, e)
-			f.send("other", strings.Replace(expediaMail, "ABC", "XYZ", 1))
+			f.send("other", strings.Replace(mail, "ABC", "XYZ", 1))
 			calendar("")
 			f.path += "&night=2096-05-01"
 			v := f.host(hostCommand{}, 200)
@@ -419,7 +432,7 @@ func TestExpediaSyntheticCapacity(t *testing.T) {
 func TestExpediaWebhookGap(t *testing.T) {
 	f := newHostForChannel(t, villaID, "Villa", b.Expedia)
 	next := expediaSecond(f, villaID)
-	post := expediaAPI(f)
+	post := roomAPI(f)
 	post(202, expediaEvent(2, "second", "B"))
 	previous := f.binding.Expedia[next]
 	pollOnly := previous
