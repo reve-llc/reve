@@ -21,7 +21,7 @@ type View = { agoda?:Agoda; nights?:Night[]; lodging?:Lodging; rental?:Rental; d
   threads: { writable?:boolean; files?:boolean; stage?:string; thread: string; reference: string; state: string; messages: string[] }[] };
 
 const labels: Record<string,string> = {
-  title:"Listing title", summary:"Details", locale:"Language", amenities:"Amenities", media:"Approved file reference",
+  status:"Stay status", title:"Listing title", summary:"Details", locale:"Language", amenities:"Amenities", media:"Approved file reference",
   licensed:"I checked media rights", field:"Listing field", before:"Current channel value", after:"Proposed value",
   content:"Required content is complete", amount:"Amount", currency:"Currency", arrival:"First night", departure:"Departure (excluded)",
   checked:"I checked availability", sales:"Requested sales state", reason:"Reason", inventory:"Inventory action",
@@ -34,7 +34,7 @@ const labels: Record<string,string> = {
 };
 const choices: Record<string,string[]> = {
   currency:["USD","DOP"], sales:["pause","resume"], inventory:["block","release"], checkin:["allowed","closed"],
-  checkout:["allowed","closed"], decision:["accept","decline"], type:["JPEG","PNG","PDF"],
+  checkout:["allowed","closed"], decision:["accept","decline","create"], status:["active","no_show","completed"], type:["JPEG","PNG","PDF"],
 };
 function field(name: string, view: View) {
   const label = labels[name];
@@ -89,7 +89,8 @@ function DamageFields({view,fields,saving}: {view:View; fields:string[]; saving:
   </>;
 }
 
-export function BookingHost({ connection, provider, listings, production }: {
+export function BookingHost({ connection, provider, listings, production, refreshCalendar }: {
+  refreshCalendar?: () => Promise<void>;
   connection: string; provider: string; listings: Listing[]; production: boolean;
 }) {
   const [key,select] = useState(listings[0]?.key);
@@ -98,22 +99,23 @@ export function BookingHost({ connection, provider, listings, production }: {
   const { propertyId, unitId } = listing;
   const path = "/booking/accounts/" + connection + "/host?" + new URLSearchParams({propertyId,unitId,listingKey:key});
   return <section>
-    <h2>{provider} host guide</h2>
+    {!refreshCalendar && <h2>{provider} host guide</h2>}
     <div className="task-form"><label>Mapped listing<select value={key} onChange={e => select(e.target.value)}>
       {listings.map(l => <option key={l.key} value={l.key}>{l.label} · {l.listingId} / {l.externalUnitId}</option>)}
     </select></label></div>
     <RecordView<View> path={path} key={path}>{initial =>
-      <Guide {...{initial, path, listing, provider, production}}/>
+      <Guide {...{initial, path, listing, provider, production, refreshCalendar}}/>
     }</RecordView>
   </section>;
 }
 
-function Guide({initial,path,listing,provider,production}: {
+function Guide({initial,path,listing,provider,production,refreshCalendar}: {
+  refreshCalendar?: () => Promise<void>;
   initial: View; path: string; listing: Listing; provider: string; production: boolean;
 }) {
   const api = useApi();
   const [view,setView] = useState(initial);
-  const [number,choose] = useState(5);
+  const [number,choose] = useState(refreshCalendar ? 18 : 5);
   const [id,setID] = useState(() => crypto.randomUUID());
   const [notice,setNotice] = useState("");
   const [night,setNight] = useState(initial.nights?.[0]?.night || "");
@@ -124,6 +126,7 @@ function Guide({initial,path,listing,provider,production}: {
     void save(async () => {
       const next = await api<View>(night ? path+"&night="+encodeURIComponent(night) : path, action === "refresh" ? {} : {method:"POST",body:{action,feature:number,mapping:view.mapping,...body}});
       setView(next);
+      if (refreshCalendar) await refreshCalendar();
       if (action === "prepare") setID(crypto.randomUUID());
       setNotice(success);
     });
@@ -139,7 +142,7 @@ function Guide({initial,path,listing,provider,production}: {
   const write = number === 14 && view.agoda ? "availability.block" : number === 15 ? "rate.update" : number === 25 ? "message.send" : "";
   const status = (view.lodging || view.agoda) && view.methods["operation.status"]?.includes("api");
   const dispatch = status && write && view.methods[write]?.includes("api");
-  const pending = view.history.filter(a => a.started && !a.checked);
+  const pending = view.history.filter(a => a.started && !a.checked && (!refreshCalendar || a.feature >= 18 && a.feature <= 21));
   const history = view.history.filter(a => a.feature === number);
   const threadTask = f.fields?.includes("thread");
   const canPrepare = (thread?:string) => !pending.some(a => a.fields.thread === thread &&
@@ -152,7 +155,7 @@ function Guide({initial,path,listing,provider,production}: {
     <p>{view.agoda || view.lodging ? "Production · review each " + provider + " permission" : production ? "Production · authorized reads" : "Synthetic · sample data only"} · Preparations stay in Reve until you act.
       {" "}No automated site actions or paid services. Keep private details out of drafts.</p>
     {view.approval && <p role="alert" className="error">Admin approval required for this unit. Instant bookings remain possible until closure is verified.</p>}
-    <p><Link to={"/workspace/properties/"+listing.propertyId+"/reservations"}>Property calendar and closures</Link></p>
+    {!refreshCalendar && <p><Link to={"/workspace/properties/"+listing.propertyId+"/reservations?unit="+listing.unitId}>Property calendar and closures</Link></p>}
     {view.agoda && <details open={[2,13,14,15,17,19,23,24,25,26,27].includes(number)}>
       <summary>Agoda property {listing.listingId} · Room {listing.externalUnitId}</summary>
       {!view.agoda.mapped && <p role="alert">Confirm this room and property in Agoda YCS before enabling access.</p>}
@@ -184,7 +187,7 @@ function Guide({initial,path,listing,provider,production}: {
       <button key={a.id} className="secondary" disabled={saving} onClick={() => choose(a.feature)}>{view.features[a.feature-1].name}</button>)}</p>}
     <div className="task-form">
       <label>Host task<select disabled={saving} value={number} onChange={e => {choose(Number(e.target.value));setNotice("");}}>
-        {view.features.map(item => <option key={item.number} value={item.number}>{item.number}. {item.name}</option>)}
+        {view.features.filter(item => !refreshCalendar || item.number >= 18 && item.number <= 21).map(item => <option key={item.number} value={item.number}>{item.number}. {item.name}</option>)}
       </select></label>
       <p>{f.instruction}</p>
       <details><summary>Permissions for this listing</summary>
@@ -256,7 +259,7 @@ function Guide({initial,path,listing,provider,production}: {
           {view.agoda && <label>Confirm Agoda room ID<input name="allocation" required maxLength={160}/></label>}
           {view.lodging && <label>Confirm Expedia allocation ID<input name="allocation" required maxLength={160}/></label>}
           {((view.rental || view.lodging) && number >= 25 && number <= 27 || view.agoda && a.fields.thread) && <label>Confirm traveler thread ID<input name="thread" required maxLength={160}/></label>}
-          {a.fields.decision === "accept" && <label>Verified confirmation code<input name="reference" maxLength={160}/></label>}
+          {(number === 19 || a.fields.decision === "accept" || a.fields.decision === "create") && <label>Verified confirmation code<input name="reference" maxLength={160}/></label>}
           <label>Observed result<select name="outcome" required defaultValue=""><option disabled value="">Choose…</option>
             <option value="verified">Verified as prepared</option><option value="unchanged">Verified no change</option>
           </select></label>
@@ -267,7 +270,13 @@ function Guide({initial,path,listing,provider,production}: {
           <button disabled={saving} onClick={() => act("dispatch",{id:a.id},"Check the result below. Verify outstanding actions before retrying.")}>
             {number === 14 ? "Block room via API" : number === 15 ? "Send rate update via API" : "Send traveler reply via API"}
           </button>}
-        <button disabled={saving} onClick={() => act("start",{id:a.id},"Awaiting a status check. No action sent.")}>Start manual check</button>
+        {production && (number === 18 && a.fields.decision !== "decline" || number === 20) ?
+          <form className="task-form" onSubmit={e => act("start",{ id:a.id, ...values(e) },"Awaiting a status check. No action sent.")}>
+            <label>Current channel total<input name="quote" type="number" required min="0.01" step="0.01" /></label>
+            {field("currency",view)}
+            <button disabled={saving}>Start manual check</button>
+          </form> :
+          <button disabled={saving} onClick={() => act("start",{id:a.id},"Awaiting a status check. No action sent.")}>Start manual check</button>}
         <button disabled={saving} className="secondary" onClick={() => act("discarded",{id:a.id},"Preparation discarded.")}>Discard</button>
       </div>}
     </details>)}

@@ -42,3 +42,5 @@ See the [catalog and details](../../../web/src/rentals/site.tsx), [request form]
 ## Published Direct stays
 
 Use the selected cover image, public name, location, guest capacity and base currency on each card. Show the remaining approved photos and guest policies in detail. Keep **My trips** available when the listing leaves Stays. Use the title recorded at first contact for existing trips.
+
+In **My trips**, place **Original nightly quote** and **Trip history** above the conversation. Keep the current dates and status visible when these sections are closed. Show the rate and fee for each original night in the quoted currency.

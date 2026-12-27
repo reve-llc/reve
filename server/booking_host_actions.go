@@ -49,7 +49,9 @@ func validateHostFields(f channel.Feature, fields map[string]string) error {
 		case "checkin", "checkout":
 			valid = value == "allowed" || value == "closed"
 		case "decision":
-			valid = value == "accept" || value == "decline"
+			valid = value == "accept" || value == "decline" || value == "create"
+		case "status":
+			valid = value == "active" || value == "completed" || value == "no_show"
 		case "type":
 			valid = slices.Contains([]string{"JPEG", "PNG", "PDF"}, value)
 		}
@@ -78,10 +80,10 @@ func (h hostScope) apply(ctx context.Context, tx pgx.Tx, v hostView, in hostComm
 		var stay, thread *string
 		var revision *int64
 		if ref := in.Fields["reference"]; ref != "" {
-			err := tx.QueryRow(ctx, `SELECT s.id,s.revision FROM booking_sync_stays s WHERE s.connection_id=$1 AND s.unit_id=$2
+			err := tx.QueryRow(ctx, `SELECT s.id,s.revision FROM booking_calendar_stays s WHERE s.connection_id=$1 AND s.unit_id=$2
                 AND s.kind='reservation.read' AND s.identity='stay:'||$3
                 AND EXISTS(SELECT FROM booking_current_sources e WHERE e.mapping_id=$4 AND e.stay_id=s.id AND e.kind='reservation.read')
-                AND ($5 OR s.state IN ('confirmed','active'))`, h.connection, h.unit, ref, h.mapping, f.Number != 20 && f.Number != 21).Scan(&stay, &revision)
+                AND ($5 OR s.state IN ('confirmed','active'))`, h.connection, h.unit, ref, h.mapping, f.Number != 19 && f.Number != 20 && f.Number != 21).Scan(&stay, &revision)
 			if err != nil {
 				return err
 			}
@@ -104,11 +106,19 @@ func (h hostScope) apply(ctx context.Context, tx pgx.Tx, v hostView, in hostComm
 				return err
 			}
 		}
+		var scope string
+		if !h.simulated && (f.Number == 18 || f.Number == 20) {
+			var err error
+			scope, err = h.reservationScope(ctx, tx, in.Fields)
+			if err != nil {
+				return err
+			}
+		}
 		var id string
-		err := tx.QueryRow(ctx, `INSERT INTO booking_host_actions AS a(id,mapping_id,actor,feature,fields,thread_id,stay_id,revision)
-            VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(id) DO UPDATE SET id=a.id
-            WHERE a.mapping_id=excluded.mapping_id AND a.feature=excluded.feature AND a.fields=excluded.fields RETURNING id`,
-			in.ID, h.mapping, h.admin, f.Number, in.Fields, thread, stay, revision).Scan(&id)
+		err := tx.QueryRow(ctx, `INSERT INTO booking_host_actions AS a(id,mapping_id,actor,feature,fields,thread_id,stay_id,revision,reservation_scope)
+            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,NULLIF($9,'')::jsonb) ON CONFLICT(id) DO UPDATE SET id=a.id
+            WHERE a.night_field IS NULL AND a.mapping_id=excluded.mapping_id AND a.feature=excluded.feature AND a.fields=excluded.fields RETURNING id`,
+			in.ID, h.mapping, h.admin, f.Number, in.Fields, thread, stay, revision, scope).Scan(&id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return workConflict("This action ID already belongs to a different preparation.")
 		}
@@ -120,12 +130,13 @@ func (h hostScope) apply(ctx context.Context, tx pgx.Tx, v hostView, in hostComm
 	var current, matching, threadValid bool
 	err := tx.QueryRow(ctx, `SELECT a.fields,a.started_at,coalesce(a.outcome,''),coalesce(a.receipt,''),
         a.stay_id IS NULL OR a.revision=s.revision,
-        CASE WHEN a.feature=21 THEN s.state='cancelled' AND s.revision>a.revision
+        CASE WHEN a.feature=19 THEN s.state=a.fields->>'status' AND s.revision>a.revision
+             WHEN a.feature=21 THEN s.state='cancelled' AND s.revision>a.revision
              WHEN a.feature=20 THEN s.state IN ('confirmed','active') AND s.revision>a.revision
                  AND s.arrival::text=a.fields->>'arrival' AND s.departure::text=a.fields->>'departure' ELSE true END,
         a.thread_id IS NULL OR (NOT t.ambiguous AND NOT t.purged AND t.retain_until>now() AND (a.feature=31 OR t.reply_until>now()))
         FROM booking_host_actions a LEFT JOIN booking_sync_stays s ON s.id=a.stay_id
-        LEFT JOIN guest_threads t ON t.id=a.thread_id WHERE a.id=$1 AND a.mapping_id=$2 AND a.feature=$3 FOR UPDATE OF a`,
+        LEFT JOIN guest_threads t ON t.id=a.thread_id WHERE a.id=$1 AND a.mapping_id=$2 AND a.feature=$3 AND a.night_field IS NULL FOR UPDATE OF a`,
 		in.ID, h.mapping, f.Number).Scan(&fields, &started, &outcome, &receipt, &current, &matching, &threadValid)
 	if err != nil {
 		return err
@@ -152,7 +163,7 @@ func (h hostScope) apply(ctx context.Context, tx pgx.Tx, v hostView, in hostComm
 				return workConflict("Check the outstanding action under Property listings first.")
 			}
 		}
-		if fields["decision"] == "accept" || fields["inventory"] == "release" {
+		if fields["decision"] == "accept" || fields["decision"] == "create" || fields["inventory"] == "release" {
 			if err := checkListingSales(ctx, tx, h.connection, h.unit, h.mapping); err != nil {
 				return err
 			}
@@ -162,6 +173,30 @@ func (h hostScope) apply(ctx context.Context, tx pgx.Tx, v hostView, in hostComm
 		}
 		if started != nil || !current || !threadValid {
 			return workConflict("Check the latest stay, conversation and action status before proceeding.")
+		}
+		if !h.simulated && (v.Room != nil || h.account.Channel == b.Airbnb) && f.Number >= 14 && f.Number <= 17 {
+			grant := bookingSource(h.admin, h.account).Nightly[h.mapping]
+			ops := f.Operations
+			if f.Number == 14 {
+				ops = []b.Operation{b.Operation("availability." + fields["inventory"])}
+			}
+			for _, op := range ops {
+				if len(v.Methods[b.OpSync]) == 0 || !slices.Contains(grant.Manual, op) {
+					return workConflict("Verify manual permission for " + string(op) + " on this listing first.")
+				}
+			}
+			if h.account.Channel == b.Airbnb && fields["currency"] != "" && fields["currency"] != grant.Currency {
+				return workConflict("Check the verified currency before continuing.")
+			}
+		}
+		if f.Number == 15 {
+			plan := fields["ratePlan"]
+			if plan == "" {
+				plan = "standard"
+			}
+			if err = h.checkPlanPending(ctx, tx, plan, fields["arrival"], fields["departure"]); err != nil {
+				return err
+			}
 		}
 		if v.Lodging != nil || v.Agoda != nil {
 			if err := h.startRoomAction(ctx, tx, v, in, f, fields); err != nil {
@@ -186,10 +221,10 @@ func (h hostScope) apply(ctx context.Context, tx pgx.Tx, v hostView, in hostComm
 					return workConflict("Reply held. Check request-to-book messaging in the Extranet before replying manually.")
 				}
 			}
-			if f.Number == 14 && v.Room.Capacity > 1 {
+			if f.Number >= 14 && f.Number <= 17 && v.Room.Capacity != 1 {
 				return workConflict("Check pooled room quantities directly in the Extranet.")
 			}
-			if plan := fields["ratePlan"]; plan != "" && len(v.Room.Plans) > 0 && !slices.ContainsFunc(v.Room.Plans, func(p channel.RatePlan) bool {
+			if plan := fields["ratePlan"]; plan != "" && !slices.ContainsFunc(v.Room.Plans, func(p channel.RatePlan) bool {
 				return p.ID == plan && p.Occupancy == fields["occupancy"] && (fields["currency"] == "" || p.Currency == fields["currency"])
 			}) {
 				return workConflict("Check this room’s rate plan, occupancy and currency in the Extranet.")
@@ -207,10 +242,10 @@ func (h hostScope) apply(ctx context.Context, tx pgx.Tx, v hostView, in hostComm
 		if pending {
 			return workConflict("Verify the previous action first. Do not repeat an uncertain change.")
 		}
-		if fields["decision"] == "accept" || fields["inventory"] == "release" || f.Number == 20 || f.Number == 10 {
+		if fields["decision"] == "accept" || fields["decision"] == "create" || fields["inventory"] == "release" || f.Number == 20 || f.Number == 10 {
 			var conflict bool
 			err = tx.QueryRow(ctx, `SELECT EXISTS(
-                SELECT FROM booking_sync_stays s JOIN booking_host_actions a ON a.id=$4 WHERE s.unit_id=$1
+                SELECT FROM booking_calendar_stays s JOIN booking_host_actions a ON a.id=$4 WHERE s.unit_id=$1
                 AND s.id IS DISTINCT FROM a.stay_id AND s.state NOT IN ('cancelled','no_show') AND s.arrival<$3 AND s.departure>$2
                 UNION ALL SELECT FROM booking_guarded_dates WHERE unit_id=$1 AND arrival<$3 AND departure>$2
                 UNION ALL SELECT FROM booking_inventory_nights WHERE unit_id=$1 AND night>=$2 AND night<$3
@@ -220,6 +255,11 @@ func (h hostScope) apply(ctx context.Context, tx pgx.Tx, v hostView, in hostComm
 			}
 			if conflict {
 				return workConflict("The requested dates overlap occupied or disputed nights. Check the property calendar.")
+			}
+		}
+		if !h.simulated && f.Number >= 18 && f.Number <= 21 {
+			if err = h.startReservation(ctx, tx, v, in, fields); err != nil {
+				return err
 			}
 		}
 		_, err = tx.Exec(ctx, "UPDATE booking_host_actions SET started_at=clock_timestamp() WHERE id=$1", in.ID)
@@ -243,14 +283,26 @@ func (h hostScope) apply(ctx context.Context, tx pgx.Tx, v hostView, in hostComm
 		if v.Rental != nil && f.Number >= 25 && f.Number <= 27 && in.Thread != fields["thread"] {
 			return invalidBooking("Confirm the traveler thread after checking the Vrbo inbox.")
 		}
+		if !h.simulated && f.Number >= 18 && f.Number <= 21 {
+			if err = h.verifyReservationAccess(v, f.Number, fields); err != nil {
+				return err
+			}
+		}
+		if f.Number == 19 && in.Action == "verified" && !matching {
+			if err = h.recordVisit(ctx, tx, in, fields); err != nil {
+				return err
+			}
+			matching = true
+		}
 		if in.Action == "verified" && !matching {
 			return workConflict("Wait for a matching verified reservation update before confirming this change.")
 		}
-		if fields["decision"] == "accept" && in.Action == "verified" {
+		if (fields["decision"] == "accept" || fields["decision"] == "create") && in.Action == "verified" {
 			var accepted bool
 			err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_current_sources e JOIN booking_sync_stays s ON s.id=e.stay_id
                 WHERE e.mapping_id=$1 AND e.kind='reservation.read' AND s.identity='stay:'||$2 AND s.state IN ('confirmed','active')
-                AND s.arrival=$3 AND s.departure=$4)`, h.mapping, in.Reference, fields["arrival"], fields["departure"]).Scan(&accepted)
+                AND s.arrival=$3 AND s.departure=$4 AND e.received_at>=(SELECT started_at FROM booking_host_actions WHERE id=$5)
+                AND e.state IN ('confirmed','active'))`, h.mapping, in.Reference, fields["arrival"], fields["departure"], in.ID).Scan(&accepted)
 			if err != nil {
 				return err
 			}
@@ -276,7 +328,7 @@ func (h hostScope) apply(ctx context.Context, tx pgx.Tx, v hostView, in hostComm
 	if err != nil {
 		return err
 	}
-	if f.Number == 14 || f.Number == 18 || f.Number == 20 || f.Number == 21 {
+	if f.Number == 14 || f.Number >= 18 && f.Number <= 21 {
 		return refreshUnitProtection(ctx, tx, h.unit)
 	}
 	return nil

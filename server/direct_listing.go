@@ -124,10 +124,21 @@ func (d directDates) nights() int {
 	return int(b.Sub(a) / (24 * time.Hour))
 }
 
+type directNight struct {
+	Night string `json:"night"`
+	Rate  int64  `json:"rate"`
+	Fee   int64  `json:"fee"`
+}
+
+type directQuote struct {
+	inventoryMoney
+	Nights []directNight `json:"nights,omitempty"`
+}
+
 // Apply the published base price unless a night has an explicit override.
 // A mixed-currency quote needs a human decision. Never infer an FX rate.
-func (s directSource) quote(ctx context.Context, tx pgx.Tx, d directDates, ref, except string) (inventoryMoney, error) {
-	var q inventoryMoney
+func (s directSource) quote(ctx context.Context, tx pgx.Tx, d directDates, ref, except string) (directQuote, error) {
+	var q directQuote
 	l, pilot := directListings[s.property]
 	currency := "USD"
 	if s.content != nil {
@@ -157,6 +168,7 @@ func (s directSource) quote(ctx context.Context, tx pgx.Tx, d directDates, ref, 
 	if err != nil {
 		return q, err
 	}
+	arrival, _ := time.Parse(time.DateOnly, d.Arrival)
 	for i, v := range days {
 		if i == 0 && v.Arrival != nil && *v.Arrival || i == nights && v.Departure != nil && *v.Departure {
 			return q, unavailable
@@ -170,6 +182,11 @@ func (s directSource) quote(ctx context.Context, tx pgx.Tx, d directDates, ref, 
 		if v.Rate == nil {
 			v.Rate = &inventoryMoney{Currency: currency, Amount: l.nightly}
 		}
+		night := directNight{Night: arrival.AddDate(0, 0, i).Format(time.DateOnly), Rate: v.Rate.Amount}
+		if v.Fee != nil {
+			night.Fee = v.Fee.Amount
+		}
+		q.Nights = append(q.Nights, night)
 		for _, x := range []*inventoryMoney{v.Rate, v.Fee} {
 			if x == nil || x.Amount == 0 {
 				continue
@@ -195,7 +212,7 @@ func (a *app) directSearch(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 400, "Choose valid dates within 60 days and a group of 1 to 10.")
 		return
 	}
-	result := map[string]inventoryMoney{}
+	result := map[string]directQuote{}
 	ctx := r.Context()
 	err := pgx.BeginFunc(ctx, a.db, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, "SELECT c.external_id"+directCatalog+" AND l.sales_state='published'")
@@ -223,6 +240,9 @@ func (a *app) directSearch(w http.ResponseWriter, r *http.Request) {
 			if err != nil {
 				return err
 			}
+			if v.Get("breakdown") != "1" {
+				q.Nights = nil
+			}
 			result[slug] = q
 		}
 		return nil
@@ -239,14 +259,15 @@ func (p bookingPolicy) direct() bool {
 func (c reservationCommand) recheckDirect(ctx context.Context, tx pgx.Tx, p bookingPolicy, except string) error {
 	d := directDates{Listing: directSlug(p.property), Arrival: c.Arrival, Departure: c.Departure}
 	var original inventoryMoney
+	var prior []directNight
 	var contact bool
-	err := tx.QueryRow(ctx, `SELECT d.guests,d.amount,d.currency,
+	err := tx.QueryRow(ctx, `SELECT d.guests,d.amount,d.currency,d.quoted_nights,
         t.retain_until>=($4::date+30)::timestamp AT TIME ZONE coalesce(nullif(a.settings->>'zone',''),j.zone,'America/Santo_Domingo')
         FROM direct_trips d JOIN booking_inquiries i ON i.id=d.inquiry_id
         JOIN guest_threads t ON t.connection_id=i.connection_id AND t.external_id=i.thread_id AND NOT t.purged
         LEFT JOIN property_automation a ON a.property_id=$5 AND a.manager_id=$6
         LEFT JOIN job_profiles j ON j.manager_id=a.manager_id AND j.name=coalesce(a.profile,'Default')
-        WHERE i.connection_id=$1 AND i.unit_id=$2 AND (i.id=$3 OR i.stay_id=$3)`, p.connection, c.UnitID, c.Target, c.Departure, p.property, p.admin).Scan(&d.Guests, &original.Amount, &original.Currency, &contact)
+        WHERE i.connection_id=$1 AND i.unit_id=$2 AND (i.id=$3 OR i.stay_id=$3)`, p.connection, c.UnitID, c.Target, c.Departure, p.property, p.admin).Scan(&d.Guests, &original.Amount, &original.Currency, &prior, &contact)
 	if err != nil {
 		return err
 	}
@@ -264,7 +285,9 @@ func (c reservationCommand) recheckDirect(ctx context.Context, tx pgx.Tx, p book
 	if err != nil {
 		return err
 	}
-	if q != original {
+	// A different rate and offsetting fee can leave the total unchanged.
+	// Moving a stay to new dates still requires the original agreed total.
+	if q.inventoryMoney != original || c.Kind != "modify" && prior != nil && !slices.Equal(prior, q.Nights) {
 		return workConflict("The price changed. Ask the guest to request a new quote.")
 	}
 	return nil

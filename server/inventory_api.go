@@ -10,6 +10,13 @@ import (
 )
 
 type inventoryChange struct {
+	ID           string            `json:"id"`
+	Plan         nightlyPlan       `json:"plan"`
+	Field        string            `json:"field"`
+	Value        string            `json:"value"`
+	Latest       string            `json:"latest"`
+	Listing      string            `json:"listing"`
+	Room         string            `json:"room"`
 	Action       string            `json:"action"`
 	Revision     int64             `json:"revision"`
 	Settings     inventorySettings `json:"settings"`
@@ -45,7 +52,8 @@ func (a *app) inventory(w http.ResponseWriter, r *http.Request, u user) {
 	}
 	ctx := r.Context()
 	var view inventoryNight
-	err = pgx.BeginFunc(ctx, a.db, func(tx pgx.Tx) error {
+	deliver, send := false, false
+	run := func(tx pgx.Tx) error {
 		props, err := bookingProperties(ctx, tx, u.ID)
 		if err != nil {
 			return err
@@ -74,17 +82,49 @@ func (a *app) inventory(w http.ResponseWriter, r *http.Request, u user) {
 			if err != nil {
 				return err
 			}
+			var supply *nightlySupply
+			if t.Production {
+				n, err := t.supply(ctx, tx, s)
+				if err != nil {
+					return err
+				}
+				supply = &n
+			}
 			switch {
 			case r.Method == http.MethodGet:
 			case in.Action == "verify_closure":
 				if in.Mapping == t.Mapping {
+					if supply != nil && len(supply.Fields) > 0 && supply.Fields[0].Pending {
+						return workConflict("Verify the original availability action first.")
+					}
 					if err = in.verifyClosure(ctx, tx, p, t, s); err != nil {
 						return err
 					}
 					applied = true
 				}
+			case t.Production && in.Action == "edit":
+				if in.Settings != (inventorySettings{Hold: in.Settings.Hold, Maintenance: in.Settings.Maintenance}) {
+					return workConflict("Choose one listing, plan and field.")
+				}
+				if i == 0 {
+					if err = in.edit(ctx, tx, p, unit, s); err != nil {
+						return err
+					}
+				}
+				applied = true
+			case t.Production && (in.Action == "manual" || in.Action == "dispatch" || in.Action == "readback" || in.Action == "observe" || in.Action == "check"):
+				if in.Mapping == t.Mapping {
+					if in.Settings != (inventorySettings{}) {
+						return invalidBooking("Send a single field for the selected plan.")
+					}
+					send, err = supply.change(ctx, tx, s, in, deliver)
+					if err != nil {
+						return err
+					}
+					applied = true
+				}
 			case t.Production:
-				return workConflict("Production inventory is read only.")
+				return workConflict("Select a supported production action.")
 			case in.Action == "edit" || in.Action == "sync":
 				if i == 0 && in.Action == "edit" {
 					if err := in.edit(ctx, tx, p, unit, s); err != nil {
@@ -121,8 +161,21 @@ func (a *app) inventory(w http.ResponseWriter, r *http.Request, u user) {
 			if i == 0 {
 				view = s.inventoryNight
 			}
-			channel := inventoryChannel{Mapping: t.Mapping, Name: t.Name, Unrouted: s.Unrouted}
+			if t.Production && applied && r.Method == http.MethodPost {
+				n, err := t.supply(ctx, tx, s)
+				if err != nil {
+					return err
+				}
+				supply = &n
+			}
+			channel := inventoryChannel{Supply: supply, Mapping: t.Mapping, Name: t.Name, Unrouted: s.Unrouted}
 			for _, d := range s.differences(p, t.Mapping) {
+				if supply != nil && d.Key == "remaining" && len(supply.Fields) > 0 && supply.Fields[0].Pending {
+					d.Status, d.Reason, d.Verification = "pending", "Check the outstanding channel action before another change.", ""
+					if d.Closure != "" {
+						d.Closure = "pending"
+					}
+				}
 				channel.Fields = append(channel.Fields, d.inventoryField)
 			}
 			view.Channels = append(view.Channels, channel)
@@ -141,12 +194,17 @@ func (a *app) inventory(w http.ResponseWriter, r *http.Request, u user) {
 		return tx.QueryRow(ctx, `SELECT count(*) FROM booking_units u
             WHERE u.property_id=$1 AND u.simulated=$3 AND EXISTS(SELECT FROM booking_mappings m JOIN booking_listings l ON l.id=m.listing_key
                 WHERE m.unit_id=u.id AND l.state='confirmed' AND m.ended_at IS NULL)
-            AND NOT EXISTS(SELECT FROM booking_sync_stays WHERE unit_id=u.id AND arrival<=$2 AND departure>$2
+            AND NOT EXISTS(SELECT FROM booking_calendar_stays WHERE unit_id=u.id AND arrival<=$2 AND departure>$2
                 AND state NOT IN ('cancelled','no_show'))
             AND NOT EXISTS(SELECT FROM booking_guarded_dates WHERE unit_id=u.id AND arrival<=$2 AND departure>$2)
             AND NOT EXISTS(SELECT FROM booking_inventory_nights WHERE unit_id=u.id AND night=$2
                 AND (settings @> '{"maintenance":true}' OR settings @> '{"hold":true}'))`, property, night, !targets[0].Production).Scan(&view.AvailableUnits)
-	})
+	}
+	err = pgx.BeginFunc(ctx, a.db, run)
+	if err == nil && send {
+		deliver = true
+		err = pgx.BeginFunc(ctx, a.db, run)
+	}
 	writeRecord(w, view, err)
 }
 
@@ -173,6 +231,9 @@ func (in inventoryChange) edit(ctx context.Context, tx pgx.Tx, p bookingPolicy, 
 func (in inventoryChange) verifyClosure(ctx context.Context, tx pgx.Tx, p bookingPolicy, t inventoryTarget, s inventorySnapshot) error {
 	if !bookingText(in.Evidence) {
 		return invalidBooking("Enter the channel confirmation reference.")
+	}
+	if o := s.Observed["remaining"]; o.Value == "0" && !o.Managed && !o.Manual {
+		return workConflict("An independent channel block already holds this night.")
 	}
 	d := s.differences(p, t.Mapping)[0]
 	if in.Verification == "" || in.Verification != d.Verification {

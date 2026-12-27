@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	b "github.com/reve-llc/reve/server/integration"
 )
 
@@ -155,6 +156,13 @@ func TestDirectPublicationConcurrentPause(t *testing.T) {
 	_, err = pause.Exec(ctx, "UPDATE booking_listings SET sales_state='paused' WHERE connection_id=$1", f.id)
 	f.check(err)
 	f.sample.Action, f.sample.Body = "inquire", "Is there a cot?"
+	f.rejectRacingRequest(pause)
+}
+
+func (f *directFixture) rejectRacingRequest(pause pgx.Tx) {
+	t := f.t
+	t.Helper()
+	ctx := t.Context()
 	raw, err := json.Marshal(f.sample)
 	f.check(err)
 	r := httptest.NewRequest("POST", directPath, bytes.NewReader(raw))
@@ -176,7 +184,7 @@ func TestDirectPublicationConcurrentPause(t *testing.T) {
 			break
 		}
 		if time.Now().After(deadline) {
-			t.Fatal("guest request did not reach the account lock")
+			t.Fatal("guest request did not reach the concurrent change")
 		}
 		time.Sleep(10 * time.Millisecond)
 	}

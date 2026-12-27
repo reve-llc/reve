@@ -314,12 +314,9 @@ func (c reservationCommand) execute(ctx context.Context, tx pgx.Tx, p bookingPol
 
 func (c reservationCommand) checkAvailability(ctx context.Context, tx pgx.Tx, p bookingPolicy, except string) error {
 	var conflict bool
-	err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_sync_stays WHERE unit_id=$1
+	err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_calendar_stays WHERE unit_id=$1
         AND arrival<$3 AND departure>$2 AND state NOT IN ('cancelled','no_show')
         AND id IS DISTINCT FROM NULLIF($4,'')::uuid
-        AND NOT EXISTS (SELECT FROM booking_inquiries i JOIN direct_trips d ON d.inquiry_id=i.id
-            WHERE i.connection_id=booking_sync_stays.connection_id AND 'stay:'||i.reference=booking_sync_stays.identity
-            AND booking_sync_stays.kind='availability.read' AND i.state='request' AND i.expires_at<=clock_timestamp())
         AND NOT(connection_id=$5 AND identity='stay:'||$6 AND kind='availability.read'
             AND EXISTS(SELECT FROM booking_connections WHERE id=$5 AND channel='direct'))
         UNION ALL SELECT FROM booking_guarded_dates WHERE unit_id=$1 AND arrival<$3 AND departure>$2

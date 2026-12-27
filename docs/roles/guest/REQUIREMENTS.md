@@ -21,3 +21,5 @@ Keep the demo hold and messages in the original browser. Offer a picker alongsid
 ## Listing changes
 
 Use published content only. Hide withdrawn stays and their uploaded photos. Reject a stale new request or an inquiry converted to a hold after sales close. Preserve the original browser's messages, pending requests, confirmed trips and eligible issue reporting.
+
+Retain the nightly amounts from first contact. Recheck rates and fees separately before holding and accepting. Keep the original dates in the breakdown after an agreed move. Only the guest with access to the trip can see its history here. Exclude staff notes, approvals and provider identifiers.

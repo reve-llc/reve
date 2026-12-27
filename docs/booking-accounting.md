@@ -45,3 +45,9 @@ A rate of 1/60 converts DOP 60.30 to USD 1.01. Each foreign portion rounds to th
 Automatic matching requires a confirmed payout with the same normalized reference, account, currency and full amount, settlement access and a sufficient automatic limit on every property. A competing income receipt, missing terms or a partial match leaves the bank row for review. Management fees use cumulative gross rent under each agreement so splitting a receipt preserves rounding.
 
 Run `go test ./server -run TestBookingMoney -count=1` with `REVE_TEST_DATABASE_URL` set to a disposable PostgreSQL database to rehearse the scenarios.
+
+## Reservation quote changes
+
+In the simulated Admin workspace, expand **Reservation quote changes** to compare expected rent by stay and revision. The history uses the agreed Direct amount or a quoted API gross amount from one identified source record. It omits ambiguous sources and unpriced stays. A repeated revision counts once. A move at the original total has zero change. A cancellation or no-show retires the previous expected amount even if the source omits a final price. When currency changes, compare both amounts manually.
+
+These projections never post to the journal or calculate a refund. Use separate evidence for earned rent, penalties, refunds and payout matching. A reservation grant alone gives no production financial access.

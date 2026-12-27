@@ -70,11 +70,12 @@ func (a *app) bookingFinance(w http.ResponseWriter, r *http.Request, u user) {
 		return
 	}
 	var view struct {
-		Simulated bool              `json:"simulated"`
-		Rows      []bookingMoneyRow `json:"rows"`
-		Stays     json.RawMessage   `json:"stays,omitempty"`
-		Payouts   json.RawMessage   `json:"payouts,omitempty"`
-		Matches   json.RawMessage   `json:"matches,omitempty"`
+		Simulated   bool              `json:"simulated"`
+		Rows        []bookingMoneyRow `json:"rows"`
+		Projections json.RawMessage   `json:"projections,omitempty"`
+		Stays       json.RawMessage   `json:"stays,omitempty"`
+		Payouts     json.RawMessage   `json:"payouts,omitempty"`
+		Matches     json.RawMessage   `json:"matches,omitempty"`
 	}
 	view.Simulated = true
 	ctx := r.Context()
@@ -86,6 +87,21 @@ func (a *app) bookingFinance(w http.ResponseWriter, r *http.Request, u user) {
 		}
 		properties, err := bookingProperties(ctx, tx, u.ID)
 		if err != nil {
+			return err
+		}
+		// Quoted changes are separate from earned lines, sharing and payouts.
+		// Scope each reservation to its connecting Admin and current assignment.
+		if err = tx.QueryRow(ctx, `SELECT coalesce(jsonb_agg(q ORDER BY q.label,q."stayId",q.revision),'[]') FROM (
+   SELECT b.stay_id AS "stayId",b.revision,b.kind,b.arrival,b.departure,b.quoted,b.currency,b.projected,b.delta,
+       p.name||' · '||u.name||' · '||c.channel||' · '||substr(s.identity,6) AS label
+   FROM booking_quote_changes b JOIN booking_connections c ON c.id=b.connection_id
+   JOIN booking_sync_stays s ON s.id=b.stay_id AND s.connection_id=c.id
+   JOIN booking_units u ON u.id=s.unit_id AND u.property_id=b.property_id
+   JOIN properties p ON p.id=u.property_id
+   WHERE `+visibleBookingConnection+` AND p.id=ANY($2::uuid[]) AND s.kind='reservation.read'
+   AND EXISTS(SELECT FROM booking_listings l JOIN booking_mappings m ON m.listing_key=l.id
+       WHERE l.connection_id=c.id AND l.state='confirmed' AND m.unit_id=u.id AND m.ended_at IS NULL)
+   ) q`, u.ID, properties).Scan(&view.Projections); err != nil {
 			return err
 		}
 		if err = tx.QueryRow(ctx, `SELECT coalesce(jsonb_agg(q),'[]') FROM (

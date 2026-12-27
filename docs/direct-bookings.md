@@ -45,3 +45,9 @@ Retry the same operation with the original UUID and payload. A changed payload r
 With a test PostgreSQL database configured, run `go test -count=1 -run '^TestDirect' ./server`. The suite covers competing holds, expiry, pricing changes, daily limits, the post-stay conversation, guest-only evidence and revocation, dropped reply acknowledgments and session renewal. The three-night fixture produces one stay, six service jobs and one closure per night on the mapped external simulator even after replay.
 
 A stale feed or an unresolved [unit protection](booking-inventory.md#unit-protection-and-channel-closures) requires Admin review even when the normal rule is automatic. A request on an available date still gets the same 15-minute hold. Opening inventory does not invalidate that hold. The guest sees the pending request until a decision or expiry. Disputed dates remain unavailable.
+
+## Trip terms and changes
+
+The web form requests the nightly breakdown with `breakdown=1` and returns it with the selected total. The server rejects a stale breakdown even when its sum is unchanged. At first contact the server saves each occupied night, rate and fee alongside the dated total. Request and approval both check that breakdown. Even an equal total requires a fresh inquiry if the rate and fee changed. Older inquiries retain the comparison against their saved total. A move requires availability on the new dates and the same agreed total and currency. The original breakdown stays unchanged.
+
+Open **Trip history** in My trips to check the dates and times of decisions without exposing internal notes or other guests. Expired holds stop consuming availability at the deadline, even between cleanup passes. The Admin can review simulated [changes to expected rent](booking-accounting.md#reservation-quote-changes) separately.

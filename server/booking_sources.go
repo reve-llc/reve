@@ -16,6 +16,7 @@ import (
 // access to this provider account. The browser cannot supply a grant,
 // select a poll endpoint or retrieve its credential.
 type bookingSourceConfig struct {
+	Nightly map[string]nightlyGrant `json:"nightly,omitempty"`
 	// A manual creation checklist is authorized per physical unit and property.
 	ListingCreation  map[string]string                    `json:"listingCreation,omitempty"`
 	ListingExport    *listingExportGrant                  `json:"listingExport,omitempty"`
@@ -102,8 +103,16 @@ func (cfg bookingSourceConfig) capabilities(method b.ConnectionMethod) []b.Capab
 						return nil
 					}
 				}
+				for _, op := range []b.Operation{b.OpUpdateRates, b.OpOperationStatus} {
+					if slices.ContainsFunc(cfg.Approval.Mappings, func(id string) bool { return cfg.bookingSupply(id, op) }) {
+						extra = append(extra, op)
+					}
+				}
 				if cfg.otaReceipts() {
-					extra = append(extra, b.OpAcknowledge, b.OpOperationStatus)
+					extra = append(extra, b.OpAcknowledge)
+					if !slices.Contains(extra, b.OpOperationStatus) {
+						extra = append(extra, b.OpOperationStatus)
+					}
 				}
 			}
 			if cfg.Account.Channel == b.Expedia {

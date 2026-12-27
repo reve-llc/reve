@@ -2,10 +2,21 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, operationFor } from "../api";
 
-type Quote = { currency: string; amount: number };
+type QuotedNight = { night: string; rate: number; fee: number };
+type Quote = { currency: string; amount: number; nights?: QuotedNight[] };
+
+export function NightlyQuote({ nights, currency, title }: { nights: QuotedNight[]; currency: string; title: string }) {
+  return <details>
+    <summary>{title}</summary>
+    {nights.map(n => <p key={n.night}>{n.night} · Rate {(n.rate / 100).toFixed(2)} {currency} · Fee {(n.fee / 100).toFixed(2)} {currency}</p>)}
+  </details>;
+}
+
 export type Trip = {
   id: string; listing: string; title?: string; arrival: string; departure: string; guests: number;
   quote: Quote; state: string; until?: string;
+  quotedNights?: QuotedNight[];
+  history?: { kind: string; arrival: string; departure: string; at: string }[];
   messages?: { guest: boolean; body: string; sentAt: string; files: string[] }[];
   cases?: { id: string; category: string; state: string; photos: { id: string; kind: string }[] }[];
 };
@@ -18,7 +29,7 @@ export function useQuotes(section: string, search: URLSearchParams): { loading?:
   const arrival = search.get("start");
   const departure = search.get("end");
   const query = section === "stays" && arrival && departure ? new URLSearchParams({
-    arrival, departure, guests: search.get("guests") || "1",
+    arrival, departure, breakdown: "1", guests: search.get("guests") || "1",
   }).toString() : "";
   const [data, set] = useState<{ query: string; quotes?: Record<string, Quote>; error?: string }>();
   useEffect(() => {
@@ -67,12 +78,14 @@ export function StartTrip({ listing, search, quote }: { listing: string; search:
     e.preventDefault();
     const data = new FormData(e.currentTarget);
     const action = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") ?? "inquire";
-    void send({ action, listing, arrival, departure, guests, quote, guest: String(data.get("guest")).trim(),
+    void send({ action, listing, arrival, departure, guests, quotedNights: quote.nights,
+      quote: { currency: quote.currency, amount: quote.amount }, guest: String(data.get("guest")).trim(),
       body: String(data.get("body")).trim() }, trip => navigate("/trips/" + trip.id));
   }}>
     <h2>Request a stay</h2>
     <p>{arrival} to {departure} · {guests} {guests === 1 ? "guest" : "guests"}</p>
     <strong>{total(quote)}</strong>
+    {quote.nights && <NightlyQuote title="Rates and fees by night" nights={quote.nights} currency={quote.currency} />}
     <p>Demo only. Use sample details. Requests hold dates for 15 minutes while the property decides. No payment is taken.</p>
     <label>Guest name<input name="guest" maxLength={100} autoComplete="off" required /></label>
     <label>Question or note<textarea name="body" maxLength={1000} /></label>

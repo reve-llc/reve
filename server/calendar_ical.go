@@ -17,6 +17,7 @@ const calendarUIDDomain = "@calendar.reve.invalid"
 var invalidCalendar = errors.New("Check the feed. It must contain a complete iCalendar with individual all-day events and valid revisions.")
 
 type calendarEvent struct {
+	operation                      string
 	Key, Arrival, Departure, State string
 	Reference                      string `json:"-"`
 	Sequence                       int
@@ -122,6 +123,9 @@ func decodeCalendarEvent(component *ical.Component, method, mapping string) (cal
 		return calendarEvent{}, nil
 	}
 	e := calendarEvent{Key: calendarRecordKey(mapping, uid), State: "blocked", Sequence: -1}
+	if id, ok := strings.CutPrefix(uid, "reve-inventory-"); ok && validID(id) {
+		e.operation = id
+	}
 	if seq := p.Get("SEQUENCE"); seq != nil {
 		value, err := strconv.ParseInt(seq.Value, 10, 32)
 		if err != nil || value < 0 {

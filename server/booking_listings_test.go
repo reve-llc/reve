@@ -118,7 +118,7 @@ func TestPropertyListingChannels(t *testing.T) {
 					if len(guide.Stays) != 1 || len(guide.Threads) != 1 || v.Future != 1 {
 						t.Fatal("existing stay unavailable")
 					}
-					h := hostCommand{Action: "prepare", ID: reservationID(40 + int(v.Revision)), Feature: 18, Fields: map[string]string{"request": "new", "deadline": "2096-09-01T12:00:00Z", "requestChecked": "yes", "decision": "accept", "arrival": "2096-10-01", "departure": "2096-10-03"}}
+					h := hostCommand{Action: "prepare", ID: reservationID(40 + int(v.Revision)), Feature: 18, Quote: "150", Currency: "USD", Fields: map[string]string{"amount": "150", "currency": "USD", "request": "new", "deadline": "2096-09-01T12:00:00Z", "requestChecked": "yes", "decision": "accept", "arrival": "2096-10-01", "departure": "2096-10-03"}}
 					if step.action == "resume" || step.action == "unlist" {
 						h.Fields["arrival"] = "2096-11-01"
 						h.Fields["departure"] = "2096-11-03"

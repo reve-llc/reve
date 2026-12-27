@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useApi, operationFor } from "./api";
+import { BookingHost } from "./booking-host";
 import { Inventory } from "./inventory";
 import { RecordView } from "./records";
 import { scheduleDate, serviceName, useSave } from "./scheduling";
@@ -20,6 +21,7 @@ type Command = {
 };
 type Decision = { id: string; connectionId: string; request: Command; outcome: string; reason: string };
 type Calendar = {
+  providers?: { provider: string; connection: string; propertyId: string; key: string; listingId: string; externalUnitId: string; unitId: string; label: string }[];
   name: string; admin: boolean; units: { id: string; name: string; production: boolean }[]; stays: Stay[];
   accounts?: Account[]; inquiries?: Inquiry[]; decisions?: Decision[];
 };
@@ -255,6 +257,10 @@ function CalendarView({ initial, path }: { initial: Calendar; path: string }) {
       view.accounts?.some(a => a.units.includes(inventoryUnit)) ?
         <Inventory key={epoch} path={path} unit={inventoryUnit} day={day} refresh={refreshCalendar} /> :
         <p>Confirm a listing for this unit to manage inventory.</p>)}
+    {view.providers?.filter(l => l.unitId === inventoryUnit).map(l => <details key={l.key}>
+      <summary>Manage reservations · {serviceName(l.provider)} · {l.label}</summary>
+      <BookingHost connection={l.connection} provider={serviceName(l.provider)} listings={[l]} production refreshCalendar={refresh} />
+    </details>)}
     <fieldset disabled={saving}>
       {view.admin && !production(inventoryUnit) && <section>
         <h2>Booking simulator</h2>

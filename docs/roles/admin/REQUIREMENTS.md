@@ -33,3 +33,7 @@ Enable counts only after initialization. Test shared storage access, a partial r
 ## Property listings on web
 
 Use only the connecting Admin's current properties, mappings and permissions. Preview shared details before copying. Save incomplete revisions privately. Verify public photo ownership and keep job, guest and claim media separate. Reject stale updates, cross-property references and retries during an uncertain creation. Require the exact listing, unit, observed state and receipt for a manual transition. Keep each channel independent and retain existing stays and communication after sales close.
+
+## Nightly pricing and stays on web
+
+Respect the local checkout boundary, expiry, every remaining hold and each plan's field grants. Never convert a currency implicitly. Require the exact receipt after an uncertain send. Reject a competing rate write across allocations of one plan. Check the current sales state, dates, quote, deadline, revision and approval before starting an applicable action. Keep incoming changes, guest history, rental adjustments and service jobs idempotent. Owners retain read-only occupancy.

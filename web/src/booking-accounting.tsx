@@ -10,6 +10,8 @@ type Component = Money & {
   outstanding: number; payoutId?: string; journalId?: string; reversalOf?: string; fee: number; ownerDelta: number;
 };
 type Account = {
+  projections: { stayId: string; revision: number; label: string; kind: string; arrival: string; departure: string;
+    quoted: number; currency: string; projected: number; delta: number | null }[];
   stays: { id: string; propertyId: string; label: string }[];
   matches: (Money & { id: string; stayId: string })[];
   payouts: (Money & { id: string; account: string; confirmed: boolean; outstanding: number;
@@ -78,6 +80,16 @@ function Entries({ data, book, saved }: { data: Account; book: Book; saved: () =
   }
   const feedback = error && <p role="alert" className="error">{error}</p>;
   return <>
+    {data.projections?.length > 0 && <details>
+      <summary>Reservation quote changes</summary>
+      <p>Compare each revision with the provider or Direct quote. A cancellation removes expected rent. Check penalties and refunds separately before recording any money.</p>
+      {data.projections.map(r => <article key={r.stayId + "/" + r.revision}>
+        <strong>{r.label}</strong>
+        <p>{r.arrival} to {r.departure} · Revision {r.revision} · {serviceName(r.kind)}</p>
+        <p>Quote {format(r.quoted, r.currency)} · Expected {format(r.projected, r.currency)}<br/>
+          {r.delta === null ? "Currency changed. Compare both quotes separately." : "Change " + format(r.delta, r.currency)}</p>
+      </article>)}
+    </details>}
     {!selected ? <p>Record a stay in the reservation calendar first.</p> : <details>
       <summary>Add a financial line</summary>
       <form className="task-form" onSubmit={e => submit(e, "line")}>

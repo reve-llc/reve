@@ -88,6 +88,10 @@ try {
     assert(!(await guide.innerText()).includes(who === "Test Casa" ? "Test Villa" : "Test Casa"));
     await checkTasks(guide, task);
     await checkClaim(guide, task, who);
+    if (claims.startsWith("https://www.airbnb.com/")) {
+      const url = await guide.getByRole("link", { name:"Property calendar and closures" }).getAttribute("href");
+      await checkNight(page, base + url + "&night=2096-05-06", who);
+    }
     await page.getByText(/Test received ·/).waitFor();
     const setup = page.locator("section").filter({ has: page.getByRole("heading", { name: /^Set up / }) }).last();
     await setup.getByText(/First valid calendar/).waitFor();
@@ -138,13 +142,15 @@ async function checkTasks(guide, task) {
     await save.click();
     await guide.getByText(/Saved locally/).waitFor();
     if (number === 18) {
+      await guide.getByLabel("Current channel total").fill("12.34");
+      await guide.getByLabel("Currency").last().selectOption("USD");
       await guide.getByRole("button", { name: "Start manual check" }).click();
       await guide.getByText(/overlap occupied or disputed nights/).waitFor();
     }
     await guide.getByRole("button", { name: "Discard", exact: true }).click();
     await guide.getByText("Preparation discarded.").waitFor();
   }
-  assert.equal(forms, 21);
+  assert.equal(forms, 22);
 }
 
 async function checkClaim(guide, task, who) {
@@ -230,4 +236,53 @@ async function checkListings(page, base) {
       }
     }
   }
+}
+
+async function checkNight(parent, url, who) {
+  const page = await parent.context().newPage();
+  page.setDefaultTimeout(8000);
+  await page.goto(url);
+  const button = name => page.getByRole("button", { name, exact:true });
+  await page.getByRole("heading", {name:/Reservation calendar/}).waitFor();
+  await button("Add maintenance").click();
+  await button("Add temporary hold").click();
+  await button("End maintenance").click();
+  await page.getByText(/Unavailable · 0 reservations · 1 blocks/).waitFor();
+  await button("End temporary hold").click();
+  await page.getByText("Plan standard · USD").waitFor();
+  await page.getByText("Nightly rate · Review").click();
+  await page.getByLabel("Proposed nightly rate").fill("178.25");
+  await button("Start manual change").click();
+  await page.getByText(/Check the original operation/).waitFor();
+  await page.reload();
+  await page.getByLabel("Observed nightly rate").fill("178.25");
+  await page.getByLabel("Confirm listing ID").fill("listing");
+  await page.getByLabel("Confirm room or allocation ID").fill("room");
+  await page.getByLabel("Provider reference").fill("test-rate-" + who);
+  await button("Record readback").click();
+  await page.getByText("Nightly rate · USD 178.25").waitFor();
+  await page.getByText(/Manage reservations ·/).click();
+  await page.getByLabel("Host task").selectOption("18");
+  await page.getByLabel("Provider request ID").fill("request-" + who);
+  await page.getByLabel("First night").fill("2096-05-07");
+  await page.getByLabel("Departure (excluded)").fill("2096-05-08");
+  await page.getByLabel("Deadline (your local time)").fill("2096-05-06T13:00");
+  await page.getByLabel("Proposed decision").selectOption("accept");
+  await page.getByLabel("Amount", {exact:true}).fill("199.50");
+  await page.locator("select[name=currency]").selectOption("USD");
+  await button("Save preparation").click();
+  await page.getByLabel("Current channel total").fill("199.50");
+  await page.locator("select[name=currency]").last().selectOption("USD");
+  await button("Start manual check").click();
+  await page.getByText(/Awaiting a status check/).waitFor();
+  await page.getByLabel("Confirm channel listing ID").fill("listing");
+  await page.getByLabel("Receipt or checked status reference").fill("test-release-" + who);
+  await page.getByLabel("Observed result").selectOption("unchanged");
+  await button("Record status").click();
+  await page.getByText(/Status recorded/).waitFor();
+  for (const width of [1280,390]) {
+    await page.setViewportSize({ width, height:840 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),width);
+  }
+  await page.close();
 }
