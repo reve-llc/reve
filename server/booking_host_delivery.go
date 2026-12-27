@@ -11,11 +11,11 @@ import (
 )
 
 func (v hostView) lodgingInbox() bool {
-	return v.Lodging == nil && v.Agoda == nil || slices.Contains(v.Methods[b.OpMessages], b.Email)
+	return v.Lodging == nil && v.Agoda == nil || len(v.Methods[b.OpMessages]) > 0
 }
 
 func (v hostView) threadAccess(op b.Operation) bool {
-	return v.Lodging == nil && v.Agoda == nil || v.lodgingInbox() && slices.Contains(v.Methods[op], b.Email)
+	return v.Lodging == nil && v.Agoda == nil || len(v.guestMethods(op)) > 0
 }
 
 func (h hostScope) startRoomAction(ctx context.Context, tx pgx.Tx, v hostView, in hostCommand, f channel.Feature, fields map[string]string) error {
@@ -110,10 +110,13 @@ func (h hostScope) reserveHostAction(ctx context.Context, tx pgx.Tx, v hostView,
 		w.Amount, _ = b.Money(fields["amount"])
 		w.Arrival, w.Departure = fields["arrival"], fields["departure"]
 	case 25:
+		if v.InboxPolicy {
+			return workConflict("Use Guest inbox for this mapping’s approved reply mode.")
+		}
 		w.Operation, w.Thread, w.Text = b.OpSendMessage, fields["thread"], fields["draft"]
-		if err := tx.QueryRow(ctx, `SELECT t.reference FROM guest_threads t JOIN booking_host_actions a ON a.thread_id=t.id
+		if err := tx.QueryRow(ctx, `SELECT t.reference,t.participant FROM guest_threads t JOIN booking_host_actions a ON a.thread_id=t.id
 			WHERE a.id=$1 AND t.host_mapping=$2 AND EXISTS(SELECT FROM booking_current_sources s WHERE s.mapping_id=t.host_mapping
-			AND s.kind='reservation.read' AND s.reference=t.reference)`, in.ID, h.mapping).Scan(&w.Reference); err != nil {
+			AND s.kind='reservation.read' AND s.reference=t.reference)`, in.ID, h.mapping).Scan(&w.Reference, &w.Participant); err != nil {
 			return err
 		}
 	default:
@@ -139,7 +142,7 @@ func (h hostScope) deliverHostAction(ctx context.Context, tx pgx.Tx, v hostView,
 	var complete bool
 	var fields map[string]string
 	if err := tx.QueryRow(ctx, `SELECT bridge_hash,request_hash,checked_at IS NOT NULL,fields FROM booking_host_actions WHERE id=$1
-		AND mapping_id=$2 AND feature=$3 AND night_field IS NULL AND bridge_hash IS NOT NULL AND started_at IS NOT NULL FOR UPDATE`,
+		AND mapping_id=$2 AND feature=$3 AND night_field IS NULL AND reply_policy IS NULL AND bridge_hash IS NOT NULL AND started_at IS NOT NULL FOR UPDATE`,
 		in.ID, h.mapping, in.Feature).Scan(&endpoint, &hash, &complete, &fields); err != nil {
 		return err
 	}
@@ -153,6 +156,13 @@ func (h hostScope) deliverHostAction(ctx context.Context, tx pgx.Tx, v hostView,
 	if in.Feature == 25 {
 		if err := v.checkAgodaThread(ctx, tx, h.mapping, in, fields); err != nil {
 			return err
+		}
+		g, err := h.guideGuest(ctx, tx, v, fields["thread"])
+		if err != nil {
+			return err
+		}
+		if in.Action != "check" && (v.InboxPolicy || g.Ambiguous || g.Participant != h.dispatch.Participant) {
+			return workConflict("Recheck the guest before replying.")
 		}
 		w.Operation = b.OpSendMessage
 	}

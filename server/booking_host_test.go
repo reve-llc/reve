@@ -325,7 +325,7 @@ func testHostActions(t *testing.T, provider b.Channel) {
 			if provider == b.Agoda && feature.Number == 26 {
 				cmd.Fields["draft"] = "Accompanying text"
 			}
-			if (provider == b.Vrbo || provider == b.Expedia || provider == b.Agoda) && feature.Number == 27 {
+			if feature.Number == 27 {
 				cmd.Fields["draft"] = "Other reply"
 			}
 			if feature.Number == 20 {
@@ -390,10 +390,8 @@ func testHostActions(t *testing.T, provider b.Channel) {
 	f.expect("SELECT count(*) FROM booking_financial_lines", 0)
 	f.change(bookingChange{Action: "disconnect"}, 200)
 	off := f.host(hostCommand{}, 200)
-	threads, visible := 1, 22
-	if provider == b.Expedia || provider == b.Agoda {
-		threads, visible = 0, 18
-	} // Withhold four private thread preparations on revocation.
+	// Revoking all source methods also hides the four private preparations.
+	threads, visible := 0, 18
 	if len(off.Methods) != 0 || len(off.Threads) != threads || len(off.History) != visible {
 		t.Fatal("disabled methods affected audit history")
 	}

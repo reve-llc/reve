@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"slices"
@@ -78,6 +79,7 @@ func (h hostScope) apply(ctx context.Context, tx pgx.Tx, v hostView, in hostComm
 			return err
 		}
 		var stay, thread *string
+		var recipient []byte
 		var revision *int64
 		if ref := in.Fields["reference"]; ref != "" {
 			err := tx.QueryRow(ctx, `SELECT s.id,s.revision FROM booking_calendar_stays s WHERE s.connection_id=$1 AND s.unit_id=$2
@@ -89,6 +91,13 @@ func (h hostScope) apply(ctx context.Context, tx pgx.Tx, v hostView, in hostComm
 			}
 		}
 		if target := in.Fields["thread"]; target != "" {
+			if !h.simulated {
+				g, err := h.guideGuest(ctx, tx, v, target)
+				if err != nil {
+					return err
+				}
+				recipient = g.recipientHash()
+			}
 			if err := v.checkAgodaThread(ctx, tx, h.mapping, in, in.Fields); err != nil {
 				return err
 			}
@@ -115,20 +124,21 @@ func (h hostScope) apply(ctx context.Context, tx pgx.Tx, v hostView, in hostComm
 			}
 		}
 		var id string
-		err := tx.QueryRow(ctx, `INSERT INTO booking_host_actions AS a(id,mapping_id,actor,feature,fields,thread_id,stay_id,revision,reservation_scope)
-            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,NULLIF($9,'')::jsonb) ON CONFLICT(id) DO UPDATE SET id=a.id
-            WHERE a.night_field IS NULL AND a.mapping_id=excluded.mapping_id AND a.feature=excluded.feature AND a.fields=excluded.fields RETURNING id`,
-			in.ID, h.mapping, h.admin, f.Number, in.Fields, thread, stay, revision, scope).Scan(&id)
+		err := tx.QueryRow(ctx, `INSERT INTO booking_host_actions AS a(id,mapping_id,actor,feature,fields,thread_id,stay_id,revision,reservation_scope,recipient_hash)
+            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,NULLIF($9,'')::jsonb,$10) ON CONFLICT(id) DO UPDATE SET id=a.id
+            WHERE a.night_field IS NULL AND a.reply_policy IS NULL AND a.mapping_id=excluded.mapping_id AND a.feature=excluded.feature AND a.fields=excluded.fields RETURNING id`,
+			in.ID, h.mapping, h.admin, f.Number, in.Fields, thread, stay, revision, scope, recipient).Scan(&id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return workConflict("This action ID already belongs to a different preparation.")
 		}
 		return err
 	}
 	var fields map[string]string
+	var recipient []byte
 	var started *time.Time
 	var outcome, receipt string
 	var current, matching, threadValid bool
-	err := tx.QueryRow(ctx, `SELECT a.fields,a.started_at,coalesce(a.outcome,''),coalesce(a.receipt,''),
+	err := tx.QueryRow(ctx, `SELECT a.fields,a.recipient_hash,a.started_at,coalesce(a.outcome,''),coalesce(a.receipt,''),
         a.stay_id IS NULL OR a.revision=s.revision,
         CASE WHEN a.feature=19 THEN s.state=a.fields->>'status' AND s.revision>a.revision
              WHEN a.feature=21 THEN s.state='cancelled' AND s.revision>a.revision
@@ -136,8 +146,8 @@ func (h hostScope) apply(ctx context.Context, tx pgx.Tx, v hostView, in hostComm
                  AND s.arrival::text=a.fields->>'arrival' AND s.departure::text=a.fields->>'departure' ELSE true END,
         a.thread_id IS NULL OR (NOT t.ambiguous AND NOT t.purged AND t.retain_until>now() AND (a.feature=31 OR t.reply_until>now()))
         FROM booking_host_actions a LEFT JOIN booking_sync_stays s ON s.id=a.stay_id
-        LEFT JOIN guest_threads t ON t.id=a.thread_id WHERE a.id=$1 AND a.mapping_id=$2 AND a.feature=$3 AND a.night_field IS NULL FOR UPDATE OF a`,
-		in.ID, h.mapping, f.Number).Scan(&fields, &started, &outcome, &receipt, &current, &matching, &threadValid)
+        LEFT JOIN guest_threads t ON t.id=a.thread_id WHERE a.id=$1 AND a.mapping_id=$2 AND a.feature=$3 AND a.night_field IS NULL AND (a.reply_policy IS NOT NULL)=$4 FOR UPDATE OF a`,
+		in.ID, h.mapping, f.Number, in.inbox).Scan(&fields, &recipient, &started, &outcome, &receipt, &current, &matching, &threadValid)
 	if err != nil {
 		return err
 	}
@@ -152,6 +162,20 @@ func (h hostScope) apply(ctx context.Context, tx pgx.Tx, v hostView, in hostComm
 	}
 	switch in.Action {
 	case "start", "dispatch":
+		if target := fields["thread"]; target != "" && !h.simulated {
+			g, err := h.guideGuest(ctx, tx, v, target)
+			if err != nil {
+				return err
+			}
+			if f.Number >= 25 && f.Number <= 27 {
+				if !bytes.Equal(recipient, g.recipientHash()) || g.Ambiguous {
+					return workConflict("Recheck the guest and conversation before replying.")
+				}
+				if err := checkGuestDuplicate(ctx, tx, h.mapping, target, fields["draft"]); err != nil {
+					return err
+				}
+			}
+		}
 		if f.Number >= 7 && f.Number <= 12 {
 			var pending bool
 			if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_listing_heads WHERE target=$1 AND snapshot->>'requested'<>''

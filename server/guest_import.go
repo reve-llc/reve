@@ -47,8 +47,10 @@ func saveGuestFile(ctx context.Context, tx pgx.Tx, message, source string, data 
 		return err
 	}
 	hash := sha256.Sum256(data)
-	_, err = tx.Exec(ctx, `INSERT INTO guest_files(message_id,source,media_type,fingerprint,content)
-        VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`, message, source, media, hash[:], data)
+	_, err = tx.Exec(ctx, `WITH saved AS (
+        INSERT INTO guest_files AS f(message_id,source,media_type,fingerprint,content)
+        VALUES($1,$2,$3,$4,$5) ON CONFLICT(message_id,fingerprint) DO UPDATE SET source=f.source RETURNING id
+    ) INSERT INTO guest_file_sources SELECT id,$2 FROM saved WHERE $2 IN ('api','email') ON CONFLICT DO NOTHING`, message, source, media, hash[:], data)
 	return err
 }
 
@@ -138,6 +140,16 @@ func importGuestEmail(ctx context.Context, tx pgx.Tx, notice, connection string,
 		}
 		return err
 	}
+	if n.Participant != "" {
+		tag, err := tx.Exec(ctx, `UPDATE guest_threads SET participant=$2
+            WHERE id=$1 AND (participant='' OR participant=$2)`, thread, n.Participant)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() != 1 {
+			return checkMailRoute
+		}
+	}
 	if unverified {
 		if _, err = tx.Exec(ctx, `UPDATE guest_threads SET ambiguous=true WHERE id=$1`, thread); err != nil {
 			return err
@@ -219,6 +231,11 @@ func (m guestIncoming) merge(ctx context.Context, tx pgx.Tx, source string, file
 	}
 	if err != nil {
 		return "", "", err
+	}
+	if source == "email" || source == "api" {
+		if _, err = tx.Exec(ctx, "INSERT INTO guest_message_sources VALUES ($1,$2) ON CONFLICT DO NOTHING", message, source); err != nil {
+			return "", "", err
+		}
 	}
 	for _, f := range files {
 		if err = saveGuestFile(ctx, tx, message, source, f.Content); err != nil {

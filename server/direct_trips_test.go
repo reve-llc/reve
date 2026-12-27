@@ -185,6 +185,13 @@ func TestDirectGuestJourney(t *testing.T) {
 	if trip.State != "inquiry" || f.trip("", f.sample).ID != trip.ID {
 		t.Fatal(trip)
 	}
+	f.expect("SELECT count(*) FROM booking_sync_stays", 0)
+	f.expect("SELECT count(*) FROM booking_guarded_dates", 0)
+	var threadID string
+	f.check(f.db.QueryRow(ctx, "SELECT id FROM guest_threads").Scan(&threadID))
+	if v := f.thread(threadID, nil); v.InquiryID != trip.ID || v.StayID != "" || len(v.Messages) != 1 {
+		t.Fatal("direct inquiry created a stay")
+	}
 	ask := directCommand{ID: reservationID(832), Action: "request"}
 	trip = f.trip(trip.ID, ask)
 	if trip.State != "request" || trip.Until == nil {
@@ -215,6 +222,9 @@ func TestDirectGuestJourney(t *testing.T) {
 	m := directCommand{ID: reservationID(835), Action: "message", Body: "We checked out."}
 	f.trip(trip.ID, m)
 	f.trip(trip.ID, m)
+	if v := f.thread(threadID, nil); v.StayID != stay || v.State != "completed" || len(v.Messages) != 2 {
+		t.Fatal("direct conversation lost after checkout")
+	}
 	m.Body = "Changed"
 	f.do("POST", directPath+"/"+trip.ID, m, "", f.guest, 409)
 	claim := directCommand{ID: reservationID(836), Action: "case", Category: "missing_amenities", Body: "No kettle", Refund: 1000}

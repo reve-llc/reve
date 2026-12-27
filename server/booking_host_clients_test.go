@@ -143,6 +143,7 @@ func TestHostGuideClients(t *testing.T) {
 	f.expect("SELECT count(*) FROM booking_sync_stays", stays+2)
 	f.expect("SELECT count(*) FROM booking_remap_previews", 2)
 	if provider == b.Airbnb {
+		f.expect("SELECT count(*) FROM booking_host_actions WHERE reply_policy->>'mode'='manual' AND outcome='verified'", 2)
 		f.expect("SELECT count(*) FROM booking_host_actions WHERE night_field='rate' AND outcome='verified' AND observed_value='USD 17825'", 2)
 		f.expect("SELECT count(*) FROM booking_host_actions WHERE feature=18 AND outcome='unchanged'", 2)
 	}

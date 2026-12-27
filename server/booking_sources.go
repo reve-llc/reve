@@ -16,7 +16,8 @@ import (
 // access to this provider account. The browser cannot supply a grant,
 // select a poll endpoint or retrieve its credential.
 type bookingSourceConfig struct {
-	Nightly map[string]nightlyGrant `json:"nightly,omitempty"`
+	GuestReplies map[string]guestReplyPolicy `json:"guestReplies,omitempty"`
+	Nightly      map[string]nightlyGrant     `json:"nightly,omitempty"`
 	// A manual creation checklist is authorized per physical unit and property.
 	ListingCreation  map[string]string                    `json:"listingCreation,omitempty"`
 	ListingExport    *listingExportGrant                  `json:"listingExport,omitempty"`
@@ -120,6 +121,13 @@ func (cfg bookingSourceConfig) capabilities(method b.ConnectionMethod) []b.Capab
 					if cfg.lodgingScope(op) && cfg.lodgingScope(b.OpOperationStatus) {
 						extra = append(extra, op)
 					}
+				}
+			}
+			for _, op := range guestAPIOps {
+				if !slices.Contains(extra, op) && slices.ContainsFunc(cfg.Approval.Mappings, func(id string) bool {
+					return cfg.guestAPIGrant(id, op)
+				}) {
+					extra = append(extra, op)
 				}
 			}
 			extra = append(extra, b.OpChanges)

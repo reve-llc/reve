@@ -118,3 +118,9 @@ Open All → Supplies → Setup. Configure the group, items and staff, then enab
 1. Select a production unit and date under **Reservation calendar**. Apply or end local maintenance and temporary holds independently. Check [closure warnings](../../booking-inventory.md#unit-protection-and-channel-closures) for each listing.
 2. Open the [verified plan](../../booking-inventory.md#production-nightly-changes). Compare the observed and confirmed amounts. Change one field, check the resulting value on the channel and record its receipt. After an uncertain send use the original lookup.
 3. Expand **Manage reservations**. Follow the [provider stay steps](../../reservations.md#manage-provider-stays) to decide a request, start a booking or amend, cancel, check in or complete a stay. Verify the exact room and refresh the calendar. Check service decisions and [accounting adjustments](../../booking-accounting.md) separately.
+
+## Reply to a guest on web
+
+1. Open **Guest inbox** or **Guest history → Open conversation in Guest inbox** in the host guide. Match property, channel, room, guest and thread. A [question](../guest/FLOWS.md#contact-the-property) holds no dates.
+2. Choose **Check channel for messages** where authorized. Finish all available pages. Read the reply window, file restrictions and [delivery mode](../../guest-inbox.md#reply-to-an-external-guest). Use a private draft when a method is unavailable.
+3. For a manual check, verify the original conversation in the channel inbox and record the provider reference. For an uncertain API reply use **Check receipt**. Keep that result open until verified. Reopen the same thread for follow-up after checkout or unlisting.

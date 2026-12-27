@@ -38,7 +38,7 @@ func (cfg bookingSourceConfig) agodaAPI() []b.Capability {
 		rooms = append(rooms, cfg.agodaRoom(id, a.Property, a.Room))
 	}
 	var caps []b.Capability
-	for _, op := range []b.Operation{b.OpSync, b.OpReservations, b.OpChanges, b.OpNotifications, b.OpOperationStatus, b.OpBlock, b.OpUpdateRates, b.OpSendMessage} {
+	for _, op := range []b.Operation{b.OpSync, b.OpReservations, b.OpChanges, b.OpNotifications, b.OpOperationStatus, b.OpBlock, b.OpUpdateRates, b.OpSendMessage, b.OpSendAutomatedMessage, b.OpMessages, b.OpInquiries, b.OpConversations, b.OpAttachment} {
 		if slices.ContainsFunc(rooms, func(a channel.AgodaAccess) bool { return a.Allows(b.OfficialAPI, op) }) {
 			caps = append(caps, b.Capability{Operation: op, Available: true, RequiredGrant: string(op)})
 		}

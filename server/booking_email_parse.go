@@ -130,6 +130,7 @@ func (p *emailParts) read(h textproto.MIMEHeader, body io.Reader, depth int) err
 // bookingNotice is the normalized, inbound-only notification. An amount is a
 // claim or payout observation in minor units, never a journal instruction.
 type bookingNotice struct {
+	Participant                               string `json:",omitempty"`
 	RoomType                                  string `json:",omitempty"`
 	Kind, Record, Reference, Listing, Unit    string
 	Revision                                  int64
@@ -242,6 +243,12 @@ func parseBookingNotice(text string, route mailRoute) (bookingNotice, error) {
 	case "message", "claim", "payout":
 		if n.Kind == "message" {
 			n.Thread, n.Author, n.SentAt = take("thread"), take("author"), take("sent-at")
+			if !route.Simulated {
+				n.Participant = take("participant-id")
+				if n.Participant != "" && !emailKey.MatchString(n.Participant) {
+					return n, unsupportedEmail
+				}
+			}
 			n.ReplyUntil, n.RetainUntil = take("reply-until"), take("retain-until")
 			if !route.Simulated && (!emailKey.MatchString(n.Thread) || !bookingText(n.Author) || n.SentAt == "" || n.Inquiry && n.Reference != "") {
 				return n, unsupportedEmail

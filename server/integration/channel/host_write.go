@@ -15,6 +15,7 @@ import (
 // Normalized free adapter contract, separate from partner-native wire formats.
 // A confirmed receipt must identify the exact immutable payload.
 type HostWrite struct {
+	Participant string       `json:"participantId,omitempty"`
 	ID          string       `json:"operationId"`
 	Operation   b.Operation  `json:"operation"`
 	Account     string       `json:"partnerAccount"`

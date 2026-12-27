@@ -37,3 +37,7 @@ Use only the connecting Admin's current properties, mappings and permissions. Pr
 ## Nightly pricing and stays on web
 
 Respect the local checkout boundary, expiry, every remaining hold and each plan's field grants. Never convert a currency implicitly. Require the exact receipt after an uncertain send. Reject a competing rate write across allocations of one plan. Check the current sales state, dates, quote, deadline, revision and approval before starting an applicable action. Keep incoming changes, guest history, rental adjustments and service jobs idempotent. Owners retain read-only occupancy.
+
+## Guest inbox on web
+
+Keep pre-booking questions separate from occupancy. Recheck the connecting Admin, original mapping and current message and file permissions on search, detail and download. Preserve authorized history after checkout and unlisting. Bind an outbound operation to the original recipient, thread, window and approved mode. Require fresh approval after a change. Keep unverified results visible until an exact receipt or verified manual outcome is recorded.
