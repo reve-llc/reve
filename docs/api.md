@@ -91,9 +91,9 @@ The scheduler polls simulated changes once a minute while the server runs. The r
 
 Production accepts independent calendar and verified email streams, plus an optional free reservation API adapter. Configure its private HTTPS `apiUrl` and `apiToken` on the operator binding. Use an account-specific endpoint authorized to return the normalized event format below. A poll sends a bearer-authenticated GET with `after` set to the committed position and `limit=50`. Return HTTP 200 and `{"events":[]}` when caught up. Return the same event keys, contents and positions by webhook and poll. The adapter must honor upstream quotas and report any additional delay via `Retry-After` (seconds or HTTP date). The scheduler checks up to three due accounts per sweep at five-minute intervals, preserves longer delays across restarts and rechecks access before importing. Inspect `connector`, `nextPollAt` and `pollFailures` on each stream. Calendar freshness is measured per mapping. Email waits for deliveries. Each UTC date gets a durable reconciliation request per active production connection, independent of polling.
 
-Airbnb requires [mapping-specific API approval](channel-adapters.md#airbnb-host-guide) in addition to the operator URL and token.
+[Airbnb](channel-adapters.md#airbnb-host-guide) and [Booking.com](channel-adapters.md#bookingcom-host-guide) require mapping-specific API approval in addition to the operator URL and token.
 
-Production rejects `publish` and `provider`. Only the production API stream permits `rotate`. A production webhook stages its page and applies contiguous changes on arrival. A 202 confirms durable ingestion, including any events held for a missing position. The local acceptance receipt commits atomically with the applied event, queued domain effects and checkpoint. The API adapter remains responsible for any channel-specific acknowledgment.
+Production rejects `publish` and `provider`. Only the production API stream permits `rotate`. A production webhook stages its page and applies contiguous changes on arrival. A 202 confirms durable ingestion, including any events held for a missing position. The local acceptance receipt commits atomically with the applied event, queued domain effects and checkpoint. The adapter retains the provider delivery tokens. The [Booking.com OTA bridge](#bookingcom-room-delivery) accepts acknowledgment instructions after commit.
 
 Use the connecting Admin session and current `X-Reve-Profile` for `GET` and `POST /booking/accounts/{id}/sync`. The account must remain within that Admin's assigned properties. Stream requests use `method`, `kind` and `action` except for production backfill, which selects an existing `streamId`. Account-wide reconciliation takes only `action`. Choose `reservation.read` for API or email and `availability.read` for API or calendar.
 
@@ -145,6 +145,43 @@ Each simulated stream includes `stale` after five minutes without a successful p
 
 Check overlapping stays or conflicting references with the provider before publishing a corrected revision. Confirm unmapped listings, then replay. The scheduler retries failed polls with exponential backoff and pauses after five attempts. Acknowledgments run only after commit. A lost reply triggers a status lookup using the original operation ID. Only a verified `not_applied` for the same operation and target permits resubmission. An unavailable outcome or exhausted retry budget requires review. Replay requests another status lookup.
 
+### Booking.com room delivery
+
+Send one normalized event per room in a complete group of up to 50
+consecutive positions. Use the same fields by webhook and poll. Include
+`bookingCom` in each production API event. For example, the first room of
+a two-room delivery contains the following additional data.
+
+```json
+{
+  "bookingCom": {
+    "format": "ota-xml", "deliveryId": "change-21", "roomCount": 2,
+    "reservationId": "ABC", "roomReservationId": "A", "ratePlanId": "standard"
+  }
+}
+```
+
+Use `eventId` values `change-21`, `change-21/2` and so on. Keep the delivery
+ID, room count, accommodation (`listingId`), reservation number, format and
+revision identical. Use each room's own `externalUnitId`, rate plan and
+dates. Both `recordId` and `reference` are `ABC/A` for this room and `ABC/B`
+for the second. Use that same reference on any verified calendar link.
+A single-room reservation without a room reservation ID can use `ABC`
+consistently. Do not switch conventions mid-stay. Use letters, digits,
+periods, hyphens or underscores for each component, up to 72 characters.
+Omit amounts and personal details. An amendment can cover just one room.
+
+After import the OTA adapter accepts a bearer-authenticated POST to
+`apiUrl` with query `operation=event.acknowledge`, `operationId` and the
+same UUID in `Idempotency-Key`. The body is the exact source target
+(`account`, `method=api`, `connector=production`, `externalId` equal to
+the delivery ID and string `revision`). A status check sends GET to the
+same URL with `operation=operation.status` and the original `operationId`.
+Both return HTTP 200 JSON with the same `ID`, `Operation` equal to
+`event.acknowledge`, exact `Target` and authoritative `State` of
+`confirmed`, `pending` or `not_applied`. Never acknowledge on a webhook
+202 alone. B.XML has no outbound acknowledgment.
+
 ## Booking email
 
 In **Booking accounts**, enable Email and confirm a unit mapping. For production, first complete [operator setup](booking-pilot.md#operator-setup). Reve issues the address under an operator-controlled receiving domain. The operator routes incoming mail to Reve through a trusted gateway. Reve has no mailbox login or outgoing email action.
@@ -189,10 +226,11 @@ The versioned parsers accept the following plain text gateway formats. These are
 | expedia/v1 | Itinerary number | Arrival | Departure |
 | agoda/v1 | Booking ID | Check-in | Check-out |
 
-Airbnb also accepts separately authorized guest notifications on `airbnb/v1`.
+Booking.com accepts `Room reservation ID` alongside `Reservation number` on
+`booking.com/v1`. Use both for each room of a multi-room booking. The
+Booking.com and Airbnb templates also accept separately authorized guest notifications.
 Keep Template, Account, Listing, Unit and Revision. Use Notification
-`inquiry` without a reservation or `message` with the original Confirmation
-code when known. Include Record, Thread, Author, Sent-At and Text. Supply
+`inquiry` without a reservation or `message` with the original reservation reference when known. Include Record, Thread, Author, Sent-At and Text. Supply
 RFC 3339 timestamps for Sent-At and optional Reply-Until and Retain-Until.
 Only the original trusted relay may assert the provider thread and code.
 See [scope requirements](channel-adapters.md#airbnb-host-guide).

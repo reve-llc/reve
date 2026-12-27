@@ -352,3 +352,38 @@ external closure and disappearing event against an uninterrupted run.
 See [Airbnb operator setup](channel-adapters.md#airbnb-host-guide).
 No live account, mail template, API contract, provider receipt, browser
 automation permission or paid access was verified by these runs.
+
+## Booking.com host guide rehearsal
+
+Use the same isolated PostgreSQL, Chrome and Node setup as for Airbnb.
+Run the following with invented data.
+
+```sh
+npm --prefix web run build
+go test -count=1 ./server/integration/channel
+go test -count=1 -v -run 'TestBookingCom|TestBookingChannel|TestUnitProtection|TestVerifiedBookingEmail' ./server
+REVE_TEST_PROVIDER=booking.com go test -count=1 -run '^TestHostGuideClients$' ./server
+```
+
+Local results for #119 cover Casa Maré and Villa Jacaranda. The verbose
+guide test records methods and fallback instructions for each of 37 tasks
+and checks the disconnected state. Chrome at 390 × 840 and 1280 × 840
+showed separate account threads and the Extranet handoff. The Admin saved
+and discarded all 21 preparation forms for each property, checked a
+receipt after refresh and could not accept overlapping dates. Additional
+room checks rejected mixed identifiers, an incompatible rate currency
+and a pooled inventory release.
+
+| Tasks | Local evidence | Outstanding approval or human step |
+| --- | --- | --- |
+| 1–6 | Signed email, independent room calendar and the local HTTPS adapter fixture preserved one stay through replay. Missing mail left a block. A disappearing event kept the stay under review. Disabling paid access left both free methods available. | Verify the sender, export eligibility and original room assignment. Reconcile before resuming automation. |
+| 7–12 | Local listing preparations and checked outcomes survived method revocation. | Confirm content, sales state and existing stays in the Extranet. |
+| 13–17 | Repeated closure and release echoes created zero extra writes. A failed external closure held the unit for Admin review. | Check room quantities and rate restrictions in the Extranet. Verify closures on the calendar and reconcile linked accounts. |
+| 18–22 | A forced pre-commit rollback left zero stays and receipts. Redelivery imported two rooms. An amendment changed only room A. Two committed OTA deliveries yielded two acknowledgments and one status lookup after a lost response. Synthetic XML cancellation preserved the other room. B.XML sent zero acknowledgments. | Verify reservation format and each delivery grant. Decide requests before expiry and direct guests to their original Booking.com reservation. |
+| 23–28 | Removing request-to-book messaging held the draft while reservation reads continued. All six email, API and iCal arrival orders plus concurrent replay yielded one stay, one domain event and six scheduled jobs. | Verify messaging permissions, recipients and file rights. Check staffing in Reservation jobs. |
+| 29–33 | Review, case and claim preparations required evidence and separate status checks. | Check publication rights, deadlines and support eligibility in the Extranet. |
+| 34–37 | Production reservation access exposed no finance route. Simulated USD 200.00 gross and USD 20.00 commission matched a USD 180.00 payout with balanced journals. | Check statement and payout detail eligibility independently. Keep all posting simulated. |
+
+These tests used local fixtures and mocked responses. They did not verify
+a live mailbox, calendar, partner agreement, production bridge, vendor
+receipt or paid route. See [operator setup](channel-adapters.md#bookingcom-host-guide).

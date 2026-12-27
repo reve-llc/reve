@@ -1,6 +1,6 @@
 # Booking.com and Airbnb pilot
 
-The pilot uses simulated provider traffic. Airbnb also supports [operator-approved inbound sources and guided host work](#airbnb-host-guide). Site automation, paid subscriptions and bank transfers remain disabled in production.
+The pilot uses simulated provider traffic. [Booking.com](#bookingcom-host-guide) and [Airbnb](#airbnb-host-guide) also support operator-approved sources and guided host work. Site automation, paid subscriptions and bank transfers remain disabled in production.
 
 ## Check a property
 
@@ -66,10 +66,17 @@ Send the fixture as a JSON string in `provider.payload`.
 }
 ```
 
-Booking.com uses a single-room subset inspired by [B.XML reservations](https://developers.booking.com/connectivity/docs/reservations-api/managing-reservations-bxml).
+Booking.com uses a synthetic subset inspired by [B.XML reservations](https://developers.booking.com/connectivity/docs/reservations-api/managing-reservations-bxml).
 The account and revision attributes are pilot metadata. A `modified` event
 keeps the same reservation ID and increments the revision. A `cancelled`
-event includes the last dates and currency.
+event includes the last dates and currency. For multiple rooms, repeat
+`<room>` and supply `<roomreservation_id>A</roomreservation_id>` and
+`<rate_id>standard</rate_id>` inside each room with its own reservation
+reference and plan. Select the first confirmed unit. All rooms must map
+to the same property and distinct units. Reserve one position per room.
+A partial modification or cancellation supplies only the affected rooms
+and keeps their room reservation IDs. The simulator issues one receipt
+per complete document.
 
 For an Airbnb account use the matching Villa Jacaranda mapping and serialize
 this synthetic JSON object into the same payload field. This is a local test
@@ -174,3 +181,63 @@ needs matching reservation evidence. Verify closure separately in the
 property calendar. The guide never submits a site request. Local service
 rules under **Reservation jobs** can schedule real workspace work, so
 review them before enabling automatic scheduling.
+
+## Booking.com host guide
+
+In **Booking accounts**, connect the account and map each accommodation ID
+and room ID to one physical unit. Compare the actual room quantity in the
+[Extranet](https://admin.booking.com/). Keep pooled inventory under human
+review. Test the [signed email relay](api.md#production-relay-contract)
+and, for each eligible room, enable its own authorized private calendar.
+Keep both methods active without API access. A missing event or a calendar
+export alone cannot confirm a cancellation or external closure.
+
+Use the **Booking.com host guide** for the selected room. Check the listed
+method for each individual operation, including the separate reservation,
+request, message, review, commission and payout checks. Follow the manual
+preparation and receipt steps above. Match the rate plan ID, occupancy
+model and currency before a rate change. For inventory compare the resulting
+quantity in the Extranet and verify each closure separately. Do not repeat
+an action with uncertain status. No site automation runs.
+
+### Optional Booking.com adapter
+
+Use only an operator-approved, free HTTPS adapter that can validate the
+authorized [reservation format](https://developers.booking.com/connectivity/docs/reservations-api/reservations-overview)
+and retain the upstream delivery tokens. Verify partner certification,
+machine account access, the accommodation and its approved [connection types](https://developers.booking.com/connectivity/docs/connections-api/mapping-connections).
+Configure the same deployment-only `apiUrl`, `apiToken` and `approval` fields
+as above. Add a `bookingCom` entry keyed by each approved mapping UUID.
+Example for one independently rentable room with invented IDs follows.
+
+```json
+{
+  "bookingCom": {
+    "20000000-0000-4000-8000-000000000001": {
+      "accommodationId": "hotel-1",
+      "roomId": "suite-1",
+      "capacity": 1,
+      "connections": ["RESERVATIONS", "MESSAGING"],
+      "reservationFormat": "ota-xml",
+      "ratePlans": [{"id": "standard", "currency": "USD", "occupancy": "single"}],
+      "messaging_api_rtb_enabled": false
+    }
+  }
+}
+```
+
+Require `reservation.read` and `event.changes`. Add `event.receive` only for
+authorized webhooks. For OTA XML independently authorize `event.acknowledge`
+and `operation.status` before enabling receipt delivery. B.XML (`b-xml`)
+permits retrieval only. Reauthorize after changing the operator grants.
+The approved adapter must implement the [room and receipt contract](api.md#bookingcom-room-delivery).
+Remapping requires fresh approval. In the absence of approval compare the
+room, reservation and delivery state manually in the Extranet.
+
+For authorized guest notices configure `emailScopes` as for Airbnb. Reading
+a signed inquiry gives no send rights. Check [request-to-book messaging](https://developers.booking.com/connectivity/docs/messaging-api/understanding-the-messaging-api)
+separately. Without both `MESSAGING` and `messaging_api_rtb_enabled`,
+pre-booking responses stay in draft until a verified reservation links to
+the exact room and thread. Use the Extranet for urgent contact. Even when
+enabled, sending, attachments and request decisions require a human.
+Keep commissions, payouts, bank matching and journals simulated.

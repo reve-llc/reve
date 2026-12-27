@@ -48,6 +48,13 @@ After an outage, [recover the missing changes](../../booking-pilot.md#reconcile-
 3. For a claim choose **Resolution Center claim**. Confirm the stay, case reference, eligibility, currency, amount and deadline. Choose **Save preparation** and review it. Start the manual check before opening Airbnb. Enter the receipt and listing ID only after verifying the result. Check an uncertain submission in the Resolution Center before taking another action.
 4. Review **Guest history** using the original thread. Use **Guest self-service** to give the guest only the Trips link. Keep workspace records and internal evidence private.
 
+## Check a Booking.com room
+
+1. In **Booking accounts → Booking.com host guide** choose the mapped room. Compare the accommodation and room IDs, quantity and plans with the Extranet. Keep verified email and each eligible calendar active.
+2. Check **Confirmed reservation** for the delivery method. Match the reservation number and room reservation ID before changing one room. Check all outstanding OTA receipts under **Synchronization**. Never release another room when amending a stay.
+3. For inventory, verify the resulting quantity by night. For rates, compare the room plan, occupancy and currency. Save the preparation and start a manual check. Verify the outcome in the Extranet before recording a receipt. Keep disputed nights protected through reconciliation.
+4. For a held pre-booking response, check the Extranet inbox before expiry. Share only the [guest bookings link](../guest/FLOWS.md#review-a-bookingcom-reservation). Check commission statements and payout eligibility separately.
+
 ## Decide a stay
 
 1. On web, open **Properties → Booking accounts**, confirm the listing and physical unit, then check [routing](../../booking-routing.md), inventory and [service rules](../../reservation-jobs.md). Enable **Direct stays** for a [demo request](../guest/FLOWS.md#request-dates).

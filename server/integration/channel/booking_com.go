@@ -16,8 +16,8 @@ const bookingPartner = "https://connect.booking.com/"
 const bookingDocs = "https://developers.booking.com/connectivity/docs/"
 
 func init() {
-	register(Profile{Channel: b.BookingCom, Name: "Booking.com", Evidence: bookingPartner,
-		Onboarding:  "New connectivity integrations are paused. Verify existing partner eligibility and each property's connection types in the partner portal.",
+	register(Profile{Guide: &Guide{Dashboard: extranet, Inbox: extranet, Claims: extranet, Trips: "https://www.booking.com/myreservations.html", ClaimName: "Extranet", customize: bookingGuide}, Channel: b.BookingCom, Name: "Booking.com", Evidence: bookingPartner,
+		Onboarding:  "Verify partner eligibility, machine account access and approved connection types per accommodation. Use the Extranet for unsupported actions.",
 		Requirement: bookingRequirement, Decode: decodeBooking, Encode: encodeBooking})
 }
 
@@ -25,20 +25,25 @@ func bookingRequirement(op b.Operation) Requirement {
 	switch op {
 	case b.OpReservations, b.OpGuests, b.OpChanges, b.OpAcknowledge:
 		return Requirement{bookingDocs + "reservations-api/reservations-overview", "Reservations connection and property authorization", "Verify the property's reservation delivery and acknowledgment permissions separately."}
-	case b.OpRequests, b.OpParticipants, b.OpMessages, b.OpInquiries, b.OpConversations, b.OpSendMessage, b.OpAttachment, b.OpSendAttachment, b.OpSendAutomatedMessage:
+	case b.OpRequests, b.OpAcceptReservation, b.OpDeclineReservation:
+		return Requirement{bookingDocs + "connections-api/mapping-connections", "Request access and separate decision rights", "Open the request in the Extranet and verify the decision deadline."}
+	case b.OpParticipants, b.OpMessages, b.OpInquiries, b.OpConversations, b.OpSendMessage, b.OpAttachment, b.OpSendAttachment, b.OpSendAutomatedMessage:
 		return Requirement{bookingDocs + "messaging-api/understanding-the-messaging-api", "Messaging connection and permission for this action", "Check the message window and verify messaging_api_rtb_enabled separately for request-to-book conversations."}
 	case b.OpRates, b.OpUpdateRates, b.OpAvailability, b.OpBlock, b.OpRelease, b.OpMinimumStay, b.OpUpdateMinimumStay, b.OpRestrictions, b.OpUpdateRestrictions:
 		return Requirement{bookingDocs + "b_xml-availability", "Rates & Availability property connection", "Check the room, rate plan and permission for this operation before updating inventory."}
-	case b.OpPayouts, b.OpSettlements, b.OpFinancialLines:
+	case b.OpFinancialLines:
+		return Requirement{bookingDocs + "connections-api/mapping-connections", "Statement and commission details for this accommodation", "Verify charges, refunds and commission on the Extranet statement. Keep entries simulated."}
+	case b.OpReviews, b.OpRespondToReview:
+		return Requirement{bookingDocs + "connections-api/mapping-connections", "REVIEWS connection and permission for " + string(op), "Check the review window and response rights in the Extranet."}
+	case b.OpPayouts, b.OpSettlements:
 		return Requirement{bookingDocs + "payments-api/managing-payment-and-payout-details", "Payments eligibility and payout detail access", "Verify eligibility for the property and reservation. Keep reconciliation simulated."}
 	default:
 		return Requirement{bookingPartner, "Partner eligibility and property permission for " + string(op), "Confirm support for this operation with the partner team. Use the Extranet manually until approved."}
 	}
 }
 
-// A B.XML-inspired single-room fixture. Account and revision come from
-// the test delivery envelope. Production multi-room bookings need their
-// own identity and revision rules before they can be accepted.
+// A B.XML-inspired synthetic fixture. Account and revision are pilot metadata.
+// Live XML is handled by the approved adapter, never by this fixture codec.
 type bookingEnvelope struct {
 	XMLName  xml.Name      `xml:"reservation"`
 	Account  string        `xml:"account,attr"`
@@ -49,11 +54,13 @@ type bookingEnvelope struct {
 	Rooms    []bookingRoom `xml:"room"`
 }
 type bookingRoom struct {
-	Unit      string `xml:"id"`
-	Arrival   string `xml:"arrival_date"`
-	Departure string `xml:"departure_date"`
-	Currency  string `xml:"currencycode"`
-	Gross     string `xml:"totalprice"`
+	RoomReservation string `xml:"roomreservation_id,omitempty"`
+	RatePlan        string `xml:"rate_id,omitempty"`
+	Unit            string `xml:"id"`
+	Arrival         string `xml:"arrival_date"`
+	Departure       string `xml:"departure_date"`
+	Currency        string `xml:"currencycode"`
+	Gross           string `xml:"totalprice"`
 }
 
 func encodeBooking(r Record) ([]byte, error) {
@@ -67,16 +74,41 @@ func encodeBooking(r Record) ([]byte, error) {
 
 var bookingPrice = regexp.MustCompile(`^[0-9]{1,10}(\.[0-9]{1,2})?$`)
 
+type BookingFixtureRoom struct {
+	Record
+	RoomReservation, RatePlan string
+}
+
 func decodeBooking(data []byte) (Record, error) {
+	rooms, err := DecodeBookingRooms(data)
+	if err != nil || len(rooms) != 1 || rooms[0].RoomReservation != "" {
+		return Record{}, ErrRecord
+	}
+	return rooms[0].Record, nil
+}
+
+func DecodeBookingRooms(data []byte) ([]BookingFixtureRoom, error) {
 	var doc bookingEnvelope
 	d := xml.NewDecoder(bytes.NewReader(bytes.TrimSpace(data)))
-	if err := d.Decode(&doc); err != nil || len(doc.Rooms) != 1 {
-		return Record{}, ErrRecord
+	if len(data) > 16384 || d.Decode(&doc) != nil || len(doc.Rooms) == 0 || len(doc.Rooms) > 50 {
+		return nil, ErrRecord
 	}
 	if _, err := d.Token(); err != io.EOF {
-		return Record{}, ErrRecord
+		return nil, ErrRecord
 	}
-	room := doc.Rooms[0]
+	var out []BookingFixtureRoom
+	for _, room := range doc.Rooms {
+		r, err := decodeBookingRoom(doc, room)
+		if err != nil || (len(doc.Rooms) > 1 || room.RoomReservation != "" || room.RatePlan != "") &&
+			(!BookingID.MatchString(room.RoomReservation) || !BookingID.MatchString(room.RatePlan)) {
+			return nil, ErrRecord
+		}
+		out = append(out, BookingFixtureRoom{r, room.RoomReservation, room.RatePlan})
+	}
+	return out, nil
+}
+
+func decodeBookingRoom(doc bookingEnvelope, room bookingRoom) (Record, error) {
 	if !bookingPrice.MatchString(room.Gross) {
 		return Record{}, ErrRecord
 	}

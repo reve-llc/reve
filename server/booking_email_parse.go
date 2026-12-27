@@ -194,6 +194,12 @@ func parseBookingNotice(text string, route mailRoute) (bookingNotice, error) {
 		}
 	}
 	n.Reference = take(format.reference)
+	if !route.Simulated && route.Account.Channel == integration.BookingCom && n.Reference != "" {
+		n.Reference = channel.BookingReference(n.Reference, take("room reservation id"))
+		if n.Reference == "" {
+			return n, unsupportedEmail
+		}
+	}
 	var err error
 	n.Revision, err = strconv.ParseInt(take("revision"), 10, 64)
 	if err != nil || n.Revision < 1 || !bookingText(n.Listing) || !bookingText(n.Unit) || (n.Reference != "" && !emailKey.MatchString(n.Reference)) {

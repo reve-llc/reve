@@ -19,6 +19,7 @@ type bookingDelivery interface {
 }
 
 type bookingAttempt struct {
+	Bridge     bookingComDelivery
 	Write      integration.BookingWrite[integration.IncomingEvent]
 	Generation int64
 	Attempts   int
@@ -36,11 +37,45 @@ func claimBookingDelivery(ctx context.Context, db *pgxpool.Pool, streamID string
 		}
 		var e bookingObservation
 		var received time.Time
+		// Select only acknowledgments that the current bridge can process.
+		// An older destination or withdrawn room grant must not strand
+		// later, independent reservations on this account.
+		var destination []byte
+		var plans map[string][]string
+		if s.Connector == "production" {
+			if !s.bookingComAPI() {
+				return pgx.ErrNoRows
+			}
+			var admin string
+			if err := tx.QueryRow(ctx, "SELECT manager_id FROM booking_connections WHERE id=$1", s.ConnectionID).Scan(&admin); err != nil {
+				return err
+			}
+			cfg := bookingSource(admin, s.Account)
+			a.Bridge = bookingComDelivery{cfg.APIURL, cfg.APIToken}
+			destination = tokenHash(a.Bridge.endpoint)
+			plans = map[string][]string{}
+			for _, mapping := range cfg.Approval.Mappings {
+				room := cfg.BookingCom[mapping]
+				if room.Format != "ota-xml" {
+					continue
+				}
+				for _, plan := range room.Plans {
+					plans[mapping] = append(plans[mapping], plan.ID)
+				}
+			}
+		}
 		err = tx.QueryRow(ctx, `SELECT o.id,o.state='checking',o.attempts+1,o.generation+1,e.data,e.received_at
 			FROM booking_outbox o JOIN booking_sync_events e ON e.id=o.event_id
 			WHERE e.stream_id=$1 AND o.state IN ('queued','checking') AND o.available<=$2
+            AND o.destination_hash IS NOT DISTINCT FROM $4::bytea
+            AND (NOT (e.data ? 'bookingCom') OR (e.data->'bookingCom'->>'roomCount')::int=(
+                SELECT count(*) FROM booking_source_links r JOIN booking_mappings m ON m.id=r.mapping_id
+                WHERE r.stream_id=e.stream_id AND r.position>=e.position
+                    AND r.position<e.position+(e.data->'bookingCom'->>'roomCount')::int
+                    AND r.result IN ('applied','linked','stale') AND r.stay_id IS NOT NULL AND m.ended_at IS NULL
+                    AND ($4::bytea IS NULL OR ($5::jsonb->(m.id::text)) ? (r.data->'bookingCom'->>'ratePlanId'))))
 			AND o.operation=$3 ORDER BY o.available,e.position LIMIT 1 FOR UPDATE OF o SKIP LOCKED`,
-			s.ID, now, integration.OpAcknowledge).Scan(&a.Write.OperationID, &a.Check, &a.Attempts, &a.Generation, &e, &received)
+			s.ID, now, integration.OpAcknowledge, destination, plans).Scan(&a.Write.OperationID, &a.Check, &a.Attempts, &a.Generation, &e, &received)
 		if err != nil {
 			return err
 		}
@@ -53,7 +88,24 @@ func claimBookingDelivery(ctx context.Context, db *pgxpool.Pool, streamID string
 		if err := requireBookingMethod(ctx, tx, s.ConnectionID, s.Method, op); err != nil {
 			return err
 		}
-		source := integration.BookingSource{Account: s.Account, Method: s.Method, Connector: "simulator",
+		if e.BookingCom != nil {
+			rows, err := tx.Query(ctx, `SELECT data FROM booking_source_links WHERE stream_id=$1 AND position>=$2
+                AND position<$2::bigint+$3 AND result IN ('linked','applied','stale') AND stay_id IS NOT NULL ORDER BY position`, s.ID, e.Position, e.BookingCom.Count)
+			page, err := collect(rows, err, pgx.RowTo[bookingObservation])
+			if err != nil {
+				return err
+			}
+			if len(page) != e.BookingCom.Count {
+				return pgx.ErrNoRows
+			}
+			if err = s.validateRooms(ctx, tx, page); err != nil {
+				return err
+			}
+		}
+		if s.Connector == "production" && (e.BookingCom == nil || e.BookingCom.Format != "ota-xml") {
+			return pgx.ErrNoRows
+		}
+		source := integration.BookingSource{Account: s.Account, Method: s.Method, Connector: s.Connector,
 			ExternalID: e.EventID, Revision: strconv.FormatInt(e.Revision, 10)}
 		record := source
 		record.ExternalID = e.RecordID
@@ -79,6 +131,9 @@ func drainBookingOutbox(ctx context.Context, db *pgxpool.Pool, streamID string, 
 		}
 		if err != nil {
 			return err
+		}
+		if a.Write.Target.Connector == "production" {
+			provider = a.Bridge
 		}
 		id := a.Write.OperationID
 		var result integration.OutgoingOperation

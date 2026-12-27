@@ -63,8 +63,17 @@ func (f *inventoryFixture) night(body any, status int) inventoryNight {
 }
 
 func TestInventoryBookingEchoAndRelease(t *testing.T) {
+	testBookingEcho(t, b.Vrbo)
+}
+func TestBookingComAvailabilityEcho(t *testing.T) {
+	testBookingEcho(t, b.BookingCom)
+}
+
+func testBookingEcho(t *testing.T, provider b.Channel) {
 	f := newInventoryFixture(t, casaID)
 	ctx := t.Context()
+	_, err := f.db.Exec(ctx, "UPDATE booking_connections SET channel=$1 WHERE id=$2", provider, f.second)
+	f.check(err)
 	for _, id := range []string{f.origin, f.second} {
 		f.rules(id, b.OpAvailability, b.OpBlock, b.OpRelease)
 	}

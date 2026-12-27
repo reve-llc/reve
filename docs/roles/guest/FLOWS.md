@@ -20,6 +20,10 @@ Open the trip, read the conversation and send a message. Reopen it to check the 
 
 Use the Trips link from the [host](../admin/FLOWS.md#check-an-airbnb-host-action) and sign in to Airbnb with the account that booked the stay. Use the original conversation for help. This handoff gives no Reve workspace access.
 
+## Review a Booking.com reservation
+
+Open [Booking.com bookings](https://www.booking.com/myreservations.html) with the original account or use the booking confirmation email. Check the affected room and dates. Use the original conversation for help. The [host](../admin/FLOWS.md#check-a-bookingcom-room) shares no workspace access.
+
 ## Leave a shared browser
 
 In **My trips**, choose **End guest access**. Cancel to keep the trip list. Confirm to end access and verify the browser no longer lists those trips. The reservation remains in place.
