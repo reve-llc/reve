@@ -55,6 +55,12 @@ After an outage, [recover the missing changes](../../booking-pilot.md#reconcile-
 3. For inventory, verify the resulting quantity by night. For rates, compare the room plan, occupancy and currency. Save the preparation and start a manual check. Verify the outcome in the Extranet before recording a receipt. Keep disputed nights protected through reconciliation.
 4. For a held pre-booking response, check the Extranet inbox before expiry. Share only the [guest bookings link](../guest/FLOWS.md#review-a-bookingcom-reservation). Check commission statements and payout eligibility separately.
 
+## Check a Vrbo rental
+
+1. In **Booking accounts → Vrbo host guide**, select the rental. Compare the owner, listing and rental unit. Verify the calendar, inbox and manager independently.
+2. Open **Inquiries and pre-approvals**. Check the traveler thread. Wait for a verified reservation before scheduling work. If a reply receipt is missing, check delivery in the original inbox and confirm the listing and thread IDs. Share the [guest link](../guest/FLOWS.md#review-a-vrbo-trip) only.
+3. For a **Damage deposit claim**, choose the reservation and check the limit, currency, checkout and exact deadline. Record inspection evidence. Follow the [filing checks](../../vrbo-expedia-agoda.md#human-actions) before recording an outcome.
+
 ## Decide a stay
 
 1. On web, open **Properties → Booking accounts**, confirm the listing and physical unit, then check [routing](../../booking-routing.md), inventory and [service rules](../../reservation-jobs.md). Enable **Direct stays** for a [demo request](../guest/FLOWS.md#request-dates).

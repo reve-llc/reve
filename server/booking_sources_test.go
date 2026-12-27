@@ -257,6 +257,9 @@ func TestProductionRecoveryFairness(t *testing.T) {
 			var mapping string
 			f.check(f.db.QueryRow(ctx, "SELECT id FROM booking_mappings WHERE listing_key=$1", c.Listings[0].Key).Scan(&mapping))
 			bindings[i].Approval = testAPIApproval(mapping)
+			if cfg.Account.Channel == b.Vrbo {
+				bindings[i].Vrbo = testVrboRental(cfg.Account.ExternalID, mapping)
+			}
 			if cfg.Account.Channel == b.BookingCom {
 				bindings[i].BookingCom = map[string]channel.BookingRoomAccess{mapping: testBookingRoom("room", "b-xml")}
 			}

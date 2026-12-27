@@ -48,6 +48,12 @@ func TestCalendarIntegrity(t *testing.T) {
 		f.check(f.db.QueryRow(ctx, "SELECT id FROM booking_listings WHERE connection_id=$1", c.id).Scan(&key))
 		f.do("POST", path, bookingChange{Action: "confirm", ConnectionID: c.id, Revision: 2, PropertyID: property, Key: key, NewUnit: name}, manager, headers, 200)
 		f.check(f.db.QueryRow(ctx, "SELECT id FROM booking_mappings WHERE listing_key=$1", key).Scan(&c.mapping))
+		if channel == b.Vrbo {
+			bindings[len(bindings)-1].Vrbo = testVrboRental(name, c.mapping)
+			data, err = json.Marshal(bindings)
+			f.check(err)
+			t.Setenv("REVE_BOOKING_SOURCES", string(data))
+		}
 		c.url, c.path = "https://example.test/private-"+string(channel), path+"/"+c.id+"/calendars"
 		sources[c.mapping] = c.url
 		data, err = json.Marshal(sources)

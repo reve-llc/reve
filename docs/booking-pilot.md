@@ -387,3 +387,38 @@ and a pooled inventory release.
 These tests used local fixtures and mocked responses. They did not verify
 a live mailbox, calendar, partner agreement, production bridge, vendor
 receipt or paid route. See [operator setup](channel-adapters.md#bookingcom-host-guide).
+
+## Vrbo host guide rehearsal
+
+Use the [local PostgreSQL and Chrome setup](#airbnb-host-guide-rehearsal).
+Run with disposable data and no live endpoints.
+
+```sh
+npm --prefix web run build
+go test -count=1 ./server/integration/...
+go test -count=1 -v -run 'TestVrbo|TestBookingChannel|TestRecoveryAirbnbAndVrbo|TestVerifiedBookingEmail|TestCalendarIntegrity|TestUnitProtection|TestBookingMoneyGrouped' ./server
+REVE_TEST_PROVIDER=vrbo go test -count=1 -run '^TestHostGuideClients$' ./server
+```
+
+The local #120 rehearsal used Casa Maré and Villa Jacaranda. The verbose
+guide test logs methods and fallback instructions for all 37 tasks,
+withholds manual permission for each of the 21 preparations, checks
+receipts with the grant restored and verifies disconnected routes.
+Chrome checked all tasks, saved and discarded all forms on both properties,
+rejected an overlapping request and retained a checked claim receipt after
+refresh. Account data stayed separate with identical external IDs.
+The layout checks used 390 × 840 and 1280 × 840 CSS pixels.
+
+| Tasks | Local evidence | Live verification or fallback |
+| --- | --- | --- |
+| 1–6 | The signed relay, calendar, webhook and recovery poll converged in all six source orders. Calendar alone blocked dates. A disappeared event stayed under review. Owner, unit, manager and webhook mismatches failed. Both free methods worked after API revocation. | Verify the [rental binding](vrbo-expedia-agoda.md#vrbo-host-guide), sender and calendar with the owner. Reconcile before recovery. |
+| 7–12 | Listing draft, media, edit, publication, sales and removal checks required local fields, current permissions and verified outcomes. Disconnection retained history. | Check content, existing bookings and current listing state in the owner dashboard. |
+| 13–17 | A failed simulated Vrbo closure kept approval required. Recovery after an interruption matched an uninterrupted run. Nightly amount, fees and restrictions used separate preparations. | Verify actual dates, currency and restrictions in Vrbo. Instant bookings remain possible until closure is verified. |
+| 18–22 | Inquiries and pre-approvals created no occupancy. A verified reservation linked the exact traveler thread even when confirmation arrived first. An incorrect property could not open the guide. | Verify requests and subsequent changes in the inbox. Give guests only the original channel link. |
+| 23–28 | Lost synthetic reply receipt recovered once. An uncertain manual reply blocked another start. Wrong-thread verification failed. Each source order produced one stay, one thread and six jobs after two sweeps. | Check recipient, delivery, attachment and automation permissions separately. Review staffing exceptions. |
+| 29–33 | Missing deposit, insufficient limit, wrong currency, missing rights, future checkout, expired or invalid deadline and a deadline over 14 days all blocked filing. Invalid timing left free sync available. | Verify inspection evidence and actual terms before filing manually. Check review and case rights separately. |
+| 34–37 | A simulated USD 200.00 gross and USD 20.00 commission reconciled to USD 180.00 with balanced journals. No live financial route was enabled. | Verify statement and allocation rights per property. Keep unverified amounts outstanding. |
+
+These results cover synthetic traffic and local fixtures at production
+handlers. No live owner authorization, partner schema, private calendar,
+mailbox, provider receipt, paid connector or financial transfer was tested.

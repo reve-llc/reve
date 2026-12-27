@@ -113,3 +113,85 @@ responses, revocation and replay independently for both properties.
 Before live use, verify the partner schema and exact grants, test on the
 provider's approved environment and require a receipt or status lookup
 for each external action.
+
+## Vrbo host guide
+
+In **Properties → Booking accounts**, connect an authorized calendar or
+signed relay using the [operator setup](booking-pilot.md#operator-setup).
+Identify the rental locally and confirm the physical property and unit.
+Before enabling a feed, verify the owner account and listing in the
+[owner dashboard](https://www.vrbo.com/lp/b/owner-account). Add a
+`vrbo` entry under the existing Admin and account in
+`REVE_BOOKING_SOURCES`. Key it by the exact current mapping UUID.
+Reassignment requires a new check. The following values are examples
+only. Use actual permission records and the original reservation ID.
+
+```json
+{
+  "emailScopes": ["message.read", "inquiry.read", "request.read", "conversation.read"],
+  "vrbo": {
+    "20000000-0000-4000-8000-000000000001": {
+      "ownerAccount": "Casa Maré", "listingId": "listing", "rentalUnitId": "room",
+      "calendar": true, "inbox": true,
+      "manual": ["message.send", "claim.submit"],
+      "manager": "approved-manager",
+      "managerScopes": ["reservation.read", "event.changes", "event.receive"],
+      "damage": {
+        "ABC": {
+          "arrangement": "Refundable deposit", "currency": "USD", "limitMinor": 50000,
+          "checkout": "2027-05-05T11:00:00-04:00",
+          "deadline": "2027-05-15T11:00:00-04:00", "filing": true
+        }
+      }
+    }
+  }
+}
+```
+
+### Independent sources
+
+- The owner must match the connected external account. Match both external
+  IDs before importing. Set the account and rental calendar permissions
+  independently. Configure the mapping’s private URL in
+  `REVE_CALENDAR_SOURCES`. A feed runs every 15 minutes. A missing event
+  stays protected until the Admin [verifies and reconciles](booking-pilot.md#investigate-and-recover-a-synchronization-incident).
+- Test the signed forwarding route. Use the [Vrbo relay fields](api.md#production-relay-contract)
+  on arrival. Inbox access and separate email scopes are required for
+  traveler notices. Only include `attachment.read` if allowed. A listing
+  or calendar match alone cannot identify a traveler.
+- Leave `manager` and `managerScopes` absent without an approved integrated
+  manager. The optional free reservation feed also requires the
+  [mapping approval, URL and token](channel-adapters.md#airbnb-host-guide).
+  Check both sets of permissions for `reservation.read` and `event.changes`.
+  Enable `event.receive` only if every approved rental allows webhooks.
+  Use the same normalized reservation ID, event, position and revision
+  for webhook and five-minute recovery polls. The nightly comparison
+  includes all active sources. Turning off this API leaves email and iCal
+  independent. Paid activation and live financial routes remain unavailable.
+
+### Human actions
+
+Choose the mapped rental and inspect **Permissions for this listing**.
+Record only verified manual operation names in `manual` for the owner’s
+current authorization. For a decision, inventory change or sales change,
+authorize the chosen operation separately. Other tasks require the listed
+permissions together. The guide records preparations, manual checks and
+verified results. It never sends a message, files a claim or automates
+the provider’s website. When a route is unavailable, ask the authorized
+owner to check the dashboard. Verify actual closures separately in Reve.
+
+Use **Inquiries and pre-approvals** to check the original thread without
+holding dates. Decide only an actual booking request. Keep a missing reply
+receipt pending and inspect the sent conversation before retrying. Check
+the original listing and thread IDs and record the receipt or observed
+status. Use **Verified no change** only when the check proves no delivery.
+
+For **Damage deposit claim**, verify the specific rental’s terms, inspection
+evidence, eligible amount, currency and rights. Record the actual checkout
+with the local UTC offset and the exact applicable deadline. The
+[Vrbo filing window](https://help.vrbo.com/articles/How-do-I-file-a-damage-deposit-claim)
+starts after checkout and ends within 14 days. Honor an earlier cutoff.
+The guide rechecks these facts against the current reservation when the
+Admin starts the manual check. Record the outcome after checking Vrbo.
+Track decisions and escalation separately under **Case follow-up**.
+The seven-day synthetic Guest cases rule applies only to the simulator.

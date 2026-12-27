@@ -33,6 +33,9 @@ func newHostForChannel(t *testing.T, property, name string, provider b.Channel) 
 	account := b.BookingAccount{Channel: provider, ExternalID: name}
 	f.binding = bookingSourceConfig{AdminID: f.admin, Account: account, Calendar: true, EmailSender: mailSender, EmailDomain: mailDomain, EmailRelayKey: testRelayKey,
 		EmailScopes: []b.Operation{b.OpInquiries, b.OpMessages, b.OpConversations}}
+	if provider == b.Vrbo {
+		f.binding.EmailScopes = append(f.binding.EmailScopes, b.OpRequests)
+	}
 	f.bind()
 	f.change(bookingChange{Action: "connect", Mode: "production", Account: account, Method: b.Calendar}, 200)
 	f.change(bookingChange{Action: "authorize", Method: b.Email}, 200)
@@ -43,6 +46,10 @@ func newHostForChannel(t *testing.T, property, name string, provider b.Channel) 
 	f.path = f.base + "/host?propertyId=" + property + "&unitId=" + l.UnitID + "&listingKey=" + l.Key
 	v := f.host(hostCommand{}, 200)
 	f.mapping = v.Mapping
+	if provider == b.Vrbo {
+		f.binding.Vrbo = testVrboRental(name, f.mapping)
+		f.bind()
+	}
 	if len(v.Methods) != 0 || len(v.Features) != 37 {
 		t.Fatal("unconfigured sources reported active")
 	}
@@ -227,6 +234,10 @@ func testHostActions(t *testing.T, provider b.Channel) {
 		f.send("reservation", bookingComMail)
 		f.binding.BookingCom = map[string]channel.BookingRoomAccess{f.mapping: testBookingRoom("room", "ota-xml")}
 		f.bind()
+	} else if provider == b.Vrbo {
+		dashboard = "https://www.vrbo.com/"
+		f.send("reservation", vrboBooking)
+		f.send("past", vrboPast(f.binding.Vrbo[f.mapping]))
 	} else {
 		f.send("reservation", hostBooking)
 	}
@@ -241,12 +252,18 @@ func testHostActions(t *testing.T, provider b.Channel) {
 			if provider == b.BookingCom && feature.Number == 22 {
 				prefix = "https://www.booking.com/"
 			}
+			if provider == b.Vrbo && feature.Number == 32 {
+				prefix = "https://help.vrbo.com/"
+			}
 			if feature.Number != i+1 || feature.Instruction == "" || !strings.HasPrefix(feature.Destination, prefix) {
 				t.Fatal(feature)
 			}
 			for _, op := range feature.Operations {
 				active := len(v.Methods[op]) > 0
 				want := slices.Contains([]b.Operation{b.OpReservations, b.OpAvailability, b.OpInquiries, b.OpMessages, b.OpConversations, b.OpSync}, op)
+				if provider == b.Vrbo && op == b.OpRequests {
+					want = true
+				}
 				if active != want {
 					t.Fatalf("%s active=%v", op, active)
 				}
@@ -264,12 +281,29 @@ func testHostActions(t *testing.T, provider b.Channel) {
 				}
 				cmd.Fields[key] = value
 			}
+			if provider == b.Vrbo && feature.Number == 32 {
+				cmd.Fields["reference"] = "PAST"
+				cmd.Fields["deadline"] = f.binding.Vrbo[f.mapping].Damage["PAST"].Deadline
+			}
+			if provider == b.Vrbo && feature.Number == 27 {
+				cmd.Fields["draft"] = "Other reply"
+			}
 			if feature.Number == 20 {
 				cmd.Fields["arrival"], cmd.Fields["departure"] = "2096-07-01", "2096-07-04"
 			}
 			f.host(cmd, 200)
 			f.host(cmd, 200)
 			cmd.Action = "start"
+			if provider == b.Vrbo {
+				access := f.binding.Vrbo[f.mapping]
+				denied := access
+				denied.Manual = nil
+				f.binding.Vrbo[f.mapping] = denied
+				f.bind()
+				f.host(cmd, 409)
+				f.binding.Vrbo[f.mapping] = access
+				f.bind()
+			}
 			f.host(cmd, 200)
 			f.host(cmd, 409)
 			cmd.Action = "verified"
@@ -277,6 +311,7 @@ func testHostActions(t *testing.T, provider b.Channel) {
 			cmd.Listing, cmd.Receipt = "other", "provider-receipt"
 			f.host(cmd, 400)
 			cmd.Listing = "listing"
+			cmd.Thread = "guest-thread"
 			if feature.Number == 20 || feature.Number == 21 {
 				f.host(cmd, 409)
 				cmd.Action = "unchanged"

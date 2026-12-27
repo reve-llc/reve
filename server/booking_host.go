@@ -21,6 +21,8 @@ type hostScope struct {
 }
 
 type hostView struct {
+	Rental       *rentalView                          `json:"rental,omitempty"`
+	Damage       map[string]channel.VrboDamage        `json:"damage,omitempty"`
 	Room         *channel.BookingRoomAccess           `json:"room,omitempty"`
 	Requirements map[b.Operation]channel.Requirement  `json:"requirements,omitempty"`
 	Mapping      string                               `json:"mapping"`
@@ -44,6 +46,7 @@ type hostAction struct {
 }
 
 type hostCommand struct {
+	Thread    string            `json:"thread"`
 	Action    string            `json:"action"`
 	ID        string            `json:"id"`
 	Mapping   string            `json:"mapping"`
@@ -93,13 +96,19 @@ func (a *app) bookingHost(w http.ResponseWriter, r *http.Request, u user) {
 		}
 		v.Mapping = h.mapping
 		v.Features = h.profile.Guide.Features()
-		if h.account.Channel == b.BookingCom {
+		if h.account.Channel == b.BookingCom || h.account.Channel == b.Vrbo {
 			v.Requirements = map[b.Operation]channel.Requirement{}
 			for _, f := range v.Features {
 				for _, op := range f.Operations {
 					v.Requirements[op] = h.profile.Requirement(op)
 				}
 			}
+		}
+		if h.account.Channel == b.Vrbo && !h.simulated {
+			r := h.rental()
+			v.Rental = &rentalView{Owner: r.Owner != "", Calendar: r.Calendar, Inbox: r.Inbox, Manual: r.Manual, Manager: bookingText(r.Manager)}
+		}
+		if h.account.Channel == b.BookingCom {
 			room := channel.BookingRoomAccess{}
 			if !h.simulated {
 				room = bookingSource(h.admin, h.account).roomAccess(h.mapping, h.listing, h.room)
@@ -137,6 +146,9 @@ func (h hostScope) permissions(ctx context.Context, tx pgx.Tx, v *hostView) erro
 		}
 		return nil
 	}
+	if v.Rental != nil && !v.Rental.Owner {
+		return nil
+	}
 	cfg := bookingSource(h.admin, h.account)
 	for _, method := range []b.ConnectionMethod{b.Calendar, b.Email, b.OfficialAPI} {
 		caps := cfg.capabilities(method)
@@ -147,6 +159,9 @@ func (h hostScope) permissions(ctx context.Context, tx pgx.Tx, v *hostView) erro
 		// this assignment. Compare the exact private source or relay.
 		switch method {
 		case b.Calendar:
+			if v.Rental != nil && !v.Rental.Calendar {
+				continue
+			}
 			var hash []byte
 			err := tx.QueryRow(ctx, "SELECT source_hash FROM booking_calendars WHERE mapping_id=$1", h.mapping).Scan(&hash)
 			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
@@ -171,6 +186,9 @@ func (h hostScope) permissions(ctx context.Context, tx pgx.Tx, v *hostView) erro
 			}
 		}
 		for _, cap := range caps {
+			if v.Rental != nil && !v.Rental.Inbox && method == b.Email && cap.Operation != b.OpSync && cap.Operation != b.OpReservations {
+				continue
+			}
 			if v.Room != nil && (cap.Operation == b.OpAcknowledge || cap.Operation == b.OpOperationStatus) && v.Room.Format != "ota-xml" {
 				continue
 			}
@@ -201,10 +219,11 @@ func (h hostScope) load(ctx context.Context, tx pgx.Tx, v *hostView) error {
 	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_unit_protections WHERE unit_id=$1 AND recovered_at IS NULL)`, h.unit).Scan(&v.Approval); err != nil {
 		return err
 	}
+	inbox := v.Rental == nil || v.Rental.Inbox
 	rows, err := tx.Query(ctx, `SELECT a.id,a.feature,a.fields,a.prepared_at,a.started_at,a.checked_at,coalesce(a.outcome,''),coalesce(a.receipt,'')
         FROM booking_host_actions a LEFT JOIN guest_threads t ON t.id=a.thread_id WHERE a.mapping_id=$1
-        AND (a.thread_id IS NULL OR (NOT t.purged AND t.retain_until>now()))
-        ORDER BY a.checked_at IS NULL DESC,a.prepared_at DESC`, h.mapping)
+        AND (a.thread_id IS NULL OR ($2 AND NOT t.purged AND t.retain_until>now()))
+        ORDER BY a.checked_at IS NULL DESC,a.prepared_at DESC`, h.mapping, inbox)
 	v.History, err = collect(rows, err, pgx.RowToStructByPos[hostAction])
 	if err != nil {
 		return err
@@ -220,7 +239,30 @@ func (h hostScope) load(ctx context.Context, tx pgx.Tx, v *hostView) error {
 	if err != nil {
 		return err
 	}
-	rows, err = tx.Query(ctx, `SELECT t.external_id,t.reference,coalesce(b.state,''),ARRAY(SELECT g.body FROM guest_messages g
+	if v.Rental != nil {
+		v.Damage = map[string]channel.VrboDamage{}
+		r := h.rental()
+		for _, stay := range v.Stays {
+			if d, ok := r.Damage[stay.Reference]; ok {
+				v.Damage[stay.Reference] = d
+			}
+		}
+	}
+	if !inbox {
+		v.Threads = []hostThread{}
+		return nil
+	}
+	// Revisions order a single notice. When distinct notices share a
+	// timestamp, surface a pending decision before an earlier inquiry.
+	rows, err = tx.Query(ctx, `SELECT t.external_id,t.reference,coalesce(b.state,''),coalesce((
+		SELECT stage FROM (
+            SELECT DISTINCT ON (m.external_id) n.details->>'Stage' AS stage, m.sent_at
+            FROM booking_email_notices n JOIN guest_messages m ON m.id=n.guest_message_id
+            WHERE m.thread_id=t.id
+            ORDER BY m.external_id,m.revision DESC
+        ) latest WHERE stage IS NOT NULL
+        ORDER BY sent_at DESC, CASE stage WHEN 'request' THEN 2 WHEN 'pre-approval' THEN 1 ELSE 0 END DESC
+        LIMIT 1),''),ARRAY(SELECT g.body FROM guest_messages g
         WHERE g.thread_id=t.id AND g.source IN ('email','api') ORDER BY g.sent_at,g.id)
         FROM guest_threads t LEFT JOIN booking_sync_stays b ON b.connection_id=t.connection_id AND b.unit_id=t.unit_id
         AND b.identity='stay:'||t.reference AND b.kind='reservation.read' AND EXISTS(
@@ -236,6 +278,7 @@ type hostThread struct {
 	Thread    string   `json:"thread"`
 	Reference string   `json:"reference"`
 	State     string   `json:"state"`
+	Stage     string   `json:"stage,omitempty"`
 	Messages  []string `json:"messages"`
 }
 

@@ -132,8 +132,16 @@ func TestBookingChannelDocuments(t *testing.T) {
 }
 
 func TestBookingChannelPayout(t *testing.T) {
+	testChannelPayout(t, b.BookingCom)
+}
+
+func TestVrboPayout(t *testing.T) {
+	testChannelPayout(t, b.Vrbo)
+}
+
+func testChannelPayout(t *testing.T, provider b.Channel) {
 	f := &bookFixture{reservationFixture: newReservationFixture(t)}
-	_, err := f.db.Exec(t.Context(), `UPDATE booking_connections SET channel='booking.com' WHERE id=$1`, f.id)
+	_, err := f.db.Exec(t.Context(), `UPDATE booking_connections SET channel=$2 WHERE id=$1`, f.id, provider)
 	f.check(err)
 	f.elena = workspaceTestSignIn(t, f.do, f.password)("elena@example.test")
 	f.otherOwner = f.one("SELECT id FROM users WHERE email='elena@example.test'")
@@ -142,7 +150,7 @@ func TestBookingChannelPayout(t *testing.T) {
 		c                        b.Channel
 		dest                     *string
 	}{
-		{f.id, casaID, f.ownerID, f.owner, b.BookingCom, &f.casa},
+		{f.id, casaID, f.ownerID, f.owner, provider, &f.casa},
 		{f.other, villaID, f.otherOwner, f.elena, b.Airbnb, &f.villa},
 	} {
 		v := f.read(x.id, x.property)

@@ -114,6 +114,9 @@ func stageBookingPage(ctx context.Context, tx pgx.Tx, s bookingStream, page []bo
 	if s.Connector == "production" && s.Method == integration.OfficialAPI && profile.Guided() {
 		// No financial access is inferred from reservation scope.
 		for _, e := range page {
+			if s.Account.Channel == integration.Vrbo && e.RecordID != e.Reference {
+				return invalidBooking("Use the verified Vrbo reservation ID as the record and reference.")
+			}
 			if !emailKey.MatchString(e.Reference) || e.Gross != nil {
 				return invalidBooking("Supply a verified reservation reference without financial data.")
 			}

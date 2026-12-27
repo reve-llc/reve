@@ -91,7 +91,7 @@ The scheduler polls simulated changes once a minute while the server runs. The r
 
 Production accepts independent calendar and verified email streams, plus an optional free reservation API adapter. Configure its private HTTPS `apiUrl` and `apiToken` on the operator binding. Use an account-specific endpoint authorized to return the normalized event format below. A poll sends a bearer-authenticated GET with `after` set to the committed position and `limit=50`. Return HTTP 200 and `{"events":[]}` when caught up. Return the same event keys, contents and positions by webhook and poll. The adapter must honor upstream quotas and report any additional delay via `Retry-After` (seconds or HTTP date). The scheduler checks up to three due accounts per sweep at five-minute intervals, preserves longer delays across restarts and rechecks access before importing. Inspect `connector`, `nextPollAt` and `pollFailures` on each stream. Calendar freshness is measured per mapping. Email waits for deliveries. Each UTC date gets a durable reconciliation request per active production connection, independent of polling.
 
-[Airbnb](channel-adapters.md#airbnb-host-guide) and [Booking.com](channel-adapters.md#bookingcom-host-guide) require mapping-specific API approval in addition to the operator URL and token.
+[Airbnb](channel-adapters.md#airbnb-host-guide), [Booking.com](channel-adapters.md#bookingcom-host-guide) and [Vrbo](vrbo-expedia-agoda.md#vrbo-host-guide) require mapping-specific API approval in addition to the operator URL and token.
 
 Production rejects `publish` and `provider`. Only the production API stream permits `rotate`. A production webhook stages its page and applies contiguous changes on arrival. A 202 confirms durable ingestion, including any events held for a missing position. The local acceptance receipt commits atomically with the applied event, queued domain effects and checkpoint. The adapter retains the provider delivery tokens. The [Booking.com OTA bridge](#bookingcom-room-delivery) accepts acknowledgment instructions after commit.
 
@@ -228,12 +228,21 @@ The versioned parsers accept the following plain text gateway formats. These are
 
 Booking.com accepts `Room reservation ID` alongside `Reservation number` on
 `booking.com/v1`. Use both for each room of a multi-room booking. The
-Booking.com and Airbnb templates also accept separately authorized guest notifications.
+Booking.com, Airbnb and Vrbo templates also accept separately authorized guest notifications.
 Keep Template, Account, Listing, Unit and Revision. Use Notification
 `inquiry` without a reservation or `message` with the original reservation reference when known. Include Record, Thread, Author, Sent-At and Text. Supply
 RFC 3339 timestamps for Sent-At and optional Reply-Until and Retain-Until.
 Only the original trusted relay may assert the provider thread and code.
 See [scope requirements](channel-adapters.md#airbnb-host-guide).
+
+For `vrbo/v1`, use `inquiry`, `pre-approval` or `request` without a
+reservation ID. These traveler notices require the rental inbox and
+`message.read` plus `inquiry.read` for the first two or `request.read` for
+a request. They create no booking or hold. A confirmation may include
+`Thread` to link the original traveler conversation with
+`conversation.read`. An optional manager API must use the same Vrbo
+reservation ID for both `recordId` and `reference`. See the
+[rental binding](vrbo-expedia-agoda.md#vrbo-host-guide).
 
 #### Synthetic relay
 
@@ -284,6 +293,13 @@ exact `fields` object of strings. Reuse that ID and feature for `start` or
 `verified` or `unchanged` with the external listing and receipt. A verified
 acceptance also requires the resulting confirmation code as `reference`.
 Read history after interrupted requests. See the [operator guide](channel-adapters.md#airbnb-host-guide).
+
+On a production Vrbo mapping, inspect `rental` for verified owner, calendar,
+inbox, manager and manual permissions. Use the exact `damage[reference]`
+deadline for task 32 and supply the inspection record in `fields.evidence`.
+The server rechecks authorization at `start`. For tasks 25–27 also supply
+the original `thread` alongside the listing and receipt on both status
+outcomes. See the [Vrbo guide](vrbo-expedia-agoda.md#human-actions).
 
 ## Invitations
 
