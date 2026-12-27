@@ -15,6 +15,7 @@ import (
 const bookingRetryLimit = 5
 
 type bookingStream struct {
+	beds         *bedsBinding
 	Webhook      bool
 	Connector    string
 	ID           string
@@ -265,7 +266,7 @@ func pollBookingPage(ctx context.Context, tx pgx.Tx, s bookingStream, now time.T
 		if err := applyBookingEvent(ctx, tx, s, item); err != nil {
 			return err
 		}
-		if s.Connector == "production" {
+		if s.Connector == "production" || s.Connector == "beds24" {
 			_, err = tx.Exec(ctx, `INSERT INTO booking_source_receipts(event_id) VALUES($1)`, item.ID)
 		}
 		if err != nil {
@@ -317,7 +318,13 @@ func applyBookingEvent(ctx context.Context, tx pgx.Tx, s bookingStream, item sta
 	}
 	source := integration.BookingSource{Account: s.Account, Method: s.Method, Connector: s.Connector,
 		ExternalID: e.RecordID, Revision: strconv.FormatInt(e.Revision, 10)}
-	m, err := routeBookingRecord(ctx, tx, s.ConnectionID, source, s.Kind, e.ListingID, e.ExternalUnitID)
+	var m integration.PropertyMapping
+	var err error
+	if s.beds != nil {
+		m, err = s.beds.route(ctx, tx, e)
+	} else {
+		m, err = routeBookingRecord(ctx, tx, s.ConnectionID, source, s.Kind, e.ListingID, e.ExternalUnitID)
+	}
 	if err == nil && m.State == "confirmed" && s.Account.Channel == integration.BookingCom && e.Reference != "" {
 		err = s.pinBookingRoom(ctx, tx, m, e)
 	}
@@ -560,8 +567,10 @@ func mergeBookingStay(ctx context.Context, tx pgx.Tx, s bookingStream, unit stri
 		var otherRecord, authoritative bool
 		err = tx.QueryRow(ctx, `SELECT
 			EXISTS(SELECT FROM booking_current_sources WHERE stay_id=$1 AND stream_id=$2 AND record_key<>$3),
-			EXISTS(SELECT FROM booking_current_sources WHERE stay_id=$1 AND method='api' AND kind='reservation.read' AND stream_id<>$2)`,
-			m.ID, s.ID, e.RecordID).Scan(&otherRecord, &authoritative)
+			EXISTS(SELECT FROM booking_current_sources h WHERE h.stay_id=$1 AND h.kind='reservation.read' AND h.stream_id<>$2
+				AND (h.method='api' OR h.connector='beds24' AND $4 AND EXISTS(
+					SELECT FROM beds_consents c WHERE c.mapping_id=h.mapping_id AND c.enabled)))`,
+			m.ID, s.ID, e.RecordID, s.Method != integration.OfficialAPI).Scan(&otherRecord, &authoritative)
 		if err != nil {
 			return "", "", err
 		}

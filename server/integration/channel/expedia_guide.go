@@ -23,15 +23,17 @@ func (p ExpediaPlan) Valid() bool {
 }
 
 type ExpediaAccess struct {
-	Property   string        `json:"propertyId"`
-	Type       string        `json:"roomTypeId"`
-	Allocation string        `json:"allocationId"`
-	Plans      []ExpediaPlan `json:"ratePlans"`
-	Calendar   bool          `json:"calendar"`
-	Email      []b.Operation `json:"email"`
-	Manual     []b.Operation `json:"manual"`
-	API        []b.Operation `json:"api"`
-	Changes    []string      `json:"changes"`
+	Manager       string        `json:"manager,omitempty"`
+	ManagerScopes []b.Operation `json:"managerScopes,omitempty"`
+	Property      string        `json:"propertyId"`
+	Type          string        `json:"roomTypeId"`
+	Allocation    string        `json:"allocationId"`
+	Plans         []ExpediaPlan `json:"ratePlans"`
+	Calendar      bool          `json:"calendar"`
+	Email         []b.Operation `json:"email"`
+	Manual        []b.Operation `json:"manual"`
+	API           []b.Operation `json:"api"`
+	Changes       []string      `json:"changes"`
 }
 
 func (a ExpediaAccess) Plan(p ExpediaPlan) bool {

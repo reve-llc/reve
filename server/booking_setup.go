@@ -80,6 +80,9 @@ func (cfg bookingSourceConfig) flagConflicts(ctx context.Context, tx pgx.Tx, con
 		if _, err = tx.Exec(ctx, `UPDATE booking_listings SET state='conflict' WHERE id=(SELECT listing_key FROM booking_mappings WHERE id=$1)`, a.Mapping); err != nil {
 			return err
 		}
+		if err = disableBeds(ctx, tx, cfg.AdminID, connection, a.Mapping); err != nil {
+			return err
+		}
 		if err = refreshUnitProtection(ctx, tx, a.Unit); err != nil {
 			return err
 		}

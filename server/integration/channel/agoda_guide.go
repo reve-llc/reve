@@ -11,15 +11,17 @@ const ycs = "https://ycs.agoda.com/"
 // The operator verifies one independently sellable room per assignment.
 // Messaging enrollment never grants access to a particular conversation.
 type AgodaAccess struct {
-	Property  string                 `json:"propertyId"`
-	Room      string                 `json:"roomId"`
-	Plans     []AgodaPlan            `json:"ratePlans"`
-	Calendar  bool                   `json:"calendar"`
-	Email     []b.Operation          `json:"email"`
-	API       []b.Operation          `json:"api"`
-	Manual    []b.Operation          `json:"manual"`
-	Messaging bool                   `json:"messaging"`
-	Threads   map[string]AgodaThread `json:"threads"`
+	Manager       string                 `json:"manager,omitempty"`
+	ManagerScopes []b.Operation          `json:"managerScopes,omitempty"`
+	Property      string                 `json:"propertyId"`
+	Room          string                 `json:"roomId"`
+	Plans         []AgodaPlan            `json:"ratePlans"`
+	Calendar      bool                   `json:"calendar"`
+	Email         []b.Operation          `json:"email"`
+	API           []b.Operation          `json:"api"`
+	Manual        []b.Operation          `json:"manual"`
+	Messaging     bool                   `json:"messaging"`
+	Threads       map[string]AgodaThread `json:"threads"`
 }
 
 type AgodaPlan struct {

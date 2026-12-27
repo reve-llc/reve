@@ -41,7 +41,12 @@ const updateUnitProtection = `WITH targets AS MATERIALIZED (
     UNION SELECT 'comparison',NULL,g.arrival,g.departure FROM booking_unit_protections g
 		JOIN booking_comparison_causes a ON a.protection_id=g.id
 		WHERE g.unit_id=$1 AND g.recovered_at IS NULL AND a.reason='missing'
-		AND NOT EXISTS(SELECT FROM booking_methods m WHERE m.connection_id=a.connection_id AND m.method=a.source
+		AND NOT EXISTS(SELECT FROM booking_methods m WHERE m.connection_id=a.connection_id
+			AND (m.method=a.source OR (m.connector='beds24' AND a.source='beds24' AND EXISTS(
+				SELECT FROM beds_consents b JOIN booking_mappings k ON k.id=b.mapping_id
+				JOIN beds_scans s ON s.mapping_id=b.mapping_id AND s.version=b.version
+				WHERE b.connection_id=m.connection_id AND b.enabled AND k.unit_id=$1 AND s.full_scan
+				AND s.completed_through IS NOT NULL)))
 			AND m.revoked_at IS NULL AND m.health='healthy'
 			AND CASE WHEN a.source='calendar' THEN 'availability.read' ELSE 'reservation.read' END=ANY(m.grants))
 	UNION SELECT 'receipt',a.mapping_id,coalesce((a.fields->>'arrival')::date,s.arrival),coalesce((a.fields->>'departure')::date,s.departure)
@@ -58,6 +63,12 @@ const updateUnitProtection = `WITH targets AS MATERIALIZED (
 		OR (s.connector='production' AND s.method='api' AND EXISTS(SELECT FROM booking_unit_protections g
 			WHERE g.mapping_id=t.id AND g.reason='stream' AND g.recovered_at IS NULL
 			AND (s.last_success IS NULL OR s.last_success<g.opened_at)))
+	UNION SELECT 'unprocessed',d.mapping_id,d.arrival,d.departure FROM beds_deliveries d
+		JOIN targets t ON t.id=d.mapping_id WHERE d.resolved_at IS NULL
+	UNION SELECT 'stream',s.mapping_id,NULL,NULL FROM beds_scans s JOIN targets t ON t.id=s.mapping_id
+		JOIN beds_consents c ON c.mapping_id=s.mapping_id AND c.version=s.version
+		WHERE c.enabled AND (s.failed OR s.next_at<clock_timestamp()-interval '5 minutes')
+	UNION SELECT 'comparison',mapping_id,arrival,departure FROM beds_missing WHERE unit_id=$1
 	UNION SELECT 'unprocessed',mapping_id,arrival,departure FROM booking_unapplied_dates WHERE unit_id=$1
 	UNION SELECT 'overlap',NULL,greatest(a.arrival,b.arrival),least(a.departure,b.departure)
 		FROM active a JOIN active b ON a.id<b.id AND a.arrival<b.departure AND b.arrival<a.departure

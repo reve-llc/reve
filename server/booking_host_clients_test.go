@@ -22,6 +22,18 @@ func TestHostGuideClients(t *testing.T) {
 	if provider == "" {
 		t.Skip("set REVE_TEST_PROVIDER to run the Chrome rehearsal")
 	}
+	runHostClients(t, provider, false)
+}
+
+func TestBedsClients(t *testing.T) {
+	if os.Getenv("REVE_BEDS_CLIENTS") != "1" {
+		t.Skip("set REVE_BEDS_CLIENTS=1 for the Beds24 Chrome rehearsal")
+	}
+	runHostClients(t, b.BookingCom, true)
+}
+
+func runHostClients(t *testing.T, provider b.Channel, beds bool) {
+	var offers []bedsBinding
 	profile, ok := channel.Lookup(provider)
 	if !ok || !profile.Guided() {
 		t.Fatal("choose a supported host guide")
@@ -76,6 +88,23 @@ func TestHostGuideClients(t *testing.T) {
 		change(bookingChange{Action: "confirm", Key: c.Listings[0].Key, PropertyID: pid, NewUnit: "Guest house"})
 		var mapping string
 		f.check(f.db.QueryRow(t.Context(), "SELECT id FROM booking_mappings WHERE listing_key=$1", c.Listings[0].Key).Scan(&mapping))
+		if beds {
+			offer := testBedsConfig(&hostFixture{syncFixture: f, account: c, property: pid, mapping: mapping}, sampleBedsBinding())
+			offer.BedsProperty += int64(i)
+			offer.BedsRoom += int64(i)
+			offer.Offer.Amount += int64(500 * i)
+			offer.WebhookSecret += pid
+			offers = append(offers, offer)
+			writeTestBeds(t, offers...)
+			// Stop each test account before the scheduler can look up its delivery.
+			host := &hostFixture{syncFixture: f, base: path + "/" + c.ID, manager: manager, property: pid, mapping: mapping, headers: h}
+			approve := testBedsDecision(host, testBedsView(host, nil, 200), b.OpReservations, b.OpNotifications)
+			disable := testBedsDecision(host, testBedsView(host, &approve, 200))
+			notification := bedsStay("booking")
+			notification.RoomID, notification.PropertyID = offer.BedsRoom, offer.BedsProperty
+			f.do("POST", "/api/v1/booking/beds24/"+mapping+"/webhook", map[string]any{"booking": notification}, offer.WebhookSecret, nil, 202)
+			testBedsView(host, &disable, 200)
+		}
 		if provider == b.Airbnb || provider == b.BookingCom {
 			bindings[i].GuestService = map[string][]b.Operation{mapping: {b.OpReviews, b.OpRespondToReview, b.OpClaims, b.OpSubmitClaim, b.OpRespondToClaim, b.OpClaimStatus}}
 			cfg, err = json.Marshal(bindings)
@@ -137,11 +166,24 @@ func TestHostGuideClients(t *testing.T) {
 	defer server.Close()
 	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "node", "../scripts/owner-browser/guide.mjs", server.URL, profile.Guide.Claims)
+	script := "guide.mjs"
+	if beds {
+		script = "beds24.mjs"
+	}
+	cmd := exec.CommandContext(ctx, "node", "../scripts/owner-browser/"+script, server.URL, profile.Guide.Claims)
 	cmd.Stdin = strings.NewReader(f.password)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("Chrome host guide: %v\n%s", err, out)
+	}
+	if beds {
+		f.expect("SELECT count(*) FROM beds_consents WHERE NOT enabled AND version=4", 2)
+		f.expect("SELECT count(*) FROM beds_decisions WHERE actor=$1", 8, f.admin)
+		f.expect("SELECT count(*) FROM beds_reviews WHERE admin_id=$1", 2, f.admin)
+		f.expect("SELECT count(*) FROM beds_requests", 0)
+		f.expect("SELECT count(*) FROM booking_methods WHERE revoked_at IS NULL AND method IN ('calendar','email')", 4)
+		f.expect("SELECT count(*) FROM booking_sync_stays", stays)
+		return
 	}
 	f.expect("SELECT count(*) FROM guest_case_receipts WHERE operation='claim.respond'", 2)
 	f.expect("SELECT count(*) FROM guest_review_receipts", 2)

@@ -185,7 +185,7 @@ const compareBookingSources = `WITH stays AS (
 		OR (method='calendar' AND 'availability.read'=ANY(grants)))
 ), deliveries AS (
 	SELECT e.id,e.unit_id,e.method,e.arrival,e.departure,e.result,o.id AS operation,
-		CASE WHEN e.connector='production' THEN a.event_id IS NOT NULL
+		CASE WHEN e.connector IN ('production','beds24') THEN a.event_id IS NOT NULL
                 AND (e.data->'bookingCom'->>'format' IS DISTINCT FROM 'ota-xml' OR o.state='confirmed')
 			ELSE o.state='confirmed' AND r.result @> jsonb_build_object('ID',o.id,'State','confirmed',
 				'Operation',o.operation,'Target',jsonb_build_object('method',e.method,'connector',e.connector,
@@ -222,6 +222,8 @@ const compareBookingSources = `WITH stays AS (
 		AND NOT EXISTS(SELECT FROM heads h WHERE h.stay_id=b.id
 		AND h.method=x.method AND h.state NOT IN ('cancelled','no_show')
 		AND (x.method='calendar' OR h.kind='reservation.read'))
+	UNION ALL SELECT d.unit_id,'beds24','missing',d.arrival,d.departure,d.id
+	FROM beds_missing d JOIN stays b ON b.id=d.id
 	UNION ALL SELECT h.unit_id,h.method,'disagreement',h.arrival,h.departure,h.id
 	FROM heads h JOIN stays b ON b.id=h.stay_id
 	WHERE (h.arrival,h.departure)<>(b.arrival,b.departure)

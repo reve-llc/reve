@@ -92,6 +92,7 @@ export function BookingSync({ connection, active, methods, direct }: Props) {
       {!direct && !streams.length && <p>No reservation or availability feed started yet.</p>}
       {streams.map(s => <div key={s.id}>
         <h3>{methods[s.method]} · {s.kind === "reservation.read" ? "Reservations" : "Availability"}</h3>
+        {s.connector === "beds24" && <p>See Beds24 below for the current assignment, quota and approval.</p>}
         {s.connector === "production" && <p>{s.method === "calendar" ? "Scheduled every 15 minutes. Check each mapped feed below." :
           s.method === "email" ? "On delivery from the authorized relay." : "On webhook delivery and every 5 minutes, subject to quota."}</p>}
         {s.pollFailures > 0 && <p role="alert">Recovery polls failed · {s.pollFailures}. Check adapter access and quota.</p>}
@@ -125,8 +126,8 @@ export function BookingSync({ connection, active, methods, direct }: Props) {
             <label>Synthetic changes from position {s.checkpoint + 1} (JSON array)<textarea required name="events"/></label>
             <button disabled={saving}>Backfill missing changes</button>
           </form>}
-        <button className="secondary" disabled={saving || !active.includes(s.method)}
-          onClick={() => send({ action: "replay", method: s.method, kind: s.kind })}>Replay changes and check deliveries</button>
+        {s.connector !== "beds24" && <button className="secondary" disabled={saving || !active.includes(s.method)}
+          onClick={() => send({ action: "replay", method: s.method, kind: s.kind })}>Replay changes and check deliveries</button>}
       </div>)}
     </>}</RecordView>
     <button className="secondary" disabled={saving} onClick={() => setRefresh(n => n + 1)}>Refresh sync status</button>

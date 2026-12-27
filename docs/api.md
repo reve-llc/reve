@@ -92,6 +92,8 @@ The importer calls `routeBookingRecord` in the import transaction. Only a confir
 
 ### Booking synchronization
 
+The optional [Beds24 V2 connector](beds24.md) uses a separate approval and webhook route. No pilot or general routing policy can grant access to it.
+
 The scheduler polls simulated changes once a minute while the server runs. The regular schedule command and authenticated schedule trigger run the same sweep. The simulator uses separate reservation and availability feeds per account and method. Keep raw provider payloads, guest details and live credentials outside normalized event pages.
 
 Production accepts independent calendar and verified email streams, plus an optional free reservation API adapter. Configure its private HTTPS `apiUrl` and `apiToken` on the operator binding. Use an account-specific endpoint authorized to return the normalized event format below. A poll sends a bearer-authenticated GET with `after` set to the committed position and `limit=50`. Return HTTP 200 and `{"events":[]}` when caught up. Return the same event keys, contents and positions by webhook and poll. The adapter must honor upstream quotas and report any additional delay via `Retry-After` (seconds or HTTP date). The scheduler checks up to three due accounts per sweep at five-minute intervals, preserves longer delays across restarts and rechecks access before importing. Inspect `connector`, `nextPollAt` and `pollFailures` on each stream. Calendar freshness is measured per mapping. Email waits for deliveries. Each UTC date gets a durable reconciliation request per active production connection, independent of polling.
@@ -636,6 +638,18 @@ authorization it requires. A connector must verify actual account and
 property access before use. See the [booking provider matrix](booking-providers.md).
 
 ## Booking routes and costs
+
+For [Beds24 approval](booking-routing.md#optional-production-routes), GET or POST `/api/v1/booking/accounts/{id}/beds24?propertyId={property}&mapping={mapping}` with the connecting Admin session and `X-Reve-Profile`. GET returns the offer if available, its opaque terms ID, eligible operations, decision version, status and the last 20 decisions. A mismatch with the operator binding withdraws a previous approval. Keep the terms ID private.
+
+Each POST requires a fresh UUID `id`, the current `version` and one `action`.
+
+| Action | Additional fields |
+| --- | --- |
+| `enable` | `accepted` copied from the exact offer, `terms` copied from the current response and `operations` selected from `available` |
+| `disable` | None. Leaves free synchronization and existing evidence in place. |
+| `review` | `review` object with `delivery`, `evidence`, `reference` and `receipt` for a stopped notification. Copy the two IDs from `status.stopped` and verify the reference and receipt on the channel. |
+
+Refresh after a 409 and check the latest assignment before acting. The separate inbound endpoint `POST /api/v1/booking/beds24/{mapping}/webhook` requires the per-assignment bearer and JSON booking payload. A 202 only confirms durable receipt. Authoritative lookup uses the shared account quota.
 
 See the [reservation calendar](reservations.md) for property-scoped reads, approvals, stay transitions and change events. Admins can also manage [nightly inventory and pricing](booking-inventory.md).
 

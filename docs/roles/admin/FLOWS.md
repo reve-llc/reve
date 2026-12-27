@@ -132,3 +132,10 @@ Open All → Supplies → Setup. Configure the group, items and staff, then enab
 1. Follow [native sales setup](../../direct-bookings.md#configure-native-direct-sales). Check the production unit and active channel mappings. Review **Change Direct Reve prices and restrictions** on the selected night. Use the same currency as the published price.
 2. In **Reservation decisions**, compare the request against the existing stay and any alerts. Confirm an eligible decision or discard the change. A guest move must preserve the total and currency. Check cancellation terms and settle any approved adjustment separately. If the unit is disputed, verify all external closures and reconcile each account before resuming automatic acceptance.
 3. In **Guest inbox** open the Direct Reve thread. Choose **Propose reply**, then **Confirm reply** for manual delivery. Check the receipt after the scheduler runs. Use the same thread after unlisting. Review issues under **Guest cases**. Never request the guest's [private recovery code](../../direct-access.md).
+
+## Optional paid checks on web
+
+1. In **Booking accounts**, choose a production account and open **Beds24** for the confirmed unit. Review the account, property, room, offer, rate plan, price and scope.
+2. Select booking checks and any additional routes. Review the linked channels before choosing a room blackout. Accept the offer and enable the connector.
+3. Use **Refresh Beds24** to inspect quota delays, both scans, unresolved notices and the most recent approval decisions. Check each channel separately after a blackout.
+4. Disable paid access when needed. Continue free imports, [check stopped notifications](../../booking-routing.md#optional-production-routes) and reconcile the unit before restoring automatic acceptance. Manage the subscription directly in Beds24.

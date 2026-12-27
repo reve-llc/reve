@@ -1,4 +1,5 @@
 import { PropertyListings } from "./booking-listings";
+import { Beds24 } from "./beds24";
 import { BookingHost } from "./booking-host";
 import { GuestRules } from "./guest-rules";
 import { ReservationOperations } from "./reservation-operations";
@@ -172,7 +173,7 @@ function Account({ account, properties, saving, change, refresh }: {
   return <>
     <section className="task-form-width" style={{ overflowWrap: "anywhere" }}>
       <h2>Set up {channels[account.account.channel]}</h2>
-      <p>{account.account.externalId} · {account.mode} · Free sources only. Paid options need separate Admin approval.</p>
+      <p>{account.account.externalId} · {account.mode} · Free sources run independently. Beds24 requires separate Admin approval.</p>
       <ol>
         <li><a href="#booking-methods">Check permissions</a> for each source. Calendar and email work independently.</li>
         <li><a href="#booking-mappings">Verify listings and units</a> · {account.listings.filter(l => l.state === "confirmed").length} of {account.listings.length} confirmed. {account.waiting.length > 0 && <strong>Evidence awaiting review.</strong>}</li>
@@ -267,7 +268,12 @@ function Account({ account, properties, saving, change, refresh }: {
     {active.some(m => m.method === "email") && <BookingEmail connection={account.id} production={production} />}
     {active.some(m => m.method === "calendar") && <BookingCalendars connection={account.id} />}
     {production ? <ListingExport connection={account.id} /> : <BrowserPanel connection={account.id} />}
-    <BookingSync connection={account.id} active={active.map(m => m.method)} methods={{...methods,browser:"Owner browser"}} />
+    <BookingSync connection={account.id} active={active.map(m => m.method)} methods={{...methods,channel_manager:"Beds24",browser:"Owner browser"}} />
+    {production && account.hostGuide && account.listings.filter(l => l.state === "confirmed").map(l => {
+      const p = properties.find(p => p.id === l.propertyId);
+      return <Beds24 key={l.mappingId} connection={account.id} mapping={l.mappingId} property={l.propertyId}
+        label={[p?.name, p?.units.find(u => u.id === l.unitId)?.name, l.listingId + " / " + l.externalUnitId].join(" · ")} />;
+    })}
     {account.hostGuide && <BookingHost connection={account.id} provider={channels[account.account.channel]}
       production={production} listings={account.listings.filter(l => l.state === "confirmed").map(l => {
         const property = properties.find(p => p.id === l.propertyId);
