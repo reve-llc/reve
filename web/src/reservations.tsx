@@ -248,7 +248,7 @@ function CalendarView({ initial, path }: { initial: Calendar; path: string }) {
     {error && <p className="error" role="alert">{error}</p>}
     {view.admin && (!day || !inventoryUnit ?
       <p className="muted">Select a unit and night to manage availability, prices and restrictions.</p> :
-      production(inventoryUnit) ? <p>Production occupancy is read only. Verify availability on the channel before taking a booking.</p> :
+      production(inventoryUnit) ? <Inventory key={epoch} path={path} unit={inventoryUnit} day={day} refresh={refreshCalendar} production /> :
       view.accounts?.some(a => a.units.includes(inventoryUnit)) ?
         <Inventory key={epoch} path={path} unit={inventoryUnit} day={day} refresh={refreshCalendar} /> :
         <p>Confirm a listing for this unit to manage inventory.</p>)}

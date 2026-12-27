@@ -9,7 +9,7 @@ Open **Stays**, choose location, arrival, departure and party size, then **Find 
 ## Request dates
 
 1. Check the home, nights, guest count and currency. Use sample details. Enter a name and choose **Request dates**. Alternatively, enter a question, select **Ask a question**, then open **My trips → trip → Request a 15-minute hold**.
-2. Read the hold deadline while the [Admin decides](../admin/FLOWS.md#decide-a-stay). If the quote changed or the unit is taken, return to search. After a lost response retry the unchanged request.
+2. Read the hold deadline while the [Admin decides](../admin/FLOWS.md#decide-a-stay). A request can wait for review even when the property usually confirms automatically. If the quote changed or the unit is taken, return to search. After a lost response retry the unchanged request.
 3. In the original browser, open **My trips** and **Refresh**. Check confirmation or use **Search other dates** after decline or expiry. No payment is taken.
 
 ## Contact the property

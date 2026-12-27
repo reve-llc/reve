@@ -69,6 +69,10 @@ func TestInventoryBookingEchoAndRelease(t *testing.T) {
 		f.rules(id, b.OpAvailability, b.OpBlock, b.OpRelease)
 	}
 	f.stage(f.origin, b.OfficialAPI, sampleObservation(1))
+	f.stage(f.origin, b.Email, sampleObservation(1))
+	block := sampleObservation(1)
+	block.State = "blocked"
+	f.stage(f.origin, b.Calendar, block)
 	f.check(runSchedules(ctx, f.db, time.Now()))
 	v := f.night(nil, 200)
 	if v.Bookings != 1 || v.Remaining != 0 || v.Conflict || len(v.Channels) != 2 {
@@ -89,6 +93,8 @@ func TestInventoryBookingEchoAndRelease(t *testing.T) {
 	f.night(inventoryChange{Action: "edit", Settings: inventorySettings{Maintenance: new(true)}}, 200)
 	cancel := sampleObservation(2)
 	cancel.State = "cancelled"
+	f.stage(f.origin, b.Calendar, cancel)
+	f.stage(f.origin, b.Email, cancel)
 	f.stage(f.origin, b.OfficialAPI, cancel)
 	f.check(runSchedules(ctx, f.db, time.Now()))
 	v = f.night(nil, 200)
@@ -246,7 +252,27 @@ func TestInventorySiblingListingsAndDecisions(t *testing.T) {
 		}
 	}
 	f.expect("SELECT count(*) FROM booking_inventory_observations WHERE value='0'", 8)
+	// The third listing is calendar-only. Record its closure separately
+	// for every occupied night, then reconcile both accounts after cancellation.
+	first := f.path
+	for n := 1; n <= 4; n++ {
+		f.path = strings.Replace(first, "2027-05-01", fmt.Sprintf("2027-05-%02d", n), 1)
+		for _, ch := range f.night(nil, 200).Channels {
+			if strings.Contains(ch.Name, "vrbo") {
+				if ch.Fields[0].Closure != "unsupported" {
+					t.Fatal(ch)
+				}
+				f.night(inventoryChange{Action: "verify_closure", Mapping: ch.Mapping, Verification: ch.Fields[0].Verification, Evidence: "pilot confirmation"}, 200)
+			}
+		}
+	}
+	f.path = first
 	f.act(82, "propose", reservationCommand{Kind: "cancel", Target: f.calendar(casaID).Stays[0].ID, Revision: 1}, 200)
+	f.check(runInventory(ctx, f.db))
+	f.expect("SELECT count(*) FROM booking_inventory_observations WHERE value='1'", 0)
+	for _, account := range []string{f.origin, f.second} {
+		f.check(runBookingReconciliation(ctx, f.db, time.Now(), f.admin, account))
+	}
 	f.check(runInventory(ctx, f.db))
 	f.expect("SELECT count(*) FROM booking_inventory_observations WHERE value='1'", 8)
 	if f.night(nil, 200).AvailableUnits != 1 {

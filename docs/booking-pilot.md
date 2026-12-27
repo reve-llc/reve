@@ -275,3 +275,17 @@ The isolated Go and PostgreSQL tests used Casa Maré and Villa Jacaranda. No pro
 | React in Chrome at 390 and 1280 pixels | Two manual runs per account showed three sources and a delayed receipt on Casa Maré’s Booking.com account, and one source with missing email and calendar records on Villa Jacaranda’s Airbnb account. Stream checkpoints stayed unchanged. |
 
 Live account access, provider completeness and channel closure remain unverified.
+
+### Synthetic evidence for issue 116
+
+Run `go test -count=1 ./server -run 'TestUnitProtection|TestInventory|TestBookingChannelExpedia|TestDirect'` against isolated PostgreSQL. Follow the [nightly closure checks](booking-inventory.md#unit-protection-and-channel-closures) on the web client.
+
+| Check | Local result |
+| --- | --- |
+| Direct Reve and Airbnb | A Direct request, a second local acceptance and an incoming Airbnb confirmation competed for the same dates. At most one local receipt was created. The external confirmation remained visible. A stale feed held the next request for Admin review. After verification and reconciliation of both accounts, automatic acceptance resumed. |
+| Booking.com | A synthetic closure failure kept the date blocked at Casa Maré and required approval on another date. Villa Jacaranda continued to confirm automatically. A retry used the original operation ID. Removing its receipt and replaying twice issued no duplicate. A stale approval failed. |
+| Airbnb, Booking.com, Vrbo, Expedia and Agoda | Each calendar-only fixture stayed unsupported after an export. A different property and a stale verification were denied. Manual confirmation changed the closure to verified. A comparison of just one account left approval in force. Reconciliation of both accounts cleared the restriction while the stay still occupied the night. |
+| Replay and cancellation | The inventory pilot suppressed duplicate block and release echoes. The interrupted write converged to the same single verified closure as a successful write. A stale Expedia amendment did not undo cancellation. Reconciliation preceded reopening. |
+| React in local Chrome at 390 and 1280 pixels | Casa Maré’s Booking.com listing and Villa Jacaranda’s Airbnb listing each shared inventory with an unsupported Vrbo listing. The Admin saw the external instant-booking warning, recorded the May 1 verification and saw approval remain required after closure was verified. |
+
+All records and channel operations were synthetic. No provider login, live delivery or real external closure was verified.

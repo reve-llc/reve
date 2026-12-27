@@ -102,9 +102,7 @@ func (r reconciliationRun) resume(ctx context.Context, db *pgxpool.Pool) error {
 			failures = append(failures, err, recordErr)
 		}
 	}
-	_, err = db.Exec(ctx, `UPDATE booking_reconciliation_runs SET completed_at=clock_timestamp()
-		WHERE id=$1 AND completed_at IS NULL AND NOT EXISTS(
-			SELECT FROM booking_reconciliation_checks WHERE run_id=$1 AND checked_at IS NULL)`, r.ID)
+	err = pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error { return r.complete(ctx, tx) })
 	return errors.Join(append(failures, err)...)
 }
 
@@ -120,9 +118,16 @@ func (r reconciliationRun) check(ctx context.Context, db *pgxpool.Pool, property
 		if err != nil || done {
 			return err
 		}
+		rows, err := tx.Query(ctx, `SELECT u.id FROM booking_units u WHERE u.property_id=$1
+			AND EXISTS(SELECT FROM booking_mappings m JOIN booking_listings l ON l.id=m.listing_key
+				WHERE m.unit_id=u.id AND l.connection_id=$2) ORDER BY u.id FOR UPDATE`, property, r.Connection)
+		units, err := collect(rows, err, pgx.RowTo[string])
+		if err != nil {
+			return err
+		}
 		// Rebuild any missing disputed occupancy after an interrupted
 		// rollout. Lock units in a fixed order, never touching other stays.
-		rows, err := tx.Query(ctx, `SELECT b.id FROM booking_sync_stays b JOIN booking_units u ON u.id=b.unit_id
+		rows, err = tx.Query(ctx, `SELECT b.id FROM booking_sync_stays b JOIN booking_units u ON u.id=b.unit_id
 			WHERE b.connection_id=$1 AND u.property_id=$2 AND EXISTS (
 				SELECT FROM booking_current_sources h WHERE h.stay_id=b.id AND h.state NOT IN ('cancelled','no_show')
 				AND (b.state IN ('cancelled','no_show') OR h.arrival<b.arrival OR h.departure>b.departure))
@@ -136,7 +141,20 @@ func (r reconciliationRun) check(ctx context.Context, db *pgxpool.Pool, property
 				return err
 			}
 		}
-		_, err = tx.Exec(ctx, compareBookingSources, r.Connection, property, r.ID)
+		for _, unit := range units {
+			if err = refreshUnitProtection(ctx, tx, unit); err != nil {
+				return err
+			}
+		}
+		if _, err = tx.Exec(ctx, compareBookingSources, r.Connection, property, r.ID); err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `INSERT INTO booking_unit_protections(unit_id,reason,arrival,departure)
+			SELECT DISTINCT (f->>'unit_id')::uuid,'comparison',(f->>'arrival')::date,(f->>'departure')::date
+			FROM booking_reconciliation_checks k CROSS JOIN LATERAL jsonb_array_elements(k.findings) f
+			WHERE run_id=$1 AND property_id=$2 AND f->>'unit_id' IS NOT NULL
+			ON CONFLICT(unit_id,reason,mapping_id,arrival,departure) WHERE recovered_at IS NULL
+			DO UPDATE SET verified_at=NULL`, r.ID, property)
 		return err
 	})
 }
@@ -176,7 +194,7 @@ const compareBookingSources = `WITH stays AS (
 	LEFT JOIN booking_mappings m ON m.id=(p.request->>'mappingId')::uuid
 	LEFT JOIN booking_inventory_observations i ON i.mapping_id=m.id AND i.night=(p.request->>'night')::date AND i.field=p.request->>'field'
 	WHERE p.connection_id=$1 AND p.property_id=$2 AND p.workflow IN ('reservation','inventory')
-	AND p.outcome IN ('pending','confirmed','escalated')
+	AND p.outcome IN ('pending','confirmed')
 	AND (p.workflow='reservation' OR NOT EXISTS(SELECT FROM booking_proposals newer
 		WHERE newer.connection_id=$1 AND newer.workflow='inventory' AND newer.created_at>p.created_at
 		AND newer.outcome='confirmed' AND newer.request->>'mappingId'=p.request->>'mappingId'

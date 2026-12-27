@@ -29,7 +29,7 @@ func runInventory(ctx context.Context, db *pgxpool.Pool) error {
 	if err != nil {
 		return err
 	}
-	rows, err := db.Query(ctx, inventoryTargets+` AND EXISTS(SELECT FROM booking_policy p
+	rows, err := db.Query(ctx, inventoryTargets+` AND c.simulated AND EXISTS(SELECT FROM booking_policy p
         WHERE p.connection_id=c.id AND p.property_id=u.property_id AND p.simulator)
         ORDER BY c.id,m.id`)
 	targets, err := collect(rows, err, pgx.RowToStructByPos[inventoryTarget])
@@ -76,6 +76,24 @@ func runInventory(ctx context.Context, db *pgxpool.Pool) error {
 			failures = append(failures, err)
 		}
 	}
+	// Include listings without a simulator route. Evaluate after permitted
+	// writes have had a chance to return their receipts.
+	rows, err = db.Query(ctx, `SELECT DISTINCT unit_id FROM booking_mappings WHERE ended_at IS NULL ORDER BY unit_id`)
+	units, err := collect(rows, err, pgx.RowTo[string])
+	if err != nil {
+		return errors.Join(append(failures, err)...)
+	}
+	for _, unit := range units {
+		err = pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
+			if _, err := tx.Exec(ctx, "SELECT id FROM booking_units WHERE id=$1 FOR UPDATE", unit); err != nil {
+				return err
+			}
+			return refreshUnitProtection(ctx, tx, unit)
+		})
+		if err != nil {
+			failures = append(failures, err)
+		}
+	}
 	return errors.Join(failures...)
 }
 
@@ -88,12 +106,18 @@ func (s inventorySnapshot) sync(ctx context.Context, tx pgx.Tx, p bookingPolicy,
 		if d.Status != "queued" {
 			continue
 		}
+		d.Decision = s.Retries[d.Key]
+		if d.Decision == "" {
+			if err := tx.QueryRow(ctx, "SELECT gen_random_uuid()").Scan(&d.Decision); err != nil {
+				return err
+			}
+		}
 		err := pgx.BeginFunc(ctx, tx, func(part pgx.Tx) error { return d.apply(ctx, part, p, "propose") })
 		if err != nil {
 			failures = append(failures, err)
-			_, err = tx.Exec(ctx, `INSERT INTO booking_inventory_retries(mapping_id,night,field)
-                VALUES($1,$2,$3) ON CONFLICT DO NOTHING`, mapping, s.Night, d.Key)
-		} else if s.Retries[d.Key] {
+			_, err = tx.Exec(ctx, `INSERT INTO booking_inventory_retries(mapping_id,night,field,operation_id)
+                VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING`, mapping, s.Night, d.Key, d.Decision)
+		} else if s.Retries[d.Key] != "" {
 			_, err = tx.Exec(ctx, `DELETE FROM booking_inventory_retries WHERE mapping_id=$1 AND night=$2 AND field=$3`, mapping, s.Night, d.Key)
 		}
 		if err != nil {
@@ -107,11 +131,6 @@ func (s inventorySnapshot) sync(ctx context.Context, tx pgx.Tx, p bookingPolicy,
 // decisions select an existing ID and never supply a destination or value.
 func (d inventoryDifference) apply(ctx context.Context, tx pgx.Tx, p bookingPolicy, action string) error {
 	id := d.Decision
-	if action == "propose" {
-		if err := tx.QueryRow(ctx, "SELECT gen_random_uuid()").Scan(&id); err != nil {
-			return err
-		}
-	}
 	raw, err := json.Marshal(d.Command)
 	if err != nil {
 		return err
@@ -133,7 +152,7 @@ func dispatchInventory(ctx context.Context, tx pgx.Tx, p bookingPolicy, a bookin
 		tag, err := tx.Exec(ctx, `INSERT INTO booking_inventory_observations AS o(mapping_id,night,field,value,revision,operation_id)
             VALUES($1,$2,$3,$4,1,$5)
             ON CONFLICT (mapping_id,night,field) DO UPDATE SET value=excluded.value,revision=o.revision+1,
-            operation_id=excluded.operation_id,observed_at=clock_timestamp()
+            operation_id=excluded.operation_id,verification_id=NULL,observed_at=clock_timestamp()
             WHERE NOT (o.field='remaining' AND o.value='0' AND o.operation_id IS NULL)`, v.Mapping, v.Night, v.Field, v.Value, a.ID)
 		if err != nil {
 			return false, err
