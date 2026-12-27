@@ -2,9 +2,11 @@ package main
 
 import (
 	"context"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/reve-llc/reve/server/integration"
+	"github.com/reve-llc/reve/server/integration/channel"
 )
 
 // routeBookingRecord runs inside the import transaction, before any guest
@@ -60,6 +62,13 @@ func routeBookingRecord(ctx context.Context, tx pgx.Tx, connectionID string, sou
 		connectionID, listingID, externalUnitID, original).Scan(&m.State, &assignment)
 	if err != nil || m.State != "confirmed" {
 		return m, err
+	}
+	profile, _ := channel.Lookup(source.Account.Channel)
+	if source.Connector == "production" && source.Method == integration.OfficialAPI && profile.Guided() {
+		cfg := bookingSource(manager, source.Account)
+		if assignment == nil || !slices.Contains(cfg.Approval.Mappings, *assignment) {
+			return m, pgx.ErrNoRows
+		}
 	}
 	err = tx.QueryRow(ctx, `SELECT u.property_id,u.id FROM booking_mappings a
 		JOIN booking_units u ON u.id=a.unit_id

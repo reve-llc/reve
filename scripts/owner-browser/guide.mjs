@@ -1,0 +1,118 @@
+// Started by TestHostGuideClients. All data comes from the disposable Go server.
+import { chromium } from "playwright-core";
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+
+const [, , base, claims] = process.argv;
+assert.match(base, /^http:\/\/127\.0\.0\.1:\d+$/);
+const browser = await chromium.launch({ channel: "chrome" });
+try {
+  const page = await browser.newPage({ viewport: { width: 390, height: 840 } });
+  const failures = [];
+  page.setDefaultTimeout(8000);
+  page.on("pageerror", error => failures.push(error.message));
+  page.on("response", r => { if (r.status() >= 500) failures.push(r.status()); });
+  await page.route("**/*", route => {
+    const url = new URL(route.request().url());
+    if (url.origin === base) return route.continue();
+    failures.push(url.origin);
+    return route.abort();
+  });
+  const path = base + "/workspace/properties/booking-accounts";
+  await page.goto(path);
+  await page.locator("input[name=email]").fill("manager@example.test");
+  await page.locator("input[name=password]").fill(readFileSync(0, "utf8"));
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.waitForURL("**/workspace/**");
+  await page.goto(path);
+  const accounts = page.getByLabel("Channel account").first();
+  await accounts.waitFor();
+  const labels = (await accounts.locator("option").allTextContents()).filter(s => s.includes("production"));
+  assert.equal(labels.length, 2);
+  for (const label of labels) {
+    await accounts.selectOption({ label });
+    await page.getByText("2096-05-01 to 2096-05-05", { exact: false }).first().waitFor();
+    const who = label.includes("Test Casa") ? "Test Casa" : "Test Villa";
+    const task = page.getByLabel("Host task");
+    const guide = page.locator("section").filter({ has: task }).last();
+    await task.waitFor();
+    assert.equal(await task.locator("option").count(), 37);
+    await task.selectOption("24");
+    await guide.locator("summary").filter({ hasText: "test-thread" }).click();
+    await guide.getByText("Is " + who + " available?").waitFor();
+    await guide.getByText("Thank you " + who + "!").waitFor();
+    assert(!(await guide.innerText()).includes(who === "Test Casa" ? "Test Villa" : "Test Casa"));
+    await checkTasks(guide, task);
+    await checkClaim(guide, task, who);
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 840 });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    }
+  }
+  assert.deepEqual(failures, []);
+} finally {
+  await browser.close();
+}
+
+async function checkTasks(guide, task) {
+  const sample = {
+    before: "Current", after: "Revised", amount: "12.34", minimum: "3",
+    arrival: "2096-05-02", departure: "2096-05-04", deadline: "2099-05-20T12:45",
+  };
+  const save = guide.getByRole("button", { name: "Save preparation" });
+  let forms = 0;
+  for (let number = 1; number <= 37; number++) {
+    await task.selectOption(String(number));
+    const permissions = guide.locator("details").filter({ hasText: "Permissions for this listing" }).first();
+    assert(await permissions.locator("p").count() > 1, "Missing permissions for task " + number);
+    if (!(await save.count())) continue;
+    forms++;
+    const form = guide.locator("form").filter({ hasText: "Save preparation" });
+    for (const field of await form.locator("input,textarea,select").all()) {
+      const name = await field.getAttribute("name");
+      if (await field.evaluate(el => el.tagName === "SELECT")) await field.selectOption({ index: 1 });
+      else if (await field.getAttribute("type") === "checkbox") await field.check();
+      else await field.fill(sample[name] || "Sample " + name);
+    }
+    await save.click();
+    await guide.getByText(/Saved locally/).waitFor();
+    if (number === 18) {
+      await guide.getByRole("button", { name: "Start manual check" }).click();
+      await guide.getByText(/overlap occupied or disputed nights/).waitFor();
+    }
+    await guide.getByRole("button", { name: "Discard", exact: true }).click();
+    await guide.getByText("Preparation discarded.").waitFor();
+  }
+  assert.equal(forms, 21);
+}
+
+async function checkClaim(guide, task, who) {
+  const button = name => guide.getByRole("button", { name, exact: true });
+  const input = name => guide.locator('[name="' + name + '"]');
+  await task.selectOption("32");
+  await guide.getByText("Permissions for this listing").click();
+  await guide.getByText(/Remote route unavailable/).first().waitFor();
+  await input("reference").selectOption("ABC");
+  await input("case").fill("check-" + who);
+  await input("eligibility").fill("Synthetic incident with photos and an estimate");
+  await input("amount").fill("34.56");
+  await input("currency").selectOption("USD");
+  await input("deadline").fill("2099-05-09T12:00");
+  await button("Save preparation").click();
+  await button("Start manual check").click();
+  await guide.getByText(/Awaiting a status check/).waitFor();
+  assert.equal(await button("Save preparation").count(), 0);
+  assert.equal(await guide.locator("a[target=_blank]").getAttribute("href"), claims);
+  await input("listing").fill("wrong");
+  await input("receipt").fill("manual-" + who);
+  await input("outcome").selectOption("verified");
+  await button("Record status").click();
+  await guide.getByText(/Check the listing ID/).waitFor();
+  await input("listing").fill("listing");
+  await button("Record status").click();
+  await guide.getByText(/Status recorded/).waitFor();
+  await button("Refresh status").click();
+  await guide.getByText("Status refreshed.").waitFor();
+  await guide.locator("summary").filter({ hasText: "verified" }).first().click();
+  await guide.getByText("manual-" + who).waitFor();
+}

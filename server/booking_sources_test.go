@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	b "github.com/reve-llc/reve/server/integration"
+	"github.com/reve-llc/reve/server/integration/channel"
 )
 
 func TestProductionSources(t *testing.T) {
@@ -114,6 +115,13 @@ func TestProductionSources(t *testing.T) {
 	f.expect("SELECT count(*) FROM booking_sync_stays WHERE connection_id=$1", 0, synthetic)
 	f.expect("SELECT count(*) FROM booking_simulated_receipts", 0)
 
+	f.do("POST", path, bookingChange{Action: "authorize", ConnectionID: a.ID, Revision: a.Revision, Method: b.OfficialAPI}, manager, h, 409)
+	var bindings []bookingSourceConfig
+	f.check(json.Unmarshal(config, &bindings))
+	bindings[0].Approval = testAPIApproval(mappingA)
+	config, err = json.Marshal(bindings)
+	f.check(err)
+	t.Setenv("REVE_BOOKING_SOURCES", string(config))
 	a = change(bookingChange{Action: "authorize", ConnectionID: a.ID, Revision: a.Revision, Method: b.OfficialAPI})
 	url := path + "/" + a.ID + "/sync"
 	f.do("POST", url, map[string]any{"action": "publish", "method": "api", "kind": "reservation.read", "events": []bookingObservation{sampleObservation(1)}}, manager, h, 400)
@@ -217,7 +225,7 @@ func TestProductionRecoveryFairness(t *testing.T) {
 	ctx := t.Context()
 	var bindings []bookingSourceConfig
 	for _, channel := range []b.Channel{b.Airbnb, b.BookingCom, b.Vrbo, b.Agoda, b.Expedia} {
-		bindings = append(bindings, bookingSourceConfig{AdminID: f.admin, Account: b.BookingAccount{Channel: channel, ExternalID: "recovery"}, APIURL: "https://example.test", APIToken: "test"})
+		bindings = append(bindings, bookingSourceConfig{AdminID: f.admin, Account: b.BookingAccount{Channel: channel, ExternalID: "recovery"}, Calendar: true, APIURL: "https://example.test", APIToken: "test"})
 	}
 	bind := func(cfg []bookingSourceConfig) {
 		data, err := json.Marshal(cfg)
@@ -225,7 +233,34 @@ func TestProductionRecoveryFairness(t *testing.T) {
 		t.Setenv("REVE_BOOKING_SOURCES", string(data))
 	}
 	bind(bindings)
-	for _, cfg := range bindings {
+	for i, cfg := range bindings {
+		profile, _ := channel.Lookup(cfg.Account.Channel)
+		if profile.Guided() {
+			// The optional API may only be enabled after mapping.
+			manager := workspaceTestSignIn(t, f.do, f.password)("manager@example.test")
+			var c bookingConnection
+			change := func(in bookingChange) {
+				var d bookingDirectory
+				in.ConnectionID, in.Revision = c.ID, c.Revision
+				decodeSchedulingResponse(t, f.do("POST", "/api/v1/booking/accounts", in, manager, map[string]string{"X-Reve-Profile": f.admin}, 200), &d)
+				for _, v := range d.Connections {
+					if v.Account == cfg.Account {
+						c = v
+						return
+					}
+				}
+				t.Fatal("missing account")
+			}
+			change(bookingChange{Action: "connect", Mode: "production", Account: cfg.Account, Method: b.Calendar})
+			change(bookingChange{Action: "identify", Method: b.Calendar, PropertyID: casaID, ListingID: "listing", ExternalUnitID: "room", Title: "Recovery", UnitName: "Home"})
+			change(bookingChange{Action: "confirm", PropertyID: casaID, Key: c.Listings[0].Key, NewUnit: string(cfg.Account.Channel)})
+			var mapping string
+			f.check(f.db.QueryRow(ctx, "SELECT id FROM booking_mappings WHERE listing_key=$1", c.Listings[0].Key).Scan(&mapping))
+			bindings[i].Approval = testAPIApproval(mapping)
+			bind(bindings)
+			change(bookingChange{Action: "authorize", Method: b.OfficialAPI})
+			continue
+		}
 		f.check(pgx.BeginFunc(ctx, f.db, func(tx pgx.Tx) error {
 			return (bookingChange{Action: "connect", Mode: "production", Account: cfg.Account, Method: b.OfficialAPI}).apply(ctx, tx, f.admin, []string{casaID})
 		}))
@@ -245,4 +280,8 @@ func TestProductionRecoveryFairness(t *testing.T) {
 	if calls.Load() != 2 {
 		t.Fatal("inaccessible sources starved healthy sources")
 	}
+}
+
+func testAPIApproval(mapping string) channel.APIApproval {
+	return channel.APIApproval{Program: "program-test", HostConsent: "host-test", Free: true, Scopes: []b.Operation{b.OpReservations, b.OpChanges, b.OpNotifications}, Mappings: []string{mapping}}
 }

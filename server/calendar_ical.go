@@ -121,7 +121,7 @@ func decodeCalendarEvent(component *ical.Component, method, mapping string) (cal
 	if strings.HasSuffix(uid, calendarUIDDomain) {
 		return calendarEvent{}, nil
 	}
-	e := calendarEvent{Key: fmt.Sprintf("ical-%x", tokenHash(mapping+"\x00"+uid)), State: "blocked", Sequence: -1}
+	e := calendarEvent{Key: calendarRecordKey(mapping, uid), State: "blocked", Sequence: -1}
 	if seq := p.Get("SEQUENCE"); seq != nil {
 		value, err := strconv.ParseInt(seq.Value, 10, 32)
 		if err != nil || value < 0 {
@@ -183,4 +183,8 @@ func calendarBytes(rows []exportedNightRange) []byte {
 	}
 	b.WriteString("END:VCALENDAR\r\n")
 	return b.Bytes()
+}
+
+func calendarRecordKey(mapping, uid string) string {
+	return fmt.Sprintf("ical-%x", tokenHash(mapping+"\x00"+uid))
 }

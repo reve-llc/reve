@@ -1,3 +1,4 @@
+import { BookingHost } from "./booking-host";
 import { GuestRules } from "./guest-rules";
 import { ReservationOperations } from "./reservation-operations";
 import { useState, type FormEvent } from "react";
@@ -20,6 +21,8 @@ const directHomes: Record<string, string> = {
 };
 const methods: Record<string, string> = { api: "API", calendar: "Calendar", email: "Email" };
 const permissions: Record<string, string> = {
+  "event.receive":"Receive webhooks", "event.changes":"Poll changes",
+  "inquiry.read":"Read inquiries", "conversation.read":"Read guest conversations",
   "event.acknowledge": "Acknowledge events", "operation.status": "Check delivery status",
   "message.read": "Read message notices", "claim.read": "Read claim notices",
   "payout.read": "Read payout notices", "attachment.read": "Read attachments",
@@ -41,6 +44,7 @@ type Listing = Identity & {
   reviewPropertyId: string; propertyId: string; unitId: string;
 };
 type Connection = {
+  hostGuide: boolean;
   mode: "production" | "synthetic";
   id: string; account: { channel: string; externalId: string }; revision: number;
   listings: Listing[]; methods: Access[]; waiting: (Identity & { count: number })[];
@@ -205,9 +209,14 @@ function Account({ account, properties, saving, change }: {
         </form>
       </details> : <p>Reconnect a method to add listings.</p>}
     </section>
+    {account.hostGuide && <BookingHost connection={account.id} provider={channels[account.account.channel]}
+      production={production} listings={account.listings.filter(l => l.state === "confirmed").map(l => {
+        const property = properties.find(p => p.id === l.propertyId);
+        return {...l,label: property?.name + " · " + property?.units.find(u => u.id === l.unitId)?.name};
+      })}/>}
+    {(!production || account.hostGuide) && <ReservationOperations connection={account.id}
+      properties={properties.filter(p => account.listings.some(l => l.state === "confirmed" && l.propertyId === p.id))} />}
     {!production && <>
-    <ReservationOperations connection={account.id}
-      properties={properties.filter(p => account.listings.some(l => l.state === "confirmed" && l.propertyId === p.id))} />
     <GuestRules connection={account.id}
       properties={properties.filter(p => account.listings.some(l => l.state === "confirmed" && l.propertyId === p.id))} />
     <BookingPolicy connection={account.id}

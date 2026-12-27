@@ -310,3 +310,45 @@ Run `go test -count=1 ./server -run 'TestRecovery|TestUnitProtection|TestInvento
 | React in local Chrome at 390 and 1280 pixels | From Jobs and the Airbnb account the alert opened Casa Maré’s Booking.com unit. Its empty calendar showed an unconfirmed closure and external instant-booking risk. Acknowledgment, retry with the event restored and recorded verification kept approval required until reconciliation. Recovery history showed actor and snapshot without the private reference. The workspace showed recovery after refresh. Villa Jacaranda’s Airbnb unit stayed healthy. |
 
 All checks were synthetic. No live mailbox, adapter endpoint, channel booking or external write was tested.
+
+## Airbnb host guide rehearsal
+
+Use the test PostgreSQL database and exported `REVE_TEST_DATABASE_URL` from
+[Repeat the Go checks](#repeat-the-go-checks). Use Chrome and Node 22 or later.
+
+```sh
+npm --prefix scripts/owner-browser ci
+npm --prefix web run build
+go test -race -count=1 ./server/integration/...
+go test -count=1 -v -run 'TestAirbnbHost|TestBookingChannel|TestProductionSources|TestRecoveryAirbnbAndVrbo|TestVerifiedBookingEmail' ./server
+REVE_TEST_PROVIDER=airbnb go test -count=1 -run '^TestHostGuideClients$' ./server
+```
+
+**Local results for #118.** Both Casa Maré and Villa Jacaranda used disposable
+PostgreSQL schemas and invented data through production-mode handlers.
+The Chrome review covered 390 × 840 and 1280 × 840. It checked permissions
+for all 37 tasks, saved and discarded all 21 preparation forms on each
+property, and rejected a manual acceptance overlapping a confirmed stay.
+Six attempts to cross account or property boundaries were denied. A signed
+inquiry created zero stays. A later notice joined the same thread. Calendar
+and duplicate email confirmations produced one stay, and the guide showed
+only the selected account's messages. Starting a Resolution Center check
+offered the manual destination with zero provider requests. A wrong listing
+ID failed and the correct receipt survived refresh.
+
+| Tasks | Method and observed outcome | Remaining check or fallback |
+| --- | --- | --- |
+| 1–6 | Calendar, signed relay and optional local API delivered independent evidence. Missing grants disabled reads. A disappearing UID retained occupancy. | Check forwarding and the private feed. Compare disputed nights and verify closures before reconciliation. |
+| 7–12 | Local listing, translation, media, field change, publication and sales preparations kept their recorded outcomes. Unlisting retained history. | Verify content, rights and sales status manually in the host dashboard. |
+| 13–17 | Inventory and price tasks kept dates, USD or DOP rates, fees and restrictions separate. Manual work awaiting a status check guarded affected nights. | Inspect uncovered dates and verify any export on the channel. |
+| 18–22 | Two delivery orders, webhook repeats and poll replay yielded one reservation, one confirmation event and six jobs per property under the daily housekeeping fixture. Verified changes and cancellation required source evidence. | Keep anonymous blocks until the UID and confirmation code are corroborated. Send guests only the Trips link. |
+| 23–28 | A matching name left the inquiry separate. A verified thread reference linked it through checkout. Expiry redacted drafts. No site actions ran. | Check the host inbox and upload only permitted files. Review staffing exceptions in Reservation jobs. |
+| 29–33 | Review, complaint and claim preparations required their own fields and receipt checks. Claim submission and browser access remained unavailable. | Check deadlines and eligibility in Airbnb. Use the Resolution Center manually. |
+| 34–37 | The simulated payout fixture reconciled USD 200.00 gross less USD 20.00 commission to USD 180.00 and checked journal balance. | Keep earnings, settlements and Owner posting in the simulator. |
+
+The verbose action test logs the individual method and fallback for each
+task and checks the disconnected state. The recovery test compares a failed
+external closure and disappearing event against an uninterrupted run.
+See [Airbnb operator setup](channel-adapters.md#airbnb-host-guide).
+No live account, mail template, API contract, provider receipt, browser
+automation permission or paid access was verified by these runs.

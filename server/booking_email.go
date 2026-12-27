@@ -87,7 +87,16 @@ func processBookingEmail(ctx context.Context, tx pgx.Tx, connection, admin, id s
 		if err = requireBookingMethod(ctx, work, connection, integration.Email, op); err != nil {
 			return err
 		}
-		// Production trusts reservation text only. Validate MIME above but
+		if !route.Simulated && n.Kind == "message" {
+			other := integration.OpConversations
+			if n.Inquiry || n.Reference == "" {
+				other = integration.OpInquiries
+			}
+			if err = requireBookingMethod(ctx, work, connection, integration.Email, other); err != nil {
+				return err
+			}
+		}
+		// Production reservations trust text only. Validate MIME above but
 		// never persist files or require a file grant to protect the stay.
 		if !route.Simulated && n.Kind == "reservation" {
 			parts.files = nil
@@ -124,6 +133,20 @@ func processBookingEmail(ctx context.Context, tx pgx.Tx, connection, admin, id s
 		if n.Kind == "message" {
 			if err := importGuestEmail(ctx, work, noticeID, connection, n, parts.files); err != nil {
 				return err
+			}
+		}
+		if !route.Simulated && n.Kind == "message" {
+			tag, err := work.Exec(ctx, `UPDATE guest_threads t SET host_mapping=m.id
+                FROM booking_mappings m JOIN booking_listings l ON l.id=m.listing_key,
+                booking_email_notices n JOIN guest_messages g ON g.id=n.guest_message_id
+                WHERE n.id=$1 AND t.id=g.thread_id AND l.connection_id=t.connection_id
+                AND l.listing_id=$2 AND l.external_unit_id=$3 AND m.ended_at IS NULL AND m.unit_id=t.unit_id
+                AND (t.host_mapping IS NULL OR t.host_mapping=m.id)`, noticeID, n.Listing, n.Unit)
+			if err != nil {
+				return err
+			}
+			if tag.RowsAffected() != 1 {
+				return checkMailRoute
 			}
 		}
 		for _, file := range parts.files {

@@ -1,0 +1,167 @@
+import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
+import { useApi } from "./api";
+import { RecordView } from "./records";
+import { useSave } from "./scheduling";
+
+type Listing = { key: string; listingId: string; externalUnitId: string; propertyId: string; unitId: string; label: string };
+type Feature = { number: number; name: string; instruction: string; destination: string; operations: string[]; fields: string[] | null };
+type Action = { id: string; feature: number; fields: Record<string,string>; prepared: string; started: string | null;
+  checked: string | null; outcome: string; receipt: string };
+type View = { mapping: string; features: Feature[]; methods: Record<string,string[]>; approval: boolean; history: Action[];
+  stays: { reference: string; arrival: string; departure: string; state: string }[];
+  threads: { thread: string; reference: string; state: string; messages: string[] }[] };
+
+const labels: Record<string,string> = {
+  title:"Listing title", summary:"Details", locale:"Language", amenities:"Amenities", media:"Approved file reference",
+  licensed:"I checked media rights", field:"Listing field", before:"Current channel value", after:"Proposed value",
+  content:"Required content is complete", amount:"Amount", currency:"Currency", arrival:"First night", departure:"Departure (excluded)",
+  checked:"I checked availability", sales:"Requested sales state", reason:"Reason", inventory:"Inventory action",
+  component:"Fee component", basis:"Fee basis", minimum:"Minimum nights", checkin:"Arrivals", checkout:"Departures",
+  request:"Provider request ID", deadline:"Deadline (your local time)", decision:"Proposed decision", reference:"Confirmation code",
+  thread:"Guest thread", draft:"Draft text", type:"File type", private:"I checked privacy and recipient",
+  review:"Review ID", rights:"I checked publication rights", case:"Case reference", eligibility:"Eligibility and evidence",
+  evidence:"Authorized evidence reference",
+};
+const choices: Record<string,string[]> = {
+  currency:["USD","DOP"], sales:["pause","resume"], inventory:["block","release"], checkin:["allowed","closed"],
+  checkout:["allowed","closed"], decision:["accept","decline"], type:["JPEG","PNG","PDF"],
+};
+function field(name: string, view: View) {
+  const label = labels[name];
+  if (["checked","private","rights","content","licensed"].includes(name)) return <label key={name}>
+    <input name={name} type="checkbox" required value="yes" /> {label}</label>;
+  if (name === "thread" || name === "reference" || choices[name]) {
+    const options = name === "thread" ? view.threads.map(t => [t.thread, t.thread + (t.reference ? " · " + t.reference : " · inquiry")])
+      : name === "reference" ? view.stays.map(s => [s.reference, [s.reference,s.arrival,s.departure,s.state].join(" · ")])
+      : choices[name].map(s => [s,s]);
+    return <label key={name}>{label}<select name={name} required defaultValue="">
+      <option disabled value="">{options.length ? "Choose…" : "No matching record. Check the source first."}</option>
+      {options.map(([value,text]) => <option key={value} value={value}>{text}</option>)}
+    </select></label>;
+  }
+  const type = ["arrival","departure"].includes(name) ? "date" : name === "deadline" ? "datetime-local" :
+    ["amount","minimum"].includes(name) ? "number" : "text";
+  return <label key={name}>{label}{["summary","draft","eligibility","reason","before","after","amenities","evidence"].includes(name)
+    ? <textarea name={name} required maxLength={4000} rows={3}/>
+    : <input name={name} required type={type} maxLength={160} step={name === "amount" ? "0.01" : undefined}
+      min={name === "amount" ? "0.01" : name === "minimum" ? "1" : undefined}/>}</label>;
+}
+
+export function BookingHost({ connection, provider, listings, production }: {
+  connection: string; provider: string; listings: Listing[]; production: boolean;
+}) {
+  const [key,select] = useState(listings[0]?.key);
+  const listing = listings.find(l => l.key === key);
+  if (!listing) return null;
+  const { propertyId, unitId } = listing;
+  const path = "/booking/accounts/" + connection + "/host?" + new URLSearchParams({propertyId,unitId,listingKey:key});
+  return <section>
+    <h2>{provider} host guide</h2>
+    <div className="task-form"><label>Mapped listing<select value={key} onChange={e => select(e.target.value)}>
+      {listings.map(l => <option key={l.key} value={l.key}>{l.label} · {l.listingId} / {l.externalUnitId}</option>)}
+    </select></label></div>
+    <RecordView<View> path={path} key={path}>{initial =>
+      <Guide {...{initial, path, listing, provider, production}}/>
+    }</RecordView>
+  </section>;
+}
+
+function Guide({initial,path,listing,provider,production}: {
+  initial: View; path: string; listing: Listing; provider: string; production: boolean;
+}) {
+  const api = useApi();
+  const [view,setView] = useState(initial);
+  const [number,choose] = useState(5);
+  const [id,setID] = useState(() => crypto.randomUUID());
+  const [notice,setNotice] = useState("");
+  const {save,saving,error} = useSave();
+  const f = view.features[number-1];
+  const act = (action: string, body: object, success: string) => {
+    setNotice("");
+    void save(async () => {
+      const next = await api<View>(path, action === "refresh" ? {} : {method:"POST",body:{action,feature:number,mapping:view.mapping,...body}});
+      setView(next);
+      if (action === "prepare") setID(crypto.randomUUID());
+      setNotice(success);
+    });
+  };
+  const values = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(e.currentTarget)) as Record<string,string>;
+    if (data.deadline) data.deadline = new Date(data.deadline).toISOString();
+    return data;
+  };
+  const pending = view.history.filter(a => a.started && !a.checked);
+  const history = view.history.filter(a => a.feature === number);
+  const destination = <a href={f.destination} target="_blank" rel="noopener noreferrer">
+    {number === 22 ? "Guest trips link" : "Open " + provider + " in a new tab"}</a>;
+  return <>
+    <p>{production ? "Production · authorized reads" : "Synthetic · sample data only"} · All preparations stay in Reve.
+      {" "}No automated site actions or paid services. Keep private details out of drafts.</p>
+    {view.approval && <p role="alert" className="error">Admin approval required for this unit. Instant bookings remain possible until closure is verified.</p>}
+    <p><Link to={"/workspace/properties/"+listing.propertyId+"/reservations"}>Property calendar and closures</Link></p>
+    {pending.length > 0 && <p role="status">Check status before repeating an action. {pending.map(a =>
+      <button key={a.id} className="secondary" disabled={saving} onClick={() => choose(a.feature)}>{view.features[a.feature-1].name}</button>)}</p>}
+    <div className="task-form">
+      <label>Host task<select disabled={saving} value={number} onChange={e => {choose(Number(e.target.value));setNotice("");}}>
+        {view.features.map(item => <option key={item.number} value={item.number}>{item.number}. {item.name}</option>)}
+      </select></label>
+      <p>{f.instruction}</p>
+      <details><summary>Permissions for this listing</summary>
+        {f.operations.map(op => <p key={op}>{op} · {view.methods[op]?.join(", ") || "Remote route unavailable"}</p>)}
+        <p>Provider program, host consent and each operation scope require separate approval. Manual checks never grant automation.</p>
+      </details>
+      <button className="secondary" disabled={saving} onClick={() => act("refresh",{},"Status refreshed.")}>Refresh status</button>
+    </div>
+    {error && <p role="alert" className="error">{error}</p>}
+    {notice && <p role="status">{notice}</p>}
+    {!f.fields && production && <p>{destination}</p>}
+    {number >= 34 && <Link to="/workspace/booking-accounting">Simulated booking accounting</Link>}
+    {number === 5 && <details>
+      <summary>Link an anonymous calendar block</summary>
+      <p>Check the exact event UID against the host record. A name or matching dates alone cannot establish a link.</p>
+      <form className="task-form" onSubmit={e => act("link",values(e),"Calendar linked. Run Reconcile now.")}>
+        {field("reference",view)}
+        <label>Calendar event UID<input name="uid" required maxLength={160}/></label>
+        <label>Confirm channel listing ID<input name="listing" required maxLength={160}/></label>
+        <label>Host verification reference<input name="receipt" required maxLength={160}/></label>
+        <button disabled={saving}>Verify and link</button>
+      </form>
+    </details>}
+    {number >= 23 && number <= 27 && <details open><summary>Guest history</summary>
+      {!view.threads.length && <p>No permitted messages yet.</p>}
+      {view.threads.map(t => <details key={t.thread}><summary>{t.thread} · {t.reference || "Inquiry"} · {t.state || "No linked stay"}</summary>
+        {t.messages.map((m,i) => <p key={i}>{m}</p>)}
+      </details>)}
+    </details>}
+    {f.fields && !history.some(a => a.started && !a.checked) && <form key={number+id} className="task-form" onSubmit={e => {
+      act("prepare",{id,fields:values(e)},"Saved locally. Review the details before starting.");
+    }}>
+      {f.fields.map(name => field(name,view))}
+      <button disabled={saving}>Save preparation</button>
+    </form>}
+    {history.map(a => <details key={a.id} open={!a.checked}>
+      <summary>{a.outcome || (a.started ? "Awaiting status check" : "Prepared locally")} · {new Date(a.prepared).toLocaleString()}</summary>
+      {Object.entries(a.fields).map(([name,value]) => <p key={name}><strong>{labels[name]}</strong> · {value}</p>)}
+      {a.checked ? <p>{a.receipt} · {new Date(a.checked).toLocaleString()}</p> : a.started ? <>
+        <p>Check the exact listing and result. Do not repeat an uncertain change. {production && destination}</p>
+        <form className="task-form" onSubmit={e => {
+          const {outcome,...data} = values(e);
+          act(outcome,{id:a.id,...data},"Status recorded. Verify any outstanding closure separately.");
+        }}>
+          <label>Confirm channel listing ID<input name="listing" required maxLength={160}/></label>
+          <label>Receipt or checked status reference<input name="receipt" required maxLength={160}/></label>
+          {a.fields.decision === "accept" && <label>Verified confirmation code<input name="reference" maxLength={160}/></label>}
+          <label>Observed result<select name="outcome" required defaultValue=""><option disabled value="">Choose…</option>
+            <option value="verified">Verified as prepared</option><option value="unchanged">Verified no change</option>
+          </select></label>
+          <button disabled={saving}>Record status</button>
+        </form>
+      </> : <div className="work-actions">
+        <button disabled={saving} onClick={() => act("start",{id:a.id},"Awaiting a status check. No action sent.")}>Start manual check</button>
+        <button disabled={saving} className="secondary" onClick={() => act("discarded",{id:a.id},"Preparation discarded.")}>Discard</button>
+      </div>}
+    </details>)}
+  </>;
+}

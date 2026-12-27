@@ -41,6 +41,13 @@ Open a **Booking alert** to [investigate a synchronization incident](../../booki
 
 After an outage, [recover the missing changes](../../booking-pilot.md#reconcile-reservations-after-an-outage) and choose **Synchronization → Reconcile now**. Check the comparison time, property and unit. Verify each missing record, disagreement and receipt with its source. Retry interrupted comparisons. Keep disputed dates closed until the evidence agrees.
 
+## Check an Airbnb host action
+
+1. Open **Properties → Booking accounts → Airbnb host guide**. Choose the mapped listing. Check each method under **Permissions for this listing**.
+2. For an anonymous calendar block, compare the UID with the original host record and verified confirmation code. [Link the matching records](../../channel-adapters.md#airbnb-host-guide) and reconcile. Leave uncertain dates protected.
+3. For a claim choose **Resolution Center claim**. Confirm the stay, case reference, eligibility, currency, amount and deadline. Choose **Save preparation** and review it. Start the manual check before opening Airbnb. Enter the receipt and listing ID only after verifying the result. Check an uncertain submission in the Resolution Center before taking another action.
+4. Review **Guest history** using the original thread. Use **Guest self-service** to give the guest only the Trips link. Keep workspace records and internal evidence private.
+
 ## Decide a stay
 
 1. On web, open **Properties → Booking accounts**, confirm the listing and physical unit, then check [routing](../../booking-routing.md), inventory and [service rules](../../reservation-jobs.md). Enable **Direct stays** for a [demo request](../guest/FLOWS.md#request-dates).

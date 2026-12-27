@@ -26,6 +26,7 @@ type Record struct {
 }
 
 type Profile struct {
+	Guide                      *Guide
 	Channel                    b.Channel
 	Name, Onboarding, Evidence string
 	Requirement                func(b.Operation) Requirement

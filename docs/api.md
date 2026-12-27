@@ -91,6 +91,8 @@ The scheduler polls simulated changes once a minute while the server runs. The r
 
 Production accepts independent calendar and verified email streams, plus an optional free reservation API adapter. Configure its private HTTPS `apiUrl` and `apiToken` on the operator binding. Use an account-specific endpoint authorized to return the normalized event format below. A poll sends a bearer-authenticated GET with `after` set to the committed position and `limit=50`. Return HTTP 200 and `{"events":[]}` when caught up. Return the same event keys, contents and positions by webhook and poll. The adapter must honor upstream quotas and report any additional delay via `Retry-After` (seconds or HTTP date). The scheduler checks up to three due accounts per sweep at five-minute intervals, preserves longer delays across restarts and rechecks access before importing. Inspect `connector`, `nextPollAt` and `pollFailures` on each stream. Calendar freshness is measured per mapping. Email waits for deliveries. Each UTC date gets a durable reconciliation request per active production connection, independent of polling.
 
+Airbnb requires [mapping-specific API approval](channel-adapters.md#airbnb-host-guide) in addition to the operator URL and token.
+
 Production rejects `publish` and `provider`. Only the production API stream permits `rotate`. A production webhook stages its page and applies contiguous changes on arrival. A 202 confirms durable ingestion, including any events held for a missing position. The local acceptance receipt commits atomically with the applied event, queued domain effects and checkpoint. The API adapter remains responsible for any channel-specific acknowledgment.
 
 Use the connecting Admin session and current `X-Reve-Profile` for `GET` and `POST /booking/accounts/{id}/sync`. The account must remain within that Admin's assigned properties. Stream requests use `method`, `kind` and `action` except for production backfill, which selects an existing `streamId`. Account-wide reconciliation takes only `action`. Choose `reservation.read` for API or email and `availability.read` for API or calendar.
@@ -187,6 +189,14 @@ The versioned parsers accept the following plain text gateway formats. These are
 | expedia/v1 | Itinerary number | Arrival | Departure |
 | agoda/v1 | Booking ID | Check-in | Check-out |
 
+Airbnb also accepts separately authorized guest notifications on `airbnb/v1`.
+Keep Template, Account, Listing, Unit and Revision. Use Notification
+`inquiry` without a reservation or `message` with the original Confirmation
+code when known. Include Record, Thread, Author, Sent-At and Text. Supply
+RFC 3339 timestamps for Sent-At and optional Reply-Until and Retain-Until.
+Only the original trusted relay may assert the provider thread and code.
+See [scope requirements](channel-adapters.md#airbnb-host-guide).
+
 #### Synthetic relay
 
 The synthetic pilot retains the original bearer and verified sender contract for normalized test messages. Only the simulator allows omission of the signed envelope. The following example uses a synthetic reservation.
@@ -215,9 +225,27 @@ Use the same Reservation reference across APIs, email and calendar feeds. Claims
 
 #### MIME limits and retention
 
-The message limit is 4 MiB with 64 KiB of top-level headers, up to 24 MIME nodes and three levels of nesting. Use UTF-8 plain text up to 16 KiB, optionally inside multipart/mixed or multipart/alternative. HTML alternatives are ignored. Up to four PDF, JPEG or PNG attachments of at most 1 MiB each must match their declared media types. Unsupported content and ambiguous matches remain isolated for review. Production discards supported files after validating MIME. Only the synthetic method with attachment access retains separate files.
+The message limit is 4 MiB with 64 KiB of top-level headers, up to 24 MIME nodes and three levels of nesting. Use UTF-8 plain text up to 16 KiB, optionally inside multipart/mixed or multipart/alternative. HTML alternatives are ignored. Up to four PDF, JPEG or PNG attachments of at most 1 MiB each must match their declared media types. Unsupported content and ambiguous matches remain isolated for review. Production reservation notices discard supported files after validating MIME. Authorized guest messages can retain separate files with attachment access until the thread expires.
 
 Successful and duplicate deliveries discard the original immediately. Raw review mail stays in private PostgreSQL storage until successful replay or the first scheduler sweep after 30 days. Limit database and backup access to authorized operators under the deployment retention policy. The API never serves originals. The connecting Admin needs current property access to view metadata and retry. Check the original in the authorized mailbox. After expiry or address replacement, request a new delivery with a new Message-ID. Delivery metadata and normalized records remain for audit.
+
+## Mapped host actions
+
+Use the connecting Admin and current `X-Reve-Profile` with GET and POST
+`/booking/accounts/{id}/host?propertyId=…&unitId=…&listingKey=…`.
+The listing key is the internal ID from Booking accounts. The response
+contains `mapping`, `approval`, `features`, effective `methods` by operation,
+mapped reservations, permitted threads and local action history. An absent
+method means there is no remote route. A manual receipt is an Admin check.
+
+Echo `mapping` on every POST. For `action: link` send the actual calendar
+`uid`, `reference` (confirmation code), external `listing` and verification
+`receipt`. For `prepare` send a stable UUID `id`, numeric `feature` and its
+exact `fields` object of strings. Reuse that ID and feature for `start` or
+`discarded`. Only an unstarted draft can be discarded. After starting, use
+`verified` or `unchanged` with the external listing and receipt. A verified
+acceptance also requires the resulting confirmation code as `reference`.
+Read history after interrupted requests. See the [operator guide](channel-adapters.md#airbnb-host-guide).
 
 ## Invitations
 

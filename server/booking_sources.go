@@ -5,23 +5,27 @@ import (
 	"encoding/json"
 	"net/url"
 	"os"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 	b "github.com/reve-llc/reve/server/integration"
+	"github.com/reve-llc/reve/server/integration/channel"
 )
 
 // A deployment binding attests that an operator verified this Admin's
 // access to this provider account. The browser cannot supply a grant,
 // select a poll endpoint or retrieve its credential.
 type bookingSourceConfig struct {
-	AdminID       string           `json:"adminId"`
-	Account       b.BookingAccount `json:"account"`
-	Calendar      bool             `json:"calendar"`
-	EmailSender   string           `json:"emailSender"`
-	EmailDomain   string           `json:"emailDomain"`
-	EmailRelayKey string           `json:"emailRelayKey"`
-	APIURL        string           `json:"apiUrl"`
-	APIToken      string           `json:"apiToken"`
+	AdminID       string              `json:"adminId"`
+	Account       b.BookingAccount    `json:"account"`
+	Calendar      bool                `json:"calendar"`
+	EmailSender   string              `json:"emailSender"`
+	EmailDomain   string              `json:"emailDomain"`
+	EmailRelayKey string              `json:"emailRelayKey"`
+	EmailScopes   []b.Operation       `json:"emailScopes"`
+	Approval      channel.APIApproval `json:"approval"`
+	APIURL        string              `json:"apiUrl"`
+	APIToken      string              `json:"apiToken"`
 }
 
 func bookingSource(admin string, account b.BookingAccount) bookingSourceConfig {
@@ -42,6 +46,8 @@ func bookingSource(admin string, account b.BookingAccount) bookingSourceConfig {
 }
 
 func (cfg bookingSourceConfig) capabilities(method b.ConnectionMethod) []b.Capability {
+	profile, _ := channel.Lookup(cfg.Account.Channel)
+	var extra []b.Operation
 	var read b.Operation
 	switch method {
 	case b.Calendar:
@@ -54,7 +60,28 @@ func (cfg bookingSourceConfig) capabilities(method b.ConnectionMethod) []b.Capab
 			return nil
 		}
 		read = b.OpReservations
+		if profile.Guided() && slices.Contains(cfg.EmailScopes, b.OpMessages) && (slices.Contains(cfg.EmailScopes, b.OpInquiries) || slices.Contains(cfg.EmailScopes, b.OpConversations)) {
+			for _, op := range []b.Operation{b.OpMessages, b.OpInquiries, b.OpConversations, b.OpAttachment} {
+				if slices.Contains(cfg.EmailScopes, op) {
+					extra = append(extra, op)
+				}
+			}
+		}
 	case b.OfficialAPI:
+		if profile.Guided() {
+			if !cfg.Approval.Allows(b.OpReservations) || !bookingText(cfg.Approval.Program) || !bookingText(cfg.Approval.HostConsent) {
+				return nil
+			}
+			for _, id := range cfg.Approval.Mappings {
+				if !validID(id) {
+					return nil
+				}
+			}
+			extra = append(extra, b.OpChanges)
+			if cfg.Approval.Allows(b.OpNotifications) {
+				extra = append(extra, b.OpNotifications)
+			}
+		}
 		u, err := url.Parse(cfg.APIURL)
 		if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.Fragment != "" ||
 			(u.Port() != "" && u.Port() != "443") || cfg.APIToken == "" {
@@ -64,21 +91,54 @@ func (cfg bookingSourceConfig) capabilities(method b.ConnectionMethod) []b.Capab
 	default:
 		return nil
 	}
-	return []b.Capability{
+	caps := []b.Capability{
 		{Operation: b.OpSync, Available: true, RequiredGrant: string(b.OpSync)},
 		{Operation: read, Available: true, RequiredGrant: string(read)},
 	}
+	for _, op := range extra {
+		caps = append(caps, b.Capability{Operation: op, Available: true, RequiredGrant: string(op)})
+	}
+	return caps
+}
+
+// An approval binds to historical mapping IDs. Reassignment requires a
+// fresh approval. Never allow a scoped adapter to import into a new unit.
+func approvedAPI(ctx context.Context, tx pgx.Tx, connection string, cfg bookingSourceConfig) error {
+	var count int
+	err := tx.QueryRow(ctx, `SELECT count(*) FROM booking_mappings m JOIN booking_listings l ON l.id=m.listing_key
+        WHERE m.id=ANY($1::uuid[]) AND m.ended_at IS NULL AND l.connection_id=$2 AND l.state='confirmed'`, cfg.Approval.Mappings, connection).Scan(&count)
+	if err != nil {
+		return err
+	}
+	if count == 0 || count != len(cfg.Approval.Mappings) {
+		return pgx.ErrNoRows
+	}
+	return nil
 }
 
 func (in bookingChange) authorizeProduction(ctx context.Context, tx pgx.Tx, admin string) error {
-	caps := bookingSource(admin, in.Account).capabilities(in.Method)
+	cfg := bookingSource(admin, in.Account)
+	caps := cfg.capabilities(in.Method)
 	if len(caps) == 0 {
 		return workConflict("No approved production source for this account and method. Check access with the operator.")
+	}
+	profile, _ := channel.Lookup(in.Account.Channel)
+	if profile.Guided() && in.Method == b.OfficialAPI {
+		if err := approvedAPI(ctx, tx, in.ConnectionID, cfg); err != nil {
+			if err == pgx.ErrNoRows {
+				return workConflict("Confirm the approved listing mappings before enabling the API.")
+			}
+			return err
+		}
+	}
+	var grants []string
+	for _, cap := range caps {
+		grants = append(grants, cap.RequiredGrant)
 	}
 	_, err := tx.Exec(ctx, `INSERT INTO booking_methods(connection_id,method,connector,grants,health)
         VALUES ($1,$2,'production',$3,'healthy')
         ON CONFLICT(connection_id,method,connector) DO UPDATE
-        SET grants=excluded.grants,health=excluded.health,revoked_at=NULL`, in.ConnectionID, in.Method, []string{caps[0].RequiredGrant, caps[1].RequiredGrant})
+        SET grants=excluded.grants,health=excluded.health,revoked_at=NULL`, in.ConnectionID, in.Method, grants)
 	if err != nil {
 		return err
 	}

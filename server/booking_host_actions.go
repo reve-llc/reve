@@ -1,0 +1,237 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"strconv"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	b "github.com/reve-llc/reve/server/integration"
+	"github.com/reve-llc/reve/server/integration/channel"
+)
+
+func validateHostFields(f channel.Feature, fields map[string]string) error {
+	if len(f.Fields) == 0 || len(f.Fields) != len(fields) {
+		return invalidBooking("Complete the requested preparation fields.")
+	}
+	for _, name := range f.Fields {
+		value := fields[name]
+		valid := bookingText(value)
+		switch name {
+		case "draft", "summary", "before", "after", "amenities", "reason", "evidence", "eligibility":
+			valid = guestText(value)
+		case "arrival", "departure":
+			day, err := time.Parse(time.DateOnly, value)
+			valid = err == nil && day.Year() > 0 && fields["arrival"] < fields["departure"]
+		case "deadline":
+			deadline, err := time.Parse(time.RFC3339, value)
+			valid = err == nil && deadline.After(time.Now())
+		case "amount":
+			amount, err := b.Money(value)
+			valid = err == nil && amount > 0
+		case "currency":
+			valid = value == "USD" || value == "DOP"
+		case "minimum":
+			n, err := strconv.Atoi(value)
+			valid = err == nil && n >= 1 && n <= 365
+		case "private", "licensed", "checked", "rights", "content":
+			valid = value == "yes"
+		case "sales":
+			valid = value == "pause" || value == "resume"
+		case "inventory":
+			valid = value == "block" || value == "release"
+		case "checkin", "checkout":
+			valid = value == "allowed" || value == "closed"
+		case "decision":
+			valid = value == "accept" || value == "decline"
+		case "type":
+			valid = slices.Contains([]string{"JPEG", "PNG", "PDF"}, value)
+		}
+		if !valid {
+			return invalidBooking("Check the " + name + " field, dates and any deadline.")
+		}
+	}
+	if f.Number == 9 && fields["before"] == fields["after"] {
+		return invalidBooking("The listing field has not changed.")
+	}
+	return nil
+}
+
+func (h hostScope) apply(ctx context.Context, tx pgx.Tx, v hostView, in hostCommand) error {
+	if in.Action == "link" {
+		return h.linkBlock(ctx, tx, v, in)
+	}
+	if !validID(in.ID) || in.Feature < 1 || in.Feature > len(v.Features) {
+		return invalidBooking("Choose a valid host action.")
+	}
+	f := v.Features[in.Feature-1]
+	if in.Action == "prepare" {
+		if err := validateHostFields(f, in.Fields); err != nil {
+			return err
+		}
+		var stay, thread *string
+		var revision *int64
+		if ref := in.Fields["reference"]; ref != "" {
+			err := tx.QueryRow(ctx, `SELECT s.id,s.revision FROM booking_sync_stays s WHERE s.connection_id=$1 AND s.unit_id=$2
+                AND s.kind='reservation.read' AND s.identity='stay:'||$3
+                AND EXISTS(SELECT FROM booking_current_sources e WHERE e.mapping_id=$4 AND e.stay_id=s.id AND e.kind='reservation.read')
+                AND ($5 OR s.state IN ('confirmed','active'))`, h.connection, h.unit, ref, h.mapping, f.Number != 20 && f.Number != 21).Scan(&stay, &revision)
+			if err != nil {
+				return err
+			}
+		}
+		if target := in.Fields["thread"]; target != "" {
+			err := tx.QueryRow(ctx, `SELECT id FROM guest_threads WHERE connection_id=$1 AND unit_id=$2 AND external_id=$3
+                AND NOT ambiguous AND NOT purged AND retain_until>now() AND ($4 OR host_mapping=$5)
+                AND ($6 OR reply_until>now()) FOR UPDATE`, h.connection, h.unit, target, h.simulated, h.mapping, f.Number == 31).Scan(&thread)
+			if err != nil {
+				return err
+			}
+		}
+		var id string
+		err := tx.QueryRow(ctx, `INSERT INTO booking_host_actions AS a(id,mapping_id,actor,feature,fields,thread_id,stay_id,revision)
+            VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(id) DO UPDATE SET id=a.id
+            WHERE a.mapping_id=excluded.mapping_id AND a.feature=excluded.feature AND a.fields=excluded.fields RETURNING id`,
+			in.ID, h.mapping, h.admin, f.Number, in.Fields, thread, stay, revision).Scan(&id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return workConflict("This action ID already belongs to a different preparation.")
+		}
+		return err
+	}
+	var fields map[string]string
+	var started *time.Time
+	var outcome, receipt string
+	var current, matching, threadValid bool
+	err := tx.QueryRow(ctx, `SELECT a.fields,a.started_at,coalesce(a.outcome,''),coalesce(a.receipt,''),
+        a.stay_id IS NULL OR a.revision=s.revision,
+        CASE WHEN a.feature=21 THEN s.state='cancelled' AND s.revision>a.revision
+             WHEN a.feature=20 THEN s.state IN ('confirmed','active') AND s.revision>a.revision
+                 AND s.arrival::text=a.fields->>'arrival' AND s.departure::text=a.fields->>'departure' ELSE true END,
+        a.thread_id IS NULL OR (NOT t.ambiguous AND NOT t.purged AND t.retain_until>now() AND (a.feature=31 OR t.reply_until>now()))
+        FROM booking_host_actions a LEFT JOIN booking_sync_stays s ON s.id=a.stay_id
+        LEFT JOIN guest_threads t ON t.id=a.thread_id WHERE a.id=$1 AND a.mapping_id=$2 AND a.feature=$3 FOR UPDATE OF a`,
+		in.ID, h.mapping, f.Number).Scan(&fields, &started, &outcome, &receipt, &current, &matching, &threadValid)
+	if err != nil {
+		return err
+	}
+	if outcome != "" {
+		if outcome == in.Action && receipt == in.Receipt {
+			return nil
+		}
+		return workConflict("This preparation already has a recorded outcome.")
+	}
+	switch in.Action {
+	case "start":
+		if started != nil || !current || !threadValid {
+			return workConflict("Check the latest stay, conversation and action status before proceeding.")
+		}
+		if err = validateHostFields(f, fields); err != nil {
+			return err
+		}
+		var pending bool
+		if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_host_actions WHERE mapping_id=$1 AND feature=$2
+            AND started_at IS NOT NULL AND checked_at IS NULL)`, h.mapping, f.Number).Scan(&pending); err != nil {
+			return err
+		}
+		if pending {
+			return workConflict("Verify the previous action first. Do not repeat an uncertain change.")
+		}
+		if fields["decision"] == "accept" || fields["inventory"] == "release" || f.Number == 20 || f.Number == 10 {
+			var conflict bool
+			err = tx.QueryRow(ctx, `SELECT EXISTS(
+                SELECT FROM booking_sync_stays s JOIN booking_host_actions a ON a.id=$4 WHERE s.unit_id=$1
+                AND s.id IS DISTINCT FROM a.stay_id AND s.state NOT IN ('cancelled','no_show') AND s.arrival<$3 AND s.departure>$2
+                UNION ALL SELECT FROM booking_guarded_dates WHERE unit_id=$1 AND arrival<$3 AND departure>$2
+                UNION ALL SELECT FROM booking_inventory_nights WHERE unit_id=$1 AND night>=$2 AND night<$3
+                  AND (settings @> '{"maintenance":true}' OR settings @> '{"hold":true}'))`, h.unit, fields["arrival"], fields["departure"], in.ID).Scan(&conflict)
+			if err != nil {
+				return err
+			}
+			if conflict {
+				return workConflict("The requested dates overlap occupied or disputed nights. Check the property calendar.")
+			}
+		}
+		_, err = tx.Exec(ctx, "UPDATE booking_host_actions SET started_at=clock_timestamp() WHERE id=$1", in.ID)
+	case "discarded":
+		if started != nil {
+			return workConflict("Check the provider status before closing an action already started.")
+		}
+		_, err = tx.Exec(ctx, "UPDATE booking_host_actions SET outcome='discarded',checked_at=clock_timestamp() WHERE id=$1", in.ID)
+	case "verified", "unchanged":
+		if started == nil || !bookingText(in.Receipt) || in.Listing != h.listing {
+			return invalidBooking("Check the listing ID and supply a provider receipt or status reference.")
+		}
+		if in.Action == "verified" && !matching {
+			return workConflict("Wait for a matching verified reservation update before confirming this change.")
+		}
+		if fields["decision"] == "accept" && in.Action == "verified" {
+			var accepted bool
+			err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_current_sources e JOIN booking_sync_stays s ON s.id=e.stay_id
+                WHERE e.mapping_id=$1 AND e.kind='reservation.read' AND s.identity='stay:'||$2 AND s.state IN ('confirmed','active')
+                AND s.arrival=$3 AND s.departure=$4)`, h.mapping, in.Reference, fields["arrival"], fields["departure"]).Scan(&accepted)
+			if err != nil {
+				return err
+			}
+			if !accepted {
+				return workConflict("Wait for the verified confirmation code and matching dates.")
+			}
+		}
+		_, err = tx.Exec(ctx, `UPDATE booking_host_actions SET outcome=$2,receipt=$3,checked_at=clock_timestamp() WHERE id=$1`, in.ID, in.Action, in.Receipt)
+	default:
+		return invalidBooking("Choose a host action.")
+	}
+	if err != nil {
+		return err
+	}
+	if f.Number == 14 || f.Number == 18 || f.Number == 20 || f.Number == 21 {
+		return refreshUnitProtection(ctx, tx, h.unit)
+	}
+	return nil
+}
+
+// Enter the actual UID from the authorized export and corroborate it with
+// an independent confirmation code. Dates alone never identify a stay.
+func (h hostScope) linkBlock(ctx context.Context, tx pgx.Tx, v hostView, in hostCommand) error {
+	if !bookingText(in.Receipt) || !bookingText(in.Reference) || !bookingText(in.UID) || in.Listing != h.listing {
+		return invalidBooking("Verify the event UID, listing, confirmation code and host evidence.")
+	}
+	if err := requireBookingMethod(ctx, tx, h.connection, b.Calendar, b.OpAvailability); err != nil || (!slices.Contains(v.Methods[b.OpAvailability], b.Calendar) && !h.simulated) {
+		return workConflict("Restore the authorized calendar first.")
+	}
+	key := calendarRecordKey(h.mapping, in.UID)
+	var block, stay, cal, ref string
+	err := tx.QueryRow(ctx, `SELECT a.id,b.id,x.id,y.id FROM booking_current_sources x JOIN booking_sync_stays a ON a.id=x.stay_id
+        JOIN booking_calendar_events e ON e.mapping_id=x.mapping_id AND e.record_key=x.record_key
+        JOIN booking_current_sources y ON y.mapping_id=x.mapping_id AND y.kind='reservation.read'
+        JOIN booking_sync_stays b ON b.id=y.stay_id
+        WHERE x.mapping_id=$1 AND x.record_key=$2 AND x.method='calendar' AND x.state='blocked'
+        AND a.kind='availability.read' AND a.identity LIKE 'source:%' AND a.state='blocked' AND NOT e.detached AND e.disputed_for IS NULL
+        AND y.method IN ('email','api') AND y.reference=$3 AND b.identity='stay:'||$3 AND b.kind='reservation.read'
+        AND b.state NOT IN ('cancelled','no_show') AND y.state NOT IN ('cancelled','no_show')
+        AND (a.unit_id,a.arrival,a.departure)=(b.unit_id,b.arrival,b.departure)
+        AND (y.arrival,y.departure)=(b.arrival,b.departure)
+        AND NOT EXISTS(SELECT FROM booking_current_sources other WHERE other.stay_id=b.id AND other.method='calendar')
+        ORDER BY y.received_at DESC LIMIT 1`, h.mapping, key, in.Reference).Scan(&block, &stay, &cal, &ref)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return workConflict("No independent reservation matches this anonymous UID and listing. Check the original records.")
+	}
+	if err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx, `INSERT INTO booking_host_links(calendar_event,reservation_event,actor,evidence) VALUES($1,$2,$3,$4)`, cal, ref, h.admin, in.Receipt); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx, "UPDATE booking_sync_events SET stay_id=$2 WHERE stay_id=$1", block, stay); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx, "DELETE FROM booking_sync_stays WHERE id=$1", block); err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `UPDATE booking_calendar_events SET observation=jsonb_set(observation,'{reference}',to_jsonb($3::text)) WHERE mapping_id=$1 AND record_key=$2`, h.mapping, key, in.Reference)
+	if err != nil {
+		return err
+	}
+	return refreshUnitProtection(ctx, tx, h.unit)
+}
