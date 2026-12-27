@@ -120,3 +120,5 @@
 .direct-form button { justify-self: start; }
 .direct-form textarea { min-height: 5rem; }
 .direct-form h2, .direct-form p { margin: 0; }
+.rentals-detail-grid img + img { margin-top: 1rem; }
+.rentals-detail, .rentals-grid { overflow-wrap: anywhere; }

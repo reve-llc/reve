@@ -1,3 +1,4 @@
+import { PropertyListings } from "./booking-listings";
 import { BookingHost } from "./booking-host";
 import { GuestRules } from "./guest-rules";
 import { ReservationOperations } from "./reservation-operations";
@@ -31,7 +32,7 @@ const permissions: Record<string, string> = {
   "reservation.read": "Read reservations", "availability.read": "Read availability",
 };
 type Named = { id: string; name: string };
-type Property = Named & { units: (Named & { production: boolean })[] };
+export type Property = Named & { units: (Named & { production: boolean })[] };
 function unitsFor(properties: Property[], production: boolean) {
   return properties.map(p => ({ ...p, units: p.units.filter(u => u.production === production) }));
 }
@@ -45,7 +46,7 @@ type Listing = Identity & {
   reviewPropertyId: string; propertyId: string; unitId: string; mappingId: string;
   matched: boolean; check?: string; gaps?: string[]; firstEmail: string | null; firstCalendar: string | null;
 };
-type Connection = {
+export type Connection = {
   hostGuide: boolean; setup: { dashboard: string; available: string[] };
   mode: "production" | "synthetic";
   id: string; account: { channel: string; externalId: string }; revision: number;
@@ -95,6 +96,7 @@ function Accounts({ initial }: { initial: Directory }) {
     });
   };
   return <>
+    <PropertyListings properties={properties} connections={connections} channels={channels} homes={directHomes} refresh={refresh}/>
     {connections.length > 0 && <form className="task-form">
       <label>Channel account<select disabled={saving} value={selected} onChange={event => {
         select(event.target.value);
@@ -153,7 +155,7 @@ function Account({ account, properties, saving, change, refresh }: {
     return <>
       {mapped.map(p => <section key={p.id}>
         <h2>{p.name} · Direct stays</h2>
-        <p>Use the simulator switch below to publish or pause new demo requests. The guest conversation stays available.</p>
+        <p>Use Property listings to pause or unlist new sales. Keep the simulator on to manage existing trips.</p>
         <Link to={"/workspace/properties/" + p.id + "/reservations"}>Review requests</Link>
       </section>)}
       <BookingSync connection={account.id} active={[]} methods={methods} direct />

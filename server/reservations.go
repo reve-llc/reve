@@ -133,6 +133,11 @@ func (in reservationChange) apply(ctx context.Context, tx pgx.Tx, admin, propert
 		if existing {
 			return p.act(ctx, tx, intent, in.Action, dispatchReservation)
 		}
+		if !p.direct() {
+			if err = checkListingSales(ctx, tx, p.connection, c.UnitID, ""); err != nil {
+				return err
+			}
+		}
 		if err = refreshUnitProtection(ctx, tx, c.UnitID); err != nil {
 			return err
 		}
@@ -220,6 +225,11 @@ func dispatchReservation(ctx context.Context, tx pgx.Tx, p bookingPolicy, a book
 			return false, err
 		}
 		if c.Kind == "create" || c.Kind == "accept" {
+			if !p.direct() {
+				if err := checkListingSales(ctx, tx, p.connection, c.UnitID, ""); err != nil {
+					return false, err
+				}
+			}
 			if err := refreshUnitProtection(ctx, tx, c.UnitID); err != nil {
 				return false, err
 			}

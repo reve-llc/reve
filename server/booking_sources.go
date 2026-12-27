@@ -16,6 +16,8 @@ import (
 // access to this provider account. The browser cannot supply a grant,
 // select a poll endpoint or retrieve its credential.
 type bookingSourceConfig struct {
+	// A manual creation checklist is authorized per physical unit and property.
+	ListingCreation  map[string]string                    `json:"listingCreation,omitempty"`
 	ListingExport    *listingExportGrant                  `json:"listingExport,omitempty"`
 	VerifiedListings []verifiedListing                    `json:"verifiedListings,omitempty"`
 	Agoda            map[string]channel.AgodaAccess       `json:"agoda,omitempty"`

@@ -29,3 +29,7 @@ Changing a source invalidates its exception. Verify original author, joint and s
 ## Supplies
 
 Enable counts only after initialization. Test shared storage access, a partial reassignment, an overdue task, a readiness exception and independent cash review. See [Storage and fulfillment](../../stock.md).
+
+## Property listings on web
+
+Use only the connecting Admin's current properties, mappings and permissions. Preview shared details before copying. Save incomplete revisions privately. Verify public photo ownership and keep job, guest and claim media separate. Reject stale updates, cross-property references and retries during an uncertain creation. Require the exact listing, unit, observed state and receipt for a manual transition. Keep each channel independent and retain existing stays and communication after sales close.

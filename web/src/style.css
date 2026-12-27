@@ -248,3 +248,9 @@ button.google-sign-in { display: inline-grid; place-items: center; padding: 0; b
 .sync-recovery .sync-alert { background: var(--surface); padding: 1rem; border-radius: .5rem; }
 .sync-alert p { margin-top: .25rem; }
 .booking-alerts { padding: .75rem 1rem; margin-bottom: 1rem; background: var(--surface); border-inline-start: .25rem solid var(--ink); overflow-wrap: anywhere; }
+
+.listing-editor { display: grid; gap: 1rem; padding-block: 1rem; overflow-wrap: anywhere; }
+.listing-editor > *, .listing-editor fieldset > * { min-width: 0; margin: 0; }
+.listing-editor img { display: block; max-height: 8rem; object-fit: contain; margin-bottom: .5rem; }
+.listing-editor button { white-space: normal; }
+.listing-editor input, .listing-editor select { max-width: 100%; }

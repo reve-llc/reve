@@ -66,6 +66,7 @@ type bookingChange struct {
 	PreviewID      string `json:"previewId,omitempty"`
 	preview        *remapPreview
 	matched        bool
+	fromCreation   bool
 	Mode           string                       `json:"mode,omitempty"`
 	Action         string                       `json:"action"`
 	Account        integration.BookingAccount   `json:"account"`
@@ -302,7 +303,7 @@ func (in bookingChange) apply(ctx context.Context, tx pgx.Tx, manager string, pr
 		in.Mode = "production"
 	}
 	if in.Account.Channel == integration.Direct {
-		return workConflict("Use Routing and costs to pause this direct listing.")
+		return workConflict("Use Property listings to pause this direct listing.")
 	}
 	if in.Revision != revision {
 		return workConflict("The account changed. Reload and review the latest mappings.")
@@ -352,9 +353,10 @@ func (in bookingChange) apply(ctx context.Context, tx pgx.Tx, manager string, pr
 		// A started manual action needs its original listing and mapping
 		// until the Admin records a receipt or checks for no change.
 		var pending bool
-		err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_host_actions a
-            JOIN booking_mappings m ON m.id=a.mapping_id JOIN booking_listings l ON l.id=m.listing_key
-            WHERE l.connection_id=$1 AND m.ended_at IS NULL AND a.started_at IS NOT NULL AND a.checked_at IS NULL
+		err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_mappings m JOIN booking_listings l ON l.id=m.listing_key
+            WHERE l.connection_id=$1 AND m.ended_at IS NULL
+            AND (EXISTS(SELECT FROM booking_host_actions a WHERE a.mapping_id=m.id AND a.started_at IS NOT NULL AND a.checked_at IS NULL)
+                OR EXISTS(SELECT FROM booking_listing_heads WHERE target=m.id::text AND snapshot->>'requested'<>''))
             AND CASE WHEN $2 IN ('confirm','preview') THEN l.id::text=$3 AND m.unit_id::text<>$4
                 ELSE l.listing_id=$5 AND l.external_unit_id=$6 AND l.review_property_id<>$7 END)`,
 			in.ConnectionID, in.Action, strings.ToLower(in.Key), strings.ToLower(in.UnitID), in.ListingID, in.ExternalUnitID, in.PropertyID).Scan(&pending)
@@ -519,6 +521,16 @@ func (in bookingChange) importListing(ctx context.Context, tx pgx.Tx) error {
 
 func (in bookingChange) confirm(ctx context.Context, tx pgx.Tx, manager string) error {
 	existing := validID(in.UnitID) && in.NewUnit == ""
+	if existing && !in.fromCreation {
+		var pending bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_listing_heads WHERE target=$1 AND snapshot->>'requested'='create')`,
+			"new."+strings.ToLower(in.ConnectionID+"."+in.UnitID)).Scan(&pending); err != nil {
+			return err
+		}
+		if pending {
+			return workConflict("Check the outstanding listing creation before assigning another listing.")
+		}
+	}
 	create := in.UnitID == "" && bookingText(in.NewUnit)
 	if !validID(in.Key) || (!existing && !create) {
 		return invalidBooking("Choose a unit or name a new unit.")

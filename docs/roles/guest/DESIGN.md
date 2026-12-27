@@ -38,3 +38,7 @@ See the [catalog and details](../../../web/src/rentals/site.tsx), [request form]
 ## Request a stay by example
 
 [Try request a stay by example](../../../prototype/reve-android/index.html?scene=stay). Follow the [guided interaction rules](../guided-work.md).
+
+## Published Direct stays
+
+Use the selected cover image, public name, location, guest capacity and base currency on each card. Show the remaining approved photos and guest policies in detail. Keep **My trips** available when the listing leaves Stays. Use the title recorded at first contact for existing trips.
