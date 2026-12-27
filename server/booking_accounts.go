@@ -161,7 +161,7 @@ func (view *bookingDirectory) load(ctx context.Context, tx pgx.Tx, manager strin
 	rows, err = tx.Query(ctx, `SELECT c.id,c.channel,c.external_id,c.revision,CASE WHEN c.simulated THEN 'synthetic' ELSE 'production' END,
 		ARRAY(SELECT json_build_object('method',method,'connector',connector,
 			'health',health,'revoked',revoked_at IS NOT NULL,'grants',grants)
-			FROM booking_methods WHERE connection_id=c.id ORDER BY method,connector),
+			FROM booking_methods WHERE connection_id=c.id AND connector<>'beds24' ORDER BY method,connector),
 		ARRAY(SELECT json_build_object('key',l.id,'listingId',l.listing_id,'externalUnitId',l.external_unit_id,
 			'title',l.title,'unitName',l.unit_name,'amenities',l.amenities,'state',l.state,
 			'reviewPropertyId',l.review_property_id,'propertyId',u.property_id,'unitId',u.id,
@@ -335,6 +335,14 @@ func (in bookingChange) apply(ctx context.Context, tx pgx.Tx, manager string, pr
 		if err == nil {
 			_, err = tx.Exec(ctx, `UPDATE booking_streams SET webhook_hash=NULL
 				WHERE connection_id=$1 AND ($2 OR method=$3)`, in.ConnectionID, in.Action == "disconnect", in.Method)
+		}
+		if err == nil && !simulated {
+			var connected bool
+			err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_methods
+				WHERE connection_id=$1 AND connector='production' AND revoked_at IS NULL)`, in.ConnectionID).Scan(&connected)
+			if err == nil && (!connected || in.Method == integration.ChannelManager) {
+				err = disableBeds(ctx, tx, manager, in.ConnectionID, "")
+			}
 		}
 		if err == nil && in.Action == "disconnect" {
 			err = revokeBookingPolicies(ctx, tx, in.ConnectionID, manager)

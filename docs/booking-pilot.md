@@ -706,3 +706,24 @@ REVE_STATEMENT_CLIENTS=1 go test -count=1 -run '^Test(Statement|BookingMoney|Sta
 | React in Chrome | An Admin at 1280 pixels entered the four components and matched the full group at once. Four journal entries gave the same totals as partial receipts. At 390 pixels each Owner saw only their own share after management fees, USD 852.50 for Casa Maré and USD 755.00 for Villa Jacaranda. The API denied access to the other property and denied Worker access to booking finance. |
 
 The checks used fictional statement references and simulated receipts. No channel ledger, bank account or payment service was contacted.
+
+## Optional Beds24 verification
+
+For #129 use a disposable PostgreSQL database in `REVE_TEST_DATABASE_URL` and local Chrome with the browser dependencies above. The tests supply their own account settings, webhooks, API replies and provider receipts. No live account or paid activation is required.
+
+```sh
+npm --prefix web run build
+REVE_BEDS_CLIENTS=1 go test -count=1 -run '^TestBeds' ./server
+REVE_DIRECT_CLIENTS=1 go test -count=1 -run '^TestDirectNativeClients$' ./server
+```
+
+| Local check | Observed result |
+| --- | --- |
+| Booking.com, Casa Maré | A repeated notification left one pending delivery and protected the dates before lookup. Authoritative lookup, verified email and iCal produced three sources, one confirmed stay, one reservation event and seven jobs. Restart and replay gave the same counts. A missing record in the next completed nightly scan opened a discrepancy and retained the stay. |
+| Airbnb, Villa Jacaranda | An interrupted two-page window resumed at page two with its original upper bound. The next incremental scan recovered the missed checkout amendment. A rate limit held both scans and a subsequent access denial disabled the route. |
+| Vrbo, Expedia and Agoda | Each denied missing manager permission before dispatch. After a mapping-specific grant, a matching API record and email produced one stay with two sources. Changing terms stopped calls. Direct Reve remained outside the eligible routes. |
+| Quota and isolation | A timed-out request consumed one credit against the local three-request cap. Another mapping on that account observed the backoff. A separate account retained its allowance. A mismatched owner prevented booking retrieval. Invalid pages retained their checkpoint and protected the affected unit. |
+| Closure checks | A failed readback and a verified manager receipt each left one pending channel check after a single write. Disabling stopped paid calls. Free calendar and mail intake continued. An authorized manual readback after disable cleared the outstanding receipt and closure checks. An independent blackout on the first night remained intact while the second night closed. |
+| React in Chrome, both properties | At 390 and 1280 CSS pixels the Admin reviewed different test prices and chose different operations. Separate channel checks resolved two stopped notifications against independent evidence. Eight decisions including fixture setup left both routes off, four free methods active, two stays and zero paid calls. Another property, stale decisions, invalid operations and a mismatched reference were rejected in Go. |
+
+For authorized live checks, follow [operator setup](beds24.md) and [Admin approval](booking-routing.md#optional-production-routes). Verify the account price, scope, source references, actual webhook shape, read permission, room quantity and every linked channel separately. Check quota limits before enabling scans. External instant bookings remain possible until the channel confirms closure. No real provider read, write, billing, notification delivery or device test was performed in this rehearsal.

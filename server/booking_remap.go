@@ -78,6 +78,9 @@ func (in bookingChange) retireAssignment(ctx context.Context, tx pgx.Tx, previou
 	if previous == "" {
 		return nil
 	}
+	if err := disableBeds(ctx, tx, admin, in.ConnectionID, previous); err != nil {
+		return err
+	}
 	if _, err := tx.Exec(ctx, `UPDATE booking_calendars SET source_hash=NULL,export_hash=NULL,refresh_after=NULL,
 		generation=generation+1,pending=false WHERE mapping_id=$1`, previous); err != nil {
 		return err
