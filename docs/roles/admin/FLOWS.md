@@ -37,6 +37,8 @@ Under **Booking email**, check the permitted sender and choose **Create forwardi
 
 Under **Calendar feeds**, compare **Last check** with **Last valid import**. If **Unit needs review** appears, check the affected dates and current revision with the channel. Keep disputed nights closed through reconciliation, even after a [current response](../../calendar-sync.md#check-feed-integrity).
 
+Open a **Booking alert** to [investigate a synchronization incident](../../booking-pilot.md#investigate-and-recover-a-synchronization-incident). Acknowledge it, verify disputed nights and check each closure. For an iCal issue retry the feed and verify the fresh snapshot with a channel reference. Review **Recovery history** after reconciliation.
+
 After an outage, [recover the missing changes](../../booking-pilot.md#reconcile-reservations-after-an-outage) and choose **Synchronization → Reconcile now**. Check the comparison time, property and unit. Verify each missing record, disagreement and receipt with its source. Retry interrupted comparisons. Keep disputed dates closed until the evidence agrees.
 
 ## Decide a stay

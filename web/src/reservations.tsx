@@ -35,7 +35,7 @@ function holds(stay: Stay, day: string) {
 }
 
 function Month({ stays, day, select }: { stays: Stay[]; day: string; select: (day: string) => void }) {
-  const [month, setMonth] = useState(new Date());
+  const [month, setMonth] = useState(() => day ? new Date(day + "T12:00:00") : new Date());
   const date = (offset: number, n: number) => new Date(month.getFullYear(), month.getMonth() + offset, n);
   function shift(offset: number) {
     setMonth(date(offset, 1));
@@ -210,8 +210,11 @@ function CalendarView({ initial, path }: { initial: Calendar; path: string }) {
   useEffect(() => {
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
   }, []);
-  const [unit, setUnit] = useState("");
-  const [day, select] = useState("");
+  const query = new URLSearchParams(location.search);
+  const night = query.get("night") ?? "";
+  const [unit, setUnit] = useState(initial.units.find(u => u.id === query.get("unit"))?.id ?? "");
+  const [day, select] = useState(unit && /^\d{4}-\d{2}-\d{2}$/.test(night) &&
+    localDate(new Date(night + "T12:00:00")) === night ? night : "");
   const [epoch, reload] = useState(0);
   const inventoryUnit = unit || (view.units.length === 1 ? view.units[0].id : "");
   const { save, saving, error } = useSave();

@@ -240,3 +240,11 @@ button.google-sign-in { display: inline-grid; place-items: center; padding: 0; b
 .stock-counter { display:grid; grid-template-columns:auto minmax(4rem,8rem) auto; gap:.5rem; width:fit-content; margin-top:.35rem; }
 .stock-counter input { text-align:center; margin:0; }
 .stock form { background:var(--surface); padding:1rem; grid-template-columns:minmax(0,1fr); }
+
+.sync-recovery { overflow-wrap: anywhere; }
+.sync-recovery article { margin-block: 1rem; padding-block: .75rem; border-block: 1px solid var(--border); }
+.sync-recovery h3 { margin: 0 0 .5rem; }
+.sync-recovery article > div, .sync-recovery details p { margin-block: .8rem; }
+.sync-recovery .sync-alert { background: var(--surface); padding: 1rem; border-radius: .5rem; }
+.sync-alert p { margin-top: .25rem; }
+.booking-alerts { padding: .75rem 1rem; margin-bottom: 1rem; background: var(--surface); border-inline-start: .25rem solid var(--ink); overflow-wrap: anywhere; }

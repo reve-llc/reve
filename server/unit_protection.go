@@ -21,11 +21,23 @@ const updateUnitProtection = `WITH targets AS MATERIALIZED (
 	SELECT 'calendar',t.id,NULL::date,NULL::date FROM targets t JOIN booking_calendars c ON c.mapping_id=t.id
 	WHERE c.source_hash IS NOT NULL AND (c.pending OR c.problem<>'' OR c.last_success IS NULL
 		OR c.last_success<=clock_timestamp()-interval '30 minutes' OR c.refresh_after<clock_timestamp()-interval '15 minutes')
+	UNION SELECT 'calendar',t.id,NULL,NULL FROM targets t JOIN booking_calendars c ON c.mapping_id=t.id
+		WHERE c.source_hash IS NULL AND EXISTS(SELECT FROM booking_unit_protections g
+			WHERE g.mapping_id=t.id AND g.reason='calendar' AND g.recovered_at IS NULL)
 	UNION SELECT 'calendar',i.mapping_id,i.arrival,i.departure FROM booking_calendar_incidents i
 		JOIN booking_mappings m ON m.id=i.mapping_id WHERE m.unit_id=$1 AND i.resolved_at IS NULL
+	UNION SELECT 'comparison',NULL,g.arrival,g.departure FROM booking_unit_protections g
+		JOIN booking_comparison_causes a ON a.protection_id=g.id
+		WHERE g.unit_id=$1 AND g.recovered_at IS NULL AND a.reason='missing'
+		AND NOT EXISTS(SELECT FROM booking_methods m WHERE m.connection_id=a.connection_id AND m.method=a.source
+			AND m.revoked_at IS NULL AND m.health='healthy'
+			AND CASE WHEN a.source='calendar' THEN 'availability.read' ELSE 'reservation.read' END=ANY(m.grants))
 	UNION SELECT 'mapping',id,NULL,NULL FROM targets WHERE state<>'confirmed'
 	UNION SELECT 'stream',t.id,NULL,NULL FROM targets t JOIN booking_streams s ON s.connection_id=t.connection_id
 		WHERE s.problem<>'' OR s.poll_failures>0 OR s.next_poll_at<clock_timestamp()
+		OR (s.connector='production' AND s.method='api' AND EXISTS(SELECT FROM booking_unit_protections g
+			WHERE g.mapping_id=t.id AND g.reason='stream' AND g.recovered_at IS NULL
+			AND (s.last_success IS NULL OR s.last_success<g.opened_at)))
 	UNION SELECT 'unprocessed',mapping_id,arrival,departure FROM booking_unapplied_dates WHERE unit_id=$1
 	UNION SELECT 'overlap',NULL,greatest(a.arrival,b.arrival),least(a.departure,b.departure)
 		FROM active a JOIN active b ON a.id<b.id AND a.arrival<b.departure AND b.arrival<a.departure
@@ -40,11 +52,12 @@ const updateUnitProtection = `WITH targets AS MATERIALIZED (
 		FROM booking_proposals p LEFT JOIN booking_inquiries i ON i.id=(p.request->>'target')::uuid AND i.unit_id=$1
 		WHERE p.workflow='reservation' AND p.request->>'unitId'=$1::uuid::text AND p.outcome IN ('pending','confirmed')
 		AND p.dispatched_at IS NOT NULL AND NOT EXISTS(SELECT FROM booking_reservation_receipts WHERE operation_id=p.id)
-	UNION SELECT 'closure',t.id,r.night,r.night+1 FROM targets t JOIN booking_inventory_retries r ON r.mapping_id=t.id
+	UNION SELECT 'write',t.id,r.night,r.night+1 FROM targets t JOIN booking_inventory_retries r ON r.mapping_id=t.id
 		WHERE r.field='remaining'
 	UNION SELECT 'closure',t.id,a.arrival,a.departure FROM targets t CROSS JOIN active a
-		WHERE t.channel<>'direct' AND NOT EXISTS(SELECT FROM booking_source_links h
-			WHERE h.stay_id=a.id AND h.mapping_id=t.id)
+		WHERE t.channel<>'direct' AND NOT EXISTS(SELECT FROM booking_current_sources h
+			WHERE h.stay_id=a.id AND h.mapping_id=t.id AND h.state NOT IN ('cancelled','no_show')
+			AND h.arrival<=a.arrival AND h.departure>=a.departure)
 		AND NOT EXISTS(SELECT FROM booking_inquiries i JOIN direct_trips d ON d.inquiry_id=i.id
 			WHERE a.kind='availability.read' AND i.connection_id=a.connection_id AND a.identity='stay:'||i.reference
 			AND i.state='request')
@@ -60,7 +73,7 @@ const updateUnitProtection = `WITH targets AS MATERIALIZED (
 INSERT INTO booking_unit_protections AS p(unit_id,reason,mapping_id,arrival,departure)
 	SELECT $1,reason,mapping_id,arrival,departure FROM risks
 	ON CONFLICT(unit_id,reason,mapping_id,arrival,departure) WHERE recovered_at IS NULL
-	DO UPDATE SET verified_at=NULL WHERE p.verified_at IS NOT NULL`
+	DO UPDATE SET verified_at=NULL,last_seen=clock_timestamp()`
 
 func refreshUnitProtection(ctx context.Context, tx pgx.Tx, unit string) error {
 	_, err := tx.Exec(ctx, updateUnitProtection, unit)
@@ -106,7 +119,7 @@ func (r reconciliationRun) complete(ctx context.Context, tx pgx.Tx) error {
 		if err = refreshUnitProtection(ctx, tx, unit); err != nil {
 			return err
 		}
-		_, err = tx.Exec(ctx, `WITH ready AS (
+		tag, err = tx.Exec(ctx, `WITH ready AS (
 			SELECT max(verified_at) AS since FROM booking_unit_protections
 			WHERE unit_id=$1 AND recovered_at IS NULL HAVING bool_and(verified_at IS NOT NULL)
 		)
@@ -124,6 +137,21 @@ func (r reconciliationRun) complete(ctx context.Context, tx pgx.Tx) error {
 		if err != nil {
 			return err
 		}
+		if tag.RowsAffected() > 0 {
+			_, err = tx.Exec(ctx, `INSERT INTO booking_policy_history(connection_id,property_id,actor,action,detail)
+				SELECT DISTINCT l.connection_id,u.property_id,$2,'recovered',jsonb_build_object('unitId',u.id,
+					'before','Admin approval required','after','configured policy restored','receipt',r.id,'scheduled',r.requested_by IS NULL)
+				FROM booking_mappings m JOIN booking_units u ON u.id=m.unit_id JOIN booking_listings l ON l.id=m.listing_key
+				JOIN booking_connections c ON c.id=l.connection_id AND c.manager_id=$2
+				JOIN booking_reconciliation_runs r ON r.id=$3 WHERE u.id=$1 AND m.ended_at IS NULL`, unit, r.Admin, r.ID)
+			if err != nil {
+				return err
+			}
+		}
 	}
-	return nil
+	_, err = tx.Exec(ctx, `INSERT INTO booking_policy_history(connection_id,property_id,actor,action,detail)
+		SELECT r.connection_id,k.property_id,$2,'reconcile',jsonb_build_object('before','comparison requested',
+			'after',jsonb_array_length(k.findings)||' findings','receipt',r.id,'scheduled',r.requested_by IS NULL)
+		FROM booking_reconciliation_runs r JOIN booking_reconciliation_checks k ON k.run_id=r.id WHERE r.id=$1`, r.ID, r.Admin)
+	return err
 }

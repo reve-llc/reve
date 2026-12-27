@@ -149,12 +149,22 @@ func (r reconciliationRun) check(ctx context.Context, db *pgxpool.Pool, property
 		if _, err = tx.Exec(ctx, compareBookingSources, r.Connection, property, r.ID); err != nil {
 			return err
 		}
-		_, err = tx.Exec(ctx, `INSERT INTO booking_unit_protections(unit_id,reason,arrival,departure)
-			SELECT DISTINCT (f->>'unit_id')::uuid,'comparison',(f->>'arrival')::date,(f->>'departure')::date
-			FROM booking_reconciliation_checks k CROSS JOIN LATERAL jsonb_array_elements(k.findings) f
-			WHERE run_id=$1 AND property_id=$2 AND f->>'unit_id' IS NOT NULL
-			ON CONFLICT(unit_id,reason,mapping_id,arrival,departure) WHERE recovered_at IS NULL
-			DO UPDATE SET verified_at=NULL`, r.ID, property)
+		_, err = tx.Exec(ctx, `WITH issues AS (
+            SELECT (f->>'unit_id')::uuid unit_id,(f->>'arrival')::date arrival,(f->>'departure')::date departure,
+                f->>'source' source,f->>'reason' reason
+            FROM booking_reconciliation_checks k CROSS JOIN LATERAL jsonb_array_elements(k.findings) f
+            WHERE run_id=$1 AND property_id=$2 AND f->>'unit_id' IS NOT NULL
+        ), incidents AS (
+            INSERT INTO booking_unit_protections(unit_id,reason,arrival,departure)
+            SELECT DISTINCT unit_id,'comparison',arrival,departure FROM issues
+            ON CONFLICT(unit_id,reason,mapping_id,arrival,departure) WHERE recovered_at IS NULL
+            DO UPDATE SET verified_at=NULL,last_seen=clock_timestamp()
+            RETURNING id,unit_id,arrival,departure
+        )
+        INSERT INTO booking_comparison_causes(protection_id,connection_id,source,reason)
+        SELECT i.id,$3,f.source,f.reason FROM incidents i JOIN issues f USING(unit_id)
+        WHERE (i.arrival,i.departure) IS NOT DISTINCT FROM (f.arrival,f.departure)
+        ON CONFLICT DO NOTHING`, r.ID, property, r.Connection)
 		return err
 	})
 }

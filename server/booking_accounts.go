@@ -439,8 +439,13 @@ func (in bookingChange) confirm(ctx context.Context, tx pgx.Tx, manager string) 
 		ORDER BY id FOR UPDATE`, in.UnitID, in.Key); err != nil {
 		return err
 	}
-	if _, err = tx.Exec(ctx, `UPDATE booking_mappings SET ended_at=now()
-		WHERE listing_key=$1 AND ended_at IS NULL AND unit_id<>$2`, in.Key, in.UnitID); err != nil {
+	if _, err = tx.Exec(ctx, `WITH previous AS (
+			UPDATE booking_mappings SET ended_at=now()
+			WHERE listing_key=$1 AND ended_at IS NULL AND unit_id<>$2 RETURNING id,unit_id
+		)
+		INSERT INTO booking_policy_history(connection_id,property_id,actor,action,detail)
+		SELECT $3,$4,$5,'remap',jsonb_build_object('unitId',$2::uuid,'before',unit_id,'after',$2::uuid,
+			'previousMapping',id,'listingKey',$1::uuid) FROM previous`, in.Key, in.UnitID, in.ConnectionID, in.PropertyID, manager); err != nil {
 		return err
 	}
 	_, err = tx.Exec(ctx, `INSERT INTO booking_mappings(listing_key,unit_id,confirmed_by)

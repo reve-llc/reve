@@ -66,7 +66,8 @@ export function BookingAccounts() {
 function Accounts({ initial }: { initial: Directory }) {
   const api = useApi();
   const [{ properties, connections }, setDirectory] = useState(initial);
-  const [selected, select] = useState(initial.connections[0]?.id ?? "");
+  const linked = new URLSearchParams(location.search).get("account");
+  const [selected, select] = useState(initial.connections.find(c => c.id === linked)?.id ?? initial.connections[0]?.id ?? "");
   const [production, setProduction] = useState(false);
   const [notice, setNotice] = useState("");
   const { save, saving, error } = useSave();
@@ -178,7 +179,7 @@ function Account({ account, properties, saving, change }: {
     {!production && <BrowserPanel connection={account.id} />}
     <BookingSync connection={account.id} active={active.map(m => m.method)} methods={{...methods,browser:"Owner browser"}} />
     <section>
-      <h2>Listings and units</h2>
+      <h2 id="booking-mappings">Listings and units</h2>
       <p>New records wait for a confirmed mapping. Multiple listings can share one Reve unit. Reassigning a listing keeps past stays at their original property.</p>
       {account.waiting.map(row => <p key={JSON.stringify([row.listingId,row.externalUnitId])}>
         {row.listingId} · {row.externalUnitId} · {row.count} waiting for review or replay

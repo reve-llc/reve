@@ -131,6 +131,7 @@ func (a *app) handler() http.Handler {
 	api.HandleFunc("GET /api/v1/booking/accounts/{id}/sync", a.requireAccount(a.bookingSync))
 	api.HandleFunc("POST /api/v1/booking/accounts/{id}/sync", a.requireAccount(a.bookingSync))
 	api.HandleFunc("POST /api/v1/booking/webhooks/{id}", a.bookingWebhook)
+	api.HandleFunc("GET /api/v1/booking/alerts", a.requireAccount(a.bookingAlerts))
 	api.HandleFunc("GET /api/v1/booking/accounts", a.requireAccount(a.bookingAccounts))
 	api.HandleFunc("POST /api/v1/booking/accounts", a.requireAccount(a.bookingAccounts))
 	api.HandleFunc("GET /api/v1/booking/accounts/{id}/policy", a.requireAccount(a.bookingPolicy))

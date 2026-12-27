@@ -38,6 +38,7 @@ func openBookingStream(ctx context.Context, tx pgx.Tx, admin, connection string,
 }
 
 type bookingStreamView struct {
+	LastAttempt  *time.Time                   `json:"lastAttempt"`
 	PollFailures int                          `json:"pollFailures"`
 	Connector    string                       `json:"connector"`
 	NextPollAt   *time.Time                   `json:"nextPollAt"`
@@ -67,7 +68,7 @@ func bookingSyncStatus(ctx context.Context, tx pgx.Tx, admin, connection string)
 		AND c.id=$3 FOR SHARE`, admin, properties, connection).Scan(&connection); err != nil {
 		return nil, err
 	}
-	rows, err := tx.Query(ctx, `SELECT s.poll_failures,s.connector,s.next_poll_at,s.id,s.method,s.kind,s.checkpoint,s.last_success,s.retry_at,s.attempts,s.problem,
+	rows, err := tx.Query(ctx, `SELECT s.last_attempt,s.poll_failures,s.connector,s.next_poll_at,s.id,s.method,s.kind,s.checkpoint,s.last_success,s.retry_at,s.attempts,s.problem,
 		COALESCE(MAX(e.position),0)-s.checkpoint,
 		COUNT(*) FILTER (WHERE o.state<>'confirmed'),
 		COUNT(*) FILTER (WHERE o.state='review'),
@@ -102,6 +103,7 @@ func (a *app) bookingSync(w http.ResponseWriter, r *http.Request, account user) 
 		return
 	}
 	var input struct {
+		recoveryRequest
 		Action   string                       `json:"action"`
 		Method   integration.ConnectionMethod `json:"method"`
 		Kind     integration.Operation        `json:"kind"`
@@ -127,8 +129,27 @@ func (a *app) bookingSync(w http.ResponseWriter, r *http.Request, account user) 
 			return
 		}
 	}
+	remoteBackfill := mutate && input.Action == "backfill" && input.StreamID != ""
+	if remoteBackfill {
+		if !validID(input.StreamID) {
+			missing(w)
+			return
+		}
+		if err := pollRecovery(ctx, a.db, input.StreamID, time.Now(), fetchRecoveryPage, account.ID, connection); err != nil {
+			var denied *integration.CapabilityError
+			if errors.As(err, &denied) {
+				err = workConflict(denied.Error())
+			}
+			writeRecord(w, nil, err)
+			return
+		}
+	}
 	err := pgx.BeginFunc(ctx, a.db, func(tx pgx.Tx) error {
-		if mutate && input.Action != "reconcile" {
+		if mutate && (input.Action == "acknowledge" || input.Action == "verify_calendar" || input.Action == "retry_calendar") {
+			if err := input.apply(ctx, tx, account.ID, connection, input.Action); err != nil {
+				return err
+			}
+		} else if mutate && input.Action != "reconcile" && !remoteBackfill {
 			if input.Method == integration.Browser && input.Action != "replay" {
 				return invalidBooking("Only the paired browser can supply browser observations.")
 			}
@@ -148,8 +169,8 @@ func (a *app) bookingSync(w http.ResponseWriter, r *http.Request, account user) 
 				err = stageProviderDocument(ctx, tx, account.ID, s, input.Provider)
 			case "publish":
 				err = stageBookingPage(ctx, tx, s, input.Events)
-			case "replay":
-				err = pollBookingPage(ctx, tx, s, time.Now().UTC(), true)
+			case "replay", "backfill":
+				err = replaySource(ctx, tx, s, account.ID, input.Action, input.Events)
 			default:
 				return invalidBooking("Choose provider, publish, rotate or replay.")
 			}
