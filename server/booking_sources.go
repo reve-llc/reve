@@ -16,16 +16,17 @@ import (
 // access to this provider account. The browser cannot supply a grant,
 // select a poll endpoint or retrieve its credential.
 type bookingSourceConfig struct {
-	AdminID       string              `json:"adminId"`
-	Account       b.BookingAccount    `json:"account"`
-	Calendar      bool                `json:"calendar"`
-	EmailSender   string              `json:"emailSender"`
-	EmailDomain   string              `json:"emailDomain"`
-	EmailRelayKey string              `json:"emailRelayKey"`
-	EmailScopes   []b.Operation       `json:"emailScopes"`
-	Approval      channel.APIApproval `json:"approval"`
-	APIURL        string              `json:"apiUrl"`
-	APIToken      string              `json:"apiToken"`
+	BookingCom    map[string]channel.BookingRoomAccess `json:"bookingCom,omitempty"`
+	AdminID       string                               `json:"adminId"`
+	Account       b.BookingAccount                     `json:"account"`
+	Calendar      bool                                 `json:"calendar"`
+	EmailSender   string                               `json:"emailSender"`
+	EmailDomain   string                               `json:"emailDomain"`
+	EmailRelayKey string                               `json:"emailRelayKey"`
+	EmailScopes   []b.Operation                        `json:"emailScopes"`
+	Approval      channel.APIApproval                  `json:"approval"`
+	APIURL        string                               `json:"apiUrl"`
+	APIToken      string                               `json:"apiToken"`
 }
 
 func bookingSource(admin string, account b.BookingAccount) bookingSourceConfig {
@@ -77,6 +78,16 @@ func (cfg bookingSourceConfig) capabilities(method b.ConnectionMethod) []b.Capab
 					return nil
 				}
 			}
+			if cfg.Account.Channel == b.BookingCom {
+				for _, id := range cfg.Approval.Mappings {
+					if !cfg.BookingCom[id].Reservations() {
+						return nil
+					}
+				}
+				if cfg.otaReceipts() {
+					extra = append(extra, b.OpAcknowledge, b.OpOperationStatus)
+				}
+			}
 			extra = append(extra, b.OpChanges)
 			if cfg.Approval.Allows(b.OpNotifications) {
 				extra = append(extra, b.OpNotifications)
@@ -104,10 +115,25 @@ func (cfg bookingSourceConfig) capabilities(method b.ConnectionMethod) []b.Capab
 // An approval binds to historical mapping IDs. Reassignment requires a
 // fresh approval. Never allow a scoped adapter to import into a new unit.
 func approvedAPI(ctx context.Context, tx pgx.Tx, connection string, cfg bookingSourceConfig) error {
-	var count int
-	err := tx.QueryRow(ctx, `SELECT count(*) FROM booking_mappings m JOIN booking_listings l ON l.id=m.listing_key
-        WHERE m.id=ANY($1::uuid[]) AND m.ended_at IS NULL AND l.connection_id=$2 AND l.state='confirmed'`, cfg.Approval.Mappings, connection).Scan(&count)
+	rows, err := tx.Query(ctx, `SELECT m.id,l.listing_id,l.external_unit_id FROM booking_mappings m
+        JOIN booking_listings l ON l.id=m.listing_key WHERE m.id=ANY($1::uuid[]) AND m.ended_at IS NULL
+        AND l.connection_id=$2 AND l.state='confirmed'`, cfg.Approval.Mappings, connection)
 	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	count := 0
+	for rows.Next() {
+		var id, listing, room string
+		if err := rows.Scan(&id, &listing, &room); err != nil {
+			return err
+		}
+		if cfg.Account.Channel == b.BookingCom && !cfg.roomAccess(id, listing, room).Reservations() {
+			return pgx.ErrNoRows
+		}
+		count++
+	}
+	if err := rows.Err(); err != nil {
 		return err
 	}
 	if count == 0 || count != len(cfg.Approval.Mappings) {

@@ -11,6 +11,7 @@ import (
 type Guide struct {
 	Dashboard, Inbox, Claims, Trips string
 	ClaimName                       string
+	customize                       func([]Feature)
 }
 
 type Feature struct {
@@ -23,7 +24,7 @@ type Feature struct {
 }
 
 func (g Guide) Features() []Feature {
-	return []Feature{
+	features := []Feature{
 		{1, "Account access", "Check the host account and revoke each unwanted method under Connection methods.", g.Dashboard, []b.Operation{b.OpConnect, b.OpDisconnect}, nil},
 		{2, "Listing and unit", "Compare the external identifiers with Listings and units before confirming the mapping.", g.Dashboard, []b.Operation{b.OpListings, b.OpMappings}, nil},
 		{3, "Calendar occupancy", "Authorize the private export in Calendar feeds. Check disputed nights with the host.", g.Dashboard, []b.Operation{b.OpAvailability}, nil},
@@ -62,6 +63,10 @@ func (g Guide) Features() []Feature {
 		{36, "Settlement", "Compare statement totals and references with simulated receipts. Leave unmatched amounts open.", g.Dashboard, []b.Operation{b.OpPayouts, b.OpSettlements}, nil},
 		{37, "Owner allocations", "Check simulated journals and property allocations by currency before posting. Keep internal details private.", g.Dashboard, []b.Operation{"journal.post"}, nil},
 	}
+	if g.customize != nil {
+		g.customize(features)
+	}
+	return features
 }
 
 func (p Profile) Guided() bool { return p.Guide != nil }

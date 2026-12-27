@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 
 	"github.com/jackc/pgx/v5"
@@ -73,6 +74,15 @@ func stageProviderDocument(ctx context.Context, tx pgx.Tx, admin string, s booki
 	if err != nil {
 		return err
 	}
+	if s.bookingComAPI() {
+		rooms, err := channel.DecodeBookingRooms([]byte(in.Payload))
+		if err != nil {
+			return invalidBooking(err.Error())
+		}
+		if rooms[0].RoomReservation != "" {
+			return stageRoomFixture(ctx, tx, s, in, m, access, rooms)
+		}
+	}
 	stay, err := channel.Normalize(access, m, []byte(in.Payload))
 	if err != nil {
 		return invalidBooking(err.Error())
@@ -94,4 +104,46 @@ func stageProviderDocument(ctx context.Context, tx pgx.Tx, admin string, s booki
 		Revision: revision, ListingID: stay.ListingID, ExternalUnitID: stay.ExternalUnitID, Arrival: stay.Dates.CheckIn, Departure: stay.Dates.CheckOut, State: stay.State,
 		Gross: &stay.Charges[0].Value}
 	return stageBookingPage(ctx, tx, s, []bookingObservation{e})
+}
+
+func stageRoomFixture(ctx context.Context, tx pgx.Tx, s bookingStream, in providerDocument, m b.PropertyMapping, access b.ConnectionAccess, rooms []channel.BookingFixtureRoom) error {
+	if rooms[0].Unit != m.ExternalUnitID {
+		return pgx.ErrNoRows
+	}
+	page := make([]bookingObservation, len(rooms))
+	profile, _ := channel.Lookup(b.BookingCom)
+	for i, r := range rooms {
+		target := m
+		target.ExternalUnitID = r.Unit
+		if err := tx.QueryRow(ctx, `SELECT m.unit_id FROM booking_mappings m JOIN booking_listings l ON l.id=m.listing_key
+                    JOIN booking_units u ON u.id=m.unit_id WHERE l.connection_id=$1 AND l.listing_id=$2 AND l.external_unit_id=$3
+                    AND u.property_id=$4 AND m.ended_at IS NULL AND l.state='confirmed'`, s.ConnectionID, m.ListingID, r.Unit, m.PropertyID).Scan(&target.UnitID); err != nil {
+			return err
+		}
+		encoded, err := profile.Encode(r.Record)
+		if err != nil {
+			return invalidBooking(err.Error())
+		}
+		stay, err := channel.Normalize(access, target, encoded)
+		if err != nil {
+			return invalidBooking(err.Error())
+		}
+		ref := channel.BookingReference(r.ID, r.RoomReservation)
+		stay.Source.ExternalID = ref
+		pinned, err := routeBookingRecord(ctx, tx, s.ConnectionID, stay.Source, s.Kind, m.ListingID, r.Unit)
+		if err != nil {
+			return err
+		}
+		if pinned != target {
+			return pgx.ErrNoRows
+		}
+		key := in.EventID
+		if i > 0 {
+			key = fmt.Sprintf("%s/%d", key, i+1)
+		}
+		page[i] = bookingObservation{Position: in.Position + int64(i), EventID: key, RecordID: ref, Reference: ref, ListingID: m.ListingID,
+			ExternalUnitID: r.Unit, Revision: r.Revision, Arrival: r.Arrival, Departure: r.Departure, State: r.State, Gross: &stay.Charges[0].Value,
+			BookingCom: &bookingRoomEvent{Format: "fixture", Delivery: in.EventID, Count: len(rooms), Reservation: r.ID, RoomReservation: r.RoomReservation, RatePlan: r.RatePlan}}
+	}
+	return stageBookingPage(ctx, tx, s, page)
 }

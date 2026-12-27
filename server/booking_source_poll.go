@@ -94,7 +94,7 @@ func runProductionSources(ctx context.Context, db *pgxpool.Pool, now time.Time, 
 			results <- err
 		}()
 	}
-	failures := []error{nightErr}
+	failures := []error{nightErr, runBookingComReceipts(ctx, db, now)}
 	for range ids {
 		failures = append(failures, <-results)
 	}

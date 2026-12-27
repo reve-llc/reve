@@ -8,7 +8,9 @@ type Listing = { key: string; listingId: string; externalUnitId: string; propert
 type Feature = { number: number; name: string; instruction: string; destination: string; operations: string[]; fields: string[] | null };
 type Action = { id: string; feature: number; fields: Record<string,string>; prepared: string; started: string | null;
   checked: string | null; outcome: string; receipt: string };
-type View = { mapping: string; features: Feature[]; methods: Record<string,string[]>; approval: boolean; history: Action[];
+type Room = { accommodationId:string; roomId:string; capacity:number; reservationFormat:string; messaging_api_rtb_enabled:boolean;
+  ratePlans:{id:string; occupancy:string; currency:string}[] | null; connections:string[] | null };
+type View = { room?:Room; requirements?:Record<string,{approval:string;next:string}>; mapping: string; features: Feature[]; methods: Record<string,string[]>; approval: boolean; history: Action[];
   stays: { reference: string; arrival: string; departure: string; state: string }[];
   threads: { thread: string; reference: string; state: string; messages: string[] }[] };
 
@@ -21,7 +23,8 @@ const labels: Record<string,string> = {
   request:"Provider request ID", deadline:"Deadline (your local time)", decision:"Proposed decision", reference:"Confirmation code",
   thread:"Guest thread", draft:"Draft text", type:"File type", private:"I checked privacy and recipient",
   review:"Review ID", rights:"I checked publication rights", case:"Case reference", eligibility:"Eligibility and evidence",
-  evidence:"Authorized evidence reference",
+  evidence:"Authorized evidence reference", quantity:"Remaining rooms (0 to block, 1 to release)",
+  ratePlan:"Rate plan ID", occupancy:"Occupancy model",
 };
 const choices: Record<string,string[]> = {
   currency:["USD","DOP"], sales:["pause","resume"], inventory:["block","release"], checkin:["allowed","closed"],
@@ -31,6 +34,10 @@ function field(name: string, view: View) {
   const label = labels[name];
   if (["checked","private","rights","content","licensed"].includes(name)) return <label key={name}>
     <input name={name} type="checkbox" required value="yes" /> {label}</label>;
+  if (name === "ratePlan" && view.room?.ratePlans?.length) return <label key={name}>{label}
+    <select name={name} required defaultValue=""><option value="" disabled>Choose a plan…</option>
+      {view.room.ratePlans.map(p => <option key={p.id} value={p.id}>{p.id} · {p.occupancy} · {p.currency}</option>)}
+    </select></label>;
   if (name === "thread" || name === "reference" || choices[name]) {
     const options = name === "thread" ? view.threads.map(t => [t.thread, t.thread + (t.reference ? " · " + t.reference : " · inquiry")])
       : name === "reference" ? view.stays.map(s => [s.reference, [s.reference,s.arrival,s.departure,s.state].join(" · ")])
@@ -41,7 +48,7 @@ function field(name: string, view: View) {
     </select></label>;
   }
   const type = ["arrival","departure"].includes(name) ? "date" : name === "deadline" ? "datetime-local" :
-    ["amount","minimum"].includes(name) ? "number" : "text";
+    ["amount","minimum","quantity"].includes(name) ? "number" : "text";
   return <label key={name}>{label}{["summary","draft","eligibility","reason","before","after","amenities","evidence"].includes(name)
     ? <textarea name={name} required maxLength={4000} rows={3}/>
     : <input name={name} required type={type} maxLength={160} step={name === "amount" ? "0.01" : undefined}
@@ -101,6 +108,13 @@ function Guide({initial,path,listing,provider,production}: {
       {" "}No automated site actions or paid services. Keep private details out of drafts.</p>
     {view.approval && <p role="alert" className="error">Admin approval required for this unit. Instant bookings remain possible until closure is verified.</p>}
     <p><Link to={"/workspace/properties/"+listing.propertyId+"/reservations"}>Property calendar and closures</Link></p>
+    {view.room && <details open={number === 2 || number === 19}>
+      <summary>Accommodation {listing.listingId} · Room {listing.externalUnitId}</summary>
+      <p>{view.room.capacity === 1 ? "One independently mapped room" : "Verify room capacity and calendar eligibility in the Extranet."}</p>
+      <p>Connection types · {view.room.connections?.join(", ") || "Check the Extranet"}</p>
+      <p>Reservation format · {view.room.reservationFormat || "No verified API format"}</p>
+      <p>Rate plans · {view.room.ratePlans?.map(p => [p.id,p.occupancy,p.currency].join(" · ")).join(", ") || "Check plans, occupancy and currency in the Extranet."}</p>
+    </details>}
     {pending.length > 0 && <p role="status">Check status before repeating an action. {pending.map(a =>
       <button key={a.id} className="secondary" disabled={saving} onClick={() => choose(a.feature)}>{view.features[a.feature-1].name}</button>)}</p>}
     <div className="task-form">
@@ -109,7 +123,9 @@ function Guide({initial,path,listing,provider,production}: {
       </select></label>
       <p>{f.instruction}</p>
       <details><summary>Permissions for this listing</summary>
-        {f.operations.map(op => <p key={op}>{op} · {view.methods[op]?.join(", ") || "Remote route unavailable"}</p>)}
+        {f.operations.map(op => <p key={op}>{op} · {view.methods[op]?.join(", ") || "Remote route unavailable"}
+          {!view.methods[op]?.length && view.requirements?.[op] && <> · {view.requirements[op].approval}. {view.requirements[op].next}</>}
+        </p>)}
         <p>Provider program, host consent and each operation scope require separate approval. Manual checks never grant automation.</p>
       </details>
       <button className="secondary" disabled={saving} onClick={() => act("refresh",{},"Status refreshed.")}>Refresh status</button>
@@ -129,6 +145,10 @@ function Guide({initial,path,listing,provider,production}: {
         <button disabled={saving}>Verify and link</button>
       </form>
     </details>}
+    {view.room && production && number >= 23 && number <= 27 && <p>
+      {view.room.messaging_api_rtb_enabled ? "Request-to-book messaging checked. Verify the reply window and recipient."
+        : "Pre-booking replies are held. Check the Extranet inbox before the request expires."} {destination}
+    </p>}
     {number >= 23 && number <= 27 && <details open><summary>Guest history</summary>
       {!view.threads.length && <p>No permitted messages yet.</p>}
       {view.threads.map(t => <details key={t.thread}><summary>{t.thread} · {t.reference || "Inquiry"} · {t.state || "No linked stay"}</summary>

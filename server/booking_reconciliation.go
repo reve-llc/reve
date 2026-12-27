@@ -186,13 +186,15 @@ const compareBookingSources = `WITH stays AS (
 ), deliveries AS (
 	SELECT e.id,e.unit_id,e.method,e.arrival,e.departure,e.result,o.id AS operation,
 		CASE WHEN e.connector='production' THEN a.event_id IS NOT NULL
+                AND (e.data->'bookingCom'->>'format' IS DISTINCT FROM 'ota-xml' OR o.state='confirmed')
 			ELSE o.state='confirmed' AND r.result @> jsonb_build_object('ID',o.id,'State','confirmed',
 				'Operation',o.operation,'Target',jsonb_build_object('method',e.method,'connector',e.connector,
-				'externalId',e.event_key,'revision',e.revision::text,
+				'externalId',coalesce(e.data->'bookingCom'->>'deliveryId',e.event_key),'revision',e.revision::text,
 				'account',jsonb_build_object('channel',e.channel,'externalId',e.account))) END AS verified
 	FROM booking_source_links e JOIN booking_units u ON u.id=e.unit_id
 	LEFT JOIN booking_source_receipts a ON a.event_id=e.id
-	LEFT JOIN booking_outbox o ON o.event_id=e.id
+	LEFT JOIN booking_sync_events first_room ON first_room.stream_id=e.stream_id AND first_room.event_key=e.data->'bookingCom'->>'deliveryId'
+    LEFT JOIN booking_outbox o ON o.event_id=coalesce(first_room.id,e.id)
 	LEFT JOIN booking_simulated_receipts r ON r.operation_id=o.id
 	WHERE e.connection_id=$1 AND u.property_id=$2
 ), operations AS (

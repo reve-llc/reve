@@ -14,20 +14,22 @@ import (
 )
 
 type hostScope struct {
-	admin, connection, mapping, property, unit, listing string
-	account                                             b.BookingAccount
-	simulated                                           bool
-	profile                                             channel.Profile
+	admin, connection, mapping, property, unit, listing, room string
+	account                                                   b.BookingAccount
+	simulated                                                 bool
+	profile                                                   channel.Profile
 }
 
 type hostView struct {
-	Mapping  string                               `json:"mapping"`
-	Features []channel.Feature                    `json:"features"`
-	Methods  map[b.Operation][]b.ConnectionMethod `json:"methods"`
-	Approval bool                                 `json:"approval"`
-	History  []hostAction                         `json:"history"`
-	Stays    []hostStay                           `json:"stays"`
-	Threads  []hostThread                         `json:"threads"`
+	Room         *channel.BookingRoomAccess           `json:"room,omitempty"`
+	Requirements map[b.Operation]channel.Requirement  `json:"requirements,omitempty"`
+	Mapping      string                               `json:"mapping"`
+	Features     []channel.Feature                    `json:"features"`
+	Methods      map[b.Operation][]b.ConnectionMethod `json:"methods"`
+	Approval     bool                                 `json:"approval"`
+	History      []hostAction                         `json:"history"`
+	Stays        []hostStay                           `json:"stays"`
+	Threads      []hostThread                         `json:"threads"`
 }
 
 type hostAction struct {
@@ -77,11 +79,11 @@ func (a *app) bookingHost(w http.ResponseWriter, r *http.Request, u user) {
 		if err != nil {
 			return err
 		}
-		err = tx.QueryRow(ctx, `SELECT c.channel,c.external_id,c.simulated,m.id,l.listing_id FROM booking_connections c
+		err = tx.QueryRow(ctx, `SELECT c.channel,c.external_id,c.simulated,m.id,l.listing_id,l.external_unit_id FROM booking_connections c
             JOIN booking_listings l ON l.connection_id=c.id JOIN booking_mappings m ON m.listing_key=l.id
             JOIN booking_units u ON u.id=m.unit_id WHERE `+managedBookingConnection+` AND c.id=$3
             AND l.id=$4 AND l.state='confirmed' AND m.ended_at IS NULL AND u.property_id=$5 AND u.id=$6
-            FOR UPDATE OF c,u`, h.admin, props, h.connection, key, h.property, h.unit).Scan(&h.account.Channel, &h.account.ExternalID, &h.simulated, &h.mapping, &h.listing)
+            FOR UPDATE OF c,u`, h.admin, props, h.connection, key, h.property, h.unit).Scan(&h.account.Channel, &h.account.ExternalID, &h.simulated, &h.mapping, &h.listing, &h.room)
 		if err != nil {
 			return err
 		}
@@ -91,6 +93,20 @@ func (a *app) bookingHost(w http.ResponseWriter, r *http.Request, u user) {
 		}
 		v.Mapping = h.mapping
 		v.Features = h.profile.Guide.Features()
+		if h.account.Channel == b.BookingCom {
+			v.Requirements = map[b.Operation]channel.Requirement{}
+			for _, f := range v.Features {
+				for _, op := range f.Operations {
+					v.Requirements[op] = h.profile.Requirement(op)
+				}
+			}
+			room := channel.BookingRoomAccess{}
+			if !h.simulated {
+				room = bookingSource(h.admin, h.account).roomAccess(h.mapping, h.listing, h.room)
+			}
+			room.RequestMessaging = room.PreBooking()
+			v.Room = &room
+		}
 		if err = h.permissions(ctx, tx, &v); err != nil {
 			return err
 		}
@@ -155,6 +171,9 @@ func (h hostScope) permissions(ctx context.Context, tx pgx.Tx, v *hostView) erro
 			}
 		}
 		for _, cap := range caps {
+			if v.Room != nil && (cap.Operation == b.OpAcknowledge || cap.Operation == b.OpOperationStatus) && v.Room.Format != "ota-xml" {
+				continue
+			}
 			err := requireBookingMethod(ctx, tx, h.connection, method, cap.Operation)
 			var denied *b.CapabilityError
 			if errors.Is(err, pgx.ErrNoRows) || errors.As(err, &denied) {

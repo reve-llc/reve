@@ -37,6 +37,14 @@ try {
     const guide = page.locator("section").filter({ has: task }).last();
     await task.waitFor();
     assert.equal(await task.locator("option").count(), 37);
+    if (claims === "https://admin.booking.com/") {
+      await task.selectOption("2");
+      await guide.getByText("Accommodation listing · Room room").waitFor();
+      await task.selectOption("23");
+      await guide.getByText(/Pre-booking replies are held/).waitFor();
+      await task.selectOption("19");
+      await guide.getByText(/B.XML has no acknowledgment/).waitFor();
+    }
     await task.selectOption("24");
     await guide.locator("summary").filter({ hasText: "test-thread" }).click();
     await guide.getByText("Is " + who + " available?").waitFor();
@@ -56,7 +64,7 @@ try {
 
 async function checkTasks(guide, task) {
   const sample = {
-    before: "Current", after: "Revised", amount: "12.34", minimum: "3",
+    before: "Current", after: "Revised", amount: "12.34", minimum: "3", quantity: "0", occupancy: "standard", ratePlan: "R1",
     arrival: "2096-05-02", departure: "2096-05-04", deadline: "2099-05-20T12:45",
   };
   const save = guide.getByRole("button", { name: "Save preparation" });

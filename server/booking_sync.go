@@ -54,6 +54,7 @@ func lockBookingStream(ctx context.Context, tx pgx.Tx, id, admin string) (bookin
 // position within its feed. Revision orders changes to one provider record,
 // independently of delivery order. No raw provider data or guest details.
 type bookingObservation struct {
+	BookingCom     *bookingRoomEvent          `json:"bookingCom,omitempty"`
 	Position       int64                      `json:"position"`
 	EventID        string                     `json:"eventId"`
 	RecordID       string                     `json:"recordId"`
@@ -97,6 +98,17 @@ func stageBookingPage(ctx context.Context, tx pgx.Tx, s bookingStream, page []bo
 		JOIN unnest($2::text[],$3::text[]) d(listing,room) ON d.listing=l.listing_id AND d.room=l.external_unit_id
 		WHERE l.connection_id=$1 AND m.ended_at IS NULL ORDER BY u.id FOR UPDATE OF u`, s.ConnectionID, listings, rooms); err != nil {
 		return err
+	}
+	if s.bookingComAPI() {
+		if err := s.validateRooms(ctx, tx, page); err != nil {
+			return err
+		}
+	} else {
+		for _, e := range page {
+			if e.BookingCom != nil {
+				return invalidBooking("Choose the Booking.com reservation feed.")
+			}
+		}
 	}
 	profile, _ := channel.Lookup(s.Account.Channel)
 	if s.Connector == "production" && s.Method == integration.OfficialAPI && profile.Guided() {
@@ -202,7 +214,14 @@ func pollBookingPage(ctx context.Context, tx pgx.Tx, s bookingStream, now time.T
 	if err != nil {
 		return err
 	}
-	for _, item := range page {
+	for i, item := range page {
+		if d := item.Event.BookingCom; d != nil && d.Delivery == item.Event.EventID {
+			// The 50-row window can end inside a delivery after a gap.
+			// Leave the entire group for the next sweep in that case.
+			if len(page)-i < d.Count {
+				break
+			}
+		}
 		if item.Event.Position != pos+1 {
 			return failBookingPage(ctx, tx, s.ID, now, pos, "gap")
 		}
@@ -211,9 +230,22 @@ func pollBookingPage(ctx context.Context, tx pgx.Tx, s bookingStream, now time.T
 		}
 		if s.Connector == "production" {
 			_, err = tx.Exec(ctx, `INSERT INTO booking_source_receipts(event_id) VALUES($1)`, item.ID)
-		} else {
-			_, err = tx.Exec(ctx, `INSERT INTO booking_outbox(event_id,operation,available) VALUES($1,$2,$3)`,
-				item.ID, integration.OpAcknowledge, now)
+		}
+		if err != nil {
+			return err
+		}
+		d := item.Event.BookingCom
+		if d == nil && s.Connector == "simulator" || d != nil && d.Delivery == item.Event.EventID && d.Format != "b-xml" {
+			var destination []byte
+			if s.Connector == "production" {
+				bridge, err := s.bridge(ctx, tx)
+				if err != nil {
+					return err
+				}
+				destination = tokenHash(bridge.endpoint)
+			}
+			_, err = tx.Exec(ctx, `INSERT INTO booking_outbox(event_id,operation,available,destination_hash) VALUES($1,$2,$3,$4)`,
+				item.ID, integration.OpAcknowledge, now, destination)
 		}
 		if err != nil {
 			return err
@@ -239,6 +271,9 @@ func applyBookingEvent(ctx context.Context, tx pgx.Tx, s bookingStream, item sta
 	source := integration.BookingSource{Account: s.Account, Method: s.Method, Connector: s.Connector,
 		ExternalID: e.RecordID, Revision: strconv.FormatInt(e.Revision, 10)}
 	m, err := routeBookingRecord(ctx, tx, s.ConnectionID, source, s.Kind, e.ListingID, e.ExternalUnitID)
+	if err == nil && m.State == "confirmed" && s.Account.Channel == integration.BookingCom && e.Reference != "" {
+		err = s.pinBookingRoom(ctx, tx, m, e)
+	}
 	result := "waiting"
 	var stayID string
 	var fault *workFault
@@ -352,7 +387,7 @@ func mergeBookingStay(ctx context.Context, tx pgx.Tx, s bookingStream, unit stri
 			return linked, "stale", nil
 		}
 		if e.Revision == prior.Revision {
-			if e.Arrival != prior.Arrival || e.Departure != prior.Departure || e.State != prior.State || e.Reference != prior.Reference {
+			if e.BookingCom != nil && prior.BookingCom != nil && e.BookingCom.RatePlan != prior.BookingCom.RatePlan || e.Arrival != prior.Arrival || e.Departure != prior.Departure || e.State != prior.State || e.Reference != prior.Reference {
 				return "", "review", nil
 			}
 			if e.Gross != nil {

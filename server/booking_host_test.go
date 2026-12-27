@@ -10,6 +10,7 @@ import (
 	"time"
 
 	b "github.com/reve-llc/reve/server/integration"
+	"github.com/reve-llc/reve/server/integration/channel"
 )
 
 type hostFixture struct {
@@ -22,10 +23,14 @@ type hostFixture struct {
 }
 
 func newHostFixture(t *testing.T, property, name string) *hostFixture {
+	return newHostForChannel(t, property, name, b.Airbnb)
+}
+
+func newHostForChannel(t *testing.T, property, name string, provider b.Channel) *hostFixture {
 	f := &hostFixture{syncFixture: newSyncFixture(t), property: property}
 	f.manager = workspaceTestSignIn(t, f.do, f.password)("manager@example.test")
 	f.headers = map[string]string{"X-Reve-Profile": f.admin}
-	account := b.BookingAccount{Channel: b.Airbnb, ExternalID: name}
+	account := b.BookingAccount{Channel: provider, ExternalID: name}
 	f.binding = bookingSourceConfig{AdminID: f.admin, Account: account, Calendar: true, EmailSender: mailSender, EmailDomain: mailDomain, EmailRelayKey: testRelayKey,
 		EmailScopes: []b.Operation{b.OpInquiries, b.OpMessages, b.OpConversations}}
 	f.bind()
@@ -86,7 +91,7 @@ func (f *hostFixture) host(in hostCommand, code int) hostView {
 
 func (f *hostFixture) send(id, body string) {
 	f.t.Helper()
-	raw := fixtureEmail(id, fmt.Sprintf("Template: airbnb/v1\nAccount: %s\nListing: listing\nUnit: room\n%s", f.account.Account.ExternalID, body), "")
+	raw := fixtureEmail(id, fmt.Sprintf("Template: %s/v1\nAccount: %s\nListing: listing\nUnit: room\n%s", f.account.Account.Channel, f.account.Account.ExternalID, body), "")
 	f.do("POST", "/api/v1/booking/email/"+f.account.ID, raw, f.mail.Bearer, relayEnvelope(f.account, f.mail.Address, "verified", raw), 202)
 }
 
@@ -207,16 +212,36 @@ func TestAirbnbHostSources(t *testing.T) {
 }
 
 func TestAirbnbHostActions(t *testing.T) {
-	f := newHostFixture(t, villaID, "Villa Jacaranda")
-	f.send("reservation", hostBooking)
+	testHostActions(t, b.Airbnb)
+}
+
+func TestBookingComHostActions(t *testing.T) {
+	testHostActions(t, b.BookingCom)
+}
+
+func testHostActions(t *testing.T, provider b.Channel) {
+	f := newHostForChannel(t, villaID, "Villa Jacaranda", provider)
+	dashboard := "https://www.airbnb.com/"
+	if provider == b.BookingCom {
+		dashboard = "https://admin.booking.com/"
+		f.send("reservation", bookingComMail)
+		f.binding.BookingCom = map[string]channel.BookingRoomAccess{f.mapping: testBookingRoom("room", "ota-xml")}
+		f.bind()
+	} else {
+		f.send("reservation", hostBooking)
+	}
 	f.send("question", hostMessage)
 	values := map[string]string{"reference": "ABC", "thread": "guest-thread", "amount": "20.50", "currency": "USD", "sales": "pause",
 		"arrival": "2096-06-01", "departure": "2096-06-04", "deadline": "2096-05-10T10:00:00Z", "before": "old", "after": "new",
-		"minimum": "3", "inventory": "block", "decision": "decline", "type": "PDF", "checkin": "allowed", "checkout": "closed"}
+		"minimum": "3", "inventory": "block", "quantity": "0", "ratePlan": "standard", "occupancy": "single", "decision": "decline", "type": "PDF", "checkin": "allowed", "checkout": "closed"}
 	v := f.host(hostCommand{}, 200)
 	for i, feature := range v.Features {
 		t.Run(feature.Name, func(t *testing.T) {
-			if feature.Number != i+1 || feature.Instruction == "" || !strings.HasPrefix(feature.Destination, "https://www.airbnb.com/") {
+			prefix := dashboard
+			if provider == b.BookingCom && feature.Number == 22 {
+				prefix = "https://www.booking.com/"
+			}
+			if feature.Number != i+1 || feature.Instruction == "" || !strings.HasPrefix(feature.Destination, prefix) {
 				t.Fatal(feature)
 			}
 			for _, op := range feature.Operations {

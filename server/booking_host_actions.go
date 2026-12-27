@@ -33,6 +33,10 @@ func validateHostFields(f channel.Feature, fields map[string]string) error {
 			valid = err == nil && amount > 0
 		case "currency":
 			valid = value == "USD" || value == "DOP"
+		case "quantity":
+			valid = fields["inventory"] == "block" && value == "0" || fields["inventory"] == "release" && value == "1"
+		case "ratePlan", "occupancy":
+			valid = channel.BookingID.MatchString(value)
 		case "minimum":
 			n, err := strconv.Atoi(value)
 			valid = err == nil && n >= 1 && n <= 365
@@ -126,6 +130,28 @@ func (h hostScope) apply(ctx context.Context, tx pgx.Tx, v hostView, in hostComm
 	case "start":
 		if started != nil || !current || !threadValid {
 			return workConflict("Check the latest stay, conversation and action status before proceeding.")
+		}
+		if v.Room != nil && !h.simulated {
+			if f.Number >= 25 && f.Number <= 27 && !v.Room.RequestMessaging {
+				var inquiry bool
+				if err := tx.QueryRow(ctx, `SELECT NOT EXISTS(SELECT FROM booking_current_sources e JOIN booking_sync_stays s ON s.id=e.stay_id
+                    WHERE e.mapping_id=a.mapping_id AND e.kind='reservation.read' AND s.kind='reservation.read'
+                    AND s.identity='stay:'||t.reference AND s.unit_id=t.unit_id AND s.connection_id=t.connection_id)
+                    FROM guest_threads t JOIN booking_host_actions a ON a.thread_id=t.id WHERE a.id=$1`, in.ID).Scan(&inquiry); err != nil {
+					return err
+				}
+				if inquiry {
+					return workConflict("Reply held. Check request-to-book messaging in the Extranet before replying manually.")
+				}
+			}
+			if f.Number == 14 && v.Room.Capacity > 1 {
+				return workConflict("Check pooled room quantities directly in the Extranet.")
+			}
+			if plan := fields["ratePlan"]; plan != "" && len(v.Room.Plans) > 0 && !slices.ContainsFunc(v.Room.Plans, func(p channel.RatePlan) bool {
+				return p.ID == plan && p.Occupancy == fields["occupancy"] && (fields["currency"] == "" || p.Currency == fields["currency"])
+			}) {
+				return workConflict("Check this room’s rate plan, occupancy and currency in the Extranet.")
+			}
 		}
 		if err = validateHostFields(f, fields); err != nil {
 			return err
