@@ -33,6 +33,8 @@ Open the job’s **Supplies and claims**. Check quantities and storage or inspec
 
 On web, open **Properties → Booking accounts**. Choose **Synthetic** for rehearsal or **Production** for an [approved source](../../booking-pilot.md#production-source-rehearsal). Confirm a matching unit and configure each method. Check **Synchronization** and each feed before relying on dates. Verify production availability directly on the channel. Revoke a single method to stop it independently.
 
+Under **Booking email**, check the permitted sender and choose **Create forwarding address**. Complete [forwarding and a safe test](../../booking-pilot.md#test-the-forwarding-route) with the operator. Select **Refresh notifications**. Check the latest verified sender and any review separately. After correcting a mapping, choose **Retry import**. If you replace the address, update the forwarding rule and repeat the test.
+
 Under **Calendar feeds**, compare **Last check** with **Last valid import**. If **Unit needs review** appears, check the affected dates and current revision with the channel. Keep disputed nights closed through reconciliation, even after a [current response](../../calendar-sync.md#check-feed-integrity).
 
 ## Decide a stay

@@ -158,6 +158,8 @@ function Account({ account, properties, saving, change }: {
         const enabled = access && !access.revoked;
         return <li key={method}>
           <div><strong>{label}</strong> · {access?.health ?? "Not connected"}
+            {production && method === "email" && access?.health === "operator approval missing" &&
+              <p>Ask the operator to approve the sender, forwarding domain and relay signing key. Then create a new forwarding address below.</p>}
             {access && <details><summary>Permissions</summary>
               {access.capabilities.map(cap => <p key={cap.operation}>
                 {permissions[cap.operation]} ({cap.requiredGrant}) · {cap.available ? "Allowed" : cap.limitation}

@@ -49,12 +49,12 @@ func TestProductionSources(t *testing.T) {
 	t.Setenv("REVE_BOOKING_SOURCES", "[]")
 	f.do("POST", path, connect, manager, h, 409)
 	config, err := json.Marshal([]bookingSourceConfig{
-		{AdminID: f.admin, Account: casa, Calendar: true, EmailSender: mailSender, APIURL: "https://example.test/changes", APIToken: "adapter-token"},
-		{AdminID: f.admin, Account: villa, Calendar: true, EmailSender: mailSender},
+		{AdminID: f.admin, Account: casa, Calendar: true, EmailSender: mailSender, EmailDomain: mailDomain, EmailRelayKey: testRelayKey, APIURL: "https://example.test/changes", APIToken: "adapter-token"},
+		{AdminID: f.admin, Account: villa, Calendar: true, EmailSender: mailSender, EmailDomain: mailDomain, EmailRelayKey: testRelayKey},
 	})
 	f.check(err)
 	t.Setenv("REVE_BOOKING_SOURCES", string(config))
-	setup := func(account b.BookingAccount, property string) (bookingConnection, string, string) {
+	setup := func(account b.BookingAccount, property string) (bookingConnection, string, emailView) {
 		t.Helper()
 		connect.Account = account
 		c := change(connect)
@@ -74,7 +74,7 @@ func TestProductionSources(t *testing.T) {
 		var v emailView
 		f.do("POST", path+"/"+c.ID+"/email", map[string]string{"action": "rotate", "sender": "wrong@example.test"}, manager, h, 409)
 		decodeSchedulingResponse(t, f.do("POST", path+"/"+c.ID+"/email", map[string]string{"action": "rotate", "sender": mailSender}, manager, h, 200), &v)
-		return c, mapping, v.Bearer
+		return c, mapping, v
 	}
 	a, mappingA, relayA := setup(casa, casaID)
 	v, mappingV, relayV := setup(villa, villaID)
@@ -92,9 +92,16 @@ func TestProductionSources(t *testing.T) {
 		}
 		return []byte(exampleCalendar), nil
 	}))
-	relay := map[string]string{"Content-Type": "message/rfc822", "X-Reve-Verified-From": mailSender}
-	send := func(id, key string, status int) {
-		f.do("POST", "/api/v1/booking/email/"+id, fixtureEmail("first", confirmation, ""), key, relay, status)
+	// Villa has no email yet. Calendar alone must protect its occupied nights.
+	f.expect("SELECT count(*) FROM booking_sync_stays WHERE connection_id=$1 AND state='blocked' AND arrival='2027-05-03' AND departure='2027-05-06'", 1, v.ID)
+	f.expect("SELECT checkpoint FROM booking_streams WHERE connection_id=$1 AND method='email'", 0, v.ID)
+	send := func(id string, source emailView, status int) {
+		c := a
+		if id == v.ID {
+			c = v
+		}
+		raw := fixtureEmail("first", providerConfirmation(c.Account), "")
+		f.do("POST", "/api/v1/booking/email/"+id, raw, source.Bearer, relayEnvelope(c, source.Address, "verified", raw), status)
 	}
 	send(v.ID, relayA, 401)
 	send(a.ID, relayA, 202)

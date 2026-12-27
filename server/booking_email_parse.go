@@ -27,6 +27,7 @@ type emailFile struct {
 }
 
 type emailParts struct {
+	count int
 	text  string
 	files []emailFile
 }
@@ -35,6 +36,11 @@ var unsupportedEmail = errors.New("Check the plain text template and supported f
 var emailKey = regexp.MustCompile(`^[A-Za-z0-9._@+/-]{1,160}$`)
 
 func readBookingMail(raw []byte, sender string) (*mail.Message, string, error) {
+	// Bound the top-level header map before handing it to net/mail.
+	header := raw[:min(len(raw), 64<<10)]
+	if !bytes.Contains(header, []byte("\r\n\r\n")) && !bytes.Contains(header, []byte("\n\n")) {
+		return nil, "", invalidBooking("Supply complete message headers within 64 KiB.")
+	}
 	msg, err := mail.ReadMessage(bytes.NewReader(raw))
 	if err != nil || len(msg.Header["From"]) != 1 || len(msg.Header["Message-Id"]) != 1 {
 		return nil, "", invalidBooking("Supply one sender and one Message-ID.")
@@ -53,7 +59,8 @@ func readBookingMail(raw []byte, sender string) (*mail.Message, string, error) {
 // Decode only a single plain text body. Ignore HTML alternatives. Never
 // evaluate remote content, provider file names or nested forwarded messages.
 func (p *emailParts) read(h textproto.MIMEHeader, body io.Reader, depth int) error {
-	if depth > 3 || len(h["Content-Type"]) > 1 || len(h["Content-Disposition"]) > 1 || len(h["Content-Transfer-Encoding"]) > 1 {
+	p.count++
+	if p.count > 24 || depth > 3 || len(h["Content-Type"]) > 1 || len(h["Content-Disposition"]) > 1 || len(h["Content-Transfer-Encoding"]) > 1 {
 		return unsupportedEmail
 	}
 	ct := h.Get("Content-Type")
@@ -133,7 +140,22 @@ type bookingNotice struct {
 	RetainUntil                               string `json:",omitempty"`
 }
 
-func parseBookingNotice(text string) (bookingNotice, error) {
+// Each format describes one approved, plain-text relay template. These
+// field names must be verified on the account before enabling a binding.
+// Never infer a channel, an account or a revision from the subject line.
+type reservationMailFormat struct {
+	version, reference, arrival, departure string
+}
+
+var reservationMailFormats = map[integration.Channel]reservationMailFormat{
+	integration.Airbnb:     {"airbnb/v1", "confirmation code", "check-in", "check-out"},
+	integration.BookingCom: {"booking.com/v1", "reservation number", "arrival", "departure"},
+	integration.Vrbo:       {"vrbo/v1", "reservation id", "check-in", "check-out"},
+	integration.Expedia:    {"expedia/v1", "itinerary number", "arrival", "departure"},
+	integration.Agoda:      {"agoda/v1", "booking id", "check-in", "check-out"},
+}
+
+func parseBookingNotice(text string, route mailRoute) (bookingNotice, error) {
 	var n bookingNotice
 	fields := map[string]string{}
 	for line := range strings.SplitSeq(text, "\n") {
@@ -150,19 +172,34 @@ func parseBookingNotice(text string) (bookingNotice, error) {
 		fields[key] = value
 	}
 	take := func(key string) string { v := fields[key]; delete(fields, key); return v }
-	n.Kind, n.Reference, n.Listing, n.Unit = take("notification"), take("reservation"), take("listing"), take("unit")
+	n.Kind, n.Listing, n.Unit = take("notification"), take("listing"), take("unit")
+	format := reservationMailFormat{"synthetic/v1", "reservation", "arrival", "departure"}
+	if !route.Simulated {
+		var ok bool
+		format, ok = reservationMailFormats[route.Account.Channel]
+		if !ok || take("template") != format.version {
+			return n, errors.New("Check the channel and template version with the relay operator before retrying.")
+		}
+		if take("account") != route.Account.ExternalID {
+			return n, errors.New("Check which account forwarded this notification. Do not change the unit mapping.")
+		}
+		if n.Kind != "confirmation" && n.Kind != "change" && n.Kind != "amendment" && n.Kind != "cancellation" {
+			return n, unsupportedEmail
+		}
+	}
+	n.Reference = take(format.reference)
 	var err error
 	n.Revision, err = strconv.ParseInt(take("revision"), 10, 64)
 	if err != nil || n.Revision < 1 || !bookingText(n.Listing) || !bookingText(n.Unit) || (n.Reference != "" && !emailKey.MatchString(n.Reference)) {
 		return n, unsupportedEmail
 	}
 	switch n.Kind {
-	case "confirmation", "change", "cancellation":
+	case "confirmation", "change", "amendment", "cancellation":
 		n.Record, n.State = n.Reference, "confirmed"
 		if n.Kind == "cancellation" {
 			n.State = "cancelled"
 		}
-		n.Arrival, n.Departure = take("arrival"), take("departure")
+		n.Arrival, n.Departure = take(format.arrival), take(format.departure)
 		n.Kind = "reservation"
 		if !n.observation(1, "check").valid(integration.OpReservations) {
 			return n, unsupportedEmail
