@@ -64,7 +64,7 @@ export function BookingSync({ connection, active, methods, direct }: Props) {
     setRefresh(n => n + 1);
   });
   return <section>
-    <h2>Synchronization</h2>
+    <h2 id="booking-sync">Synchronization</h2>
     {error && <p role="alert" className="error">{error}</p>}
     <RecordView<Status> path={path} key={refresh}>{({ streams, monitor, reconciliation: run }) => <>
       <BookingRecovery data={monitor} calendar={active.includes("calendar")} saving={saving} send={send}/>

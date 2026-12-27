@@ -1,8 +1,9 @@
+import { importListings } from "./listings.mjs";
 import { run } from "./browser.mjs";
 import { createInterface } from "node:readline/promises";
 
 async function main() {
-  const [server, connection] = process.argv.slice(2);
+  const [server, connection, report] = process.argv.slice(2);
   const url = new URL(server);
   if (server !== url.origin || !/^[a-f0-9-]{36}$/.test(connection) ||
       !(url.protocol === "https:" || (url.protocol === "http:" && url.hostname === "127.0.0.1"))) {
@@ -15,9 +16,10 @@ async function main() {
   const secret = await prompt.question("");
   prompt.close();
   console.log();
+  const route = report ? "listing-export" : "browser";
   const call = async payload => {
     try {
-      const response = await fetch(url.origin + "/api/v1/booking/browser/" + connection, {
+      const response = await fetch(url.origin + "/api/v1/booking/" + route + "/" + connection, {
         method:"POST", redirect:"error", signal:AbortSignal.timeout(10000),
         headers: { "Content-Type":"application/json", Authorization:"Bearer " + secret },
         body:JSON.stringify(payload),
@@ -28,7 +30,12 @@ async function main() {
       throw new Error("offline");
     }
   };
-  await run(call);
+  if (report) {
+    const { imported } = await importListings(call, report);
+    console.log(imported + " new listing IDs awaiting Admin review. Refresh Booking accounts.");
+  } else {
+    await run(call);
+  }
 }
 main().catch(() => {
   console.error("Browser stopped. Check the server address, pairing and browser status in Reve.");

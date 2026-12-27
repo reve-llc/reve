@@ -175,7 +175,12 @@ func TestBookingAccounts(t *testing.T) {
 		t.Fatal("missing conflict")
 	}
 	checkRoute("casa", "stay2", mail, "conflict", "")
-	change(confirm("casa", villaID, "", "Garden"))
+	move := confirm("casa", villaID, "", "Garden")
+	do("POST", path, move, manager, h, 409)
+	move.Action = "preview"
+	change(move)
+	move.Action, move.PreviewID = "confirm", directory.Preview.ID
+	change(move)
 	checkRoute("casa", "stay2", mail, "confirmed", villaID)
 	checkRoute("casa", "stay1", api, "confirmed", casaID)
 

@@ -101,6 +101,9 @@ func (a *app) bookingHost(w http.ResponseWriter, r *http.Request, u user) {
 		if err != nil {
 			return err
 		}
+		if !h.simulated && bookingSource(h.admin, h.account).mappingProblem(h.listing, h.room, h.mapping, h.property, h.unit) != "" {
+			return pgx.ErrNoRows
+		}
 		h.profile, _ = channel.Lookup(h.account.Channel)
 		if !h.profile.Guided() {
 			return pgx.ErrNoRows

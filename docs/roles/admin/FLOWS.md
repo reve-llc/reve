@@ -33,6 +33,12 @@ Open the job’s **Supplies and claims**. Check quantities and storage or inspec
 
 On web, open **Properties → Booking accounts**. Choose **Synthetic** for rehearsal or **Production** for an [approved source](../../booking-pilot.md#production-source-rehearsal). Confirm a matching unit and configure each method. Check **Synchronization** and each feed before relying on dates. Verify production availability directly on the channel. Revoke a single method to stop it independently.
 
+1. Review **Connection methods** for the selected account. Choose **Check verified Calendar IDs** or **Check verified Email IDs** after an operator correction. Use **Check IDs in the host dashboard** for manual setup.
+2. For an authorized offline report on a production account, open **Owner listing import**. Give the setup link only to the designated Owner. After the [Owner import](../../owner-browser.md), choose **Refresh setup**.
+3. In **Listings and units**, review discovered IDs. Compare the exact account, listing and physical unit on the channel. Choose the same Reve unit across listings for the same home. For pooled rooms, obtain a single verified allocation first. Resolve any permission gaps before **Replay held evidence**.
+4. To change a confirmed mapping choose **Reassign unit → Preview reassignment**. Check the destination, affected dates and access changes. Choose **Confirm reassignment**, then verify the new calendar, permissions and protected nights. Prior stays and messages keep their original assignment.
+5. Select **Refresh setup** after the [first imports](../../booking-pilot.md#verify-the-first-import). Compare the first observed coverage with current status. Resolve open discrepancies before accepting stays.
+
 Under **Booking email**, check the permitted sender and choose **Create forwarding address**. Complete [forwarding and a safe test](../../booking-pilot.md#test-the-forwarding-route) with the operator. Select **Refresh notifications**. Check the latest verified sender and any review separately. After correcting a mapping, choose **Retry import**. If you replace the address, update the forwarding rule and repeat the test.
 
 Under **Calendar feeds**, compare **Last check** with **Last valid import**. If **Unit needs review** appears, check the affected dates and current revision with the channel. Keep disputed nights closed through reconciliation, even after a [current response](../../calendar-sync.md#check-feed-integrity).

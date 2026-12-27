@@ -87,6 +87,21 @@ try {
     assert(!(await guide.innerText()).includes(who === "Test Casa" ? "Test Villa" : "Test Casa"));
     await checkTasks(guide, task);
     await checkClaim(guide, task, who);
+    await page.getByText(/Test received ·/).waitFor();
+    const setup = page.locator("section").filter({ has: page.getByRole("heading", { name: /^Set up / }) }).last();
+    await setup.getByText(/First valid calendar/).waitFor();
+    assert.doesNotMatch(await setup.innerText(), /No import yet|No reservation yet/);
+    assert(await page.getByRole("button", { name: "Add API", exact: true }).isDisabled());
+    await page.getByRole("button", { name: "Replay held evidence" }).click();
+    await page.getByText(/Checked held evidence/).waitFor();
+    await page.getByText(/reservation · linked/).first().waitFor();
+    assert.equal(await page.getByRole("button", { name: "Replay held evidence" }).count(), 0);
+    await page.getByText("Reassign unit", { exact: true }).click();
+    await page.getByLabel(/^Reve unit/).selectOption("new");
+    await page.getByLabel("New unit name").fill("Preview only");
+    await page.getByRole("button", { name: "Preview reassignment" }).click();
+    await page.getByRole("button", { name: "Confirm reassignment" }).waitFor();
+    await page.getByText("2096-07-01 to 2096-07-05", { exact: true }).first().waitFor();
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 840 });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);

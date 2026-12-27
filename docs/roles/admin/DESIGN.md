@@ -34,6 +34,8 @@ On web, keep the selected bank amount visible beside the allocation list on wide
 
 On web, show current booking alerts and recent recoveries across accounts above the active workspace. Link each notice to its unit. Under Synchronization show approval, channel closures and affected nights before stream details. Separate acknowledgment, evidence verification and recovery history.
 
+On web, start each external booking account with its channel, account ID, mode and setup steps. Link permissions, physical assignment, forwarding, calendar validation and comparison. Show first imports per mapping. Put held evidence beside the matching IDs. Before reassignment, show both units, capacity change, dates and lost permissions together.
+
 On web, place the Airbnb, Booking.com, Vrbo, Expedia or Agoda host guide below Listings and units for confirmed mappings. Keep the mapped property, unit, channel IDs and approval warning above the task. Group outstanding checks ahead of new preparations. Show the method separately for each operation. Keep private guest history in its mapped guide and distinguish prepared, awaiting check and verified outcomes.
 
 For Agoda show the room, plans, booking retrieval, calendar and messaging enrollment independently. Show reply and file eligibility per conversation. Keep the YCS handoff beside each restricted task.

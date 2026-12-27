@@ -46,3 +46,28 @@ test("Chrome imports once and checks a lost reply without resending", async t =>
     assert.equal(paused,reason);
   }
 });
+
+test("approved offline automation returns only listing and unit IDs", async t => {
+  const { importListings } = await import("./listings.mjs");
+  const { mkdtemp, writeFile, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const dir = await mkdtemp(join(tmpdir(),"reve-export-"));
+  t.after(() => rm(dir, {recursive:true}));
+  const file = join(dir,"report.html");
+  const account = {channel:"vrbo", externalId:"Casa"};
+  let propertyId = "villa";
+  let submitted = 0;
+  const call = async body => {
+    if (body.action === "begin") return {account, propertyId};
+    assert.deepEqual(body,{action:"import",account,propertyId,rows:[{listingId:"L",externalUnitId:"U"}]});
+    submitted++;
+  };
+  await assert.rejects(importListings(async () => {throw new Error("Permission withdrawn")},file), /Permission withdrawn/);
+  await writeFile(file,'<main data-property="casa" data-account="Casa" data-channel="vrbo"><p data-listing="L" data-unit="U">Ignored</p></main>');
+  await assert.rejects(importListings(call,file), /assignment/);
+  assert.equal(submitted,0);
+  propertyId = "casa";
+  await importListings(call,file);
+  assert.equal(submitted,1);
+});

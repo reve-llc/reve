@@ -81,7 +81,12 @@ Open **Properties → Booking accounts** and send the current Admin profile ID a
 | `authorize`, `revoke` | `method` | Enable or revoke just that method. Production checks the operator binding independently for each grant. |
 | `disconnect` | | Revoke all methods and retain mappings. |
 | `import`, `identify` | `method`, `listingId`, `externalUnitId`, `title`, `unitName`, `amenities` (array), proposed `propertyId` | Simulate discovery with the listing read grant or enter known IDs manually with `identify`. New units wait for confirmation. Conflicting property suggestions pause routing. |
-| `confirm` | Listing `key`, `propertyId` and either `unitId` or `newUnit` (name) | Confirm the assignment. Choose an existing unit to share it with another listing. |
+| `discover` | `method` | Recheck [operator-verified identifiers](booking-pilot.md#verify-the-first-import) for authorized production calendar or email. This also runs when enabling the method. |
+| `preview` | Listing `key`, `propertyId` and either `unitId` or `newUnit` (name) | Review a reassignment without advancing the revision. Returns `preview` with an ID, target and open date ranges. |
+| `confirm` | Same target as preview. Include `previewId` when changing an assignment. | Confirm the assignment. Choose an existing unit to share inventory. Reassignment requires the latest preview within 15 minutes, unchanged revision, target and open dates. |
+| `replay_mapping` | Listing `key`, `propertyId`, `unitId`, `method` | Retry up to 50 held deliveries and 50 waiting events for the exact confirmed mapping and method. Recheck grants, mail destination and retention. Refresh and inspect remaining reviews. |
+
+For each guided account, `setup.available` lists supported methods and `setup.dashboard` is the human verification destination. Listings include `mappingId`, `matched` for verified automatic matches, optional `check` and `gaps` for unresolved assignments and room grants, plus `firstCalendar` and `firstEmail` for historical coverage. Compare those timestamps with current method health. Each `waiting` row gives the method, external IDs and count. The directory excludes raw deliveries and source credentials.
 
 The importer calls `routeBookingRecord` in the import transaction. Only a confirmed mapping permits downstream work. Keep pending or conflicting references for review and retry them after confirmation. A previously routed record keeps its original assignment through disconnects and reassignments. Current method grants and membership still apply on replay.
 

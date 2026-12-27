@@ -181,8 +181,9 @@ production authorization.
 
 Migration 045 keeps existing accounts, units, streams, cursors and history in
 the synthetic namespace. Production is opt-in for inbound data. A production
-connection cannot enable pilot policies, send messages, run a paired browser
-or activate a paid adapter. Continue to verify external availability and
+connection cannot enable pilot policies, send messages, automate a provider
+site or activate a paid adapter. The [Owner listing import](owner-browser.md)
+reads one authorized offline report. Continue to verify external availability and
 closures manually. A [nightly comparison](#reconcile-reservations-after-an-outage) stays pending until every property check has completed. Never infer reliable availability from an empty queue.
 
 ### Operator setup
@@ -219,6 +220,85 @@ closures manually. A [nightly comparison](#reconcile-reservations-after-an-outag
   "emailRelayKey": ""
 }]
 ```
+
+### Verify the first import
+
+Start with one approved free method. Under **Listings and units** enter
+identifiers from the host dashboard or choose **Review discovered IDs** after
+a verified reservation arrives. Check the channel, account, listing and
+external unit independently. Similar names and addresses require review.
+Choose the existing Reve unit for another listing of the same home.
+
+For an operator-verified match, add an optional `verifiedListings` array to
+that account's private source binding. Example for an existing production unit
+at Casa Maré, using sample IDs only.
+
+```json
+{"verifiedListings": [{
+  "method": "calendar",
+  "listingId": "sample-listing",
+  "externalUnitId": "sample-room",
+  "propertyId": "10000000-0000-4000-8000-000000000001",
+  "unitId": "10000000-0000-4000-8000-000000000042",
+  "quantity": 1
+}]}
+```
+
+Verify the identifiers independently before adding this record. Use
+`calendar` or `email` according to the authorized source. Omit `unitId`
+when the physical unit is unknown. Connecting or rechecking a method
+reuses a confirmed unit only for a unique match under this Admin at the
+specified property. It creates no additional capacity. Record each tuple
+once. A duplicate, changed property or pooled quantity needs review.
+For a pooled room, verify a single physical allocation with the channel and
+correct the binding before confirming the unit. Validate room-specific
+source rights separately against the new mapping ID. Never copy another
+listing's calendar, API, browser or messaging grants.
+
+Run the [forwarding test](#test-the-forwarding-route), validate each
+calendar's coverage and choose **Refresh setup**. Check each first import
+against the latest successful check and the original channel. Select
+**Replay held evidence** for the confirmed unit. Repeat if more records
+remain. Check sender, grants, route, dates and parser on a continuing
+review. An expired or replaced address requires a fresh verified copy
+with a new Message-ID. **Reconcile now** compares the restored sources.
+
+For reassignment, finish outstanding host checks. Choose **Preview
+reassignment**, verify both units and the date ranges, then confirm.
+Original stays, messages and records stay pinned. The old calendar links,
+browser pairing and webhook keys stop. Reconfigure the changed assignment
+and recheck any affected grant. Free email and other listings' calendars
+stay independent. Verify open dates on both units. Disputed occupancy
+remains guarded through checkout or verified correction and reconciliation.
+
+### Setup rehearsal
+
+With the test database selected above, run the following checks.
+
+```sh
+go test -count=1 -run 'TestProviderSetup|TestSetupVerifiedMatch|TestSetupRemap|TestBookingAccounts|TestVerifiedBookingEmail' ./server
+npm --prefix web run build
+for channel in airbnb booking.com vrbo expedia agoda
+do
+  REVE_TEST_PROVIDER="$channel" go test -count=1 -run '^TestHostGuideClients$' ./server
+done
+```
+
+Local PostgreSQL and Go tests reused one unit for Airbnb and Vrbo across
+reconnects, rejected a different property's unit and denied unavailable
+methods. Each channel held a conflicting reservation and replayed it twice
+after verification. One linked reservation matched the uninterrupted
+control's unit, dates, state and revision. Booking.com included a quantity
+change to two. Remap tests rejected a changed target and intervening dates,
+preserved old stays and protected the destination until cancellation.
+
+The compiled React client ran in Chrome at 390 and 1280 CSS pixels on Casa
+Maré and Villa Jacaranda for each channel. Both accounts used identical
+external listing and unit IDs. Each showed a forwarding test, calendar and
+email evidence, disabled API and an isolated guest thread. Each replayed one
+held confirmation, then previewed the held dates on a different destination.
+All inputs were local fixtures through production-mode handlers. No live
+provider, credential, paid activation or external delivery was tested.
 
 ### Test the forwarding route
 

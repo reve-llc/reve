@@ -1,4 +1,75 @@
-# Owner browser pilot
+# Owner browser
+
+## One-time production listing import
+
+Use this option only when the provider expressly permits automated reading of
+an exported listing report for this account. It covers listing and unit IDs
+for a single property. Keep any login and provider data on the Owner’s device.
+For other accounts, open the host dashboard manually and enter the IDs in
+**Booking accounts → Listings and units**. Email and calendar imports can run
+without any browser permission.
+
+1. Apply migration 056. The operator verifies written permission for this
+   operation and adds `listingExport` to the corresponding account record in
+   `REVE_BOOKING_SOURCES`. Replace these sample values. The permission reference
+   is visible to the connecting Admin and designated Owner.
+2. Keep an approved free calendar or email method connected. All assignments,
+   including pending ones, must belong to the same property. Resolve conflicting
+   assignments first. The Owner and Admin must both have access.
+3. In **Booking accounts → Owner listing import** share the setup link with
+   the designated Owner. The Owner checks the property, channel, account,
+   evidence and expiry before selecting **Authorize one listing import**.
+4. Use Node 22 or newer and Chrome. Run `npm --prefix scripts/owner-browser ci`
+   from the repository root. Run the command shown on the Owner screen with
+   the absolute path to the approved report. Paste the key only at the hidden
+   prompt. It expires in five minutes or when permission ends, whichever comes
+   first. Either person can choose **Revoke listing import**. Authorize again
+   if the report was unreadable, the connection changed or the import expired.
+5. The Admin selects **Refresh setup** to review new listings. Duplicates do
+   not change existing mappings. Confirm a physical allocation before relying
+   on occupancy. The import grants no right to read reservations or send replies.
+
+The following example shows the operator field.
+
+```json
+{
+  "listingExport": {
+    "propertyId": "10000000-0000-4000-8000-000000000001",
+    "ownerId": "00000000-0000-4000-8000-000000000002",
+    "evidence": "Sample permission reference",
+    "expires": "2027-04-01T00:00:00Z",
+    "operation": "listing.read"
+  }
+}
+```
+
+The tool expects a normalized HTML report prepared from an authorized export.
+This is Reve’s input format. Confirm the original provider IDs before conversion.
+Use one main element, 1–100 listing rows and a local file up to 1 MiB.
+
+```html
+<main data-property="10000000-0000-4000-8000-000000000001"
+      data-channel="airbnb" data-account="Test Casa">
+  <div data-listing="listing" data-unit="room"></div>
+</main>
+```
+
+After checking consent with Reve, Playwright opens an isolated offline Chrome
+page. It reads IDs from an inert template and sends only those IDs and the
+account and property scope to Reve. No live site, report text, browser profile
+or provider credentials are needed. Use `npm --prefix scripts/owner-browser test`
+and `TestOwnerListingExport` for the offline reader and permission checks.
+
+The designated Owner uses `GET /api/v1/booking/accounts/{id}/listing-export`
+to review scope and posts `authorize` with the displayed grant and revision.
+Either authorized profile can post `revoke`. The one-time key only permits
+`begin` and then `import` at `POST /api/v1/booking/listing-export/{id}`.
+Both calls recheck the property, permission, current free source and account
+revision. The browser tool sends `account`, `propertyId` and `rows` with
+`listingId` and `externalUnitId`. After a successful import the server clears
+the key hash and records the count of newly pending listings.
+
+## Synthetic browser pilot
 
 This pilot uses a dedicated Chrome window and a synthetic account. It supports
 automatic reservation reads and optional replies to one sample guest thread.
