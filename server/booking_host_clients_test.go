@@ -1,0 +1,105 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"strings"
+	"testing"
+	"time"
+
+	b "github.com/reve-llc/reve/server/integration"
+	"github.com/reve-llc/reve/server/integration/channel"
+)
+
+// TestHostGuideClients runs the compiled React client against two accounts
+// with identical external listing, reservation and guest thread identifiers.
+// Use the real intake handlers with local data and no scheduler or vendor calls.
+func TestHostGuideClients(t *testing.T) {
+	provider := b.Channel(os.Getenv("REVE_TEST_PROVIDER"))
+	if provider == "" {
+		t.Skip("set REVE_TEST_PROVIDER to run the Chrome rehearsal")
+	}
+	profile, ok := channel.Lookup(provider)
+	if !ok || !profile.Guided() {
+		t.Fatal("choose a supported host guide")
+	}
+	f := newSyncFixture(t)
+	manager := workspaceTestSignIn(t, f.do, f.password)("manager@example.test")
+	const path = "/api/v1/booking/accounts"
+	h := map[string]string{"X-Reve-Profile": f.admin}
+	bindings := []bookingSourceConfig{}
+	sources := map[string]string{}
+	for i, pid := range []string{casaID, villaID} {
+		code := []string{"Test Casa", "Test Villa"}[i]
+		account := b.BookingAccount{Channel: provider, ExternalID: code}
+		bindings = append(bindings, bookingSourceConfig{
+			AdminID: f.admin, Account: account, Calendar: true,
+			EmailSender: mailSender, EmailDomain: mailDomain, EmailRelayKey: testRelayKey,
+			EmailScopes: []b.Operation{b.OpMessages, b.OpInquiries, b.OpConversations},
+		})
+		cfg, err := json.Marshal(bindings)
+		f.check(err)
+		t.Setenv("REVE_BOOKING_SOURCES", string(cfg))
+		var c bookingConnection
+		change := func(in bookingChange) {
+			var dir bookingDirectory
+			in.ConnectionID = c.ID
+			in.Revision = c.Revision
+			decodeSchedulingResponse(t, f.do("POST", path, in, manager, h, 200), &dir)
+			for _, item := range dir.Connections {
+				if item.Account == account && item.Mode == "production" {
+					c = item
+					return
+				}
+			}
+			t.Fatal("no production connection")
+		}
+		change(bookingChange{Action: "connect", Mode: "production", Account: account, Method: b.Calendar})
+		change(bookingChange{Action: "authorize", Method: b.Email})
+		change(bookingChange{Action: "identify", Method: b.Calendar, PropertyID: pid, Title: "Pilot " + code, UnitName: "Home", ListingID: "listing", ExternalUnitID: "room"})
+		change(bookingChange{Action: "confirm", Key: c.Listings[0].Key, PropertyID: pid, NewUnit: "Guest house"})
+		var v emailView
+		decodeSchedulingResponse(t, f.do("POST", path+"/"+c.ID+"/email", map[string]string{"action": "rotate", "sender": mailSender}, manager, h, 200), &v)
+		deliver := func(origin, name, body string) {
+			raw := fixtureEmail(name, body, "")
+			f.do("POST", "/api/v1/booking/email/"+c.ID, raw, v.Bearer, relayEnvelope(c, v.Address, origin, raw), 202)
+		}
+		deliver("test", "pilot-test", "Reve forwarding test")
+		header := "Template: " + string(provider) + "/v1\nAccount: " + account.ExternalID + "\n"
+		thread := "\nThread: test-thread\nAuthor: Sample\nSent-At: " + time.Now().UTC().Format(time.RFC3339) + "\nListing: listing\nUnit: room\nRevision: 1\n"
+		deliver("verified", "inquiry", header+"Notification: inquiry\nRecord: msg1"+thread+"Text: Is "+code+" available?\n")
+		f.expect("SELECT count(*) FROM booking_sync_stays WHERE connection_id=$1", 0, c.ID)
+		confirmation := strings.ReplaceAll(providerConfirmation(account), "2027-", "2096-")
+		deliver("verified", "provider-1", confirmation)
+		deliver("verified", "provider-2", confirmation)
+		deliver("verified", "reply", header+"Notification: message\nRecord: msg2"+thread+reservationMailFormats[provider].reference+": ABC\nText: Thank you "+code+"!\n")
+		f.expect("SELECT count(*) FROM guest_messages g JOIN guest_threads t ON t.id=g.thread_id WHERE t.connection_id=$1 AND t.reference='ABC'", 2, c.ID)
+		var mapping string
+		f.check(f.db.QueryRow(t.Context(), "SELECT id FROM booking_mappings WHERE listing_key=$1", c.Listings[0].Key).Scan(&mapping))
+		sources[mapping] = "https://example.test/" + mapping
+		encoded, err := json.Marshal(sources)
+		f.check(err)
+		t.Setenv("REVE_CALENDAR_SOURCES", string(encoded))
+		f.do("POST", path+"/"+c.ID+"/calendars", map[string]string{"action": "enable", "mapping": mapping}, manager, h, 200)
+	}
+	f.check(runCalendars(t.Context(), f.db, time.Now().UTC().Add(time.Minute), func(context.Context, string) ([]byte, error) {
+		return []byte(calendarHeader + calendarEntry("linked", 1, 1, 5, "X-REVE-RESERVATION-ID:ABC\r\n") + calendarEnd), nil
+	}))
+	f.expect("SELECT count(*) FROM booking_sync_stays", 2)
+	f.expect("SELECT count(*) FROM booking_current_sources WHERE method='calendar'", 2)
+	f.expect("SELECT count(*) FROM booking_current_sources WHERE method='email' AND state='confirmed'", 2)
+	server := httptest.NewServer((&app{db: f.db, localHTTP: true, webDir: "../web/dist", objects: &testStore{}}).handler())
+	defer server.Close()
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "node", "../scripts/owner-browser/guide.mjs", server.URL, profile.Guide.Claims)
+	cmd.Stdin = strings.NewReader(f.password)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("Chrome host guide: %v\n%s", err, out)
+	}
+	f.expect("SELECT count(*) FROM booking_host_actions WHERE feature=32 AND outcome='verified'", 2)
+}

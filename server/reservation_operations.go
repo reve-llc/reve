@@ -10,6 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	b "github.com/reve-llc/reve/server/integration"
+	"github.com/reve-llc/reve/server/integration/channel"
 )
 
 type serviceRule struct {
@@ -136,15 +138,25 @@ func (s reservationScope) load(ctx context.Context, tx pgx.Tx, v *operationView)
 	if !slices.Contains(props, s.Property) {
 		return pgx.ErrNoRows
 	}
-	return tx.QueryRow(ctx, `SELECT coalesce(r.revision,0),coalesce(r.settings,'{"mode":"manual"}'),
+	var provider b.Channel
+	var simulated bool
+	err = tx.QueryRow(ctx, `SELECT c.channel,c.simulated,coalesce(r.revision,0),coalesce(r.settings,'{"mode":"manual"}'),
     coalesce(nullif(a.settings->>'zone',''),p.zone,'UTC')
    FROM booking_connections c LEFT JOIN reservation_rules r ON r.connection_id=c.id AND r.property_id=$4
    LEFT JOIN property_automation a ON a.manager_id=c.manager_id AND a.property_id=$4
    LEFT JOIN job_profiles p ON p.manager_id=c.manager_id AND p.name=coalesce(a.profile,'Default')
-   WHERE `+visibleBookingConnection+` AND c.id=$3 AND EXISTS(SELECT FROM booking_listings l
+   WHERE `+managedBookingConnection+` AND c.id=$3 AND EXISTS(SELECT FROM booking_listings l
     JOIN booking_mappings m ON m.listing_key=l.id AND m.ended_at IS NULL JOIN booking_units u ON u.id=m.unit_id
     WHERE l.connection_id=c.id AND l.state='confirmed' AND u.property_id=$4) FOR UPDATE OF c`,
-		s.Manager, props, s.Connection, s.Property).Scan(&v.Revision, &v.Rules, &v.Zone)
+		s.Manager, props, s.Connection, s.Property).Scan(&provider, &simulated, &v.Revision, &v.Rules, &v.Zone)
+	if err != nil {
+		return err
+	}
+	profile, _ := channel.Lookup(provider)
+	if !simulated && !profile.Guided() {
+		return pgx.ErrNoRows
+	}
+	return nil
 }
 
 var turnoverServices = []string{guestCheckinService, guestCheckoutService, cleaningService, "inspection", "housekeeping"}

@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/reve-llc/reve/server/integration"
+	"github.com/reve-llc/reve/server/integration/channel"
 )
 
 type bookingProperty struct {
@@ -31,6 +32,7 @@ type bookingListing struct {
 }
 
 type bookingConnection struct {
+	HostGuide bool `json:"hostGuide"`
 	integration.BookingConnection
 	Mode     string           `json:"mode"`
 	Revision int64            `json:"revision"`
@@ -147,6 +149,8 @@ func (view *bookingDirectory) load(ctx context.Context, tx pgx.Tx, manager strin
 	view.Connections, err = collect(rows, err, func(row pgx.CollectableRow) (bookingConnection, error) {
 		var c bookingConnection
 		err := row.Scan(&c.ID, &c.Account.Channel, &c.Account.ExternalID, &c.Revision, &c.Mode, &c.Methods, &c.Listings, &c.Waiting)
+		profile, _ := channel.Lookup(c.Account.Channel)
+		c.HostGuide = profile.Guided()
 		for i := range c.Methods {
 			access := &c.Methods[i]
 			access.Account = c.Account
@@ -182,6 +186,15 @@ func (view *bookingDirectory) load(ctx context.Context, tx pgx.Tx, manager strin
 	for _, connection := range view.Connections {
 		for i := range connection.Methods {
 			access := &connection.Methods[i]
+			if connection.HostGuide && connection.Mode == "production" && access.Method == integration.OfficialAPI && !access.Revoked && len(access.Capabilities) > 0 {
+				cfg := bookingSource(manager, connection.Account)
+				if err := approvedAPI(ctx, tx, connection.ID, cfg); errors.Is(err, pgx.ErrNoRows) {
+					access.Health = "mapping approval missing"
+					access.Capabilities = []integration.Capability{}
+				} else if err != nil {
+					return err
+				}
+			}
 			if access.Method != integration.Browser || access.Revoked {
 				continue
 			}
@@ -293,6 +306,21 @@ func (in bookingChange) apply(ctx context.Context, tx pgx.Tx, manager string, pr
 		if !slices.Contains(properties, in.PropertyID) {
 			return pgx.ErrNoRows
 		}
+		// A started manual action needs its original listing and mapping
+		// until the Admin records a receipt or checks for no change.
+		var pending bool
+		err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_host_actions a
+            JOIN booking_mappings m ON m.id=a.mapping_id JOIN booking_listings l ON l.id=m.listing_key
+            WHERE l.connection_id=$1 AND m.ended_at IS NULL AND a.started_at IS NOT NULL AND a.checked_at IS NULL
+            AND CASE WHEN $2='confirm' THEN l.id::text=$3 AND m.unit_id::text<>$4
+                ELSE l.listing_id=$5 AND l.external_unit_id=$6 AND l.review_property_id<>$7 END)`,
+			in.ConnectionID, in.Action, strings.ToLower(in.Key), strings.ToLower(in.UnitID), in.ListingID, in.ExternalUnitID, in.PropertyID).Scan(&pending)
+		if err != nil {
+			return err
+		}
+		if pending {
+			return workConflict("Check the pending host action before changing this listing’s assignment.")
+		}
 		if in.Action != "confirm" {
 			return in.importListing(ctx, tx)
 		}
@@ -356,7 +384,20 @@ func requireBookingMethod(ctx context.Context, tx pgx.Tx, id string, method inte
 		return err
 	}
 	if access.Connector == "production" {
-		access.Capabilities = bookingSource(admin, access.Account).capabilities(method)
+		cfg := bookingSource(admin, access.Account)
+		access.Capabilities = cfg.capabilities(method)
+		profile, _ := channel.Lookup(access.Account.Channel)
+		if profile.Guided() && method == integration.OfficialAPI {
+			if len(access.Capabilities) == 0 {
+				return access.Require(integration.OpReservations)
+			}
+			if err := approvedAPI(ctx, tx, id, cfg); err != nil {
+				return err
+			}
+			if err := access.Require(integration.OpChanges); err != nil {
+				return err
+			}
+		}
 	} else {
 		access.Capabilities = simulatedBookingCapabilities(method)
 	}

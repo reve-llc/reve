@@ -1,7 +1,6 @@
 # Booking.com and Airbnb pilot
 
-All provider traffic is simulated. No live API credentials, site automation,
-paid subscriptions or bank transfers are enabled.
+The pilot uses simulated provider traffic. Airbnb also supports [operator-approved inbound sources and guided host work](#airbnb-host-guide). Site automation, paid subscriptions and bank transfers remain disabled in production.
 
 ## Check a property
 
@@ -110,3 +109,68 @@ the Villa Jacaranda inquiry, checkout and calendar-only access, and a prepared
 Airbnb claim with zero submissions. Both accounts kept one thread and one
 confirmed reply after a dropped response. Simulated payout and commission
 matching balanced independently for each property.
+
+## Airbnb host guide
+
+Use the [production source setup](booking-pilot.md#operator-setup) to bind
+the connecting Admin to the authorized host. Confirm the listing ID, channel
+unit and physical Reve unit before relying on occupancy. Configure the
+mapping-specific private calendar and the signed forwarding route separately.
+Keep both running when the optional API is off. The calendar checks every
+15 minutes. Email applies on delivery. Nightly reconciliation checks all
+available evidence.
+
+For permitted guest notices add `emailScopes` to that account's operator
+binding. Include `message.read` plus `inquiry.read` for inquiries or
+`conversation.read` for messages with a confirmation code. Grant both for
+the full thread. Include `attachment.read` separately only when authorized.
+After changing grants, reauthorize the method and check the forwarding
+route. See the [signed relay contract](api.md#production-relay-contract).
+A thread with the same name and dates remains separate until the original
+thread ID receives a verified confirmation code.
+
+The optional reservation adapter needs an independently validated HTTPS
+`apiUrl`, `apiToken` and an `approval` object in the operator binding.
+Record the actual program and host consent references privately. Authorize
+only a free adapter limited to the named assignment IDs from Calendar feeds.
+An example of the shape follows.
+
+```json
+{
+  "approval": {
+    "program": "test-program-record",
+    "hostConsent": "test-host-authorization",
+    "free": true,
+    "mappings": ["20000000-0000-4000-8000-000000000001"],
+    "scopes": ["reservation.read", "event.changes", "event.receive"]
+  }
+}
+```
+
+Enable the API after confirming these mappings. Reassignment invalidates
+the old scope. Reservation reads and change access support five-minute
+quota-aware recovery. Webhook rotation and delivery require the additional
+`event.receive` scope. Return the same normalized position, event ID,
+record ID, confirmation code and revision by both methods. Omit gross
+amounts. These routes cannot submit claims, change inventory, send
+messages or activate billing. A paid route requires separate Admin price
+approval and a supported connector. Production paid access stays disabled.
+
+In **Properties → Booking accounts → Airbnb host guide**, choose the
+property and listing, then the task. Check the method for each operation.
+For an anonymous calendar event, verify its exact UID in the authorized
+export and the confirmation code on the host reservation. Enter both
+and the host verification reference. If either is missing keep the block.
+Run **Reconcile now** after linking. A failed closure still requires the
+[unit recovery checks](booking-pilot.md#investigate-and-recover-a-synchronization-incident).
+
+Use **Save preparation** to keep a private local draft. **Start manual
+check** records the outstanding action before showing the provider link.
+Check existing activity first. After the human step, confirm the listing ID
+and record the observed status and receipt reference. Leave an uncertain
+action pending. Use **Verified no change** only after checking that the
+channel did nothing. A booking acceptance, amendment or cancellation also
+needs matching reservation evidence. Verify closure separately in the
+property calendar. The guide never submits a site request. Local service
+rules under **Reservation jobs** can schedule real workspace work, so
+review them before enabling automatic scheduling.

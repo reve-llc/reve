@@ -32,6 +32,14 @@ const updateUnitProtection = `WITH targets AS MATERIALIZED (
 		AND NOT EXISTS(SELECT FROM booking_methods m WHERE m.connection_id=a.connection_id AND m.method=a.source
 			AND m.revoked_at IS NULL AND m.health='healthy'
 			AND CASE WHEN a.source='calendar' THEN 'availability.read' ELSE 'reservation.read' END=ANY(m.grants))
+	UNION SELECT 'receipt',a.mapping_id,coalesce((a.fields->>'arrival')::date,s.arrival),coalesce((a.fields->>'departure')::date,s.departure)
+        FROM booking_host_actions a JOIN booking_mappings m ON m.id=a.mapping_id
+        LEFT JOIN booking_sync_stays s ON s.id=a.stay_id
+        WHERE m.unit_id=$1 AND a.feature IN (14,18,20,21) AND a.started_at IS NOT NULL AND a.checked_at IS NULL
+        AND (a.feature<>18 OR a.fields->>'decision'='accept')
+    UNION SELECT 'receipt',a.mapping_id,e.arrival,e.departure
+        FROM booking_host_actions a JOIN booking_reservation_events e ON e.stay_id=a.stay_id AND e.revision=a.revision
+        WHERE e.unit_id=$1 AND a.feature=20 AND a.started_at IS NOT NULL AND a.checked_at IS NULL
 	UNION SELECT 'mapping',id,NULL,NULL FROM targets WHERE state<>'confirmed'
 	UNION SELECT 'stream',t.id,NULL,NULL FROM targets t JOIN booking_streams s ON s.connection_id=t.connection_id
 		WHERE s.problem<>'' OR s.poll_failures>0 OR s.next_poll_at<clock_timestamp()

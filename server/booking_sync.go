@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/reve-llc/reve/server/integration"
+	"github.com/reve-llc/reve/server/integration/channel"
 )
 
 const bookingRetryLimit = 5
@@ -96,6 +97,25 @@ func stageBookingPage(ctx context.Context, tx pgx.Tx, s bookingStream, page []bo
 		JOIN unnest($2::text[],$3::text[]) d(listing,room) ON d.listing=l.listing_id AND d.room=l.external_unit_id
 		WHERE l.connection_id=$1 AND m.ended_at IS NULL ORDER BY u.id FOR UPDATE OF u`, s.ConnectionID, listings, rooms); err != nil {
 		return err
+	}
+	profile, _ := channel.Lookup(s.Account.Channel)
+	if s.Connector == "production" && s.Method == integration.OfficialAPI && profile.Guided() {
+		// No financial access is inferred from reservation scope.
+		for _, e := range page {
+			if !emailKey.MatchString(e.Reference) || e.Gross != nil {
+				return invalidBooking("Supply a verified reservation reference without financial data.")
+			}
+			// Pin the assignment before committing even a noncontiguous
+			// webhook. It must not follow a remap while waiting for a gap.
+			source := integration.BookingSource{Account: s.Account, Method: s.Method, Connector: s.Connector, ExternalID: e.RecordID}
+			mapped, err := routeBookingRecord(ctx, tx, s.ConnectionID, source, s.Kind, e.ListingID, e.ExternalUnitID)
+			if err != nil {
+				return err
+			}
+			if mapped.State != "confirmed" {
+				return pgx.ErrNoRows
+			}
+		}
 	}
 	duplicates := 0
 	for _, e := range page {

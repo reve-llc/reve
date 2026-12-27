@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/reve-llc/reve/server/integration"
+	"github.com/reve-llc/reve/server/integration/channel"
 )
 
 func openBookingStream(ctx context.Context, tx pgx.Tx, admin, connection string, method integration.ConnectionMethod, kind integration.Operation) (bookingStream, error) {
@@ -162,6 +163,9 @@ func (a *app) bookingSync(w http.ResponseWriter, r *http.Request, account user) 
 			}
 			switch input.Action {
 			case "rotate":
+				if err := s.requireWebhook(ctx, tx); err != nil {
+					return err
+				}
 				response.WebhookID = s.ID
 				response.Bearer = token()
 				_, err = tx.Exec(ctx, `UPDATE booking_streams SET webhook_hash=$2 WHERE id=$1`, s.ID, tokenHash(response.Bearer))
@@ -228,6 +232,9 @@ func (a *app) bookingWebhook(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
+		if err := s.requireWebhook(ctx, tx); err != nil {
+			return err
+		}
 		// Check again under lock in case rotation raced this request.
 		if err = tx.QueryRow(ctx, `SELECT id FROM booking_streams WHERE id=$1 AND webhook_hash=$2`, id, tokenHash(raw)).Scan(&id); err != nil {
 			return err
@@ -249,4 +256,15 @@ func (a *app) bookingWebhook(w http.ResponseWriter, r *http.Request) {
 	default:
 		writeRecord(w, nil, err)
 	}
+}
+
+func (s bookingStream) requireWebhook(ctx context.Context, tx pgx.Tx) error {
+	profile, _ := channel.Lookup(s.Account.Channel)
+	if s.Connector == "production" && profile.Guided() {
+		if s.Method != integration.OfficialAPI {
+			return pgx.ErrNoRows
+		}
+		return requireBookingMethod(ctx, tx, s.ConnectionID, s.Method, integration.OpNotifications)
+	}
+	return nil
 }

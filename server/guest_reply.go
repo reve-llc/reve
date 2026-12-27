@@ -267,6 +267,10 @@ func runGuestInbox(ctx context.Context, db *pgxpool.Pool, now time.Time) error {
 	// and both copies of an emailed file. Keep identities for deduplication.
 	_, err = db.Exec(ctx, `WITH expired AS (
         UPDATE guest_threads SET purged=true,guest='' WHERE NOT purged AND retain_until<=$1 RETURNING id
+    ), drafts AS (
+        UPDATE booking_host_actions SET fields='{}',receipt=CASE WHEN receipt IS NOT NULL THEN 'expired' END,
+            checked_at=coalesce(checked_at,clock_timestamp()),outcome=coalesce(outcome,'expired')
+        WHERE thread_id IN (SELECT id FROM expired)
     ), cleared AS (
         UPDATE guest_messages SET body='',author='' WHERE thread_id IN (SELECT id FROM expired) RETURNING id
     ), notices AS (

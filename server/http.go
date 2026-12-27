@@ -94,6 +94,8 @@ func (a *app) handler() http.Handler {
 	api.HandleFunc("POST /api/v1/direct/trips/{id}", a.directTrips)
 	api.HandleFunc("GET /api/v1/direct/trips/{id}/files/{file}", a.directTrips)
 	api.HandleFunc("GET /api/v1/direct/trips/{id}/cases/{case}/{kind}/{file}", a.directTrips)
+	api.HandleFunc("GET /api/v1/booking/accounts/{id}/host", a.requireAccount(a.bookingHost))
+	api.HandleFunc("POST /api/v1/booking/accounts/{id}/host", a.requireAccount(a.bookingHost))
 	api.HandleFunc("GET /api/v1/booking/accounts/{id}/email", a.requireAccount(a.bookingEmail))
 	api.HandleFunc("POST /api/v1/booking/accounts/{id}/email", a.requireAccount(a.bookingEmail))
 	api.HandleFunc("GET /api/v1/booking/accounts/{id}/email/files/{file}", a.requireAccount(a.bookingEmail))

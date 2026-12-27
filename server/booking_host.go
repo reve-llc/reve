@@ -1,0 +1,228 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"net/http"
+	"slices"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	b "github.com/reve-llc/reve/server/integration"
+	"github.com/reve-llc/reve/server/integration/channel"
+)
+
+type hostScope struct {
+	admin, connection, mapping, property, unit, listing string
+	account                                             b.BookingAccount
+	simulated                                           bool
+	profile                                             channel.Profile
+}
+
+type hostView struct {
+	Mapping  string                               `json:"mapping"`
+	Features []channel.Feature                    `json:"features"`
+	Methods  map[b.Operation][]b.ConnectionMethod `json:"methods"`
+	Approval bool                                 `json:"approval"`
+	History  []hostAction                         `json:"history"`
+	Stays    []hostStay                           `json:"stays"`
+	Threads  []hostThread                         `json:"threads"`
+}
+
+type hostAction struct {
+	ID       string            `json:"id"`
+	Feature  int               `json:"feature"`
+	Fields   map[string]string `json:"fields"`
+	Prepared time.Time         `json:"prepared"`
+	Started  *time.Time        `json:"started"`
+	Checked  *time.Time        `json:"checked"`
+	Outcome  string            `json:"outcome"`
+	Receipt  string            `json:"receipt"`
+}
+
+type hostCommand struct {
+	Action    string            `json:"action"`
+	ID        string            `json:"id"`
+	Mapping   string            `json:"mapping"`
+	Feature   int               `json:"feature"`
+	Fields    map[string]string `json:"fields"`
+	Listing   string            `json:"listing"`
+	Receipt   string            `json:"receipt"`
+	UID       string            `json:"uid"`
+	Reference string            `json:"reference"`
+}
+
+func (a *app) bookingHost(w http.ResponseWriter, r *http.Request, u user) {
+	w.Header().Set("Cache-Control", "private, no-store")
+	h := hostScope{admin: u.ID, connection: r.PathValue("id"), property: r.URL.Query().Get("propertyId"), unit: r.URL.Query().Get("unitId")}
+	key := r.URL.Query().Get("listingKey")
+	if u.Role != "manager" || !validID(h.connection) || !validID(h.property) || !validID(h.unit) || !validID(key) {
+		missing(w)
+		return
+	}
+	if r.Header.Get("X-Reve-Profile") != u.ID {
+		writeError(w, 409, "Reload the current workspace.")
+		return
+	}
+	var in hostCommand
+	post := r.Method == http.MethodPost
+	if post && !readJSONLimit(w, r, &in, 32<<10) {
+		return
+	}
+	ctx := r.Context()
+	var v hostView
+	err := pgx.BeginFunc(ctx, a.db, func(tx pgx.Tx) error {
+		props, err := bookingProperties(ctx, tx, h.admin)
+		if err != nil {
+			return err
+		}
+		err = tx.QueryRow(ctx, `SELECT c.channel,c.external_id,c.simulated,m.id,l.listing_id FROM booking_connections c
+            JOIN booking_listings l ON l.connection_id=c.id JOIN booking_mappings m ON m.listing_key=l.id
+            JOIN booking_units u ON u.id=m.unit_id WHERE `+managedBookingConnection+` AND c.id=$3
+            AND l.id=$4 AND l.state='confirmed' AND m.ended_at IS NULL AND u.property_id=$5 AND u.id=$6
+            FOR UPDATE OF c,u`, h.admin, props, h.connection, key, h.property, h.unit).Scan(&h.account.Channel, &h.account.ExternalID, &h.simulated, &h.mapping, &h.listing)
+		if err != nil {
+			return err
+		}
+		h.profile, _ = channel.Lookup(h.account.Channel)
+		if !h.profile.Guided() {
+			return pgx.ErrNoRows
+		}
+		v.Mapping = h.mapping
+		v.Features = h.profile.Guide.Features()
+		if err = h.permissions(ctx, tx, &v); err != nil {
+			return err
+		}
+		if post {
+			if in.Mapping != h.mapping {
+				return pgx.ErrNoRows
+			}
+			if err = h.apply(ctx, tx, v, in); err != nil {
+				return err
+			}
+		}
+		return h.load(ctx, tx, &v)
+	})
+	writeRecord(w, v, err)
+}
+
+func (h hostScope) permissions(ctx context.Context, tx pgx.Tx, v *hostView) error {
+	v.Methods = map[b.Operation][]b.ConnectionMethod{}
+	if h.simulated {
+		p, err := loadBookingPolicy(ctx, tx, h.admin, h.connection, h.property)
+		if err != nil {
+			return err
+		}
+		for op, route := range p.Routes {
+			if route.Effective != "" {
+				v.Methods[op] = []b.ConnectionMethod{route.Effective}
+			}
+		}
+		return nil
+	}
+	cfg := bookingSource(h.admin, h.account)
+	for _, method := range []b.ConnectionMethod{b.Calendar, b.Email, b.OfficialAPI} {
+		caps := cfg.capabilities(method)
+		if len(caps) == 0 {
+			continue
+		}
+		// The account method alone does not establish an active route for
+		// this assignment. Compare the exact private source or relay.
+		switch method {
+		case b.Calendar:
+			var hash []byte
+			err := tx.QueryRow(ctx, "SELECT source_hash FROM booking_calendars WHERE mapping_id=$1", h.mapping).Scan(&hash)
+			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+			if raw := calendarSources()[h.mapping]; raw == "" || !bytes.Equal(hash, tokenHash(raw)) {
+				continue
+			}
+		case b.Email:
+			var sender, address string
+			err := tx.QueryRow(ctx, "SELECT sender,address FROM booking_email_sources WHERE connection_id=$1", h.connection).Scan(&sender, &address)
+			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+			route := mailRoute{Sender: cfg.EmailSender, Domain: cfg.EmailDomain}
+			if !route.accepts(sender, address) {
+				continue
+			}
+		case b.OfficialAPI:
+			if !slices.Contains(cfg.Approval.Mappings, h.mapping) {
+				continue
+			}
+		}
+		for _, cap := range caps {
+			err := requireBookingMethod(ctx, tx, h.connection, method, cap.Operation)
+			var denied *b.CapabilityError
+			if errors.Is(err, pgx.ErrNoRows) || errors.As(err, &denied) {
+				continue
+			}
+			if err != nil {
+				return err
+			}
+			if cap.Operation == b.OpNotifications {
+				var enabled bool
+				if err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM booking_streams WHERE connection_id=$1 AND method='api' AND webhook_hash IS NOT NULL)", h.connection).Scan(&enabled); err != nil {
+					return err
+				}
+				if !enabled {
+					continue
+				}
+			}
+			v.Methods[cap.Operation] = append(v.Methods[cap.Operation], method)
+		}
+	}
+	return nil
+}
+
+func (h hostScope) load(ctx context.Context, tx pgx.Tx, v *hostView) error {
+	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_unit_protections WHERE unit_id=$1 AND recovered_at IS NULL)`, h.unit).Scan(&v.Approval); err != nil {
+		return err
+	}
+	rows, err := tx.Query(ctx, `SELECT a.id,a.feature,a.fields,a.prepared_at,a.started_at,a.checked_at,coalesce(a.outcome,''),coalesce(a.receipt,'')
+        FROM booking_host_actions a LEFT JOIN guest_threads t ON t.id=a.thread_id WHERE a.mapping_id=$1
+        AND (a.thread_id IS NULL OR (NOT t.purged AND t.retain_until>now()))
+        ORDER BY a.checked_at IS NULL DESC,a.prepared_at DESC`, h.mapping)
+	v.History, err = collect(rows, err, pgx.RowToStructByPos[hostAction])
+	if err != nil {
+		return err
+	}
+	rows, err = tx.Query(ctx, `SELECT substr(b.identity,6),b.arrival::text,b.departure::text,b.state FROM booking_sync_stays b
+        WHERE b.connection_id=$1 AND b.unit_id=$2 AND b.kind='reservation.read' AND b.identity LIKE 'stay:%'
+        AND EXISTS(SELECT FROM booking_current_sources e WHERE e.mapping_id=$3 AND e.stay_id=b.id AND e.kind='reservation.read')
+        ORDER BY b.arrival DESC,b.id`, h.connection, h.unit, h.mapping)
+	if err != nil {
+		return err
+	}
+	v.Stays, err = pgx.CollectRows(rows, pgx.RowToStructByPos[hostStay])
+	if err != nil {
+		return err
+	}
+	rows, err = tx.Query(ctx, `SELECT t.external_id,t.reference,coalesce(b.state,''),ARRAY(SELECT g.body FROM guest_messages g
+        WHERE g.thread_id=t.id AND g.source IN ('email','api') ORDER BY g.sent_at,g.id)
+        FROM guest_threads t LEFT JOIN booking_sync_stays b ON b.connection_id=t.connection_id AND b.unit_id=t.unit_id
+        AND b.identity='stay:'||t.reference AND b.kind='reservation.read' AND EXISTS(
+            SELECT FROM booking_current_sources e WHERE e.mapping_id=$3 AND e.stay_id=b.id AND e.kind='reservation.read')
+        WHERE t.connection_id=$1 AND t.unit_id=$2 AND NOT t.purged AND NOT t.ambiguous AND t.retain_until>now()
+        AND ($4 OR t.host_mapping=$3)
+        ORDER BY t.external_id`, h.connection, h.unit, h.mapping, h.simulated)
+	v.Threads, err = collect(rows, err, pgx.RowToStructByPos[hostThread])
+	return err
+}
+
+type hostThread struct {
+	Thread    string   `json:"thread"`
+	Reference string   `json:"reference"`
+	State     string   `json:"state"`
+	Messages  []string `json:"messages"`
+}
+
+type hostStay struct {
+	Reference string `json:"reference"`
+	Arrival   string `json:"arrival"`
+	Departure string `json:"departure"`
+	State     string `json:"state"`
+}

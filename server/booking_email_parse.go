@@ -17,6 +17,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/reve-llc/reve/server/integration"
+	"github.com/reve-llc/reve/server/integration/channel"
 )
 
 const emailLimit = 4 << 20
@@ -133,6 +134,7 @@ type bookingNotice struct {
 	Revision                                  int64
 	State, Arrival, Departure, Text, Currency string
 	Amount                                    int64
+	Inquiry                                   bool   `json:",omitempty"`
 	Thread                                    string `json:",omitempty"`
 	Author                                    string `json:",omitempty"`
 	SentAt                                    string `json:",omitempty"`
@@ -183,7 +185,11 @@ func parseBookingNotice(text string, route mailRoute) (bookingNotice, error) {
 		if take("account") != route.Account.ExternalID {
 			return n, errors.New("Check which account forwarded this notification. Do not change the unit mapping.")
 		}
-		if n.Kind != "confirmation" && n.Kind != "change" && n.Kind != "amendment" && n.Kind != "cancellation" {
+		profile, _ := channel.Lookup(route.Account.Channel)
+		if profile.Guided() && (n.Kind == "inquiry" || n.Kind == "message") {
+			n.Inquiry = n.Kind == "inquiry"
+			n.Kind = "message"
+		} else if n.Kind != "confirmation" && n.Kind != "change" && n.Kind != "amendment" && n.Kind != "cancellation" {
 			return n, unsupportedEmail
 		}
 	}
@@ -208,6 +214,9 @@ func parseBookingNotice(text string, route mailRoute) (bookingNotice, error) {
 		if n.Kind == "message" {
 			n.Thread, n.Author, n.SentAt = take("thread"), take("author"), take("sent-at")
 			n.ReplyUntil, n.RetainUntil = take("reply-until"), take("retain-until")
+			if !route.Simulated && (!emailKey.MatchString(n.Thread) || !bookingText(n.Author) || n.SentAt == "" || n.Inquiry && n.Reference != "") {
+				return n, unsupportedEmail
+			}
 		}
 		n.Record = take("record")
 		n.Text = take("text")

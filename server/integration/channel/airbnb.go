@@ -9,7 +9,10 @@ import (
 const airbnbTerms = "https://www.airbnb.com/help/article/3418"
 
 func init() {
-	register(Profile{Channel: b.Airbnb, Name: "Airbnb", Evidence: airbnbTerms,
+	register(Profile{Guide: &Guide{
+		Dashboard: "https://www.airbnb.com/hosting", Inbox: "https://www.airbnb.com/hosting/inbox",
+		Claims: "https://www.airbnb.com/resolutions", Trips: "https://www.airbnb.com/trips", ClaimName: "Resolution Center",
+	}, Channel: b.Airbnb, Name: "Airbnb", Evidence: airbnbTerms,
 		Onboarding:  "API program approval, granted scopes and host consent are separate checks. Browser automation stays off without explicit platform permission.",
 		Requirement: airbnbRequirement, Decode: decodeAirbnb, Encode: encodeAirbnb})
 }
