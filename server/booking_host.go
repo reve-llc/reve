@@ -14,6 +14,7 @@ import (
 )
 
 type hostScope struct {
+	dispatch                                                  *channel.ExpediaWrite
 	admin, connection, mapping, property, unit, listing, room string
 	account                                                   b.BookingAccount
 	simulated                                                 bool
@@ -21,6 +22,8 @@ type hostScope struct {
 }
 
 type hostView struct {
+	Nights       []lodgingNight                       `json:"nights,omitempty"`
+	Lodging      *channel.ExpediaAccess               `json:"lodging,omitempty"`
 	Rental       *rentalView                          `json:"rental,omitempty"`
 	Damage       map[string]channel.VrboDamage        `json:"damage,omitempty"`
 	Room         *channel.BookingRoomAccess           `json:"room,omitempty"`
@@ -35,6 +38,7 @@ type hostView struct {
 }
 
 type hostAction struct {
+	Bridge   bool              `json:"bridge,omitempty"`
 	ID       string            `json:"id"`
 	Feature  int               `json:"feature"`
 	Fields   map[string]string `json:"fields"`
@@ -46,16 +50,17 @@ type hostAction struct {
 }
 
 type hostCommand struct {
-	Thread    string            `json:"thread"`
-	Action    string            `json:"action"`
-	ID        string            `json:"id"`
-	Mapping   string            `json:"mapping"`
-	Feature   int               `json:"feature"`
-	Fields    map[string]string `json:"fields"`
-	Listing   string            `json:"listing"`
-	Receipt   string            `json:"receipt"`
-	UID       string            `json:"uid"`
-	Reference string            `json:"reference"`
+	Allocation string            `json:"allocation"`
+	Thread     string            `json:"thread"`
+	Action     string            `json:"action"`
+	ID         string            `json:"id"`
+	Mapping    string            `json:"mapping"`
+	Feature    int               `json:"feature"`
+	Fields     map[string]string `json:"fields"`
+	Listing    string            `json:"listing"`
+	Receipt    string            `json:"receipt"`
+	UID        string            `json:"uid"`
+	Reference  string            `json:"reference"`
 }
 
 func (a *app) bookingHost(w http.ResponseWriter, r *http.Request, u user) {
@@ -77,7 +82,12 @@ func (a *app) bookingHost(w http.ResponseWriter, r *http.Request, u user) {
 	}
 	ctx := r.Context()
 	var v hostView
-	err := pgx.BeginFunc(ctx, a.db, func(tx pgx.Tx) error {
+	deliver := post && in.Action == "check"
+	if post && in.Action == "dispatch" {
+		h.dispatch = &channel.ExpediaWrite{}
+	}
+	run := func(tx pgx.Tx) error {
+		v = hostView{}
 		props, err := bookingProperties(ctx, tx, h.admin)
 		if err != nil {
 			return err
@@ -96,7 +106,11 @@ func (a *app) bookingHost(w http.ResponseWriter, r *http.Request, u user) {
 		}
 		v.Mapping = h.mapping
 		v.Features = h.profile.Guide.Features()
-		if h.account.Channel == b.BookingCom || h.account.Channel == b.Vrbo {
+		if h.account.Channel == b.Expedia && !h.simulated {
+			a := bookingSource(h.admin, h.account).lodging(h.mapping, h.listing, h.room)
+			v.Lodging = &a
+		}
+		if h.account.Channel == b.BookingCom || h.account.Channel == b.Vrbo || h.account.Channel == b.Expedia {
 			v.Requirements = map[b.Operation]channel.Requirement{}
 			for _, f := range v.Features {
 				for _, op := range f.Operations {
@@ -123,12 +137,28 @@ func (a *app) bookingHost(w http.ResponseWriter, r *http.Request, u user) {
 			if in.Mapping != h.mapping {
 				return pgx.ErrNoRows
 			}
-			if err = h.apply(ctx, tx, v, in); err != nil {
+			if deliver {
+				err = h.deliverExpedia(ctx, tx, v, in)
+			} else {
+				err = h.apply(ctx, tx, v, in)
+			}
+			if err != nil {
+				return err
+			}
+		}
+		if v.Lodging != nil && v.Lodging.Type != "" {
+			v.Nights, err = h.lodgingNights(ctx, tx, *v.Lodging, r.URL.Query().Get("night"))
+			if err != nil {
 				return err
 			}
 		}
 		return h.load(ctx, tx, &v)
-	})
+	}
+	err := pgx.BeginFunc(ctx, a.db, run)
+	if err == nil && h.dispatch != nil {
+		deliver = true
+		err = pgx.BeginFunc(ctx, a.db, run)
+	}
 	writeRecord(w, v, err)
 }
 
@@ -146,7 +176,7 @@ func (h hostScope) permissions(ctx context.Context, tx pgx.Tx, v *hostView) erro
 		}
 		return nil
 	}
-	if v.Rental != nil && !v.Rental.Owner {
+	if v.Lodging != nil && v.Lodging.Type == "" || v.Rental != nil && !v.Rental.Owner {
 		return nil
 	}
 	cfg := bookingSource(h.admin, h.account)
@@ -159,7 +189,7 @@ func (h hostScope) permissions(ctx context.Context, tx pgx.Tx, v *hostView) erro
 		// this assignment. Compare the exact private source or relay.
 		switch method {
 		case b.Calendar:
-			if v.Rental != nil && !v.Rental.Calendar {
+			if v.Lodging != nil && !v.Lodging.Calendar || v.Rental != nil && !v.Rental.Calendar {
 				continue
 			}
 			var hash []byte
@@ -186,6 +216,17 @@ func (h hostScope) permissions(ctx context.Context, tx pgx.Tx, v *hostView) erro
 			}
 		}
 		for _, cap := range caps {
+			if a := v.Lodging; a != nil {
+				if method == b.Email && cap.Operation != b.OpSync && !slices.Contains(a.Email, cap.Operation) {
+					continue
+				}
+				if method == b.OfficialAPI && (cap.Operation == b.OpUpdateRates || cap.Operation == b.OpSendMessage) && !slices.Contains(a.API, b.OpOperationStatus) {
+					continue
+				}
+				if method == b.OfficialAPI && cap.Operation != b.OpSync && !slices.Contains(a.API, cap.Operation) {
+					continue
+				}
+			}
 			if v.Rental != nil && !v.Rental.Inbox && method == b.Email && cap.Operation != b.OpSync && cap.Operation != b.OpReservations {
 				continue
 			}
@@ -219,11 +260,12 @@ func (h hostScope) load(ctx context.Context, tx pgx.Tx, v *hostView) error {
 	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_unit_protections WHERE unit_id=$1 AND recovered_at IS NULL)`, h.unit).Scan(&v.Approval); err != nil {
 		return err
 	}
-	inbox := v.Rental == nil || v.Rental.Inbox
-	rows, err := tx.Query(ctx, `SELECT a.id,a.feature,a.fields,a.prepared_at,a.started_at,a.checked_at,coalesce(a.outcome,''),coalesce(a.receipt,'')
+	inbox := (v.Rental == nil || v.Rental.Inbox) && v.lodgingInbox()
+	rows, err := tx.Query(ctx, `SELECT a.bridge_hash IS NOT NULL,a.id,a.feature,a.fields,a.prepared_at,a.started_at,a.checked_at,coalesce(a.outcome,''),coalesce(a.receipt,'')
         FROM booking_host_actions a LEFT JOIN guest_threads t ON t.id=a.thread_id WHERE a.mapping_id=$1
-        AND (a.thread_id IS NULL OR ($2 AND NOT t.purged AND t.retain_until>now()))
-        ORDER BY a.checked_at IS NULL DESC,a.prepared_at DESC`, h.mapping, inbox)
+        AND (a.thread_id IS NULL OR ($2 AND NOT t.purged AND t.retain_until>now()
+			AND CASE WHEN t.reference='' THEN $3::boolean ELSE $4::boolean END))
+        ORDER BY a.checked_at IS NULL DESC,a.prepared_at DESC`, h.mapping, inbox, v.threadAccess(b.OpInquiries), v.threadAccess(b.OpConversations))
 	v.History, err = collect(rows, err, pgx.RowToStructByPos[hostAction])
 	if err != nil {
 		return err
@@ -268,8 +310,8 @@ func (h hostScope) load(ctx context.Context, tx pgx.Tx, v *hostView) error {
         AND b.identity='stay:'||t.reference AND b.kind='reservation.read' AND EXISTS(
             SELECT FROM booking_current_sources e WHERE e.mapping_id=$3 AND e.stay_id=b.id AND e.kind='reservation.read')
         WHERE t.connection_id=$1 AND t.unit_id=$2 AND NOT t.purged AND NOT t.ambiguous AND t.retain_until>now()
-        AND ($4 OR t.host_mapping=$3)
-        ORDER BY t.external_id`, h.connection, h.unit, h.mapping, h.simulated)
+        AND ($4 OR t.host_mapping=$3) AND CASE WHEN t.reference='' THEN $5::boolean ELSE $6::boolean END
+        ORDER BY t.external_id`, h.connection, h.unit, h.mapping, h.simulated, v.threadAccess(b.OpInquiries), v.threadAccess(b.OpConversations))
 	v.Threads, err = collect(rows, err, pgx.RowToStructByPos[hostThread])
 	return err
 }

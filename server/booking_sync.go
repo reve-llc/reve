@@ -15,6 +15,7 @@ import (
 const bookingRetryLimit = 5
 
 type bookingStream struct {
+	Webhook      bool
 	Connector    string
 	ID           string
 	ConnectionID string
@@ -54,6 +55,7 @@ func lockBookingStream(ctx context.Context, tx pgx.Tx, id, admin string) (bookin
 // position within its feed. Revision orders changes to one provider record,
 // independently of delivery order. No raw provider data or guest details.
 type bookingObservation struct {
+	Expedia        *channel.ExpediaStay       `json:"expedia,omitempty"`
 	BookingCom     *bookingRoomEvent          `json:"bookingCom,omitempty"`
 	Position       int64                      `json:"position"`
 	EventID        string                     `json:"eventId"`
@@ -75,7 +77,7 @@ func (e bookingObservation) valid(kind integration.Operation) bool {
 	_, a := time.Parse(time.DateOnly, e.Arrival)
 	_, d := time.Parse(time.DateOnly, e.Departure)
 	return e.Position > 0 && e.Revision > 0 && bookingText(e.EventID) && bookingText(e.RecordID) &&
-		(e.Reference == "" || bookingText(e.Reference)) && bookingText(e.ListingID) && bookingText(e.ExternalUnitID) &&
+		(e.Reference == "" || bookingText(e.Reference)) && bookingText(e.ListingID) && (bookingText(e.ExternalUnitID) || e.unallocated()) &&
 		a == nil && d == nil && e.Arrival >= "0001-01-01" && e.Arrival < e.Departure &&
 		(e.State == "cancelled" || kind == integration.OpAvailability && e.State == "blocked" ||
 			kind == integration.OpReservations && (e.State == "confirmed" || e.State == "active" || e.State == "completed" || e.State == "no_show"))
@@ -99,6 +101,15 @@ func stageBookingPage(ctx context.Context, tx pgx.Tx, s bookingStream, page []bo
 		WHERE l.connection_id=$1 AND m.ended_at IS NULL ORDER BY u.id FOR UPDATE OF u`, s.ConnectionID, listings, rooms); err != nil {
 		return err
 	}
+	for _, e := range page {
+		if s.Account.Channel == integration.Expedia && s.Method == integration.OfficialAPI && s.Kind == integration.OpReservations {
+			if err := s.checkLodging(ctx, tx, e); err != nil {
+				return err
+			}
+		} else if e.Expedia != nil {
+			return invalidBooking("Choose the Expedia reservation feed.")
+		}
+	}
 	if s.bookingComAPI() {
 		if err := s.validateRooms(ctx, tx, page); err != nil {
 			return err
@@ -120,12 +131,20 @@ func stageBookingPage(ctx context.Context, tx pgx.Tx, s bookingStream, page []bo
 			if !emailKey.MatchString(e.Reference) || e.Gross != nil {
 				return invalidBooking("Supply a verified reservation reference without financial data.")
 			}
+			if e.unallocated() {
+				continue
+			}
 			// Pin the assignment before committing even a noncontiguous
 			// webhook. It must not follow a remap while waiting for a gap.
 			source := integration.BookingSource{Account: s.Account, Method: s.Method, Connector: s.Connector, ExternalID: e.RecordID}
 			mapped, err := routeBookingRecord(ctx, tx, s.ConnectionID, source, s.Kind, e.ListingID, e.ExternalUnitID)
 			if err != nil {
 				return err
+			}
+			if mapped.State == "confirmed" && s.Account.Channel == integration.Expedia {
+				if err := s.pinLodging(ctx, tx, mapped, e); err != nil {
+					return err
+				}
 			}
 			if mapped.State != "confirmed" {
 				return pgx.ErrNoRows
@@ -137,8 +156,8 @@ func stageBookingPage(ctx context.Context, tx pgx.Tx, s bookingStream, page []bo
 		if !e.valid(s.Kind) {
 			return invalidBooking("Check event identity, revision, property dates and state.")
 		}
-		tag, err := tx.Exec(ctx, `INSERT INTO booking_sync_events(stream_id,position,event_key,record_key,data)
-			VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`, s.ID, e.Position, e.EventID, e.RecordID, e)
+		tag, err := tx.Exec(ctx, `INSERT INTO booking_sync_events(stream_id,position,event_key,record_key,data,webhook)
+			VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING`, s.ID, e.Position, e.EventID, e.RecordID, e, s.Webhook)
 		if err != nil {
 			return err
 		}
@@ -154,6 +173,11 @@ func stageBookingPage(ctx context.Context, tx pgx.Tx, s bookingStream, page []bo
 			duplicates++
 			continue
 		}
+		if e.unallocated() {
+			if err := s.holdExpediaRooms(ctx, tx, e, e.Expedia.Type); err != nil {
+				return err
+			}
+		}
 		// Arrival of a missing change resumes a stalled stream immediately.
 		if _, err = tx.Exec(ctx, `UPDATE booking_streams SET attempts=0,retry_at=NULL,problem=''
 			WHERE id=$1 AND checkpoint=$2::bigint-1 AND problem='gap'`, s.ID, e.Position); err != nil {
@@ -168,8 +192,9 @@ func stageBookingPage(ctx context.Context, tx pgx.Tx, s bookingStream, page []bo
 }
 
 type stagedBooking struct {
-	ID    string
-	Event bookingObservation
+	Webhook bool
+	ID      string
+	Event   bookingObservation
 }
 
 // pollBookingPage consumes a contiguous page and advances its checkpoint
@@ -187,7 +212,7 @@ func pollBookingPage(ctx context.Context, tx pgx.Tx, s bookingStream, now time.T
 		if _, err := tx.Exec(ctx, `UPDATE booking_streams SET attempts=0 WHERE id=$1`, s.ID); err != nil {
 			return err
 		}
-		rows, err := tx.Query(ctx, `SELECT id,data FROM booking_sync_events WHERE stream_id=$1
+		rows, err := tx.Query(ctx, `SELECT webhook,id,data FROM booking_sync_events WHERE stream_id=$1
 			AND result IN ('waiting','review') ORDER BY replayed_at NULLS FIRST,position LIMIT 50`, s.ID)
 		waiting, err := collect(rows, err, pgx.RowToStructByPos[stagedBooking])
 		if err != nil {
@@ -211,7 +236,7 @@ func pollBookingPage(ctx context.Context, tx pgx.Tx, s bookingStream, now time.T
 	} else if attempts >= bookingRetryLimit || next != nil && next.After(now) {
 		return nil
 	}
-	rows, err := tx.Query(ctx, `SELECT id,data FROM booking_sync_events WHERE stream_id=$1 AND position>$2
+	rows, err := tx.Query(ctx, `SELECT webhook,id,data FROM booking_sync_events WHERE stream_id=$1 AND position>$2
 		ORDER BY position LIMIT 50`, s.ID, pos)
 	page, err := collect(rows, err, pgx.RowToStructByPos[stagedBooking])
 	if err != nil {
@@ -271,11 +296,24 @@ func failBookingPage(ctx context.Context, tx pgx.Tx, id string, now time.Time, p
 
 func applyBookingEvent(ctx context.Context, tx pgx.Tx, s bookingStream, item stagedBooking) error {
 	e := item.Event
+	s.Webhook = item.Webhook
+	if e.unallocated() {
+		_, err := tx.Exec(ctx, `UPDATE booking_sync_events SET result='unallocated' WHERE id=$1`, item.ID)
+		return err
+	}
+	if s.Account.Channel == integration.Expedia && s.Method == integration.OfficialAPI && s.Kind == integration.OpReservations {
+		if err := s.checkLodging(ctx, tx, e); err != nil {
+			return err
+		}
+	}
 	source := integration.BookingSource{Account: s.Account, Method: s.Method, Connector: s.Connector,
 		ExternalID: e.RecordID, Revision: strconv.FormatInt(e.Revision, 10)}
 	m, err := routeBookingRecord(ctx, tx, s.ConnectionID, source, s.Kind, e.ListingID, e.ExternalUnitID)
 	if err == nil && m.State == "confirmed" && s.Account.Channel == integration.BookingCom && e.Reference != "" {
 		err = s.pinBookingRoom(ctx, tx, m, e)
+	}
+	if err == nil && m.State == "confirmed" && s.Account.Channel == integration.Expedia && e.Reference != "" {
+		err = s.pinLodging(ctx, tx, m, e)
 	}
 	result := "waiting"
 	var stayID string
@@ -298,6 +336,11 @@ func applyBookingEvent(ctx context.Context, tx pgx.Tx, s bookingStream, item sta
 	}
 	switch result {
 	case "applied", "linked":
+		if s.Account.Channel == integration.Expedia && s.Kind == integration.OpReservations {
+			if err := s.releaseExpediaHolds(ctx, tx, e); err != nil {
+				return err
+			}
+		}
 		if err = protectSourceDates(ctx, tx, stayID, false); err != nil {
 			return err
 		}

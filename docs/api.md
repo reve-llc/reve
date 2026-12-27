@@ -91,7 +91,7 @@ The scheduler polls simulated changes once a minute while the server runs. The r
 
 Production accepts independent calendar and verified email streams, plus an optional free reservation API adapter. Configure its private HTTPS `apiUrl` and `apiToken` on the operator binding. Use an account-specific endpoint authorized to return the normalized event format below. A poll sends a bearer-authenticated GET with `after` set to the committed position and `limit=50`. Return HTTP 200 and `{"events":[]}` when caught up. Return the same event keys, contents and positions by webhook and poll. The adapter must honor upstream quotas and report any additional delay via `Retry-After` (seconds or HTTP date). The scheduler checks up to three due accounts per sweep at five-minute intervals, preserves longer delays across restarts and rechecks access before importing. Inspect `connector`, `nextPollAt` and `pollFailures` on each stream. Calendar freshness is measured per mapping. Email waits for deliveries. Each UTC date gets a durable reconciliation request per active production connection, independent of polling.
 
-[Airbnb](channel-adapters.md#airbnb-host-guide), [Booking.com](channel-adapters.md#bookingcom-host-guide) and [Vrbo](vrbo-expedia-agoda.md#vrbo-host-guide) require mapping-specific API approval in addition to the operator URL and token.
+[Airbnb](channel-adapters.md#airbnb-host-guide), [Booking.com](channel-adapters.md#bookingcom-host-guide), [Vrbo](vrbo-expedia-agoda.md#vrbo-host-guide) and [Expedia](vrbo-expedia-agoda.md#expedia-host-guide) require mapping-specific API approval in addition to the operator URL and token.
 
 Production rejects `publish` and `provider`. Only the production API stream permits `rotate`. A production webhook stages its page and applies contiguous changes on arrival. A 202 confirms durable ingestion, including any events held for a missing position. The local acceptance receipt commits atomically with the applied event, queued domain effects and checkpoint. The adapter retains the provider delivery tokens. The [Booking.com OTA bridge](#bookingcom-room-delivery) accepts acknowledgment instructions after commit.
 
@@ -228,12 +228,20 @@ The versioned parsers accept the following plain text gateway formats. These are
 
 Booking.com accepts `Room reservation ID` alongside `Reservation number` on
 `booking.com/v1`. Use both for each room of a multi-room booking. The
-Booking.com, Airbnb and Vrbo templates also accept separately authorized guest notifications.
+Booking.com, Airbnb, Vrbo and Expedia templates also accept separately authorized guest notifications.
 Keep Template, Account, Listing, Unit and Revision. Use Notification
 `inquiry` without a reservation or `message` with the original reservation reference when known. Include Record, Thread, Author, Sent-At and Text. Supply
 RFC 3339 timestamps for Sent-At and optional Reply-Until and Retain-Until.
 Only the original trusted relay may assert the provider thread and code.
 See [scope requirements](channel-adapters.md#airbnb-host-guide).
+
+For `expedia/v1`, use the lodging property ID as Listing and the specific
+physical allocation as Unit. Send `Itinerary number` and `Room stay ID`
+separately for each room of a multi-room booking. Use the same pair on
+traveler notices. A reservation can include `Room type ID`. If the
+allocation is unknown, include that type and omit Unit. The relay keeps
+the notice for review and protects candidate rooms. Send a corrected
+notice with the same reference, a new Message-ID and a higher revision.
 
 For `vrbo/v1`, use `inquiry`, `pre-approval` or `request` without a
 reservation ID. These traveler notices require the rental inbox and
@@ -300,6 +308,46 @@ deadline for task 32 and supply the inspection record in `fields.evidence`.
 The server rechecks authorization at `start`. For tasks 25–27 also supply
 the original `thread` alongside the listing and receipt on both status
 outcomes. See the [Vrbo guide](vrbo-expedia-agoda.md#human-actions).
+
+### Expedia room delivery
+
+The approved recovery adapter supplies one normalized event per room
+stay. Use the lodging property for `listingId` and physical allocation for
+`externalUnitId`. Use `ABC/A` for both `recordId` and `reference` on every
+revision of this example. Supply the following `expedia` object alongside
+the ordinary event fields. Omit financial and guest data.
+
+```json
+{
+  "reservationId": "ABC", "roomStayId": "A", "roomTypeId": "suite",
+  "change": "confirmed",
+  "ratePlan": {"id":"standard","currency":"USD","pricingModel":"occupancy","occupancy":"single"}
+}
+```
+
+An amendment uses `change: amended` with state `confirmed`. Other changes
+use the normalized state name. A partial cancellation supplies just the
+affected room stay with its latest dates. An unallocated confirmation
+uses an empty externalUnitId. Resolve it by sending a higher revision with
+the verified allocation. Use identical stream positions and event IDs for
+repeat deliveries by poll and webhook.
+
+The [Expedia guide](vrbo-expedia-agoda.md#expedia-host-guide) exposes
+`lodging` and 14 local `nights` starting at optional `night=YYYY-MM-DD`.
+Manual outcomes require `allocation` plus `thread` for tasks 25–27.
+Only tasks 15 and 25 offer `dispatch` with the existing preparation ID,
+feature and mapping. Use `check` with the same identifiers after an
+interruption. A missing or mismatched receipt leaves the action pending.
+
+The approved free adapter accepts a POST with the [normalized request](../server/integration/channel/expedia_write.go)
+and the action UUID as Idempotency-Key. Query parameters are
+`operation=rate.update` or `operation=message.send` and `operationId`.
+Rates use integer minor units. For a lookup, use GET with
+`operation=operation.status` and the same operationId. Return HTTP 200
+with exactly `operationId`, original `operation`, `requestHash` (lowercase
+hex SHA-256 of the exact POST body), `state` set to `confirmed` and a
+nonempty `receipt` only after verifying the outcome. Preserve the original
+endpoint across checks. A response acknowledging a queue is insufficient.
 
 ## Invitations
 

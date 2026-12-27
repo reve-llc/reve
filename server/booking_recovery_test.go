@@ -29,12 +29,16 @@ func (f *policyFixture) monitor(connection string, body any, code int) bookingMo
 	return v.Monitor
 }
 
-func TestRecoveryAirbnbAndVrbo(t *testing.T) {
+func TestRecoveryAirbnbAndVrbo(t *testing.T)  { testClosureRecovery(t, b.Airbnb) }
+func TestExpediaClosureRecovery(t *testing.T) { testClosureRecovery(t, b.Expedia) }
+
+func testClosureRecovery(t *testing.T, provider b.Channel) {
 	type result struct{ Stays, Closures, Confirmations int }
 	run := func(interrupted bool) result {
 		f := newInventoryFixture(t, casaID)
 		ctx := t.Context()
 		exec := func(sql string, args ...any) { t.Helper(); _, err := f.db.Exec(ctx, sql, args...); f.check(err) }
+		exec("UPDATE booking_connections SET channel=$1 WHERE id=$2", provider, f.id)
 		f.rules(f.second, b.OpAvailability, b.OpBlock, b.OpRelease)
 		var mapping string
 		f.check(f.db.QueryRow(ctx, "SELECT m.id FROM booking_mappings m JOIN booking_listings l ON l.id=m.listing_key WHERE l.connection_id=$1", f.id).Scan(&mapping))

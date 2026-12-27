@@ -16,6 +16,7 @@ import (
 // access to this provider account. The browser cannot supply a grant,
 // select a poll endpoint or retrieve its credential.
 type bookingSourceConfig struct {
+	Expedia       map[string]channel.ExpediaAccess     `json:"expedia,omitempty"`
 	Vrbo          map[string]channel.VrboAccess        `json:"vrbo,omitempty"`
 	BookingCom    map[string]channel.BookingRoomAccess `json:"bookingCom,omitempty"`
 	AdminID       string                               `json:"adminId"`
@@ -92,8 +93,15 @@ func (cfg bookingSourceConfig) capabilities(method b.ConnectionMethod) []b.Capab
 					extra = append(extra, b.OpAcknowledge, b.OpOperationStatus)
 				}
 			}
+			if cfg.Account.Channel == b.Expedia {
+				for _, op := range []b.Operation{b.OpOperationStatus, b.OpSendMessage, b.OpUpdateRates} {
+					if cfg.lodgingScope(op) && cfg.lodgingScope(b.OpOperationStatus) {
+						extra = append(extra, op)
+					}
+				}
+			}
 			extra = append(extra, b.OpChanges)
-			if cfg.Approval.Allows(b.OpNotifications) && (cfg.Account.Channel != b.Vrbo || cfg.managerWebhooks()) {
+			if cfg.Approval.Allows(b.OpNotifications) && (cfg.Account.Channel != b.Expedia || cfg.lodgingScope(b.OpNotifications)) && (cfg.Account.Channel != b.Vrbo || cfg.managerWebhooks()) {
 				extra = append(extra, b.OpNotifications)
 			}
 		}
@@ -137,6 +145,9 @@ func approvedAPI(ctx context.Context, tx pgx.Tx, connection string, cfg bookingS
 			if !bookingText(a.Manager) || !a.AllowsManager(b.OpReservations) || !a.AllowsManager(b.OpChanges) {
 				return pgx.ErrNoRows
 			}
+		}
+		if cfg.Account.Channel == b.Expedia && !cfg.lodging(id, listing, room).Recovery() {
+			return pgx.ErrNoRows
 		}
 		if cfg.Account.Channel == b.BookingCom && !cfg.roomAccess(id, listing, room).Reservations() {
 			return pgx.ErrNoRows

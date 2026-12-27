@@ -49,6 +49,8 @@ const updateUnitProtection = `WITH targets AS MATERIALIZED (
 	UNION SELECT 'unprocessed',mapping_id,arrival,departure FROM booking_unapplied_dates WHERE unit_id=$1
 	UNION SELECT 'overlap',NULL,greatest(a.arrival,b.arrival),least(a.departure,b.departure)
 		FROM active a JOIN active b ON a.id<b.id AND a.arrival<b.departure AND b.arrival<a.departure
+	UNION SELECT 'dispute',h.mapping_id,h.arrival,h.departure FROM booking_expedia_holds h JOIN booking_mappings m ON m.id=h.mapping_id
+		WHERE m.unit_id=$1 AND h.resolved_at IS NULL
 	UNION SELECT 'dispute',NULL,a.arrival,a.departure FROM active a WHERE a.identity LIKE 'dispute:%'
 	UNION SELECT 'dispute',h.mapping_id,h.arrival,h.departure FROM booking_current_sources h
 		JOIN booking_sync_stays a ON a.id=h.stay_id WHERE a.unit_id=$1 AND h.state NOT IN ('cancelled','no_show')

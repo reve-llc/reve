@@ -74,8 +74,12 @@ func stageProviderDocument(ctx context.Context, tx pgx.Tx, admin string, s booki
 	if err != nil {
 		return err
 	}
-	if s.bookingComAPI() {
-		rooms, err := channel.DecodeBookingRooms([]byte(in.Payload))
+	if s.bookingComAPI() || s.Account.Channel == b.Expedia {
+		decode := channel.DecodeBookingRooms
+		if s.Account.Channel == b.Expedia {
+			decode = channel.DecodeExpediaRooms
+		}
+		rooms, err := decode([]byte(in.Payload))
 		if err != nil {
 			return invalidBooking(err.Error())
 		}
@@ -111,7 +115,7 @@ func stageRoomFixture(ctx context.Context, tx pgx.Tx, s bookingStream, in provid
 		return pgx.ErrNoRows
 	}
 	page := make([]bookingObservation, len(rooms))
-	profile, _ := channel.Lookup(b.BookingCom)
+	profile, _ := channel.Lookup(s.Account.Channel)
 	for i, r := range rooms {
 		target := m
 		target.ExternalUnitID = r.Unit
@@ -142,8 +146,10 @@ func stageRoomFixture(ctx context.Context, tx pgx.Tx, s bookingStream, in provid
 			key = fmt.Sprintf("%s/%d", key, i+1)
 		}
 		page[i] = bookingObservation{Position: in.Position + int64(i), EventID: key, RecordID: ref, Reference: ref, ListingID: m.ListingID,
-			ExternalUnitID: r.Unit, Revision: r.Revision, Arrival: r.Arrival, Departure: r.Departure, State: r.State, Gross: &stay.Charges[0].Value,
-			BookingCom: &bookingRoomEvent{Format: "fixture", Delivery: in.EventID, Count: len(rooms), Reservation: r.ID, RoomReservation: r.RoomReservation, RatePlan: r.RatePlan}}
+			ExternalUnitID: r.Unit, Revision: r.Revision, Arrival: r.Arrival, Departure: r.Departure, State: r.State, Gross: &stay.Charges[0].Value, Expedia: r.Expedia}
+		if s.bookingComAPI() {
+			page[i].BookingCom = &bookingRoomEvent{Format: "fixture", Delivery: in.EventID, Count: len(rooms), Reservation: r.ID, RoomReservation: r.RoomReservation, RatePlan: r.RatePlan}
+		}
 	}
 	return stageBookingPage(ctx, tx, s, page)
 }

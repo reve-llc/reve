@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/mail"
 	"net/textproto"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -113,14 +114,23 @@ func processBookingEmail(ctx context.Context, tx pgx.Tx, connection, admin, id s
 			disputed = &n
 		}
 		var rentalMapping string
-		if !route.Simulated && route.Account.Channel == integration.Vrbo {
+		if !route.Simulated && (route.Account.Channel == integration.Vrbo || route.Account.Channel == integration.Expedia) {
 			if err := work.QueryRow(ctx, `SELECT m.id FROM booking_mappings m JOIN booking_listings l ON m.listing_key=l.id
 				WHERE l.connection_id=$1 AND l.listing_id=$2 AND l.external_unit_id=$3 AND l.state='confirmed' AND m.ended_at IS NULL`,
 				connection, n.Listing, n.Unit).Scan(&rentalMapping); err != nil {
 				return err
 			}
-			rental := bookingSource(admin, route.Account).rentalAccess(rentalMapping, n.Listing, n.Unit)
-			if rental.Owner == "" || n.Kind == "message" && !rental.Inbox {
+			cfg := bookingSource(admin, route.Account)
+			if route.Account.Channel == integration.Expedia {
+				a := cfg.lodging(rentalMapping, n.Listing, n.Unit)
+				other := integration.OpConversations
+				if n.Reference == "" {
+					other = integration.OpInquiries
+				}
+				if n.RoomType != "" && n.RoomType != a.Type || !slices.Contains(a.Email, op) || n.Kind == "message" && !slices.Contains(a.Email, other) || len(parts.files) > 0 && !slices.Contains(a.Email, integration.OpAttachment) {
+					return checkMailRoute
+				}
+			} else if rental := cfg.rentalAccess(rentalMapping, n.Listing, n.Unit); rental.Owner == "" || n.Kind == "message" && !rental.Inbox {
 				return checkMailRoute
 			}
 		}
@@ -164,7 +174,7 @@ func processBookingEmail(ctx context.Context, tx pgx.Tx, connection, admin, id s
 				return checkMailRoute
 			}
 		}
-		if rentalMapping != "" && n.Thread != "" && bookingSource(admin, route.Account).Vrbo[rentalMapping].Inbox {
+		if route.Account.Channel == integration.Vrbo && rentalMapping != "" && n.Thread != "" && bookingSource(admin, route.Account).Vrbo[rentalMapping].Inbox {
 			if err := linkRentalThread(ctx, work, connection, rentalMapping, n.Thread); err != nil {
 				return err
 			}
@@ -195,7 +205,12 @@ func processBookingEmail(ctx context.Context, tx pgx.Tx, connection, admin, id s
 		// The savepoint withheld the ambiguous link. Keep credible dates on
 		// a confirmed assignment even when the sender reused a revision.
 		if disputed != nil && (errors.Is(err, pgx.ErrNoRows) || errors.As(err, &review)) {
-			if err = protectUnmatched(ctx, tx, connection, id, disputed.observation(1, id)); err != nil {
+			if disputed.RoomType != "" && errors.Is(err, pgx.ErrNoRows) {
+				s := bookingStream{ConnectionID: connection, Account: route.Account, Method: integration.Email}
+				if err = s.holdExpediaRooms(ctx, tx, disputed.observation(1, id), disputed.RoomType); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+					return err
+				}
+			} else if err = protectUnmatched(ctx, tx, connection, id, disputed.observation(1, id)); err != nil {
 				return err
 			}
 		}

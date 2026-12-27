@@ -87,12 +87,16 @@ func (h hostScope) apply(ctx context.Context, tx pgx.Tx, v hostView, in hostComm
 			}
 		}
 		if target := in.Fields["thread"]; target != "" {
+			if !v.lodgingInbox() {
+				return workConflict("Verify traveler messaging access in Partner Central.")
+			}
 			if v.Rental != nil && !v.Rental.Inbox {
 				return workConflict("Verify the Vrbo rental inbox before preparing a traveler action.")
 			}
 			err := tx.QueryRow(ctx, `SELECT id FROM guest_threads WHERE connection_id=$1 AND unit_id=$2 AND external_id=$3
                 AND NOT ambiguous AND NOT purged AND retain_until>now() AND ($4 OR host_mapping=$5)
-                AND ($6 OR reply_until>now()) FOR UPDATE`, h.connection, h.unit, target, h.simulated, h.mapping, f.Number == 31).Scan(&thread)
+                AND ($6 OR reply_until>now()) AND CASE WHEN reference='' THEN $7::boolean ELSE $8::boolean END FOR UPDATE`,
+				h.connection, h.unit, target, h.simulated, h.mapping, f.Number == 31, v.threadAccess(b.OpInquiries), v.threadAccess(b.OpConversations)).Scan(&thread)
 			if err != nil {
 				return err
 			}
@@ -130,9 +134,17 @@ func (h hostScope) apply(ctx context.Context, tx pgx.Tx, v hostView, in hostComm
 		return workConflict("This preparation already has a recorded outcome.")
 	}
 	switch in.Action {
-	case "start":
+	case "start", "dispatch":
+		if in.Action == "dispatch" && v.Lodging == nil {
+			return pgx.ErrNoRows
+		}
 		if started != nil || !current || !threadValid {
 			return workConflict("Check the latest stay, conversation and action status before proceeding.")
+		}
+		if v.Lodging != nil {
+			if err := h.lodgingStart(ctx, tx, v, in, f, fields); err != nil {
+				return err
+			}
 		}
 		if v.Rental != nil {
 			if err := h.checkRentalStart(ctx, tx, f, fields); err != nil {
@@ -196,6 +208,11 @@ func (h hostScope) apply(ctx context.Context, tx pgx.Tx, v hostView, in hostComm
 	case "verified", "unchanged":
 		if started == nil || !bookingText(in.Receipt) || in.Listing != h.listing {
 			return invalidBooking("Check the listing ID and supply a provider receipt or status reference.")
+		}
+		if v.Lodging != nil {
+			if in.Allocation != h.room || f.Number >= 25 && f.Number <= 27 && in.Thread != fields["thread"] {
+				return invalidBooking("Check the original Expedia allocation and traveler thread.")
+			}
 		}
 		if v.Rental != nil && f.Number >= 25 && f.Number <= 27 && in.Thread != fields["thread"] {
 			return invalidBooking("Confirm the traveler thread after checking the Vrbo inbox.")

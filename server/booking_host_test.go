@@ -46,6 +46,10 @@ func newHostForChannel(t *testing.T, property, name string, provider b.Channel) 
 	f.path = f.base + "/host?propertyId=" + property + "&unitId=" + l.UnitID + "&listingKey=" + l.Key
 	v := f.host(hostCommand{}, 200)
 	f.mapping = v.Mapping
+	if provider == b.Expedia {
+		f.binding.Expedia = testExpediaAccess(f.mapping)
+		f.bind()
+	}
 	if provider == b.Vrbo {
 		f.binding.Vrbo = testVrboRental(name, f.mapping)
 		f.bind()
@@ -229,7 +233,10 @@ func TestBookingComHostActions(t *testing.T) {
 func testHostActions(t *testing.T, provider b.Channel) {
 	f := newHostForChannel(t, villaID, "Villa Jacaranda", provider)
 	dashboard := "https://www.airbnb.com/"
-	if provider == b.BookingCom {
+	if provider == b.Expedia {
+		dashboard = "https://www.expediapartnercentral.com/"
+		f.send("reservation", expediaMail)
+	} else if provider == b.BookingCom {
 		dashboard = "https://admin.booking.com/"
 		f.send("reservation", bookingComMail)
 		f.binding.BookingCom = map[string]channel.BookingRoomAccess{f.mapping: testBookingRoom("room", "ota-xml")}
@@ -244,11 +251,14 @@ func testHostActions(t *testing.T, provider b.Channel) {
 	f.send("question", hostMessage)
 	values := map[string]string{"reference": "ABC", "thread": "guest-thread", "amount": "20.50", "currency": "USD", "sales": "pause",
 		"arrival": "2096-06-01", "departure": "2096-06-04", "deadline": "2096-05-10T10:00:00Z", "before": "old", "after": "new",
-		"minimum": "3", "inventory": "block", "quantity": "0", "ratePlan": "standard", "occupancy": "single", "decision": "decline", "type": "PDF", "checkin": "allowed", "checkout": "closed"}
+		"minimum": "3", "inventory": "block", "quantity": "0", "ratePlan": "standard", "occupancy": "single", "pricingModel": "occupancy", "roomType": "suite", "decision": "decline", "type": "PDF", "checkin": "allowed", "checkout": "closed"}
 	v := f.host(hostCommand{}, 200)
 	for i, feature := range v.Features {
 		t.Run(feature.Name, func(t *testing.T) {
 			prefix := dashboard
+			if provider == b.Expedia && feature.Number == 22 {
+				prefix = "https://www.expedia.com/"
+			}
 			if provider == b.BookingCom && feature.Number == 22 {
 				prefix = "https://www.booking.com/"
 			}
@@ -285,7 +295,7 @@ func testHostActions(t *testing.T, provider b.Channel) {
 				cmd.Fields["reference"] = "PAST"
 				cmd.Fields["deadline"] = f.binding.Vrbo[f.mapping].Damage["PAST"].Deadline
 			}
-			if provider == b.Vrbo && feature.Number == 27 {
+			if (provider == b.Vrbo || provider == b.Expedia) && feature.Number == 27 {
 				cmd.Fields["draft"] = "Other reply"
 			}
 			if feature.Number == 20 {
@@ -294,6 +304,17 @@ func testHostActions(t *testing.T, provider b.Channel) {
 			f.host(cmd, 200)
 			f.host(cmd, 200)
 			cmd.Action = "start"
+			if provider == b.Expedia {
+				access := f.binding.Expedia[f.mapping]
+				denied := access
+				denied.Manual = nil
+				f.binding.Expedia[f.mapping] = denied
+				f.bind()
+				f.host(cmd, 409)
+				f.binding.Expedia[f.mapping] = access
+				f.bind()
+				cmd.Allocation = "room"
+			}
 			if provider == b.Vrbo {
 				access := f.binding.Vrbo[f.mapping]
 				denied := access
@@ -327,7 +348,11 @@ func testHostActions(t *testing.T, provider b.Channel) {
 	f.expect("SELECT count(*) FROM booking_financial_lines", 0)
 	f.change(bookingChange{Action: "disconnect"}, 200)
 	off := f.host(hostCommand{}, 200)
-	if len(off.Methods) != 0 || len(off.Threads) != 1 || len(off.History) != 21 {
+	threads, visible := 1, 21
+	if provider == b.Expedia {
+		threads, visible = 0, 17
+	} // Withhold four private thread preparations on revocation.
+	if len(off.Methods) != 0 || len(off.Threads) != threads || len(off.History) != visible {
 		t.Fatal("disabled methods affected audit history")
 	}
 	for _, feature := range off.Features {

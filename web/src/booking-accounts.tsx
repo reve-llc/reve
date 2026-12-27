@@ -158,7 +158,7 @@ function Account({ account, properties, saving, change }: {
   return <>
     <section>
       <h2>Connection methods</h2>
-      {production && <p><strong>Production · read only.</strong> Calendar and verified email run independently once configured. The optional API needs a free approved adapter. Check external availability before accepting a booking.</p>}
+      {production && <p><strong>Production · approved sources only.</strong> Calendar and verified email run independently once configured. The optional API needs a free approved adapter. Check external availability before accepting a booking.</p>}
       <ul className="template-list">{Object.entries(methods).map(([method, label]) => {
         const access = account.methods.find(m => m.method === method);
         const enabled = access && !access.revoked;

@@ -39,6 +39,9 @@ func checkRentalCalendar(ctx context.Context, tx pgx.Tx, connection, mapping str
 		JOIN booking_mappings m ON m.listing_key=l.id
 		WHERE c.id=$1 AND m.id=$2 AND m.ended_at IS NULL AND l.state='confirmed'`, connection, mapping).
 		Scan(&admin, &account.Channel, &account.ExternalID, &simulated, &listing, &unit)
+	if err == nil && !simulated && account.Channel == b.Expedia && !bookingSource(admin, account).lodging(mapping, listing, unit).Calendar {
+		return pgx.ErrNoRows
+	}
 	if err != nil || simulated || account.Channel != b.Vrbo {
 		return err
 	}

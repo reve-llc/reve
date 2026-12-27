@@ -6,13 +6,16 @@ import { useSave } from "./scheduling";
 
 type Listing = { key: string; listingId: string; externalUnitId: string; propertyId: string; unitId: string; label: string };
 type Feature = { number: number; name: string; instruction: string; destination: string; operations: string[]; fields: string[] | null };
-type Action = { id: string; feature: number; fields: Record<string,string>; prepared: string; started: string | null;
+type Action = { bridge?:boolean; id: string; feature: number; fields: Record<string,string>; prepared: string; started: string | null;
   checked: string | null; outcome: string; receipt: string };
 type Room = { accommodationId:string; roomId:string; capacity:number; reservationFormat:string; messaging_api_rtb_enabled:boolean;
   ratePlans:{id:string; occupancy:string; currency:string}[] | null; connections:string[] | null };
 type Rental = { owner:boolean; calendar:boolean; inbox:boolean; manager:boolean; manual:string[] | null };
 type Damage = { arrangement:string; limitMinor:number; currency:string; checkout:string; deadline:string; filing:boolean };
-type View = { rental?:Rental; damage?:Record<string,Damage>; room?:Room; requirements?:Record<string,{approval:string;next:string}>; mapping: string; features: Feature[]; methods: Record<string,string[]>; approval: boolean; history: Action[];
+type Lodging = { roomTypeId:string; calendar:boolean; manual:string[] | null; changes:string[] | null;
+  ratePlans:{id:string; occupancy:string; currency:string; pricingModel:string}[] | null };
+type Night = {night:string; rooms:number; bookings:number; remaining:number; unassigned:number; oversold:boolean};
+type View = { nights?:Night[]; lodging?:Lodging; rental?:Rental; damage?:Record<string,Damage>; room?:Room; requirements?:Record<string,{approval:string;next:string}>; mapping: string; features: Feature[]; methods: Record<string,string[]>; approval: boolean; history: Action[];
   stays: { reference: string; arrival: string; departure: string; state: string }[];
   threads: { stage?:string; thread: string; reference: string; state: string; messages: string[] }[] };
 
@@ -26,7 +29,7 @@ const labels: Record<string,string> = {
   thread:"Guest thread", draft:"Draft text", type:"File type", private:"I checked privacy and recipient",
   review:"Review ID", rights:"I checked publication rights", case:"Case reference", eligibility:"Eligibility and evidence",
   evidence:"Authorized evidence reference", quantity:"Remaining rooms (0 to block, 1 to release)",
-  ratePlan:"Rate plan ID", occupancy:"Occupancy model",
+  ratePlan:"Rate plan ID", occupancy:"Occupancy", roomType:"Room type ID", pricingModel:"Pricing model",
 };
 const choices: Record<string,string[]> = {
   currency:["USD","DOP"], sales:["pause","resume"], inventory:["block","release"], checkin:["allowed","closed"],
@@ -36,6 +39,12 @@ function field(name: string, view: View) {
   const label = labels[name];
   if (["requestChecked","checked","private","rights","content","licensed"].includes(name)) return <label key={name}>
     <input name={name} type="checkbox" required value="yes" /> {label}</label>;
+  if (name === "roomType" && view.lodging?.roomTypeId) return <label key={name}>{label}
+    <input name={name} value={view.lodging.roomTypeId} readOnly/></label>;
+  if (name === "ratePlan" && view.lodging?.ratePlans?.length) return <label key={name}>{label}
+    <select name={name} required defaultValue=""><option value="" disabled>Choose a plan…</option>
+      {view.lodging.ratePlans.map(p => <option key={p.id+p.occupancy} value={p.id}>{p.id} · {p.pricingModel} · {p.occupancy} · {p.currency}</option>)}
+    </select></label>;
   if (name === "ratePlan" && view.room?.ratePlans?.length) return <label key={name}>{label}
     <select name={name} required defaultValue=""><option value="" disabled>Choose a plan…</option>
       {view.room.ratePlans.map(p => <option key={p.id} value={p.id}>{p.id} · {p.occupancy} · {p.currency}</option>)}
@@ -102,12 +111,13 @@ function Guide({initial,path,listing,provider,production}: {
   const [number,choose] = useState(5);
   const [id,setID] = useState(() => crypto.randomUUID());
   const [notice,setNotice] = useState("");
+  const [night,setNight] = useState(initial.nights?.[0]?.night || "");
   const {save,saving,error} = useSave();
   const f = view.features[number-1];
   const act = (action: string, body: object, success: string) => {
     setNotice("");
     void save(async () => {
-      const next = await api<View>(path, action === "refresh" ? {} : {method:"POST",body:{action,feature:number,mapping:view.mapping,...body}});
+      const next = await api<View>(night ? path+"&night="+encodeURIComponent(night) : path, action === "refresh" ? {} : {method:"POST",body:{action,feature:number,mapping:view.mapping,...body}});
       setView(next);
       if (action === "prepare") setID(crypto.randomUUID());
       setNotice(success);
@@ -119,15 +129,25 @@ function Guide({initial,path,listing,provider,production}: {
     if (data.deadline && !(view.rental && number === 32)) data.deadline = new Date(data.deadline).toISOString();
     return data;
   };
+  const write = number === 15 ? "rate.update" : number === 25 ? "message.send" : "";
+  const status = view.lodging && view.methods["operation.status"]?.includes("api");
+  const dispatch = status && write && view.methods[write]?.includes("api");
   const pending = view.history.filter(a => a.started && !a.checked);
   const history = view.history.filter(a => a.feature === number);
   const destination = <a href={f.destination} target="_blank" rel="noopener noreferrer">
     {number === 22 ? "Guest trips link" : "Open " + provider + " in a new tab"}</a>;
   return <>
-    <p>{production ? "Production · authorized reads" : "Synthetic · sample data only"} · All preparations stay in Reve.
+    <p>{view.lodging ? "Production · review each Expedia permission" : production ? "Production · authorized reads" : "Synthetic · sample data only"} · Preparations stay in Reve until you act.
       {" "}No automated site actions or paid services. Keep private details out of drafts.</p>
     {view.approval && <p role="alert" className="error">Admin approval required for this unit. Instant bookings remain possible until closure is verified.</p>}
     <p><Link to={"/workspace/properties/"+listing.propertyId+"/reservations"}>Property calendar and closures</Link></p>
+    {view.lodging && <details open={[2,13,14,15,17,19].includes(number)}>
+      <summary>Expedia property {listing.listingId} · Allocation {listing.externalUnitId}</summary>
+      <p>Room type · {view.lodging.roomTypeId || "Resolve the allocation in Partner Central"}</p>
+      <p>Rate plans · {view.lodging.ratePlans?.map(p => [p.id,p.pricingModel,p.occupancy,p.currency].join(" · ")).join(", ") || "Verify rates and pricing models in Partner Central"}</p>
+      <p>{view.lodging.calendar ? "Calendar sharing authorized" : "Check calendar eligibility in Partner Central"}</p>
+      <p>API imports · {view.methods["reservation.read"]?.includes("api") ? view.lodging.changes?.join(", ") : "Unavailable. Check verified notices and Partner Central."}</p>
+    </details>}
     {view.rental && <details open={number === 2 || number === 18 || number === 32}>
       <summary>Vrbo listing {listing.listingId} · Rental unit {listing.externalUnitId}</summary>
       <p>{view.rental.owner ? "Rental owner verified" : "Check rental owner access"} · {view.rental.calendar ? "Calendar sharing authorized" : "Verify calendar sharing"}</p>
@@ -149,7 +169,7 @@ function Guide({initial,path,listing,provider,production}: {
       <p>{f.instruction}</p>
       <details><summary>Permissions for this listing</summary>
         {f.operations.map(op => <p key={op}>{op} · {view.methods[op]?.join(", ") || "Remote route unavailable"}
-          {view.rental && f.fields && (view.rental.manual?.includes(op) ? " · Manual permission checked" : " · Verify manual permission with the owner")}
+          {(view.rental || view.lodging) && f.fields && op !== "operation.status" && ((view.rental || view.lodging)?.manual?.includes(op) ? " · Manual permission checked" : " · Verify manual permission with the owner")}
           {!view.methods[op]?.length && view.requirements?.[op] && <> · {view.requirements[op].approval}. {view.requirements[op].next}</>}
         </p>)}
         <p>Provider program, host consent and each operation scope require separate approval. Manual checks never grant automation.</p>
@@ -159,6 +179,7 @@ function Guide({initial,path,listing,provider,production}: {
     {error && <p role="alert" className="error">{error}</p>}
     {notice && <p role="status">{notice}</p>}
     {!f.fields && production && <p>{destination}</p>}
+    {view.lodging && f.fields && <p>Check restricted actions with the authorized owner in Partner Central. {pending.some(a => a.feature === number) ? null : destination}</p>}
     {number >= 34 && <Link to="/workspace/booking-accounting">Simulated booking accounting</Link>}
     {number === 5 && <details>
       <summary>Link an anonymous calendar block</summary>
@@ -171,6 +192,18 @@ function Guide({initial,path,listing,provider,production}: {
         <button disabled={saving}>Verify and link</button>
       </form>
     </details>}
+    {view.lodging && (number === 13 || number === 14) && <>
+      <form className="task-form" onSubmit={e => {e.preventDefault();act("refresh",{},"Nightly availability updated.");}}>
+        <label>First night to compare<input type="date" required value={night} onChange={e => setNight(e.target.value)}/></label>
+        <button disabled={saving}>Compare 14 nights</button>
+      </form>
+      <p>Local inventory includes holds, maintenance and disputed nights. Verify the count in Partner Central before reopening sales.</p>
+      {!view.nights?.length && <p>Confirm the room type and physical allocations first.</p>}
+      {view.nights?.map(n => <p key={n.night}><strong>{n.night}</strong> · {n.remaining} of {n.rooms} available · {n.bookings} booked
+        {n.unassigned > 0 && <strong> · {n.unassigned} unassigned</strong>}
+        {n.oversold && <strong className="error"> · Oversold</strong>}
+      </p>)}
+    </>}
     {view.room && production && number >= 23 && number <= 27 && <p>
       {view.room.messaging_api_rtb_enabled ? "Request-to-book messaging checked. Verify the reply window and recipient."
         : "Pre-booking replies are held. Check the Extranet inbox before the request expires."} {destination}
@@ -191,6 +224,7 @@ function Guide({initial,path,listing,provider,production}: {
       <summary>{a.outcome || (a.started ? "Awaiting status check" : "Prepared locally")} · {new Date(a.prepared).toLocaleString()}</summary>
       {Object.entries(a.fields).map(([name,value]) => <p key={name}><strong>{labels[name]}</strong> · {value}</p>)}
       {a.checked ? <p>{a.receipt} · {new Date(a.checked).toLocaleString()}</p> : a.started ? <>
+        {a.bridge && status && <button disabled={saving} onClick={() => act("check",{id:a.id},"Check the result below. An outstanding action still needs verification.")}>Check API receipt</button>}
         <p>Check the exact listing and result. Do not repeat an uncertain change. {production && destination}</p>
         <form className="task-form" onSubmit={e => {
           const {outcome,...data} = values(e);
@@ -198,7 +232,8 @@ function Guide({initial,path,listing,provider,production}: {
         }}>
           <label>Confirm channel listing ID<input name="listing" required maxLength={160}/></label>
           <label>Receipt or checked status reference<input name="receipt" required maxLength={160}/></label>
-          {view.rental && number >= 25 && number <= 27 && <label>Confirm traveler thread ID<input name="thread" required maxLength={160}/></label>}
+          {view.lodging && <label>Confirm Expedia allocation ID<input name="allocation" required maxLength={160}/></label>}
+          {(view.rental || view.lodging) && number >= 25 && number <= 27 && <label>Confirm traveler thread ID<input name="thread" required maxLength={160}/></label>}
           {a.fields.decision === "accept" && <label>Verified confirmation code<input name="reference" maxLength={160}/></label>}
           <label>Observed result<select name="outcome" required defaultValue=""><option disabled value="">Choose…</option>
             <option value="verified">Verified as prepared</option><option value="unchanged">Verified no change</option>
@@ -206,6 +241,10 @@ function Guide({initial,path,listing,provider,production}: {
           <button disabled={saving}>Record status</button>
         </form>
       </> : <div className="work-actions">
+        {dispatch && (number === 15 || view.threads.some(t => t.thread === a.fields.thread && t.state)) &&
+          <button disabled={saving} onClick={() => act("dispatch",{id:a.id},"Check the result below. Verify outstanding actions before retrying.")}>
+            {number === 15 ? "Send rate update via API" : "Send traveler reply via API"}
+          </button>}
         <button disabled={saving} onClick={() => act("start",{id:a.id},"Awaiting a status check. No action sent.")}>Start manual check</button>
         <button disabled={saving} className="secondary" onClick={() => act("discarded",{id:a.id},"Preparation discarded.")}>Discard</button>
       </div>}

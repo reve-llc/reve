@@ -9,7 +9,7 @@ import (
 const expediaLodging = "https://developers.expediagroup.com/supply/lodging"
 
 func init() {
-	register(Profile{Channel: b.Expedia, Name: "Expedia", Evidence: expediaLodging,
+	register(Profile{Guide: &Guide{Dashboard: partnerCentral, Inbox: partnerCentral, Claims: partnerCentral, Trips: "https://www.expedia.com/trips", ClaimName: "Partner Central", customize: expediaGuide}, Channel: b.Expedia, Name: "Expedia", Evidence: expediaLodging,
 		Onboarding:  "Verify lodging connectivity partner access and property enrollment. Map room types and rate plans before inventory changes.",
 		Requirement: expediaRequirement, Encode: encodeExpedia, Decode: decodeExpedia})
 }
@@ -29,7 +29,8 @@ func expediaRequirement(op b.Operation) Requirement {
 	}
 }
 
-// The synthetic retrieval response must identify exactly one room.
+// The original single-room fixture has no allocation fields. Qualified
+// deliveries always name a room stay and a physical allocation, even on cancellation.
 type expediaBooking struct {
 	Partner  string        `json:"partnerAccount"`
 	Property string        `json:"propertyId"`
@@ -39,11 +40,16 @@ type expediaBooking struct {
 	Rooms    []expediaRoom `json:"roomStays"`
 }
 type expediaRoom struct {
-	ID        string `json:"roomTypeId"`
-	Arrival   string `json:"checkInDate"`
-	Departure string `json:"checkOutDate"`
-	Currency  string `json:"currencyCode"`
-	Gross     *int64 `json:"totalMinor"`
+	Stay       string `json:"roomStayId,omitempty"`
+	Allocation string `json:"allocationId,omitempty"`
+	Plan       string `json:"ratePlanId,omitempty"`
+	Model      string `json:"pricingModel,omitempty"`
+	Occupancy  string `json:"occupancy,omitempty"`
+	ID         string `json:"roomTypeId"`
+	Arrival    string `json:"checkInDate"`
+	Departure  string `json:"checkOutDate"`
+	Currency   string `json:"currencyCode"`
+	Gross      *int64 `json:"totalMinor"`
 }
 
 func encodeExpedia(r Record) ([]byte, error) {
@@ -56,14 +62,41 @@ func encodeExpedia(r Record) ([]byte, error) {
 }
 
 func decodeExpedia(data []byte) (Record, error) {
-	var r expediaBooking
-	if !singleJSON(data, &r) || len(r.Rooms) != 1 || r.Rooms[0].Gross == nil {
+	rooms, err := DecodeExpediaRooms(data)
+	if err != nil || len(rooms) != 1 || rooms[0].Expedia != nil {
 		return Record{}, ErrRecord
+	}
+	return rooms[0].Record, nil
+}
+
+func DecodeExpediaRooms(data []byte) ([]BookingFixtureRoom, error) {
+	var r expediaBooking
+	if len(data) > 16384 || !singleJSON(data, &r) || len(r.Rooms) < 1 || len(r.Rooms) > 50 {
+		return nil, ErrRecord
 	}
 	state := map[string]string{"BOOKED": "confirmed", "MODIFIED": "confirmed", "CHECKED_IN": "active", "CHECKED_OUT": "completed", "CANCELLED": "cancelled", "NO_SHOW": "no_show"}[r.Status]
 	if state == "" {
-		return Record{}, ErrRecord
+		return nil, ErrRecord
 	}
-	room := r.Rooms[0]
-	return Record{Account: r.Partner, Listing: r.Property, Unit: room.ID, ID: r.ID, Revision: r.Revision, State: state, Arrival: room.Arrival, Departure: room.Departure, Currency: room.Currency, Amount: *room.Gross}, nil
+	seen := map[string]bool{}
+	var rooms []BookingFixtureRoom
+	for _, room := range r.Rooms {
+		if room.Gross == nil {
+			return nil, ErrRecord
+		}
+		v := BookingFixtureRoom{Record: Record{Account: r.Partner, Listing: r.Property, Unit: room.ID, ID: r.ID, Revision: r.Revision, State: state, Arrival: room.Arrival, Departure: room.Departure, Currency: room.Currency, Amount: *room.Gross}}
+		if len(r.Rooms) > 1 || room.Stay != "" || room.Allocation != "" || room.Plan != "" || room.Model != "" || room.Occupancy != "" {
+			d := ExpediaStay{Reservation: r.ID, Stay: room.Stay, Type: room.ID, Plan: ExpediaPlan{room.Plan, room.Currency, room.Model, room.Occupancy}, Change: state}
+			if r.Status == "MODIFIED" {
+				d.Change = "amended"
+			}
+			if room.Stay == "" || !BookingID.MatchString(room.Allocation) || seen["allocation:"+room.Allocation] || seen["stay:"+room.Stay] || !d.Valid(BookingReference(r.ID, room.Stay), state) {
+				return nil, ErrRecord
+			}
+			seen["allocation:"+room.Allocation], seen["stay:"+room.Stay] = true, true
+			v.Unit, v.RoomReservation, v.Expedia = room.Allocation, room.Stay, &d
+		}
+		rooms = append(rooms, v)
+	}
+	return rooms, nil
 }

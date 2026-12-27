@@ -8,6 +8,7 @@ import (
 	"mime"
 	"net/http"
 	"net/mail"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -204,7 +205,7 @@ func (a *app) bookingEmail(w http.ResponseWriter, r *http.Request, u user) {
 			if err != nil {
 				return err
 			}
-			if !route.Simulated && route.Account.Channel == integration.Vrbo {
+			if !route.Simulated && (route.Account.Channel == integration.Vrbo || route.Account.Channel == integration.Expedia) {
 				var mapping, listing, unit string
 				err := tx.QueryRow(ctx, `SELECT m.id,l.listing_id,l.external_unit_id FROM booking_email_files f JOIN booking_email_notices n ON n.id=f.notice_id
 					JOIN guest_messages g ON g.id=n.guest_message_id JOIN guest_threads t ON t.id=g.thread_id
@@ -213,7 +214,13 @@ func (a *app) bookingEmail(w http.ResponseWriter, r *http.Request, u user) {
 				if err != nil {
 					return err
 				}
-				if !bookingSource(u.ID, route.Account).rentalAccess(mapping, listing, unit).Inbox {
+				cfg := bookingSource(u.ID, route.Account)
+				if route.Account.Channel == integration.Expedia {
+					a := cfg.lodging(mapping, listing, unit)
+					if !slices.Contains(a.Email, integration.OpAttachment) || !slices.Contains(a.Email, integration.OpMessages) {
+						return pgx.ErrNoRows
+					}
+				} else if !cfg.rentalAccess(mapping, listing, unit).Inbox {
 					return pgx.ErrNoRows
 				}
 			}
