@@ -581,3 +581,26 @@ Villa retained access.
 These tests used synthetic fixtures, including the production handlers.
 No live grant, provider format, calendar, mailbox, traveler, external write
 or financial transfer was certified.
+
+## Property listing rehearsal
+
+Use the dedicated PostgreSQL database above, local Chrome and the dependencies in `scripts/owner-browser`. Run from the repository root.
+
+```sh
+go test -race -count=1 -run '^TestPropertyListing|^TestDirectPublication|^Test.*HostActions$' ./server
+npm --prefix web run build
+REVE_TEST_PROVIDER=airbnb go test -count=1 -run '^TestHostGuideClients$' ./server
+```
+
+These checks passed with synthetic data, local provider bindings and the Go API. No vendor received a request. No live listing, paid connector or real booking was activated.
+
+| Check | Observed result |
+| --- | --- |
+| React in local Chrome at 390 and 1280 CSS pixels | On Casa Maré and Villa Jacaranda the Admin previewed details, saved a shared draft and published its own Direct version. Both public pages showed the edited title and policies. The Airbnb manual publication on each property stayed unverified after refresh. |
+| `TestPropertyListingCreationRecovery` | For each property, uninterrupted completion and a lost handoff response followed by lookup produced identical content, one creation start, one external draft and one mapping on the selected unit. Redelivery, a second start and competing reassignment could not create another listing. |
+| `TestPropertyListingChannels` | Airbnb, Booking.com, Vrbo, Expedia and Agoda each completed manual publication, pause, resume and unlist with separate readbacks. Each retained one published Direct listing. Wrong room, wrong property, stale revision, missing permission and disconnection failed closed. The Vrbo calendar and confirmation protected one future stay. The guest thread remained readable throughout. New acceptance was blocked after pause and unlisting. A resumed acceptance used separate dates from the prior disputed request. |
+| `TestPropertyListingMediaAndConflicts`, `TestPropertyListingGuideRevision` | Invalid media and another property's photo failed. Withdrawal stopped public photo access. The imported title was accepted without replacing the description or photo. Matching channel changes during verification succeeded. Competing guide starts and stale edits after pause and resume failed. |
+| `TestPropertyListingExistingGuest` | The simulator refused a new reservation after unlisting, accepted a change and cancellation on the existing stay and left the other property unchanged. |
+| `TestDirectPublication` group | A new home received a public handle and a simulated request. Published capacity, price and currency controlled search. Withdrawal blocked a new request and inquiry conversion while retaining messages and the original request decision. A concurrent pause beat a stale sales attempt. |
+
+For a separately authorized live check, follow the [Admin flow](roles/admin/FLOWS.md#manage-property-listings-on-web). Compare the host dashboard against the exact account, assignment and saved revision. Check existing bookings and guest access after a change. Record the observed outcome and receipt privately. If the result is uncertain, keep the check open and look up the original action. Synthetic results confer no provider access.

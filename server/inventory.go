@@ -140,13 +140,14 @@ type inventoryDecision struct {
 
 type inventorySnapshot struct {
 	inventoryNight
-	Source    string
-	Owned     bool
-	Unrouted  bool
-	Uncertain string
-	Retries   map[string]string
-	Observed  map[string]inventoryObservation
-	Decisions map[string]inventoryDecision
+	Source      string
+	Owned       bool
+	Unrouted    bool
+	SalesClosed bool
+	Uncertain   string
+	Retries     map[string]string
+	Observed    map[string]inventoryObservation
+	Decisions   map[string]inventoryDecision
 }
 
 // Use local dates throughout. An imported stay already occupies the originating
@@ -166,6 +167,8 @@ func (t inventoryTarget) snapshot(ctx context.Context, tx pgx.Tx, day string) (i
             FROM booking_proposals WHERE workflow='inventory' AND request->>'mappingId'=$3::uuid::text
                 AND request->>'night'=$2::date::text ORDER BY request->>'field',created_at DESC) d),
         EXISTS(SELECT FROM booking_guarded_dates WHERE unit_id=$1 AND arrival<=$2 AND departure>$2),
+        EXISTS(SELECT FROM booking_listings l JOIN booking_mappings m ON m.listing_key=l.id
+            WHERE m.id=$3 AND l.sales_state IN ('paused','unlisted','draft')),
         COALESCE((SELECT d.id::text FROM booking_inventory_deliveries d LEFT JOIN booking_inventory_observations o
             ON o.mapping_id=d.mapping_id AND o.night=d.night AND o.field='remaining' WHERE d.mapping_id=$3 AND d.night=$2
             AND (d.outcome='pending' OR (d.id,d.value) IS DISTINCT FROM (o.operation_id,o.value))),'')
@@ -182,7 +185,7 @@ func (t inventoryTarget) snapshot(ctx context.Context, tx pgx.Tx, day string) (i
             ) origin ON true WHERE s.unit_id=$1 AND s.arrival<=$2 AND s.departure>$2
                 AND s.state NOT IN ('cancelled','no_show')) holds
         LEFT JOIN booking_inventory_nights n ON n.unit_id=$1 AND n.night=$2`, t.Unit, day, t.Mapping, t.Connection).
-		Scan(&s.Revision, &s.Settings, &s.Bookings, &s.Blocks, &s.Source, &s.Owned, &s.Unrouted, &s.Retries, &s.Observed, &s.Decisions, &guarded, &s.Uncertain)
+		Scan(&s.Revision, &s.Settings, &s.Bookings, &s.Blocks, &s.Source, &s.Owned, &s.Unrouted, &s.Retries, &s.Observed, &s.Decisions, &guarded, &s.SalesClosed, &s.Uncertain)
 	if err != nil {
 		return s, err
 	}
@@ -230,6 +233,8 @@ func (s inventorySnapshot) differences(p bookingPolicy, mapping string) []invent
 			d.Status, d.Reason = "channel_only", "No local value set."
 		case key == "remaining" && s.Uncertain != "":
 			d.Status, d.Reason, d.Decision = "pending", "Check the original operation. A replacement write is unsafe.", s.Uncertain
+		case key == "remaining" && s.SalesClosed && value == "1":
+			d.Status, d.Reason = "source", "Sales are closed for this listing. Keep the channel closed."
 		case key == "remaining" && p.direct():
 			d.Status, d.Reason = "source", "Direct Reve uses this unit’s inventory."
 		case key == "remaining" && s.Owned:

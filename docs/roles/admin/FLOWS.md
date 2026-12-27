@@ -104,3 +104,11 @@ Open Configure schedule. Ask to start immediately. Compare the original, create 
 ## Supplies
 
 Open All → Supplies → Setup. Configure the group, items and staff, then enable the counted property. Review Available work and Assigned work. Use Property targets to schedule an urgent shortage or record an exception. See [Storage and fulfillment](../../stock.md).
+
+## Manage property listings on web
+
+1. In **Properties → Booking accounts → Property listings**, choose the property and **Shared property draft**. Open **Preview property details**. Check the public name, location and photos. **Fill empty fields** leaves existing entries alone. Add licensed photos, choose the cover and **Save draft**. Incomplete drafts stay private.
+2. Choose **Direct Reve** or a channel account and mapped unit. Compare **Preview shared draft** with the channel version. Check the capacity, currency, nightly price, plan where applicable and guest policies. Save the channel draft separately. For changed imports choose **Keep my draft** or **Use channel value** for each conflicting field. After a stale save, **Refresh listing** and compare the latest saved draft with unsent edits.
+3. For a new external listing choose **Create for** the physical unit. Check the account for an existing listing before starting. Complete the authorized checklist once. If a response is missing, look up the original action in the host dashboard. Record the exact IDs, title and status reference. Only a confirmed absence permits another attempt. Open the resulting mapping to publish.
+4. Review the action and permissions. **Confirm publish** makes a Direct demo visible in [Stays](../guest/FLOWS.md#find-a-home). On an external channel, **Start manual action** leaves the requested change pending. Check the exact listing, room, dates and affected fields with the provider. Record the readback only after independent confirmation. Leave an uncertain action open.
+5. Use **Apply edits**, **Pause sales**, **Resume sales** or **Unlist** on the selected channel. Check future stays and the verified state after each change. Keep the connection active for the reservation calendar, guest history, claims and accounting. See the [listing rehearsal](../../booking-pilot.md#property-listing-rehearsal).

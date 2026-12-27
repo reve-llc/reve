@@ -17,3 +17,7 @@ See [direct booking rules](../../direct-bookings.md) and [photo disclosure](../.
 ## Request a stay by example
 
 Keep the demo hold and messages in the original browser. Offer a picker alongside speech.
+
+## Listing changes
+
+Use published content only. Hide withdrawn stays and their uploaded photos. Reject a stale new request or an inquiry converted to a hold after sales close. Preserve the original browser's messages, pending requests, confirmed trips and eligible issue reporting.

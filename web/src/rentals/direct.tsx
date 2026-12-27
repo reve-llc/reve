@@ -4,7 +4,7 @@ import { api, operationFor } from "../api";
 
 type Quote = { currency: string; amount: number };
 export type Trip = {
-  id: string; listing: string; arrival: string; departure: string; guests: number;
+  id: string; listing: string; title?: string; arrival: string; departure: string; guests: number;
   quote: Quote; state: string; until?: string;
   messages?: { guest: boolean; body: string; sentAt: string; files: string[] }[];
   cases?: { id: string; category: string; state: string; photos: { id: string; kind: string }[] }[];

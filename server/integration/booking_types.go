@@ -52,10 +52,11 @@ type BookingSource struct {
 }
 
 type Listing struct {
-	Source    BookingSource  `json:"source"`
-	Name      string         `json:"name"`
-	Amenities []string       `json:"amenities"`
-	Units     []RentableUnit `json:"units"`
+	Publication *ListingRevision `json:"publication,omitempty"`
+	Source      BookingSource    `json:"source"`
+	Name        string           `json:"name"`
+	Amenities   []string         `json:"amenities"`
+	Units       []RentableUnit   `json:"units"`
 }
 
 type RentableUnit struct {
@@ -252,4 +253,25 @@ type BookingAudit struct {
 	OperationID, EventID, Actor, Outcome string
 	Source                               BookingSource
 	At                                   time.Time
+}
+
+// ListingContent retains incomplete inputs verbatim until the Admin validates
+// them for a particular channel. Photo IDs never refer to operational evidence.
+type ListingContent struct {
+	Fields map[string]string `json:"fields"`
+	Photos []string          `json:"photos"`
+}
+
+type ListingRevision struct {
+	Revision       int64          `json:"revision"`
+	Content        ListingContent `json:"content"`
+	Verified       string         `json:"verified"`
+	Requested      string         `json:"requested"`
+	Operation      string         `json:"operation"`
+	ListingID      string         `json:"listingId"`
+	ExternalUnitID string         `json:"externalUnitId"`
+	UnitID         string         `json:"unitId"`
+	Receipt        string         `json:"receipt"`
+	// Source fields at the last explicit comparison, for conflict detection.
+	Baseline map[string]string `json:"baseline"`
 }

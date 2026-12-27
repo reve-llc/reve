@@ -10,12 +10,13 @@ const expedia = claims === "https://www.expediapartnercentral.com/";
 const vrbo = claims.startsWith("https://help.vrbo.com/");
 const browser = await chromium.launch({ channel: "chrome" });
 try {
-  const page = await browser.newPage({ viewport: { width: 390, height: 840 } });
+  const context = await browser.newContext({ viewport: { width: 390, height: 840 } });
+  const page = await context.newPage();
   const failures = [];
   page.setDefaultTimeout(8000);
   page.on("pageerror", error => failures.push(error.message));
   page.on("response", r => { if (r.status() >= 500) failures.push(r.status()); });
-  await page.route("**/*", route => {
+  await context.route("**/*", route => {
     const url = new URL(route.request().url());
     if (url.origin === base) return route.continue();
     failures.push(url.origin);
@@ -107,6 +108,7 @@ try {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
     }
   }
+  if (claims.startsWith("https://www.airbnb.com/")) await checkListings(page, base);
   assert.deepEqual(failures, []);
 } finally {
   await browser.close();
@@ -181,4 +183,51 @@ async function checkClaim(guide, task, who) {
   await guide.getByText("Status refreshed.").waitFor();
   await guide.locator("summary").filter({ hasText: "verified" }).first().click();
   await guide.getByText("manual-" + who).waitFor();
+}
+
+async function checkListings(page, base) {
+  const editor = page.locator("#property-listings");
+  await editor.getByText("Property listings", {exact:true}).click();
+  const button = name => editor.getByRole("button",{name, exact:true});
+  const channel = editor.getByLabel("Publication channel");
+  for (const [index, name] of ["Casa Maré", "Villa Jacaranda"].entries()) {
+    await editor.getByLabel("Listing property").selectOption({ label:name });
+    await channel.selectOption("shared");
+    await editor.getByText("Preview property details").click();
+    await button("Fill empty fields").click();
+    const title = name+" · Test retreat";
+    await editor.getByLabel("Public title").fill(title);
+    await button("Save draft").click();
+    await editor.getByText("Draft saved.").waitFor();
+    for (const id of ["direct",await channel.locator("option").filter({hasText:index?"Test Villa":"Test Casa"}).first().getAttribute("value")]) {
+      await channel.selectOption(id);
+      await editor.getByText("Preview shared draft").click();
+      await button("Fill empty fields").click();
+      assert.equal(await editor.getByLabel("Public title").inputValue(), title);
+      await button("Save draft").click();
+      await editor.getByText("Draft saved.").waitFor();
+      await button("Publish").click();
+      await editor.getByRole("checkbox").check();
+      if (id==="direct") {
+        await button("Confirm publish").click();
+        await editor.getByText("Verified · published").waitFor();
+        const guest=await page.context().newPage();
+        await guest.goto(base+"/stays");
+        await guest.getByRole("link",{name:"View "+title}).click();
+        await guest.getByText("Demo stay only. No payment is taken.").waitFor();
+        await guest.close();
+      } else {
+        await button("Start manual action").click();
+        await editor.getByText("Verified · unknown").waitFor();
+        await editor.getByLabel("Lookup result").waitFor();
+        await button("Refresh listing").click();
+        await editor.getByText("Latest status loaded.").waitFor();
+        await editor.getByText(/awaiting readback/).waitFor();
+      }
+      for (const width of [1280,390]) {
+        await page.setViewportSize({ width, height: 840 });
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),width);
+      }
+    }
+  }
 }

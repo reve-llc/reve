@@ -1,8 +1,12 @@
 # Direct booking pilot
 
-Use synthetic details only. The public site can take demo requests for Casa Maré and Villa Jacaranda. No payment, email, external message or paid connector is required. Guest access is tied to the browser. Clearing cookies or choosing **End guest access** ends access to those demo trips without cancelling them.
+Use synthetic details only. The public site can take demo requests for Casa Maré, Villa Jacaranda and additional homes explicitly published by an authorized Admin. No payment, email, external message or paid connector is required. Guest access is tied to the browser. Clearing cookies or choosing **End guest access** ends access to those demo trips without cancelling them.
 
 ## Enable a listing
+
+Use [Property listings](roles/admin/FLOWS.md#manage-property-listings-on-web) to review content and publish a Direct demo on a simulated unit. A new draft never changes the public version. Pause or unlist the publication to stop new sales while keeping the account available for existing trips. Resume restores the last published content.
+
+The original two pilot homes also support a shortcut with their bundled content.
 
 1. As the connecting Admin, open **Properties → Booking accounts**. If you already have an account, choose **Connect another account**.
 2. Expand **Direct stays** for the home. Choose the same physical unit used by the other channels and select **Enable direct demo requests**. A home with no units gets one whole-property unit. The direct account keeps that assignment. A listing cannot be published twice.
@@ -25,6 +29,8 @@ All paths below use the `/api/v1/direct` prefix. The separate `reve_guest` cooki
 
 | Method and path | Behavior |
 | --- | --- |
+| GET `/listings` | Public fields and ordered photos by slug. A null entry withdraws a bundled pilot home from Stays. |
+| GET `/photos/{id}` | Rechecks the currently published listing and its assignment before returning the approved JPEG. |
 | GET `/search?arrival=YYYY-MM-DD&departure=YYYY-MM-DD&guests=2` | Returns available catalog slugs and totals as `{amount,currency}`. |
 | POST or DELETE `/session` | Start or end guest access before writing. Returns 204. |
 | GET `/trips` or `/trips/{id}` | List this browser's trips or read a private trip with messages and cases. |

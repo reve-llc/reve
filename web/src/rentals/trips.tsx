@@ -5,7 +5,7 @@ import { listings } from "./catalog";
 import { path, problem, total, useGuestAction, type Trip } from "./direct";
 
 const label = (s: string) => s.replaceAll("_", " ");
-const property = (t: Trip) => listings.find(l => l.id === t.listing)?.name;
+const property = (t: Trip) => t.title || listings.find(l => l.id === t.listing)?.name || "Direct stay";
 
 export function GuestTrips() {
   const { id } = useParams();

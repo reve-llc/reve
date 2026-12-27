@@ -57,3 +57,7 @@ In booking tools, lead with property, unit, channel and sync state. On web label
 ## Supplies
 
 Keep storage configuration, assignments, cash review and company expenses in separate Supplies views. Show the location, remaining quantity and deadline with the next action. See [Storage and fulfillment](../../stock.md).
+
+## Property listings on web
+
+Place **Property listings** above the channel account selector. Lead with the property, publication channel and mapped unit. Keep draft revision, unsaved edits, requested change, verified state and existing stay count visible separately. Put field errors and conflict choices beside their values. Show photos in publication order. Place the action review after the saved content and keep outstanding readback ahead of another change.

@@ -156,3 +156,11 @@ Admin mapping, durable event import and delivery queue after a lost response.
 
 To exercise the owner-controlled browser with Chrome, follow the
 [synthetic browser setup](owner-browser.md).
+
+## Property listing revisions
+
+The Admin editor uses GET and POST `/api/v1/booking/listings?propertyId=…&target=…`. The target is `shared`, `direct`, an active mapping UUID or `new.<connection UUID>.<unit UUID>` for an unmapped rental. Each save includes the current revision. A conflict requires a fresh comparison. The immutable history records the Admin, target, operation, request, checked state, content and receipt. Upload JPEG or PNG files through POST `/api/v1/booking/listings/photos?propertyId=…`. Each listing supports eight ordered images. The server re-encodes them as JPEG and verifies the property and Admin on reuse.
+
+External changes use the existing human host dashboards. The calendar, relay, API recovery scopes and offline listing report cannot write listings. For a new listing the operator must explicitly bind the physical unit UUID to its property UUID in the account's `listingCreation` object in `REVE_BOOKING_SOURCES`. This authorizes recording a manual creation only. The Admin must search for existing records first, verify the exact draft and bind the returned IDs. Continue through the confirmed mapping. Check the current Booking.com room and plan, Vrbo owner and manual operations, Expedia allocation and plan or Agoda room and plan before proceeding. An outstanding checklist blocks competing starts and reassignment.
+
+Use **Add or update a listing** under Listings and units for a changed title or amenities verified on the channel. **Refresh listing** compares those fields with the saved baseline. Resolve each difference explicitly and verify other fields directly with the host before applying changes. Never infer publication from a confirmed mapping, successful import, submitted form or missing response.

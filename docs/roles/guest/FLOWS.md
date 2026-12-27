@@ -43,3 +43,7 @@ In **My trips**, choose **End guest access**. Cancel to keep the trip list. Conf
 ## Request a stay by example
 
 Choose the pictured home, dates and guest count. Check the dated total, confirm and open My trips. Use Messages to ask about arrival.
+
+## Return after a listing closes
+
+If a home no longer appears in Stays, open **My trips** in the original browser to review a prior request, contact the property or report an eligible issue. For a new request choose another published home. The [Admin](../admin/FLOWS.md#manage-property-listings-on-web) can still manage the original stay.

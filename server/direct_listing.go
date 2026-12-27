@@ -12,8 +12,7 @@ import (
 	b "github.com/reve-llc/reve/server/integration"
 )
 
-// Only the two public pilot listings can be mapped. Neither a property
-// name nor a channel import can publish a private record.
+// Bundled demo homes have fallback rates before their first public edit.
 type directListing struct {
 	slug, name string
 	capacity   int
@@ -26,8 +25,19 @@ var directListings = map[string]directListing{
 }
 
 func (in bookingChange) publishDirect(ctx context.Context, tx pgx.Tx, admin string, properties []string) error {
-	l, ok := directListings[in.PropertyID]
-	if !ok || !slices.Contains(properties, in.PropertyID) {
+	if _, ok := directListings[in.PropertyID]; !ok {
+		return pgx.ErrNoRows
+	}
+	return in.publishDirectListing(ctx, tx, admin, properties)
+}
+
+func (in bookingChange) publishDirectListing(ctx context.Context, tx pgx.Tx, admin string, properties []string) error {
+	l, pilot := directListings[in.PropertyID]
+	if !pilot {
+		l.slug = directSlug(in.PropertyID)
+		l.name = "Direct stay"
+	}
+	if !slices.Contains(properties, in.PropertyID) {
 		return pgx.ErrNoRows
 	}
 	err := tx.QueryRow(ctx, `INSERT INTO booking_connections(manager_id,simulated,channel,external_id)
@@ -52,9 +62,9 @@ func (in bookingChange) publishDirect(ctx context.Context, tx pgx.Tx, admin stri
 	if !validID(in.UnitID) {
 		return pgx.ErrNoRows
 	}
-	err = tx.QueryRow(ctx, `INSERT INTO booking_listings(connection_id,listing_id,external_unit_id,title,unit_name,amenities,review_property_id,state)
-        SELECT $1,$2,'home',$3,name,'{}',property_id,'confirmed' FROM booking_units WHERE id=$4 AND property_id=$5 AND simulated RETURNING id`,
-		in.ConnectionID, l.slug, l.name, in.UnitID, in.PropertyID).Scan(&in.Key)
+	err = tx.QueryRow(ctx, `INSERT INTO booking_listings(connection_id,listing_id,external_unit_id,title,unit_name,amenities,review_property_id,state,sales_state)
+        SELECT $1,$2,'home',$3,name,'{}',property_id,'confirmed',CASE WHEN $6 THEN 'published' ELSE 'draft' END FROM booking_units WHERE id=$4 AND property_id=$5 AND simulated RETURNING id`,
+		in.ConnectionID, l.slug, l.name, in.UnitID, in.PropertyID, pilot).Scan(&in.Key)
 	if err != nil {
 		return err
 	}
@@ -75,23 +85,24 @@ func (in bookingChange) publishDirect(ctx context.Context, tx pgx.Tx, admin stri
 }
 
 type directSource struct {
-	connection, admin, property, unit, today string
+	connection, admin, property, unit, today, state string
+	content                                         *b.ListingContent
 }
 
 func directAccount(ctx context.Context, tx pgx.Tx, slug string) (directSource, error) {
 	var s directSource
-	err := tx.QueryRow(ctx, `SELECT c.id,c.manager_id,u.property_id,u.id,
+	err := tx.QueryRow(ctx, `SELECT c.id,c.manager_id,u.property_id,u.id,l.sales_state,l.published_content,
         (clock_timestamp() AT TIME ZONE coalesce(nullif(a.settings->>'zone',''),j.zone,'America/Santo_Domingo'))::date::text
         FROM booking_connections c JOIN booking_listings l ON l.connection_id=c.id AND l.state='confirmed'
         JOIN booking_mappings m ON m.listing_key=l.id AND m.ended_at IS NULL
-        JOIN booking_units u ON u.id=m.unit_id
+        JOIN booking_units u ON u.id=m.unit_id AND u.simulated AND u.property_id=l.review_property_id
         JOIN property_members pm ON pm.property_id=u.property_id AND pm.user_id=c.manager_id
         JOIN users z ON z.id=c.manager_id AND z.role='manager'
         JOIN booking_policy p ON p.connection_id=c.id AND p.property_id=u.property_id AND p.simulator
         LEFT JOIN property_automation a ON a.property_id=u.property_id AND a.manager_id=c.manager_id
         LEFT JOIN job_profiles j ON j.manager_id=a.manager_id AND j.name=coalesce(a.profile,'Default')
-        WHERE c.simulated AND c.channel='direct' AND c.external_id=$1 AND l.listing_id=$1`, slug).Scan(&s.connection, &s.admin, &s.property, &s.unit, &s.today)
-	if err == nil && (slug == "" || directListings[s.property].slug != slug) {
+        WHERE c.simulated AND c.channel='direct' AND c.external_id=$1 AND l.listing_id=$1`, slug).Scan(&s.connection, &s.admin, &s.property, &s.unit, &s.state, &s.content, &s.today)
+	if err == nil && (slug == "" || directSlug(s.property) != slug) {
 		return s, pgx.ErrNoRows
 	}
 	return s, err
@@ -117,7 +128,18 @@ func (d directDates) nights() int {
 // A mixed-currency quote needs a human decision. Never infer an FX rate.
 func (s directSource) quote(ctx context.Context, tx pgx.Tx, d directDates, ref, except string) (inventoryMoney, error) {
 	var q inventoryMoney
-	l := directListings[s.property]
+	l, pilot := directListings[s.property]
+	currency := "USD"
+	if s.content != nil {
+		fields := s.content.Fields
+		l.slug = directSlug(s.property)
+		l.capacity, _ = strconv.Atoi(fields["capacity"])
+		l.nightly, _ = b.Money(fields["nightly"])
+		currency = fields["currency"]
+	}
+	if (!pilot && s.content == nil) || l.nightly <= 0 || (currency != "USD" && currency != "DOP") {
+		return q, workConflict("Check the published rate before requesting dates.")
+	}
 	start, _ := time.Parse(time.DateOnly, s.today)
 	nights := d.nights()
 	unavailable := workConflict("These dates or guest count are unavailable. Search again.")
@@ -146,7 +168,7 @@ func (s directSource) quote(ctx context.Context, tx pgx.Tx, d directDates, ref, 
 			return q, unavailable
 		}
 		if v.Rate == nil {
-			v.Rate = &inventoryMoney{Currency: "USD", Amount: l.nightly}
+			v.Rate = &inventoryMoney{Currency: currency, Amount: l.nightly}
 		}
 		for _, x := range []*inventoryMoney{v.Rate, v.Fee} {
 			if x == nil || x.Amount == 0 {
@@ -176,15 +198,23 @@ func (a *app) directSearch(w http.ResponseWriter, r *http.Request) {
 	result := map[string]inventoryMoney{}
 	ctx := r.Context()
 	err := pgx.BeginFunc(ctx, a.db, func(tx pgx.Tx) error {
-		for _, l := range directListings {
-			s, err := directAccount(ctx, tx, l.slug)
+		rows, err := tx.Query(ctx, "SELECT c.external_id"+directCatalog+" AND l.sales_state='published'")
+		slugs, err := collect(rows, err, pgx.RowTo[string])
+		if err != nil {
+			return err
+		}
+		for _, slug := range slugs {
+			s, err := directAccount(ctx, tx, slug)
 			if errors.Is(err, pgx.ErrNoRows) {
 				continue
 			}
 			if err != nil {
 				return err
 			}
-			d.Listing = l.slug
+			if s.state != "published" {
+				continue
+			}
+			d.Listing = slug
 			q, err := s.quote(ctx, tx, d, "", "")
 			var blocked *workFault
 			if errors.As(err, &blocked) {
@@ -193,7 +223,7 @@ func (a *app) directSearch(w http.ResponseWriter, r *http.Request) {
 			if err != nil {
 				return err
 			}
-			result[l.slug] = q
+			result[slug] = q
 		}
 		return nil
 	})
@@ -207,7 +237,7 @@ func (p bookingPolicy) direct() bool {
 // Called under the regular reservation locks, including on later Admin
 // approval. Never silently replace the amount presented to the guest.
 func (c reservationCommand) recheckDirect(ctx context.Context, tx pgx.Tx, p bookingPolicy, except string) error {
-	d := directDates{Listing: directListings[p.property].slug, Arrival: c.Arrival, Departure: c.Departure}
+	d := directDates{Listing: directSlug(p.property), Arrival: c.Arrival, Departure: c.Departure}
 	var original inventoryMoney
 	var contact bool
 	err := tx.QueryRow(ctx, `SELECT d.guests,d.amount,d.currency,
@@ -226,6 +256,9 @@ func (c reservationCommand) recheckDirect(ctx context.Context, tx pgx.Tx, p book
 	s, err := directAccount(ctx, tx, d.Listing)
 	if err != nil {
 		return err
+	}
+	if s.connection != p.connection || s.unit != c.UnitID || c.Kind == "request" && s.state != "published" {
+		return workConflict("New requests are closed. You can still message the property.")
 	}
 	q, err := s.quote(ctx, tx, d, c.Reference, except)
 	if err != nil {

@@ -141,6 +141,22 @@ func (h hostScope) apply(ctx context.Context, tx pgx.Tx, v hostView, in hostComm
 	}
 	switch in.Action {
 	case "start", "dispatch":
+		if f.Number >= 7 && f.Number <= 12 {
+			var pending bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_listing_heads WHERE target=$1 AND snapshot->>'requested'<>''
+				UNION ALL SELECT FROM booking_host_actions WHERE mapping_id=$1::text::uuid AND feature BETWEEN 7 AND 12
+				AND started_at IS NOT NULL AND checked_at IS NULL)`, h.mapping).Scan(&pending); err != nil {
+				return err
+			}
+			if pending {
+				return workConflict("Check the outstanding action under Property listings first.")
+			}
+		}
+		if fields["decision"] == "accept" || fields["inventory"] == "release" {
+			if err := checkListingSales(ctx, tx, h.connection, h.unit, h.mapping); err != nil {
+				return err
+			}
+		}
 		if in.Action == "dispatch" && v.Lodging == nil && v.Agoda == nil {
 			return pgx.ErrNoRows
 		}
@@ -240,6 +256,17 @@ func (h hostScope) apply(ctx context.Context, tx pgx.Tx, v hostView, in hostComm
 			}
 			if !accepted {
 				return workConflict("Wait for the verified confirmation code and matching dates.")
+			}
+		}
+		if in.Action == "verified" && f.Number >= 10 && f.Number <= 12 {
+			state := "published"
+			if f.Number == 12 {
+				state = "unlisted"
+			} else if fields["sales"] == "pause" {
+				state = "paused"
+			}
+			if err = h.recordGuideSales(ctx, tx, state, in); err != nil {
+				return err
 			}
 		}
 		_, err = tx.Exec(ctx, `UPDATE booking_host_actions SET outcome=$2,receipt=$3,checked_at=clock_timestamp() WHERE id=$1`, in.ID, in.Action, in.Receipt)

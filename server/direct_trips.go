@@ -68,6 +68,7 @@ type directCommand struct {
 
 type directTrip struct {
 	directDates
+	Title    string          `json:"title,omitempty"`
 	ID       string          `json:"id"`
 	Quote    inventoryMoney  `json:"quote"`
 	State    string          `json:"state"`
@@ -81,7 +82,7 @@ type directTrip struct {
 
 // Bind the session to the original inquiry, thread and converted stay.
 // No workspace profile, email, reservation reference or URL grants access.
-const tripQuery = `SELECT i.id,c.external_id,coalesce(s.arrival,i.arrival)::text,coalesce(s.departure,i.departure)::text,
+const tripQuery = `SELECT i.id,c.external_id,coalesce(d.listing_title,''),coalesce(s.arrival,i.arrival)::text,coalesce(s.departure,i.departure)::text,
     d.guests,d.currency,d.amount,coalesce(s.state,CASE WHEN i.state='request' AND i.expires_at<=clock_timestamp()
         THEN 'expired' ELSE i.state END),CASE WHEN i.state='request' THEN i.expires_at END,
     c.id,u.property_id,u.id,t.id,coalesce(s.id::text,''),i.reference
@@ -99,7 +100,7 @@ func directTrips(ctx context.Context, tx pgx.Tx, session, id string) ([]directTr
 	rows, err := tx.Query(ctx, tripQuery, session, id)
 	return collect(rows, err, func(row pgx.CollectableRow) (directTrip, error) {
 		var t directTrip
-		err := row.Scan(&t.ID, &t.Listing, &t.Arrival, &t.Departure, &t.Guests, &t.Quote.Currency, &t.Quote.Amount, &t.State, &t.Until,
+		err := row.Scan(&t.ID, &t.Listing, &t.Title, &t.Arrival, &t.Departure, &t.Guests, &t.Quote.Currency, &t.Quote.Amount, &t.State, &t.Until,
 			&t.connection, &t.property, &t.unit, &t.thread, &t.stay, &t.ref)
 		return t, err
 	})
@@ -279,7 +280,15 @@ func (in directCommand) start(ctx context.Context, tx pgx.Tx, session, id string
 	if err = lockReservationUnit(ctx, tx, p, s.unit); err != nil {
 		return err
 	}
-	q, err := s.quote(ctx, tx, in.directDates, "", "")
+	// Reload after locking so a concurrent pause, remap or price change wins.
+	current, err := directAccount(ctx, tx, in.Listing)
+	if err != nil {
+		return err
+	}
+	if current.connection != s.connection || current.unit != s.unit || current.state != "published" {
+		return workConflict("This listing is closed to new requests.")
+	}
+	q, err := current.quote(ctx, tx, in.directDates, "", "")
 	if err != nil {
 		return err
 	}
@@ -293,7 +302,11 @@ func (in directCommand) start(ctx context.Context, tx pgx.Tx, session, id string
 	if _, err = tx.Exec(ctx, `UPDATE guest_threads SET reply_until=retain_until WHERE connection_id=$1 AND external_id=$2`, s.connection, id); err != nil {
 		return err
 	}
-	_, err = tx.Exec(ctx, `INSERT INTO direct_trips(inquiry_id,session_id,guests,currency,amount) VALUES($1,$2,$3,$4,$5)`, id, session, in.Guests, q.Currency, q.Amount)
+	title := directListings[current.property].name
+	if current.content != nil {
+		title = current.content.Fields["title"]
+	}
+	_, err = tx.Exec(ctx, `INSERT INTO direct_trips(inquiry_id,session_id,guests,currency,amount,listing_title) VALUES($1,$2,$3,$4,$5,$6)`, id, session, in.Guests, q.Currency, q.Amount, title)
 	return err
 }
 

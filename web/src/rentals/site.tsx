@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { StartTrip, total, useQuotes } from "./direct";
-import { listings, type Listing } from "./catalog";
+import { usePublicHomes } from "./published";
+type Listing = ReturnType<typeof usePublicHomes>["homes"][number];
 import heroDesktop from "./hero-photo-1280.avif";
 import heroMobile from "./hero-photo-mobile-640.avif";
 import "../rentals.css";
@@ -14,7 +15,6 @@ const sections = {
 
 export type Section = keyof typeof sections;
 
-const destinations = [...new Set(listings.map(listing => listing.location))].sort();
 const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const androidDownload = "https://github.com/reve-llc/reve/releases/download/android-pilot-v0.1.0/Reve-Rentals-0.1.0.apk";
 
@@ -76,10 +76,11 @@ function arrivalToday() {
 function priceLabel(listing: Listing, section: Section) {
   const { price, unit } = sections[section];
   const amount = listing.prices[price];
+  if (listing.currency && amount !== undefined) return amount.toFixed(2) + " " + listing.currency + " / night";
   return amount === undefined ? "" : `${currency.format(amount)} USD${unit ? ` / ${unit}` : ""}`;
 }
 
-function Filters({ section }: { section: Section }) {
+function Filters({ section, destinations }: { section: Section; destinations: string[] }) {
   const [search, setSearch] = useSearchParams();
   const [error, setError] = useState("");
   const today = arrivalToday();
@@ -120,6 +121,8 @@ export function RentalListings({ section, signedIn }: { section: Section; signed
   const { quotes, loading, error } = useQuotes(section, search);
   const location = search.get("location");
   const guests = Number(search.get("guests")) || 0;
+  const { homes: listings, loading: pending, error: problem } = usePublicHomes(section);
+  const destinations = [...new Set(listings.map(listing => listing.location))].sort();
   const listingsToShow = listings.filter(listing => listing.prices[sections[section].price] !== undefined &&
     (!quotes || quotes[listing.id]) && (!location || listing.location === location) && (section !== "stays" || listing.guests >= guests));
   return <div className="rentals-site">
@@ -133,20 +136,20 @@ export function RentalListings({ section, signedIn }: { section: Section; signed
         <div className="rentals-width rentals-hero-copy"><h1>Make room for<br /> island time.</h1></div>
       </div> : <div className="rentals-width rentals-collection-title"><h1>{sections[section].heading}</h1></div>}
       <div className="rentals-width rentals-content">
-        <Filters key={`${section}:${search}`} section={section} />
+        <Filters key={`${section}:${search}:${pending}`} section={section} destinations={destinations} />
         <section className="rentals-collection" aria-labelledby="rentals-collection-heading">
           <div className="rentals-collection-intro">
             <h2 id="rentals-collection-heading">{section === "stays" ? "Vacation rentals" : sections[section].label}</h2>
             <p>Demo listings and prices in the Dominican Republic. {section === "stays" && "Choose dates within 60 days for direct stays."}</p>
           </div>
-          {loading ? <p role="status">Checking availability…</p> : error ? <p role="alert">{error}</p> : listingsToShow.length ? <div className="rentals-grid">
+          {loading || pending ? <p role="status">Checking availability…</p> : error || problem ? <p role="alert">{error || problem}</p> : listingsToShow.length ? <div className="rentals-grid">
             {listingsToShow.map(listing => <article key={listing.id}>
               <Link aria-label={`View ${listing.name}`} to={{ pathname: `/${section}/property/${listing.id}`, search: search.toString() }}>
                 <img src={listing.image} alt="" loading="lazy" width="720" height="480" />
                 <div className="rentals-listing-copy">
                   <p className="rentals-place">{listing.location}</p>
                   <h3>{listing.name}</h3>
-                  {listing.bedrooms > 0 && <p>{listing.bedrooms} bedrooms · {listing.baths} baths</p>}
+                  {listing.guests > 0 && <p>{listing.guests} guests{listing.bedrooms > 0 && <> · {listing.bedrooms} bedrooms · {listing.baths} baths</>}</p>}
                   <p className="rentals-price">{quotes ? total(quotes[listing.id]) : priceLabel(listing, section)}</p>
                 </div>
               </Link>
@@ -162,6 +165,7 @@ export function RentalListings({ section, signedIn }: { section: Section; signed
 export function RentalDetails({ section, signedIn }: { section: Section; signedIn: boolean }) {
   const { id } = useParams();
   const [search] = useSearchParams();
+  const { homes: listings, loading: pending, error: problem } = usePublicHomes(section);
   const listing = listings.find(item => item.id === id && item.prices[sections[section].price] !== undefined);
   const start = search.get("start") ?? "";
   const end = search.get("end") ?? "";
@@ -172,15 +176,16 @@ export function RentalDetails({ section, signedIn }: { section: Section; signedI
     <RentalsHeader signedIn={signedIn} />
     <main className="rentals-width rentals-detail">
       <Link className="back" to={{ pathname: `/${section}`, search: search.toString() }}>Back to {sections[section].label.toLowerCase()}</Link>
-      {listing ? <>
+      {pending ? <p role="status">Loading listing…</p> : problem ? <p role="alert">{problem}</p> : listing ? <>
         <h1>{listing.name}</h1>
         <p className="rentals-place">{listing.location}</p>
         <div className="rentals-detail-grid">
-          <img src={listing.image} alt={listing.name} width="720" height="480" />
+          <div>{(listing.photos??[listing.image]).map((src,i)=><img key={src} src={src} alt={listing.name+" · "+(i+1)} width="720" height="480" />)}</div>
           <div>
             <p className="rentals-price">{quote ? nights + (nights === 1 ? " night · " : " nights · ") + total(quote) : priceLabel(listing, section)}</p>
             <p>{listing.description}</p>
-            {listing.bedrooms > 0 && <p>{listing.guests} guests · {listing.bedrooms} bedrooms · {listing.baths} baths</p>}
+            {listing.policies && <><h2>Guest policies</h2><p>{listing.policies}</p></>}
+            {listing.guests > 0 && <p>{listing.guests} guests{listing.bedrooms > 0 && <> · {listing.bedrooms} bedrooms · {listing.baths} baths</>}</p>}
             <h2>Property features</h2>
             <ul>{listing.amenities.map(amenity => <li key={amenity}>{amenity}</li>)}</ul>
             {section !== "stays" ? <p className="rentals-place">Demo listing. Rates and dates are for illustration.</p> :
