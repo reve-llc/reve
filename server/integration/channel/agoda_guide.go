@@ -71,6 +71,10 @@ func (a AgodaAccess) Allows(method b.ConnectionMethod, op b.Operation) bool {
 			return has(op) && has(b.OpOperationStatus) && a.ValidPlans()
 		case b.OpBlock:
 			return has(op) && has(b.OpOperationStatus)
+		case b.OpMessages, b.OpInquiries, b.OpConversations, b.OpAttachment:
+			return a.Messaging && has(b.OpMessages) && has(op) && (has(b.OpInquiries) || has(b.OpConversations))
+		case b.OpSendAutomatedMessage:
+			return has(op) && a.Allows(method, b.OpSendMessage)
 		case b.OpSendMessage:
 			return has(op) && has(b.OpOperationStatus) && a.Messaging
 		case b.OpSync:

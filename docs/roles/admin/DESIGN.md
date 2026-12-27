@@ -65,3 +65,7 @@ Place **Property listings** above the channel account selector. Lead with the pr
 ## Reservation calendar on web
 
 Lead with the physical unit, local night and approval state. Put independent holds above listings. Within a production listing, group fields by verified plan, currency, occupancy and pricing model. Keep the original proposal, observation, prior confirmation and outstanding receipt together. Below the inventory controls show **Manage reservations** per listing, including the mapped host decisions, current quote check and verified history.
+
+## Guest inbox on web
+
+Label production and simulated conversations separately in one list. Put the property, guest, channel and conversation above the reply window. Show the listing and room, linked stay, permitted downloads and current reply method. Keep local refresh separate from a channel read. Show outstanding delivery checks before a new reply. Keep the channel inbox link available for manual review.

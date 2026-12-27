@@ -9,9 +9,11 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	b "github.com/reve-llc/reve/server/integration"
+	"github.com/reve-llc/reve/server/integration/channel"
 )
 
 type guestThread struct {
+	Production   bool       `json:"production" db:"-"`
 	ID           string     `json:"id"`
 	ConnectionID string     `json:"connectionId"`
 	UnitID       string     `json:"unitId"`
@@ -54,6 +56,12 @@ type guestFile struct {
 }
 
 type guestView struct {
+	SourceMore  bool   `json:"sourceMore,omitempty"`
+	Listing     string `json:"listing,omitempty"`
+	Allocation  string `json:"allocation,omitempty"`
+	Destination string `json:"destination,omitempty"`
+	CanRefresh  bool   `json:"canRefresh,omitempty"`
+	DailyLimit  int    `json:"dailyLimit,omitempty"`
 	guestThread
 	Messages    []guestMessage `json:"messages"`
 	ReplyReason string         `json:"replyReason"`
@@ -154,7 +162,8 @@ func (a *app) guestInbox(w http.ResponseWriter, r *http.Request, u user) {
 	ctx := r.Context()
 	var result any
 	var content []byte
-	err := pgx.BeginFunc(ctx, a.db, func(tx pgx.Tx) error {
+	var send *channel.HostWrite
+	run := func(tx pgx.Tx) error {
 		if id == "" {
 			if post {
 				thread, err := incoming.importAPI(ctx, tx, u.ID)
@@ -165,11 +174,15 @@ func (a *app) guestInbox(w http.ResponseWriter, r *http.Request, u user) {
 			if len(q) > 200 || strings.ContainsRune(q, 0) {
 				return invalidBooking("Enter a shorter search.")
 			}
-			threads, err := guestThreads(ctx, tx, u.ID, "", q)
+			threads, err := listGuestInbox(ctx, tx, u.ID, q)
 			result = threads
 			return err
 		}
 		t, err := loadGuestThread(ctx, tx, u.ID, id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			result, err = a.externalGuest(ctx, tx, u.ID, id, file, in.Action, in.guestReply, &send, &content)
+			return err
+		}
 		if err != nil {
 			return err
 		}
@@ -210,7 +223,11 @@ func (a *app) guestInbox(w http.ResponseWriter, r *http.Request, u user) {
 		var view guestView
 		result = &view
 		return view.load(ctx, tx, p, id)
-	})
+	}
+	err := pgx.BeginFunc(ctx, a.db, run)
+	if err == nil && send != nil {
+		err = pgx.BeginFunc(ctx, a.db, run)
+	}
 	var denied *b.CapabilityError
 	if errors.As(err, &denied) {
 		err = workConflict(denied.Error() + " Restore the original permission in Booking accounts.")

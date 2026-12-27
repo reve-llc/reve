@@ -1,8 +1,28 @@
 # Guest inbox
 
-Open **Guest inbox** as the Admin who connected the channel. Your current property memberships and confirmed unit mappings determine which threads appear. The guest and connecting Admin are the participants in this pilot. Search covers the guest, channel, unit, property, conversation ID, booking reference and message text. Use **Communications** separately for internal property and job notes.
+Open **Guest inbox** as the Admin who connected the channel. Your current property memberships and confirmed unit mappings determine which threads appear. The list labels simulated and production conversations separately. Direct questions stay in the guest’s original browser and the connecting Admin’s inbox. Search covers the guest, channel, unit, property, conversation ID, booking reference and message text. Use **Communications** separately for internal property and job notes.
 
-## Try a conversation
+## Reply to an external guest
+
+1. Select the property, guest and original channel. You can also open the conversation from **Guest history** in a mapped host guide. A verified question needs no stay and holds no dates. Keep the same thread through confirmation, checkout and unlisting. A changed mapping cannot inherit its history.
+2. Compare the listing, room, guest, conversation and any verified stay. **Refresh** reloads local messages. For an [authorized channel read](guest-sources.md), choose **Check channel for messages** until there are no more pages. Read the reply deadline and file restrictions. A verified email never enables sending.
+3. Follow the displayed method. A local draft or observation stays private. In manual mode save a draft and choose **Start manual check**. Open the channel inbox, confirm the current recipient and use its own permitted contact options. Record the observed delivery with the exact listing, room, thread and provider reference. If unsure, leave the check open.
+4. In assisted mode choose **Prepare for approval**, review the saved text and **Approve reply** or discard. In automatic mode **Send reply via API** starts one eligible operation immediately. If the result is uncertain, use **Check receipt**. Reloading, repeating the original operation or checking a receipt never retries a send. A missing or mismatched receipt leaves the outcome uncertain.
+5. For held Booking.com inquiries, verify request-to-book messaging in the Extranet. For a read-only Agoda conversation, check messaging in YCS. Omit files when access is missing. The production adapter handles text only. Review any permitted manual attachment separately in the mapped host guide. Keep reservation imports active while checking messaging.
+
+## Configure production replies
+
+An operator can record an approved policy under `guestReplies` in the [source binding](guest-sources.md#operator-checks), keyed by immutable mapping ID. An example for one synthetic binding follows.
+
+```json
+{"guestReplies":{"<mapping UUID>":{"mode":"automatic","dailyLimit":3}}}
+```
+
+Choose `manual`, `observation`, `assisted` or `automatic`. Without a policy, Guest inbox permits local preparation and eligible manual checks only. Once a policy is present, use Guest inbox for API replies. The original host guide can still look up a prior receipt. Assisted and automatic delivery need separate `message.send` and `operation.status` grants plus a complete authorized conversation read, a current participant, an explicit deadline and the same adapter endpoint. Automatic delivery also requires `message.automate` and a positive UTC daily limit. Started operations count toward the mapping limit even while their receipt is uncertain. Expedia and Agoda need a linked reservation. Agoda also requires a writable thread.
+
+The client sends the displayed `mode` with `propose`. Use `approve` for assisted sends, `decide` for a manual check and `verified` or `unchanged` with `listing`, `allocation`, `thread` and `receipt` for the manual outcome. Use `refresh` for a channel page and `reconcile` for a status lookup. The adapter receives one authenticated `message.send` POST with operation ID, account, listing, room or allocation, thread, participant, optional reservation and text. Look up `operation.status` by the same operation ID. Accept only a confirmed [receipt matching the exact request hash](../server/integration/channel/host_write.go).
+
+## Try a simulated conversation
 
 1. In **Booking accounts**, authorize the simulated API and confirm a listing and unit. Reauthorize older API connections if they lack `message.read` or `attachment.read`. Use synthetic details only.
 2. In **Guest inbox**, open **Simulate an incoming message**. Enter the account and unit, conversation ID, fictional guest, message ID, original timestamp and text. Import another message using the same conversation and a new message ID.

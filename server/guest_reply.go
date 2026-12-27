@@ -14,11 +14,16 @@ import (
 )
 
 type guestReply struct {
-	ThreadID string `json:"-"`
-	ID       string `json:"id"`
-	Body     string `json:"body"`
-	File     []byte `json:"file"`
-	Fault    string `json:"fault"`
+	Mode       string `json:"mode,omitempty"`
+	Listing    string `json:"listing,omitempty"`
+	Allocation string `json:"allocation,omitempty"`
+	Thread     string `json:"thread,omitempty"`
+	Receipt    string `json:"receipt,omitempty"`
+	ThreadID   string `json:"-"`
+	ID         string `json:"id"`
+	Body       string `json:"body"`
+	File       []byte `json:"file"`
+	Fault      string `json:"fault"`
 }
 
 // Store only a binding in policy history so retention can remove private
@@ -266,7 +271,7 @@ func runGuestInbox(ctx context.Context, db *pgxpool.Pool, now time.Time) error {
 	// Hide expired threads immediately on reads, then erase private content
 	// and both copies of an emailed file. Keep identities for deduplication.
 	_, err = db.Exec(ctx, `WITH expired AS (
-        UPDATE guest_threads SET purged=true,guest='' WHERE NOT purged AND retain_until<=$1 RETURNING id
+        UPDATE guest_threads SET purged=true,guest='',participant='' WHERE NOT purged AND retain_until<=$1 RETURNING id
     ), drafts AS (
         UPDATE booking_host_actions SET fields='{}',receipt=CASE WHEN receipt IS NOT NULL THEN 'expired' END,
             checked_at=coalesce(checked_at,clock_timestamp()),outcome=coalesce(outcome,'expired')
@@ -274,7 +279,7 @@ func runGuestInbox(ctx context.Context, db *pgxpool.Pool, now time.Time) error {
     ), cleared AS (
         UPDATE guest_messages SET body='',author='' WHERE thread_id IN (SELECT id FROM expired) RETURNING id
     ), notices AS (
-        UPDATE booking_email_notices SET details=details-'Text'-'Author' WHERE guest_message_id IN (SELECT id FROM cleared) RETURNING id
+        UPDATE booking_email_notices SET details=details-'Text'-'Author'-'Participant' WHERE guest_message_id IN (SELECT id FROM cleared) RETURNING id
     ), mail_files AS (
         DELETE FROM booking_email_files WHERE notice_id IN (SELECT id FROM notices)
     ) DELETE FROM guest_files WHERE message_id IN (SELECT id FROM cleared)`, now)

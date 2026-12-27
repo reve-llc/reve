@@ -86,6 +86,10 @@ try {
     if (vrbo) await guide.getByText("Pre-approved without a hold.").waitFor();
     await guide.getByText("Thank you " + who + "!").waitFor();
     assert(!(await guide.innerText()).includes(who === "Test Casa" ? "Test Villa" : "Test Casa"));
+    if (claims.startsWith("https://www.airbnb.com/")) {
+      const conversation = await guide.getByRole("link", { name: "Open conversation in Guest inbox" }).getAttribute("href");
+      await checkGuestInbox(page, base + conversation, who);
+    }
     await checkTasks(guide, task);
     await checkClaim(guide, task, who);
     if (claims.startsWith("https://www.airbnb.com/")) {
@@ -284,5 +288,39 @@ async function checkNight(parent, url, who) {
     await page.setViewportSize({ width, height:840 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),width);
   }
+  await page.close();
+}
+
+async function checkGuestInbox(parent, url, who) {
+  const page = await parent.context().newPage();
+  page.setDefaultTimeout(8000);
+  await page.goto(url);
+  const button = name => page.getByRole("button", { name, exact:true });
+  await page.getByText("Is " + who + " available?").waitFor();
+  await page.getByText("Thank you " + who + "!").waitFor();
+  assert(!(await page.locator("body").innerText()).includes(who === "Test Casa" ? "Test Villa" : "Test Casa"));
+  assert.equal(await button("Check channel for messages").count(), 0);
+  await button("Mark 2 read").click();
+  await button("Mark 2 read").waitFor({state:"detached"});
+  await page.getByLabel("Message", { exact:true }).fill("Welcome to " + who);
+  await button("Save draft").click();
+  await button("Start manual check").click();
+  await page.getByLabel("Confirm conversation ID").waitFor();
+  await page.reload();
+  await page.getByLabel("Confirm listing ID").fill("listing");
+  await page.getByLabel("Confirm room or allocation ID").fill("room");
+  await page.getByLabel("Confirm conversation ID").fill("test-thread");
+  await page.getByLabel("Provider receipt or status reference").fill("manual-message-" + who);
+  await page.getByLabel("Observed delivery").selectOption("verified");
+  await button("Record delivery").click();
+  await page.getByText("Verified manual-message-" + who).waitFor();
+  for (const width of [1280,390]) {
+    await page.setViewportSize({width, height:840});
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+  }
+  await page.getByRole("link", {name:"Guest inbox",exact:true}).last().click();
+  await page.getByLabel("Search guests, properties or messages").fill(who + " available");
+  await button("Search and refresh").click();
+  await page.getByRole("link", {name:/Production · test-thread/}).waitFor();
   await page.close();
 }

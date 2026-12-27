@@ -16,9 +16,9 @@ type Lodging = { roomTypeId:string; calendar:boolean; manual:string[] | null; ch
   ratePlans:{id:string; occupancy:string; currency:string; pricingModel:string}[] | null };
 type Agoda = { mapped:boolean; messaging:boolean; manual:string[] | null; ratePlans:{id:string; currency:string}[] | null };
 type Night = {night:string; rooms:number; bookings:number; remaining:number; unassigned:number; oversold:boolean};
-type View = { agoda?:Agoda; nights?:Night[]; lodging?:Lodging; rental?:Rental; damage?:Record<string,Damage>; room?:Room; requirements?:Record<string,{approval:string;next:string}>; mapping: string; features: Feature[]; methods: Record<string,string[]>; approval: boolean; history: Action[];
+type View = { inboxPolicy?:boolean; agoda?:Agoda; nights?:Night[]; lodging?:Lodging; rental?:Rental; damage?:Record<string,Damage>; room?:Room; requirements?:Record<string,{approval:string;next:string}>; mapping: string; features: Feature[]; methods: Record<string,string[]>; approval: boolean; history: Action[];
   stays: { reference: string; arrival: string; departure: string; state: string }[];
-  threads: { writable?:boolean; files?:boolean; stage?:string; thread: string; reference: string; state: string; messages: string[] }[] };
+  threads: { id:string; writable?:boolean; files?:boolean; stage?:string; thread: string; reference: string; state: string; messages: string[] }[] };
 
 const labels: Record<string,string> = {
   status:"Stay status", title:"Listing title", summary:"Details", locale:"Language", amenities:"Amenities", media:"Approved file reference",
@@ -141,7 +141,7 @@ function Guide({initial,path,listing,provider,production,refreshCalendar}: {
   const permission = view.agoda || view.rental || view.lodging;
   const write = number === 14 && view.agoda ? "availability.block" : number === 15 ? "rate.update" : number === 25 ? "message.send" : "";
   const status = (view.lodging || view.agoda) && view.methods["operation.status"]?.includes("api");
-  const dispatch = status && write && view.methods[write]?.includes("api");
+  const dispatch = !(number === 25 && view.inboxPolicy) && status && write && view.methods[write]?.includes("api");
   const pending = view.history.filter(a => a.started && !a.checked && (!refreshCalendar || a.feature >= 18 && a.feature <= 21));
   const history = view.history.filter(a => a.feature === number);
   const threadTask = f.fields?.includes("thread");
@@ -234,6 +234,7 @@ function Guide({initial,path,listing,provider,production,refreshCalendar}: {
     {number >= 23 && number <= 27 && <details open><summary>Guest history</summary>
       {!view.threads.length && <p>No permitted messages yet.</p>}
       {view.threads.map(t => <details key={t.thread}><summary>{t.thread} · {t.reference || t.stage || "Inquiry"} · {t.state || "No linked stay"}</summary>
+        {production && <Link to={"/workspace/guest-inbox/" + t.id}>Open conversation in Guest inbox</Link>}
         {view.agoda && <p>{t.writable ? "Writable conversation" : "Read only"} · {t.files ? "Files eligible" : "Omit files"}</p>}
         {t.messages.map((m,i) => <p key={i}>{m}</p>)}
       </details>)}

@@ -625,3 +625,23 @@ REVE_TEST_PROVIDER=airbnb go test -count=1 -run '^TestHostGuideClients$' ./serve
 | `TestBookingMoneySourceQuoteReplay` | Repeated amounts produced one adjustment per source revision. A changed currency required comparison and cancellation reversed the last quoted value. No financial posting occurred. |
 
 All production-handler evidence used local fixtures. No live account, grant, partner payload, traveler, financial transaction or external write was verified. For separately authorized live work, follow [production nightly changes](booking-inventory.md#production-nightly-changes) and [provider stay checks](reservations.md#manage-provider-stays). Verify the exact listing and operation in the original dashboard before relying on any result. Do not reopen disputed nights until the affected accounts reconcile.
+
+## Unified guest inbox rehearsal
+
+For #126 use a disposable PostgreSQL database via `REVE_TEST_DATABASE_URL`, the local Chrome setup above and synthetic guest details only.
+
+```sh
+go test -count=1 -run '^Test(Guest|Direct|.*HostActions|Vrbo|Expedia|BookingCom|Agoda|Airbnb|PropertyListing)' ./server
+npm --prefix web run build
+REVE_TEST_PROVIDER=airbnb go test -count=1 -run '^TestHostGuideClients$' ./server
+```
+
+| Local check | Observed result |
+| --- | --- |
+| Compiled React, local Go API, PostgreSQL and Chrome at 390 and 1280 CSS pixels | Casa Maré and Villa Jacaranda reused the same external thread ID on separate accounts. The Admin opened the correct history from each guide, marked two messages read, saved a private draft, started a manual check, reloaded, recorded a matching receipt and searched the inbox. No channel request was needed. |
+| Supplemental local browser check with an API fixture | Casa used assisted approval. Villa used automatic delivery with a one-reply limit. Both read a message and private file, recovered a lost acknowledgment after reload and verified one dispatch per property. |
+| `TestDirectGuestJourney`, `TestGuestProductionContinuity` | Direct, Vrbo and Airbnb questions created no stays or guarded dates. Direct and Vrbo retained one conversation through confirmation and checkout. Airbnb and Vrbo accepted a new message and a private reply draft after verified unlisting. |
+| `TestGuestSourceProviderPermissions`, `TestGuestProductionFallback` | All five external channels merged verified mail with authorized reads and rejected conflicting or out-of-scope records. Access loss hid the affected messages and files. Booking.com pre-booking replies and read-only Agoda replies stayed local. Reservation intake continued. Expedia observation produced no send. |
+| `TestGuestProductionDelivery` | With uninterrupted assisted delivery and replay after lost automatic delivery, each Airbnb operation produced one verified receipt and one outbound request. The one-reply limit, changed participant, changed endpoint, incomplete read and mismatched receipt prevented an extra send. A lookup succeeded after write permission was removed. Retention cleanup erased the participant and draft. |
+
+These results cover synthetic sources and test adapters. No live account, credentials, recipient, paid service or provider delivery were certified. For separately authorized work, follow the [Admin steps](roles/admin/FLOWS.md#reply-to-a-guest-on-web), verify [read permissions](guest-sources.md) and check the original partner inbox before relying on a delivery result.
