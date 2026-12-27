@@ -182,6 +182,12 @@ property calendar. The guide never submits a site request. Local service
 rules under **Reservation jobs** can schedule real workspace work, so
 review them before enabling automatic scheduling.
 
+For tasks 29–33, follow the assignment link to [Guest reviews](guest-reviews.md)
+or [Guest cases](guest-cases.md#production-channels). Use those records for
+the manual check and confirmed receipt. For tasks 34–37 check permission
+to transcribe the statement in [Booking accounting](booking-accounting.md).
+Settlement is simulated.
+
 ## Booking.com host guide
 
 In **Booking accounts**, connect the account and map each accommodation ID

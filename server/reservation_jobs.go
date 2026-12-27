@@ -236,8 +236,11 @@ func (p *reservationPlan) ensure(ctx context.Context, tx pgx.Tx, item plannedSer
 		p.exceptions = append(p.exceptions, item.title()+" has no matching local time on the scheduled date.")
 		return j.ID, nil
 	}
+	// An amendment can leave a future occurrence at the same time while
+	// its staff have become unavailable. Recheck before clearing a hold.
+	unchanged := !j.Withdrawn && !j.Override && item.start.Equal(j.Start) && item.end.Equal(j.End)
 	if j.ID != "" {
-		if !j.Withdrawn && !j.Override && item.start.Equal(j.Start) && item.end.Equal(j.End) {
+		if unchanged && (j.Done || j.Started || !j.Start.After(p.now)) {
 			return j.ID, nil
 		}
 		if !p.eligible(key, j) {
@@ -265,6 +268,9 @@ func (p *reservationPlan) ensure(ctx context.Context, tx pgx.Tx, item plannedSer
 	}
 	if !available || conflict {
 		p.exceptions = append(p.exceptions, when+" has a conflicting or unavailable assignment.")
+		return j.ID, nil
+	}
+	if unchanged {
 		return j.ID, nil
 	}
 	action := "Create "

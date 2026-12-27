@@ -76,6 +76,12 @@ func TestHostGuideClients(t *testing.T) {
 		change(bookingChange{Action: "confirm", Key: c.Listings[0].Key, PropertyID: pid, NewUnit: "Guest house"})
 		var mapping string
 		f.check(f.db.QueryRow(t.Context(), "SELECT id FROM booking_mappings WHERE listing_key=$1", c.Listings[0].Key).Scan(&mapping))
+		if provider == b.Airbnb || provider == b.BookingCom {
+			bindings[i].GuestService = map[string][]b.Operation{mapping: {b.OpReviews, b.OpRespondToReview, b.OpClaims, b.OpSubmitClaim, b.OpRespondToClaim, b.OpClaimStatus}}
+			cfg, err = json.Marshal(bindings)
+			f.check(err)
+			t.Setenv("REVE_BOOKING_SOURCES", string(cfg))
+		}
 		if provider == b.Airbnb {
 			bindings[i].Nightly = map[string]nightlyGrant{mapping: {Currency: "USD", Manual: []b.Operation{b.OpUpdateRates, b.OpRates}}}
 			cfg, err = json.Marshal(bindings)
@@ -137,7 +143,8 @@ func TestHostGuideClients(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Chrome host guide: %v\n%s", err, out)
 	}
-	f.expect("SELECT count(*) FROM booking_host_actions WHERE feature=32 AND outcome='verified'", 2)
+	f.expect("SELECT count(*) FROM guest_case_receipts WHERE operation='claim.respond'", 2)
+	f.expect("SELECT count(*) FROM guest_review_receipts", 2)
 	f.expect("SELECT count(*) FROM booking_email_deliveries WHERE outcome='linked' AND attempts=2", 2)
 	f.expect("SELECT count(*) FROM booking_sync_stays WHERE identity='stay:HELD' AND state='confirmed'", 2)
 	f.expect("SELECT count(*) FROM booking_sync_stays", stays+2)

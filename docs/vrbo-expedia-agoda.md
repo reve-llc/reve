@@ -148,7 +148,7 @@ only. Use actual permission records and the original reservation ID.
     "20000000-0000-4000-8000-000000000001": {
       "ownerAccount": "Casa Maré", "listingId": "listing", "rentalUnitId": "room",
       "calendar": true, "inbox": true,
-      "manual": ["message.send", "claim.submit"],
+      "manual": ["message.send", "claim.read", "claim.submit"],
       "manager": "approved-manager",
       "managerScopes": ["reservation.read", "event.changes", "event.receive"],
       "damage": {
@@ -206,9 +206,10 @@ evidence, eligible amount, currency and rights. Record the actual checkout
 with the local UTC offset and the exact applicable deadline. The
 [Vrbo filing window](https://help.vrbo.com/articles/How-do-I-file-a-damage-deposit-claim)
 starts after checkout and ends within 14 days. Honor an earlier cutoff.
-The guide rechecks these facts against the current reservation when the
-Admin starts the manual check. Record the outcome after checking Vrbo.
-Track decisions and escalation separately under **Case follow-up**.
+Open [Guest cases](guest-cases.md#production-channels) from the guide.
+The case checks these facts against the current reservation and linked
+inspection photo before filing. Record the outcome after checking Vrbo.
+Open **Case follow-up → Guest cases** for decisions and escalation.
 The seven-day synthetic Guest cases rule applies only to the simulator.
 
 ## Expedia host guide

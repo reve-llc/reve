@@ -22,3 +22,7 @@ Require an explicit decision and independent review of a request created by the 
 ## Supplies
 
 Check automatic and manual approval of a storage issue. Keep staff balances, payment references and private receipts out of the Owner workspace. See [Storage and fulfillment](../../stock.md).
+
+## Booking statements on web
+
+For a grouped receipt on web, show only the current Owner’s allocations on assigned properties. Withhold provider references, private statement evidence and other shares.

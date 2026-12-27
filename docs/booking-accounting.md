@@ -1,6 +1,32 @@
-# Booking accounting pilot
+# Booking accounting
 
-Use synthetic records in a pilot workspace. **Booking accounting** uses the existing journal and statement balances. All receipts are simulated. The booking workflow sends no payments or external accounting instructions.
+Use synthetic records for rehearsals. **Booking accounting** uses the existing journal and statement balances. All receipts are simulated. The booking workflow sends no payments or external accounting instructions.
+
+## Reconcile an authorized stay
+
+On the web, the connecting Admin can transcribe an authorized statement for one verified reservation. Direct Reve uses its native trip and original quote. It continues to work after sales stop. External accounts require a currently assigned room with a linked reservation, an active connection and permission to use the statement. Calendar-only blocks, ambiguous assignments and unsupported rooms cannot receive a line.
+
+The operator records the written approval reference and permitted operations per mapping in the corresponding Admin and channel account entry of `REVE_BOOKING_SOURCES`. For example, add this field to that object.
+
+```json
+{
+  "statements": {
+    "<mapping UUID>": {
+      "consent": "<approved agreement reference>",
+      "operations": ["financial_line.read", "payout.read", "settlement.read"]
+    }
+  }
+}
+```
+
+This enables manual entry only. Check the exact rental on Vrbo, the lodging allocation on Expedia and the hotel room on Agoda. Check individual room assignments on Booking.com. A line needs `financial_line.read`. A payout also needs `payout.read`. Matching or correcting a receipt needs all three permissions on the affected stay. Removing a grant stops the corresponding actions. The database retains prior journal entries and the original evidence.
+
+1. In **Booking accounting → Add a financial line**, choose the production stay. Check the stay state, revision and latest quote. Record the stage, source reference and document line under **Statement evidence**. Omit guest and bank details. Check the currency and distribute exactly 10,000 basis points to current Owners.
+2. Use **Direct** for the full Direct charge including any guest fees. Use **Gross** for external rent. The server checks the charge against any positive quoted amount and accepts it once per stage. Record a channel service fee as a negative **Fee**. Record the original charge before refunds. Total refunds cannot exceed it at that stage. Use a signed adjustment and new evidence for later corrections.
+3. Follow the payout and receipt steps below. Keep production and demo stays in separate payouts. A partial receipt applies in the approved order. The final receipt clears deductions and remaining shares. If permission changes, leave the balance open and ask the operator to verify the grant. To retry a lost response, reuse its operation ID. Recheck a changed reservation before submitting a new line.
+4. Check the revision and original evidence in **History**. Evidence for the statement stays with the Admin. Open **Stay earnings** to trace the simulated receipt and allocations. A confirmed payout alone cannot post a journal entry.
+
+The web client includes the selected stay's `mapping` and `revision` inside `booking` and sends the evidence reference in `note` for production `booking.line` commands. Quote changes, guest complaints and cancellations do not create charges, issue refunds or confirm receipts by themselves.
 
 ## Rehearse a deposit
 
@@ -48,6 +74,6 @@ Run `go test ./server -run TestBookingMoney -count=1` with `REVE_TEST_DATABASE_U
 
 ## Reservation quote changes
 
-In the simulated Admin workspace, expand **Reservation quote changes** to compare expected rent by stay and revision. The history uses the agreed Direct amount or a quoted API gross amount from one identified source record. It omits ambiguous sources and unpriced stays. A repeated revision counts once. A move at the original total has zero change. A cancellation or no-show retires the previous expected amount even if the source omits a final price. When currency changes, compare both amounts manually.
+In the Admin workspace, expand **Reservation quote changes** to compare expected rent by stay and revision. The history uses the agreed Direct amount or a quoted API gross amount from one identified source record. It omits ambiguous sources and unpriced stays. A repeated revision counts once. A move at the original total has zero change. A cancellation or no-show retires the previous expected amount even if the source omits a final price. When currency changes, compare both amounts manually.
 
 These projections never post to the journal or calculate a refund. Use separate evidence for earned rent, penalties, refunds and payout matching. A reservation grant alone gives no production financial access.

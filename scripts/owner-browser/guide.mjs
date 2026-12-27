@@ -91,7 +91,7 @@ try {
       await checkGuestInbox(page, base + conversation, who);
     }
     await checkTasks(guide, task);
-    await checkClaim(guide, task, who);
+    await checkService(page, guide, task, who);
     if (claims.startsWith("https://www.airbnb.com/")) {
       const url = await guide.getByRole("link", { name:"Property calendar and closures" }).getAttribute("href");
       await checkNight(page, base + url + "&night=2096-05-06", who);
@@ -154,45 +154,68 @@ async function checkTasks(guide, task) {
     await guide.getByRole("button", { name: "Discard", exact: true }).click();
     await guide.getByText("Preparation discarded.").waitFor();
   }
-  assert.equal(forms, 22);
+  assert.equal(forms, 17);
 }
 
-async function checkClaim(guide, task, who) {
-  const button = name => guide.getByRole("button", { name, exact: true });
-  const input = name => guide.locator('[name="' + name + '"]');
-  await task.selectOption("32");
-  await guide.getByText("Permissions for this listing").click();
-  await guide.getByText(/Remote route unavailable/).first().waitFor();
-  await input("reference").selectOption("ABC");
-  if (vrbo) {
-    await guide.getByText(/No verified deposit terms/).waitFor();
-    await input("reference").selectOption("PAST");
-    await guide.getByText(/Limit 50.00 USD/).waitFor();
-    await input("evidence").fill("Inspection record");
+async function checkService(page, guide, task, who) {
+  const service = await page.context().newPage();
+  service.setDefaultTimeout(8000);
+  const button = name => service.getByRole("button", {name, exact:true}).click();
+  const fill = (name, text) => service.locator('[name="' + name + '"]').fill(text);
+  const open = async (number, name) => {
+    await task.selectOption(number);
+    const path = await guide.getByRole("link", {name, exact:true}).getAttribute("href");
+    await service.goto(base + path);
+    const unit = service.locator("select[name=unit] option");
+    await unit.first().waitFor({state:"attached"});
+    assert.equal(await unit.count(), 1);
+    assert((await unit.innerText()).includes(who));
+  };
+  const receipt = async (id, name) => {
+    await fill("externalId", id);
+    await fill("listing", "wrong");
+    await fill("room", "room");
+    await fill("receipt", id + "-receipt");
+    await button(name);
+    await service.getByText(/Compare the original listing/).waitFor();
+    await fill("listing", "listing");
+    await button(name);
+    await service.getByText(new RegExp(id + "-receipt")).first().waitFor();
+  };
+  try {
+    await open("29", "Guest reviews");
+    await fill("external", "review-shared");
+    await fill("reviewedAt", "2026-05-05T12:30");
+    await fill("rating", "4");
+    await fill("body", "Stay feedback for " + who);
+    await fill("until", "2099-06-30T12:30");
+    await button("Import review");
+    await service.getByText("Compose response").click();
+    await button("Save draft");
+    await button("Propose saved response");
+    await receipt("review-shared", "Record verified response");
+    await service.reload();
+    await service.getByText(/Published by/).waitFor();
+    assert.equal(await service.getByText("Compose response").count(), 0);
+
+    await open("31", "Guest cases");
+    await fill("externalId", "complaint-shared");
+    await fill("deadline", "2099-06-30T12:30");
+    await fill("summary", "Missed a towel at " + who);
+    await button("Save local case");
+    await service.getByLabel("Next step").selectOption("respond");
+    await fill("note", "Replaced the towel.");
+    await button("Prepare manual action");
+    await receipt("complaint-shared", "Record channel receipt");
+    await service.reload();
+    await service.getByText("Receipt · complaint-shared-receipt").waitFor();
+    assert(!(await service.locator("body").innerText()).includes(who === "Test Casa" ? "Test Villa" : "Test Casa"));
+  } catch (error) {
+    console.error(await service.locator("body").innerText());
+    throw error;
+  } finally {
+    await service.close();
   }
-  await input("case").fill("check-" + who);
-  await input("eligibility").fill("Synthetic incident with photos and an estimate");
-  await input("amount").fill("34.56");
-  await input("currency").selectOption("USD");
-  if (!vrbo) await input("deadline").fill("2099-05-09T12:00");
-  await button("Save preparation").click();
-  await button("Start manual check").click();
-  await guide.getByText(/Awaiting a status check/).waitFor();
-  assert.equal(await button("Save preparation").count(), 0);
-  assert.equal(await guide.locator("a[target=_blank]").getAttribute("href"), claims);
-  if (expedia || agoda) await input("allocation").fill("room");
-  await input("listing").fill("wrong");
-  await input("receipt").fill("manual-" + who);
-  await input("outcome").selectOption("verified");
-  await button("Record status").click();
-  await guide.getByText(/Check the listing ID/).waitFor();
-  await input("listing").fill("listing");
-  await button("Record status").click();
-  await guide.getByText(/Status recorded/).waitFor();
-  await button("Refresh status").click();
-  await guide.getByText("Status refreshed.").waitFor();
-  await guide.locator("summary").filter({ hasText: "verified" }).first().click();
-  await guide.getByText("manual-" + who).waitFor();
 }
 
 async function checkListings(page, base) {

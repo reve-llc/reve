@@ -22,3 +22,7 @@ After camera denial or failed speech, preserve the step and offer retry. Require
 ## Supplies
 
 Check daily confirmation including zero, simultaneous claims and online start. Save supported movement updates for retry. Company purchases must never show repayment. See [Storage and fulfillment](../../stock.md).
+
+## Reservation changes
+
+Keep completed visits and late offline uploads available on the original assignment after a stay changes. Withdraw untouched future jobs on cancellation. Linking a Worker report to a guest case grants no access to private guest or statement data.

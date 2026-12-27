@@ -97,7 +97,7 @@ func (f *financeWork) matchPayout(item, payout string, automatic bool) error {
 		if p.Remaining < 0 {
 			deductions -= p.Remaining
 		}
-		if err = f.financeGrant(p.Connection, p.Property, b.OpSettlements); err != nil {
+		if _, err = f.verifyPart(p.Line, b.OpSettlements); err != nil {
 			return err
 		}
 		if automatic && !checked[p.Property] {
@@ -197,19 +197,19 @@ func (f *financeWork) correctBooking() error {
 	var p bookingPart
 	var item, day, currency string
 	var bank int64
-	err := f.row(`SELECT j.item,i.account,i.booked::text,i.currency,j.bank,k.part_id,l.connection_id,l.property_id,l.kind
+	err := f.row(`SELECT j.item,i.account,i.booked::text,i.currency,j.bank,k.part_id,l.id,l.property_id,l.kind
 		FROM finance_journal j JOIN booking_journal_links k ON k.journal_id=j.id
 		JOIN finance_visible_items i ON i.id=j.item JOIN booking_payout_parts a ON a.id=k.part_id
 		JOIN booking_financial_shares s ON s.id=a.share_id JOIN booking_financial_lines l ON l.id=s.line_id
 		WHERE j.id=$1 AND i.manager=$2 AND j.reversal_of IS NULL AND NOT EXISTS(SELECT FROM finance_journal WHERE reversal_of=j.id)`,
-		f.ID, f.user.ID).Scan(&item, &f.Account, &day, &currency, &bank, &p.ID, &p.Connection, &p.Property, &p.Kind)
+		f.ID, f.user.ID).Scan(&item, &f.Account, &day, &currency, &bank, &p.ID, &p.Line, &p.Property, &p.Kind)
 	if err != nil {
 		return err
 	}
 	if err = f.checkPeriod(day, currency); err != nil {
 		return err
 	}
-	if err = f.financeGrant(p.Connection, p.Property, b.OpSettlements); err != nil {
+	if _, err = f.verifyPart(p.Line, b.OpSettlements); err != nil {
 		return err
 	}
 	if err = f.exec(`WITH reversed AS (

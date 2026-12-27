@@ -4,7 +4,7 @@ import { useApi } from "./api";
 import { RecordView } from "./records";
 import { useSave } from "./scheduling";
 
-type Listing = { key: string; listingId: string; externalUnitId: string; propertyId: string; unitId: string; label: string };
+type Listing = { guestService?:string[]; key: string; listingId: string; externalUnitId: string; propertyId: string; unitId: string; label: string };
 type Feature = { number: number; name: string; instruction: string; destination: string; operations: string[]; fields: string[] | null };
 type Action = { bridge?:boolean; id: string; feature: number; fields: Record<string,string>; prepared: string; started: string | null;
   checked: string | null; outcome: string; receipt: string };
@@ -121,6 +121,7 @@ function Guide({initial,path,listing,provider,production,refreshCalendar}: {
   const [night,setNight] = useState(initial.nights?.[0]?.night || "");
   const {save,saving,error} = useSave();
   const f = view.features[number-1];
+  const service = production && number >= 29 && number <= 33;
   const act = (action: string, body: object, success: string) => {
     setNotice("");
     void save(async () => {
@@ -192,7 +193,8 @@ function Guide({initial,path,listing,provider,production,refreshCalendar}: {
       <p>{f.instruction}</p>
       <details><summary>Permissions for this listing</summary>
         {f.operations.map(op => <p key={op}>{op} · {view.methods[op]?.join(", ") || "Remote route unavailable"}
-          {permission && f.fields && op !== "operation.status" && (permission.manual?.includes(op) ? " · Manual permission checked" : " · Verify manual permission with the owner")}
+          {service && (listing.guestService?.includes(op) ? " · Manual permission checked" : " · Manual access unavailable")}
+          {!service && permission && f.fields && op !== "operation.status" && (permission.manual?.includes(op) ? " · Manual permission checked" : " · Verify manual permission with the owner")}
           {!view.methods[op]?.length && view.requirements?.[op] && <> · {view.requirements[op].approval}. {view.requirements[op].next}</>}
         </p>)}
         <p>Provider program, host consent and each operation scope require separate approval. Manual checks never grant automation.</p>
@@ -203,7 +205,12 @@ function Guide({initial,path,listing,provider,production,refreshCalendar}: {
     {notice && <p role="status">{notice}</p>}
     {!f.fields && production && <p>{destination}</p>}
     {(view.lodging || view.agoda) && f.fields && <p>Check restricted actions with the authorized owner in {partner}. {pending.some(a => a.feature === number) ? null : destination}</p>}
-    {number >= 34 && <Link to="/workspace/booking-accounting">Simulated booking accounting</Link>}
+    {service && <p>Check the assignment, deadline and any earlier receipt in {" "}
+      <Link to={"/workspace/guest-" + (number <= 30 ? "reviews" : "cases") + "?mapping=" + view.mapping}>
+        {number <= 30 ? "Guest reviews" : "Guest cases"}
+      </Link>. Only that workspace can record a new response or claim.</p>}
+    {number >= 34 && <p>Check statement permissions before entering provider amounts in {" "}
+      <Link to="/workspace/booking-accounting">Booking accounting</Link>. Settlement is simulated.</p>}
     {number === 5 && <details>
       <summary>Link an anonymous calendar block</summary>
       <p>Check the exact event UID against the host record. A name or matching dates alone cannot establish a link.</p>
@@ -239,7 +246,7 @@ function Guide({initial,path,listing,provider,production,refreshCalendar}: {
         {t.messages.map((m,i) => <p key={i}>{m}</p>)}
       </details>)}
     </details>}
-    {f.fields && showForm && <form key={number+id} className="task-form" onSubmit={e => {
+    {!service && f.fields && showForm && <form key={number+id} className="task-form" onSubmit={e => {
       act("prepare",{id,fields:values(e)},"Saved locally. Review the details before starting.");
     }}>
       {view.rental && number === 32 ? <DamageFields view={view} fields={f.fields} saving={saving}/> : f.fields.map(name => field(name,available))}
@@ -271,7 +278,7 @@ function Guide({initial,path,listing,provider,production,refreshCalendar}: {
           <button disabled={saving} onClick={() => act("dispatch",{id:a.id},"Check the result below. Verify outstanding actions before retrying.")}>
             {number === 14 ? "Block room via API" : number === 15 ? "Send rate update via API" : "Send traveler reply via API"}
           </button>}
-        {production && (number === 18 && a.fields.decision !== "decline" || number === 20) ?
+        {service ? null : production && (number === 18 && a.fields.decision !== "decline" || number === 20) ?
           <form className="task-form" onSubmit={e => act("start",{ id:a.id, ...values(e) },"Awaiting a status check. No action sent.")}>
             <label>Current channel total<input name="quote" type="number" required min="0.01" step="0.01" /></label>
             {field("currency",view)}

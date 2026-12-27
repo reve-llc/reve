@@ -74,6 +74,26 @@ func (h hostScope) apply(ctx context.Context, tx pgx.Tx, v hostView, in hostComm
 		return invalidBooking("Choose a valid host action.")
 	}
 	f := v.Features[in.Feature-1]
+	if !h.simulated && f.Number >= 29 && f.Number <= 33 {
+		read := b.OpClaims
+		if f.Number <= 30 {
+			read = b.OpReviews
+		}
+		grants := h.serviceGrants(v)
+		if !slices.Contains(grants, read) {
+			return pgx.ErrNoRows
+		}
+		if in.Action == "start" || in.Action == "dispatch" {
+			return workConflict("Use Guest cases or Guest reviews to check eligibility and record the result.")
+		}
+		if in.Action == "verified" {
+			for _, op := range f.Operations {
+				if !slices.Contains(grants, op) {
+					return workConflict("Verify the original operation permission first.")
+				}
+			}
+		}
+	}
 	if in.Action == "prepare" {
 		if err := validateHostFields(f, in.Fields); err != nil {
 			return err

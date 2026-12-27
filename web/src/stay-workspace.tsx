@@ -6,7 +6,7 @@ import { RecordView } from "./records";
 type Dates = { arrival: string; departure: string };
 type Stay = Dates & {
   id: string; propertyId: string; property: string; unit: string; channel: string; state: string;
-  pending: boolean; guest?: string; reference?: string;
+  production?: boolean; pending: boolean; guest?: string; reference?: string;
 };
 type Receipt = { date: string; received: string; shares: { stayId: string; amount: string }[] };
 type Line = {
@@ -26,7 +26,7 @@ type View = { admin: boolean; stays: Stay[]; receipts?: Receipt[]; detail?: Deta
 
 const home = "/workspace/bookings";
 const dates = (s: Dates) => s.arrival + " to " + s.departure;
-const caption = (s: Stay) => [s.unit, s.channel, s.state.replaceAll("_", " "), s.guest, s.reference].filter(Boolean).join(" · ");
+const caption = (s: Stay) => [s.unit, s.channel, s.production ? "Production" : "Demo", s.state.replaceAll("_", " "), s.guest, s.reference].filter(Boolean).join(" · ");
 
 function Results({ stays, receipts, admin }: View) {
   if (!stays.length) return <p role="status">No matching stays. Try a different property or date.</p>;
@@ -125,7 +125,7 @@ export function StayWorkspace() {
       <button>Search</button>
     </form>}
     <RecordView<View> key={path + ":" + revision} path={path}>{view => <>
-      <p className="muted">Simulated amounts{!view.admin && " · Your share only"}</p>
+      <p className="muted">Simulated settlement{!view.admin && " · Your share only"}</p>
       {view.detail ? <Reservation stay={view.stays[0]} detail={view.detail} admin={view.admin} /> : <Results {...view}/>}
       {id && <button onClick={refresh}>Refresh</button>}
     </>}</RecordView>

@@ -23,6 +23,7 @@ type stayWorkspace struct {
 }
 
 type staySummary struct {
+	Production bool   `json:"production,omitempty"`
 	ID         string `json:"id"`
 	PropertyID string `json:"propertyId"`
 	Property   string `json:"property"`
@@ -114,7 +115,7 @@ func (a *app) stayWorkspace(w http.ResponseWriter, r *http.Request, u user) {
 		// The private search terms are computed only for accounts this
 		// Admin controls. Owners cannot infer guest identities by searching.
 		rows, err = tx.Query(ctx, `WITH accessible AS (
-		SELECT s.id,p.id property_id,p.name property,u.name AS unit,c.channel,s.arrival::text,s.departure::text,s.state,
+		SELECT NOT c.simulated AS production,s.id,p.id property_id,p.name property,u.name AS unit,c.channel,s.arrival::text,s.departure::text,s.state,
 			CASE WHEN access.allowed THEN substr(s.identity,6) ELSE '' END AS reference,
 			CASE WHEN access.allowed THEN coalesce(i.guest,'') ELSE '' END AS guest,
 			EXISTS(SELECT FROM booking_sync_events e LEFT JOIN booking_outbox o ON o.event_id=e.id
@@ -123,10 +124,10 @@ func (a *app) stayWorkspace(w http.ResponseWriter, r *http.Request, u user) {
 				AND q.workflow='reservation' AND q.outcome IN ('approval','pending') AND q.request->>'target'=s.id::text) AS pending
 		FROM booking_sync_stays s JOIN booking_units u ON u.id=s.unit_id JOIN properties p ON p.id=u.property_id
 		JOIN booking_connections c ON c.id=s.connection_id LEFT JOIN booking_inquiries i ON i.stay_id=s.id
-		CROSS JOIN LATERAL (SELECT $3::boolean
+		CROSS JOIN LATERAL (SELECT $3::boolean AND (c.simulated OR c.direct_quote_key IS NOT NULL)
 			AND EXISTS(SELECT FROM booking_mappings m JOIN booking_listings l ON l.id=m.listing_key
 				WHERE m.unit_id=s.unit_id AND m.ended_at IS NULL AND l.state='confirmed' AND l.connection_id=c.id) AS allowed) access
-		WHERE c.simulated AND s.kind='reservation.read' AND p.id=ANY($2::uuid[]) AND (NOT $3 OR `+visibleBookingConnection+`)
+		WHERE s.kind='reservation.read' AND p.id=ANY($2::uuid[]) AND (NOT $3 OR `+managedBookingConnection+`)
 			AND ($4='' OR s.id=nullif($4,'')::uuid) AND ($5='' OR p.id=nullif($5,'')::uuid)
 			AND ($6='' OR EXISTS(SELECT FROM jobs j WHERE j.id=nullif($6,'')::uuid AND j.property_id=p.id AND j.withdrawn_at IS NULL
 				AND (EXISTS(SELECT FROM reservation_jobs r WHERE r.job_id=j.id AND r.stay_id=s.id)
@@ -144,7 +145,14 @@ func (a *app) stayWorkspace(w http.ResponseWriter, r *http.Request, u user) {
 		if len(v.Stays) == 0 {
 			return nil
 		}
-		money, err := bookingMoney(ctx, tx, u)
+		var allowed []statementStay
+		if v.Admin {
+			allowed, err = statementStays(ctx, tx, u.ID, props, id)
+			if err != nil {
+				return err
+			}
+		}
+		money, err := bookingMoney(ctx, tx, u, allowed)
 		if err != nil {
 			return err
 		}

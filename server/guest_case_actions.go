@@ -15,6 +15,9 @@ var caseWrites = map[string]b.Operation{"submit": b.OpSubmitClaim, "respond": b.
 // Synthetic rules only. Freeze the version on intake. A linked claim uses
 // property-local checkout midnight, including across daylight saving changes.
 func (k guestCase) deadline(ctx context.Context, tx pgx.Tx, p bookingPolicy) (time.Time, string, error) {
+	if p.service != nil {
+		return k.serviceDeadline(ctx, tx, p)
+	}
 	var days int
 	switch k.RuleVersion {
 	case "airbnb-resolution-pilot-1":
@@ -52,7 +55,7 @@ func (k guestCase) deadline(ctx context.Context, tx pgx.Tx, p bookingPolicy) (ti
 
 func (k guestCase) restriction(ctx context.Context, tx pgx.Tx, p bookingPolicy, now time.Time) (string, error) {
 	if k.ThreadID != "" {
-		t, err := loadGuestThread(ctx, tx, p.admin, k.ThreadID)
+		t, err := p.caseThread(ctx, tx, k.ThreadID)
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return "", err
 		}
@@ -122,8 +125,8 @@ func (k guestCase) pending(ctx context.Context, tx pgx.Tx) (*bookingProposal, er
 }
 
 func (k *guestCase) prepare(ctx context.Context, tx pgx.Tx, p bookingPolicy, in caseCommand) error {
-	if k.State != "open" {
-		return workConflict("Only an open case can be prepared.")
+	if k.State != "open" && !(k.Received && k.State == "submitted") {
+		return workConflict("Prepare an open case or a received complaint before its decision.")
 	}
 	if in.Amount == nil || *in.Amount < 0 || *in.Amount > 999999999999 || (in.Currency != "USD" && in.Currency != "DOP") ||
 		!(*in.Amount == 0 && in.Remedy == "service" || *in.Amount > 0 &&
@@ -135,7 +138,7 @@ func (k *guestCase) prepare(ctx context.Context, tx pgx.Tx, p bookingPolicy, in 
 			return pgx.ErrNoRows
 		}
 		if k.ThreadID != "" {
-			t, err := loadGuestThread(ctx, tx, p.admin, k.ThreadID)
+			t, err := p.caseThread(ctx, tx, k.ThreadID)
 			if err != nil {
 				return err
 			}
@@ -148,6 +151,20 @@ func (k *guestCase) prepare(ctx context.Context, tx pgx.Tx, p bookingPolicy, in 
 		return workConflict("Link an eligible stay or document another financial basis.")
 	}
 	k.StayID, k.Basis, k.Remedy, k.Currency, k.Requested = in.StayID, in.Basis, in.Remedy, in.Currency, *in.Amount
+	if p.service != nil {
+		if !guestText(in.Basis) || k.StayID == "" {
+			return invalidBooking("Link the exact stay and record eligibility.")
+		}
+		if !k.Received && in.Deadline == nil {
+			return invalidBooking("Enter the verified submission deadline.")
+		}
+		if !k.Received {
+			k.SubmitUntil = *in.Deadline
+		}
+		if err := tx.QueryRow(ctx, `SELECT revision FROM booking_sync_stays WHERE id=$1 AND connection_id=$2 AND unit_id=$3`, k.StayID, p.connection, k.UnitID).Scan(&k.StayRevision); err != nil {
+			return err
+		}
+	}
 	until, reason, err := k.deadline(ctx, tx, p)
 	if err != nil {
 		return err
@@ -234,6 +251,15 @@ func (k guestCase) apply(ctx context.Context, tx pgx.Tx, p bookingPolicy, in cas
 				return workConflict("This case already exists.")
 			}
 			k.SubmitUntil, _, err = k.deadline(ctx, tx, p)
+			if p.service != nil && in.External != "" {
+				if in.Kind != "guest" || !bookingText(in.External) {
+					return invalidBooking("Use a channel complaint reference on a guest case.")
+				}
+				if err = k.uniqueChannelCase(ctx, tx, in.External); err != nil {
+					return err
+				}
+				k.State, k.ExternalID, k.RespondUntil = "submitted", in.External, in.Deadline
+			}
 		case "prepare":
 			err = k.prepare(ctx, tx, p, in)
 		case "evidence":
@@ -247,11 +273,20 @@ func (k guestCase) apply(ctx context.Context, tx pgx.Tx, p bookingPolicy, in cas
 				return invalidBooking("Record a decision and amount within the request.")
 			}
 			if in.Action == "decision" {
-				if k.State != "submitted" {
+				if k.State != "submitted" && k.State != "escalated" {
 					return workConflict("Verify submission before recording a provider decision.")
 				}
 				until := time.Now().UTC().Add(72 * time.Hour)
 				k.State, k.DisputeUntil = "decided", &until
+				if p.service != nil {
+					if p.Routes[b.OpClaimStatus].Effective != manualService || in.External != k.ExternalID {
+						return workConflict("Verify claim.status access and the original case reference.")
+					}
+					if err = p.serviceReceipt(ctx, tx, in.ID, in.Listing, in.Room, in.Receipt); err != nil {
+						return err
+					}
+					k.DisputeUntil = in.Deadline
+				}
 			} else {
 				// A local award cannot rely on a stay that became ineligible
 				// after preparation. A verified submission keeps its own record.
@@ -290,8 +325,8 @@ func (k guestCase) apply(ctx context.Context, tx pgx.Tx, p bookingPolicy, in cas
 		return workConflict("The operation or evidence is already recorded.")
 	}
 	_, err = tx.Exec(ctx, `UPDATE guest_cases SET revision=revision+1,stay_id=nullif($2,'')::uuid,basis=$3,remedy=$4,currency=$5,
-		requested=$6,approved=$7,state=$8,external_id=nullif($9,''),settlement=$10,submit_until=$11,respond_until=$12,dispute_until=$13 WHERE id=$1`,
-		k.ID, k.StayID, k.Basis, k.Remedy, k.Currency, k.Requested, k.Approved, k.State, k.ExternalID, k.Settlement, k.SubmitUntil, k.RespondUntil, k.DisputeUntil)
+		requested=$6,approved=$7,state=$8,external_id=nullif($9,''),settlement=$10,submit_until=$11,respond_until=$12,dispute_until=$13,stay_revision=nullif($14,0) WHERE id=$1`,
+		k.ID, k.StayID, k.Basis, k.Remedy, k.Currency, k.Requested, k.Approved, k.State, k.ExternalID, k.Settlement, k.SubmitUntil, k.RespondUntil, k.DisputeUntil, k.StayRevision)
 	return err
 }
 
@@ -323,7 +358,24 @@ func (k *guestCase) route(ctx context.Context, tx pgx.Tx, p bookingPolicy, in ca
 			return "", "", "", err
 		}
 		r := p.Routes[op]
-		if reason == "" && r.Effective != b.Simulation {
+		if p.service != nil {
+			if r.Effective != manualService {
+				return "", "", "", workConflict(r.Reason)
+			}
+			if reason != "" {
+				return "", "", "", workConflict(reason)
+			}
+			if op == b.OpRespondToClaim && pending == nil {
+				var duplicate bool
+				if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM guest_case_events e JOIN booking_proposals a ON a.id=e.proposal_id
+                    WHERE e.case_id=$1 AND a.operation='claim.respond' AND a.outcome='confirmed' AND a.request->>'note'=$2)`, k.ID, in.Note).Scan(&duplicate); err != nil {
+					return "", "", "", err
+				}
+				if duplicate {
+					return "", "", "", workConflict("The same response already has a receipt.")
+				}
+			}
+		} else if reason == "" && r.Effective != b.Simulation {
 			reason = string(op) + " unavailable. " + r.Reason + " Select the simulator or record a manual step."
 		}
 		if reason != "" {
@@ -342,7 +394,13 @@ func (k *guestCase) route(ctx context.Context, tx pgx.Tx, p bookingPolicy, in ca
 	if err != nil {
 		return "", "", "", err
 	}
-	err = p.act(ctx, tx, bookingIntent{Workflow: "guest.case", ID: id, Operation: op, Request: request}, action, k.dispatch)
+	dispatch := k.dispatch
+	if p.service != nil {
+		dispatch = func(ctx context.Context, tx pgx.Tx, p bookingPolicy, a bookingProposal, check bool) (bool, error) {
+			return k.verifyCaseReceipt(ctx, tx, p, a, in)
+		}
+	}
+	err = p.act(ctx, tx, bookingIntent{Workflow: "guest.case", ID: id, Operation: op, Request: request}, action, dispatch)
 	if err != nil {
 		return "", "", "", err
 	}

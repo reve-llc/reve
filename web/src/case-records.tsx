@@ -14,7 +14,7 @@ type Settlement = {
   matched: number; outstanding: number;
 };
 type View = {
-  revision: number; caseRevision: number; property: string; thread: string; simulator: boolean;
+  revision: number; caseRevision: number; property: string; thread: string; canMatch: boolean;
   workers: Option[]; templates: Option[]; sources: Source[]; settlement?: Settlement;
   history: { revision: number; caseRevision: number; at: string; actor: string; action: string;
     kind: string; audience: string; source: string; sourceRevision: number;
@@ -154,13 +154,13 @@ function CaseFile({ initial, path }: { initial: View; path: string }) {
           <p>Requested {money(settlement.requested, settlement.currency)} · Approved {money(settlement.approved, settlement.currency)}
             {" · "}Matched {money(settlement.matched, settlement.currency)}</p>
           <strong>Outstanding {money(settlement.outstanding, settlement.currency)}</strong>
-          {settlement.outstanding > 0 && (v.simulator ?
+          {settlement.outstanding > 0 && (v.canMatch ?
             <form key={v.revision} className="task-form" onSubmit={e => submit(e, "match")}>
               <p>Use a confirmed synthetic receipt only. Matching moves no money.</p>
               <label>Receipt reference<input name="reference" required maxLength={160} /></label>
               <Amount currency={settlement.currency} />
               <button>Match simulated receipt</button>
-            </form> : <p>Enable the simulator in Booking accounts to match receipts.</p>)}
+            </form> : <p>Check the linked stay and settlement permission in Booking accounting. Demo receipts require the simulator.</p>)}
         </>}
       </section>
     </fieldset>

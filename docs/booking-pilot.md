@@ -666,3 +666,43 @@ go test -count=1 -run '^Test(Guest|Inventory|UnitProtection|Reservation|Property
 | `TestDirectNativeServiceHandoff`, `TestDirectNativeInboxAndCheckout` | No job started for a hold. Both the first confirmation and replay left one reservation event and six jobs. An approved template produced one native receipt. The guest saw only the confirmed reply. A private upload rejected another browser. Repeated requests for USD 15 after checkout left one case and zero journal entries. |
 
 No real guests, live provider evidence, payment, external write or deployment activation were tested. For separately authorized work, check the exact [Direct sales grant and shared unit](direct-bookings.md#configure-native-direct-sales), verify external closures and review each source before opening dates. External instant bookings remain possible until closures are verified. Follow [private guest access](direct-access.md) for a transfer. Keep codes out of support records.
+
+## Post-stay service and accounting
+
+For #128, use the isolated PostgreSQL database in `REVE_TEST_DATABASE_URL`, local Chrome and the browser test dependencies above. The tests use synthetic data with temporary account bindings. The host guide now opens the full service records for tasks 29–33. Earlier guide results above describe the original pilot forms.
+
+```sh
+npm --prefix web run build
+go test -count=1 -run '^Test(BookingComOperational|ReservationOperat|GuestService|GuestCase|GuestReview|CaseRecord|DirectNativeInbox)' ./server
+for provider in airbnb booking.com vrbo expedia agoda
+do
+  REVE_TEST_PROVIDER="$provider" go test -count=1 -run '^TestHostGuideClients$' ./server
+done
+REVE_DIRECT_CLIENTS=1 go test -count=1 -run '^TestDirectNativeClients$' ./server
+```
+
+| Local check | Observed result |
+| --- | --- |
+| Booking.com operations | Casa Maré received verified email, a calendar event and an API fixture for one stay. Both single delivery and replay produced seven initial occurrences. Extending the stay moved the three turnover jobs, added one visit and flagged a competing assignment on an unchanged future visit. Cancellation withdrew six untouched future jobs. The original Worker uploaded a delayed visit and photo twice after cancellation. One completion, one evidence record and three reservation decisions remained. |
+| External channel permissions | Each of the five accounts denied missing read permission, cross-property intake, unapproved actions and revoked writes before confirmation. The original assignment remained usable after unlisting. Replayed responses and review revisions left one receipt per action. A received Airbnb complaint accepted a linked stay, refund, escalation and subsequent decision. A new Airbnb filing without submission rights and a Vrbo filing without verified deposit terms both failed. |
+| Compiled React in Chrome | For each channel the Admin opened the mapped review and complaint from the host guide on Casa Maré and Villa Jacaranda. Both accounts reused source IDs. A wrong listing failed verification. Matching manual receipts survived reload independently. The guide checked both 390 and 1280 CSS pixels. |
+| Direct Reve | For each property the Admin completed a second stay before unlisting. The guest submitted one review in My trips and saw the approved response. Both properties retained the cancellation and recovery checks from #127. Each now recorded six reservation events, one native message receipt and one review receipt. The Go checks rejected early feedback, another browser, Admin import, a duplicate response and Owner access to a private attachment. |
+
+No live channel, Android device or real guest participated. The offline test replays work through the Go upload endpoints. For separately authorized checks, verify the exact [manual grants](guest-cases.md#production-channels), rental terms, original review and response windows with the account owner. Check the original channel before acting on any uncertain result.
+
+### Booking statements and Owner allocations
+
+Follow [Booking accounting](booking-accounting.md#reconcile-an-authorized-stay). With the disposable database, local Chrome and React build described above, run the accounting checks.
+
+```sh
+REVE_STATEMENT_CLIENTS=1 go test -count=1 -run '^Test(Statement|BookingMoney|StayWorkspace)' ./server
+```
+
+| Local check | Observed result |
+| --- | --- |
+| Statement permissions | Airbnb, Booking.com, Vrbo, Expedia and Agoda each rejected missing statement permission, the wrong mapping, stale revision and premature payout or matching. Restoring all permissions allowed one gross charge, one channel fee and one commission to reconcile. Removing access hid the statement. |
+| Case receipts | A Direct complaint and an imported Airbnb complaint each supported a single earned refund. The external match required a separate settlement grant. No case match alone posted a journal. |
+| Grouped receipts | Two unlisted Direct stays at USD 975 each, less a USD 25 commission and a USD 25 refund, gave USD 1,900. After the first USD 500 receipt, USD 1,400 remained. Replaying both receipts left five balanced journal entries, no outstanding balance and no payment dispatch. |
+| React in Chrome | An Admin at 1280 pixels entered the four components and matched the full group at once. Four journal entries gave the same totals as partial receipts. At 390 pixels each Owner saw only their own share after management fees, USD 852.50 for Casa Maré and USD 755.00 for Villa Jacaranda. The API denied access to the other property and denied Worker access to booking finance. |
+
+The checks used fictional statement references and simulated receipts. No channel ledger, bank account or payment service was contacted.

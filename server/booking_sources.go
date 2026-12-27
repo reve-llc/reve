@@ -16,6 +16,8 @@ import (
 // access to this provider account. The browser cannot supply a grant,
 // select a poll endpoint or retrieve its credential.
 type bookingSourceConfig struct {
+	Statements   map[string]statementGrant   `json:"statements,omitempty"`
+	GuestService map[string][]b.Operation    `json:"guestService,omitempty"`
 	GuestReplies map[string]guestReplyPolicy `json:"guestReplies,omitempty"`
 	Nightly      map[string]nightlyGrant     `json:"nightly,omitempty"`
 	// A manual creation checklist is authorized per physical unit and property.

@@ -1,13 +1,23 @@
 # Guest reviews
 
+## Production reviews
+
+Open **Guest reviews** from host tasks 29–30 on the exact assignment. [Manual permissions](guest-cases.md#production-channels) apply independently to `review.read` and `review.respond`. The connecting Admin can transcribe permitted channel feedback using **Import a review or revision**. Include the exact provider ID, source revision, date, rating and scale. Leave the response deadline empty for read-only content. The original mapping and account constrain the stay link. A revoked read hides the record.
+
+Use **Compose response**, check the phrases and save. After **Propose saved response**, inspect the original channel. If permitted, post manually only after checking for an existing response. Leave uncertain results outstanding. Record the exact listing, room, review ID and receipt with **Record verified response**. A newer revision cannot authorize another reply after confirmation. The API adds `mappingId` on import and `listing`, `room`, `externalId` and `receipt` on `decide`. Reve makes no channel request.
+
+For Direct Reve, the guest can submit a rating from 1 to 5 and feedback once the Admin has completed checkout. The authenticated trip endpoint accepts `action` set to `review`, a fresh `id`, `rating` and `body`. An Admin cannot import a native review. The default native response rule requires manual approval and the response window lasts 30 days from submission. The response appears privately in **My trips** after confirmation. Internal notes, drafts and evidence stay private. Unlisting preserves this access.
+
+## Synthetic accounts
+
 The pilot uses synthetic reviews and publication receipts. No guest messages, public posts or payment requests leave Reve.
 
 ## Review feedback
 
 1. In **Booking accounts**, confirm a mapped unit. Open **Routing and costs** for that property, enable the simulator and choose it for `review.read`. Configure `review.respond` separately if public responses are permitted.
-2. Open **Guest reviews → Simulate a review or revision**. Select the account and unit. Enter a fictional review ID, source revision, review date, rating and allowed text. Leave the reply deadline empty for read-only feedback. Only an exact reservation reference on the same account and unit creates a stay link. A conversation is optional.
+2. Open **Guest reviews → Import a review or revision**. Select the account and unit. Enter a fictional review ID, source revision, review date, rating and allowed text. Leave the reply deadline empty for read-only feedback. Only an exact reservation reference on the same account and unit creates a stay link. A conversation is optional.
 3. Select an Admin under **Internal follow-up**. The connecting Admin starts as the responder. The assigned Admin can see this review, prepare a draft and record internal notes while a member of the property. Only the connecting Admin can change assignments or publish.
-4. Choose **Compose public draft** and select approved phrases. Check the preview and save. The public response contains only these phrases. Internal notes, files, guest details and booking references stay private.
+4. Choose **Compose response** and select approved phrases. Check the preview and save. The public response contains only these phrases. Internal notes, files, guest details and booking references stay private.
 5. Propose the saved draft. Manual and assisted modes require a decision. Observation mode records the proposal. Automatic mode publishes eligible proposals within the configured daily limit. The server rechecks the route, source revision, response window and exact draft before publication.
 6. Use **Simulate a lost acknowledgment** before proposing to exercise recovery. A pending response may already have been accepted. Choose **Check receipt** or let the next scheduler pass reconcile it. Refresh to see the verified actor, time and external response ID. A receipt lookup cannot post a second response.
 7. Record the work and choose **Resolve** separately. Publication leaves internal follow-up open. Use **Open follow-up only** on the list to find unresolved feedback.

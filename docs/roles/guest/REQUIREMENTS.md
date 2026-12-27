@@ -25,3 +25,7 @@ Use published content only. Hide withdrawn stays and their uploaded photos. Reje
 Retain the nightly amounts from first contact. Recheck rates and fees separately before holding and accepting. Keep the original dates in the breakdown after an agreed move. Only the guest with access to the trip can see its history here. Exclude staff notes, approvals and provider identifiers.
 
 For Direct Reve, require an unexpired itemized quote at hold time. Keep the original stay until the property accepts a replacement or cancellation. Reject stale revisions and changed quotes. Keep private files scoped to the authorized trip. See [guest access and changes](../../direct-access.md).
+
+## Direct reviews
+
+Restrict reviews to the authorized browser for a completed Direct Reve stay. Preserve the review after unlisting and a verified trip transfer. Show one submitted rating and feedback per stay, with the confirmed reply only. Exclude staff notes and evidence.

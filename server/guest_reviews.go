@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -13,6 +14,8 @@ import (
 )
 
 type incomingReview struct {
+	native     bool
+	Mapping    string     `json:"mappingId,omitempty"`
 	Connection string     `json:"connectionId"`
 	Unit       string     `json:"unitId"`
 	External   string     `json:"externalId"`
@@ -39,14 +42,17 @@ func (in incomingReview) ingest(ctx context.Context, tx pgx.Tx, actor string) (s
 	if err := tx.QueryRow(ctx, "SELECT property_id FROM booking_units WHERE id=$1", in.Unit).Scan(&property); err != nil {
 		return "", err
 	}
-	p, err := loadBookingPolicy(ctx, tx, actor, in.Connection, property)
+	p, err := loadServicePolicy(ctx, tx, actor, in.Connection, property, in.Unit, in.Mapping, b.OpReviews)
 	if err != nil {
 		return "", err
 	}
 	if err = lockReservationUnit(ctx, tx, p, in.Unit); err != nil {
 		return "", err
 	}
-	if p.Routes[b.OpReviews].Effective != b.Simulation {
+	if p.Native && !in.native {
+		return "", pgx.ErrNoRows
+	}
+	if p.service == nil && !p.Native && p.Routes[b.OpReviews].Effective != b.Simulation {
 		return "", workConflict("Enable the simulator and select it for review.read in Booking accounts.")
 	}
 	in.ReviewedAt = in.ReviewedAt.UTC()
@@ -59,21 +65,21 @@ func (in incomingReview) ingest(ctx context.Context, tx pgx.Tx, actor string) (s
 		return "", err
 	}
 	digest := sha256.Sum256(raw)
-	var id, unit, ref string
+	var id, unit, ref, mapping string
 	var current int64
 	var withdrawn bool
 	var same *bool
-	err = tx.QueryRow(ctx, `SELECT r.id,r.unit_id,r.reference,r.revision,v.withdrawn,h.digest=$4
+	err = tx.QueryRow(ctx, `SELECT r.id,r.unit_id,r.reference,r.revision,v.withdrawn,h.digest=$4,coalesce(r.host_mapping::text,'')
         FROM guest_reviews r JOIN guest_review_history v ON v.review_id=r.id AND v.revision=r.revision
         LEFT JOIN guest_review_history h ON h.review_id=r.id AND h.revision=$3
-        WHERE r.connection_id=$1 AND r.external_id=$2 FOR UPDATE OF r`, in.Connection, in.External, in.Revision, digest[:]).Scan(&id, &unit, &ref, &current, &withdrawn, &same)
+        WHERE r.connection_id=$1 AND r.external_id=$2 FOR UPDATE OF r`, in.Connection, in.External, in.Revision, digest[:]).Scan(&id, &unit, &ref, &current, &withdrawn, &same, &mapping)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
-		err = tx.QueryRow(ctx, `INSERT INTO guest_reviews(connection_id,unit_id,external_id,reference,revision,assignee)
-          VALUES($1,$2,$3,$4,$5,$6) RETURNING id`, in.Connection, in.Unit, in.External, in.Reference, in.Revision, actor).Scan(&id)
+		err = tx.QueryRow(ctx, `INSERT INTO guest_reviews(connection_id,unit_id,external_id,reference,revision,assignee,host_mapping)
+          VALUES($1,$2,$3,$4,$5,$6,nullif($7,'')::uuid) RETURNING id`, in.Connection, in.Unit, in.External, in.Reference, in.Revision, actor, in.Mapping).Scan(&id)
 	case err != nil:
 		return "", err
-	case unit != in.Unit || in.Reference != "" && ref != "" && ref != in.Reference || same != nil && !*same:
+	case mapping != in.Mapping || unit != in.Unit || in.Reference != "" && ref != "" && ref != in.Reference || same != nil && !*same:
 		return "", workConflict("Review identity or revision conflicts with the stored source. Check the original record.")
 	case in.Revision <= current:
 		return id, nil
@@ -104,6 +110,8 @@ func (in incomingReview) ingest(ctx context.Context, tx pgx.Tx, actor string) (s
 }
 
 type guestReview struct {
+	Mapping    string     `json:"mappingId,omitempty"`
+	Production bool       `json:"production"`
 	ID         string     `json:"id"`
 	Property   string     `json:"property"`
 	PropertyID string     `json:"propertyId"`
@@ -133,24 +141,33 @@ const reviewScope = ` FROM guest_reviews r JOIN booking_connections c ON c.id=r.
     LEFT JOIN booking_proposals a ON a.id=r.proposal
     LEFT JOIN booking_sync_stays s ON s.connection_id=c.id AND s.unit_id=r.unit_id
       AND r.reference<>'' AND s.identity='stay:'||r.reference AND s.kind='reservation.read'
-    WHERE p.id=ANY($2::uuid[]) AND ((` + visibleBookingConnection + `) OR (c.simulated AND r.assignee=$1 AND c.manager_id<>$1))
+      AND (r.host_mapping IS NULL OR EXISTS(SELECT FROM booking_current_sources e WHERE e.mapping_id=r.host_mapping AND e.stay_id=s.id AND e.kind='reservation.read'))
+    WHERE p.id=ANY($2::uuid[]) AND ((` + managedBookingConnection + `) OR (c.simulated AND r.assignee=$1 AND c.manager_id<>$1))
     AND EXISTS(SELECT FROM booking_mappings m JOIN booking_listings l ON l.id=m.listing_key
-        WHERE m.unit_id=r.unit_id AND m.ended_at IS NULL AND l.connection_id=c.id AND l.state='confirmed')`
+        WHERE (r.host_mapping IS NULL OR r.host_mapping=m.id) AND m.unit_id=r.unit_id AND m.ended_at IS NULL AND l.connection_id=c.id AND l.state='confirmed')`
 
 func listGuestReviews(ctx context.Context, tx pgx.Tx, actor, id string) ([]guestReview, error) {
 	props, err := bookingProperties(ctx, tx, actor)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := tx.Query(ctx, `SELECT r.id,p.name,p.id,u.name,c.channel,r.external_id,r.revision,r.version,staff.name,r.resolved,c.manager_id=$1,
+	access, err := servicePolicies(ctx, tx, actor, "", b.OpReviews)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := tx.Query(ctx, `SELECT coalesce(r.host_mapping::text,''),NOT c.simulated,r.id,p.name,p.id,u.name,c.channel,r.external_id,r.revision,r.version,staff.name,r.resolved,c.manager_id=$1,
         CASE WHEN c.manager_id=$1 THEN coalesce(s.id::text,'') ELSE '' END,h.reviewed_at,h.reply_until,
         coalesce(h.rating,0),coalesce(h.scale,0),h.withdrawn,
         coalesce(a.outcome,CASE WHEN r.draft='' THEN 'unanswered' ELSE 'draft' END)`+reviewScope+`
         AND ($3='' OR r.id=nullif($3,'')::uuid) ORDER BY r.resolved,h.reviewed_at DESC,r.id`, actor, props, id)
-	return collect(rows, err, pgx.RowToStructByPos[guestReview])
+	reviews, err := collect(rows, err, pgx.RowToStructByPos[guestReview])
+	return slices.DeleteFunc(reviews, func(r guestReview) bool { return r.Mapping != "" && access[r.Mapping].service == nil }), err
 }
 
 type reviewView struct {
+	Destination string `json:"destination,omitempty"`
+	Listing     string `json:"listing,omitempty"`
+	Room        string `json:"room,omitempty"`
 	guestReview
 	Draft     string          `json:"draft"`
 	Proposal  string          `json:"proposal"`
@@ -165,6 +182,9 @@ type reviewView struct {
 
 func (v *reviewView) load(ctx context.Context, tx pgx.Tx, p bookingPolicy) error {
 	v.Options = reviewPhrases
+	if p.service != nil {
+		v.Destination, v.Listing, v.Room = p.service.profile.Guide.Dashboard, p.service.listing, p.service.room
+	}
 	if v.Controller {
 		v.Mode = p.Routes[b.OpRespondToReview].Mode
 		v.Reason = v.unavailable(p, time.Now())
@@ -221,16 +241,16 @@ func (a *app) guestReviews(w http.ResponseWriter, r *http.Request, u user) {
 			result = reviews
 			return err
 		}
-		var controller, connection, property string
+		var controller, connection, property, unit, mapping string
 		props, err := bookingProperties(ctx, tx, u.ID)
 		if err != nil {
 			return err
 		}
-		err = tx.QueryRow(ctx, "SELECT c.manager_id,c.id,p.id"+reviewScope+" AND r.id=$3", u.ID, props, id).Scan(&controller, &connection, &property)
+		err = tx.QueryRow(ctx, "SELECT c.manager_id,c.id,p.id,u.id,coalesce(r.host_mapping::text,'')"+reviewScope+" AND r.id=$3", u.ID, props, id).Scan(&controller, &connection, &property, &unit, &mapping)
 		if err != nil {
 			return err
 		}
-		p, err := loadBookingPolicy(ctx, tx, controller, connection, property)
+		p, err := loadServicePolicy(ctx, tx, controller, connection, property, unit, mapping, b.OpReviews)
 		if err != nil {
 			return err
 		}
@@ -245,7 +265,7 @@ func (a *app) guestReviews(w http.ResponseWriter, r *http.Request, u user) {
 			if err := reviews[0].apply(ctx, tx, p, u.ID, in); err != nil {
 				return err
 			}
-			p, err = loadBookingPolicy(ctx, tx, controller, connection, property)
+			p, err = loadServicePolicy(ctx, tx, controller, connection, property, unit, mapping, b.OpReviews)
 			if err != nil {
 				return err
 			}

@@ -73,3 +73,7 @@ Label production and simulated conversations separately in one list. Put the pro
 ## Direct Reve on web
 
 Separate **Direct Reve · production stays** and **Direct Reve · simulated stays** in Property listings. Show the production unit and operator approval beside the draft. Keep native prices and restrictions on the unit calendar. Put the guest's proposed dates and response deadline beside the reservation decision. In Guest inbox label Direct Reve delivery and distinguish queued messages from confirmed receipts.
+
+## Post-stay work on web
+
+Lead reviews and cases with property, unit, channel and mode. Show the verified deadline and permitted action beside each outstanding receipt. Distinguish a received complaint, a host claim and a linked Worker report. Keep internal notes away from response text. Separate provider decisions, final local outcomes and [statement matching](../../booking-accounting.md).

@@ -45,3 +45,7 @@ Keep pre-booking questions separate from occupancy. Recheck the connecting Admin
 ## Direct Reve on web
 
 Require the operator-approved Admin, property and existing production unit before opening sales. Reject simulator and paid methods on that account. Recheck shared availability and terms at each decision. Preserve independent closures, require approval during uncertainty and retain service after unlisting. A question schedules no work. Confirm once, preserve the original until a change is approved, and record native replies against the same private conversation. Settlement remains simulated.
+
+## Post-stay work on web
+
+Recheck the original assignment, active source and each manual permission on external reviews and cases. Only synthetic reviews allow delegated drafting. Block repeat receipts and new responses to confirmed reviews. Check revised stays and applicable deposit limits before submission. Keep private evidence with the authorized source. Preserve the same jobs and offline evidence after replay and report changes to staff availability.

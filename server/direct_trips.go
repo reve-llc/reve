@@ -56,6 +56,7 @@ func (a *app) directSession(w http.ResponseWriter, r *http.Request) {
 }
 
 type directCommand struct {
+	Rating       int           `json:"rating,omitempty"`
 	Revision     int64         `json:"revision,omitempty"`
 	QuoteID      string        `json:"quoteId,omitempty"`
 	ExpiresAt    *time.Time    `json:"expiresAt,omitempty"`
@@ -72,6 +73,7 @@ type directCommand struct {
 }
 
 type directTrip struct {
+	Review       *tripReview       `json:"review,omitempty"`
 	Native       bool              `json:"native,omitempty"`
 	Policies     string            `json:"policies,omitempty"`
 	QuoteExpiry  *time.Time        `json:"quoteExpiry,omitempty"`
@@ -276,6 +278,10 @@ func (in directCommand) apply(ctx context.Context, tx pgx.Tx, session, id string
 				return "", err
 			}
 		}
+	case "review":
+		if err = t.review(ctx, tx, p, in); err != nil {
+			return "", err
+		}
 	case "case":
 		if err = t.openCase(ctx, tx, p, op, in); err != nil {
 			return "", err
@@ -439,6 +445,9 @@ func (t directTrip) casePhotos(ctx context.Context, tx pgx.Tx, p bookingPolicy, 
 }
 
 func (t *directTrip) detail(ctx context.Context, tx pgx.Tx, p bookingPolicy) error {
+	if err := t.loadReview(ctx, tx); err != nil {
+		return err
+	}
 	if err := t.loadChange(ctx, tx); err != nil {
 		return err
 	}

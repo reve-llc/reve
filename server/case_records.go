@@ -33,6 +33,7 @@ type caseRecordCommand struct {
 }
 
 type caseRecordView struct {
+	CanMatch     bool            `json:"canMatch"`
 	Revision     int64           `json:"revision"`
 	CaseRevision int64           `json:"caseRevision"`
 	Property     string          `json:"property"`
@@ -46,9 +47,34 @@ type caseRecordView struct {
 	Settlement   json.RawMessage `json:"settlement"`
 }
 
+// Matching a receipt never calls a bank. Production cases must resolve
+// to a statement on this exact stay before a simulated match is recorded.
+func (k guestCase) canMatch(ctx context.Context, tx pgx.Tx, p bookingPolicy) (bool, error) {
+	if p.Simulator {
+		return true, nil
+	}
+	if k.StayID == "" || !p.Native && p.service == nil {
+		return false, nil
+	}
+	props, err := bookingProperties(ctx, tx, p.admin)
+	if err != nil {
+		return false, err
+	}
+	v, err := statementStays(ctx, tx, p.admin, props, k.StayID)
+	if err != nil {
+		return false, err
+	}
+	return len(v) == 1 && v[0].Settlement && v[0].Property == k.PropertyID && v[0].connection == k.ConnectionID &&
+		(p.Native && v[0].Direct || k.Mapping == v[0].Mapping), nil
+}
+
 func (v *caseRecordView) load(ctx context.Context, tx pgx.Tx, k guestCase, p bookingPolicy) error {
 	v.CaseRevision, v.Property, v.PropertyID, v.Simulator = k.Revision, k.Property, k.PropertyID, p.Simulator
 	thread, err := recordThread(ctx, tx, k, p)
+	if err != nil {
+		return err
+	}
+	v.CanMatch, err = k.canMatch(ctx, tx, p)
 	if err != nil {
 		return err
 	}
@@ -156,8 +182,10 @@ func (in caseRecordCommand) apply(ctx context.Context, tx pgx.Tx, k guestCase, p
 			return err
 		}
 	case "match":
-		if !p.Simulator {
-			return workConflict("Enable the simulator to record a synthetic match.")
+		if allowed, err := k.canMatch(ctx, tx, p); err != nil {
+			return err
+		} else if !allowed {
+			return workConflict("Check settlement access on the linked stay before matching.")
 		}
 		if !bookingText(in.Reference) || strings.TrimSpace(in.Reference) != in.Reference || in.Amount <= 0 || in.Amount > 999999999999 {
 			return invalidBooking("Supply a synthetic receipt reference and a positive amount in minor units.")

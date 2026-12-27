@@ -38,6 +38,7 @@ type bookingRoute struct {
 }
 
 type bookingPolicy struct {
+	service                     *hostScope
 	Native                      bool `json:"native,omitempty"`
 	admin, connection, property string
 	Revision                    int64                        `json:"revision"`

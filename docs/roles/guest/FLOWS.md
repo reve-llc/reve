@@ -60,3 +60,7 @@ Before requesting dates, expand **Rates and fees by night** to check the total. 
 2. To [move one trip](../../direct-access.md), open **Recover a trip** in the new browser and enter the saved code. Check that the previous browser loses access and save a new code.
 3. Before arrival day, choose **Change dates → Check new dates**. Review the offer and expiry before **Request date change**. For cancellation choose **Cancel stay → Request cancellation** and confirm. Check **Refresh** for the decision. The original dates remain booked until the property accepts.
 4. Message the property for an exception or a different price. Attach a JPEG, PNG or PDF up to 1 MiB if needed. Use the same trip for follow-up after checkout.
+
+## Review a completed Direct stay
+
+After checkout, open **My trips**, choose the completed Direct Reve stay and expand **Review your stay**. Choose a rating and enter feedback, then select **Submit review**. Check the saved review. Refresh later for the [property’s reply](../admin/FLOWS.md#resolve-a-guest-issue). Use the separate issue form for refund requests.

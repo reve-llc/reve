@@ -6,13 +6,14 @@ import { serviceName, useSave } from "./scheduling";
 
 type Money = { amount: number; currency: string; reference: string };
 type Component = Money & {
-  id: string; stayId: string; ownerId: string; propertyId: string; stage: string; kind: string; date: string;
+  revision?: number; evidence?: string; id: string; stayId: string; ownerId: string; propertyId: string; stage: string; kind: string; date: string;
   outstanding: number; payoutId?: string; journalId?: string; reversalOf?: string; fee: number; ownerDelta: number;
 };
 type Account = {
   projections: { stayId: string; revision: number; label: string; kind: string; arrival: string; departure: string;
     quoted: number; currency: string; projected: number; delta: number | null }[];
-  stays: { id: string; propertyId: string; label: string }[];
+  stays: { id: string; propertyId: string; label: string; production: boolean; direct: boolean;
+    revision: number; mapping: string; state: string; payout: boolean; settlement: boolean }[];
   matches: (Money & { id: string; stayId: string })[];
   payouts: (Money & { id: string; account: string; confirmed: boolean; outstanding: number;
     conversion?: { numerator: number; denominator: number; evidence: string; date: string } })[];
@@ -36,12 +37,15 @@ const fields = <>
 function Entries({ data, book, saved }: { data: Account; book: Book; saved: () => void }) {
   const api = useApi();
   const [stay, choose] = useState(data.stays[0]?.id);
-  const [kind, setKind] = useState("gross");
+  const [kind, setKind] = useState(data.stays[0]?.direct ? "direct" : "gross");
   const { save, saving, error } = useSave();
   const operation = useRef<ReturnType<typeof operationFor> | undefined>(undefined);
   const owners = (id: string) => book.properties.filter(p => p.id === id);
   const selected = data.stays.find(s => s.id === stay);
-  const shares = data.rows.filter(r => r.stage === "earned" && r.outstanding);
+  const byId = new Map(data.stays.map(s => [s.id,s]));
+  const shares = data.rows.filter(r => r.stage === "earned" && r.outstanding && byId.get(r.stayId)?.payout);
+  const canMatch = (id: string) => data.rows.filter(r => r.payoutId === id).every(r => byId.get(r.stayId)?.settlement);
+  const quote = data.projections?.slice().reverse().find(r => r.stayId === stay);
   const label = (r: Component) => [data.stays.find(s => s.id === r.stayId)?.label,
     owners(r.propertyId).find(o => o.owner === r.ownerId)?.owner_name, r.reference, serviceName(r.kind)].join(" · ");
   const change = (body: object) => save(async () => {
@@ -59,7 +63,8 @@ function Entries({ data, book, saved }: { data: Account; book: Book; saved: () =
     const key = "booking." + action;
     switch (action) {
       case "line":
-        return change({ action: key, record, booking: { stayId: stay, stage: get("stage"), kind, caseMatch: get("match") },
+        return change({ action: key, record, note: get("evidence"), booking: { stayId: stay,
+          ...(selected?.production && { revision: selected.revision, mapping: selected.mapping }), stage: get("stage"), kind, caseMatch: get("match") },
           parts: owners(selected!.propertyId).filter(o => num(o.owner)).map(o => ({ owner: o.owner, percent: num(o.owner) })) });
       case "payout":
         return change({ action: key, record, account: get("account"), booking: {
@@ -90,15 +95,21 @@ function Entries({ data, book, saved }: { data: Account; book: Book; saved: () =
           {r.delta === null ? "Currency changed. Compare both quotes separately." : "Change " + format(r.delta, r.currency)}</p>
       </article>)}
     </details>}
-    {!selected ? <p>Record a stay in the reservation calendar first.</p> : <details>
+    {!selected ? <p>No eligible stays. Check the assignment and statement permission in Booking accounts.</p> : <details>
       <summary>Add a financial line</summary>
       <form className="task-form" onSubmit={e => submit(e, "line")}>
-        <label>Reservation<select value={stay} onChange={e => choose(e.target.value)}>
+        <label>Reservation<select value={stay} onChange={e => { choose(e.target.value); setKind(byId.get(e.target.value)?.direct ? "direct" : "gross"); }}>
           {data.stays.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
         </select></label>
+        {selected.production && <div role="status">
+          <strong>{serviceName(selected.state)} · Revision {selected.revision}</strong>
+          <p>{quote ? "Latest charge to check · " + format(quote.quoted,quote.currency) : "Check the amount and currency against the authorized statement."}</p>
+          <p>{selected.payout ? "Payouts enabled" : "Payouts unavailable"} · {selected.settlement ? "Matching enabled" : "Matching unavailable"}</p>
+        </div>}
         <label>Stage<select name="stage"><option>projected</option><option>confirmed</option><option>earned</option></select></label>
         <label>Component<select value={kind} onChange={e => setKind(e.target.value)}>
-          {["gross", "direct", "commission", "invoice", "tax", "refund", "cancellation", "adjustment", "recovery"].map(k =>
+          {["gross", "direct", "commission", "fee", "invoice", "tax", "refund", "cancellation", "adjustment", "recovery"]
+            .filter(k => !selected.production || k !== (selected.direct ? "gross" : "direct")).map(k =>
             <option key={k} value={k}>{serviceName(k)}</option>)}
         </select></label>
         {["refund", "recovery"].includes(kind) && <label>Confirmed case receipt<select name="match" required={kind === "recovery"}>
@@ -107,8 +118,14 @@ function Entries({ data, book, saved }: { data: Account; book: Book; saved: () =
             <option key={m.id} value={m.id}>{m.reference} · {format(m.amount, m.currency)}</option>)}
         </select></label>}
         <p>Enter deductions and refunds as negative amounts. Use Invoice for a separately billed commission.</p>
-        {fields}
-        <fieldset key={stay}><legend>Owner shares · 10,000 basis points total</legend>
+        <div key={stay} className="task-form">
+          {fields}
+          {selected.production && <label>Statement evidence
+            <input name="evidence" maxLength={160} required placeholder="Document and line number"/>
+            <small>Use the original gross once per stage. Enter channel fees separately as deductions. Keep guest and bank details private.</small>
+          </label>}
+        </div>
+        <fieldset key={"owners-" + stay}><legend>Owner shares · 10,000 basis points total</legend>
           {owners(selected.propertyId).map(o => <label key={o.owner}>{o.owner_name}
             <input type="number" min="0" max="10000" name={o.owner} defaultValue={owners(selected.propertyId).length === 1 ? 10000 : ""}/>
           </label>)}
@@ -118,9 +135,9 @@ function Entries({ data, book, saved }: { data: Account; book: Book; saved: () =
     </details>}
     <details>
       <summary>Propose a payout</summary>
-      {!shares.length ? <p>No unallocated earnings.</p> : <form className="task-form" onSubmit={e => submit(e, "payout")}>
+      {!shares.length ? <p>No unallocated earnings with payout access.</p> : <form className="task-form" onSubmit={e => submit(e, "payout")}>
         {account}{fields}
-        <p>Enter signed cents in each line’s original currency. Leave unrelated lines empty. Supply conversion evidence at confirmation.</p>
+        <p>Enter signed cents in each line’s original currency. Leave unrelated lines empty. Keep production and demo stays separate. Supply conversion evidence at confirmation.</p>
         {shares.map(r => <label key={r.id}>{label(r)} · {format(r.outstanding, r.currency)} available
           <input type="number" name={r.id} min={Math.min(0, r.outstanding)} max={Math.max(0, r.outstanding)} /></label>)}
         <button disabled={saving}>Propose payout</button>
@@ -160,21 +177,22 @@ function Entries({ data, book, saved }: { data: Account; book: Book; saved: () =
           <label>Reason for withdrawal<input name="note" required /></label>
           <button disabled={saving} className="secondary">Withdraw proposal</button>
         </form>
-      </> : p.outstanding !== 0 && <form className="task-form" onSubmit={e => submit(e, "match", p.id)}>
+      </> : p.outstanding !== 0 && (!canMatch(p.id) ? <p>Check settlement access on every stay.</p> : <form className="task-form" onSubmit={e => submit(e, "match", p.id)}>
         <label>Bank receipt<select required name="item"><option value="">Choose a receipt</option>
           {book.items.filter(i => !i.posted && !i.historical && i.account === p.account && i.currency === p.currency && ["booking","refund"].includes(i.kind))
             .map(i => <option key={i.id} value={i.id}>{i.reference} · {format(i.amount,i.currency)} · {i.review}</option>)}
         </select></label>
         <button disabled={saving}>Match receipt</button>
-      </form>}
+      </form>)}
     </details>)}
     <h2>History</h2>
     {data.rows.map(r => <details key={r.id}>
       <summary>{r.date} · {serviceName(r.stage)} · {format(r.amount,r.currency)} · {serviceName(r.kind)}</summary>
       <p>{label(r)} · <Link to={"/workspace/bookings/" + r.stayId}>View reservation</Link></p>
+      {r.evidence && <p>Checked at revision {r.revision} · {r.evidence}</p>}
       {r.stage === "received" && <>
         <p>Management {format(r.fee,r.currency)} · Owner {format(r.ownerDelta,r.currency)}</p>
-        {r.reversalOf ? <p>Reversal</p> : !data.rows.some(s => s.reversalOf === r.journalId) &&
+        {r.reversalOf ? <p>Reversal</p> : byId.get(r.stayId)?.settlement && !data.rows.some(s => s.reversalOf === r.journalId) &&
           <form className="task-form" onSubmit={e => submit(e, "correct",r.id)}>
             <label>Correct Owner<select name="owner" defaultValue={r.ownerId}>{owners(r.propertyId).map(o =>
               <option key={o.owner} value={o.owner}>{o.owner_name}</option>)}</select></label>
@@ -190,7 +208,8 @@ export function BookingAccounting() {
   const [version, refresh] = useState(0);
   return <>
     <h1>Booking accounting</h1>
-    <p>Simulated amounts only. Enable the simulator for financial lines, payouts and settlements in <Link to="/workspace/properties/booking-accounts">Booking accounts</Link>.</p>
+    <p>Check each production stay against its approved statement. Only authorized stays appear. Payouts and bank receipts are simulated. No money moves.</p>
+    <p>For demo stays, enable the simulator for lines, payouts and settlements in <Link to="/workspace/properties/booking-accounts">Booking accounts</Link>.</p>
     {version > 0 && <p role="status">Saved. Review the updated amounts below.</p>}
     <RecordView<Account> path="/booking/finance" key={version}>{data =>
       <RecordView<Book> path="/finance">{book => <Entries data={data} book={book} saved={() => refresh(v => v+1)}/>}</RecordView>

@@ -13,3 +13,7 @@
 Check that the original purchase and the approved issue reconcile once. Preserve FIFO unit costs, cash history and separate personal reimbursements. See [Storage and fulfillment](../../stock.md).
 
 A change in expected rent must leave earned income, refunds, fees and payouts untouched until separate evidence supports a posting. Keep the Admin's detailed quote history outside Owner reports.
+
+## Booking statements on web
+
+Recheck permission for every stay in a grouped payout. Keep statement references private. Block duplicate charges, stale revisions, excess refunds and mixed demo and production payouts. Settlement stays simulated.

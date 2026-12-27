@@ -24,6 +24,7 @@ type bookingProperty struct {
 }
 
 type bookingListing struct {
+	GuestService  []integration.Operation        `json:"guestService,omitempty"`
 	Gaps          []integration.ConnectionMethod `json:"gaps,omitempty"`
 	MappingID     string                         `json:"mappingId"`
 	Matched       bool                           `json:"matched"`
@@ -357,6 +358,10 @@ func (in bookingChange) apply(ctx context.Context, tx pgx.Tx, manager string, pr
 		err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_mappings m JOIN booking_listings l ON l.id=m.listing_key
             WHERE l.connection_id=$1 AND m.ended_at IS NULL
             AND (EXISTS(SELECT FROM booking_host_actions a WHERE a.mapping_id=m.id AND a.started_at IS NOT NULL AND a.checked_at IS NULL)
+                OR EXISTS(SELECT FROM guest_reviews r JOIN booking_proposals a ON a.id=r.proposal
+                    WHERE r.host_mapping=m.id AND a.outcome='manual')
+                OR EXISTS(SELECT FROM guest_cases k JOIN guest_case_events e ON e.case_id=k.id
+                    JOIN booking_proposals a ON a.id=e.proposal_id WHERE k.host_mapping=m.id AND a.outcome='manual')
                 OR EXISTS(SELECT FROM booking_listing_heads WHERE target=m.id::text AND snapshot->>'requested'<>''))
             AND CASE WHEN $2 IN ('confirm','preview') THEN l.id::text=$3 AND m.unit_id::text<>$4
                 ELSE l.listing_id=$5 AND l.external_unit_id=$6 AND l.review_property_id<>$7 END)`,

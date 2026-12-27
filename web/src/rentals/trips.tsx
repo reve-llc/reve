@@ -106,6 +106,26 @@ function TripDetails({ trip: t, update, refresh }: { trip: Trip; update: (t: Tri
     </details>}
     {t.native && <TripChanges trip={t} update={update} />}
     {t.native && <TripAccess tripId={t.id} />}
+    {t.review && (t.review.rating ? <article>
+      <h2>Your review · {t.review.rating}/5</h2>
+      <p>{t.review.body}</p>
+      {t.review.response && <p><strong>Property response</strong><br/>{t.review.response}</p>}
+    </article> : <details>
+      <summary>Review your stay</summary>
+      <p>Share feedback privately with the property. You can submit one review for this trip.</p>
+      <form className="direct-form" onSubmit={e => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        void send({action:"review",rating:Number(data.get("rating")),body:data.get("body")}, update);
+      }}>
+        <label>Stay rating<select name="rating" required defaultValue="">
+          <option value="" disabled>Choose a rating</option>
+          {[5,4,3,2,1].map(n => <option key={n} value={n}>{n} out of 5</option>)}
+        </select></label>
+        <label>Your feedback<textarea name="body" maxLength={1000} required/></label>
+        <button disabled={busy}>Submit review</button>
+      </form>
+    </details>)}
     <h2>Conversation</h2>
     {t.messages?.map((m, i) => <article key={i}>
       <strong>{m.guest ? "You" : "Property"}</strong> · {new Date(m.sentAt).toLocaleString()}
