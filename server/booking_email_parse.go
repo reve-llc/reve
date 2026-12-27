@@ -134,6 +134,7 @@ type bookingNotice struct {
 	Revision                                  int64
 	State, Arrival, Departure, Text, Currency string
 	Amount                                    int64
+	Stage                                     string `json:",omitempty"`
 	Inquiry                                   bool   `json:",omitempty"`
 	Thread                                    string `json:",omitempty"`
 	Author                                    string `json:",omitempty"`
@@ -186,7 +187,9 @@ func parseBookingNotice(text string, route mailRoute) (bookingNotice, error) {
 			return n, errors.New("Check which account forwarded this notification. Do not change the unit mapping.")
 		}
 		profile, _ := channel.Lookup(route.Account.Channel)
-		if profile.Guided() && (n.Kind == "inquiry" || n.Kind == "message") {
+		if route.Account.Channel == integration.Vrbo && (n.Kind == "pre-approval" || n.Kind == "request" || n.Kind == "inquiry") {
+			n.Stage, n.Inquiry, n.Kind = n.Kind, true, "message"
+		} else if profile.Guided() && (n.Kind == "inquiry" || n.Kind == "message") {
 			n.Inquiry = n.Kind == "inquiry"
 			n.Kind = "message"
 		} else if n.Kind != "confirmation" && n.Kind != "change" && n.Kind != "amendment" && n.Kind != "cancellation" {
@@ -207,6 +210,12 @@ func parseBookingNotice(text string, route mailRoute) (bookingNotice, error) {
 	}
 	switch n.Kind {
 	case "confirmation", "change", "amendment", "cancellation":
+		if !route.Simulated && route.Account.Channel == integration.Vrbo {
+			n.Thread = take("thread")
+			if n.Thread != "" && !emailKey.MatchString(n.Thread) {
+				return n, unsupportedEmail
+			}
+		}
 		n.Record, n.State = n.Reference, "confirmed"
 		if n.Kind == "cancellation" {
 			n.State = "cancelled"

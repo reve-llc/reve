@@ -92,6 +92,9 @@ func processBookingEmail(ctx context.Context, tx pgx.Tx, connection, admin, id s
 			if n.Inquiry || n.Reference == "" {
 				other = integration.OpInquiries
 			}
+			if n.Stage == "request" {
+				other = integration.OpRequests
+			}
 			if err = requireBookingMethod(ctx, work, connection, integration.Email, other); err != nil {
 				return err
 			}
@@ -108,6 +111,18 @@ func processBookingEmail(ctx context.Context, tx pgx.Tx, connection, admin, id s
 		}
 		if n.Kind == "reservation" && n.State != "cancelled" && n.State != "no_show" {
 			disputed = &n
+		}
+		var rentalMapping string
+		if !route.Simulated && route.Account.Channel == integration.Vrbo {
+			if err := work.QueryRow(ctx, `SELECT m.id FROM booking_mappings m JOIN booking_listings l ON m.listing_key=l.id
+				WHERE l.connection_id=$1 AND l.listing_id=$2 AND l.external_unit_id=$3 AND l.state='confirmed' AND m.ended_at IS NULL`,
+				connection, n.Listing, n.Unit).Scan(&rentalMapping); err != nil {
+				return err
+			}
+			rental := bookingSource(admin, route.Account).rentalAccess(rentalMapping, n.Listing, n.Unit)
+			if rental.Owner == "" || n.Kind == "message" && !rental.Inbox {
+				return checkMailRoute
+			}
 		}
 		var same, allowed bool
 		err = work.QueryRow(ctx, `SELECT n.id,n.details=$5::jsonb, EXISTS (
@@ -147,6 +162,11 @@ func processBookingEmail(ctx context.Context, tx pgx.Tx, connection, admin, id s
 			}
 			if tag.RowsAffected() != 1 {
 				return checkMailRoute
+			}
+		}
+		if rentalMapping != "" && n.Thread != "" && bookingSource(admin, route.Account).Vrbo[rentalMapping].Inbox {
+			if err := linkRentalThread(ctx, work, connection, rentalMapping, n.Thread); err != nil {
+				return err
 			}
 		}
 		for _, file := range parts.files {

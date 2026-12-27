@@ -40,7 +40,7 @@ func validateHostFields(f channel.Feature, fields map[string]string) error {
 		case "minimum":
 			n, err := strconv.Atoi(value)
 			valid = err == nil && n >= 1 && n <= 365
-		case "private", "licensed", "checked", "rights", "content":
+		case "requestChecked", "private", "licensed", "checked", "rights", "content":
 			valid = value == "yes"
 		case "sales":
 			valid = value == "pause" || value == "resume"
@@ -87,6 +87,9 @@ func (h hostScope) apply(ctx context.Context, tx pgx.Tx, v hostView, in hostComm
 			}
 		}
 		if target := in.Fields["thread"]; target != "" {
+			if v.Rental != nil && !v.Rental.Inbox {
+				return workConflict("Verify the Vrbo rental inbox before preparing a traveler action.")
+			}
 			err := tx.QueryRow(ctx, `SELECT id FROM guest_threads WHERE connection_id=$1 AND unit_id=$2 AND external_id=$3
                 AND NOT ambiguous AND NOT purged AND retain_until>now() AND ($4 OR host_mapping=$5)
                 AND ($6 OR reply_until>now()) FOR UPDATE`, h.connection, h.unit, target, h.simulated, h.mapping, f.Number == 31).Scan(&thread)
@@ -130,6 +133,11 @@ func (h hostScope) apply(ctx context.Context, tx pgx.Tx, v hostView, in hostComm
 	case "start":
 		if started != nil || !current || !threadValid {
 			return workConflict("Check the latest stay, conversation and action status before proceeding.")
+		}
+		if v.Rental != nil {
+			if err := h.checkRentalStart(ctx, tx, f, fields); err != nil {
+				return err
+			}
 		}
 		if v.Room != nil && !h.simulated {
 			if f.Number >= 25 && f.Number <= 27 && !v.Room.RequestMessaging {
@@ -188,6 +196,9 @@ func (h hostScope) apply(ctx context.Context, tx pgx.Tx, v hostView, in hostComm
 	case "verified", "unchanged":
 		if started == nil || !bookingText(in.Receipt) || in.Listing != h.listing {
 			return invalidBooking("Check the listing ID and supply a provider receipt or status reference.")
+		}
+		if v.Rental != nil && f.Number >= 25 && f.Number <= 27 && in.Thread != fields["thread"] {
+			return invalidBooking("Confirm the traveler thread after checking the Vrbo inbox.")
 		}
 		if in.Action == "verified" && !matching {
 			return workConflict("Wait for a matching verified reservation update before confirming this change.")

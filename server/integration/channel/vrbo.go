@@ -9,7 +9,7 @@ import (
 const vrboHelp = "https://help.vrbo.com/articles/"
 
 func init() {
-	register(Profile{Channel: b.Vrbo, Name: "Vrbo", Evidence: vrboHelp + "About-Vrbo-integration",
+	register(Profile{Guide: &Guide{Dashboard: vrboHome + "lp/b/owner-account", Inbox: vrboHome + "lp/b/owner-account", Claims: vrboHelp + "How-do-I-file-a-damage-deposit-claim", Trips: vrboHome, ClaimName: "Damage deposit", customize: vrboGuide}, Channel: b.Vrbo, Name: "Vrbo", Evidence: vrboHelp + "About-Vrbo-integration",
 		Onboarding:  "Verify rental software connectivity, the linked Vrbo account and each listing. Confirm inbox and deposit permissions separately.",
 		Requirement: vrboRequirement, Encode: encodeVrbo, Decode: decodeVrbo})
 }

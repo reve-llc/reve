@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 
 const [, , base, claims] = process.argv;
 assert.match(base, /^http:\/\/127\.0\.0\.1:\d+$/);
+const vrbo = claims.startsWith("https://help.vrbo.com/");
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 840 } });
@@ -45,9 +46,17 @@ try {
       await task.selectOption("19");
       await guide.getByText(/B.XML has no acknowledgment/).waitFor();
     }
+    if (vrbo) {
+      await task.selectOption("2");
+      await guide.getByText("Vrbo listing listing · Rental unit room").waitFor();
+      await guide.getByText(/Rental owner verified/).waitFor();
+      await task.selectOption("23");
+      await guide.getByText(/Neither an inquiry nor a pre-approval/).waitFor();
+    }
     await task.selectOption("24");
     await guide.locator("summary").filter({ hasText: "test-thread" }).click();
     await guide.getByText("Is " + who + " available?").waitFor();
+    if (vrbo) await guide.getByText("Pre-approved without a hold.").waitFor();
     await guide.getByText("Thank you " + who + "!").waitFor();
     assert(!(await guide.innerText()).includes(who === "Test Casa" ? "Test Villa" : "Test Casa"));
     await checkTasks(guide, task);
@@ -76,9 +85,10 @@ async function checkTasks(guide, task) {
     if (!(await save.count())) continue;
     forms++;
     const form = guide.locator("form").filter({ hasText: "Save preparation" });
-    for (const field of await form.locator("input,textarea,select").all()) {
+    for (const field of await form.locator("input:not([readonly]),textarea,select").all()) {
       const name = await field.getAttribute("name");
-      if (await field.evaluate(el => el.tagName === "SELECT")) await field.selectOption({ index: 1 });
+      if (vrbo && number === 32 && name === "reference") await field.selectOption("PAST");
+      else if (await field.evaluate(el => el.tagName === "SELECT")) await field.selectOption({ index: 1 });
       else if (await field.getAttribute("type") === "checkbox") await field.check();
       else await field.fill(sample[name] || "Sample " + name);
     }
@@ -101,11 +111,17 @@ async function checkClaim(guide, task, who) {
   await guide.getByText("Permissions for this listing").click();
   await guide.getByText(/Remote route unavailable/).first().waitFor();
   await input("reference").selectOption("ABC");
+  if (vrbo) {
+    await guide.getByText(/No verified deposit terms/).waitFor();
+    await input("reference").selectOption("PAST");
+    await guide.getByText(/Limit 50.00 USD/).waitFor();
+    await input("evidence").fill("Inspection record");
+  }
   await input("case").fill("check-" + who);
   await input("eligibility").fill("Synthetic incident with photos and an estimate");
   await input("amount").fill("34.56");
   await input("currency").selectOption("USD");
-  await input("deadline").fill("2099-05-09T12:00");
+  if (!vrbo) await input("deadline").fill("2099-05-09T12:00");
   await button("Save preparation").click();
   await button("Start manual check").click();
   await guide.getByText(/Awaiting a status check/).waitFor();

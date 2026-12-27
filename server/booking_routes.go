@@ -64,6 +64,11 @@ func routeBookingRecord(ctx context.Context, tx pgx.Tx, connectionID string, sou
 		return m, err
 	}
 	profile, _ := channel.Lookup(source.Account.Channel)
+	if source.Connector == "production" && source.Account.Channel == integration.Vrbo {
+		if assignment == nil || bookingSource(manager, source.Account).rentalAccess(*assignment, listingID, externalUnitID).Owner == "" {
+			return m, pgx.ErrNoRows
+		}
+	}
 	if source.Connector == "production" && source.Method == integration.OfficialAPI && profile.Guided() {
 		cfg := bookingSource(manager, source.Account)
 		if assignment == nil || !slices.Contains(cfg.Approval.Mappings, *assignment) {

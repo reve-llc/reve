@@ -200,6 +200,23 @@ func (a *app) bookingEmail(w http.ResponseWriter, r *http.Request, u user) {
 			if err := requireBookingMethod(ctx, tx, id, integration.Email, integration.OpAttachment); err != nil {
 				return err
 			}
+			route, err := loadMailRoute(ctx, tx, id, u.ID)
+			if err != nil {
+				return err
+			}
+			if !route.Simulated && route.Account.Channel == integration.Vrbo {
+				var mapping, listing, unit string
+				err := tx.QueryRow(ctx, `SELECT m.id,l.listing_id,l.external_unit_id FROM booking_email_files f JOIN booking_email_notices n ON n.id=f.notice_id
+					JOIN guest_messages g ON g.id=n.guest_message_id JOIN guest_threads t ON t.id=g.thread_id
+					JOIN booking_mappings m ON m.id=t.host_mapping JOIN booking_listings l ON l.id=m.listing_key
+					WHERE f.id=$1 AND n.connection_id=$2 AND l.connection_id=$2 AND m.ended_at IS NULL AND l.state='confirmed'`, file, id).Scan(&mapping, &listing, &unit)
+				if err != nil {
+					return err
+				}
+				if !bookingSource(u.ID, route.Account).rentalAccess(mapping, listing, unit).Inbox {
+					return pgx.ErrNoRows
+				}
+			}
 			return tx.QueryRow(ctx, `SELECT f.content FROM booking_email_files f JOIN booking_email_notices n ON n.id=f.notice_id
 				JOIN booking_units b ON b.id=n.unit_id JOIN property_members p ON p.property_id=b.property_id
 				WHERE n.connection_id=$1 AND f.id=$2 AND p.user_id=$3

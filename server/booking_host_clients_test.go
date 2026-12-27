@@ -61,6 +61,14 @@ func TestHostGuideClients(t *testing.T) {
 		change(bookingChange{Action: "authorize", Method: b.Email})
 		change(bookingChange{Action: "identify", Method: b.Calendar, PropertyID: pid, Title: "Pilot " + code, UnitName: "Home", ListingID: "listing", ExternalUnitID: "room"})
 		change(bookingChange{Action: "confirm", Key: c.Listings[0].Key, PropertyID: pid, NewUnit: "Guest house"})
+		var mapping string
+		f.check(f.db.QueryRow(t.Context(), "SELECT id FROM booking_mappings WHERE listing_key=$1", c.Listings[0].Key).Scan(&mapping))
+		if provider == b.Vrbo {
+			bindings[i].Vrbo = testVrboRental(code, mapping)
+			cfg, err = json.Marshal(bindings)
+			f.check(err)
+			t.Setenv("REVE_BOOKING_SOURCES", string(cfg))
+		}
 		var v emailView
 		decodeSchedulingResponse(t, f.do("POST", path+"/"+c.ID+"/email", map[string]string{"action": "rotate", "sender": mailSender}, manager, h, 200), &v)
 		deliver := func(origin, name, body string) {
@@ -71,14 +79,20 @@ func TestHostGuideClients(t *testing.T) {
 		header := "Template: " + string(provider) + "/v1\nAccount: " + account.ExternalID + "\n"
 		thread := "\nThread: test-thread\nAuthor: Sample\nSent-At: " + time.Now().UTC().Format(time.RFC3339) + "\nListing: listing\nUnit: room\nRevision: 1\n"
 		deliver("verified", "inquiry", header+"Notification: inquiry\nRecord: msg1"+thread+"Text: Is "+code+" available?\n")
+		if provider == b.Vrbo {
+			deliver("verified", "pre-approved", header+"Notification: pre-approval\nRecord: msg3"+thread+"Text: Pre-approved without a hold.\n")
+		}
 		f.expect("SELECT count(*) FROM booking_sync_stays WHERE connection_id=$1", 0, c.ID)
 		confirmation := strings.ReplaceAll(providerConfirmation(account), "2027-", "2096-")
 		deliver("verified", "provider-1", confirmation)
 		deliver("verified", "provider-2", confirmation)
 		deliver("verified", "reply", header+"Notification: message\nRecord: msg2"+thread+reservationMailFormats[provider].reference+": ABC\nText: Thank you "+code+"!\n")
-		f.expect("SELECT count(*) FROM guest_messages g JOIN guest_threads t ON t.id=g.thread_id WHERE t.connection_id=$1 AND t.reference='ABC'", 2, c.ID)
-		var mapping string
-		f.check(f.db.QueryRow(t.Context(), "SELECT id FROM booking_mappings WHERE listing_key=$1", c.Listings[0].Key).Scan(&mapping))
+		count := 2
+		if provider == b.Vrbo {
+			count++
+			deliver("verified", "past", header+"Listing: listing\nUnit: room\n"+vrboPast(bindings[i].Vrbo[mapping]))
+		}
+		f.expect("SELECT count(*) FROM guest_messages g JOIN guest_threads t ON t.id=g.thread_id WHERE t.connection_id=$1 AND t.reference='ABC'", count, c.ID)
 		sources[mapping] = "https://example.test/" + mapping
 		encoded, err := json.Marshal(sources)
 		f.check(err)
@@ -88,9 +102,13 @@ func TestHostGuideClients(t *testing.T) {
 	f.check(runCalendars(t.Context(), f.db, time.Now().UTC().Add(time.Minute), func(context.Context, string) ([]byte, error) {
 		return []byte(calendarHeader + calendarEntry("linked", 1, 1, 5, "X-REVE-RESERVATION-ID:ABC\r\n") + calendarEnd), nil
 	}))
-	f.expect("SELECT count(*) FROM booking_sync_stays", 2)
+	stays := 2
+	if provider == b.Vrbo {
+		stays = 4
+	}
+	f.expect("SELECT count(*) FROM booking_sync_stays", stays)
 	f.expect("SELECT count(*) FROM booking_current_sources WHERE method='calendar'", 2)
-	f.expect("SELECT count(*) FROM booking_current_sources WHERE method='email' AND state='confirmed'", 2)
+	f.expect("SELECT count(*) FROM booking_current_sources WHERE method='email' AND state='confirmed'", stays)
 	server := httptest.NewServer((&app{db: f.db, localHTTP: true, webDir: "../web/dist", objects: &testStore{}}).handler())
 	defer server.Close()
 	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)

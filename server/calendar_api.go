@@ -143,6 +143,11 @@ func (a *app) bookingCalendars(w http.ResponseWriter, r *http.Request, account u
 			if err != nil {
 				return err
 			}
+			if input.Action == "enable" || input.Action == "rotate" {
+				if err := checkRentalCalendar(ctx, tx, connection, mapping); err != nil {
+					return err
+				}
+			}
 			switch input.Action {
 			case "enable":
 				if sources[mapping] == "" {
@@ -199,6 +204,9 @@ func (a *app) exportCalendar(w http.ResponseWriter, r *http.Request) {
 		if err := tx.QueryRow(ctx, `SELECT m.unit_id,m.id FROM booking_calendars c JOIN booking_mappings m ON c.mapping_id=m.id
             JOIN booking_listings l ON l.id=m.listing_key WHERE c.export_hash=$1 AND m.ended_at IS NULL
                AND l.connection_id=$2 AND l.state='confirmed'`, hash, connection).Scan(&unit, &mapping); err != nil {
+			return err
+		}
+		if err := checkRentalCalendar(ctx, tx, connection, mapping); err != nil {
 			return err
 		}
 		// Two listings on one channel account can advertise the same unit.

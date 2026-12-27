@@ -24,6 +24,10 @@ Use the Trips link from the [host](../admin/FLOWS.md#check-an-airbnb-host-action
 
 Open [Booking.com bookings](https://www.booking.com/myreservations.html) with the original account or use the booking confirmation email. Check the affected room and dates. Use the original conversation for help. The [host](../admin/FLOWS.md#check-a-bookingcom-room) shares no workspace access.
 
+## Review a Vrbo trip
+
+Sign in at [Vrbo](https://www.vrbo.com/) with the original booking account. Check the trip and contact the [host](../admin/FLOWS.md#check-a-vrbo-rental) in the same conversation. Wait for a confirmed reservation before relying on dates. A pre-approval leaves the nights open.
+
 ## Leave a shared browser
 
 In **My trips**, choose **End guest access**. Cancel to keep the trip list. Confirm to end access and verify the browser no longer lists those trips. The reservation remains in place.

@@ -16,6 +16,7 @@ import (
 // access to this provider account. The browser cannot supply a grant,
 // select a poll endpoint or retrieve its credential.
 type bookingSourceConfig struct {
+	Vrbo          map[string]channel.VrboAccess        `json:"vrbo,omitempty"`
 	BookingCom    map[string]channel.BookingRoomAccess `json:"bookingCom,omitempty"`
 	AdminID       string                               `json:"adminId"`
 	Account       b.BookingAccount                     `json:"account"`
@@ -61,7 +62,10 @@ func (cfg bookingSourceConfig) capabilities(method b.ConnectionMethod) []b.Capab
 			return nil
 		}
 		read = b.OpReservations
-		if profile.Guided() && slices.Contains(cfg.EmailScopes, b.OpMessages) && (slices.Contains(cfg.EmailScopes, b.OpInquiries) || slices.Contains(cfg.EmailScopes, b.OpConversations)) {
+		if cfg.Account.Channel == b.Vrbo && slices.Contains(cfg.EmailScopes, b.OpMessages) && slices.Contains(cfg.EmailScopes, b.OpRequests) {
+			extra = append(extra, b.OpRequests)
+		}
+		if profile.Guided() && slices.Contains(cfg.EmailScopes, b.OpMessages) && (slices.Contains(cfg.EmailScopes, b.OpInquiries) || slices.Contains(cfg.EmailScopes, b.OpConversations) || len(extra) > 0) {
 			for _, op := range []b.Operation{b.OpMessages, b.OpInquiries, b.OpConversations, b.OpAttachment} {
 				if slices.Contains(cfg.EmailScopes, op) {
 					extra = append(extra, op)
@@ -89,7 +93,7 @@ func (cfg bookingSourceConfig) capabilities(method b.ConnectionMethod) []b.Capab
 				}
 			}
 			extra = append(extra, b.OpChanges)
-			if cfg.Approval.Allows(b.OpNotifications) {
+			if cfg.Approval.Allows(b.OpNotifications) && (cfg.Account.Channel != b.Vrbo || cfg.managerWebhooks()) {
 				extra = append(extra, b.OpNotifications)
 			}
 		}
@@ -127,6 +131,12 @@ func approvedAPI(ctx context.Context, tx pgx.Tx, connection string, cfg bookingS
 		var id, listing, room string
 		if err := rows.Scan(&id, &listing, &room); err != nil {
 			return err
+		}
+		if cfg.Account.Channel == b.Vrbo {
+			a := cfg.rentalAccess(id, listing, room)
+			if !bookingText(a.Manager) || !a.AllowsManager(b.OpReservations) || !a.AllowsManager(b.OpChanges) {
+				return pgx.ErrNoRows
+			}
 		}
 		if cfg.Account.Channel == b.BookingCom && !cfg.roomAccess(id, listing, room).Reservations() {
 			return pgx.ErrNoRows

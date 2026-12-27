@@ -51,6 +51,9 @@ func (in recoveryRequest) apply(ctx context.Context, tx pgx.Tx, admin, connectio
 		if err = requireBookingMethod(ctx, tx, connection, integration.Calendar, integration.OpAvailability); err != nil {
 			return err
 		}
+		if err := checkRentalCalendar(ctx, tx, connection, mapping); err != nil {
+			return err
+		}
 		raw := calendarSources()[mapping]
 		if raw == "" {
 			return workConflict("Configure and authorize the calendar before retrying.")

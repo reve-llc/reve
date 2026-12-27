@@ -141,6 +141,9 @@ func refreshCalendar(ctx context.Context, db *pgxpool.Pool, t calendarTarget, no
 		if _, err := calendarAccess(ctx, tx, t.Connection, ""); err != nil {
 			return err
 		}
+		if err := checkRentalCalendar(ctx, tx, t.Connection, t.Mapping); err != nil {
+			return err
+		}
 		if err := tx.QueryRow(ctx, `SELECT c.refresh_after, (SELECT fetched_at FROM booking_calendar_snapshots
             WHERE mapping_id=c.mapping_id ORDER BY generation DESC LIMIT 1)
             FROM booking_calendars c JOIN booking_mappings m ON m.id=c.mapping_id JOIN booking_listings l ON l.id=m.listing_key
@@ -181,6 +184,9 @@ func refreshCalendar(ctx context.Context, db *pgxpool.Pool, t calendarTarget, no
 	return pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
 		admin, err := calendarAccess(ctx, tx, t.Connection, "")
 		if err != nil {
+			return err
+		}
+		if err := checkRentalCalendar(ctx, tx, t.Connection, t.Mapping); err != nil {
 			return err
 		}
 		var listing, unit, property, unitID string
