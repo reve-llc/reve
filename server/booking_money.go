@@ -88,7 +88,7 @@ func (a *app) bookingFinance(w http.ResponseWriter, r *http.Request, u user) {
 	}
 	view.Simulated = true
 	ctx := r.Context()
-	err := pgx.BeginFunc(ctx, a.db, func(tx pgx.Tx) error {
+	err := pgx.BeginTxFunc(ctx, a.db, pgx.TxOptions{IsoLevel: pgx.RepeatableRead}, func(tx pgx.Tx) error {
 		var err error
 		if u.Role != "manager" {
 			view.Rows, err = bookingMoney(ctx, tx, u, nil)

@@ -13,6 +13,9 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/reve-llc/reve/server/agreement"
+	"github.com/reve-llc/reve/server/integration"
+	"github.com/reve-llc/reve/server/reconciliation"
 )
 
 func TestStockLifecycle(t *testing.T) {
@@ -236,6 +239,16 @@ func TestStockLifecycle(t *testing.T) {
 	if !valid {
 		t.Fatal("incorrect allocation")
 	}
+
+	// Publish the storage account exactly as selected from Reports.
+	var issue, account, date, ownerID string
+	check(db.QueryRow(ctx, "SELECT id,account,booked::text FROM finance_items").Scan(&issue, &account, &date))
+	check(db.QueryRow(ctx, "SELECT id FROM users WHERE email='ines@example.test'").Scan(&ownerID))
+	termsID := id()
+	do("POST", "/api/v1/finance", financeCommand{Operation: termsID, Action: "propose", Property: casaID, Owner: ownerID, Start: date, Record: integration.Transaction{Currency: "DOP"}, Terms: agreement.Terms{Support: "Signed"}}, admin, nil, 200)
+	do("POST", "/api/v1/finance", financeCommand{Operation: id(), Action: "confirm", Property: casaID, ID: termsID}, owner, nil, 200)
+	do("POST", "/api/v1/finance", financeCommand{Operation: id(), Action: "post", ID: issue, Parts: []reconciliation.Split{{Property: casaID, Owner: ownerID, Category: "Supplies", Evidence: spending, Percent: 10000}}}, admin, nil, 200)
+	do("POST", "/api/v1/finance", financeCommand{Operation: id(), Action: "close", Account: account, End: date, Note: "Storage", Record: integration.Transaction{Amount: -2200, Currency: "DOP"}}, admin, nil, 200)
 
 	// A second purchase uses a company card and leaves cash untouched.
 	run(stock, admin, "correct", "Spoon", "found", "7", "reason", "second visit")

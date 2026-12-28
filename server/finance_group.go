@@ -20,7 +20,6 @@ func (f *financeWork) reconcileBills() error {
 	var account, currency, supplier string
 	var total int64
 	seen := map[string]bool{}
-	var references []string
 	for n, id := range f.IDs {
 		if !validID(id) || seen[id] {
 			return invalidFinance
@@ -47,17 +46,16 @@ func (f *financeWork) reconcileBills() error {
 			return err
 		}
 		total += d.remaining
-		references = append(references, d.ref)
 	}
 	position := 0
 	for _, bill := range f.Bills {
-		var property, owner, version, category, invoice, name string
+		var property, owner, version, category, invoice, name, paymentRef string
 		var amount, charge int64
-		if err := f.row(`SELECT b.property_id,t.owner_id,b.agreement,b.category,b.invoice,b.supplier,b.cost,b.charge
+		if err := f.row(`SELECT b.property_id,t.owner_id,b.agreement,b.category,b.invoice,b.supplier,b.cost,b.charge,coalesce(b.payment_ref,'')
  FROM finance_bills b JOIN finance_terms t ON t.id=b.agreement
  WHERE b.id=$1 AND b.manager=$2 AND b.account=$3 AND b.currency=$4 AND b.owner_approved
- AND b.state IN ('validated','settled') AND NOT b.simulated AND (b.payment_ref IS NULL OR b.payment_ref=ANY($5::text[]))
- FOR UPDATE OF b`, bill, f.user.ID, account, currency, references).Scan(&property, &owner, &version, &category, &invoice, &name, &amount, &charge); err != nil {
+ AND b.state IN ('validated','settled') AND NOT b.simulated
+ FOR UPDATE OF b`, bill, f.user.ID, account, currency).Scan(&property, &owner, &version, &category, &invoice, &name, &amount, &charge, &paymentRef); err != nil {
 			return err
 		}
 		if reconciliation.Normalize(name) != supplier || amount > total {
@@ -71,6 +69,9 @@ func (f *financeWork) reconcileBills() error {
 		var used, fees int64
 		for used < amount {
 			d := &debits[position]
+			if paymentRef != "" && paymentRef != d.ref {
+				return financeProblem("Match each externally paid invoice to its recorded bank reference. Check the selection order.")
+			}
 			d.manual = d.manual || mode != "automatic"
 			current, terms, err := f.terms(property, owner, currency, d.day)
 			if err != nil {
@@ -105,6 +106,12 @@ func (f *financeWork) reconcileBills() error {
 	}
 	if total != 0 {
 		return financeProblem("Selected invoices and bank debits must balance exactly.")
+	}
+	// Keep a referenced debit open if its externally settled invoice was omitted.
+	if err := f.exec(`SELECT 1 WHERE NOT EXISTS(
+ SELECT FROM finance_items i JOIN finance_bills b ON b.account=i.account AND b.currency=i.currency AND b.payment_ref=i.reference
+ WHERE i.id=ANY($1::uuid[]) AND b.manager=i.manager AND b.state='settled' AND NOT b.simulated)`, f.IDs); err != nil {
+		return err
 	}
 	for _, d := range debits {
 		if err := f.exec("UPDATE finance_items SET posted=true,review='Posted' WHERE id=$1 AND NOT posted", d.id); err != nil {

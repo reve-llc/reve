@@ -8,6 +8,8 @@ import (
 	"github.com/reve-llc/reve/server/reconciliation"
 )
 
+const duplicateInvoice = financeProblem("This invoice reference already exists for this supplier and property.")
+
 func (f *financeWork) payment() error {
 	c := f.financeCommand
 	switch c.Action {
@@ -47,7 +49,7 @@ func (f *financeWork) payment() error {
 		return nil
 	}
 	r := c.Rule
-	r.Supplier = strings.Join(strings.Fields(r.Supplier), " ")
+	r.Supplier = payment.SupplierName(r.Supplier)
 	r.Category = strings.TrimSpace(r.Category)
 	r.Beneficiary = strings.TrimSpace(r.Beneficiary)
 	t := c.Record
@@ -69,9 +71,13 @@ func (f *financeWork) payment() error {
 	if !approved {
 		state = "awaiting owner"
 	}
-	if err := f.exec(`INSERT INTO finance_bills(id,manager,property_id,agreement,account,supplier,beneficiary,category,invoice,currency,cost,charge,due,state,owner_approved)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`, c.Operation, f.user.ID, c.Property, version, c.Account, r.Supplier, r.Beneficiary, r.Category, reconciliation.Normalize(t.Reference), t.Currency, t.Amount, charge, t.Date, state, approved); err != nil {
+	tag, err := f.Exec(f.Context, `INSERT INTO finance_bills(id,manager,property_id,agreement,account,supplier,beneficiary,category,invoice,currency,cost,charge,due,state,owner_approved)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) ON CONFLICT(property_id,supplier,invoice) DO NOTHING`, c.Operation, f.user.ID, c.Property, version, c.Account, r.Supplier, r.Beneficiary, r.Category, reconciliation.Normalize(t.Reference), t.Currency, t.Amount, charge, t.Date, state, approved)
+	if err != nil {
 		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return duplicateInvoice
 	}
 	if c.End != "" {
 		if !validDay(c.End) || c.End <= t.Date || !validDay(t.Date) || t.Date[8:] > "28" {

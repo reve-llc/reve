@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/reve-llc/reve/server/integration"
 )
 
@@ -70,14 +71,18 @@ func (a *app) financeView(w http.ResponseWriter, r *http.Request, u user) {
  UNION ALL SELECT i.property_id,r.currency,i.id,'income',r.amount,'received',r.reference FROM income_receipts i JOIN LATERAL(SELECT * FROM income_receipt_revisions WHERE receipt_id=i.id ORDER BY version DESC LIMIT 1) r ON true WHERE i.property_id IN (SELECT property_id FROM mine)`
 	}
 	result := map[string]json.RawMessage{}
-	for name, query := range queries {
-		var data json.RawMessage
-		err := a.db.QueryRow(ctx, `WITH mine AS (SELECT property_id FROM property_members WHERE user_id=$1 AND $2::boolean IS NOT NULL) SELECT coalesce(jsonb_agg(q),'[]') FROM (`+query+`) q`, u.ID, u.Role == "manager").Scan(&data)
-		if err != nil {
-			serverError(w, err)
-			return
+	// A settlement updates the invoice and its journal in one commit. Read
+	// both sides from the same snapshot even if that commit races this view.
+	err := pgx.BeginTxFunc(ctx, a.db, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
+		for name, query := range queries {
+			var data json.RawMessage
+			err := tx.QueryRow(ctx, `WITH mine AS (SELECT property_id FROM property_members WHERE user_id=$1 AND $2::boolean IS NOT NULL) SELECT coalesce(jsonb_agg(q),'[]') FROM (`+query+`) q`, u.ID, u.Role == "manager").Scan(&data)
+			if err != nil {
+				return err
+			}
+			result[name] = data
 		}
-		result[name] = data
-	}
-	writeJSON(w, 200, result)
+		return nil
+	})
+	writeRecord(w, result, err)
 }

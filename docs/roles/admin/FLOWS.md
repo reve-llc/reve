@@ -93,7 +93,7 @@ After an outage, [recover the missing changes](../../booking-pilot.md#reconcile-
 
 ## Review a property account
 
-Open the property’s activity and record received income against the correct currency. Propose agreement terms and wait for [Owner confirmation](../owner/FLOWS.md#check-a-charge). On web, use **Migration Center** for private source documents. In **Accounting**, check the bank amount against property allocations and fees before posting. Use a linked reversal and replacement for a correction. Review outstanding bills, payment authority and automation separately. For period close, reconcile the sources, check balances by currency and export the journal from Reports.
+Open the property’s activity and record received income against the correct currency. Propose agreement terms and wait for [Owner confirmation](../owner/FLOWS.md#check-a-charge). On web, use **Migration Center** for private source documents. In **Accounting**, check the bank amount against property allocations and fees before posting. Use a linked reversal and replacement for a correction. Review outstanding bills, payment authority and automation separately. For period close, reconcile the sources, check balances by currency and export the journal from Reports. After a handover, check the previous Admin’s posted movements and confirm that both queues are clear.
 
 ## Reconcile a deposit
 

@@ -43,7 +43,12 @@ func runRecurring(ctx context.Context, db *pgxpool.Pool, now time.Time) error {
 				}
 				return f.event(template, "", "Recurring invoice paused · check membership and terms")
 			}
-			if err := f.payment(); err != nil {
+			if err := f.payment(); errors.Is(err, duplicateInvoice) {
+				if err := f.exec("UPDATE finance_recurring SET paused=true WHERE template=$1", template); err != nil {
+					return err
+				}
+				return f.event(template, "", "Recurring invoice paused · duplicate reference "+f.Record.Reference)
+			} else if err != nil {
 				return err
 			}
 			if err := f.event(template, "", "Generated monthly invoice "+f.Record.Reference); err != nil {

@@ -255,3 +255,16 @@ func TestReconciliationDisputeRecovery(t *testing.T) {
 	m.expect("SELECT count(*) FROM booking_reservation_events", 2)
 	m.expect("SELECT count(DISTINCT evidence) FROM booking_reconciliation_checks", 1)
 }
+
+func TestReconciliationSkipsExpiredDirectHolds(t *testing.T) {
+	f := newDirectFixture(t, nil)
+	expired := f.trip("", f.sample)
+	f.exec("UPDATE booking_inquiries SET expires_at=now()-interval '1 minute' WHERE id=$1", expired.ID)
+	f.sample.ID = reservationID(832)
+	f.guest = f.otherGuest
+	f.trip("", f.sample)
+	f.expect("SELECT count(*) FROM booking_sync_stays WHERE state='blocked'", 2)
+	f.check(runBookingReconciliation(t.Context(), f.db, time.Now(), f.admin, f.id))
+	f.expect("SELECT count(*) FROM booking_reconciliation_checks WHERE checked_at IS NOT NULL AND findings='[]'::jsonb", 1)
+	f.expect("SELECT count(*) FROM booking_unit_protections WHERE reason='comparison'", 0)
+}

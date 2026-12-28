@@ -33,3 +33,16 @@ func TestFiles(t *testing.T) {
 		}
 	}
 }
+
+func TestTransactionDirection(t *testing.T) {
+	for kind, wrong := range map[string]int64{"expense": 1, "reimbursement": 1, "distribution": 1, "contribution": -1, "income": -1} {
+		row := Transaction{Kind: kind, Date: "2025-04-01", Currency: "DOP", Reference: "R", Counterparty: "Vendor", Amount: wrong}
+		if row.Validate() == nil {
+			t.Errorf("%s accepted %d", kind, wrong)
+		}
+		row.Amount = -wrong
+		if err := row.Validate(); err != nil {
+			t.Error(kind, err)
+		}
+	}
+}
