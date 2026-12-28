@@ -269,3 +269,18 @@ func TestGuestInboxEmailFirstExpiryAndReplay(t *testing.T) {
 	m.Author = "Guest ABC"
 	f.guestRequest("", m, 409, nil)
 }
+
+func TestGuestInboxLegacyRevisionTime(t *testing.T) {
+	f := newReservationFixture(t)
+	m := f.incoming("ABC")
+	id := f.receive(m)
+	var mail emailView
+	path := "/api/v1/booking/accounts/" + f.id + "/email"
+	decodeSchedulingResponse(t, f.do("POST", path, map[string]string{"action": "rotate", "sender": mailSender}, f.manager, map[string]string{"X-Reve-Profile": f.admin}, 200), &mail)
+	body := "Notification: message\nThread: thread-ABC\nReservation: ABC\nAuthor: Guest ABC\nRecord: first-ABC\nListing: listing\nUnit: room\nRevision: 2\nText: Updated directions"
+	f.do("POST", "/api/v1/booking/email/"+f.id, fixtureEmail("revision", body, ""), mail.Bearer, map[string]string{"Content-Type": "message/rfc822", "X-Reve-Verified-From": mailSender}, 202)
+	messages := f.thread(id, nil).Messages
+	if len(messages) != 2 || !messages[1].SentAt.Equal(m.SentAt) {
+		t.Fatal(messages)
+	}
+}

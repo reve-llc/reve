@@ -11,6 +11,36 @@ import (
 	"github.com/reve-llc/reve/server/integration/channel"
 )
 
+func (k guestCase) serviceStay(ctx context.Context, tx pgx.Tx) (int64, string, error) {
+	var revision int64
+	var reference string
+	err := tx.QueryRow(ctx, `SELECT revision,substr(identity,6) FROM booking_sync_stays s
+        WHERE id=$1 AND connection_id=$2 AND unit_id=$3 AND kind='reservation.read'
+        AND EXISTS(SELECT FROM booking_current_sources e WHERE e.mapping_id=$4 AND e.stay_id=s.id AND e.kind='reservation.read') FOR SHARE OF s`,
+		k.StayID, k.ConnectionID, k.UnitID, k.Mapping).Scan(&revision, &reference)
+	return revision, reference, err
+}
+
+// The action has already happened outside Reve. Keep checking the original
+// assignment and Vrbo grant, without authorizing a new submission.
+func (k guestCase) receiptRestriction(ctx context.Context, tx pgx.Tx, p bookingPolicy) (string, error) {
+	if k.State != "open" {
+		return "", nil
+	}
+	_, reference, err := k.serviceStay(ctx, tx)
+	if err != nil {
+		return "", err
+	}
+	if k.Kind == "host" && p.service.account.Channel == b.Vrbo {
+		r := p.service.rental()
+		d := r.Damage[reference]
+		if !bookingText(r.Owner) || !d.Filing || !bookingText(d.Arrangement) || k.Requested > d.Limit || k.Currency != d.Currency {
+			return "Verify Vrbo access and deposit terms for the original claim.", nil
+		}
+	}
+	return "", nil
+}
+
 // Production never inherits a pilot deadline. The Admin records the cutoff
 // shown for this stay and must verify the terms again after an amendment.
 func (k guestCase) serviceDeadline(ctx context.Context, tx pgx.Tx, p bookingPolicy) (time.Time, string, error) {
@@ -18,12 +48,7 @@ func (k guestCase) serviceDeadline(ctx context.Context, tx pgx.Tx, p bookingPoli
 	if k.StayID == "" {
 		return until, "Prepare the exact stay, eligibility and provider deadline.", nil
 	}
-	var revision int64
-	var reference string
-	err := tx.QueryRow(ctx, `SELECT revision,substr(identity,6) FROM booking_sync_stays s
-        WHERE id=$1 AND connection_id=$2 AND unit_id=$3 AND kind='reservation.read'
-        AND EXISTS(SELECT FROM booking_current_sources e WHERE e.mapping_id=$4 AND e.stay_id=s.id AND e.kind='reservation.read') FOR SHARE OF s`,
-		k.StayID, k.ConnectionID, k.UnitID, k.Mapping).Scan(&revision, &reference)
+	revision, reference, err := k.serviceStay(ctx, tx)
 	if err != nil {
 		return until, "", err
 	}

@@ -344,3 +344,55 @@ func TestDirectNativeServiceHandoff(t *testing.T) {
 		f.expect("SELECT count(*) FROM booking_reservation_events", 1)
 	}
 }
+
+func TestDirectNativeGuestReplyTime(t *testing.T) {
+	f := newDirectFixture(t, nil)
+	f.native(casaID)
+	trip := f.trip("", f.sample)
+	var thread string
+	f.check(f.db.QueryRow(t.Context(), "SELECT id FROM guest_threads WHERE external_id=$1", trip.ID).Scan(&thread))
+	id := reservationID(2510)
+	f.thread(thread, map[string]string{"action": "propose", "id": id, "body": "Welcome"})
+	f.trip(trip.ID, directCommand{ID: reservationID(2511), Action: "message", Body: "Where is the key?"})
+	f.thread(thread, map[string]string{"action": "decide", "id": id})
+	f.check(runGuestInbox(t.Context(), f.db, time.Now()))
+	var messages []guestMessage
+	f.check(json.Unmarshal(f.trip(trip.ID, nil).Messages, &messages))
+	if len(messages) != 2 || messages[1].Body != "Welcome" {
+		t.Fatal(messages)
+	}
+	f.expect("SELECT count(*) FROM guest_receipts r JOIN guest_messages m USING(operation_id) WHERE r.received_at=m.sent_at", 1)
+}
+
+func TestDirectNativeCaseSharingAndAwards(t *testing.T) {
+	f := newDirectFixture(t, nil)
+	f.native(casaID)
+	f.change(bookingPolicyChange{Action: "rule", Rule: bookingRule{Operation: b.OpAcceptReservation, Method: b.Native, Mode: "automatic", DailyLimit: 2}}, 200)
+	trip := f.trip("", f.sample)
+	var thread, stay string
+	f.check(f.db.QueryRow(t.Context(), "SELECT t.id,i.stay_id FROM guest_threads t JOIN booking_inquiries i ON i.thread_id=t.external_id WHERE i.id=$1", trip.ID).Scan(&thread, &stay))
+	c := caseCommand{Action: "open", ConnectionID: f.id, PropertyID: casaID, UnitID: f.unit, ThreadID: thread, Kind: "host", Category: "missing_equipment", Severity: "minor", Responsible: "guest", Note: "Missing towel"}
+	v := f.recordCase(caseView{}, 2710, c, 200)
+	amount := int64(100)
+	prepare := caseCommand{Action: "prepare", Remedy: "recovery", Amount: &amount, Currency: "USD", Basis: "Towel", StayID: stay}
+	v = f.recordCase(v, 2711, prepare, 200)
+	rec := recordsFixture{reservationFixture: f.reservationFixture, path: casePath + "/" + v.ID}
+	rec.exec(`INSERT INTO media(id,property_id,job_id,object_key,content_type) VALUES($1,$2,$1,'clean.jpg','image/jpeg')`, casaJob, casaID)
+	rec.read()
+	rec.link(2712, "media", casaJob)
+	share := rec.command(2713, "share")
+	share.Source, share.Kind, share.Audience = casaJob, "media", "guest"
+	rec.apply(share, 409)
+	f.do("GET", rec.path+"/preview", nil, f.manager, map[string]string{"X-Reve-Profile": f.admin}, 404)
+	share.Audience = "owner"
+	rec.apply(share, 200)
+	prepare.StayID = ""
+	f.recordCase(v, 2714, prepare, 409)
+	// A previously prepared award must still be repairable before resolution.
+	f.exec("UPDATE guest_cases SET stay_id=NULL WHERE id=$1", v.ID)
+	f.recordCase(v, 2715, caseCommand{Action: "resolve", Amount: &amount, Note: "Replacement"}, 409)
+	prepare.StayID = stay
+	v = f.recordCase(v, 2716, prepare, 200)
+	f.recordCase(v, 2717, caseCommand{Action: "resolve", Amount: &amount, Note: "Replacement"}, 200)
+
+}

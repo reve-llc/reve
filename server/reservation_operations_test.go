@@ -246,3 +246,28 @@ func TestReservationProtectedWork(t *testing.T) {
 	f.sweep(beforeStay)
 	f.expect("SELECT count(*) FROM reservation_decisions WHERE outcome='dismissed'", 1)
 }
+
+func TestReservationManualArrivalKeepsTurnover(t *testing.T) {
+	f := newOperationsFixture(t, casaID, "automatic")
+	f.stay("stay:abc", "2099-05-01", "2099-05-04")
+	f.sweep(beforeStay)
+	var clean, version, inspection string
+	f.check(f.db.QueryRow(t.Context(), "SELECT job_id FROM reservation_jobs WHERE service='cleaning'").Scan(&clean))
+	f.check(f.db.QueryRow(t.Context(), "SELECT inspection_id FROM reservation_jobs WHERE service='inspection'").Scan(&inspection))
+	rule := f.rules.Services[guestCheckinService]
+	f.check(f.db.QueryRow(t.Context(), "SELECT id FROM checklist_versions WHERE template_id=$1", rule.TemplateID).Scan(&version))
+	at := time.Date(2099, 5, 4, 19, 0, 0, 0, time.UTC)
+	arrival := getScheduledJob(t, f.do("POST", "/api/v1/jobs", scheduleJobRequest{
+		Title: "Manual check-in", PropertyID: casaID, WorkerID: rule.WorkerID, ChecklistVersionID: version,
+		AccessStart: at, AccessEnd: at.Add(time.Hour), ScheduledAt: &at, CheckinMode: "staffed", PrerequisiteJobID: clean,
+	}, f.manager, nil, 201))
+	f.exec("UPDATE booking_sync_stays SET revision=revision+1,state='cancelled'")
+	f.sweep(beforeStay)
+	f.expect("SELECT count(*) FROM reservation_jobs r JOIN jobs j ON r.job_id=j.id WHERE j.withdrawn_at IS NULL AND service IN ('guest_checkout','cleaning','inspection')", 3)
+	f.do("GET", "/api/v1/jobs/"+clean, nil, f.manager, nil, 200)
+	f.expect("SELECT count(*) FROM job_entry_status WHERE job_id=$1 AND released_by IS NULL", 1, arrival.ID)
+	f.exec(`INSERT INTO job_work(job_id,attempt,state,completed_steps,completed_at) SELECT job_id,1,'completed',1,now() FROM reservation_jobs WHERE service IN ('guest_checkout','cleaning')`)
+	f.expect("SELECT count(*) FROM job_entry_status WHERE job_id=$1 AND released_by IS NULL", 1, arrival.ID)
+	f.do("POST", "/api/v1/inspections", inspectionChange{ID: inspection, Operation: villaJob, Action: "passed", Note: "Checked", Photo: evidenceJPEG(t, color.White)}, f.inspector, nil, 200)
+	f.expect("SELECT count(*) FROM job_entry_status WHERE job_id=$1 AND released_by='verification'", 1, arrival.ID)
+}

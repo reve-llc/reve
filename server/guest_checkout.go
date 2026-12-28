@@ -32,7 +32,7 @@ const entryGateRecord = `(SELECT jsonb_strip_nulls(jsonb_build_object(
 	'state', CASE WHEN gate.released_by IS NULL THEN 'blocked' ELSE 'released' END,
 	'requirement', gate.requirement, 'releasedBy', gate.released_by,
 	'prerequisiteJobId', CASE WHEN $2 <> 'worker' OR prerequisite.worker_id=$1 THEN prerequisite.id END
-)) FROM job_entry_status gate LEFT JOIN jobs prerequisite ON prerequisite.id=gate.prerequisite_job_id
+)) FROM job_entry_status gate LEFT JOIN jobs prerequisite ON prerequisite.id=gate.prerequisite_job_id AND prerequisite.withdrawn_at IS NULL
 WHERE gate.job_id=j.id)`
 
 const linkedTurnoverRecords = `COALESCE((SELECT jsonb_agg(
@@ -150,7 +150,7 @@ func configureTurnover(ctx context.Context, tx pgx.Tx, id, service string, input
 		WHERE source.id=$2 AND source.withdrawn_at IS NULL AND source.property_id=$3 AND CASE $4
 			WHEN 'checkout' THEN plan.checkout_access_method IS NOT NULL
 			WHEN 'cleaning' THEN template.service_type='cleaning'
-		END`, id, input.PrerequisiteJobID, input.PropertyID, requirement)
+		END FOR SHARE OF source`, id, input.PrerequisiteJobID, input.PropertyID, requirement)
 	if err == nil && result.RowsAffected() == 0 {
 		return pgx.ErrNoRows
 	}
