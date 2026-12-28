@@ -78,6 +78,16 @@ internal fun acknowledgeFinding(file: File, change: JSONObject): Boolean = synch
     } else false
 }
 
+// Previous versions persisted only the server message for a failed operation.
+private val legacyWorkdayHolds = setOf(
+    "Start your working day. Confirm pocket money online in Supplies before working.",
+    "A cash difference needs independent Admin review before you continue."
+)
+
+internal fun ApiError.retrySync(): Boolean =
+    status >= 500 || status in setOf(408, 425, 429) ||
+        (status == 409 && (code == "workday_hold" || (code.isNullOrEmpty() && message in legacyWorkdayHolds)))
+
 internal enum class WorkGroup { Checklist, Supplies, Arrival, Departure }
 
 internal data class PendingOperation(
@@ -104,7 +114,7 @@ internal data class PendingOperation(
         value.getString("jobId"), value.getInt("attempt"), value.getString("kind"),
         value.optInt("step").takeIf { value.has("step") }, value.optString("note").ifBlank { null },
         value.optString("evidenceKind").ifBlank { null }, value.getString("id"),
-        value.optString("error").ifBlank { null }, value.optJSONObject("supplyAction"),
+        value.optString("error").takeUnless { it.isBlank() || it in legacyWorkdayHolds }, value.optJSONObject("supplyAction"),
         value.optString("visitAt").ifBlank { null }
     )
 
@@ -384,7 +394,7 @@ class JobSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorke
                     return@withContext Result.success()
                 }
                 // Keep rejected evidence available to the original profile for review.
-                if (error.status >= 500 || error.status in setOf(408,425,429)) retry = true
+                if (error.retrySync()) retry = true
             } catch (_: IOException) {
                 retry = true
             }
@@ -414,7 +424,7 @@ class JobSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorke
                     store.expire(session)
                     return@withContext Result.success()
                 }
-                if (failure.status >= 500 || failure.status in setOf(408, 425, 429)) retry = true
+                if (failure.retrySync()) retry = true
                 else {
                     if (failure.status in setOf(403, 404)) store.hideJob(account, operation.jobId)
                     store.reject(account, operation, failure.message ?: "This change could not be synced.")

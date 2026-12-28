@@ -58,12 +58,14 @@ func (a *app) requireAccount(next accountHandler) http.HandlerFunc {
 			if r.Method != "GET" && r.Method != "HEAD" {
 				family, _, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/api/v1/"), "/")
 				switch family {
+				case "finance":
+					// The command determines whether this is a charge discussion.
 				case "stock", "fulfillment", "pocket-money", "workday":
 					// Checked under the company lock, after replay detection.
 				case "session", "native", "workspace", "notifications", "push-device":
 					// Session and navigation controls remain usable.
 				default:
-					spending := family == "finance" || family == "spending-requests" || strings.Contains(r.Pattern, "/supplies/photo") && r.URL.Query().Get("kind") == "receipt"
+					spending := family == "spending-requests" || strings.Contains(r.Pattern, "/supplies/photo") && r.URL.Query().Get("kind") == "receipt"
 					if err := checkWorkday(r.Context(), a.db, account.loginID, spending); err != nil {
 						writeRecord(w, nil, err)
 						return

@@ -88,6 +88,12 @@ Use **Overview → Property timeline** to search assigned properties by actor, a
 
 Opening balances, owner transfers and refunds appear separately from income after booking deductions. Reversals reduce the original subtotal. An external settlement stays reserved until the bank entry posts. Check the current outstanding amount before using a prior period balance.
 
+### Correcting evidence
+
+In an open period, use **Correct allocation** and include every split you want to keep. A successful replacement releases removed receipts and spending approvals for another bank row. A failed replacement keeps the previous matches. Each receipt can cover only one allocation. For separate purchases on one debit, supply each approved request on its own split.
+
+When a saved distribution omits an externally paid invoice, enter the exact invoice reference as evidence on the matching allocation or use **Match external payments to invoices**. Keep a recorded payment on its bank reference. If a grouped invoice without a recorded reference was applied to the wrong debit, reversing the full invoice leaves it settled and available for matching to the correct debit. Do not pay it again. An invoice spread over several debits cannot be reversed one debit at a time.
+
 ### Posting repeated history
 
 In a historical CSV or workbook preview, review all rows for each counterparty and transaction kind. Assign a property, owner and category only if all rows in that group use that allocation. Approval posts each new row in date order with its own reference and date-effective terms. An invalid mapping or missing agreement rolls back the batch. Existing identical rows are skipped. Leave any split or uncertain group on **Review individually** and allocate it in Reconciliation. These mappings apply only to this approved source.

@@ -19,7 +19,7 @@ Open **Lockbox check** and follow the instructions. Choose **Done** without evid
 
 ## Recover a downloaded job
 
-On Android, select **Download job** while online. Resolve any missing examples. Disconnect, record a visit event and capture a step. Reopen the job and check the pending changes. Reconnect and check automatic sync. If needed, select **Sync now**. Verify each accepted update appears once. Review the affected group before discarding failed changes.
+On Android, select **Download job** while online. Resolve any missing examples. Disconnect, record a visit event and capture a step. Reopen the job and check the pending changes. Reconnect and check automatic sync. If a new workday has started, confirm pocket money in Supplies. Pending changes retry with their original timestamps after confirmation or any required Admin review. If needed, select **Sync now**. Verify each accepted update appears once. Review the affected group before discarding failed changes.
 
 ## Request supplies or a repair
 
