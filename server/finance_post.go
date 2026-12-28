@@ -62,26 +62,26 @@ func (f *financeWork) match(id string, t integration.Transaction) error {
 			return err
 		}
 	}
-	rows, err := f.Query(f.Context, `SELECT b.property_id::text,a.owner_id::text,b.category,b.invoice,b.id::text
+	rows, err := f.Query(f.Context, `SELECT b.property_id::text,a.owner_id::text,b.category,b.invoice,b.id::text,b.payment_ref
  FROM finance_bills b JOIN finance_terms a ON a.id=b.agreement
  WHERE $9='expense' AND b.manager=$1 AND b.account=$2 AND b.payment_ref=$3 AND b.currency=$4 AND b.cost= -$5::bigint
  AND b.owner_approved AND b.state='settled' AND NOT b.simulated AND lower(b.supplier)=lower($6)
  UNION ALL
- SELECT i.property_id::text,u.id::text,'rent',i.id::text,'' FROM income_receipts i
+ SELECT i.property_id::text,u.id::text,CASE WHEN $9='income' THEN 'income' ELSE 'rent' END,i.id::text,'',r.reference FROM income_receipts i
  JOIN LATERAL (SELECT * FROM income_receipt_revisions WHERE receipt_id=i.id ORDER BY version DESC LIMIT 1) r ON true
  JOIN property_members m ON m.property_id=i.property_id JOIN users u ON u.id=m.user_id AND u.role='owner'
- WHERE r.currency=$4 AND r.amount*100=$5::bigint+$8::bigint AND upper(trim(r.reference))=$3 AND r.received_date=$7
+ WHERE r.currency=$4 AND r.amount*100=$5::bigint+$8::bigint AND r.received_date=$7 AND $9 IN ('income','booking')
  AND EXISTS(SELECT FROM property_members WHERE property_id=i.property_id AND user_id=$1)
- AND NOT EXISTS(SELECT FROM finance_journal WHERE evidence=i.id::text)
+ AND NOT EXISTS(SELECT FROM finance_receipt_matches WHERE receipt=i.id)
  UNION ALL
- SELECT s.property_id::text,d.decided_by::text,s.category,s.id::text,'' FROM spending_requests s
+ SELECT s.property_id::text,d.decided_by::text,s.category,s.id::text,'',s.id::text FROM spending_requests s
  JOIN spending_decisions d ON d.request_id=s.id AND d.decision='approved'
  JOIN property_members m ON m.property_id=s.property_id AND m.user_id=$1
  LEFT JOIN worker_reimbursements w ON w.authorization_id=s.id
  WHERE upper(s.id::text)=$3 AND s.currency=$4 AND coalesce(w.amount,s.amount)*100= -$5::bigint
  AND ((NOT s.worker_purchase AND $9='expense') OR (s.worker_purchase AND $9='reimbursement'
  AND w.paid_at IS NOT NULL AND (w.paid_at AT TIME ZONE 'America/Santo_Domingo')::date=$7))
- AND NOT EXISTS(SELECT FROM finance_journal WHERE evidence=s.id::text)`, f.user.ID, f.Account, t.Reference, t.Currency, t.Amount, t.Counterparty, t.Date, t.Deduction, t.Kind)
+ AND NOT EXISTS(SELECT FROM finance_approvals WHERE request=s.id)`, f.user.ID, f.Account, t.Reference, t.Currency, t.Amount, t.Counterparty, t.Date, t.Deduction, t.Kind)
 	if err != nil {
 		return err
 	}
@@ -89,10 +89,14 @@ func (f *financeWork) match(id string, t integration.Transaction) error {
 	var parts []reconciliation.Split
 	for rows.Next() {
 		p := reconciliation.Split{Percent: 10000}
-		if err := rows.Scan(&p.Property, &p.Owner, &p.Category, &p.Evidence, &p.Bill); err != nil {
+		var ref string
+		if err := rows.Scan(&p.Property, &p.Owner, &p.Category, &p.Evidence, &p.Bill, &ref); err != nil {
 			return err
 		}
-		parts = append(parts, p)
+		// Use the same Unicode whitespace and case normalization as bank intake.
+		if reconciliation.Normalize(ref) == t.Reference {
+			parts = append(parts, p)
+		}
 	}
 	if err := rows.Err(); err != nil {
 		return err
@@ -138,7 +142,7 @@ func (f *financeWork) match(id string, t integration.Transaction) error {
 func (f *financeWork) post(id string, parts []reconciliation.Split, rule string) error {
 	var t integration.Transaction
 	var history, posted bool
-	if err := f.row(`SELECT account,reference,booked::text,currency,amount,deduction,kind,coalesce((SELECT historical FROM finance_sources WHERE id=source),false),posted FROM finance_visible_items WHERE manager=$1 AND id=$2 FOR UPDATE`, f.user.ID, id).Scan(&f.Account, &t.Reference, &t.Date, &t.Currency, &t.Amount, &t.Deduction, &t.Kind, &history, &posted); err != nil {
+	if err := f.row(`SELECT account,reference,counterparty,booked::text,currency,amount,deduction,kind,coalesce((SELECT historical FROM finance_sources WHERE id=source),false),posted FROM finance_visible_items WHERE manager=$1 AND id=$2 FOR UPDATE`, f.user.ID, id).Scan(&f.Account, &t.Reference, &t.Counterparty, &t.Date, &t.Currency, &t.Amount, &t.Deduction, &t.Kind, &history, &posted); err != nil {
 		return err
 	}
 	if err := f.checkPeriod(t.Date, t.Currency); err != nil {
@@ -148,22 +152,7 @@ func (f *financeWork) post(id string, parts []reconciliation.Split, rule string)
 		return invalidFinance
 	}
 	if posted {
-		var booking bool
-		if err := f.row("SELECT EXISTS(SELECT FROM booking_receipts WHERE item_id=$1)", id).Scan(&booking); err != nil {
-			return err
-		}
-		if booking {
-			return financeProblem("Correct each matched allocation in Booking accounting.")
-		}
-		if f.Note == "" {
-			return financeProblem("Explain the correction.")
-		}
-		if err := f.exec(`INSERT INTO finance_journal(item,operation,property_id,owner_id,agreement,category,evidence,bill,bank,deduction,rate,fee,owner_delta,reversal_of)
- SELECT item,$1,property_id,owner_id,agreement,category,evidence,bill,-bank,-deduction,rate,-fee,-owner_delta,id FROM finance_journal j
- WHERE item=$2 AND reversal_of IS NULL AND NOT EXISTS(SELECT FROM finance_journal r WHERE r.reversal_of=j.id)`, f.Operation, id); err != nil {
-			return err
-		}
-		if err := f.event(id, "", f.Note); err != nil {
+		if err := f.reversePosting(id); err != nil {
 			return err
 		}
 	}
@@ -174,8 +163,13 @@ func (f *financeWork) post(id string, parts []reconciliation.Split, rule string)
 	if t.Deduction != 0 && len(parts) != 1 {
 		return financeProblem("Allocate each booking separately.")
 	}
+	if !history && t.Kind == "expense" {
+		if err := f.matchExternalBill(t, splits); err != nil {
+			return err
+		}
+	}
 	sync := true
-	totals := map[string]int64{}
+	charges := postingCharges{agreements: map[string]agreementCharge{}, requests: map[string]int64{}}
 	for _, p := range splits {
 		p.Evidence = strings.TrimSpace(p.Evidence)
 		var invalidIssue bool
@@ -211,27 +205,19 @@ func (f *financeWork) post(id string, parts []reconciliation.Split, rule string)
 			if history || t.Kind != "expense" {
 				return invalidFinance
 			}
-			if err := f.exec(`UPDATE finance_bills SET state='reconciled' WHERE id=$1 AND manager=$2 AND account=$3 AND currency=$4 AND cost=$5 AND charge=$6 AND agreement=$7 AND category=$8 AND owner_approved AND state='settled' AND NOT simulated AND payment_ref=$9`, p.Bill, f.user.ID, f.Account, t.Currency, p.Amount, -v.OwnerDelta, version, p.Category, t.Reference); err != nil {
+			// A grouped settlement may have no external reference. Only
+			// reapply that invoice when this correction just reversed it.
+			if err := f.exec(`UPDATE finance_bills SET state='reconciled'
+ WHERE id=$1 AND manager=$2 AND account=$3 AND currency=$4 AND cost=$5 AND charge=$6
+ AND agreement=$7 AND category=$8 AND owner_approved AND state='settled' AND NOT simulated
+ AND (payment_ref=$9 OR (payment_ref IS NULL AND EXISTS(
+ SELECT FROM finance_journal WHERE operation=$10 AND item=$11 AND bill=$1 AND reversal_of IS NOT NULL)))`,
+				p.Bill, f.user.ID, f.Account, t.Currency, p.Amount, -v.OwnerDelta, version, p.Category, t.Reference, f.Operation, id); err != nil {
 				return err
 			}
 		} else if !history && (t.Kind == "expense" || t.Kind == "reimbursement") {
-			totals[version] -= v.OwnerDelta
-			var request bool
-			if validID(p.Evidence) {
-				if err := f.row("SELECT EXISTS(SELECT FROM spending_requests WHERE id=$1)", p.Evidence).Scan(&request); err != nil {
-					return err
-				}
-			}
-			if totals[version] > terms.Limit || request {
-				if !validID(p.Evidence) {
-					return financeProblem("Owner approval for the full charge is required.")
-				}
-				if err := f.exec(`INSERT INTO finance_approvals(request,item) SELECT s.id,$1 FROM spending_requests s JOIN spending_decisions d ON d.request_id=s.id
- WHERE s.id=$2 AND s.property_id=$3 AND s.currency=$4 AND coalesce(s.owner_charge,s.amount)*100 >= $5 AND (s.charge_terms IS NULL OR s.charge_terms=$8) AND d.decision='approved' AND d.decided_by=$6 AND s.category=$7
- AND (NOT s.worker_purchase OR EXISTS (SELECT FROM worker_reimbursements w WHERE w.authorization_id=s.id AND w.paid_at IS NOT NULL AND w.amount*100=$9))
- ON CONFLICT(request) DO UPDATE SET item=excluded.item WHERE finance_approvals.item=excluded.item`, id, p.Evidence, p.Property, t.Currency, totals[version], p.Owner, p.Category, version, p.Amount); err != nil {
-					return err
-				}
+			if err := f.checkApproval(id, t, p, version, terms.Limit, -v.OwnerDelta, charges); err != nil {
+				return err
 			}
 		}
 		if err := f.exec(`INSERT INTO finance_journal(item,operation,property_id,owner_id,agreement,category,evidence,bill,bank,deduction,rate,fee,owner_delta)
@@ -257,6 +243,111 @@ func (f *financeWork) post(id string, parts []reconciliation.Split, rule string)
 		return f.enqueueJournal(id, rule)
 	}
 	return f.event(id, rule, "Posted")
+}
+
+// Reverse the vouchers and rebuild the current evidence claims in the same
+// transaction. A failed replacement rolls back both the reversal and releases.
+func (f *financeWork) reversePosting(id string) error {
+	var booking bool
+	if err := f.row("SELECT EXISTS(SELECT FROM booking_receipts WHERE item_id=$1)", id).Scan(&booking); err != nil {
+		return err
+	}
+	if booking {
+		return financeProblem("Correct each matched allocation in Booking accounting.")
+	}
+	if f.Note == "" {
+		return financeProblem("Explain the correction.")
+	}
+	if err := f.exec(`INSERT INTO finance_journal(item,operation,property_id,owner_id,agreement,category,evidence,bill,bank,deduction,rate,fee,owner_delta,reversal_of)
+ SELECT item,$1,property_id,owner_id,agreement,category,evidence,bill,-bank,-deduction,rate,-fee,-owner_delta,id FROM finance_journal j
+ WHERE item=$2 AND reversal_of IS NULL AND NOT EXISTS(SELECT FROM finance_journal r WHERE r.reversal_of=j.id)`, f.Operation, id); err != nil {
+		return err
+	}
+
+	if _, err := f.Exec(f.Context, "DELETE FROM finance_receipt_matches WHERE item=$1", id); err != nil {
+		return err
+	}
+	if _, err := f.Exec(f.Context, "DELETE FROM finance_approvals WHERE item=$1", id); err != nil {
+		return err
+	}
+	// An external payment remains paid. Reopen it for matching only when
+	// this correction reverses the entire invoice, never one of several debits.
+	var partial bool
+	if err := f.row(`WITH reopened AS (
+ UPDATE finance_bills b SET state='settled' FROM finance_journal j
+ WHERE j.operation=$1 AND j.item=$2 AND j.reversal_of IS NOT NULL AND b.id=j.bill
+ RETURNING b.cost,j.bank)
+ SELECT EXISTS(SELECT FROM reopened WHERE cost<>bank)`, f.Operation, id).Scan(&partial); err != nil {
+		return err
+	}
+	if partial {
+		return financeProblem("An invoice spans several debits. It cannot be reversed one debit at a time.")
+	}
+	return f.event(id, "", f.Note)
+}
+
+// A saved distribution omits invoice IDs. Link an exact invoice only when
+// the manager also entered its reference. Other evidence needs review.
+func (f *financeWork) matchExternalBill(t integration.Transaction, splits []reconciliation.Split) error {
+	if len(splits) == 1 && splits[0].Bill != "" {
+		return nil // The explicit invoice is checked when it is reconciled.
+	}
+	var bill, invoice string
+	err := f.row(`SELECT id,invoice FROM finance_bills
+ WHERE manager=$1 AND account=$2 AND currency=$3 AND payment_ref=$4 AND cost= -$5::bigint
+ AND lower(supplier)=lower($6) AND state='settled' AND NOT simulated`,
+		f.user.ID, f.Account, t.Currency, t.Reference, t.Amount, t.Counterparty).Scan(&bill, &invoice)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if len(splits) != 1 || reconciliation.Normalize(splits[0].Evidence) != invoice {
+		return financeProblem("Match the externally paid invoice to this debit using its invoice reference.")
+	}
+	splits[0].Bill = bill
+	return nil
+}
+
+type postingCharges struct {
+	agreements map[string]agreementCharge
+	requests   map[string]int64
+}
+
+type agreementCharge struct {
+	total      int64
+	unapproved bool
+}
+
+func (f *financeWork) checkApproval(id string, t integration.Transaction, p reconciliation.Split, version string, limit, charge int64, charges postingCharges) error {
+	var request bool
+	if validID(p.Evidence) {
+		if err := f.row("SELECT EXISTS(SELECT FROM spending_requests WHERE id=$1)", p.Evidence).Scan(&request); err != nil {
+			return err
+		}
+	}
+	// Apply the limit to the whole agreement, but never count one approved
+	// purchase against another request's authorization.
+	sum := charges.agreements[version]
+	sum.total += charge
+	sum.unapproved = sum.unapproved || !request
+	charges.agreements[version] = sum
+	if sum.total > limit && sum.unapproved {
+		return financeProblem("Owner approval for the full charge is required.")
+	}
+	if !request {
+		return nil
+	}
+	key := strings.ToLower(p.Evidence)
+	charges.requests[key] += charge
+	return f.exec(`INSERT INTO finance_approvals(request,item) SELECT s.id,$1 FROM spending_requests s JOIN spending_decisions d ON d.request_id=s.id
+ WHERE s.id=$2 AND s.property_id=$3 AND s.currency=$4 AND coalesce(s.owner_charge,s.amount)*100 >= $5 AND (s.charge_terms IS NULL OR s.charge_terms=$8) AND d.decision='approved' AND d.decided_by=$6 AND s.category=$7
+ AND ((NOT s.worker_purchase AND $10='expense') OR (s.worker_purchase AND $10='reimbursement' AND EXISTS (
+ SELECT FROM worker_reimbursements w WHERE w.authorization_id=s.id AND w.amount*100=$9
+ AND (w.paid_at AT TIME ZONE 'America/Santo_Domingo')::date=$11)))
+ ON CONFLICT(request) DO UPDATE SET item=excluded.item WHERE finance_approvals.item=excluded.item AND $10='expense'`,
+		id, p.Evidence, p.Property, t.Currency, charges.requests[key], p.Owner, p.Category, version, p.Amount, t.Kind, t.Date)
 }
 
 func (f *financeWork) enqueueJournal(id, rule string) error {
