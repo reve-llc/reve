@@ -128,6 +128,26 @@ func TestPostingBillCorrection(t *testing.T) {
 	f.balanced()
 }
 
+func TestPostingGroupedInvoiceEvidence(t *testing.T) {
+	f := newPostingFixture(t)
+	a, b := f.bill("INV-1"), f.bill("INV-2")
+	f.send(financeCommand{Action: "external", Property: casaID, ID: a, Note: "WIRE"}, 200)
+	id := f.record("WIRE", "expense", -20000)
+	f.send(financeCommand{Action: "settle", IDs: []string{id}, Bills: []string{a, b}, Note: "Paid together"}, 200)
+	// The editor sends invoice numbers as evidence without the old bill IDs.
+	cmd := financeCommand{Action: "correct", ID: id, Note: "Review invoice references",
+		Parts: []reconciliation.Split{f.part("supplies", "INV-1", 10000), f.part("supplies", "INV-2", 10000)}}
+	f.send(cmd, 200)
+	f.expect("SELECT count(*) FROM finance_bills WHERE state='reconciled'", 2)
+	cmd.Parts[0].Evidence = "Different expense"
+	f.send(cmd, 409)
+	cmd.Parts[0].Evidence, cmd.Parts[1].Evidence = "INV-1", "Different expense"
+	f.send(cmd, 200)
+	f.expect("SELECT count(*) FROM finance_bills WHERE id=$1 AND state='settled'", 1, b)
+	f.expect("SELECT sum(bank) FROM finance_journal WHERE bill=$1", -10000, a)
+	f.balanced()
+}
+
 func TestPostingPartialBillCorrection(t *testing.T) {
 	f := newPostingFixture(t)
 	bill := f.bill("INV-1")

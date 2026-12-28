@@ -142,7 +142,7 @@ func (f *financeWork) match(id string, t integration.Transaction) error {
 func (f *financeWork) post(id string, parts []reconciliation.Split, rule string) error {
 	var t integration.Transaction
 	var history, posted bool
-	if err := f.row(`SELECT account,reference,counterparty,booked::text,currency,amount,deduction,kind,coalesce((SELECT historical FROM finance_sources WHERE id=source),false),posted FROM finance_visible_items WHERE manager=$1 AND id=$2 FOR UPDATE`, f.user.ID, id).Scan(&f.Account, &t.Reference, &t.Counterparty, &t.Date, &t.Currency, &t.Amount, &t.Deduction, &t.Kind, &history, &posted); err != nil {
+	if err := f.row(`SELECT account,reference,booked::text,currency,amount,deduction,kind,coalesce((SELECT historical FROM finance_sources WHERE id=source),false),posted FROM finance_visible_items WHERE manager=$1 AND id=$2 FOR UPDATE`, f.user.ID, id).Scan(&f.Account, &t.Reference, &t.Date, &t.Currency, &t.Amount, &t.Deduction, &t.Kind, &history, &posted); err != nil {
 		return err
 	}
 	if err := f.checkPeriod(t.Date, t.Currency); err != nil {
@@ -164,7 +164,7 @@ func (f *financeWork) post(id string, parts []reconciliation.Split, rule string)
 		return financeProblem("Allocate each booking separately.")
 	}
 	if !history && t.Kind == "expense" {
-		if err := f.matchExternalBill(t, splits); err != nil {
+		if err := f.matchExternalBills(id, t, splits, rule == ""); err != nil {
 			return err
 		}
 	}
@@ -286,28 +286,39 @@ func (f *financeWork) reversePosting(id string) error {
 	return f.event(id, "", f.Note)
 }
 
-// A saved distribution omits invoice IDs. Link an exact invoice only when
-// the manager also entered its reference. Other evidence needs review.
-func (f *financeWork) matchExternalBill(t integration.Transaction, splits []reconciliation.Split) error {
-	if len(splits) == 1 && splits[0].Bill != "" {
-		return nil // The explicit invoice is checked when it is reconciled.
-	}
-	var bill, invoice string
-	err := f.row(`SELECT id,invoice FROM finance_bills
- WHERE manager=$1 AND account=$2 AND currency=$3 AND payment_ref=$4 AND cost= -$5::bigint
- AND lower(supplier)=lower($6) AND state='settled' AND NOT simulated`,
-		f.user.ID, f.Account, t.Currency, t.Reference, t.Amount, t.Counterparty).Scan(&bill, &invoice)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil
-	}
+// Saved distributions and corrections can omit the bill IDs. Restore a link
+// only from an explicit invoice reference on the matching property. The normal
+// posting checks still verify the owner, terms, category and charge.
+func (f *financeWork) matchExternalBills(id string, t integration.Transaction, splits []reconciliation.Split, manual bool) error {
+	rows, err := f.Query(f.Context, `SELECT b.id,b.property_id,b.invoice,b.payment_ref IS NOT NULL
+ FROM finance_bills b WHERE b.manager=$1 AND b.account=$2 AND b.currency=$3 AND b.state='settled' AND NOT b.simulated
+ AND (b.payment_ref=$4 OR (b.payment_ref IS NULL AND EXISTS(
+ SELECT FROM finance_journal j WHERE j.operation=$5 AND j.item=$6 AND j.bill=b.id AND j.reversal_of IS NOT NULL)))`,
+		f.user.ID, f.Account, t.Currency, t.Reference, f.Operation, id)
 	if err != nil {
 		return err
 	}
-	if len(splits) != 1 || reconciliation.Normalize(splits[0].Evidence) != invoice {
-		return financeProblem("Match the externally paid invoice to this debit using its invoice reference.")
+	defer rows.Close()
+	for rows.Next() {
+		var bill, property, invoice string
+		var recorded, matched bool
+		if err := rows.Scan(&bill, &property, &invoice, &recorded); err != nil {
+			return err
+		}
+		for i, p := range splits {
+			if manual && p.Bill == "" && strings.EqualFold(p.Property, property) && reconciliation.Normalize(p.Evidence) == invoice {
+				splits[i].Bill = bill
+			}
+			if strings.EqualFold(splits[i].Bill, bill) {
+				matched = true
+				break
+			}
+		}
+		if recorded && !matched {
+			return financeProblem("Match the externally paid invoice to this debit using its invoice reference.")
+		}
 	}
-	splits[0].Bill = bill
-	return nil
+	return rows.Err()
 }
 
 type postingCharges struct {
