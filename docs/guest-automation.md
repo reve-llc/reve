@@ -30,7 +30,7 @@ Match the mode of `message.send`. A trigger may restrict an automatic route to a
 
 ## Recovery and audit
 
-The scheduler evaluates rules every minute and after a rule save. Moving a stay replaces affected unsent reminders. Cancellation, no-show or a paused rule stops pending reminders. At dispatch the inbox rechecks the approved version, guest, rendered message, stay, time window, method, permissions and limits. A change before dispatch can stop an already queued message.
+The scheduler evaluates rules every minute and after a rule save. Moving a stay replaces affected unsent reminders. Cancellation, no-show or a paused rule stops pending reminders. At dispatch the inbox rechecks the approved version, guest, rendered message, stay, time window, method, permissions and limits. A change before dispatch can stop an already queued message. A confirmed or uncertain inbox reply dismisses a redundant inquiry template, including a proposal waiting for approval.
 
 A blocked item records its first escalation to the responsible Admin. Missing variables, ambiguous recipients and overdue replies appear in the internal schedule. Resolve missing permissions, check the conversation or approve a corrected template. A changed recipient requires fresh review. Do not send another reply while the result is uncertain. The inbox checks the original receipt after reconnection. Audit entries in **Routing and costs** reference the schedule and version without copying the rendered text.
 

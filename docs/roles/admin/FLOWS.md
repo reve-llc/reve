@@ -23,7 +23,7 @@
 
 ## Check arrival readiness
 
-Open **Staffed check-in → View guest handover**. Read the arrival time and follow the block to checkout, cleaning or a required inspection. A returned check goes through [correction](../worker/FLOWS.md#correct-returned-work) and another inspection. Refresh after confirmation. A pass clears only the inspection condition. Check the other prerequisites before announcing readiness.
+Open **Staffed check-in → View guest handover**. Read the arrival time and follow the block to checkout, cleaning or a required inspection. A returned check goes through [correction](../worker/FLOWS.md#correct-returned-work) and another inspection. Refresh after confirmation. A pass clears only the inspection condition. Check the other prerequisites before announcing readiness. After a cancellation, review any reservation jobs still required by a manually scheduled visit.
 
 ## Handle a claim
 
@@ -38,7 +38,7 @@ On web, open **Properties → Booking accounts**. Choose **Synthetic** for rehea
 1. Review **Connection methods** for the selected account. Choose **Check verified Calendar IDs** or **Check verified Email IDs** after an operator correction. Use **Check IDs in the host dashboard** for manual setup.
 2. For an authorized offline report on a production account, open **Owner listing import**. Give the setup link only to the designated Owner. After the [Owner import](../../owner-browser.md), choose **Refresh setup**.
 3. In **Listings and units**, review discovered IDs. Compare the exact account, listing and physical unit on the channel. Choose the same Reve unit across listings for the same home. For pooled rooms, obtain a single verified allocation first. Resolve any permission gaps before **Replay held evidence**.
-4. To change a confirmed mapping choose **Reassign unit → Preview reassignment**. Check the destination, affected dates and access changes. Choose **Confirm reassignment**, then verify the new calendar, permissions and protected nights. Prior stays and messages keep their original assignment.
+4. Verify any open calendar incidents under Synchronization first. To change a confirmed mapping choose **Reassign unit → Preview reassignment**. Check the destination, affected dates and access changes. Choose **Confirm reassignment**, then verify the new calendar, permissions and protected nights. Prior stays and messages keep their original assignment.
 5. Select **Refresh setup** after the [first imports](../../booking-pilot.md#verify-the-first-import). Compare the first observed coverage with current status. Resolve open discrepancies before accepting stays.
 
 Under **Booking email**, check the permitted sender and choose **Create forwarding address**. Complete [forwarding and a safe test](../../booking-pilot.md#test-the-forwarding-route) with the operator. Select **Refresh notifications**. Check the latest verified sender and any review separately. After correcting a mapping, choose **Retry import**. If you replace the address, update the forwarding rule and repeat the test.
@@ -65,14 +65,14 @@ After an outage, [recover the missing changes](../../booking-pilot.md#reconcile-
 
 ## Check a Vrbo rental
 
-1. In **Booking accounts → Vrbo host guide**, select the rental. Compare the owner, listing and rental unit. Verify the calendar, inbox and manager independently.
+1. In **Booking accounts → Vrbo host guide**, select the rental. Compare the owner, listing and rental unit. Verify the calendar, inbox and manager independently. Check the inbox request before accepting or declining it. For a new reservation choose **create** and enter the **Creation reference**.
 2. Open **Inquiries and pre-approvals**. Check the traveler thread. Wait for a verified reservation before scheduling work. If a reply receipt is missing, check delivery in the original inbox and confirm the listing and thread IDs. Share the [guest link](../guest/FLOWS.md#review-a-vrbo-trip) only.
 3. For a **Damage deposit claim**, choose the reservation and check the limit, currency, checkout and exact deadline. Record inspection evidence. Follow the [filing checks](../../vrbo-expedia-agoda.md#human-actions) before recording an outcome.
 
 ## Check an Expedia room
 
 1. Under **Booking accounts → Expedia host guide**, compare property, room type and allocation with Partner Central. Select **Nightly availability** and the first date. Check the [14-night comparison](../../vrbo-expedia-agoda.md#expedia-host-guide) and investigate oversold or unassigned rooms.
-2. For a rate, compare the exact plan, currency, occupancy and pricing model. For a reply, verify the traveler and original room stay. Save the preparation and review each permission. Use an authorized API action or start a manual check.
+2. For a rate or stay restriction, select the exact plan, currency, occupancy and pricing model together. For a reply, verify the traveler and original room stay. Save the preparation and review each permission. Use an authorized API action or start a manual check.
 3. If a receipt is missing, choose **Check API receipt** or verify the original result in Partner Central. Confirm the allocation and any traveler thread. Keep disputed nights protected until all accounts reconcile. Share only the [guest trips link](../guest/FLOWS.md#review-an-expedia-trip).
 
 ## Check an Agoda room
@@ -90,12 +90,12 @@ After an outage, [recover the missing changes](../../booking-pilot.md#reconcile-
 ## Resolve a guest issue
 
 1. On web, open [Guest inbox](../../guest-inbox.md), check the conversation and any [scheduled reply](../../guest-automation.md). In [Guest cases](../../guest-cases.md), distinguish a received complaint from a new claim. Link the stay and evidence, choose the remedy and review disclosures. Schedule repair and spending separately.
-2. Verify action rights and deadlines before each manual channel step. Record the matching receipt and provider decision. Record the final local outcome separately. Match any simulated settlement in [Booking accounting](../../booking-accounting.md).
+2. Verify action rights and deadlines before each manual channel step. If the deadline passes or a stay or review changes after you acted, record the original verified receipt without repeating the action. Discard only after confirming nothing was sent. Record the provider decision separately. Record the final local outcome separately. Match any simulated settlement in [Booking accounting](../../booking-accounting.md).
 3. In [Guest reviews](../../guest-reviews.md), check the assignment, current revision and response deadline. Preview the response before proposing it. Check the channel before posting manually and record the matching receipt. For a [Direct Reve review](../guest/FLOWS.md#review-a-completed-direct-stay), confirm the reply in Reve. Resolve internal work separately.
 
 ## Review a property account
 
-Open the property’s activity and record received income against the correct currency. Propose agreement terms and wait for [Owner confirmation](../owner/FLOWS.md#check-a-charge). On web, use **Migration Center** for private source documents. In **Accounting**, check the bank amount against property allocations and fees before posting. Use a linked reversal and replacement for a correction. Review outstanding bills, payment authority and automation separately. For period close, reconcile the sources, check balances by currency and export the journal from Reports.
+Open the property’s activity and record received income against the correct currency. Propose agreement terms and wait for [Owner confirmation](../owner/FLOWS.md#check-a-charge). On web, use **Migration Center** for private source documents. In **Accounting**, check the bank amount against property allocations and fees before posting. Use a linked reversal and replacement for a correction. Review outstanding bills, payment authority and automation separately. For period close, reconcile the sources, check balances by currency and export the journal from Reports. After a handover, check the previous Admin’s posted movements and confirm that both queues are clear.
 
 ## Reconcile a deposit
 

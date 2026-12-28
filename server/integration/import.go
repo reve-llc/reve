@@ -47,10 +47,20 @@ func (t *Transaction) Validate() error {
 		return errors.New("check date, currency, amount, deduction, counterparty and reference")
 	}
 	switch t.Kind {
-	case "expense", "booking", "income", "refund", "reimbursement", "opening", "distribution", "contribution", "transfer", "card repayment":
-		return nil
+	case "expense", "reimbursement", "distribution":
+		if t.Amount > 0 {
+			return errors.New("expenses, reimbursements and distributions must be negative")
+		}
+	case "income", "contribution":
+		if t.Amount < 0 {
+			return errors.New("income and contributions must be positive")
+		}
+	// Booking payouts can include a net debit for a guest refund.
+	case "booking", "refund", "opening", "transfer", "card repayment":
+	default:
+		return errors.New("unknown transaction kind")
 	}
-	return errors.New("unknown transaction kind")
+	return nil
 }
 
 func (Files) Statement(name string, data []byte) ([]Transaction, error) {

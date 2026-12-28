@@ -139,7 +139,8 @@ const spendingQuery = `SELECT request.id,p.id AS property_id,p.name AS property_
 	LEFT JOIN worker_claims legacy ON legacy.spending_request_id=request.id AND NOT legacy.tracked AND $2='manager'
 	LEFT JOIN spending_decisions decision ON decision.request_id=request.id
 	LEFT JOIN users owner ON owner.id=decision.decided_by
-	WHERE $2 IN ('manager','owner') AND ` + propertyMember
+	WHERE $2 IN ('manager','owner') AND ($2='manager' OR request.charge_terms IS NULL
+        OR EXISTS(SELECT FROM finance_terms a WHERE a.id=request.charge_terms AND a.owner_id=$1)) AND ` + propertyMember
 
 func collectSpending(ctx context.Context, db jobQueryer, filter string, args ...any) (spendingRequest, error) {
 	rows, err := db.Query(ctx, spendingQuery+filter, args...)
@@ -220,23 +221,28 @@ func submitSpending(ctx context.Context, tx pgx.Tx, account user, draft spending
 			approval_rule_id,approval_rule_category,approval_rule_limit,approval_rule_owner,worker_purchase,fulfillment_claim_id,charge_terms,owner_charge)
 			SELECT m.property_id,$3,$1,$4,$5,$6::text::numeric,$7,$8,$9,
 				rule.id,rule.category,rule.amount_limit,rule.configured_by,$10,
-				(SELECT id FROM worker_claims WHERE id=$11 AND tracked),terms.id,
-                CASE WHEN terms.id IS NOT NULL THEN $6::text::numeric + round($6::text::numeric * terms.rate/10000,2) END
+				(SELECT id FROM worker_claims WHERE id=$11 AND tracked),CASE WHEN NOT terms.terminated THEN terms.id END,
+                CASE WHEN NOT terms.terminated THEN $6::text::numeric + round($6::text::numeric * terms.rate/10000,2) END
             FROM property_members m
             LEFT JOIN LATERAL (
-                SELECT a.id,CASE WHEN (a.terms->'exclusions') ? $5 OR
+                SELECT a.id,(a.terms->>'terminated')::boolean terminated,CASE WHEN (a.terms->'exclusions') ? $5 OR
                     (coalesce(jsonb_array_length(nullif(a.terms->'categories','null')),0)>0 AND NOT (a.terms->'categories') ? $5)
                     THEN 0 ELSE (a.terms->>'markup')::numeric END rate
-                FROM finance_terms a JOIN property_members own ON own.property_id=a.property_id AND own.user_id=a.owner_id
-                WHERE a.property_id=m.property_id AND a.currency=$7 AND a.confirmed_at IS NOT NULL
-                    AND a.effective <= (now() AT TIME ZONE 'America/Santo_Domingo')::date
-                ORDER BY a.effective DESC,a.id LIMIT 1
+                FROM (
+                    -- Retain each owner's latest version before preferring active agreements.
+                    SELECT DISTINCT ON (a.owner_id) a.id,a.effective,a.terms
+                    FROM finance_terms a JOIN property_members own ON own.property_id=a.property_id AND own.user_id=a.owner_id
+                    WHERE a.property_id=m.property_id AND a.currency=$7 AND a.confirmed_at IS NOT NULL
+                        AND a.effective <= (now() AT TIME ZONE 'America/Santo_Domingo')::date
+                    ORDER BY a.owner_id,a.effective DESC
+                ) a
+                ORDER BY terminated,a.effective DESC,a.id LIMIT 1
             ) terms ON true
 			LEFT JOIN LATERAL (
 				SELECT id,category,amount_limit,configured_by FROM spending_approval_rules
 				WHERE property_id=m.property_id AND currency=$7 AND category_key IN ('', lower($5))
 				ORDER BY (category_key <> '') DESC LIMIT 1
-			) rule ON true
+			) rule ON NOT coalesce(terms.terminated,false)
 			WHERE m.user_id=$1 AND m.property_id=$2
 				AND ($3::uuid IS NULL OR EXISTS(SELECT FROM jobs j WHERE j.id=$3 AND j.property_id=m.property_id))
 			ON CONFLICT (requested_by,operation_id) DO NOTHING RETURNING id,COALESCE(coalesce(owner_charge,amount) < approval_rule_limit AND (charge_terms IS NULL OR EXISTS(
@@ -338,6 +344,7 @@ func (a *app) decideSpendingRequest(w http.ResponseWriter, r *http.Request, acco
 			SELECT request.id,$1,$3,$4,$5 FROM spending_requests request
 			JOIN property_members m ON m.property_id=request.property_id AND m.user_id=$1
 			WHERE request.id=$2 AND independent_review(request.property_id,'approval',$1,request.requested_by)
+            AND (request.charge_terms IS NULL OR EXISTS(SELECT FROM finance_terms a WHERE a.id=request.charge_terms AND a.owner_id=$1))
             AND independent_stock_approval(request.id,request.property_id,$1)
             AND NOT EXISTS(SELECT FROM worker_claims c WHERE c.spending_request_id=request.id AND NOT independent_review(request.property_id,'approval',$1,c.worker_id))
             ON CONFLICT DO NOTHING`, account.ID, id, input.OperationID, input.Decision, input.Note)

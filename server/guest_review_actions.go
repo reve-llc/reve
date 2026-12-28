@@ -144,7 +144,8 @@ func (v guestReview) apply(ctx context.Context, tx pgx.Tx, p bookingPolicy, acto
 	}
 	_, err = tx.Exec(ctx, `WITH changed AS (UPDATE guest_reviews SET version=version+1 WHERE id=$1 RETURNING id,revision,version)
         INSERT INTO guest_review_actions(id,review_id,version,revision,actor,action,detail,digest)
-        SELECT $2,id,version,revision,$3,$4,$5,$6 FROM changed`, v.ID, in.ID, actor, in.Action, detail, digest[:])
+        SELECT $2,id,version,coalesce((SELECT revision FROM guest_review_receipts
+            WHERE review_id=changed.id AND $4='decide'),revision),$3,$4,$5,$6 FROM changed`, v.ID, in.ID, actor, in.Action, detail, digest[:])
 	return err
 }
 
@@ -156,7 +157,12 @@ func (v guestReview) publish(ctx context.Context, tx pgx.Tx, p bookingPolicy, in
 	if err := tx.QueryRow(ctx, "SELECT draft,coalesce(proposal::text,'') FROM guest_reviews WHERE id=$1", v.ID).Scan(&draft, &id); err != nil {
 		return "", err
 	}
-	if in.Action != "decline" && in.Action != "reconcile" {
+	if in.Action == "decide" && p.service != nil {
+		// Recording a verified manual response cannot publish another one.
+		if route := p.Routes[b.OpRespondToReview]; route.Effective != manualService {
+			return "", workConflict(route.Reason)
+		}
+	} else if in.Action != "decline" && in.Action != "reconcile" {
 		if reason := v.unavailable(p, time.Now()); reason != "" {
 			return "", workConflict(reason)
 		}
@@ -195,11 +201,12 @@ func (v guestReview) publish(ctx context.Context, tx pgx.Tx, p bookingPolicy, in
 			if err := json.Unmarshal(a.Request, &saved); err != nil {
 				return false, err
 			}
-			if saved.Review != v.ID || saved.Revision != v.Revision || saved.Response != draft {
+			if saved.Review != v.ID || saved.Revision > v.Revision || saved.Response == "" ||
+				saved.Revision == v.Revision && saved.Response != draft {
 				return false, workConflict("Check the original review and response.")
 			}
 			_, err := tx.Exec(ctx, `INSERT INTO guest_review_receipts(operation_id,review_id,revision,published_by,external_id,response)
-                VALUES($1,$2,$3,$4,$5,$6)`, a.ID, v.ID, v.Revision, p.admin, in.Receipt, draft)
+                VALUES($1,$2,$3,$4,$5,$6)`, a.ID, v.ID, saved.Revision, p.admin, in.Receipt, saved.Response)
 			return err == nil, err
 		}
 	}

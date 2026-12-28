@@ -285,6 +285,18 @@ func TestProductionRecoveryFairness(t *testing.T) {
 	}
 	now := time.Now().Add(time.Second)
 	f.check(runProductionSources(ctx, f.db, now, fetch))
+	f.expect("SELECT count(*) FROM booking_streams WHERE method='api' AND poll_failures=1 AND next_poll_at>$1", 3, now)
+	f.check(pgx.BeginFunc(ctx, f.db, func(tx pgx.Tx) error {
+		var unit string
+		err := tx.QueryRow(ctx, `SELECT u.id FROM booking_units u JOIN booking_mappings m ON m.unit_id=u.id
+			JOIN booking_listings l ON l.id=m.listing_key JOIN booking_streams s ON s.connection_id=l.connection_id
+			WHERE s.method='api' AND s.poll_failures=1 LIMIT 1 FOR UPDATE OF u`).Scan(&unit)
+		if err != nil {
+			return err
+		}
+		return refreshUnitProtection(ctx, tx, unit)
+	}))
+	f.expect("SELECT count(*) FROM booking_unit_protections WHERE reason='stream' AND verified_at IS NULL", 1)
 	if calls.Load() != 0 {
 		t.Fatal("unapproved source dispatched or batch exceeded")
 	}
@@ -296,4 +308,25 @@ func TestProductionRecoveryFairness(t *testing.T) {
 
 func testAPIApproval(mapping string) channel.APIApproval {
 	return channel.APIApproval{Program: "program-test", HostConsent: "host-test", Free: true, Scopes: []b.Operation{b.OpReservations, b.OpChanges, b.OpNotifications}, Mappings: []string{mapping}}
+}
+
+func TestRecoveryConcurrentEdit(t *testing.T) {
+	f := newHostFixture(t, casaID, "Casa")
+	roomAPI(f)
+	ctx := t.Context()
+	var id string
+	f.check(f.db.QueryRow(ctx, "SELECT id FROM booking_streams WHERE connection_id=$1 AND method='api'", f.account.ID).Scan(&id))
+	now := time.Now().Add(time.Second)
+	fetch := func(context.Context, bookingSourceConfig, int64, time.Time) (recoveryPage, time.Time, error) {
+		f.change(bookingChange{Action: "discover", Method: b.Calendar}, 200)
+		return recoveryPage{}, now.Add(time.Hour), errors.New("quota")
+	}
+	f.check(pollRecovery(ctx, f.db, id, now, fetch, "", ""))
+	f.expect("SELECT count(*) FROM booking_streams WHERE id=$1 AND next_poll_at=$2 AND poll_failures=1", 1, id, now.Add(time.Hour))
+	stale := func(context.Context, bookingSourceConfig, int64, time.Time) (recoveryPage, time.Time, error) {
+		f.change(bookingChange{Action: "discover", Method: b.Calendar}, 200)
+		return recoveryPage{[]bookingObservation{sampleObservation(1)}}, now.Add(2 * time.Hour), nil
+	}
+	f.check(pollRecovery(ctx, f.db, id, now.Add(time.Hour), stale, "", ""))
+	f.expect("SELECT count(*) FROM booking_sync_events WHERE stream_id=$1", 0, id)
 }

@@ -37,7 +37,7 @@ func (h hostScope) startRoomAction(ctx context.Context, tx pgx.Tx, v hostView, i
 			return workConflict("Verify the Expedia allocation and account access first.")
 		}
 		if fields["ratePlan"] != "" && !slices.ContainsFunc(a.Plans, func(p channel.ExpediaPlan) bool {
-			return p.Valid() && p.ID == fields["ratePlan"] && p.Model == fields["pricingModel"] && p.Occupancy == fields["occupancy"] && (fields["currency"] == "" || p.Currency == fields["currency"])
+			return p.Valid() && p.ID == fields["ratePlan"] && p.Model == fields["pricingModel"] && p.Occupancy == fields["occupancy"] && p.Currency == fields["currency"]
 		}) {
 			return workConflict("Check this allocation’s plan, pricing model, occupancy and currency in Partner Central.")
 		}

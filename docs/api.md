@@ -19,7 +19,7 @@ A user is `{id, email, name, role, roles}`. The four profiles are `owner`, `work
 
 After sign-in, fetch `GET /workspace`. The result includes `loginId`, ordered `favorites`, `sections`, a summary of `permissions`, a map of property IDs to authorized profile IDs and per-profile permissions and record IDs in `profiles`. A profile's `properties` lists memberships. Workers need a current assignment and Inspectors need an assigned check. The permission summary supports navigation only. Resolve each action within the selected record and property.
 
-- `GET /workspace/properties`, `/workspace/jobs`, `/workspace/conversations` and `/workspace/spending-requests` return the corresponding list shapes once per ID. Prefer the assigned Worker for work and the Owner for decisions. Use the Admin projection for management actions. Inspector discussions remain part of their inspections.
+- `GET /workspace/properties`, `/workspace/jobs`, `/workspace/conversations` and `/workspace/spending-requests` return the corresponding list shapes once per ID. Prefer the assigned Worker for work and the Owner for decisions. Use the Admin projection for management actions. A linked Admin sees open claim counts even on their own Worker assignments. Across profiles, conversations show the latest activity first and pending spending requests precede decisions. Inspector discussions remain part of their inspections.
 - Send the resulting profile ID in `X-Reve-Context` with the matching `X-Reve-Profile` for requests on existing routes. Media elements use the `workspaceProfile` query parameter. The API checks the link to this login and applies the ordinary role, membership, assignment and file checks. Other tabs and sessions keep their credentials. Refresh on changed access. Android stores the profile map with its encrypted session. Queued work stays keyed by the originating profile and sync checks the live link before sending.
 - `PUT /workspace/favorites` accepts `{"favorites":["jobs","chat"]}` and returns the new workspace. Use zero to three distinct available section IDs. An empty list hides every shortcut. All and Settings stay visible. Web-only tools remain on web.
 - Older clients can omit the context. Keep both legacy session role endpoints until those versions have been replaced. Monitor their use before removal. Guest cookies remain independent.
@@ -310,7 +310,9 @@ acceptance also requires the resulting confirmation code as `reference`.
 Read history after interrupted requests. See the [operator guide](channel-adapters.md#airbnb-host-guide).
 
 On a production Vrbo mapping, inspect `rental` for verified owner, calendar,
-inbox, manager and manual permissions. Use the exact `damage[reference]`
+inbox, manager and manual permissions. For task 18, send `requestChecked`
+as `yes` for acceptance or decline. For creation supply the creation
+reference in `request` and omit `requestChecked`. Use the exact `damage[reference]`
 deadline for task 32 and supply the inspection record in `fields.evidence`.
 The server rechecks authorization at `start`. For tasks 25–27 also supply
 the original `thread` alongside the listing and receipt on both status
@@ -341,6 +343,8 @@ repeat deliveries by poll and webhook.
 
 The [Expedia guide](vrbo-expedia-agoda.md#expedia-host-guide) exposes
 `lodging` and 14 local `nights` starting at optional `night=YYYY-MM-DD`.
+For tasks 10, 15 and 17, include the exact `roomType`, `ratePlan`,
+`pricingModel`, `occupancy` and `currency` from the selected allocation.
 Manual outcomes require `allocation` plus `thread` for tasks 25–27.
 Only tasks 15 and 25 offer `dispatch` with the existing preparation ID,
 feature and mapping. Use `check` with the same identifiers after an
@@ -406,7 +410,7 @@ Share the invitation privately. The QR code and link carry the same random one-t
 | Method and path | Request | Response |
 | --- | --- | --- |
 | `POST /invitations` | `{email, role, propertyId}` | `201 {token, expiresAt}`. A manager can invite an owner or worker to an assigned property. |
-| `POST /invitations/accept` | `{token, name, password}` | `204`. A name is required for a new account. Existing accounts use their current password and keep earlier grants. |
+| `POST /invitations/accept` | `{token, name, password}` | `204`. A new account needs a name. The same limit of 160 UTF-16 code units applies to new device and email accounts. Existing accounts keep their name and earlier grants and use their current password. |
 
 A code is bound to an email address, role and property. It expires after 48 hours and can be accepted once. Issue manager invitations with the operator CLI. The invitation issuer must share the code privately with the intended person. Accepting a worker invitation adds property membership. The worker sees jobs only after assignment.
 
@@ -670,6 +674,8 @@ See [Case records](case-records.md) for linked evidence, photo approvals, repair
 ## Physical stock and pocket money
 
 Use the existing session and linked profile headers. Each family accepts GET for a fresh list of permitted records and POST for an operation. The server reevaluates membership, eligible staff, workday, stock and assignments for every mutation. See [the rollout and reconciliation guide](stock.md).
+
+A temporary workday hold returns `409` with `code` set to `workday_hold`. Keep queued changes and retry the same operations with their original timestamps after confirmation or review. Other conflicts may require intervention. **Restrict spending** allows discussion of a posted charge. **Suspend work** also blocks discussion.
 
 | Family under /api/v1 | Scope | Operations |
 | --- | --- | --- |

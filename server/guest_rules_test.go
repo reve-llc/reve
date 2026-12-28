@@ -255,3 +255,59 @@ func TestGuestRulesAuthorityAndLimits(t *testing.T) {
 	f.expect("SELECT count(*) FROM guest_schedules WHERE decision='blocked' AND reason LIKE 'Verify the recipient%'", 1)
 	f.expect("SELECT count(*) FROM guest_messages", 2)
 }
+
+func TestGuestRulesAnsweredInquiry(t *testing.T) {
+	for _, stage := range []string{"before rule", "after proposal", "before dispatch"} {
+		t.Run(stage, func(t *testing.T) {
+			f := setupGuestRules(t, "assisted")
+			m := f.incoming("alpha")
+			m.SentAt = time.Now().Add(-time.Minute)
+			if stage == "before rule" {
+				m.SentAt = m.SentAt.Add(-24 * time.Hour)
+			}
+			thread := f.receive(m)
+			rule := guestTemplate("inquiry", "assisted")
+			var id string
+			if stage != "before rule" {
+				id = f.edit(rule, 200).Schedules[0].ID
+			}
+			custom := reservationID(2780)
+			f.thread(thread, map[string]string{"action": "propose", "id": custom, "body": "Take the first left."})
+			f.thread(thread, map[string]string{"action": "approve", "id": custom})
+			f.deliver(time.Now())
+			f.expect("SELECT count(*) FROM guest_receipts WHERE operation_id=$1", 1, custom)
+			switch stage {
+			case "before rule":
+				f.edit(rule, 200)
+			case "before dispatch":
+				f.thread(thread, map[string]string{"action": "approve", "id": id})
+				f.deliver(time.Now())
+			}
+			f.sweep(time.Now().Add(2 * time.Hour))
+			f.expect("SELECT count(*) FROM guest_receipts", 1)
+			f.expect("SELECT count(*) FROM guest_schedules WHERE decision='dismissed' AND escalated_at IS NULL", 1)
+			f.expect("SELECT count(*) FROM booking_proposals WHERE outcome IN ('approval','pending')", 0)
+		})
+	}
+}
+
+func TestGuestRulesDispatchClock(t *testing.T) {
+	for _, expired := range []bool{false, true} {
+		t.Run(map[bool]string{false: "newly due", true: "expired"}[expired], func(t *testing.T) {
+			f := setupGuestRules(t, "automatic")
+			start := time.Now().Add(-time.Minute)
+			m := f.incoming("alpha")
+			m.SentAt = time.Now().Add(-time.Second)
+			if expired {
+				m.SentAt = start.Add(-time.Minute)
+			}
+			f.receive(m)
+			f.edit(guestTemplate("inquiry", "automatic"), 200)
+			if expired {
+				f.sql("UPDATE guest_threads SET reply_until=now()-interval '1 second'")
+			}
+			f.deliver(start)
+			f.expect("SELECT count(*) FROM guest_receipts", map[bool]int{true: 0, false: 1}[expired])
+		})
+	}
+}

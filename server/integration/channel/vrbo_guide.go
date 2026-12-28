@@ -49,7 +49,7 @@ func vrboGuide(features []Feature) {
 		case 4:
 			f.Instruction = "Test the forwarding address in Booking email. Check unknown notices in the Vrbo dashboard before retrying."
 		case 18:
-			f.Instruction = "Decide only a booking request in the Vrbo inbox. Inquiries and pre-approvals hold no nights. Wait for verified booking dates."
+			f.Instruction = "Check the Vrbo inbox before accepting or declining a request. For a new reservation, enter its creation reference. Inquiries and pre-approvals hold no nights. Wait for verified booking dates."
 			f.Fields = append(f.Fields, "requestChecked")
 		case 19:
 			f.Instruction = "Verify the reservation ID, rental unit and confirmed dates in Vrbo. Calendar occupancy alone cannot identify the traveler."

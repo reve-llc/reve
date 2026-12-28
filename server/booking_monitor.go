@@ -42,6 +42,12 @@ func (m *bookingMonitor) load(ctx context.Context, tx pgx.Tx, admin, connection 
 			LEFT JOIN booking_streams s ON s.id=e.stream_id
 			WHERE (s.connection_id=$2 OR o.browser_id=$2) AND o.state<>'confirmed'
 		UNION ALL
+		SELECT a.started_at,true FROM booking_host_actions a
+			JOIN booking_mappings m ON m.id=a.mapping_id JOIN booking_listings l ON l.id=m.listing_key
+			JOIN booking_units u ON u.id=m.unit_id
+			WHERE l.connection_id=$2 AND a.actor=$1 AND u.property_id IN (SELECT property_id FROM properties)
+			AND a.reply_policy IS NOT NULL AND a.bridge_hash IS NOT NULL AND a.started_at IS NOT NULL AND a.checked_at IS NULL
+		UNION ALL
 		SELECT coalesce(p.dispatched_at,p.created_at),m.delivery IS DISTINCT FROM 'queued'
 			FROM booking_proposals p LEFT JOIN guest_messages m ON m.operation_id=p.id
 			WHERE p.connection_id=$2 AND p.property_id IN (SELECT property_id FROM properties)
@@ -177,13 +183,13 @@ func (m *bookingMonitor) loadUnits(ctx context.Context, tx pgx.Tx, admin, connec
 			WHEN EXISTS(SELECT FROM risks r WHERE r.unit_id=u.id AND r.verified_at IS NULL
 				AND (r.mapping_id IS NULL OR r.mapping_id=t.id)) THEN 'pending'
 			WHEN NOT EXISTS(SELECT FROM occupied a WHERE a.unit_id=u.id) THEN 'none'
-			WHEN NOT EXISTS(SELECT FROM occupied a WHERE a.unit_id=u.id AND
-				(SELECT count(*) FROM receipts o WHERE o.mapping_id=t.id AND o.night>=a.arrival AND o.night<a.departure)
-					<a.departure-a.arrival) THEN 'verified'
-			WHEN NOT EXISTS(SELECT FROM occupied a WHERE a.unit_id=u.id AND NOT EXISTS(
+			WHEN EXISTS(SELECT FROM occupied a WHERE a.unit_id=u.id AND NOT EXISTS(
 				SELECT FROM booking_current_sources h WHERE h.stay_id=a.id AND h.mapping_id=t.id
-				AND h.state NOT IN ('cancelled','no_show') AND (h.arrival,h.departure)=(a.arrival,a.departure)))
-				THEN 'source' ELSE 'pending' END,
+				AND h.state NOT IN ('cancelled','no_show') AND h.arrival<=a.arrival AND h.departure>=a.departure)
+				AND (SELECT count(*) FROM receipts o WHERE o.mapping_id=t.id AND o.night>=a.arrival AND o.night<a.departure)
+					<a.departure-a.arrival) THEN 'pending'
+			WHEN EXISTS(SELECT FROM receipts o JOIN occupied a ON o.night>=a.arrival AND o.night<a.departure
+				WHERE o.mapping_id=t.id AND a.unit_id=u.id) THEN 'verified' ELSE 'source' END,
 			'receipt',(SELECT o.receipt FROM receipts o WHERE o.mapping_id=t.id AND EXISTS(
 				SELECT FROM occupied a WHERE a.unit_id=u.id AND o.night>=a.arrival AND o.night<a.departure)
 				ORDER BY o.observed_at DESC LIMIT 1),

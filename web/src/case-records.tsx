@@ -14,7 +14,7 @@ type Settlement = {
   matched: number; outstanding: number;
 };
 type View = {
-  revision: number; caseRevision: number; property: string; thread: string; canMatch: boolean;
+  revision: number; caseRevision: number; property: string; thread: string; canMatch: boolean; canShareWithGuest: boolean;
   workers: Option[]; templates: Option[]; sources: Source[]; settlement?: Settlement;
   history: { revision: number; caseRevision: number; at: string; actor: string; action: string;
     kind: string; audience: string; source: string; sourceRevision: number;
@@ -94,7 +94,7 @@ function CaseFile({ initial, path }: { initial: View; path: string }) {
           </select></label>
           <button>Link source</button>
         </form>}
-        <p>Links keep the original permissions. Review each photo before approving it for the guest or current property Owners. Guest access is simulated.</p>
+        <p>Links keep the original permissions. Review each photo before approving it for the guest or current property Owners. On Direct trips, guests can see approved photos on their own complaints.</p>
         {!linked.length && <p className="muted">No linked records yet.</p>}
         {linked.map(s => <article key={key(s)}>
           <strong>{serviceName(s.kind)} · {s.name}</strong>
@@ -104,7 +104,7 @@ function CaseFile({ initial, path }: { initial: View; path: string }) {
             {s.kind === "spending" && <Link to={"/workspace/spending/" + s.id}>Review spending</Link>}
             {s.file && <a href={api.media("/api/v1" + endpoint + "/" + key(s))}>Download evidence</a>}
             {(["guest", "owner"] as const).map(audience => {
-              if (!s[audience] && (!s.shareable || (audience === "guest" && !v.thread))) return null;
+              if (!s[audience] && (!s.shareable || (audience === "guest" && !v.canShareWithGuest))) return null;
               const action = s[audience] ? "revoke" : "share";
               return <button key={audience} className="secondary" onClick={() => act(action, {
                 kind: s.kind, source: s.id, audience,
@@ -113,8 +113,8 @@ function CaseFile({ initial, path }: { initial: View; path: string }) {
             })}
           </div>
         </article>)}
-        {v.thread && <button className="secondary" onClick={() => show(!preview)} aria-expanded={preview}>Guest preview</button>}
-        {v.thread && preview && <RecordView<Pick<Source, "id" | "kind">[]> key={v.revision} path={path + "/preview"}>{photos =>
+        {v.canShareWithGuest && <button className="secondary" onClick={() => show(!preview)} aria-expanded={preview}>Guest preview</button>}
+        {v.canShareWithGuest && preview && <RecordView<Pick<Source, "id" | "kind">[]> key={v.revision} path={path + "/preview"}>{photos =>
           photos.length ? <ul>{photos.map((photo, i) => <li key={photo.id}><a href={api.media("/api/v1" + path + "/preview/" + photo.kind + "/" + photo.id)}>Photo {i + 1}</a></li>)}</ul>
             : <p>No photos shared.</p>
         }</RecordView>}

@@ -37,6 +37,11 @@ func (cfg bookingSourceConfig) agodaAPI() []b.Capability {
 		a := cfg.Agoda[id]
 		rooms = append(rooms, cfg.agodaRoom(id, a.Property, a.Room))
 	}
+	// Guest reads alone cannot authorize synchronization. Keep setup and
+	// saved grants aligned with the prerequisite checked on every read.
+	if !slices.ContainsFunc(rooms, func(a channel.AgodaAccess) bool { return a.Allows(b.OfficialAPI, b.OpSync) }) {
+		return nil
+	}
 	var caps []b.Capability
 	for _, op := range []b.Operation{b.OpSync, b.OpReservations, b.OpChanges, b.OpNotifications, b.OpOperationStatus, b.OpBlock, b.OpUpdateRates, b.OpSendMessage, b.OpSendAutomatedMessage, b.OpMessages, b.OpInquiries, b.OpConversations, b.OpAttachment} {
 		if slices.ContainsFunc(rooms, func(a channel.AgodaAccess) bool { return a.Allows(b.OfficialAPI, op) }) {
@@ -52,10 +57,10 @@ func (s bookingStream) pinAgoda(ctx context.Context, tx pgx.Tx, m b.PropertyMapp
 	if s.Connector != "production" || e.Reference == "" {
 		return nil
 	}
-	var admin, mapping string
-	if err := tx.QueryRow(ctx, `SELECT c.manager_id,m.id FROM booking_connections c JOIN booking_listings l ON l.connection_id=c.id
+	var admin, mapping, unit string
+	if err := tx.QueryRow(ctx, `SELECT c.manager_id,m.id,m.unit_id FROM booking_connections c JOIN booking_listings l ON l.connection_id=c.id
 		JOIN booking_mappings m ON m.listing_key=l.id WHERE c.id=$1 AND l.listing_id=$2 AND l.external_unit_id=$3
-		AND m.unit_id=$4 AND m.ended_at IS NULL AND l.state='confirmed'`, s.ConnectionID, e.ListingID, e.ExternalUnitID, m.UnitID).Scan(&admin, &mapping); err != nil {
+		AND m.ended_at IS NULL AND l.state='confirmed'`, s.ConnectionID, e.ListingID, e.ExternalUnitID).Scan(&admin, &mapping, &unit); err != nil {
 		return err
 	}
 	cfg := bookingSource(admin, s.Account)
@@ -75,6 +80,14 @@ func (s bookingStream) pinAgoda(ctx context.Context, tx pgx.Tx, m b.PropertyMapp
 				return err
 			}
 		}
+	}
+	// A remapped record still needs valid room and plan evidence. Keep it
+	// in review and never pin the old booking to the replacement unit.
+	if m.State == "retired" {
+		return nil
+	}
+	if unit != m.UnitID {
+		return pgx.ErrNoRows
 	}
 	tag, err := tx.Exec(ctx, `INSERT INTO booking_agoda_rooms AS r(connection_id,reference,mapping_id,plan)
 		VALUES($1,$2,$3,$4) ON CONFLICT(connection_id,reference) DO UPDATE SET plan=coalesce(r.plan,excluded.plan)

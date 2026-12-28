@@ -333,10 +333,17 @@ func (s *stockSession) allocate(t stockTask, n int) error {
 	if err := s.exec(`INSERT INTO finance_operations SELECT m.operation,r.requested_by,'stock',m.fingerprint,m.recorded FROM stock_movements m JOIN spending_requests r ON r.id=$2 WHERE m.operation=$1`, s.Operation, t.Spending); err != nil {
 		return err
 	}
-	var item string
+	var item, day, currency string
+	book := financeWork{Context: s.Context, Tx: s.tx}
 	if err := s.row(`INSERT INTO finance_items(manager,operation,account,reference,counterparty,booked,currency,amount,kind,review)
  SELECT r.requested_by,$1,'Storage '||$3::text,upper(r.id::text),p.vendor,(now() AT TIME ZONE $4)::date,p.currency,-$5::bigint,'expense','Approved storage issue'
- FROM spending_requests r JOIN stock_purchases p ON p.operation=$6 WHERE r.id=$2 AND r.amount*100=$5 RETURNING id`, s.Operation, t.Spending, s.Company, s.zone, t.Cost*int64(n), t.Purchase).Scan(&item); err != nil {
+ FROM spending_requests r JOIN stock_purchases p ON p.operation=$6 WHERE r.id=$2 AND r.amount*100=$5 RETURNING id,booked::text,currency,account`, s.Operation, t.Spending, s.Company, s.zone, t.Cost*int64(n), t.Purchase).Scan(&item, &day, &currency, &book.Account); err != nil {
+		return err
+	}
+	if err := book.checkPeriod(day, currency); err != nil {
+		if problem, ok := err.(financeProblem); ok {
+			return workConflict(problem.Error())
+		}
 		return err
 	}
 	return s.exec("INSERT INTO stock_issues VALUES($1,$2,$3,$4,$5)", s.Operation, t.Purchase, t.Spending, n, item)

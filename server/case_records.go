@@ -33,18 +33,19 @@ type caseRecordCommand struct {
 }
 
 type caseRecordView struct {
-	CanMatch     bool            `json:"canMatch"`
-	Revision     int64           `json:"revision"`
-	CaseRevision int64           `json:"caseRevision"`
-	Property     string          `json:"property"`
-	PropertyID   string          `json:"propertyId"`
-	Thread       string          `json:"thread"`
-	Simulator    bool            `json:"simulator"`
-	Sources      []caseSource    `json:"sources"`
-	Workers      json.RawMessage `json:"workers"`
-	Templates    json.RawMessage `json:"templates"`
-	History      json.RawMessage `json:"history"`
-	Settlement   json.RawMessage `json:"settlement"`
+	CanShareWithGuest bool            `json:"canShareWithGuest"`
+	CanMatch          bool            `json:"canMatch"`
+	Revision          int64           `json:"revision"`
+	CaseRevision      int64           `json:"caseRevision"`
+	Property          string          `json:"property"`
+	PropertyID        string          `json:"propertyId"`
+	Thread            string          `json:"thread"`
+	Simulator         bool            `json:"simulator"`
+	Sources           []caseSource    `json:"sources"`
+	Workers           json.RawMessage `json:"workers"`
+	Templates         json.RawMessage `json:"templates"`
+	History           json.RawMessage `json:"history"`
+	Settlement        json.RawMessage `json:"settlement"`
 }
 
 // Matching a receipt never calls a bank. Production cases must resolve
@@ -79,6 +80,7 @@ func (v *caseRecordView) load(ctx context.Context, tx pgx.Tx, k guestCase, p boo
 		return err
 	}
 	v.Thread = thread
+	v.CanShareWithGuest = k.canShareWithGuest(p, thread)
 	v.Sources, err = caseSources(ctx, tx, k, p, thread)
 	if err != nil {
 		return err
@@ -170,7 +172,7 @@ func (in caseRecordCommand) apply(ctx context.Context, tx pgx.Tx, k guestCase, p
 		if audience != "owner" && audience != "guest" {
 			return invalidBooking("Choose the guest or property Owners.")
 		}
-		if in.Action == "share" && (!source.Shareable || audience == "guest" && thread == "") {
+		if in.Action == "share" && (!source.Shareable || audience == "guest" && !k.canShareWithGuest(p, thread)) {
 			return workConflict("Check photo permissions and the guest conversation.")
 		}
 		if (in.Action == "share") == source.shared(audience) {

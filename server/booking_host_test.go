@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	b "github.com/reve-llc/reve/server/integration"
 	"github.com/reve-llc/reve/server/integration/channel"
 )
@@ -493,4 +494,21 @@ func TestAirbnbHostMappingGap(t *testing.T) {
 	send(401)
 	f.expect("SELECT count(*) FROM booking_record_routes WHERE mapping_id=$1 AND method='api'", 1, f.mapping)
 	f.expect("SELECT count(*) FROM booking_sync_stays", 0)
+	ctx := t.Context()
+	first := sampleObservation(1)
+	first.RecordID, first.Reference = "other", "DEF"
+	next := sampleObservation(3)
+	next.State = "cancelled"
+	f.stage(f.account.ID, b.OfficialAPI, first, next)
+	f.check(pgx.BeginFunc(ctx, f.db, func(tx pgx.Tx) error {
+		stream, err := lockBookingStream(ctx, tx, hook.WebhookID, f.admin)
+		if err != nil {
+			return err
+		}
+		return pollBookingPage(ctx, tx, stream, time.Now().Add(time.Hour), false)
+	}))
+	f.expect("SELECT checkpoint FROM booking_streams WHERE id=$1", 3, hook.WebhookID)
+	f.expect("SELECT count(*) FROM booking_sync_events WHERE record_key='stay' AND result='review'", 2)
+	f.expect("SELECT count(*) FROM booking_sync_stays WHERE identity='stay:DEF'", 1)
+	f.expect("SELECT count(*) FROM booking_sync_stays WHERE identity='stay:ABC'", 0)
 }

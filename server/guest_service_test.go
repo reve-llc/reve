@@ -142,6 +142,10 @@ func TestGuestServicePermissions(t *testing.T) {
 			set(b.OpReviews, b.OpClaims, b.OpRespondToReview, b.OpRespondToClaim)
 			_, err := f.db.Exec(t.Context(), "UPDATE booking_listings SET sales_state='unlisted' WHERE connection_id=$1", fixture.id)
 			f.check(err)
+			if ch == b.Expedia {
+				_, err = f.db.Exec(t.Context(), "UPDATE guest_cases SET respond_until=now()-interval '1 minute'")
+				f.check(err)
+			}
 			wrong = proof
 			wrong.Room = "other"
 			fixture.recordCase(v, 2503, wrong, 400)
@@ -261,12 +265,56 @@ func TestGuestServiceClaim(t *testing.T) {
 				f.bind()
 				fixture.recordCase(v, 2606, proof, 409)
 			} else {
+				_, err = f.db.Exec(t.Context(), "UPDATE booking_sync_stays SET revision=revision+1 WHERE id=$1", stay)
+				f.check(err)
 				v = fixture.recordCase(v, 2607, proof, 200)
 				if v.State != "submitted" || v.ExternalID != "case-1" {
 					t.Fatal(v.State, v.ExternalID)
 				}
 			}
 			f.expect("SELECT count(*) FROM guest_case_receipts", map[bool]int{true: 1, false: 0}[ch == b.Airbnb])
+		})
+	}
+}
+
+func TestGuestServiceManualReviewReceipt(t *testing.T) {
+	for _, change := range []string{"expired", "edited", "withdrawn", "discard"} {
+		t.Run(change, func(t *testing.T) {
+			f := newHostForChannel(t, casaID, "Casa Maré", b.Airbnb)
+			f.binding.GuestService = map[string][]b.Operation{f.mapping: {b.OpReviews, b.OpRespondToReview}}
+			f.bind()
+			fixture := &reservationFixture{policyFixture: &policyFixture{syncFixture: f.syncFixture, manager: f.manager, id: f.account.ID}, unit: f.account.Listings[0].UnitID}
+			until := time.Now().Add(time.Hour)
+			r := &reviewFixture{reservationFixture: fixture, index: 2750, in: incomingReview{Mapping: f.mapping, Connection: fixture.id, Unit: fixture.unit, External: "review", Revision: 1, ReviewedAt: time.Now().Add(-time.Hour), ReplyUntil: &until, Rating: 4, Scale: 5, Body: "Great"}}
+			r.importReview()
+			draft := reviewAction{Action: "draft", Phrases: []int{0, 1, 0}}
+			r.changeReview(draft, 200)
+			r.changeReview(reviewAction{Action: "propose"}, 200)
+			original := r.v
+			if change == "expired" {
+				_, err := f.db.Exec(t.Context(), "UPDATE guest_review_history SET reply_until=now()-interval '1 second'")
+				f.check(err)
+				r.refresh()
+			} else {
+				r.in.Revision++
+				r.in.Withdrawn = change == "withdrawn"
+				r.importReview()
+			}
+			if r.v.Outcome != "manual" || r.v.Proposal != original.Proposal || !r.v.CanRecord || r.v.ProposalRevision != 1 || r.v.Draft != original.Draft {
+				t.Fatal("lost outstanding response")
+			}
+			r.changeReview(draft, 409)
+			r.changeReview(reviewAction{Action: "propose"}, 409)
+			if change == "discard" {
+				r.changeReview(reviewAction{Action: "decline"}, 200)
+				r.changeReview(reviewAction{Action: "propose"}, 409)
+				r.changeReview(draft, 200)
+				return
+			}
+			r.changeReview(reviewAction{Action: "decide", Listing: "listing", Room: "room", External: "review", Receipt: "review-receipt"}, 200)
+			f.expect("SELECT count(*) FROM guest_review_actions WHERE revision=1 AND action='decide'", 1)
+			f.expect("SELECT count(*) FROM guest_review_receipts WHERE operation_id=$1 AND revision=1 AND response=$2", 1, original.Proposal, original.Draft)
+			r.changeReview(draft, 409)
 		})
 	}
 }

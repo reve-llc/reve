@@ -73,7 +73,7 @@ type bookingObservation struct {
 }
 
 func (e bookingObservation) valid(kind integration.Operation) bool {
-	if v := e.Gross; v != nil && (kind != integration.OpReservations || v.Amount < 0 || v.Amount > 999999999999 || (v.Currency != "USD" && v.Currency != "DOP")) {
+	if v := e.Gross; v != nil && (kind != integration.OpReservations || v.Amount < 0 || v.Amount > integration.MaxReservationGross || (v.Currency != "USD" && v.Currency != "DOP")) {
 		return false
 	}
 	_, a := time.Parse(time.DateOnly, e.Arrival)
@@ -146,7 +146,10 @@ func stageBookingPage(ctx context.Context, tx pgx.Tx, s bookingStream, page []bo
 			if err != nil {
 				return err
 			}
-			if mapped.State == "confirmed" && s.Account.Channel == integration.Agoda {
+			if mapped.State != "confirmed" && mapped.State != "retired" {
+				return pgx.ErrNoRows
+			}
+			if s.Account.Channel == integration.Agoda {
 				if err := s.pinAgoda(ctx, tx, mapped, e); err != nil {
 					return err
 				}
@@ -155,9 +158,6 @@ func stageBookingPage(ctx context.Context, tx pgx.Tx, s bookingStream, page []bo
 				if err := s.pinLodging(ctx, tx, mapped, e); err != nil {
 					return err
 				}
-			}
-			if mapped.State != "confirmed" {
-				return pgx.ErrNoRows
 			}
 		}
 	}
@@ -331,14 +331,14 @@ func applyBookingEvent(ctx context.Context, tx pgx.Tx, s bookingStream, item sta
 	if err == nil && m.State == "confirmed" && s.Account.Channel == integration.Expedia && e.Reference != "" {
 		err = s.pinLodging(ctx, tx, m, e)
 	}
-	if err == nil && m.State == "confirmed" && s.Account.Channel == integration.Agoda {
+	if err == nil && (m.State == "confirmed" || m.State == "retired") && s.Account.Channel == integration.Agoda {
 		err = s.pinAgoda(ctx, tx, m, e)
 	}
 	result := "waiting"
 	var stayID string
 	var fault *workFault
 	switch {
-	case errors.As(err, &fault):
+	case errors.As(err, &fault), err == nil && m.State == "retired":
 		result = "review"
 	case err != nil:
 		return err

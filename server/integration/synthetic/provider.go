@@ -150,7 +150,7 @@ func (p *Provider) Reset() {
 	// Two independent references on overlapping dates must survive import.
 	for i, d := range []b.StayDates{{CheckIn: "2027-06-02", CheckOut: "2027-06-05"}, {CheckIn: "2027-06-04", CheckOut: "2027-06-07"}} {
 		stay := b.Reservation{Source: p.source(fmt.Sprintf("overlap-%d", i+1)), GuestID: p.participant.GuestID, ListingID: listingID, ExternalUnitID: unitID, State: "confirmed", Dates: d}
-		p.quote(&stay)
+		p.charge(&stay, p.total(d))
 		p.stays = append(p.stays, stay)
 		p.emit("reservation.confirmed", stay.Source)
 	}

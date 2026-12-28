@@ -74,6 +74,7 @@ type reservationJob struct {
 	ID, Worker, Inspector              string
 	Start, End                         time.Time
 	Withdrawn, Override, Done, Started bool
+	ManualPrerequisite                 bool
 }
 
 // Work, visit and inspection writes take the same job lock. Read history in
@@ -94,7 +95,13 @@ func (p *reservationPlan) existing(ctx context.Context, tx pgx.Tx) ([]reservatio
     OR EXISTS(SELECT FROM job_supply_operations WHERE job_id=j.id)
     OR EXISTS(SELECT FROM job_supply_pickups WHERE job_id=j.id)
     OR EXISTS(SELECT FROM inspections WHERE job_id=j.id AND id IS DISTINCT FROM r.inspection_id)
-    OR EXISTS(SELECT FROM inspection_events WHERE inspection=i.id)
+    OR EXISTS(SELECT FROM inspection_events WHERE inspection=i.id),
+   EXISTS(SELECT FROM reservation_jobs source
+     JOIN job_entry_requirements gate ON gate.prerequisite_job_id=source.job_id
+     JOIN jobs dependent ON dependent.id=gate.job_id AND dependent.withdrawn_at IS NULL
+     WHERE source.stay_id=r.stay_id
+       AND NOT EXISTS(SELECT FROM reservation_jobs generated WHERE generated.job_id=dependent.id)
+       AND (r.job_id=source.job_id OR source.service='cleaning' AND r.service IN ('guest_checkout','inspection')))
    FROM reservation_jobs r JOIN jobs j ON j.id=r.job_id JOIN job_plans plan ON plan.job_id=j.id
    LEFT JOIN job_work w ON w.job_id=j.id LEFT JOIN inspections i ON i.id=r.inspection_id
    WHERE r.stay_id=$1 ORDER BY r.service,r.occurrence`, p.event.Stay)
@@ -147,6 +154,12 @@ func (p *reservationPlan) run(ctx context.Context, tx pgx.Tx, revision int64) er
 		for _, job := range jobs {
 			key := occurrenceKey{job.Service, job.Number}
 			if _, obsolete := current[key]; !obsolete || job.Withdrawn {
+				continue
+			}
+			// Manual arrivals are never relinked. Preserve their cleaning,
+			// the checkout it needs and its required inspection together.
+			if job.ManualPrerequisite && !job.Done {
+				p.exceptions = append(p.exceptions, key.title()+" is required by a manually scheduled job.")
 				continue
 			}
 			if !p.eligible(key, job) {

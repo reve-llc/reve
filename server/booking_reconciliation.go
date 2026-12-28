@@ -172,7 +172,7 @@ func (r reconciliationRun) check(ctx context.Context, db *pgxpool.Pool, property
 // Keep the event and receipt IDs behind each comparison. A later clean
 // snapshot explains why a previous discrepancy disappeared without editing it.
 const compareBookingSources = `WITH stays AS (
-	SELECT b.* FROM booking_sync_stays b JOIN booking_units u ON u.id=b.unit_id
+	SELECT b.* FROM booking_calendar_stays b JOIN booking_units u ON u.id=b.unit_id
 	WHERE b.connection_id=$1 AND u.property_id=$2
 ), heads AS (
 	SELECT h.* FROM booking_current_sources h JOIN stays b ON b.id=h.stay_id
@@ -230,7 +230,7 @@ const compareBookingSources = `WITH stays AS (
 		OR (h.state IN ('cancelled','no_show'))<>(b.state IN ('cancelled','no_show'))
 		OR (h.kind=b.kind AND h.state<>b.state)
 	UNION ALL SELECT b.unit_id,'unit','overlap',b.arrival,b.departure,b.id FROM active b
-	WHERE EXISTS(SELECT FROM booking_sync_stays other WHERE other.unit_id=b.unit_id AND other.id<>b.id
+	WHERE EXISTS(SELECT FROM booking_calendar_stays other WHERE other.unit_id=b.unit_id AND other.id<>b.id
 		AND other.state NOT IN ('cancelled','no_show') AND other.arrival<b.departure AND other.departure>b.arrival
 		UNION ALL SELECT FROM booking_inventory_nights n WHERE n.unit_id=b.unit_id AND n.night>=b.arrival
 		AND n.night<b.departure AND (n.settings @> '{"maintenance":true}' OR n.settings @> '{"hold":true}'))

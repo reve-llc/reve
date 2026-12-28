@@ -67,7 +67,11 @@ func (a *app) issueDeviceCode(w http.ResponseWriter, r *http.Request, manager us
 			return
 		}
 		d.Name, d.Role, d.PropertyID = strings.TrimSpace(input.Name), input.Role, input.PropertyID
-		if d.Name == "" || len(d.Name) > 160 || !validID(d.PropertyID) || (d.Role != "owner" && d.Role != "worker" && d.Role != "inspector") {
+		if accountNameTooLong(d.Name) {
+			writeError(w, http.StatusBadRequest, errAccountNameLength.Error())
+			return
+		}
+		if d.Name == "" || !validID(d.PropertyID) || (d.Role != "owner" && d.Role != "worker" && d.Role != "inspector") {
 			writeError(w, http.StatusBadRequest, "Enter a name and choose a property and a worker, owner or inspector role.")
 			return
 		}

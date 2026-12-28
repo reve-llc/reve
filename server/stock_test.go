@@ -13,7 +13,33 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/reve-llc/reve/server/agreement"
+	"github.com/reve-llc/reve/server/integration"
+	"github.com/reve-llc/reve/server/reconciliation"
 )
+
+type stockDeadlineRecorder struct {
+	*httptest.ResponseRecorder
+	deadline time.Time
+}
+
+func (r *stockDeadlineRecorder) SetReadDeadline(t time.Time) error {
+	r.deadline = t
+	return nil
+}
+
+func TestStockUploadDeadline(t *testing.T) {
+	for _, family := range []string{"stock", "fulfillment"} {
+		recorder := &stockDeadlineRecorder{ResponseRecorder: httptest.NewRecorder()}
+		req := httptest.NewRequest("POST", "/api/v1/"+family, strings.NewReader("{}"))
+		req.Header.Set("Content-Type", "application/json")
+		start := time.Now()
+		(&app{}).stockEndpoint(family)(recorder, req, user{Role: "worker"})
+		if recorder.deadline.Before(start.Add(2 * time.Minute)) {
+			t.Errorf("%s did not extend the read deadline for photos", family)
+		}
+	}
+}
 
 func TestStockLifecycle(t *testing.T) {
 	db := workspaceTestDatabase(t)
@@ -81,7 +107,12 @@ func TestStockLifecycle(t *testing.T) {
 	run(cash, admin, "rule", casaID, "max", "5", "explain", "Optional", "review", "Automatic", "restriction", "None")
 	run(cash, admin, "card", casaID, "person", person, "reference", "Office", "last", "1234")
 	do("GET", cash, nil, owner, nil, 404)
-	do("POST", "/api/v1/jobs/"+casaJob+"/visit", map[string]string{}, worker, nil, 409)
+	visitPath := "/api/v1/jobs/" + casaJob + "/visit"
+	arrival := visitAction{ID: id(), Kind: "arrival", At: time.Now().UTC().Add(-24 * time.Hour).Truncate(time.Millisecond)}
+	hold := do("POST", visitPath, arrival, worker, nil, 409)
+	if !strings.Contains(hold.Body.String(), "workday_hold") {
+		t.Errorf("missing temporary workday code: %s", hold.Body)
+	}
 	if len(get(day, worker)) != 2 {
 		t.Fatal("one declaration per currency")
 	}
@@ -89,6 +120,12 @@ func TestStockLifecycle(t *testing.T) {
 	run(day, worker, "confirm", "")
 	if len(get(day, worker)) != 0 {
 		t.Fatal("duplicate day")
+	}
+	do("POST", visitPath, arrival, worker, nil, 200)
+	do("POST", visitPath, arrival, worker, nil, 200)
+	arrival.ID = id()
+	if strings.Contains(do("POST", visitPath, arrival, worker, nil, 409).Body.String(), "workday_hold") {
+		t.Error("duplicate visit treated as temporary")
 	}
 	var balance int64
 	check(db.QueryRow(ctx, "SELECT sum(amount)::bigint FROM cash_ledger").Scan(&balance))
@@ -249,6 +286,16 @@ func TestStockLifecycle(t *testing.T) {
 		t.Fatal("incorrect allocation")
 	}
 
+	// Publish the storage account exactly as selected from Reports.
+	var issue, account, date, ownerID string
+	check(db.QueryRow(ctx, "SELECT id,account,booked::text FROM finance_items").Scan(&issue, &account, &date))
+	check(db.QueryRow(ctx, "SELECT id FROM users WHERE email='ines@example.test'").Scan(&ownerID))
+	termsID := id()
+	do("POST", "/api/v1/finance", financeCommand{Operation: termsID, Action: "propose", Property: casaID, Owner: ownerID, Start: date, Record: integration.Transaction{Currency: "DOP"}, Terms: agreement.Terms{Support: "Signed"}}, admin, nil, 200)
+	do("POST", "/api/v1/finance", financeCommand{Operation: id(), Action: "confirm", Property: casaID, ID: termsID}, owner, nil, 200)
+	do("POST", "/api/v1/finance", financeCommand{Operation: id(), Action: "post", ID: issue, Parts: []reconciliation.Split{{Property: casaID, Owner: ownerID, Category: "Supplies", Evidence: spending, Percent: 10000}}}, admin, nil, 200)
+	do("POST", "/api/v1/finance", financeCommand{Operation: id(), Action: "close", Account: account, End: date, Note: "Storage", Record: integration.Transaction{Amount: -2200, Currency: "DOP"}}, admin, nil, 200)
+
 	// A second purchase uses a company card and leaves cash untouched.
 	run(stock, admin, "correct", "Spoon", "found", "7", "reason", "second visit")
 	run(queue, worker, "claim", "Spoon")
@@ -278,6 +325,11 @@ func TestStockLifecycle(t *testing.T) {
 	run(cash, admin, "rule", casaID, "currency", "EUR", "max", "100", "restriction", "Suspend work")
 	decl := run(day, worker, "declare", "", "amount", "12", "reason", "Float")
 	do("POST", "/api/v1/jobs", map[string]string{}, worker, headers, 409)
+	charge := id()
+	exec(`INSERT INTO finance_journal(id,item,operation,property_id,owner_id,category,evidence,bank,deduction,rate,fee,owner_delta)
+		SELECT $1,id,operation,$2,$3,'expense','Receipt',amount,0,0,0,amount FROM finance_items`, charge, casaID, linkedOwner)
+	note := financeCommand{Operation: id(), Action: "discuss", ID: charge, Property: casaID, Note: "What did we buy?"}
+	do("POST", "/api/v1/finance", note, worker, headers, 409)
 	var other []stockRow
 	decodeSchedulingResponse(t, do("GET", day, nil, worker, headers, 200), &other)
 	if len(other) != 0 {
@@ -287,6 +339,13 @@ func TestStockLifecycle(t *testing.T) {
 	do("POST", cash, review, worker, headers, 409)
 	run(cash, admin, "review", decl.Operation, "decision", "Adjust", "reason", "Verified")
 	check(checkWorkday(ctx, db, person, true))
+	run(cash, admin, "open", casaID, "person", person, "currency", "CAD")
+	run(day, worker, "declare", "", "amount", "12", "reason", "Float")
+	do("POST", "/api/v1/finance", note, worker, headers, 200)
+	blocked := do("POST", "/api/v1/finance", financeCommand{Operation: id(), Action: "evidence", ID: charge}, worker, headers, 409)
+	if !strings.Contains(blocked.Body.String(), "workday_hold") {
+		t.Error("spending restriction did not apply to a finance change")
+	}
 	if _, err := db.Exec(ctx, "DELETE FROM stock_movements WHERE operation=$1", decl.Operation); err == nil {
 		t.Fatal("movement history changed")
 	}

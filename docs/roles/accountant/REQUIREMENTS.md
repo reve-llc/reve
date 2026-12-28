@@ -4,7 +4,7 @@
 
 - Recheck Admin authority per property, file and posting. An Accountant design adds no new role or grant.
 - Keep raw imports private. Require an explicit check after uncertain OCR. Provide spoken correction, numeric entry and a new capture.
-- Show gross, fees, property share and unapplied amount in the source currency. Never net different currencies. Prevent a duplicate match and refuse to close a period with unexplained differences.
+- Show gross, fees, property share and unapplied amount in the source currency. Never net different currencies. Prevent a duplicate match and refuse to close a period with unexplained differences. Check the full account balance and apply the cutoff across Admins.
 - Preserve the original document and approver. An approval cannot also represent a transfer. Apply independent reimbursement review unless the operator records a property exception.
 - On lost confirmation retrieve the journal by operation before retrying. A local draft cannot change a balance.
 

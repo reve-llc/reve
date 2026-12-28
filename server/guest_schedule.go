@@ -28,7 +28,7 @@ func (d scheduleDecision) record(ctx context.Context, tx pgx.Tx, p bookingPolicy
 	if err != nil || tag.RowsAffected() == 0 {
 		return err
 	}
-	if decision == "cancelled" || decision == "replaced" || escalate {
+	if decision == "dismissed" || decision == "cancelled" || decision == "replaced" || escalate {
 		// Disarm only proposals that have not reached the provider. Never
 		// retry a delivery for which there may already be an acknowledgment.
 		_, err = tx.Exec(ctx, `WITH stop AS (
@@ -96,6 +96,13 @@ func (r guestRule) schedule(ctx context.Context, tx pgx.Tx, p bookingPolicy, c g
 			return err
 		}
 	}
+	if r.Workflow == "inquiry" {
+		if answered, err := inquiryAnswered(ctx, tx, c.ID, plan.Due); err != nil {
+			return err
+		} else if answered {
+			return d.record(ctx, tx, p, r, plan, "dismissed", inquiryCovered, now)
+		}
+	}
 	if d.Outcome == "observed" {
 		return nil
 	}
@@ -114,17 +121,6 @@ func (r guestRule) schedule(ctx context.Context, tx pgx.Tx, p bookingPolicy, c g
 	}
 	if now.Before(plan.Due) {
 		return d.record(ctx, tx, p, r, plan, "scheduled", "", now)
-	}
-	if r.Workflow == "inquiry" {
-		var answered bool
-		err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM guest_messages WHERE thread_id=$1
-            AND delivery IN ('confirmed','uncertain') AND sent_at>=$2)`, c.ID, plan.Due).Scan(&answered)
-		if err != nil {
-			return err
-		}
-		if answered {
-			return d.record(ctx, tx, p, r, plan, "dismissed", "An inbox reply already covers this inquiry.", now)
-		}
 	}
 	if p.Routes[b.OpSendMessage].Pending {
 		return d.record(ctx, tx, p, r, plan, "scheduled", "Waiting for the previous inbox receipt.", now)
@@ -196,6 +192,15 @@ func evaluateGuestRules(ctx context.Context, tx pgx.Tx, p bookingPolicy, now tim
 	return nil
 }
 
+const inquiryCovered = "An inbox reply already covers this inquiry."
+
+func inquiryAnswered(ctx context.Context, tx pgx.Tx, thread string, due time.Time) (bool, error) {
+	var answered bool
+	err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM guest_messages WHERE thread_id=$1
+		AND delivery IN ('confirmed','uncertain') AND sent_at>=$2)`, thread, due).Scan(&answered)
+	return answered, err
+}
+
 // Called immediately before dispatch, including proposals approved through
 // the inbox after the last scheduler tick. Receipt checks bypass this path.
 func validateScheduledReply(ctx context.Context, tx pgx.Tx, p bookingPolicy, t guestThread, id string, now time.Time) (string, error) {
@@ -226,6 +231,14 @@ func validateScheduledReply(ctx context.Context, tx pgx.Tx, p bookingPolicy, t g
 			continue
 		}
 		plan := r.plan(c, zone)
+		if workflow == "inquiry" && plan.Event != "" {
+			if answered, err := inquiryAnswered(ctx, tx, t.ID, plan.Due); err != nil {
+				return "", err
+			} else if answered {
+				d := scheduleDecision{ID: id}
+				return inquiryCovered, d.record(ctx, tx, p, r, plan, "dismissed", inquiryCovered, now)
+			}
+		}
 		if decision != "proposed" || plan.Event == "" || !bytes.Equal(hash, plan.Hash[:]) || plan.Body != body ||
 			now.Before(plan.Due) || !now.Before(plan.Deadline) || plan.Reason != "" {
 			break
