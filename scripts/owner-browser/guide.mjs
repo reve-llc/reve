@@ -76,6 +76,12 @@ try {
       await task.selectOption("2");
       await guide.getByText("Vrbo listing listing · Rental unit room").waitFor();
       await guide.getByText(/Rental owner verified/).waitFor();
+      await task.selectOption("18");
+      await guide.getByLabel("Proposed decision").selectOption("create");
+      await guide.getByLabel("Creation reference").waitFor();
+      assert.equal(await guide.locator('[name="requestChecked"]').count(), 0);
+      await guide.getByLabel("Proposed decision").selectOption("decline");
+      assert(await guide.locator('[name="requestChecked"]').evaluate(el => el.required));
       await task.selectOption("23");
       await guide.getByText(/Neither an inquiry nor a pre-approval/).waitFor();
     }
@@ -138,13 +144,15 @@ async function checkTasks(guide, task) {
     const form = guide.locator("form").filter({ hasText: "Save preparation" });
     for (const field of await form.locator("input:not([readonly]),textarea,select").all()) {
       const name = await field.getAttribute("name");
-      if (vrbo && number === 32 && name === "reference") await field.selectOption("PAST");
+      if (expedia && number === 17 && !name) await field.selectOption({ label:"standard · occupancy · single · DOP" });
+      else if (vrbo && number === 32 && name === "reference") await field.selectOption("PAST");
       else if (await field.evaluate(el => el.tagName === "SELECT")) await field.selectOption({ index: 1 });
       else if (await field.getAttribute("type") === "checkbox") await field.check();
       else await field.fill(sample[name] || "Sample " + name);
     }
     await save.click();
     await guide.getByText(/Saved locally/).waitFor();
+    if (expedia && number === 17) await guide.getByText("Currency · DOP", { exact:true }).waitFor();
     if (number === 18) {
       await guide.getByLabel("Current channel total").fill("12.34");
       await guide.getByLabel("Currency").last().selectOption("USD");

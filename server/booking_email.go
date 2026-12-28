@@ -116,6 +116,10 @@ func processBookingEmail(ctx context.Context, tx pgx.Tx, connection, admin, id s
 		// Identify a verified reservation before any room-specific work.
 		// A missing assignment would otherwise roll back even the routing
 		// identifiers with the ingestion savepoint.
+		if n.RoomType != "" && n.Unit == "?" {
+			// Hold candidate rooms for review without advertising a fictitious allocation.
+			return pgx.ErrNoRows
+		}
 		if n.Kind == "reservation" && n.Unit != "" {
 			var mapped bool
 			err := work.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_listings l

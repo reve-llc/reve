@@ -167,7 +167,7 @@ func verifyGuestReceipt(ctx context.Context, tx pgx.Tx, p bookingPolicy, a booki
 	if err := json.Unmarshal(a.Request, &saved); err != nil {
 		return false, err
 	}
-	tag, err := tx.Exec(ctx, `UPDATE guest_messages m SET delivery='confirmed'
+	tag, err := tx.Exec(ctx, `UPDATE guest_messages m SET delivery='confirmed',sent_at=r.received_at
         FROM guest_receipts r WHERE m.operation_id=$1 AND m.thread_id=$2 AND r.operation_id=m.operation_id
           AND r.thread_id=m.thread_id AND r.method=$3 AND r.fingerprint=$4 AND m.connection_id=$5`,
 		a.ID, saved.Thread, a.Method, saved.Fingerprint, p.connection)
@@ -229,6 +229,11 @@ func (q guestTask) process(ctx context.Context, tx pgx.Tx, now time.Time) error 
 	p.Routes[b.OpSendMessage] = r
 	if revision != p.Revision || r.Effective != method || saved.Thread != t.ID || t.ConnectionID != p.connection || t.PropertyID != p.property {
 		return q.fail(ctx, tx, "Access or routing changed before delivery. Review the original method.")
+	}
+	// A sweep can wait for other jobs and account locks. Keep a simulated
+	// future tick, but never validate a send using a stale sweep timestamp.
+	if current := time.Now(); current.After(now) {
+		now = current
 	}
 	if reason := guestReplyReason(t, p, saved.File, now); reason != "" {
 		return q.fail(ctx, tx, reason)

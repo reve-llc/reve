@@ -175,10 +175,15 @@ func (view *bookingDirectory) load(ctx context.Context, tx pgx.Tx, manager strin
 			LEFT JOIN booking_units u ON u.id=m.unit_id
 			WHERE l.connection_id=c.id ORDER BY l.title,l.listing_id,l.external_unit_id),
 		ARRAY(SELECT json_build_object('listingId',listing_id,'externalUnitId',external_unit_id,'count',count(*),'method',method)
-			FROM (SELECT listing_id,external_unit_id,method FROM booking_record_routes WHERE connection_id=c.id AND mapping_id IS NULL
+			FROM (SELECT r.listing_id,r.external_unit_id,r.method FROM booking_record_routes r
+				WHERE r.connection_id=c.id AND (r.mapping_id IS NULL OR EXISTS(
+					SELECT FROM booking_sync_events e JOIN booking_streams s ON s.id=e.stream_id
+					WHERE s.connection_id=r.connection_id AND s.method=r.method AND s.kind=r.kind
+						AND e.record_key=r.external_id AND e.result='waiting'))
 				UNION ALL SELECT listing_id,external_unit_id,'email' FROM booking_email_deliveries d
 				JOIN booking_email_sources s USING(connection_id)
 				WHERE connection_id=c.id AND outcome='review' AND listing_id IS NOT NULL
+				AND (c.simulated OR c.channel<>'expedia' OR d.external_unit_id<>'?')
 				AND d.sender=s.sender AND d.recipient=s.address AND original IS NOT NULL AND received_at>now()-interval '30 days') held
 			GROUP BY listing_id,external_unit_id,method ORDER BY listing_id,external_unit_id,method)
 		FROM booking_connections c WHERE `+managedBookingConnection+` ORDER BY c.channel,c.external_id`, manager, properties)
@@ -498,6 +503,9 @@ func requireBookingMethod(ctx context.Context, tx pgx.Tx, id string, method inte
 }
 
 func (in bookingChange) importListing(ctx context.Context, tx pgx.Tx) error {
+	if in.Mode == "production" && in.Account.Channel == integration.Expedia && !channel.BookingID.MatchString(in.ExternalUnitID) {
+		return invalidBooking("Enter the verified Expedia allocation ID.")
+	}
 	if !bookingText(in.ListingID) || !bookingText(in.ExternalUnitID) || !bookingText(in.Title) || !bookingText(in.UnitName) || len(in.Amenities) > 50 {
 		return invalidBooking("Check the listing, unit and amenities.")
 	}

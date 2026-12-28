@@ -221,6 +221,11 @@ func collect[T any](rows pgx.Rows, err error, scan pgx.RowToFunc[T]) ([]T, error
 }
 
 func writeRecord(w http.ResponseWriter, value any, err error) {
+	var hold workdayHold
+	if errors.As(err, &hold) {
+		writeJSON(w, http.StatusConflict, map[string]string{"code": "workday_hold", "error": hold.Error()})
+		return
+	}
 	var fault *workFault
 	if errors.As(err, &fault) {
 		writeError(w, fault.status, fault.message)

@@ -122,6 +122,11 @@ func runHostClients(t *testing.T, provider b.Channel, beds bool) {
 				bindings[i].Agoda = testAgodaAccess(mapping)
 			} else if provider == b.Expedia {
 				bindings[i].Expedia = testExpediaAccess(mapping)
+				a := bindings[i].Expedia[mapping]
+				variant := a.Plans[0]
+				variant.Currency = "DOP"
+				a.Plans = append(a.Plans, variant)
+				bindings[i].Expedia[mapping] = a
 			} else {
 				bindings[i].Vrbo = testVrboRental(code, mapping)
 			}

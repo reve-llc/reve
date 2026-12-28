@@ -310,7 +310,11 @@ func TestWorkspace(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	do("POST", "/api/v1/invitations/accept", map[string]string{"token": operatorInvite.Token, "name": "Second Manager", "password": password}, "", nil, 204)
+	name := strings.Repeat("麗", 158) + "𠮷"
+	acceptManager := map[string]string{"token": operatorInvite.Token, "name": name + "a", "password": password}
+	do("POST", "/api/v1/invitations/accept", acceptManager, "", nil, 400)
+	acceptManager["name"] = name
+	do("POST", "/api/v1/invitations/accept", acceptManager, "", nil, 204)
 	limitedManager := signIn("secondmanager@example.test")
 	propertyIDs(limitedManager, []string{casaID})
 	get("/api/v1/jobs/"+villaJob, limitedManager, 404)
@@ -324,6 +328,7 @@ func TestWorkspace(t *testing.T) {
 	change := map[string]string{"token": newProperty.Token, "password": "incorrect-password"}
 	do("POST", "/api/v1/invitations/accept", change, "", nil, 400)
 	propertyIDs(owner, []string{casaID})
+	change["name"] = name + "a" // Existing accounts keep their current name.
 	change["password"] = password
 	do("POST", "/api/v1/invitations/accept", change, "", nil, 204)
 	propertyIDs(owner, []string{casaID, villaID})

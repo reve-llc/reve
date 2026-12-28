@@ -189,7 +189,13 @@ func (m guestIncoming) merge(ctx context.Context, tx pgx.Tx, source string, file
 	}
 	sent := m.SentAt
 	if sent.IsZero() {
-		sent = now
+		// Legacy simulated mail has no timestamp. Revisions keep the first
+		// known send time even when imported after later messages.
+		if err := tx.QueryRow(ctx, `SELECT coalesce((SELECT sent_at FROM guest_messages
+			WHERE connection_id=$1 AND external_id=$2 AND operation_id IS NULL ORDER BY revision LIMIT 1), $3)`,
+			m.ConnectionID, m.ExternalID, now).Scan(&sent); err != nil {
+			return "", "", err
+		}
 	}
 	var reply, retain *time.Time
 	if !m.ReplyUntil.IsZero() {

@@ -1,7 +1,10 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -207,9 +210,24 @@ func TestSetupStreamReplay(t *testing.T) {
 	a, other := sampleObservation(1), sampleObservation(2)
 	a.ListingID = "new"
 	other.ListingID, other.RecordID, other.Reference = "other", "other", "XYZ"
-	s := f.stage(id, b.OfficialAPI, a, other)
-	f.check(runBookingSync(t.Context(), f.db, time.Now()))
-	f.expect("SELECT count(*) FROM booking_sync_events WHERE result='waiting'", 2)
+	// The last cancellation shares the first record's route but lands
+	// on a later replay page. Keep the unrelated listing waiting too.
+	page := []bookingObservation{a, other}
+	for i := 3; i <= 51; i++ {
+		event := sampleObservation(int64(i))
+		event.ListingID, event.RecordID, event.Reference = "new", fmt.Sprint(i), fmt.Sprint(i)
+		day := time.Date(2096, 1, i, 0, 0, 0, 0, time.UTC)
+		event.Arrival, event.Departure = day.Format(time.DateOnly), day.AddDate(0, 0, 1).Format(time.DateOnly)
+		page = append(page, event)
+	}
+	s := f.stage(id, b.OfficialAPI, page[:50]...)
+	cancel := sampleObservation(52)
+	cancel.ListingID, cancel.State = "new", "cancelled"
+	f.stage(id, b.OfficialAPI, page[50], cancel)
+	for range 2 {
+		f.check(runBookingSync(t.Context(), f.db, time.Now()))
+	}
+	f.expect("SELECT count(*) FROM booking_sync_events WHERE result='waiting'", 52)
 	manager := workspaceTestSignIn(t, f.do, f.password)("manager@example.test")
 	h := map[string]string{"X-Reve-Profile": f.admin}
 	change := func(in bookingChange) bookingConnection {
@@ -229,13 +247,49 @@ func TestSetupStreamReplay(t *testing.T) {
 		}
 	}
 	account = change(bookingChange{Action: "confirm", Revision: account.Revision, PropertyID: casaID, UnitID: unit, Key: key})
-	for range 2 {
+	for i := range 2 {
 		account = change(bookingChange{Action: "replay_mapping", Revision: account.Revision, PropertyID: casaID, UnitID: unit, Key: key, Method: b.OfficialAPI})
+		if i == 0 && len(account.Waiting) != 2 {
+			t.Fatal(account.Waiting)
+		}
 	}
 	if len(account.Waiting) != 1 || account.Waiting[0].ListingID != "other" {
 		t.Fatal(account.Waiting)
 	}
-	f.expect("SELECT count(*) FROM booking_sync_stays WHERE unit_id=$1", 1, unit)
-	f.expect("SELECT checkpoint FROM booking_streams WHERE id=$1", 2, s.ID)
-	f.expect("SELECT count(*) FROM booking_outbox", 2)
+	f.expect("SELECT count(*) FROM booking_sync_stays WHERE unit_id=$1 AND state='cancelled'", 1, unit)
+	f.expect("SELECT checkpoint FROM booking_streams WHERE id=$1", 52, s.ID)
+	f.expect("SELECT count(*) FROM booking_outbox", 52)
+}
+
+func TestSetupDirectorySnapshot(t *testing.T) {
+	f := newHostFixture(t, casaID, "Casa")
+	ctx := t.Context()
+	// An independent account save holds both locks through its own directory refresh.
+	edit, err := f.db.Begin(ctx)
+	f.check(err)
+	defer edit.Rollback(ctx)
+	_, err = edit.Exec(ctx, "SELECT c.id FROM booking_connections c JOIN booking_methods m ON c.id=m.connection_id WHERE c.id=$1 FOR UPDATE", f.account.ID)
+	f.check(err)
+	refresh, err := f.db.Begin(ctx)
+	f.check(err)
+	defer refresh.Rollback(ctx)
+	_, err = refresh.Exec(ctx, "SET LOCAL lock_timeout='250ms'")
+	f.check(err)
+	var directory bookingDirectory
+	f.check(directory.load(ctx, refresh, f.admin, []string{casaID}))
+	if len(directory.Connections) != 1 {
+		t.Fatal(directory.Connections)
+	}
+}
+
+func TestRemapCalendarIncident(t *testing.T) {
+	f := newHostFixture(t, casaID, "Casa")
+	l := f.account.Listings[0]
+	move := f.preview(bookingChange{Key: l.Key, PropertyID: villaID, NewUnit: "Replacement"})
+	ctx := t.Context()
+	now := time.Now().Add(time.Minute)
+	f.check(runCalendars(ctx, f.db, now, func(context.Context, string) ([]byte, error) { return nil, errors.New("unavailable") }))
+	f.expect("SELECT count(*) FROM booking_calendar_incidents WHERE resolved_at IS NULL AND mapping_id=$1", 1, f.mapping)
+	f.change(move, 409)
+	f.expect("SELECT count(*) FROM booking_calendars WHERE mapping_id=$1 AND source_hash IS NOT NULL", 1, f.mapping)
 }

@@ -107,25 +107,26 @@ func (g productionGuest) reply(ctx context.Context, tx pgx.Tx, action string, in
 	if action == "propose" && exists && body != in.Body {
 		return workConflict("This operation belongs to a different reply.")
 	}
-	if *send == nil && (done || started && (action == "propose" || action == "approve") || exists && action == "propose") {
-		return nil
-	}
 	cmd := hostCommand{inbox: true, ID: in.ID, Feature: 25, Mapping: g.mapping, Thread: in.Thread, Allocation: in.Allocation, Listing: in.Listing, Receipt: in.Receipt}
-	switch action {
-	case "decline":
-		cmd.Action = "discarded"
-		return g.apply(ctx, tx, g.access, cmd)
-	case "verified", "unchanged":
+	if action == "verified" || action == "unchanged" {
 		if saved.Mode != "manual" || endpoint != nil || in.Thread != g.ExternalID || in.Allocation != g.room {
 			return invalidBooking("Confirm the original manual action, room and conversation.")
 		}
 		cmd.Action = action
 		return g.apply(ctx, tx, g.access, cmd)
+	}
+	if *send == nil && (done || started && (action == "propose" || action == "approve") || exists && action == "propose") {
+		return nil
+	}
+	switch action {
+	case "decline":
+		cmd.Action = "discarded"
+		return g.apply(ctx, tx, g.access, cmd)
 	case "reconcile":
 		if !started || endpoint == nil {
 			return pgx.ErrNoRows
 		}
-		return g.submit(ctx, tx, g.write(in.ID, ""), endpoint, request, true)
+		return g.submit(ctx, tx, g.write(in.ID, ""), endpoint, request, nil)
 	}
 	current, err := g.route(ctx, tx, in.ID)
 	if err != nil {
@@ -164,7 +165,7 @@ func (g productionGuest) reply(ctx context.Context, tx pgx.Tx, action string, in
 		if !started || done || !bytes.Equal(w.Hash(), (*send).Hash()) {
 			return workConflict("Check the original reply receipt.")
 		}
-		return g.submit(ctx, tx, w, endpoint, request, false)
+		return g.submit(ctx, tx, w, endpoint, request, send)
 	}
 	if err := checkGuestDuplicate(ctx, tx, g.mapping, g.ExternalID, body); err != nil {
 		return err
@@ -190,11 +191,17 @@ func checkGuestDuplicate(ctx context.Context, tx pgx.Tx, mapping, thread, body s
 	return nil
 }
 
-func (g productionGuest) submit(ctx context.Context, tx pgx.Tx, w channel.HostWrite, endpoint, hash []byte, check bool) error {
+func (g productionGuest) submit(ctx context.Context, tx pgx.Tx, w channel.HostWrite, endpoint, hash []byte, send **channel.HostWrite) error {
+	check := send == nil
 	cfg := bookingSource(g.admin, g.account)
 	if !slices.Contains(g.access.Methods[b.OpOperationStatus], b.OfficialAPI) || !cfg.guestAPIGrant(g.mapping, b.OpOperationStatus) ||
 		!bytes.Equal(endpoint, tokenHash(cfg.APIURL)) || !check && !bytes.Equal(hash, w.Hash()) {
 		return workConflict("Check the original operation and adapter status permission before retrying.")
+	}
+	if !check {
+		// Consume the dispatch before I/O. No subsequent failure, including
+		// a transaction rollback, can prove the adapter did not receive it.
+		*send = nil
 	}
 	receipt := w.Submit(ctx, calendarClient, cfg.APIURL, cfg.APIToken, check, hash)
 	if !bookingText(receipt) {

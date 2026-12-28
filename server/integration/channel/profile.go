@@ -87,7 +87,7 @@ func Normalize(access b.ConnectionAccess, mapping b.PropertyMapping, data []byte
 	}
 	a, e1 := time.Parse(time.DateOnly, r.Arrival)
 	d, e2 := time.Parse(time.DateOnly, r.Departure)
-	if e1 != nil || e2 != nil || a.Year() < 1 || !d.After(a) || r.Revision <= 0 || (r.Currency != "USD" && r.Currency != "DOP") || r.Amount < 0 || r.Amount > 999999999999 {
+	if e1 != nil || e2 != nil || a.Year() < 1 || !d.After(a) || r.Revision <= 0 || (r.Currency != "USD" && r.Currency != "DOP") || r.Amount < 0 || r.Amount > b.MaxReservationGross {
 		return b.Reservation{}, ErrRecord
 	}
 	src := b.BookingSource{Account: mapping.Account, Method: access.Method, Connector: access.Connector, ExternalID: r.ID, Revision: strconv.FormatInt(r.Revision, 10)}

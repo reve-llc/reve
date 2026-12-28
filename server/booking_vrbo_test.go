@@ -248,8 +248,13 @@ func TestVrboInbox(t *testing.T) {
 	f.expect("SELECT count(*) FROM booking_email_notices WHERE details->>'Stage'='request'", 1)
 	f.expect("SELECT count(*) FROM booking_sync_stays", 1)
 	decision := hostCommand{ID: reservationID(605), Feature: 18, Action: "prepare", Fields: map[string]string{
-		"amount": "150", "currency": "USD", "request": "msg2", "arrival": "2096-07-01", "departure": "2096-07-04", "deadline": "2096-06-20T12:00:00Z", "decision": "accept", "requestChecked": "yes",
+		"amount": "150", "currency": "USD", "request": "msg2", "arrival": "2096-07-01", "departure": "2096-07-04", "deadline": "2096-06-20T12:00:00Z", "decision": "accept",
 	}}
+	f.host(decision, 400)
+	decision.Fields["decision"], decision.Fields["request"] = "create", "new-stay"
+	f.host(decision, 200)
+	decision.ID = reservationID(606)
+	decision.Fields["decision"], decision.Fields["request"], decision.Fields["requestChecked"] = "accept", "msg2", "yes"
 	f.host(decision, 200)
 	decision.Action = "start"
 	f.host(decision, 409)
@@ -290,6 +295,12 @@ func TestVrboInboxAttachment(t *testing.T) {
 	deliver("allowed-file")
 	var file string
 	f.check(f.db.QueryRow(t.Context(), "SELECT id FROM booking_email_files").Scan(&file))
+	listed := func() bool {
+		return strings.Contains(f.do("GET", f.base+"/email", nil, f.manager, f.headers, 200).Body.String(), file)
+	}
+	if !listed() {
+		t.Fatal("missing authorized download")
+	}
 	path := f.base + "/email/files/" + file
 	if f.do("GET", path, nil, f.manager, nil, 200).Body.String() != emailPDF {
 		t.Fatal("attachment did not match")
@@ -299,6 +310,9 @@ func TestVrboInboxAttachment(t *testing.T) {
 	f.binding.Vrbo[f.mapping] = r
 	f.bind()
 	f.do("GET", path, nil, f.manager, nil, 404)
+	if listed() {
+		t.Fatal("revoked file offered in history")
+	}
 	if len(f.host(hostCommand{}, 200).Threads) != 0 {
 		t.Fatal("traveler history visible without inbox permission")
 	}

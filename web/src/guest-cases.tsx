@@ -21,7 +21,7 @@ type Entry = {
 };
 type Source = { id: string; name: string; at: string };
 type Detail = Case & {
-  history: Entry[]; photos: Source[]; claims: Source[]; restriction: string;
+  history: Entry[]; photos: Source[]; claims: Source[]; restriction: string; receiptRestriction?: string;
   stays: { id: string; name: string; arrival: string; state: string; damage?:{arrangement:string; limitMinor:number; currency:string; checkout:string; deadline:string; filing:boolean} }[];
   routes: Record<string, { mode: string; reason: string; effective: string }>;
   pending?: { id: string; operation: string; outcome: string; request: { note: string } };
@@ -127,6 +127,7 @@ function CaseDetail({ initial }: { initial: Detail }) {
   const pending = k.pending;
   const route = k.routes["claim." + remote];
   const financial = ["resolve","decision"].includes(action);
+  const missingStay = k.production && !k.mappingId && !(financial ? k.stayId : stay);
   const deadline = k.state === "open" ? k.mappingId && !k.stayId ? undefined : k.submitUntil : k.state === "submitted" ? k.respondUntil :
     ["decided","disputed"].includes(k.state) ? k.disputeUntil : undefined;
   return <>
@@ -159,12 +160,13 @@ function CaseDetail({ initial }: { initial: Detail }) {
           const data = Object.fromEntries(new FormData(e.currentTarget));
           void submit({...data, action:"decide",proposalId:pending.id,deadline:data.deadline ? new Date(String(data.deadline)).toISOString() : undefined});
         }}>
-          {route.effective && !k.restriction ? <>
-            <p>Check the original case before acting manually. Record the result once verified.</p>
+          {route.effective && !k.receiptRestriction ? <>
+            {k.restriction ? <p role="status">Do not take a new action. Record a receipt only if the channel already accepted this action.</p> :
+              <p>Check the original case before acting manually. Record the result once verified.</p>}
             <ChannelReceipt/>
             {remote === "submit" && <label>Verified response deadline, if available<input type="datetime-local" name="deadline"/></label>}
             <button disabled={saving}>Record channel receipt</button>
-          </> : <p role="status">{route.reason} {k.restriction}</p>}
+          </> : <p role="status">{route.reason} {k.receiptRestriction}</p>}
           <button disabled={saving} type="button" className="secondary" onClick={() => submit({action:"decline",proposalId:pending.id})}>Discard unsent action</button>
         </form> : <div className="work-actions">
           {pending.outcome === "pending" ?
@@ -194,6 +196,7 @@ function CaseDetail({ initial }: { initial: Detail }) {
         </select></label>
         {action === "prepare" && <>
           {k.mappingId && !k.received && !deposit && <label>Verified submission deadline<input name="deadline" type="datetime-local" step="1" required/></label>}
+          {k.production && !k.mappingId && <p>Link the Direct stay for any refund or recovery.</p>}
           <label>Stay<select name="stayId" required={!!k.mappingId} value={stay} onChange={e => selectStay(e.target.value)}>
             <option value="">No stay</option>
             {k.stays.map(s => <option key={s.id} value={s.id}>{s.name} · {s.arrival} · {s.state}</option>)}
@@ -219,7 +222,7 @@ function CaseDetail({ initial }: { initial: Detail }) {
           <label>Verified escalation deadline, if available<input type="datetime-local" name="deadline"/></label>
         </>}
         {(action === "prepare" || financial) && <label>{financial ? "Approved" : "Requested"} amount in cents
-          <input key={action} name="amount" type="number" step={1} min={0} max={financial ? k.requested : 999999999999}
+          <input key={action} name="amount" type="number" step={1} min={0} max={missingStay ? 0 : financial ? k.requested : 999999999999}
             required defaultValue={financial ? k.approved ?? 0 : k.requested}/></label>}
         <label>{action === remote ? k.mappingId ? "Statement for manual review" : "Simulated provider statement" : "Internal note"}
           <textarea key={action} name="note" maxLength={4000} required={!["prepare","evidence"].includes(action)}/></label>

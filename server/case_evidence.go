@@ -144,6 +144,11 @@ func (f *caseFile) read(ctx context.Context, tx pgx.Tx, k guestCase, s caseSourc
 	return pgx.ErrNoRows
 }
 
+// My trips exposes only guest complaints for the exact stay on this thread.
+func (k guestCase) canShareWithGuest(p bookingPolicy, thread string) bool {
+	return thread != "" && (!p.direct() || k.Kind == "guest" && k.StayID != "")
+}
+
 // verifiedThread is the authenticated guest's thread from the calling
 // service, never a request parameter. Shared views contain only file IDs.
 func sharedCasePhotos(ctx context.Context, tx pgx.Tx, k guestCase, p bookingPolicy, audience, verifiedThread string) ([]sharedCasePhoto, error) {
@@ -152,7 +157,7 @@ func sharedCasePhotos(ctx context.Context, tx pgx.Tx, k guestCase, p bookingPoli
 		if err != nil {
 			return nil, err
 		}
-		if thread == "" || thread != verifiedThread {
+		if !k.canShareWithGuest(p, thread) || thread != verifiedThread {
 			return nil, pgx.ErrNoRows
 		}
 	} else if audience != "owner" {

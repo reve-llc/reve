@@ -42,6 +42,15 @@ func (in bookingChange) reviewRemap(ctx context.Context, tx pgx.Tx) (string, err
 	if err != nil {
 		return "", err
 	}
+	// Calendar verification needs a fresh snapshot on this exact assignment.
+	// A fetch can fail after preview, so repeat the check at confirmation.
+	var incident bool
+	if err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM booking_calendar_incidents WHERE mapping_id=$1 AND resolved_at IS NULL)", mapping).Scan(&incident); err != nil {
+		return "", err
+	}
+	if incident {
+		return "", workConflict("Verify open calendar incidents under Synchronization before reassigning this listing.")
+	}
 	if in.Action == "preview" {
 		if !validID(in.UnitID) && !(in.UnitID == "" && bookingText(in.NewUnit)) || in.UnitID != "" && in.NewUnit != "" {
 			return "", invalidBooking("Choose a unit or name a new unit.")

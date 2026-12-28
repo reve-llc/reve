@@ -108,8 +108,7 @@ func (f *financeWork) simulate(bank integration.BankProvider) error {
 	return f.event(f.Operation, "", "Simulator page committed · "+page.Cursor)
 }
 
-// A receipt may support one current item. Replacing allocations on the same
-// bank transaction preserves that association.
+// A receipt covers one current allocation. Corrections release the old claim first.
 func (f *financeWork) claimReceipt(evidence, property, id, currency string, amount int64) error {
 	if !validID(evidence) {
 		return nil
@@ -125,5 +124,5 @@ func (f *financeWork) claimReceipt(evidence, property, id, currency string, amou
 	return f.exec(`INSERT INTO finance_receipt_matches(receipt,item)
  SELECT i.id,$1 FROM income_receipts i JOIN LATERAL(SELECT * FROM income_receipt_revisions WHERE receipt_id=i.id ORDER BY version DESC LIMIT 1) r ON true
  WHERE i.id=$2 AND i.property_id=$3 AND r.currency=$4 AND r.amount*100=$5
- ON CONFLICT(receipt) DO UPDATE SET item=excluded.item WHERE finance_receipt_matches.item=excluded.item`, id, receipt, property, currency, amount)
+ ON CONFLICT(receipt) DO NOTHING`, id, receipt, property, currency, amount)
 }

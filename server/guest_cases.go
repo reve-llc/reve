@@ -159,13 +159,14 @@ type caseView struct {
 	Listing     string `json:"listing,omitempty"`
 	Room        string `json:"room,omitempty"`
 	guestCase
-	History     json.RawMessage              `json:"history"`
-	Photos      json.RawMessage              `json:"photos"`
-	Claims      json.RawMessage              `json:"claims"`
-	Stays       json.RawMessage              `json:"stays"`
-	Routes      map[b.Operation]bookingRoute `json:"routes"`
-	Pending     *bookingProposal             `json:"pending,omitempty"`
-	Restriction string                       `json:"restriction"`
+	History            json.RawMessage              `json:"history"`
+	Photos             json.RawMessage              `json:"photos"`
+	Claims             json.RawMessage              `json:"claims"`
+	Stays              json.RawMessage              `json:"stays"`
+	Routes             map[b.Operation]bookingRoute `json:"routes"`
+	Pending            *bookingProposal             `json:"pending,omitempty"`
+	ReceiptRestriction string                       `json:"receiptRestriction,omitempty"`
+	Restriction        string                       `json:"restriction"`
 }
 
 func (k guestCase) view(ctx context.Context, tx pgx.Tx, p bookingPolicy) (caseView, error) {
@@ -214,6 +215,12 @@ func (k guestCase) view(ctx context.Context, tx pgx.Tx, p bookingPolicy) (caseVi
             SELECT FROM booking_current_sources e WHERE e.mapping_id=nullif($7,'')::uuid AND e.stay_id=s.id AND e.kind='reservation.read')) )`, k.ID, k.PropertyID, k.ConnectionID, k.UnitID, k.ThreadID == "", candidate, k.Mapping, damage).Scan(&v.History, &v.Photos, &v.Claims, &v.Stays)
 	if err != nil {
 		return v, err
+	}
+	if p.service != nil && v.Pending != nil {
+		v.ReceiptRestriction, err = k.receiptRestriction(ctx, tx, p)
+		if err != nil {
+			return v, err
+		}
 	}
 	if v.Restriction == "" {
 		v.Restriction, err = k.restriction(ctx, tx, p, time.Now())

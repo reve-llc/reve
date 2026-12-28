@@ -54,24 +54,30 @@ func routeBookingRecord(ctx context.Context, tx pgx.Tx, connectionID string, sou
 	if m.ListingID != listingID || m.ExternalUnitID != externalUnitID {
 		return m, workConflict("The source record references a different listing or unit.")
 	}
-	var assignment *string
-	err = tx.QueryRow(ctx, `SELECT COALESCE(l.state,'pending'),COALESCE($4::uuid,a.id)
+	var assignment, active *string
+	err = tx.QueryRow(ctx, `SELECT COALESCE(l.state,'pending'),COALESCE($4::uuid,a.id),a.id
 		FROM (SELECT 1) base
 		LEFT JOIN booking_listings l ON l.connection_id=$1 AND l.listing_id=$2 AND l.external_unit_id=$3
 		LEFT JOIN booking_mappings a ON a.listing_key=l.id AND a.ended_at IS NULL`,
-		connectionID, listingID, externalUnitID, original).Scan(&m.State, &assignment)
+		connectionID, listingID, externalUnitID, original).Scan(&m.State, &assignment, &active)
 	if err != nil || m.State != "confirmed" {
 		return m, err
 	}
 	profile, _ := channel.Lookup(source.Account.Channel)
-	if source.Connector == "production" && source.Account.Channel == integration.Vrbo {
-		if assignment == nil || bookingSource(manager, source.Account).rentalAccess(*assignment, listingID, externalUnitID).Owner == "" {
-			return m, pgx.ErrNoRows
-		}
-	}
 	if source.Connector == "production" && source.Method == integration.OfficialAPI && profile.Guided() {
 		cfg := bookingSource(manager, source.Account)
-		if assignment == nil || !slices.Contains(cfg.Approval.Mappings, *assignment) {
+		if active == nil || !slices.Contains(cfg.Approval.Mappings, *active) {
+			return m, pgx.ErrNoRows
+		}
+		// Only the current assignment is approved. Preserve the route, and
+		// quarantine this record without importing it into either property.
+		if original != nil && *original != *active {
+			m.State = "retired"
+			return m, nil
+		}
+	}
+	if source.Connector == "production" && source.Account.Channel == integration.Vrbo {
+		if assignment == nil || bookingSource(manager, source.Account).rentalAccess(*assignment, listingID, externalUnitID).Owner == "" {
 			return m, pgx.ErrNoRows
 		}
 	}
