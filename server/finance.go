@@ -98,6 +98,10 @@ func (a *app) finance(w http.ResponseWriter, r *http.Request, u user) {
 	if !readJSONLimit(w, r, &c, 12<<20) {
 		return
 	}
+	if err := checkWorkday(r.Context(), a.db, u.loginID, c.Action != "discuss"); err != nil {
+		writeRecord(w, nil, err)
+		return
+	}
 	if !validID(c.Operation) || u.Role == "owner" && c.Action != "confirm" && c.Action != "approve" && c.Action != "discuss" {
 		missing(w)
 		return

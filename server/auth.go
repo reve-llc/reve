@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"unicode/utf16"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -275,6 +276,13 @@ func issueInvitation(ctx context.Context, db queryRow, email, role, property str
 	return result, err
 }
 
+// The web forms limit account names to 160 UTF-16 code units.
+func accountNameTooLong(name string) bool {
+	return len(utf16.Encode([]rune(name))) > 160
+}
+
+var errAccountNameLength = errors.New("Use up to 160 characters for your name.")
+
 func (a *app) acceptInvitation(w http.ResponseWriter, r *http.Request) {
 	var input struct {
 		Token    string `json:"token"`
@@ -285,7 +293,7 @@ func (a *app) acceptInvitation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name := strings.TrimSpace(input.Name)
-	if !validToken(input.Token) || len(name) > 160 || !validPassword(input.Password) {
+	if !validToken(input.Token) || !validPassword(input.Password) {
 		writeError(w, http.StatusBadRequest, "Enter an invitation code and a password of 12 to 72 bytes.")
 		return
 	}
@@ -316,6 +324,9 @@ func (a *app) acceptInvitation(w http.ResponseWriter, r *http.Request) {
 		err = tx.QueryRow(ctx, `SELECT id, role, password_hash FROM users WHERE email = $1`, email).Scan(&id, &existingRole, &existingHash)
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):
+			if accountNameTooLong(name) {
+				return errAccountNameLength
+			}
 			if name == "" {
 				return fmt.Errorf("%w: new account needs a name", errInvitation)
 			}
@@ -343,7 +354,9 @@ func (a *app) acceptInvitation(w http.ResponseWriter, r *http.Request) {
 		_, err = tx.Exec(ctx, `INSERT INTO property_members (property_id,user_id) VALUES ($1,$2) ON CONFLICT DO NOTHING`, property, id)
 		return err
 	})
-	if errors.Is(err, errInvitation) {
+	if errors.Is(err, errAccountNameLength) {
+		writeError(w, http.StatusBadRequest, err.Error())
+	} else if errors.Is(err, errInvitation) {
 		writeError(w, http.StatusBadRequest, "Could not accept that invitation. Check the code and password, and include your name for a new account.")
 	} else if err != nil {
 		serverError(w, err)
