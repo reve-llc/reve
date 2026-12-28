@@ -16,7 +16,7 @@ Open **Stays**, choose location, arrival, departure and party size, then **Find 
 
 For a question before booking, use **Ask a question** on a Direct listing or the original channel’s inbox for an external stay. A question holds no dates. Keep the same conversation for the [Admin’s response](../admin/FLOWS.md#reply-to-a-guest-on-web), including after checkout.
 
-Open the trip, read the conversation and send a message. Reopen it to check the confirmed reply and any shared attachments. For an eligible stay, expand **Report an issue or request a refund**. Select a category, describe the issue and optionally enter a refund within the quote. Submit for [Admin review](../admin/FLOWS.md#resolve-a-guest-issue). Return to check the case status and shared photos.
+Open the trip, read the conversation and send a message. Reopen it to check the confirmed reply and any shared attachments. For an eligible stay, expand **Report an issue or request a refund**. Select a category, describe the issue and optionally enter a refund within the quote. Submit for [Admin review](../admin/FLOWS.md#resolve-a-guest-issue). Return to check the case status and photos approved for that complaint.
 
 ## Review an Airbnb reservation
 

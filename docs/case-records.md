@@ -14,7 +14,7 @@ Choose **Link source** to keep a reference to an existing record. The case keeps
 | Spending request | Open the request to inspect its current approval, rule evaluation and decision history. |
 | Income receipt or journal allocation | Follow the source reference and amount. Only allocations for this property from the connecting Admin's financial records are eligible. Raw bank files are excluded. |
 
-**Approve photo for guest** and **Approve photo for Owners** are independent decisions. Review each image first. The pilot permits property images and inspection photos from passed, returned or corrected findings. Worker-private media, receipts, private correspondence, notes and financial records remain internal. Removing access excludes the photo from subsequent reads. Guest preview shows the files available to the verified conversation. No external upload occurs.
+**Approve photo for guest** and **Approve photo for Owners** are independent decisions. Review each image first. The pilot permits property images and inspection photos from passed, returned or corrected findings. Worker-private media, receipts, private correspondence, notes and financial records remain internal. Removing access excludes the photo from subsequent reads. Guest preview shows the files available to the verified conversation. For Direct stays, only a guest complaint linked to that trip can share photos in **My trips**. Host claims remain private to staff and any approved Owners. No external upload occurs.
 
 ## Repair and spending
 

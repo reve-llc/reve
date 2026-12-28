@@ -68,7 +68,7 @@ private fun JSONObject.deviceAccount() = DeviceAccount(
     getString("id"), getString("name"), getString("role"), getString("propertyId"), getString("status")
 )
 
-class ApiError(val status: Int, message: String) : IOException(message)
+class ApiError(val status: Int, message: String, val code: String? = null) : IOException(message)
 
 class ReveApi(private val baseUrl: String = BuildConfig.API_URL, private val actor: String? = null) {
     internal suspend fun records(token: String, finance: Boolean, changes: JSONObject? = null) =
@@ -122,8 +122,9 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL, private val act
             val status = connection.responseCode
             if (status !in 200..299) {
                 val detail = connection.errorStream?.bufferedReader()?.use { it.readText() }
-                val message = runCatching { JSONObject(detail.orEmpty()).getString("error") }.getOrNull()
-                throw ApiError(status, message ?: "Could not load this page. Try again.")
+                val problem = runCatching { JSONObject(detail.orEmpty()) }.getOrNull()
+                val message = problem?.optString("error")?.takeIf { it.isNotBlank() }
+                throw ApiError(status, message ?: "Could not load this page. Try again.", problem?.optString("code"))
             }
             when {
                 status == 204 -> ""

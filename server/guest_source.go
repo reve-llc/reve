@@ -109,7 +109,11 @@ func (h hostScope) refreshGuestSource(ctx context.Context, tx pgx.Tx, v hostView
 func (h hostScope) mergeGuestPage(ctx context.Context, tx pgx.Tx, id, guest, endpoint string, page channel.GuestPage) error {
 	// An empty page provides no independent evidence of the guest's identity.
 	if len(page.Messages) == 0 {
-		return nil
+		// Finish only the previously verified stream. Leave identity conflicts intact.
+		_, err := tx.Exec(ctx, `UPDATE guest_threads SET source_more=false
+			WHERE id=$1 AND source_endpoint=$2 AND source_position=$3 AND participant=$4 AND source_more`,
+			id, tokenHash(endpoint), page.After, page.Participant)
+		return err
 	}
 	for _, item := range page.Messages {
 		if !emailKey.MatchString(item.ID) || item.Author != guest || item.SentAt.IsZero() || item.ReplyUntil.IsZero() || item.RetainUntil.IsZero() {

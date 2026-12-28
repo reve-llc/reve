@@ -87,6 +87,27 @@ func TestGuestProductionDelivery(t *testing.T) {
 			if view.Mode != mode || !view.Production {
 				t.Fatal(view.Method, view.Mode, view.ReplyReason)
 			}
+			// Reproduce a new notification changing the window between the two transactions.
+			_, err := f.db.Exec(t.Context(), `CREATE FUNCTION change_window() RETURNS trigger LANGUAGE plpgsql AS $$
+			BEGIN
+				UPDATE guest_threads SET reply_until=reply_until+interval '1 minute' WHERE id=NEW.thread_id;
+				RETURN NEW;
+			END $$;
+			CREATE TRIGGER guest_window AFTER UPDATE OF started_at ON booking_host_actions
+			FOR EACH ROW WHEN (NEW.started_at IS NOT NULL) EXECUTE FUNCTION change_window()`)
+			f.check(err)
+			blocked := map[string]string{"id": reservationID(730), "body": "Blocked", "action": "propose", "mode": mode}
+			if mode == "assisted" {
+				f.inbox(path, blocked, 200)
+				blocked["action"] = "approve"
+			}
+			f.inbox(path, blocked, 409)
+			f.expect("SELECT count(*) FROM booking_host_actions WHERE outcome='discarded' AND started_at IS NULL", 1)
+			if sends+checks != 0 {
+				t.Fatal("dispatched after change")
+			}
+			_, err = f.db.Exec(t.Context(), "DROP TRIGGER guest_window ON booking_host_actions")
+			f.check(err)
 			view = f.inbox(path, proposal, 200)
 			f.inbox(path, proposal, 200)
 			f.send("inquiry-replay", hostMessage+"Participant-ID: profile-1\n")
@@ -100,14 +121,14 @@ func TestGuestProductionDelivery(t *testing.T) {
 				if m := monitor(); m.Uncertain != 1 {
 					t.Fatal(m)
 				}
-				if view.Messages[2].Delivery != "uncertain" || !strings.Contains(view.ReplyReason, "daily") {
+				if view.Messages[3].Delivery != "uncertain" || !strings.Contains(view.ReplyReason, "daily") {
 					t.Fatal("missing uncertainty or limit")
 				}
 				f.inbox(path, map[string]string{"action": "propose", "id": reservationID(732), "mode": mode, "body": "More"}, 409)
 				f.binding.Approval.Scopes = slices.DeleteFunc(f.binding.Approval.Scopes, func(op b.Operation) bool { return op == b.OpSendMessage })
 				f.bind()
 				check := map[string]string{"action": "reconcile", "id": id}
-				if f.inbox(path, check, 200).Messages[2].Delivery != "uncertain" {
+				if f.inbox(path, check, 200).Messages[3].Delivery != "uncertain" {
 					t.Fatal("wrong receipt accepted")
 				}
 				view = f.inbox(path, check, 200)
@@ -119,7 +140,7 @@ func TestGuestProductionDelivery(t *testing.T) {
 					t.Fatal(checks)
 				}
 			} else {
-				if sends != 0 || view.Messages[2].Delivery != "approval" {
+				if sends != 0 || view.Messages[3].Delivery != "approval" {
 					t.Fatal("approval bypass")
 				}
 				approve := map[string]string{"action": "approve", "id": id}
@@ -139,8 +160,8 @@ func TestGuestProductionDelivery(t *testing.T) {
 				view = f.inbox(path, approve, 200)
 				f.inbox(path, approve, 200)
 			}
-			if sends != 1 || view.Messages[2].Delivery != "verified" || view.Messages[2].Reason != "checked" {
-				t.Fatal(sends, view.Messages[2])
+			if sends != 1 || view.Messages[3].Delivery != "verified" || view.Messages[3].Reason != "checked" {
+				t.Fatal(sends, view.Messages[3])
 			}
 			f.expect("SELECT count(*) FROM booking_host_actions WHERE outcome='verified'", 1)
 			f.check(runGuestInbox(t.Context(), f.db, time.Now().Add(48*time.Hour)))
@@ -182,6 +203,11 @@ func TestGuestProductionFallback(t *testing.T) {
 				f.inbox(path, cmd, 400)
 				cmd["thread"] = "guest-thread"
 				f.inbox(path, cmd, 200)
+				f.inbox(path, cmd, 200)
+				cmd["receipt"] = "different"
+				f.inbox(path, cmd, 409)
+				cmd["action"] = "unchanged"
+				f.inbox(path, cmd, 409)
 			}
 			f.binding.GuestReplies = map[string]guestReplyPolicy{f.mapping: {Mode: "observation"}}
 			f.bind()

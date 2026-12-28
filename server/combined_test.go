@@ -132,6 +132,32 @@ func TestCombinedWorkspace(t *testing.T) {
 	do("POST", path, decision, second, contextFor("owner"), 409)
 	policy(villaID, "approval", true)
 	do("POST", path, decision, first, contextFor("owner"), 200)
+	// An older pending request on an Admin-only property outranks an Owner decision.
+	exec("INSERT INTO property_members VALUES($1,$2)", casaID, ids["manager"])
+	exec(`INSERT INTO spending_requests(id,property_id,requested_by,operation_id,category,amount,currency,reason,requested_at)
+		VALUES($1,$1,$2,$3,'Repair',50,'USD','Handle',now()-interval '1 day')`, casaID, ids["manager"], villaID)
+	exec("INSERT INTO conversations(property_id,job_id,subject) VALUES($1,$2,'Entry')", casaID, casaJob)
+	exec(`INSERT INTO chat_messages(conversation_id,author_id,operation_id,body)
+		SELECT id,$1,$2,'Check the latch' FROM conversations WHERE property_id=$3`, ids["manager"], villaJob, villaID)
+	exec(`INSERT INTO worker_claims(job_id,property_id,worker_id,kind,items,note)
+		VALUES($1,$2,$3,'service','[]','Fix handle')`, casaJob, casaID, ids["worker"])
+	for _, key := range []string{admin, first} {
+		var conversations []conversation
+		decodeSchedulingResponse(t, do("GET", "/api/v1/workspace/conversations", nil, key, nil, 200), &conversations)
+		if len(conversations) != 2 || conversations[0].PropertyID != villaID {
+			t.Errorf("latest conversation should come first: %+v", conversations)
+		}
+		var requests []spendingRequest
+		decodeSchedulingResponse(t, do("GET", "/api/v1/workspace/spending-requests", nil, key, nil, 200), &requests)
+		if len(requests) != 2 || requests[0].ID != casaID {
+			t.Errorf("pending request should come first: %+v", requests)
+		}
+		var jobs []job
+		decodeSchedulingResponse(t, do("GET", "/api/v1/workspace/jobs", nil, key, nil, 200), &jobs)
+		if len(jobs) != 2 || jobs[0].ID != casaJob || jobs[0].OpenClaims != 1 {
+			t.Errorf("missing claim count: %+v", jobs)
+		}
+	}
 	var allowed bool
 	if err := db.QueryRow(ctx, "SELECT independent_review($1,'reimbursement',$2,$3)", villaID, ids["manager"], ids["worker"]).Scan(&allowed); err != nil || allowed {
 		t.Fatal("exception leaked across operations", err)

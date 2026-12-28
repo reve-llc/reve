@@ -11,6 +11,10 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+type workdayHold string
+
+func (h workdayHold) Error() string { return string(h) }
+
 func checkWorkday(ctx context.Context, db queryRow, login string, spending bool) error {
 	var missing, suspended, restricted bool
 	err := db.QueryRow(ctx, `SELECT
@@ -22,10 +26,10 @@ func checkWorkday(ctx context.Context, db queryRow, login string, spending bool)
 		return err
 	}
 	if missing {
-		return workConflict("Start your working day. Confirm pocket money online in Supplies before working.")
+		return workdayHold("Start your working day. Confirm pocket money online in Supplies before working.")
 	}
 	if suspended || restricted && spending {
-		return workConflict("A cash difference needs independent Admin review before you continue.")
+		return workdayHold("A cash difference needs independent Admin review before you continue.")
 	}
 	return nil
 }

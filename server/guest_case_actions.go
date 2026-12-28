@@ -147,6 +147,9 @@ func (k *guestCase) prepare(ctx context.Context, tx pgx.Tx, p bookingPolicy, in 
 			}
 		}
 	}
+	if *in.Amount > 0 && in.StayID == "" && p.Native {
+		return workConflict("Link the Direct stay before preparing a refund or recovery.")
+	}
 	if *in.Amount > 0 && in.StayID == "" && in.Basis == "" {
 		return workConflict("Link an eligible stay or document another financial basis.")
 	}
@@ -290,6 +293,9 @@ func (k guestCase) apply(ctx context.Context, tx pgx.Tx, p bookingPolicy, in cas
 			} else {
 				// A local award cannot rely on a stay that became ineligible
 				// after preparation. A verified submission keeps its own record.
+				if *in.Amount > 0 && p.Native && k.StayID == "" {
+					return workConflict("Link the Direct stay before recording an award.")
+				}
 				if *in.Amount > 0 && k.State == "open" {
 					if reason, err := k.restriction(ctx, tx, p, time.Now()); err != nil {
 						return err
@@ -353,7 +359,13 @@ func (k *guestCase) route(ctx context.Context, tx pgx.Tx, p bookingPolicy, in ca
 		return "", "", "", workConflict("Check the current case state.")
 	}
 	if action != "decline" && action != "reconcile" {
-		reason, err := k.restriction(ctx, tx, p, time.Now())
+		var reason string
+		var err error
+		if action == "decide" && p.service != nil {
+			reason, err = k.receiptRestriction(ctx, tx, p)
+		} else {
+			reason, err = k.restriction(ctx, tx, p, time.Now())
+		}
 		if err != nil {
 			return "", "", "", err
 		}

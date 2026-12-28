@@ -89,14 +89,16 @@ func (in incomingReview) ingest(ctx context.Context, tx pgx.Tx, actor string) (s
 		// Keep uncertain or confirmed operations linked to their original
 		// revision. An unapproved draft must start again after an edit.
 		_, err = tx.Exec(ctx, `UPDATE booking_proposals SET outcome='escalated', reason='Review changed. Prepare a new draft.'
-          WHERE id=(SELECT proposal FROM guest_reviews WHERE id=$1) AND outcome IN ('approval','manual')`, id)
+          WHERE id=(SELECT proposal FROM guest_reviews WHERE id=$1) AND outcome IN ('approval','manual')
+          AND NOT (outcome='manual' AND method=$2)`, id, manualService)
 		if err != nil {
 			return "", err
 		}
 		_, err = tx.Exec(ctx, `UPDATE guest_reviews SET revision=$2,version=version+1,
           reference=CASE WHEN $3 THEN '' ELSE coalesce(nullif(reference,''),$4) END,
-          draft='',proposal=(SELECT id FROM booking_proposals WHERE id=guest_reviews.proposal AND outcome IN ('pending','confirmed'))
-          WHERE id=$1`, id, in.Revision, in.Withdrawn, in.Reference)
+          draft='',proposal=(SELECT id FROM booking_proposals WHERE id=guest_reviews.proposal AND (outcome IN ('pending','confirmed')
+              OR outcome='manual' AND method=$5))
+          WHERE id=$1`, id, in.Revision, in.Withdrawn, in.Reference, manualService)
 	}
 	if err != nil {
 		return "", err
@@ -169,15 +171,17 @@ type reviewView struct {
 	Listing     string `json:"listing,omitempty"`
 	Room        string `json:"room,omitempty"`
 	guestReview
-	Draft     string          `json:"draft"`
-	Proposal  string          `json:"proposal"`
-	Reason    string          `json:"reason"`
-	Mode      string          `json:"mode"`
-	Published json.RawMessage `json:"published"`
-	History   json.RawMessage `json:"history"`
-	Actions   json.RawMessage `json:"actions"`
-	Team      json.RawMessage `json:"team"`
-	Options   [][]string      `json:"options"`
+	CanRecord        bool            `json:"canRecord"`
+	ProposalRevision int64           `json:"proposalRevision,omitempty"`
+	Draft            string          `json:"draft"`
+	Proposal         string          `json:"proposal"`
+	Reason           string          `json:"reason"`
+	Mode             string          `json:"mode"`
+	Published        json.RawMessage `json:"published"`
+	History          json.RawMessage `json:"history"`
+	Actions          json.RawMessage `json:"actions"`
+	Team             json.RawMessage `json:"team"`
+	Options          [][]string      `json:"options"`
 }
 
 func (v *reviewView) load(ctx context.Context, tx pgx.Tx, p bookingPolicy) error {
@@ -188,8 +192,12 @@ func (v *reviewView) load(ctx context.Context, tx pgx.Tx, p bookingPolicy) error
 	if v.Controller {
 		v.Mode = p.Routes[b.OpRespondToReview].Mode
 		v.Reason = v.unavailable(p, time.Now())
+		v.CanRecord = p.service != nil && v.Outcome == "manual" && p.Routes[b.OpRespondToReview].Effective == manualService
 	}
-	return tx.QueryRow(ctx, `SELECT r.draft,coalesce(r.proposal::text,''),coalesce(nullif($2,''),a.reason,''),
+	return tx.QueryRow(ctx, `SELECT CASE WHEN a.outcome='manual' THEN a.request->>'response' ELSE r.draft END,
+        coalesce((a.request->>'revision')::bigint,0),coalesce(r.proposal::text,''),
+        coalesce(nullif($2,''), CASE WHEN a.outcome='manual' AND (a.request->>'revision')::bigint<>r.revision
+            THEN 'The review changed. Check the earlier response in the channel.' END,a.reason,''),
         (SELECT json_build_object('reference',z.external_id,'at',z.published_at,'actor',u.name,'response',z.response,'revision',z.revision)
          FROM guest_review_receipts z JOIN users u ON u.id=z.published_by WHERE z.operation_id=a.id AND a.outcome='confirmed' AND NOT $3),
         (SELECT json_agg(json_build_object('revision',h.revision,'rating',h.rating,'scale',h.scale,'body',h.body,'at',h.observed_at)
@@ -199,7 +207,7 @@ func (v *reviewView) load(ctx context.Context, tx pgx.Tx, p bookingPolicy) error
         (SELECT coalesce(json_agg(json_build_object('id',u.id,'name',u.name) ORDER BY u.name),'[]') FROM users u
           JOIN property_members m ON m.user_id=u.id WHERE m.property_id=$4 AND u.role='manager' AND $5)
         FROM guest_reviews r LEFT JOIN booking_proposals a ON a.id=r.proposal WHERE r.id=$1`, v.ID, v.Reason, v.Withdrawn, v.PropertyID, v.Controller).
-		Scan(&v.Draft, &v.Proposal, &v.Reason, &v.Published, &v.History, &v.Actions, &v.Team)
+		Scan(&v.Draft, &v.ProposalRevision, &v.Proposal, &v.Reason, &v.Published, &v.History, &v.Actions, &v.Team)
 }
 
 func (a *app) guestReviews(w http.ResponseWriter, r *http.Request, u user) {
