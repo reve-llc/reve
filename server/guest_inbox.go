@@ -228,6 +228,19 @@ func (a *app) guestInbox(w http.ResponseWriter, r *http.Request, u user) {
 	err := pgx.BeginFunc(ctx, a.db, run)
 	if err == nil && send != nil {
 		err = pgx.BeginFunc(ctx, a.db, run)
+		if err != nil && send != nil {
+			// The second pass failed before the adapter call. Close only our
+			// matching, still-unverified intent, even if the caller disconnected.
+			cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+			defer cancel()
+			_, discardErr := a.db.Exec(cleanup, `UPDATE booking_host_actions
+				SET started_at=NULL,bridge_hash=NULL,request_hash=NULL,checked_at=clock_timestamp(),outcome='discarded'
+				WHERE id=$1 AND actor=$2 AND thread_id=$3 AND request_hash=$4 AND checked_at IS NULL AND reply_policy IS NOT NULL`,
+				send.ID, u.ID, id, send.Hash())
+			if discardErr != nil {
+				err = errors.Join(err, discardErr)
+			}
+		}
 	}
 	var denied *b.CapabilityError
 	if errors.As(err, &denied) {

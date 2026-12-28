@@ -23,7 +23,7 @@
 
 ## Check arrival readiness
 
-Open **Staffed check-in → View guest handover**. Read the arrival time and follow the block to checkout, cleaning or a required inspection. A returned check goes through [correction](../worker/FLOWS.md#correct-returned-work) and another inspection. Refresh after confirmation. A pass clears only the inspection condition. Check the other prerequisites before announcing readiness.
+Open **Staffed check-in → View guest handover**. Read the arrival time and follow the block to checkout, cleaning or a required inspection. A returned check goes through [correction](../worker/FLOWS.md#correct-returned-work) and another inspection. Refresh after confirmation. A pass clears only the inspection condition. Check the other prerequisites before announcing readiness. After a cancellation, review any reservation jobs still required by a manually scheduled visit.
 
 ## Handle a claim
 
@@ -88,7 +88,7 @@ After an outage, [recover the missing changes](../../booking-pilot.md#reconcile-
 ## Resolve a guest issue
 
 1. On web, open [Guest inbox](../../guest-inbox.md), check the conversation and any [scheduled reply](../../guest-automation.md). In [Guest cases](../../guest-cases.md), distinguish a received complaint from a new claim. Link the stay and evidence, choose the remedy and review disclosures. Schedule repair and spending separately.
-2. Verify action rights and deadlines before each manual channel step. Record the matching receipt and provider decision. Record the final local outcome separately. Match any simulated settlement in [Booking accounting](../../booking-accounting.md).
+2. Verify action rights and deadlines before each manual channel step. If the deadline passes or a stay or review changes after you acted, record the original verified receipt without repeating the action. Discard only after confirming nothing was sent. Record the provider decision separately. Record the final local outcome separately. Match any simulated settlement in [Booking accounting](../../booking-accounting.md).
 3. In [Guest reviews](../../guest-reviews.md), check the assignment, current revision and response deadline. Preview the response before proposing it. Check the channel before posting manually and record the matching receipt. For a [Direct Reve review](../guest/FLOWS.md#review-a-completed-direct-stay), confirm the reply in Reve. Resolve internal work separately.
 
 ## Review a property account

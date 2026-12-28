@@ -15,7 +15,7 @@ type Review = {
   withdrawn: boolean; assignee: string; resolved: boolean; outcome: string; controller: boolean; stayId?: string;
 };
 type Detail = Review & {
-  draft: string; reason: string; mode: string; options: string[][];
+  draft: string; reason: string; canRecord: boolean; proposalRevision?: number; mode: string; options: string[][];
   published?: { actor: string; at: string; reference: string; response: string; revision: number };
   actions: { actor: string; at: string; detail: string; action: string; revision: number }[];
   history: { revision: number; rating?: number; scale?: number; body?: string; at: string }[];
@@ -153,8 +153,10 @@ function ReviewDetail({ initial, path }: { initial: Detail; path: string }) {
             e.preventDefault();
             act("decide", Object.fromEntries(new FormData(e.currentTarget)));
           }}>
-            {!r.reason && <>
-              <p>Check for an existing reply before posting the approved response manually. <a href={r.destination} target="_blank" rel="noreferrer">Open channel</a></p>
+            {r.canRecord && <>
+              <p>{r.reason || r.proposalRevision !== r.revision
+                ? `Do not post a new reply. Record only a verified response to revision ${r.proposalRevision}.`
+                : "Check for an existing reply before posting the approved response manually."} <a href={r.destination} target="_blank" rel="noreferrer">Open channel</a></p>
               <ChannelReceipt review/>
               <button>Record verified response</button>
             </>}

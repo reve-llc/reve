@@ -108,6 +108,13 @@ func TestGuestSourceProviderPermissions(t *testing.T) {
 			f.expect("SELECT count(*) FROM guest_threads WHERE source_position=2 AND source_more", 1)
 			page.More = false
 			page.After = 2
+			records := page.Messages
+			page.Messages = []channel.GuestRecord{}
+			if strings.Contains(raw("refresh", 200), `"sourceMore":true`) {
+				t.Fatal("empty final page kept the conversation incomplete")
+			}
+			f.expect("SELECT count(*) FROM guest_threads WHERE source_position=2 AND NOT source_more", 1)
+			page.Messages = records
 			page.Messages[0].Position, page.Messages[1].Position = 3, 4
 			raw("refresh", 200)
 			f.send("question-copy", hostMessage+"Participant-ID: profile-1\n")

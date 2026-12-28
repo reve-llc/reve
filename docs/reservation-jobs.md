@@ -23,7 +23,7 @@ Each occurrence keeps its job ID, assigned team, checklist version, evidence ins
 
 Cleaning requires checkout release. A generated inspection waits for validated cleaning. A pending check-in waits for the preceding stay's cleaning and required inspection on the same unit. A scheduling conflict for that turnover keeps the gate closed until the Admin corrects it. Existing property-wide required inspections and blocking claims still apply.
 
-Cancellation and no-show withdraw untouched future work. A completed job stays on record. The scheduler protects manual overrides, work with recorded activity, claims or spending, and any job whose access window has started. Check with the Worker before resolving an exception, including when a device might still need to upload evidence. Existing job and inspection permissions apply to every record.
+Cancellation and no-show withdraw untouched future work. If you selected a reservation job as a prerequisite for a manual job, the scheduler flags an exception and keeps the required work in place. A manual check-in keeps its cleaning, checkout and required inspection. A completed job stays on record. The scheduler protects manual overrides, work with recorded activity, claims or spending, and any job whose access window has started. Check with the Worker before resolving an exception, including when a device might still need to upload evidence. Existing job and inspection permissions apply to every record.
 
 ## API
 
