@@ -323,3 +323,22 @@ func TestAgodaReadsNeedSync(t *testing.T) {
 		t.Fatal("offered API reads without synchronization")
 	}
 }
+
+func TestAgodaRetiredRoute(t *testing.T) {
+	f := newHostForChannel(t, casaID, "Casa", b.Agoda)
+	post := roomAPI(f)
+	post(202, agodaEvent(1))
+	old := f.mapping
+	move := f.preview(bookingChange{Key: f.account.Listings[0].Key, PropertyID: villaID, NewUnit: "Replacement"})
+	f.change(move, 200)
+	f.mapping = f.account.Listings[0].MappingID
+	f.binding.Agoda = testAgodaAccess(f.mapping)
+	post = roomAPI(f)
+	// A replacement room's adapter must still send its approved plan.
+	changed := agodaEvent(2)
+	changed.Agoda.Currency = "DOP"
+	post(401, changed)
+	post(202, agodaEvent(2))
+	f.expect("SELECT count(*) FROM booking_agoda_rooms WHERE mapping_id=$1", 1, old)
+	f.expect("SELECT count(*) FROM booking_sync_events WHERE position=2 AND result='review'", 1)
+}

@@ -29,25 +29,25 @@ func (p *Provider) available(dates b.StayDates, except string) bool {
 	return true
 }
 
-// Capture the nightly rate at confirmation or modification. Later catalog
-// edits must not change the settlement for an existing stay.
-func (p *Provider) quote(r *b.Reservation) error {
+func (p *Provider) total(dates b.StayDates) int64 {
 	nights := func(start, end string) int64 {
 		a, _ := time.Parse(time.DateOnly, start)
 		z, _ := time.Parse(time.DateOnly, end)
 		return (z.Unix() - a.Unix()) / 86400
 	}
-	gross := nights(r.Dates.CheckIn, r.Dates.CheckOut) * baseRate
-	if overlaps(r.Dates, p.price.Dates) {
-		first := max(r.Dates.CheckIn, p.price.Dates.CheckIn)
-		last := min(r.Dates.CheckOut, p.price.Dates.CheckOut)
+	gross := nights(dates.CheckIn, dates.CheckOut) * baseRate
+	if overlaps(dates, p.price.Dates) {
+		first := max(dates.CheckIn, p.price.Dates.CheckIn)
+		last := min(dates.CheckOut, p.price.Dates.CheckOut)
 		gross += nights(first, last) * (p.price.Rate.Amount - baseRate)
 	}
-	if gross > b.MaxReservationGross {
-		return errors.New("synthetic reservation total exceeds the channel limit")
-	}
+	return gross
+}
+
+// Capture the nightly rate at confirmation or modification. Later catalog
+// edits must not change the settlement for an existing stay.
+func (p *Provider) charge(r *b.Reservation, gross int64) {
 	r.Charges = []b.FinancialLine{{Source: p.next("charge"), ReservationID: r.Source.ExternalID, Kind: "charge", Value: b.BookingAmount{Amount: gross, Currency: "USD"}}}
-	return nil
 }
 
 func (p *Provider) create(r b.Reservation) (b.BookingSource, error) {
@@ -57,11 +57,13 @@ func (p *Provider) create(r b.Reservation) (b.BookingSource, error) {
 	if !valid(r.Dates) || !p.available(r.Dates, "") {
 		return b.BookingSource{}, ErrConflict
 	}
+	gross := p.total(r.Dates)
+	if gross > b.MaxReservationGross {
+		return b.BookingSource{}, ErrConflict
+	}
 	r.Source = p.next("stay")
 	r.State = "confirmed"
-	if err := p.quote(&r); err != nil {
-		return b.BookingSource{}, err
-	}
+	p.charge(&r, gross)
 	p.stays = append(p.stays, r)
 	return r.Source, nil
 }
@@ -124,12 +126,12 @@ func (p *Provider) changeStay(ctx context.Context, w b.BookingWrite[b.Reservatio
 				if !valid(change.Dates) || !p.available(change.Dates, target.ExternalID) {
 					return b.BookingSource{}, ErrConflict
 				}
-				updated := *r
-				updated.Dates = change.Dates
-				if err := p.quote(&updated); err != nil {
-					return b.BookingSource{}, err
+				gross := p.total(change.Dates)
+				if gross > b.MaxReservationGross {
+					return b.BookingSource{}, ErrConflict
 				}
-				*r = updated
+				r.Dates = change.Dates
+				p.charge(r, gross)
 			}
 			bump(&r.Source)
 			return r.Source, nil

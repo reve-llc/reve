@@ -146,7 +146,10 @@ func stageBookingPage(ctx context.Context, tx pgx.Tx, s bookingStream, page []bo
 			if err != nil {
 				return err
 			}
-			if mapped.State == "confirmed" && s.Account.Channel == integration.Agoda {
+			if mapped.State != "confirmed" && mapped.State != "retired" {
+				return pgx.ErrNoRows
+			}
+			if s.Account.Channel == integration.Agoda {
 				if err := s.pinAgoda(ctx, tx, mapped, e); err != nil {
 					return err
 				}
@@ -155,9 +158,6 @@ func stageBookingPage(ctx context.Context, tx pgx.Tx, s bookingStream, page []bo
 				if err := s.pinLodging(ctx, tx, mapped, e); err != nil {
 					return err
 				}
-			}
-			if mapped.State != "confirmed" && mapped.State != "retired" {
-				return pgx.ErrNoRows
 			}
 		}
 	}
@@ -331,7 +331,7 @@ func applyBookingEvent(ctx context.Context, tx pgx.Tx, s bookingStream, item sta
 	if err == nil && m.State == "confirmed" && s.Account.Channel == integration.Expedia && e.Reference != "" {
 		err = s.pinLodging(ctx, tx, m, e)
 	}
-	if err == nil && m.State == "confirmed" && s.Account.Channel == integration.Agoda {
+	if err == nil && (m.State == "confirmed" || m.State == "retired") && s.Account.Channel == integration.Agoda {
 		err = s.pinAgoda(ctx, tx, m, e)
 	}
 	result := "waiting"

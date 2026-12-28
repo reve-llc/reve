@@ -134,13 +134,23 @@ func TestSandboxRejectsUnreadableStay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = p.AcceptReservation(ctx, b.BookingWrite[b.ReservationRequest]{OperationID: "accept", Target: requests.Records[0].Source}); err == nil {
+	if _, err = p.AcceptReservation(ctx, b.BookingWrite[b.ReservationRequest]{OperationID: "accept", Target: requests.Records[0].Source}); !errors.Is(err, synthetic.ErrConflict) {
 		t.Fatal("confirmed a total beyond the channel record limit")
 	}
 	if requests, err = p.Requests(ctx, q); err != nil || requests.Records[0].State != "pending" {
 		t.Fatal(requests, err)
 	}
-	if _, err = p.Reservations(ctx, q); err != nil {
+	page, err := p.Reservations(ctx, q)
+	if err != nil {
 		t.Fatal(err)
+	}
+	original := page.Records[0]
+	change := b.BookingWrite[b.Reservation]{OperationID: "modify", Target: original.Source, Value: b.Reservation{Dates: requests.Records[0].Dates}}
+	if _, err = p.ModifyReservation(ctx, change); !errors.Is(err, synthetic.ErrConflict) {
+		t.Fatal(err)
+	}
+	page, err = p.Reservations(ctx, b.BookingQuery{ID: original.Source.ExternalID})
+	if err != nil || len(page.Records) != 1 || page.Records[0].Dates != original.Dates || page.Records[0].Source != original.Source {
+		t.Fatal("failed update changed the original reservation", page, err)
 	}
 }
