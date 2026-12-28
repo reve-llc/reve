@@ -75,7 +75,7 @@ func (h hostScope) checkRentalStart(ctx context.Context, tx pgx.Tx, f channel.Fe
 	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_methods WHERE connection_id=$1 AND revoked_at IS NULL)`, h.connection).Scan(&connected); err != nil {
 		return err
 	}
-	if !connected || !bookingText(r.Owner) || (f.Number == 18 || fields["thread"] != "") && !r.Inbox {
+	if !connected || !bookingText(r.Owner) || (f.Number == 18 && fields["decision"] != "create" || fields["thread"] != "") && !r.Inbox {
 		return workConflict("Verify current Vrbo rental owner and inbox access first.")
 	}
 	// The check records a human action. No API or browser write is dispatched.
@@ -86,6 +86,10 @@ func (h hostScope) checkRentalStart(ctx context.Context, tx pgx.Tx, f channel.Fe
 	case 14:
 		ops = []b.Operation{"availability." + b.Operation(fields["inventory"])}
 	case 18:
+		ops = []b.Operation{"reservation." + b.Operation(fields["decision"])}
+		if fields["decision"] == "create" {
+			break
+		}
 		var inquiry bool
 		err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_email_notices n WHERE n.connection_id=$1 AND n.kind='message'
 			AND n.record_key=$2 AND n.details->>'Stage' IN ('inquiry','pre-approval'))`, h.connection, fields["request"]).Scan(&inquiry)
@@ -95,7 +99,6 @@ func (h hostScope) checkRentalStart(ctx context.Context, tx pgx.Tx, f channel.Fe
 		if inquiry {
 			return workConflict("An inquiry or pre-approval cannot be accepted as a booking request.")
 		}
-		ops = []b.Operation{"reservation." + b.Operation(fields["decision"])}
 	case 25, 26, 27:
 		var duplicate bool
 		err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM booking_host_actions WHERE mapping_id=$1 AND feature BETWEEN 25 AND 27

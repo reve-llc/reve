@@ -5,6 +5,9 @@ import (
 	"slices"
 )
 
+// MaxReservationGross is the largest total accepted in a reservation record, in minor units.
+const MaxReservationGross = 999_999_999_999
+
 // Operation names double as the default Reve grants. Adapters can supply a
 // more specific provider grant on a Capability.
 type Operation string

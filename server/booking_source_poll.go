@@ -88,8 +88,10 @@ func runProductionSources(ctx context.Context, db *pgxpool.Pool, now time.Time, 
 			if errors.Is(err, pgx.ErrNoRows) || errors.As(err, &denied) {
 				// Move inaccessible sources behind the rest of the due queue.
 				// Respect a concurrent sweep's reservation or quota delay.
-				_, err = db.Exec(pollCtx, `UPDATE booking_streams SET next_poll_at=$2
-                    WHERE id=$1 AND next_poll_at<=$3`, id, now.Add(recoveryInterval), now)
+				_, err = db.Exec(pollCtx, `UPDATE booking_streams s SET next_poll_at=$2,poll_failures=poll_failures+1,last_attempt=$3
+                    WHERE id=$1 AND next_poll_at<=$3 AND EXISTS(SELECT FROM booking_methods m
+                        WHERE (m.connection_id,m.method,m.connector)=(s.connection_id,s.method,s.connector)
+                        AND m.revoked_at IS NULL AND m.health='healthy')`, id, now.Add(recoveryInterval), now)
 			}
 			results <- err
 		}()
@@ -135,14 +137,16 @@ func pollRecovery(ctx context.Context, db *pgxpool.Pool, id string, now time.Tim
 		if err != nil {
 			return err
 		}
-		// A late response must not cross a revoke/reconnect or mapping change.
+		// The quota belongs to the reserved stream. A concurrent edit may
+		// invalidate fetched data, but cannot shorten the adapter's delay.
+		var current int64
 		err = tx.QueryRow(ctx, `UPDATE booking_streams s SET next_poll_at=greatest(next_poll_at,$2)
-            FROM booking_connections c WHERE c.id=s.connection_id AND s.id=$1 AND c.revision=$3
-            AND s.next_poll_at=$4 RETURNING s.checkpoint`, id, next, revision, reserved).Scan(&checkpoint)
+            FROM booking_connections c WHERE c.id=s.connection_id AND s.id=$1
+            AND s.next_poll_at=$3 RETURNING s.checkpoint,c.revision`, id, next, reserved).Scan(&checkpoint, &current)
 		if err != nil {
 			return err
 		}
-		if fetchErr == nil {
+		if fetchErr == nil && current == revision {
 			err = pgx.BeginFunc(ctx, tx, func(work pgx.Tx) error {
 				if len(page.Events) > 0 {
 					if err := stageBookingPage(ctx, work, s, page.Events); err != nil {

@@ -14,6 +14,9 @@ import (
 )
 
 type hostScope struct {
+	// Only the setup directory uses the previously loaded account snapshot.
+	// Actions must recheck and lock their own account.
+	directory                                                 *bookingConnection
 	dispatch                                                  *channel.HostWrite
 	admin, connection, mapping, property, unit, listing, room string
 	account                                                   b.BookingAccount
@@ -284,6 +287,17 @@ func (h hostScope) permissions(ctx context.Context, tx pgx.Tx, v *hostView) erro
 			}
 			if v.Room != nil && v.Room.Format != "ota-xml" && (cap.Operation == b.OpAcknowledge ||
 				cap.Operation == b.OpOperationStatus && !cfg.guestAPIGrant(h.mapping, b.OpOperationStatus)) {
+				continue
+			}
+			if h.directory != nil {
+				// Setup only needs active sources to display manual service grants.
+				// Never lock other accounts during an account save.
+				if cap.Operation == b.OpSync && slices.ContainsFunc(h.directory.Methods, func(m b.ConnectionAccess) bool {
+					return m.Method == method && m.Inspect(b.OpSync).Available &&
+						(method != b.OfficialAPI || h.account.Channel == b.Agoda || m.Inspect(b.OpChanges).Available)
+				}) {
+					v.Methods[b.OpSync] = append(v.Methods[b.OpSync], method)
+				}
 				continue
 			}
 			err := requireBookingMethod(ctx, tx, h.connection, method, cap.Operation)
