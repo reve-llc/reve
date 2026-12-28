@@ -306,3 +306,20 @@ func TestAgodaSupplyOnly(t *testing.T) {
 		t.Fatal(mock)
 	}
 }
+
+func TestAgodaReadsNeedSync(t *testing.T) {
+	f := newHostForChannel(t, casaID, "Casa", b.Agoda)
+	f.binding.APIURL, f.binding.APIToken = "https://example.test/poll", "fixture"
+	f.binding.Approval = testAPIApproval(f.mapping)
+	a := f.binding.Agoda[f.mapping]
+	a.Messaging = true
+	a.API = []b.Operation{b.OpMessages, b.OpConversations}
+	f.binding.Approval.Scopes = a.API
+	f.binding.Agoda[f.mapping] = a
+	f.bind()
+	f.change(bookingChange{Action: "authorize", Method: b.OfficialAPI}, 409)
+	f.change(bookingChange{Action: "discover", Method: b.Calendar}, 200)
+	if slices.Contains(f.account.Setup.Available, b.OfficialAPI) {
+		t.Fatal("offered API reads without synchronization")
+	}
+}

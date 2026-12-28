@@ -131,6 +131,32 @@ type emailView struct {
 	Deliveries     []emailDelivery `json:"deliveries"`
 }
 
+// Vrbo and Expedia downloads require the original, still-active rental
+// or allocation. The delivery list must use the same check as the file.
+func mailFileMappings(ctx context.Context, tx pgx.Tx, id, admin string, route mailRoute) ([]string, error) {
+	cfg := bookingSource(admin, route.Account)
+	rows, err := tx.Query(ctx, `SELECT m.id,l.listing_id,l.external_unit_id FROM booking_mappings m
+		JOIN booking_listings l ON l.id=m.listing_key WHERE l.connection_id=$1 AND m.ended_at IS NULL AND l.state='confirmed'`, id)
+	type mapping struct{ ID, Listing, Unit string }
+	items, err := collect(rows, err, pgx.RowToStructByPos[mapping])
+	if err != nil {
+		return nil, err
+	}
+	var allowed []string
+	for _, m := range items {
+		if route.Account.Channel == integration.Expedia {
+			a := cfg.lodging(m.ID, m.Listing, m.Unit)
+			if !slices.Contains(a.Email, integration.OpAttachment) || !slices.Contains(a.Email, integration.OpMessages) {
+				continue
+			}
+		} else if !cfg.rentalAccess(m.ID, m.Listing, m.Unit).Inbox {
+			continue
+		}
+		allowed = append(allowed, m.ID)
+	}
+	return allowed, nil
+}
+
 func (v *emailView) load(ctx context.Context, tx pgx.Tx, id, admin string, route mailRoute) error {
 	v.ApprovedSender = route.Sender
 	err := tx.QueryRow(ctx, `SELECT sender,address,tested_at,verified_at,problem FROM booking_email_sources WHERE connection_id=$1`, id).
@@ -144,7 +170,17 @@ func (v *emailView) load(ctx context.Context, tx pgx.Tx, id, admin string, route
 		v.Address = ""
 	}
 	agoda := !route.Simulated && route.Account.Channel == integration.Agoda
-	var messages, files []string
+	scoped := !route.Simulated && (route.Account.Channel == integration.Vrbo || route.Account.Channel == integration.Expedia)
+	var messages, files, mappings []string
+	if scoped {
+		var denied *integration.CapabilityError
+		if err = requireBookingMethod(ctx, tx, id, integration.Email, integration.OpAttachment); err == nil {
+			mappings, err = mailFileMappings(ctx, tx, id, admin, route)
+		}
+		if err != nil && !errors.As(err, &denied) {
+			return err
+		}
+	}
 	if agoda {
 		messages, files, err = agodaMailAccess(ctx, tx, id, admin, route)
 		if err != nil {
@@ -154,13 +190,15 @@ func (v *emailView) load(ctx context.Context, tx pgx.Tx, id, admin string, route
 	rows, err := tx.Query(ctx, `SELECT d.id,d.message_id,d.received_at,d.outcome,d.reason,d.attempts,
 			COALESCE(n.kind,''),COALESCE(n.record_key,''),COALESCE(n.revision,0),
 			d.parser,COALESCE(d.original IS NOT NULL AND d.recipient=$4 AND d.received_at>now()-interval '30 days', false),
-			ARRAY(SELECT id::text FROM booking_email_files WHERE notice_id=n.id AND (NOT $5 OR g.thread_id=ANY($7::uuid[])) ORDER BY id)
+			ARRAY(SELECT id::text FROM booking_email_files WHERE notice_id=n.id AND (NOT $5 OR g.thread_id=ANY($7::uuid[]))
+				AND (NOT $8 OR EXISTS(SELECT FROM guest_threads t WHERE t.id=g.thread_id AND t.host_mapping=ANY($9::uuid[])
+					AND t.retain_until>now() AND NOT t.purged)) ORDER BY id)
 		FROM booking_email_deliveries d LEFT JOIN booking_email_notices n ON n.id=d.notice_id
 		LEFT JOIN booking_units u ON u.id=n.unit_id
 		LEFT JOIN guest_messages g ON g.id=n.guest_message_id
 		WHERE d.connection_id=$1 AND (NOT $5 OR n.kind IS DISTINCT FROM 'message' OR g.thread_id=ANY($6::uuid[])) AND (n.id IS NULL OR EXISTS(
 			SELECT FROM property_members WHERE user_id=$2 AND property_id=u.property_id))
-		ORDER BY d.outcome='review' DESC,d.received_at DESC,d.id LIMIT 51 OFFSET $3`, id, admin, v.Offset, v.Address, agoda, messages, files)
+		ORDER BY d.outcome='review' DESC,d.received_at DESC,d.id LIMIT 51 OFFSET $3`, id, admin, v.Offset, v.Address, agoda, messages, files, scoped, mappings)
 	v.Deliveries, err = collect(rows, err, pgx.RowToStructByPos[emailDelivery])
 	if len(v.Deliveries) > 50 {
 		v.More = true
@@ -225,22 +263,14 @@ func (a *app) bookingEmail(w http.ResponseWriter, r *http.Request, u user) {
 				}
 			}
 			if !route.Simulated && (route.Account.Channel == integration.Vrbo || route.Account.Channel == integration.Expedia) {
-				var mapping, listing, unit string
-				err := tx.QueryRow(ctx, `SELECT m.id,l.listing_id,l.external_unit_id FROM booking_email_files f JOIN booking_email_notices n ON n.id=f.notice_id
-					JOIN guest_messages g ON g.id=n.guest_message_id JOIN guest_threads t ON t.id=g.thread_id
-					JOIN booking_mappings m ON m.id=t.host_mapping JOIN booking_listings l ON l.id=m.listing_key
-					WHERE f.id=$1 AND n.connection_id=$2 AND l.connection_id=$2 AND m.ended_at IS NULL AND l.state='confirmed'`, file, id).Scan(&mapping, &listing, &unit)
+				mappings, err := mailFileMappings(ctx, tx, id, u.ID, route)
 				if err != nil {
 					return err
 				}
-				cfg := bookingSource(u.ID, route.Account)
-				if route.Account.Channel == integration.Expedia {
-					a := cfg.lodging(mapping, listing, unit)
-					if !slices.Contains(a.Email, integration.OpAttachment) || !slices.Contains(a.Email, integration.OpMessages) {
-						return pgx.ErrNoRows
-					}
-				} else if !cfg.rentalAccess(mapping, listing, unit).Inbox {
-					return pgx.ErrNoRows
+				if err := tx.QueryRow(ctx, `SELECT f.id FROM booking_email_files f JOIN booking_email_notices n ON n.id=f.notice_id
+					JOIN guest_messages g ON g.id=n.guest_message_id JOIN guest_threads t ON t.id=g.thread_id
+					WHERE f.id=$1 AND n.connection_id=$2 AND t.host_mapping=ANY($3::uuid[])`, file, id, mappings).Scan(&file); err != nil {
+					return err
 				}
 			}
 			return tx.QueryRow(ctx, `SELECT f.content FROM booking_email_files f JOIN booking_email_notices n ON n.id=f.notice_id

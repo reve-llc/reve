@@ -46,10 +46,6 @@ function field(name: string, view: View) {
     <select name={name} required defaultValue=""><option value="" disabled>Choose a plan…</option>
       {view.agoda.ratePlans.map(p => <option key={p.id} value={p.id}>{p.id} · {p.currency}</option>)}
     </select></label>;
-  if (name === "ratePlan" && view.lodging?.ratePlans?.length) return <label key={name}>{label}
-    <select name={name} required defaultValue=""><option value="" disabled>Choose a plan…</option>
-      {view.lodging.ratePlans.map(p => <option key={p.id+p.occupancy} value={p.id}>{p.id} · {p.pricingModel} · {p.occupancy} · {p.currency}</option>)}
-    </select></label>;
   if (name === "ratePlan" && view.room?.ratePlans?.length) return <label key={name}>{label}
     <select name={name} required defaultValue=""><option value="" disabled>Choose a plan…</option>
       {view.room.ratePlans.map(p => <option key={p.id} value={p.id}>{p.id} · {p.occupancy} · {p.currency}</option>)}
@@ -69,6 +65,36 @@ function field(name: string, view: View) {
     ? <textarea name={name} required maxLength={4000} rows={3}/>
     : <input name={name} required type={type} maxLength={160} step={name === "amount" ? "0.01" : undefined}
       min={name === "amount" ? "0.01" : name === "minimum" ? "1" : undefined}/>}</label>;
+}
+
+function PreparationFields({view,fields}: {view:View; fields:string[]}) {
+  const [decision,setDecision] = useState("");
+  const [planKey,setPlanKey] = useState("");
+  const plans = fields.includes("ratePlan") && view.lodging?.ratePlans;
+  if (plans && plans.length) {
+    const options = plans.map(p => ({...p, key:[p.id,p.pricingModel,p.occupancy,p.currency].join(" · ")}));
+    const plan = options.find(p => p.key === planKey);
+    return <>
+      <label>Rate plan<select required value={plan?.key || ""} onChange={e => setPlanKey(e.target.value)}>
+        <option value="" disabled>Choose a plan…</option>
+        {options.map(p => <option key={p.key} value={p.key}>{p.key}</option>)}
+      </select></label>
+      <input type="hidden" readOnly name="ratePlan" value={plan?.id || ""}/>
+      <input type="hidden" readOnly name="pricingModel" value={plan?.pricingModel || ""}/>
+      <input type="hidden" readOnly name="occupancy" value={plan?.occupancy || ""}/>
+      <input type="hidden" readOnly name="currency" value={plan?.currency || ""}/>
+      {fields.filter(n => !["ratePlan","pricingModel","occupancy","currency"].includes(n)).map(n => field(n,view))}
+    </>;
+  }
+  if (view.rental && fields.includes("requestChecked")) return <>
+    <label>{labels.decision}<select name="decision" required value={decision} onChange={e => setDecision(e.target.value)}>
+      <option value="" disabled>Choose…</option>
+      {choices.decision.map(value => <option key={value}>{value}</option>)}
+    </select></label>
+    <label>{decision === "create" ? "Creation reference" : labels.request}<input name="request" required maxLength={160}/></label>
+    {fields.filter(n => n !== "request" && n !== "decision" && !(n === "requestChecked" && decision === "create")).map(n => field(n,view))}
+  </>;
+  return fields.map(name => field(name,view));
 }
 
 function DamageFields({view,fields,saving}: {view:View; fields:string[]; saving:boolean}) {
@@ -249,12 +275,12 @@ function Guide({initial,path,listing,provider,production,refreshCalendar}: {
     {!service && f.fields && showForm && <form key={number+id} className="task-form" onSubmit={e => {
       act("prepare",{id,fields:values(e)},"Saved locally. Review the details before starting.");
     }}>
-      {view.rental && number === 32 ? <DamageFields view={view} fields={f.fields} saving={saving}/> : f.fields.map(name => field(name,available))}
+      {view.rental && number === 32 ? <DamageFields view={view} fields={f.fields} saving={saving}/> : <PreparationFields fields={f.fields} view={available}/>}
       {!(view.rental && number === 32) && <button disabled={saving}>Save preparation</button>}
     </form>}
     {history.map(a => <details key={a.id} open={!a.checked}>
       <summary>{a.outcome || (a.started ? "Awaiting status check" : "Prepared locally")} · {new Date(a.prepared).toLocaleString()}</summary>
-      {Object.entries(a.fields).map(([name,value]) => <p key={name}><strong>{labels[name]}</strong> · {value}</p>)}
+      {Object.entries(a.fields).map(([name,value]) => <p key={name}><strong>{name === "request" && a.fields.decision === "create" ? "Creation reference" : labels[name]}</strong> · {value}</p>)}
       {a.checked ? <p>{a.receipt} · {new Date(a.checked).toLocaleString()}</p> : a.started ? <>
         {a.bridge && status && <button disabled={saving} onClick={() => act("check",{id:a.id},"Check the result below. An outstanding action still needs verification.")}>Check API receipt</button>}
         <p>Check the exact listing and result. Do not repeat an uncertain change. {production && destination}</p>

@@ -290,6 +290,11 @@ func TestExpediaUnassigned(t *testing.T) {
 				t.Fatal(v.Nights)
 			}
 			if method == b.Email {
+				f.change(bookingChange{Action: "discover", Method: b.Calendar}, 200)
+				if len(f.account.Waiting) != 0 {
+					t.Fatal(f.account.Waiting)
+				}
+				f.change(bookingChange{Action: "identify", Method: b.Email, ListingID: "listing", ExternalUnitID: "?", Title: "Suite", UnitName: "Suite", PropertyID: villaID}, 400)
 				f.send("resolved", strings.Replace(expediaMail, "Revision: 1", "Revision: 2", 1)+"Room type ID: suite\nRoom stay ID: A\n")
 			} else {
 				post(202, expediaEvent(2, "room", "A"))
@@ -451,4 +456,30 @@ func TestExpediaWebhookGap(t *testing.T) {
 	f.bind()
 	post(202, expediaEvent(3, "room", "A"))
 	f.expect("SELECT checkpoint FROM booking_streams WHERE method='api'", 4)
+}
+
+func TestExpediaRestrictionCurrency(t *testing.T) {
+	f := newHostForChannel(t, casaID, "Casa", b.Expedia)
+	a := f.binding.Expedia[f.mapping]
+	plan := a.Plans[0]
+	plan.Currency = "DOP"
+	a.Plans = append(a.Plans, plan)
+	f.binding.Expedia[f.mapping] = a
+	f.bind()
+	cmd := hostCommand{Action: "prepare", Feature: 17, ID: reservationID(838), Fields: map[string]string{
+		"arrival": "2096-06-01", "departure": "2096-06-04", "minimum": "2", "checkin": "allowed", "checkout": "allowed",
+		"roomType": a.Type, "ratePlan": plan.ID, "occupancy": plan.Occupancy, "pricingModel": plan.Model,
+	}}
+	f.host(cmd, 400)
+	cmd.Fields["currency"] = plan.Currency
+	f.host(cmd, 200)
+	cmd.Action = "start"
+	a.Plans = a.Plans[:1]
+	f.binding.Expedia[f.mapping] = a
+	f.bind()
+	f.host(cmd, 409)
+	a.Plans = append(a.Plans, plan)
+	f.binding.Expedia[f.mapping] = a
+	f.bind()
+	f.host(cmd, 200)
 }

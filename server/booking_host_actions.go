@@ -14,6 +14,11 @@ import (
 )
 
 func validateHostFields(f channel.Feature, fields map[string]string) error {
+	// A new booking has a creation reference instead of an inbox request.
+	// Older clients may still send the checkbox.
+	if _, checked := fields["requestChecked"]; !checked && f.Number == 18 && fields["decision"] == "create" {
+		f.Fields = slices.DeleteFunc(slices.Clone(f.Fields), func(name string) bool { return name == "requestChecked" })
+	}
 	if len(f.Fields) == 0 || len(f.Fields) != len(fields) {
 		return invalidBooking("Complete the requested preparation fields.")
 	}

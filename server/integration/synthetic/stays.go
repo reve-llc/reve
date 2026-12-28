@@ -31,7 +31,7 @@ func (p *Provider) available(dates b.StayDates, except string) bool {
 
 // Capture the nightly rate at confirmation or modification. Later catalog
 // edits must not change the settlement for an existing stay.
-func (p *Provider) quote(r *b.Reservation) {
+func (p *Provider) quote(r *b.Reservation) error {
 	nights := func(start, end string) int64 {
 		a, _ := time.Parse(time.DateOnly, start)
 		z, _ := time.Parse(time.DateOnly, end)
@@ -43,7 +43,11 @@ func (p *Provider) quote(r *b.Reservation) {
 		last := min(r.Dates.CheckOut, p.price.Dates.CheckOut)
 		gross += nights(first, last) * (p.price.Rate.Amount - baseRate)
 	}
+	if gross > b.MaxReservationGross {
+		return errors.New("synthetic reservation total exceeds the channel limit")
+	}
 	r.Charges = []b.FinancialLine{{Source: p.next("charge"), ReservationID: r.Source.ExternalID, Kind: "charge", Value: b.BookingAmount{Amount: gross, Currency: "USD"}}}
+	return nil
 }
 
 func (p *Provider) create(r b.Reservation) (b.BookingSource, error) {
@@ -55,7 +59,9 @@ func (p *Provider) create(r b.Reservation) (b.BookingSource, error) {
 	}
 	r.Source = p.next("stay")
 	r.State = "confirmed"
-	p.quote(&r)
+	if err := p.quote(&r); err != nil {
+		return b.BookingSource{}, err
+	}
 	p.stays = append(p.stays, r)
 	return r.Source, nil
 }
@@ -118,8 +124,12 @@ func (p *Provider) changeStay(ctx context.Context, w b.BookingWrite[b.Reservatio
 				if !valid(change.Dates) || !p.available(change.Dates, target.ExternalID) {
 					return b.BookingSource{}, ErrConflict
 				}
-				r.Dates = change.Dates
-				p.quote(r)
+				updated := *r
+				updated.Dates = change.Dates
+				if err := p.quote(&updated); err != nil {
+					return b.BookingSource{}, err
+				}
+				*r = updated
 			}
 			bump(&r.Source)
 			return r.Source, nil

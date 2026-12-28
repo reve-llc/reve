@@ -94,6 +94,12 @@ func TestGuestProductionDelivery(t *testing.T) {
 			f.expect("SELECT count(*) FROM booking_sync_stays", 0)
 			f.host(hostCommand{ID: id, Feature: 25, Action: "start"}, 404)
 			if mode == "automatic" {
+				monitor := func() bookingMonitor {
+					return (&policyFixture{syncFixture: f.syncFixture, manager: f.manager}).monitor(f.account.ID, nil, 200)
+				}
+				if m := monitor(); m.Uncertain != 1 {
+					t.Fatal(m)
+				}
 				if view.Messages[2].Delivery != "uncertain" || !strings.Contains(view.ReplyReason, "daily") {
 					t.Fatal("missing uncertainty or limit")
 				}
@@ -106,6 +112,9 @@ func TestGuestProductionDelivery(t *testing.T) {
 				}
 				view = f.inbox(path, check, 200)
 				f.inbox(path, check, 200)
+				if m := monitor(); m.Uncertain != 0 {
+					t.Fatal(m)
+				}
 				if checks != 2 {
 					t.Fatal(checks)
 				}

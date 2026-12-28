@@ -310,7 +310,9 @@ acceptance also requires the resulting confirmation code as `reference`.
 Read history after interrupted requests. See the [operator guide](channel-adapters.md#airbnb-host-guide).
 
 On a production Vrbo mapping, inspect `rental` for verified owner, calendar,
-inbox, manager and manual permissions. Use the exact `damage[reference]`
+inbox, manager and manual permissions. For task 18, send `requestChecked`
+as `yes` for acceptance or decline. For creation supply the creation
+reference in `request` and omit `requestChecked`. Use the exact `damage[reference]`
 deadline for task 32 and supply the inspection record in `fields.evidence`.
 The server rechecks authorization at `start`. For tasks 25–27 also supply
 the original `thread` alongside the listing and receipt on both status
@@ -341,6 +343,8 @@ repeat deliveries by poll and webhook.
 
 The [Expedia guide](vrbo-expedia-agoda.md#expedia-host-guide) exposes
 `lodging` and 14 local `nights` starting at optional `night=YYYY-MM-DD`.
+For tasks 10, 15 and 17, include the exact `roomType`, `ratePlan`,
+`pricingModel`, `occupancy` and `currency` from the selected allocation.
 Manual outcomes require `allocation` plus `thread` for tasks 25–27.
 Only tasks 15 and 25 offer `dispatch` with the existing preparation ID,
 feature and mapping. Use `check` with the same identifiers after an

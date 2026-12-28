@@ -114,3 +114,33 @@ func TestChannelCertification(t *testing.T) {
 		})
 	}
 }
+
+func TestSandboxRejectsUnreadableStay(t *testing.T) {
+	ctx := t.Context()
+	p, err := NewSandbox(b.Airbnb, synthetic.Casa)
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := b.BookingQuery{}
+	price, err := p.Pricing(ctx, q, b.OpRates)
+	if err != nil {
+		t.Fatal(err)
+	}
+	value := b.Pricing{Rate: &b.BookingAmount{Currency: "USD", Amount: 400_000_000_000}}
+	if _, err = p.UpdatePricing(ctx, b.BookingWrite[b.Pricing]{OperationID: "price", Target: price.Records[0].Source, Value: value}); err != nil {
+		t.Fatal(err)
+	}
+	requests, err := p.Requests(ctx, q)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = p.AcceptReservation(ctx, b.BookingWrite[b.ReservationRequest]{OperationID: "accept", Target: requests.Records[0].Source}); err == nil {
+		t.Fatal("confirmed a total beyond the channel record limit")
+	}
+	if requests, err = p.Requests(ctx, q); err != nil || requests.Records[0].State != "pending" {
+		t.Fatal(requests, err)
+	}
+	if _, err = p.Reservations(ctx, q); err != nil {
+		t.Fatal(err)
+	}
+}

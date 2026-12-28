@@ -37,6 +37,11 @@ func (cfg bookingSourceConfig) agodaAPI() []b.Capability {
 		a := cfg.Agoda[id]
 		rooms = append(rooms, cfg.agodaRoom(id, a.Property, a.Room))
 	}
+	// Guest reads alone cannot authorize synchronization. Keep setup and
+	// saved grants aligned with the prerequisite checked on every read.
+	if !slices.ContainsFunc(rooms, func(a channel.AgodaAccess) bool { return a.Allows(b.OfficialAPI, b.OpSync) }) {
+		return nil
+	}
 	var caps []b.Capability
 	for _, op := range []b.Operation{b.OpSync, b.OpReservations, b.OpChanges, b.OpNotifications, b.OpOperationStatus, b.OpBlock, b.OpUpdateRates, b.OpSendMessage, b.OpSendAutomatedMessage, b.OpMessages, b.OpInquiries, b.OpConversations, b.OpAttachment} {
 		if slices.ContainsFunc(rooms, func(a channel.AgodaAccess) bool { return a.Allows(b.OfficialAPI, op) }) {

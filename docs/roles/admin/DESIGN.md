@@ -40,9 +40,9 @@ On web, place the Airbnb, Booking.com, Vrbo, Expedia or Agoda host guide below L
 
 For Agoda show the room, plans, booking retrieval, calendar and messaging enrollment independently. Show reply and file eligibility per conversation. Keep the YCS handoff beside each restricted task.
 
-For Expedia show the property, physical allocation, room type and authorized plans. Compare local capacity and unassigned or oversold rooms by night. Distinguish an explicit API send, a status lookup and manual verification in Partner Central.
+For Expedia show the property, physical allocation, room type and authorized plans. Keep the model, occupancy and currency together in each plan option. Compare local capacity and unassigned or oversold rooms by night. Distinguish an explicit API send, a status lookup and manual verification in Partner Central.
 
-For Vrbo show the rental owner, calendar, inbox and manager checks separately. Keep pre-approval visible until a reservation is linked. Show the verified damage limit, checkout and filing deadline beside the selected rental.
+For Vrbo show the rental owner, calendar, inbox and manager checks separately. Label new reservations with a creation reference and show the inbox checkbox for request decisions. Keep pre-approval visible until a reservation is linked. Show the verified damage limit, checkout and filing deadline beside the selected rental.
 
 For Booking.com show the accommodation, room and verified rate plans above the task. Keep pre-booking messaging limits beside the guest thread and show the Extranet check for each missing grant.
 

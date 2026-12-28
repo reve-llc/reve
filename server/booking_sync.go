@@ -73,7 +73,7 @@ type bookingObservation struct {
 }
 
 func (e bookingObservation) valid(kind integration.Operation) bool {
-	if v := e.Gross; v != nil && (kind != integration.OpReservations || v.Amount < 0 || v.Amount > 999999999999 || (v.Currency != "USD" && v.Currency != "DOP")) {
+	if v := e.Gross; v != nil && (kind != integration.OpReservations || v.Amount < 0 || v.Amount > integration.MaxReservationGross || (v.Currency != "USD" && v.Currency != "DOP")) {
 		return false
 	}
 	_, a := time.Parse(time.DateOnly, e.Arrival)
@@ -156,7 +156,7 @@ func stageBookingPage(ctx context.Context, tx pgx.Tx, s bookingStream, page []bo
 					return err
 				}
 			}
-			if mapped.State != "confirmed" {
+			if mapped.State != "confirmed" && mapped.State != "retired" {
 				return pgx.ErrNoRows
 			}
 		}
@@ -338,7 +338,7 @@ func applyBookingEvent(ctx context.Context, tx pgx.Tx, s bookingStream, item sta
 	var stayID string
 	var fault *workFault
 	switch {
-	case errors.As(err, &fault):
+	case errors.As(err, &fault), err == nil && m.State == "retired":
 		result = "review"
 	case err != nil:
 		return err

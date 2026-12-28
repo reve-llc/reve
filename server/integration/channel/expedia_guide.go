@@ -68,7 +68,10 @@ func expediaGuide(features []Feature) {
 			f.Instruction = "Verify a private calendar for this allocation before scheduling imports. If unavailable, compare verified notices with Partner Central."
 		case 10, 15, 17:
 			f.Fields = append(f.Fields, "roomType", "ratePlan", "pricingModel", "occupancy")
-			f.Instruction += " Compare room type, rate plan, pricing model and occupancy in Partner Central. Check the currency before changing a rate."
+			if f.Number == 17 {
+				f.Fields = append(f.Fields, "currency")
+			}
+			f.Instruction += " Compare room type, rate plan, pricing model, occupancy and currency in Partner Central."
 		case 13:
 			f.Instruction = "Compare room-type counts in Partner Central against all mapped units for each night. Escalate oversold or unassigned rooms."
 		case 14:

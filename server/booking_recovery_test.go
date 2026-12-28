@@ -259,3 +259,25 @@ func TestRecoveryDirectSharedUnit(t *testing.T) {
 		}
 	}
 }
+
+func TestRecoveryMixedClosure(t *testing.T) {
+	f := newInventoryFixture(t, casaID)
+	for _, id := range []string{f.origin, f.second} {
+		f.rules(id, b.OpAvailability, b.OpBlock, b.OpRelease)
+	}
+	a, bStay := sampleObservation(1), sampleObservation(1)
+	a.Arrival, a.Departure = "2096-05-01", "2096-05-02"
+	bStay.Arrival, bStay.Departure, bStay.Reference = "2096-05-05", "2096-05-06", "DEF"
+	f.stage(f.origin, b.OfficialAPI, a)
+	f.stage(f.second, b.OfficialAPI, bStay)
+	f.check(runSchedules(t.Context(), f.db, time.Now()))
+	channels := f.monitor(f.id, nil, 200).Units[0].Channels
+	if len(channels) != 2 {
+		t.Fatal(channels)
+	}
+	for _, c := range channels {
+		if c.Receipt == "" || c.Closure != "verified" {
+			t.Fatal(channels)
+		}
+	}
+}

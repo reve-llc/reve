@@ -36,7 +36,7 @@ On web, open **Properties → Booking accounts**. Choose **Synthetic** for rehea
 1. Review **Connection methods** for the selected account. Choose **Check verified Calendar IDs** or **Check verified Email IDs** after an operator correction. Use **Check IDs in the host dashboard** for manual setup.
 2. For an authorized offline report on a production account, open **Owner listing import**. Give the setup link only to the designated Owner. After the [Owner import](../../owner-browser.md), choose **Refresh setup**.
 3. In **Listings and units**, review discovered IDs. Compare the exact account, listing and physical unit on the channel. Choose the same Reve unit across listings for the same home. For pooled rooms, obtain a single verified allocation first. Resolve any permission gaps before **Replay held evidence**.
-4. To change a confirmed mapping choose **Reassign unit → Preview reassignment**. Check the destination, affected dates and access changes. Choose **Confirm reassignment**, then verify the new calendar, permissions and protected nights. Prior stays and messages keep their original assignment.
+4. Verify any open calendar incidents under Synchronization first. To change a confirmed mapping choose **Reassign unit → Preview reassignment**. Check the destination, affected dates and access changes. Choose **Confirm reassignment**, then verify the new calendar, permissions and protected nights. Prior stays and messages keep their original assignment.
 5. Select **Refresh setup** after the [first imports](../../booking-pilot.md#verify-the-first-import). Compare the first observed coverage with current status. Resolve open discrepancies before accepting stays.
 
 Under **Booking email**, check the permitted sender and choose **Create forwarding address**. Complete [forwarding and a safe test](../../booking-pilot.md#test-the-forwarding-route) with the operator. Select **Refresh notifications**. Check the latest verified sender and any review separately. After correcting a mapping, choose **Retry import**. If you replace the address, update the forwarding rule and repeat the test.
@@ -63,14 +63,14 @@ After an outage, [recover the missing changes](../../booking-pilot.md#reconcile-
 
 ## Check a Vrbo rental
 
-1. In **Booking accounts → Vrbo host guide**, select the rental. Compare the owner, listing and rental unit. Verify the calendar, inbox and manager independently.
+1. In **Booking accounts → Vrbo host guide**, select the rental. Compare the owner, listing and rental unit. Verify the calendar, inbox and manager independently. Check the inbox request before accepting or declining it. For a new reservation choose **create** and enter the **Creation reference**.
 2. Open **Inquiries and pre-approvals**. Check the traveler thread. Wait for a verified reservation before scheduling work. If a reply receipt is missing, check delivery in the original inbox and confirm the listing and thread IDs. Share the [guest link](../guest/FLOWS.md#review-a-vrbo-trip) only.
 3. For a **Damage deposit claim**, choose the reservation and check the limit, currency, checkout and exact deadline. Record inspection evidence. Follow the [filing checks](../../vrbo-expedia-agoda.md#human-actions) before recording an outcome.
 
 ## Check an Expedia room
 
 1. Under **Booking accounts → Expedia host guide**, compare property, room type and allocation with Partner Central. Select **Nightly availability** and the first date. Check the [14-night comparison](../../vrbo-expedia-agoda.md#expedia-host-guide) and investigate oversold or unassigned rooms.
-2. For a rate, compare the exact plan, currency, occupancy and pricing model. For a reply, verify the traveler and original room stay. Save the preparation and review each permission. Use an authorized API action or start a manual check.
+2. For a rate or stay restriction, select the exact plan, currency, occupancy and pricing model together. For a reply, verify the traveler and original room stay. Save the preparation and review each permission. Use an authorized API action or start a manual check.
 3. If a receipt is missing, choose **Check API receipt** or verify the original result in Partner Central. Confirm the allocation and any traveler thread. Keep disputed nights protected until all accounts reconcile. Share only the [guest trips link](../guest/FLOWS.md#review-an-expedia-trip).
 
 ## Check an Agoda room

@@ -122,7 +122,7 @@ func (c *bookingConnection) setup(ctx context.Context, tx pgx.Tx, manager string
 			}
 			if l.State == "confirmed" {
 				l.Gaps = cfg.freeSourceGaps(*l)
-				h := hostScope{admin: manager, account: c.Account, profile: profile, connection: c.ID, mapping: l.MappingID, listing: l.ListingID, room: l.ExternalUnitID, unit: l.UnitID, property: l.PropertyID}
+				h := hostScope{directory: c, admin: manager, account: c.Account, profile: profile, connection: c.ID, mapping: l.MappingID, listing: l.ListingID, room: l.ExternalUnitID, unit: l.UnitID, property: l.PropertyID}
 				var v hostView
 				if err := h.access(ctx, tx, &v); err != nil {
 					return err
