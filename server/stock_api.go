@@ -169,6 +169,10 @@ func (a *app) stockEndpoint(family string) accountHandler {
 			return
 		}
 		if r.Method == "POST" {
+			if family == "stock" || family == "fulfillment" {
+				// Catalog images and purchase receipts travel inside the JSON body.
+				_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(2 * time.Minute))
+			}
 			if !readJSONLimit(w, r, &s.stockCommand, 12<<20) {
 				return
 			}
