@@ -15,12 +15,13 @@ import (
 const chatPageSize = 50
 
 type conversation struct {
-	ID           string  `json:"id" db:"id"`
-	PropertyID   string  `json:"propertyId" db:"property_id"`
-	PropertyName string  `json:"propertyName" db:"property_name"`
-	JobID        *string `json:"jobId,omitempty" db:"job_id"`
-	Subject      string  `json:"subject" db:"subject"`
-	UnreadCount  int     `json:"unreadCount" db:"unread_count"`
+	LatestSequence int64   `json:"-" db:"latest_sequence"`
+	ID             string  `json:"id" db:"id"`
+	PropertyID     string  `json:"propertyId" db:"property_id"`
+	PropertyName   string  `json:"propertyName" db:"property_name"`
+	JobID          *string `json:"jobId,omitempty" db:"job_id"`
+	Subject        string  `json:"subject" db:"subject"`
+	UnreadCount    int     `json:"unreadCount" db:"unread_count"`
 }
 
 type chatReferenceInput struct {
@@ -61,6 +62,7 @@ type chatDraft struct {
 }
 
 const conversationQuery = `SELECT c.id,c.property_id,p.name AS property_name,c.job_id,c.subject,
+	COALESCE((SELECT max(m.sequence) FROM chat_messages m WHERE m.conversation_id=c.id),0) AS latest_sequence,
 	(SELECT count(*) FROM chat_messages m
 	 WHERE m.conversation_id=c.id AND m.author_id<>$1 AND m.sequence>COALESCE(r.through_sequence,0)) AS unread_count
 	FROM conversations c JOIN properties p ON p.id=c.property_id LEFT JOIN jobs j ON j.id=c.job_id
@@ -69,7 +71,7 @@ const conversationQuery = `SELECT c.id,c.property_id,p.name AS property_name,c.j
 
 func (a *app) listConversations(w http.ResponseWriter, r *http.Request, account user) {
 	rows, err := a.db.Query(r.Context(), conversationQuery+` ORDER BY
-		(SELECT max(m.sequence) FROM chat_messages m WHERE m.conversation_id=c.id) DESC NULLS LAST,
+		latest_sequence DESC,
 		p.name,c.subject,c.id`, account.ID, account.Role)
 	result, err := collect(rows, err, pgx.RowToStructByName[conversation])
 	writeRecord(w, result, err)

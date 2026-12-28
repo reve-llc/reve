@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"net/http"
@@ -145,8 +146,8 @@ func (a *app) workspace(w http.ResponseWriter, r *http.Request, u user) {
 
 // Reuse the single-profile projections, including private fields and amount
 // calculations. Prefer assigned work, the owner's decision, and Admin detail.
-func combinedRows[T any](ctx context.Context, db jobQueryer, profiles []workspaceProfile, roles []string, query string, decode pgx.RowToFunc[T], id func(T) string) ([]T, error) {
-	seen := map[string]bool{}
+func combinedRows[T any](ctx context.Context, db jobQueryer, profiles []workspaceProfile, roles []string, query string, id func(T) string, merge func(*T, T)) ([]T, error) {
+	seen := map[string]int{}
 	out := []T{}
 	for _, role := range roles {
 		for _, p := range profiles {
@@ -154,14 +155,18 @@ func combinedRows[T any](ctx context.Context, db jobQueryer, profiles []workspac
 				continue
 			}
 			rows, err := db.Query(ctx, query, p.ID, p.Role)
-			items, err := collect(rows, err, decode)
+			items, err := collect(rows, err, pgx.RowToStructByName[T])
 			if err != nil {
 				return nil, err
 			}
 			for _, item := range items {
 				key := id(item)
-				if !seen[key] {
-					seen[key] = true
+				if index, ok := seen[key]; ok {
+					if merge != nil {
+						merge(&out[index], item)
+					}
+				} else {
+					seen[key] = len(out)
 					out = append(out, item)
 				}
 			}
@@ -180,13 +185,34 @@ func (a *app) workspaceRecords(w http.ResponseWriter, r *http.Request, u user) {
 	var result any
 	switch r.PathValue("kind") {
 	case "jobs":
-		result, err = combinedRows(ctx, a.db, access.Profiles, []string{"worker", "manager", "owner"}, jobQuery+" ORDER BY p.name,j.title,j.id", pgx.RowToStructByName[job], func(x job) string { return x.ID })
+		result, err = combinedRows(ctx, a.db, access.Profiles, []string{"worker", "manager", "owner"}, jobQuery+" ORDER BY p.name,j.title,j.id", func(x job) string { return x.ID }, func(selected *job, other job) {
+			// Keep the assigned Worker projection and include counts only from a visible Admin row.
+			selected.OpenClaims = max(selected.OpenClaims, other.OpenClaims)
+		})
 	case "properties":
-		result, err = combinedRows(ctx, a.db, access.Profiles, []string{"manager", "owner"}, `SELECT p.id,p.name,p.access_instructions FROM properties p WHERE `+propertyVisible+" ORDER BY p.name,p.id", pgx.RowToStructByName[property], func(x property) string { return x.ID })
+		result, err = combinedRows(ctx, a.db, access.Profiles, []string{"manager", "owner"}, `SELECT p.id,p.name,p.access_instructions FROM properties p WHERE `+propertyVisible+" ORDER BY p.name,p.id", func(x property) string { return x.ID }, nil)
 	case "conversations":
-		result, err = combinedRows(ctx, a.db, access.Profiles, []string{"worker", "manager", "owner"}, conversationQuery+" ORDER BY p.name,c.subject,c.id", pgx.RowToStructByName[conversation], func(x conversation) string { return x.ID })
+		var threads []conversation
+		threads, err = combinedRows(ctx, a.db, access.Profiles, []string{"worker", "manager", "owner"}, conversationQuery, func(x conversation) string { return x.ID }, nil)
+		slices.SortFunc(threads, func(a, b conversation) int {
+			return cmp.Or(cmp.Compare(b.LatestSequence, a.LatestSequence), cmp.Compare(a.PropertyName, b.PropertyName),
+				cmp.Compare(a.Subject, b.Subject), cmp.Compare(a.ID, b.ID))
+		})
+		result = threads
 	case "spending-requests":
-		result, err = combinedRows(ctx, a.db, access.Profiles, []string{"owner", "manager"}, spendingQuery+" ORDER BY request.requested_at DESC", pgx.RowToStructByName[spendingRequest], func(x spendingRequest) string { return x.ID })
+		var requests []spendingRequest
+		requests, err = combinedRows(ctx, a.db, access.Profiles, []string{"owner", "manager"}, spendingQuery, func(x spendingRequest) string { return x.ID }, nil)
+		slices.SortFunc(requests, func(a, b spendingRequest) int {
+			if (a.Status == "pending") != (b.Status == "pending") {
+				if a.Status == "pending" {
+					return -1
+				}
+				return 1
+			}
+			// The first event is always submission, even after a decision.
+			return cmp.Or(b.History[0].At.Compare(a.History[0].At), cmp.Compare(a.ID, b.ID))
+		})
+		result = requests
 	default:
 		missing(w)
 		return

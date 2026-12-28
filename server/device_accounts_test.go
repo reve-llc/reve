@@ -27,7 +27,8 @@ func TestDeviceAccounts(t *testing.T) {
 	const native = "/api/v1/native/session/invitation"
 	const web = "/api/v1/session/invitation"
 	const session = "/api/v1/session"
-	input := map[string]string{"name": "  Alex  ", "role": "worker", "propertyId": casaID}
+	name := strings.Repeat("麗", 158) + "𠮷"
+	input := map[string]string{"name": name, "role": "worker", "propertyId": casaID}
 	decode := func(w *httptest.ResponseRecorder, out any) {
 		t.Helper()
 		if err := json.NewDecoder(w.Body).Decode(out); err != nil {
@@ -39,9 +40,12 @@ func TestDeviceAccounts(t *testing.T) {
 	input["role"] = "manager"
 	do("POST", path, input, manager, nil, 400)
 	input["role"] = "owner"
+	input["name"] = name + "a"
+	do("POST", path, input, manager, nil, 400)
+	input["name"] = "  " + name + "  "
 	var issued deviceInvitation
 	decode(do("POST", path, input, manager, nil, 201), &issued)
-	if !validToken(issued.Token) || issued.Account.Name != "Alex" || issued.Account.Status != "pending" {
+	if !validToken(issued.Token) || issued.Account.Name != name || issued.Account.Status != "pending" {
 		t.Fatal("invalid invitation")
 	}
 	id := issued.Account.ID
