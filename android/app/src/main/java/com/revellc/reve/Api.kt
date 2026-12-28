@@ -414,7 +414,7 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL, private val act
             return JSONObject(request(target + advance, token, "PUT", upload = requireNotNull(file)))
         }
         val body = JSONObject().put("operationId", operation.id).put("attempt", operation.attempt)
-            .put("kind", operation.kind).put("step", operation.step).put("note", operation.note)
+            .put("kind", operation.kind).put("step", operation.step).put("note", operation.note).put("reportId", operation.reportId)
         return JSONObject(request("$path/work", token, "POST", body))
     }
 

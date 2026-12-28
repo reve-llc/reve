@@ -100,7 +100,8 @@ internal data class PendingOperation(
     val id: String = UUID.randomUUID().toString(),
     val error: String? = null,
     val supplyAction: JSONObject? = null,
-    val visitAt: String? = null
+    val visitAt: String? = null,
+    val reportId: String? = null
 ) {
     val hasUpload get() = evidenceKind != null
 
@@ -115,12 +116,12 @@ internal data class PendingOperation(
         value.optInt("step").takeIf { value.has("step") }, value.optString("note").ifBlank { null },
         value.optString("evidenceKind").ifBlank { null }, value.getString("id"),
         value.optString("error").takeUnless { it.isBlank() || it in legacyWorkdayHolds }, value.optJSONObject("supplyAction"),
-        value.optString("visitAt").ifBlank { null }
+        value.optString("visitAt").ifBlank { null }, value.optString("reportId").ifBlank { null }
     )
 
     fun json() = JSONObject().put("jobId", jobId).put("attempt", attempt).put("kind", kind)
         .put("step", step).put("note", note).put("evidenceKind", evidenceKind).put("id", id).put("error", error)
-        .put("supplyAction", supplyAction).put("visitAt", visitAt)
+        .put("supplyAction", supplyAction).put("visitAt", visitAt).put("reportId", reportId)
 }
 
 internal data class DownloadedJob(val record: JSONObject, val work: JSONObject)

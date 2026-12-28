@@ -44,11 +44,12 @@ type workEvidence struct {
 }
 
 type workEvent struct {
-	Attempt int       `json:"attempt"`
-	Kind    string    `json:"kind"`
-	Actor   string    `json:"actor"`
-	Note    string    `json:"note"`
-	At      time.Time `json:"at"`
+	ReportID string    `json:"reportId,omitempty"`
+	Attempt  int       `json:"attempt"`
+	Kind     string    `json:"kind"`
+	Actor    string    `json:"actor"`
+	Note     string    `json:"note"`
+	At       time.Time `json:"at"`
 }
 
 type workTarget struct {
@@ -91,6 +92,7 @@ func (a *app) readJobWork(ctx context.Context, account user, id string) (jobWork
 			FROM job_work_operations o JOIN job_work_evidence e ON e.operation_id=o.id
 			WHERE o.job_id=j.id AND o.accepted_at IS NOT NULL),'[]'::jsonb),
 		COALESCE((SELECT jsonb_agg(jsonb_build_object(
+			'reportId',CASE WHEN o.kind IN ('block','flag') THEN o.id::text END,
 			'attempt',o.attempt,'kind',o.kind,'actor',u.name,'note',o.note,'at',o.accepted_at) ORDER BY o.id)
 			FROM job_work_operations o JOIN users u ON u.id=o.actor_id
 			WHERE o.job_id=j.id AND o.accepted_at IS NOT NULL
@@ -119,22 +121,19 @@ func lockWorkTarget(ctx context.Context, tx pgx.Tx, account user, id string) (wo
 	var target workTarget
 	// Lock the job before reading mutable work state. Under READ COMMITTED the
 	// second statement sees the result of the previous transaction holding this lock.
-	err := tx.QueryRow(ctx, `SELECT p.id,plan.task_instructions IS NOT NULL,`+assignedSteps+`,`+referenceRecord+`,plan.checkout_access_method IS NOT NULL,
-		EXISTS (SELECT 1 FROM job_entry_status gate WHERE gate.job_id=j.id AND gate.released_by IS NULL)
+	err := tx.QueryRow(ctx, `SELECT p.id,plan.task_instructions IS NOT NULL,`+assignedSteps+`,`+referenceRecord+`,plan.checkout_access_method IS NOT NULL
 		FROM jobs j JOIN properties p ON p.id=j.property_id
 		JOIN job_plans plan ON plan.job_id=j.id LEFT JOIN checklist_versions v ON v.id=plan.checklist_version_id
 		`+referenceJoin+` WHERE `+jobVisible+` AND j.id=$3 FOR UPDATE OF j`, account.ID, account.Role, id).
-		Scan(&target.propertyID, &target.task, &target.steps, &target.work.Reference, &target.checkout, &target.entryBlocked)
+		Scan(&target.propertyID, &target.task, &target.steps, &target.work.Reference, &target.checkout)
 	if err != nil {
 		return target, err
 	}
-	err = tx.QueryRow(ctx, `SELECT attempt,state,completed_steps,completed_at FROM job_work WHERE job_id=$1`, id).
-		Scan(&target.work.Attempt, &target.work.State, &target.work.CompletedSteps, &target.work.CompletedAt)
-	if errors.Is(err, pgx.ErrNoRows) {
-		target.work.Attempt = 1
-		target.work.State = workInProgress
-		err = nil
-	}
+	err = tx.QueryRow(ctx, `SELECT COALESCE(w.attempt,1),COALESCE(w.state,'in_progress'),
+		COALESCE(w.completed_steps,0),w.completed_at,
+		EXISTS (SELECT FROM job_entry_status gate WHERE gate.job_id=j.id AND gate.released_by IS NULL)
+		FROM jobs j LEFT JOIN job_work w ON w.job_id=j.id WHERE j.id=$1`, id).
+		Scan(&target.work.Attempt, &target.work.State, &target.work.CompletedSteps, &target.work.CompletedAt, &target.entryBlocked)
 	return target, err
 }
 
@@ -182,7 +181,10 @@ func (a *app) updateJobWork(w http.ResponseWriter, r *http.Request, account user
 		return
 	}
 	id = strings.ToLower(id)
-	var input operationInput
+	var input struct {
+		operationInput
+		ReportID string `json:"reportId,omitempty"`
+	}
 	if !readJSON(w, r, &input) {
 		return
 	}
@@ -211,14 +213,28 @@ func (a *app) updateJobWork(w http.ResponseWriter, r *http.Request, account user
 		if err != nil {
 			return err
 		}
-		operation, err := reserveWorkOperation(ctx, tx, account.ID, id, input, nil, fingerprint[:])
+		operation, err := reserveWorkOperation(ctx, tx, account.ID, id, input.operationInput, nil, fingerprint[:])
 		if err != nil || operation.accepted {
 			return err
 		}
 		if input.Attempt != target.work.Attempt {
 			return workConflict("The manager requested rework. Open the updated checklist.")
 		}
-		if err := applyWorkAction(ctx, tx, id, &target, input); err != nil {
+		if role == "manager" {
+			// Older clients can decide only the first report of an attempt.
+			// After resume, require the exact report displayed for review.
+			var current bool
+			err := tx.QueryRow(ctx, `SELECT COALESCE(max(id)::text=$3,false) OR ($3='' AND count(*)=1)
+				FROM job_work_operations WHERE job_id=$1 AND attempt=$2
+				AND accepted_at IS NOT NULL AND kind IN ('flag','block')`, id, input.Attempt, input.ReportID).Scan(&current)
+			if err != nil {
+				return err
+			}
+			if !current {
+				return workConflict("The report changed. Refresh the job before deciding.")
+			}
+		}
+		if err := applyWorkAction(ctx, tx, id, &target, input.operationInput); err != nil {
 			return err
 		}
 		if err := saveWork(ctx, tx, id, target); err != nil {
@@ -324,6 +340,14 @@ func applyWorkAction(ctx context.Context, tx pgx.Tx, job string, target *workTar
 		}
 		work.State = workException
 	case "exception":
+		var repair bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM worker_claims
+			WHERE follow_up_job_id=$1 AND kind='repair' AND tracked AND resolution IS NULL)`, job).Scan(&repair); err != nil {
+			return err
+		}
+		if repair {
+			return workConflict("Resume or request rework so the technician can complete the repair.")
+		}
 		work.State = workException
 	}
 	return nil

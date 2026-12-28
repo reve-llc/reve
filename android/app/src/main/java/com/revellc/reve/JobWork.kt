@@ -80,8 +80,10 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job, guide: Walkthrough?)
     val pending = guide?.pending.orEmpty()
     val gate = work.readEntryGate()
     val entryBlocked = gate?.state == "blocked"
-    var noteAction by rememberSaveable(job.id, attempt) { mutableStateOf<String?>(null) }
-    var note by rememberSaveable(job.id, attempt) { mutableStateOf("") }
+    val reportId = history.lastOrNull()?.optString("reportId")?.ifBlank { null }
+    var reviewedReport by rememberSaveable(job.id, attempt, reportId) { mutableStateOf<String?>(null) }
+    var noteAction by rememberSaveable(job.id, attempt, reportId) { mutableStateOf<String?>(null) }
+    var note by rememberSaveable(job.id, attempt, reportId) { mutableStateOf("") }
     var selectedEvidence by rememberSaveable(job.id) { mutableStateOf<String?>(null) }
 
     val cleaning = job.checklist.version.serviceType == "cleaning"
@@ -163,13 +165,20 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job, guide: Walkthrough?)
         val actions = when {
             guide?.active == true && current != null -> listOf("block", "flag")
             account.role == "manager" && state in setOf("blocked", "flagged") -> buildList {
-                addAll(listOf("resume", "rework", "exception"))
+                addAll(listOf("resume", "rework"))
+                val openRepair = work.optJSONObject("supplies")?.optJSONArray("claims")?.entries().orEmpty().any {
+                    it.optBoolean("linked") && it.optBoolean("tracked") && it.optString("kind") == "repair" && it.isNull("resolution")
+                }
+                if (!openRepair) add("exception")
                 if (job.checkoutAccessMethod != null) add("exception_release")
             }
             else -> emptyList()
         }
         actions.forEach { action ->
-            OutlinedButton(enabled = !model.busy, border = controlBorder(!model.busy), onClick = { noteAction = action }) { Text(operationLabel(action)) }
+            OutlinedButton(enabled = !model.busy, border = controlBorder(!model.busy), onClick = {
+                reviewedReport = if (worker) null else reportId
+                noteAction = action
+            }) { Text(operationLabel(action)) }
         }
 
         val earlier = evidence.filter { it.getInt("attempt") != attempt }
@@ -228,7 +237,7 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job, guide: Walkthrough?)
         },
         confirmButton = {
             Button(enabled = note.isNotBlank() && !model.busy, onClick = {
-                model.submitWork(action, note = note.trim())
+                model.submitWork(action, note = note.trim(), reportId = reviewedReport)
                 noteAction = null
                 note = ""
             }) { Text(operationLabel(action)) }

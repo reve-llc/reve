@@ -130,9 +130,11 @@ func (a *app) uploadFulfillmentPhoto(w http.ResponseWriter, r *http.Request, acc
 		a.respondWork(w, r, account, job, err)
 		return
 	}
+	var superseded bool
 	err = pgx.BeginFunc(ctx, a.db, func(tx pgx.Tx) error {
 		claim, err := check(tx)
 		if err != nil || replay {
+			superseded = !replay && (claim.FollowUp != "" || claim.Resolution != "" || claim.Purchased != nil)
 			return err
 		}
 		var mediaID string
@@ -155,6 +157,9 @@ func (a *app) uploadFulfillmentPhoto(w http.ResponseWriter, r *http.Request, acc
 			account.ID, input.ID)
 		return err
 	})
+	if superseded {
+		a.discardSupersededUpload(ctx, key)
+	}
 	a.respondWork(w, r, account, job, err)
 }
 

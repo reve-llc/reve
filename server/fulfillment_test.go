@@ -23,7 +23,7 @@ func TestPropertyFulfillmentPilot(t *testing.T) {
 		SELECT $1,id FROM users WHERE email='lucia@example.test'`, casaID); err != nil {
 		t.Fatal(err)
 	}
-	objects := &testStore{}
+	objects := &interleavedStore{testStore: &testStore{}}
 	server := &app{db: db, objects: objects, localHTTP: true}
 	do := workspaceTestRequester(t, server.handler())
 	signIn := workspaceTestSignIn(t, do, password)
@@ -206,6 +206,45 @@ func TestPropertyFulfillmentPilot(t *testing.T) {
 		}
 	})
 
+	t.Run("replenishment supersedes a pending receipt", func(t *testing.T) {
+		job := schedule(draft(villaID, techID, cleaning, ""))
+		claim := action(job, technician, 400, "pickup", map[string]any{"picked": []int{0, 1}}, 200).Supplies.Claims[0]
+		proposal := spend(401, villaID, claim.ID, "20", "", true, 201)
+		decide(402, proposal.ID, villaOwner, "approved")
+		path := "/api/v1/jobs/" + job + "/supplies/photo/" + pilotOperation(403) + "?kind=receipt&claimId=" + claim.ID + "&amount=20&currency=USD&quantity=3"
+		before := len(objects.files)
+		objects.afterPut = func() { schedule(draft(villaID, techID, repair, claim.ID)) }
+		for range 2 {
+			do("PUT", path, evidenceJPEG(t, color.White), technician, nil, 409)
+		}
+		if objects.afterPut != nil || len(objects.files) != before {
+			t.Fatal("receipt did not reach storage or remained after reassignment")
+		}
+	})
+
+	t.Run("check-in delivery clears its own shortage only", func(t *testing.T) {
+		configure(villaID, "guest_checkin", capped, linens[:1])
+		input := draft(villaID, techID, checkin, "")
+		input["prerequisiteJobId"], input["checkinMode"] = villa, "self"
+		job := schedule(input)
+		claim := action(job, technician, 500, "pickup", map[string]any{"picked": []int{0}, "blocksReadiness": true}, 200).Supplies.Claims[0]
+		proposal := spend(501, villaID, claim.ID, "20", "", true, 201)
+		decide(502, proposal.ID, villaOwner, "approved")
+		path := "/api/v1/jobs/" + job + "/supplies/photo/" + pilotOperation(503) + "?kind=receipt&claimId=" + claim.ID + "&amount=20&currency=USD&quantity=3"
+		do("PUT", path, evidenceJPEG(t, color.White), technician, nil, 200)
+		delivery := map[string]any{"claimId": claim.ID, "picked": []int{3}}
+		action(job, technician, 504, "claim_delivery", delivery, 409)
+		do("PUT", "/api/v1/jobs/"+villa+"/work/evidence/"+pilotOperation(505)+"?attempt=1&step=0&advance=true", evidenceJPEG(t, color.White), technician, nil, 200)
+		ready := request("GET", "/jobs/"+job+"/work", nil, technician, 200)
+		done := action(job, technician, 504, "claim_delivery", delivery, 200)
+		if ready.EntryGate.State != "blocked" || !ready.Supplies.Claims[0].DeliveryAllowed {
+			t.Fatalf("expected delivery only, got %+v", ready)
+		}
+		if done.Supplies.Claims[0].Resolution != "resolved" || done.EntryGate.State != "released" || done.State != workBlocked {
+			t.Fatalf("unexpected result after delivery: %+v", done)
+		}
+	})
+
 	t.Run("repair quote, technician scheduling and readiness", func(t *testing.T) {
 		checkinDraft := draft(casaID, techID, checkin, "")
 		checkinDraft["prerequisiteJobId"], checkinDraft["checkinMode"] = casa, "self"
@@ -232,6 +271,9 @@ func TestPropertyFulfillmentPilot(t *testing.T) {
 			t.Fatalf("approval and scheduled technician did not remain linked on an open claim: %+v", open)
 		}
 		action(repairJob, technician, 35, "repair_complete", map[string]any{"claimId": claim.ID}, 409)
+		request("POST", "/jobs/"+repairJob+"/work", operationInput{ID: pilotOperation(300), Attempt: 1, Kind: "flag", Note: "Need replacement parts"}, technician, 200)
+		request("POST", "/jobs/"+repairJob+"/work", operationInput{ID: pilotOperation(301), Attempt: 1, Kind: "exception", Note: "Parts ordered"}, manager, 409)
+		request("POST", "/jobs/"+repairJob+"/work", operationInput{ID: pilotOperation(302), Attempt: 1, Kind: "resume", Note: "Parts delivered"}, manager, 200)
 		step := 0
 		do("PUT", "/api/v1/jobs/"+repairJob+"/work/evidence/"+pilotOperation(136)+"?attempt=1&step=0", photo, technician, nil, 200)
 		request("POST", "/jobs/"+repairJob+"/work", operationInput{ID: pilotOperation(36), Attempt: 1, Kind: "step", Step: &step}, technician, 200)

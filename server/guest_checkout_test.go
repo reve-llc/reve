@@ -168,7 +168,7 @@ func verifyGuestCheckout(t *testing.T,
 	}
 	upload(villaCheckout, lucia, 0, 200)
 	post(villaCheckout, lucia, "step", &zero, "", "", 200)
-	post(villaCheckout, lucia, "block", nil, "Lockbox would not secure", "", 200)
+	firstReport := post(villaCheckout, lucia, "block", nil, "Lockbox would not secure", "", 200)
 	checkGate(villaCleaning, manager, "")
 	post(villaCheckout, manager, "resume", nil, "Worker will check the lockbox again", "", 200)
 	checkGate(villaCleaning, manager, "")
@@ -179,10 +179,18 @@ func verifyGuestCheckout(t *testing.T,
 	post(villaCheckout, lucia, "step", &lockbox, "", "", 200)
 	damageStep := 3
 	damageWork := upload(villaCheckout, lucia, damageStep, 200)
-	post(villaCheckout, lucia, "flag", nil, "Patio damage found", "", 200)
+	laterReport := post(villaCheckout, lucia, "flag", nil, "Patio damage found", "", 200)
 	media := "/api/v1/media/" + damageWork.Evidence[damageStep].MediaID
 	do("GET", media, nil, manager, nil, 200)
 	do("GET", media, nil, mateo, nil, 404)
-	post(villaCheckout, manager, "exception", nil, "Cleaning must wait for damage assessment", "", 200)
+	// The same attempt was resumed, then flagged for a different reason.
+	post(villaCheckout, manager, exceptionRelease, nil, "Stale client with no report", "", 409)
+	decision := map[string]any{"operationId": nextID(), "attempt": 1, "kind": exceptionRelease, "note": "Lockbox fixed", "reportId": firstReport.History[0].ReportID}
+	do("POST", jobs+"/"+villaCheckout.ID+"/work", decision, manager, nil, 409)
+	checkGate(villaCleaning, lucia, "")
+	decision["reportId"] = laterReport.History[2].ReportID
+	decision["kind"], decision["note"] = "exception", "Cleaning must wait for damage assessment"
+	do("POST", jobs+"/"+villaCheckout.ID+"/work", decision, manager, nil, 200)
+	do("POST", jobs+"/"+villaCheckout.ID+"/work", decision, manager, nil, 200)
 	checkGate(villaCleaning, lucia, "")
 }

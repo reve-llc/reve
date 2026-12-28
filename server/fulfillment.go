@@ -83,9 +83,10 @@ func confirmJobDelivery(ctx context.Context, tx pgx.Tx, job string, input supply
 	return err
 }
 
-func requireDeliveryAccess(ctx context.Context, tx pgx.Tx, job string) error {
+func requireDeliveryAccess(ctx context.Context, tx pgx.Tx, job, claim string) error {
 	var blocked bool
-	err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM job_entry_status WHERE job_id=$1 AND released_by IS NULL)`, job).Scan(&blocked)
+	err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM job_entry_status WHERE job_id=$1 AND released_by IS NULL
+		AND (delivery_claim_id IS NULL OR delivery_claim_id::text<>$2))`, job, claim).Scan(&blocked)
 	if err == nil && blocked {
 		return workConflict("Wait for the server to confirm that entry is released before confirming delivery.")
 	}
@@ -157,7 +158,7 @@ func applyFulfillment(ctx context.Context, tx pgx.Tx, account user, job, propert
 		if claim.Kind != "supplies" {
 			return workConflict("Only a supply claim can have a delivery.")
 		}
-		if err := requireDeliveryAccess(ctx, tx, job); err != nil {
+		if err := requireDeliveryAccess(ctx, tx, job, input.ClaimID); err != nil {
 			return err
 		}
 		available := sumQuantities(len(claim.Items), claim.Picked, claim.Purchased)

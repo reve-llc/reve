@@ -29,6 +29,8 @@ Open **Staffed check-in → View guest handover**. Read the arrival time and fol
 
 Open the job’s **Supplies and claims**. Check quantities and storage or inspect the repair evidence. Arrange a follow-up job where needed. Create a spending request with the reason and quote for [Owner review](../owner/FLOWS.md#decide-a-request). When eligible, authorize a Worker purchase within a stated limit. Review the receipt, delivery and reimbursement separately.
 
+For a claim marked **Handled in Supplies**, continue in **Supplies**. If a technician flags a repair, resume the job or request rework so the technician can finish the checklist and confirm the repair. Refresh and review any newer report before deciding.
+
 ## Connect a booking source
 
 On web, open **Properties → Booking accounts**. Choose **Synthetic** for rehearsal or **Production** for an [approved source](../../booking-pilot.md#production-source-rehearsal). Confirm a matching unit and configure each method. Check **Synchronization** and each feed before relying on dates. Verify production availability directly on the channel. Revoke a single method to stop it independently.

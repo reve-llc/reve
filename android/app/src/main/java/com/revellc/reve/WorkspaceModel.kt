@@ -1084,12 +1084,12 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    internal fun submitWork(kind: String, step: Int? = null, note: String? = null) {
+    internal fun submitWork(kind: String, step: Int? = null, note: String? = null, reportId: String? = null) {
         val user = account ?: return
         val key = token ?: return
         val id = job?.id ?: return
         val snapshot = work ?: return
-        val operation = PendingOperation(id, snapshot.getInt("attempt"), kind, step, note)
+        val operation = PendingOperation(id, snapshot.getInt("attempt"), kind, step, note, reportId = reportId)
         submitOperation(user, key, operation)
     }
 

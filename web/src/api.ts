@@ -53,7 +53,7 @@ export type WorkerClaim = {
   id: string; kind: "supplies" | "service" | "repair"; items: SupplyItem[]; note: string; worker: string; createdAt: string;
   resolution?: "resolved" | "follow_up" | "spending_request"; resolutionNote?: string; resolvedBy?: string; resolvedAt?: string;
   followUpJobId?: string; spendingRequestId?: string;
-  tracked?: boolean; linked?: boolean; assignedHere?: boolean; storageShort?: boolean; blocksReadiness?: boolean;
+  tracked?: boolean; linked?: boolean; assignedHere?: boolean; inventoryLinked?: boolean; deliveryAllowed?: boolean; storageShort?: boolean; blocksReadiness?: boolean;
   picked?: number[]; delivered?: number[]; purchased?: number[]; problemPhotoId?: string;
   spendingStatus?: "pending" | "approved" | "declined";
   purchase?: { eligible: boolean[]; currency: string; limit: string; status: "pending" | "declined" | "authorized" | "unavailable" };
@@ -91,7 +91,7 @@ export type JobWork = {
   attempt: number; state: WorkState; completedSteps: number; completedAt?: string;
   checkinOutcome?: "staffed_handoff" | "ready_for_self_checkin";
   evidence: { mediaId: string; operationId: string; attempt: number; step: number; kind: EvidenceKind }[];
-  history: { attempt: number; kind: WorkAction; actor: string; note: string; at: string }[];
+  history: { reportId?: string; attempt: number; kind: WorkAction; actor: string; note: string; at: string }[];
   supplies: { mode: FulfillmentPolicy["mode"]; pickup?: { picked: number[]; delivered?: number[]; confirmedAt: string }; claims: WorkerClaim[] };
   visit: JobVisit;
   entryGate?: EntryGate;

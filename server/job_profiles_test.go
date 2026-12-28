@@ -119,6 +119,20 @@ func TestJobProfiles(t *testing.T) {
 	assign := map[string]string{"workerId": mateo}
 	do("PUT", meter+"/assignment", assign, worker, nil, 403)
 	do("PUT", meter+"/assignment", map[string]string{"workerId": lucia}, manager, nil, 409)
+	// An inspection can precede staffing. The worker and inspector
+	// profiles of the same person cannot fill both roles by default.
+	var inspector string
+	if err := db.QueryRow(ctx, `INSERT INTO users(login_id,name,role) VALUES ($1,'Mateo','inspector') RETURNING id`, mateo).Scan(&inspector); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `INSERT INTO property_members(property_id,user_id) VALUES($1,$2)`, casaID, inspector); err != nil {
+		t.Fatal(err)
+	}
+	do("POST", "/api/v1/inspections", inspectionChange{Operation: pilotOperation(700), Action: "assign", Job: all["Read meter"].ID, Inspector: inspector, Required: true, Note: "Verify reading"}, manager, nil, 200)
+	do("PUT", meter+"/assignment", assign, manager, nil, 409)
+	if _, err := db.Exec(ctx, `INSERT INTO review_policy_events(property_id,operation,allowed,reason) VALUES($1,'inspection',true,'Single staff pilot')`, casaID); err != nil {
+		t.Fatal(err)
+	}
 	do("PUT", meter+"/assignment", assign, manager, nil, 200)
 	do("PUT", meter+"/assignment", assign, manager, nil, 409)
 	do("GET", meter, nil, worker, nil, 200)

@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/url"
 	"os"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
@@ -28,6 +29,17 @@ type storedObject struct {
 type objectStore interface {
 	open(ctx context.Context, key, byteRange string, head bool) (storedObject, error)
 	put(ctx context.Context, key, contentType string, body io.ReadSeeker, length int64) error
+	remove(ctx context.Context, key string) error
+}
+
+// Only discard pending uploads after a permanent conflict observed under
+// the job lock. An ambiguous commit or retryable failure must keep its key.
+func (a *app) discardSupersededUpload(ctx context.Context, key string) {
+	cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer cancel()
+	if err := a.objects.remove(cleanup, key); err != nil {
+		slog.Warn("could not remove superseded upload", "key", key, "error", err)
+	}
 }
 
 type s3Store struct {
@@ -101,6 +113,11 @@ func (s *s3Store) put(ctx context.Context, key, contentType string, body io.Read
 	_, err := s.client.PutObject(ctx, &s3.PutObjectInput{
 		Bucket: &s.bucket, Key: &key, ContentType: &contentType, Body: body, ContentLength: &length,
 	})
+	return err
+}
+
+func (s *s3Store) remove(ctx context.Context, key string) error {
+	_, err := s.client.DeleteObject(ctx, &s3.DeleteObjectInput{Bucket: &s.bucket, Key: &key})
 	return err
 }
 

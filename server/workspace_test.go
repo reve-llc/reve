@@ -24,6 +24,13 @@ type testStore struct {
 	files map[string][]byte
 }
 
+func (s *testStore) remove(_ context.Context, key string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.files, key)
+	return nil
+}
+
 func (s *testStore) put(_ context.Context, key, _ string, body io.ReadSeeker, length int64) error {
 	content, err := io.ReadAll(body)
 	if err != nil {

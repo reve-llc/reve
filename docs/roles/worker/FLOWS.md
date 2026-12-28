@@ -25,7 +25,7 @@ On Android, select **Download job** while online. Resolve any missing examples. 
 
 1. Open **Claims → job → Supplies and claims**. Review the pick list and confirm pickup. Choose **Request supplies**, **Report a repair** or **Request extra service**. For a repair, adding the photo sends the request.
 2. Check the [Admin response](../admin/FLOWS.md#handle-a-claim) and follow-up job. If a purchase is authorized, check the limit and eligible quantities. Enter purchased quantities and receipt total, then photograph all four corners to send for review.
-3. Confirm delivery and track reimbursement separately. In the browser sample, check the 850.00 DOP receipt and **Review inspection**. Use Android for real submission and sync checks.
+3. Confirm delivery and track reimbursement separately. If your shortage is the only remaining check-in hold, you can confirm its delivery. Wait for the Admin to resume the blocked checklist. In the browser sample, check the 850.00 DOP receipt and **Review inspection**. Use Android for real submission and sync checks.
 
 ## Correct returned work
 
