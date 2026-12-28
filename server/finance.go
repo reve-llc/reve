@@ -112,7 +112,11 @@ func (a *app) finance(w http.ResponseWriter, r *http.Request, u user) {
 	}
 	raw, _ := json.Marshal(c)
 	fingerprint := sha256.Sum256(raw)
-	c.Account = reconciliation.Normalize(c.Account)
+	// Reports sends the stored account verbatim. Storage issues use a
+	// generated mixed-case identifier, including in existing posted history.
+	if company, storage := strings.CutPrefix(c.Account, "Storage "); c.Action != "close" || !storage || !validID(company) {
+		c.Account = reconciliation.Normalize(c.Account)
+	}
 	c.Note = strings.TrimSpace(c.Note)
 	if strings.HasPrefix(c.Account, "MOCK:") || len(c.Account) > 150 {
 		writeError(w, 400, "Use a real account identifier.")

@@ -935,7 +935,12 @@ function Closing({ book, send }: { book: Book; send: Send }) {
     [currency, choose] = useState("DOP"),
     [date, through] = useState("");
   const rows = book.items.filter((t) => t.account === account && t.currency === currency && t.booked <= date);
-  const pending = rows.filter((t) => !t.posted).length;
+  // The queue belongs to the importing Admin. Posted bank lines also
+  // include movements recorded by a previous Admin on the same account.
+  const pending = rows.filter((t) => !t.posted);
+  const posted = book.lines.filter(
+    (line) => line.account === "bank/" + account && line.currency === currency && line.booked <= date,
+  );
   return (
     <details>
       <summary>Verify balance and publish statements</summary>
@@ -983,14 +988,11 @@ function Closing({ book, send }: { book: Book; send: Send }) {
         </label>
         <p>
           Reconstructed balance{" "}
-          {money(
-            sum(rows, (t) => t.amount),
-            currency,
-          )}{" "}
-          · {pending} unposted
+          {money(sum(posted, (t) => t.amount) + sum(pending, (t) => t.amount), currency)} · {pending.length}{" "}
+          unposted in your queue
         </p>
         <p>Closing locks all entries through this date. Record later adjustments in an open period.</p>
-        <button disabled={!rows.length || !!pending}>Verify and publish</button>
+        <button disabled={!rows.length || pending.length > 0}>Verify and publish</button>
       </form>
     </details>
   );

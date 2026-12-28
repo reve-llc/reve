@@ -72,7 +72,8 @@ func (a *app) access(ctx context.Context, u user) (workspaceAccess, error) {
    LEFT JOIN jobs j ON j.id=c.job_id WHERE m.user_id=u.id AND
    (u.role='manager' OR u.role='owner' AND c.job_id IS NULL OR u.role='worker' AND j.worker_id=u.id AND j.withdrawn_at IS NULL) ORDER BY 1),
  ARRAY(SELECT s.id::text FROM spending_requests s JOIN property_members m ON m.property_id=s.property_id
-   WHERE m.user_id=u.id AND u.role IN ('manager','owner') ORDER BY 1),
+   WHERE m.user_id=u.id AND (u.role='manager' OR u.role='owner' AND (s.charge_terms IS NULL
+     OR EXISTS(SELECT FROM finance_terms a WHERE a.id=s.charge_terms AND a.owner_id=u.id))) ORDER BY 1),
  ARRAY(SELECT r.id::text FROM income_receipts r JOIN property_members m ON m.property_id=r.property_id
    WHERE m.user_id=u.id AND u.role IN ('manager','owner') ORDER BY 1)
  FROM users u WHERE coalesce(u.login_id,u.id)=$1 AND EXISTS(SELECT FROM property_members WHERE user_id=u.id)
