@@ -44,7 +44,7 @@ function JobWorkContent({ initial, path, job, role, refresh }: {
   const [work, setWork] = useState(initial);
   const steps = job.checklist?.steps;
   return <>
-    {steps && <JobWorkPanel path={path} work={work} setWork={setWork} job={job} steps={steps} role={role} refresh={refresh} />}
+    {steps && <JobWorkPanel key={work.history.at(-1)?.reportId} path={path} work={work} setWork={setWork} job={job} steps={steps} role={role} refresh={refresh} />}
     {role === "worker" && steps ? <details open={location.hash.startsWith("#claim-")}>
       <summary>Visit, supplies and claims</summary>
       <JobVisitPanel jobId={job.id} initial={work.visit} worker />
@@ -72,7 +72,10 @@ function JobWorkPanel({ path, work, setWork, job, steps, role, refresh }: {
   const current = work.completedSteps;
   const status = job.kind === "task" && work.state === "completed" ? "Task completed" : work.checkinOutcome ? checkinOutcomeLabel[work.checkinOutcome] :
     job.checkoutAccessMethod && work.state === "completed" ? "Checkout verified" : workStateLabel[work.state];
-  const managerActions: WorkAction[] = ["resume", "rework", "exception"];
+  const managerActions: WorkAction[] = ["resume", "rework"];
+  if (!work.supplies.claims.some(claim => claim.linked && claim.tracked && claim.kind === "repair" && !claim.resolution)) {
+    managerActions.push("exception");
+  }
   if (job.checkoutAccessMethod) managerActions.push("exception_release");
 
   async function run(request: () => Promise<JobWork>) {
@@ -91,7 +94,8 @@ function JobWorkPanel({ path, work, setWork, job, steps, role, refresh }: {
   }
 
   async function mutate(kind: WorkAction, extra: { step?: number; note?: string }) {
-    const fields = { attempt: work.attempt, kind, ...extra };
+    const reportId = role === "manager" ? work.history.at(-1)?.reportId : undefined;
+    const fields = { attempt: work.attempt, kind, reportId, ...extra };
     const key = JSON.stringify(fields);
     if (outstanding.current.key !== key) outstanding.current = { key, id: crypto.randomUUID() };
     if (await run(() => api(path, { method: "POST", body: { operationId: outstanding.current.id, ...fields } }))) {

@@ -251,7 +251,7 @@ func (s *stockSession) countRows() error {
 				if current != j.Attempt {
 					return invalidStock
 				}
-				if err := requireDeliveryAccess(s.Context, s.tx, s.job); err != nil {
+				if err := requireDeliveryAccess(s.Context, s.tx, s.job, ""); err != nil {
 					return err
 				}
 				for _, f := range fields {

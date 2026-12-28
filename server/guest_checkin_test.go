@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -116,6 +117,33 @@ func verifyGuestCheckin(t *testing.T,
 	schedule("Unknown mode", casaID, "Mateo Cruz", checkin, "automatic", "", 400)
 	schedule("Mode on cleaning", casaID, "Mateo Cruz", cleaning, "self", "", 400)
 	clean := schedule("Clean Casa before check-in", casaID, "Mateo Cruz", cleaning, "", "", 201)
+	// A reservation update can add a cleaning prerequisite without updating
+	// the job row. A waiting acceptance must see the newly committed gate.
+	late := schedule("Check-in awaiting a schedule update", casaID, "Mateo Cruz", checkin, "staffed", "", 201)
+	ctx := t.Context()
+	scheduler, err := db.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer scheduler.Rollback(ctx)
+	if _, err := scheduler.Exec(ctx, `SELECT id FROM jobs WHERE id=$1 FOR UPDATE`, late.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := scheduler.Exec(ctx, `INSERT INTO job_entry_requirements(job_id,prerequisite_job_id,property_id,requirement) VALUES($1,$2,$3,'cleaning')`, late.ID, clean.ID, casaID); err != nil {
+		t.Fatal(err)
+	}
+	result := make(chan error, 1)
+	go func() {
+		result <- pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
+			target, err := lockWorkTarget(ctx, tx, user{ID: workerIDs["Mateo Cruz"], Role: "worker"}, late.ID)
+			if err == nil && !target.entryBlocked {
+				return fmt.Errorf("accepted a stale entry gate")
+			}
+			return err
+		})
+	}()
+	commitWhileWaiting(t, scheduler, result)
+
 	staffed := schedule("Staffed Casa check-in", casaID, "Mateo Cruz", checkin, "staffed", clean.ID, 201)
 	checkPlan(staffed, "staffed", "Inspect the guest rooms", "Photograph the prepared entry",
 		"Confirm property readiness", "Record access handoff")

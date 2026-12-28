@@ -55,6 +55,12 @@ data class PropertyChecklistSettings(
     val instructions: String, val problemSpots: List<String>, val evidenceSteps: List<ChecklistStep> = emptyList(),
     val supplies: List<SupplyItem> = emptyList(), val fulfillment: FulfillmentPolicy? = null, val accessInstructions: String? = null
 )
+// Every service form edits the same property-wide policy and entry text.
+internal fun PropertyChecklistSettings.changesFrom(original: PropertyChecklistSettings) = copy(
+    fulfillment = fulfillment.takeUnless { it == (original.fulfillment ?: FulfillmentPolicy()) },
+    accessInstructions = accessInstructions.takeUnless { it == original.accessInstructions.orEmpty() }
+)
+
 data class FulfillmentPolicy(
     val mode: String = "storage_only", val storage: String = "", val eligibleItems: List<String> = emptyList(),
     val cap: String = "", val currency: String = ""
@@ -250,7 +256,8 @@ private fun PropertyInstructionsForm(
             val items = if (capped) eligible.lineSequence().map(String::trim).filter(String::isNotEmpty).toList() else emptyList()
             val fulfillment = FulfillmentPolicy(mode, storage, items, if (capped) cap else "", if (capped) currency else "")
             model.savePropertySettings(propertyId, service,
-                PropertyChecklistSettings(instructions, entries, evidenceSteps, supplies.map(SupplyDraft::item), fulfillment, entry))
+                PropertyChecklistSettings(instructions, entries, evidenceSteps, supplies.map(SupplyDraft::item),
+                    fulfillment, entry).changesFrom(settings))
         }) { Text("Save property settings") }
 }
 

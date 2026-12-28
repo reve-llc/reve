@@ -124,6 +124,18 @@ func TestStockLifecycle(t *testing.T) {
 	}
 	run(path, worker, "count", visit.ID, counts...)
 	run(stock, admin, "correct", "Spoon", "found", "7", "reason", "Recount")
+	var reported jobWork
+	decodeSchedulingResponse(t, do("POST", "/api/v1/jobs/"+visit.ID+"/supplies", supplyAction{ID: id(), Kind: "supplies", Items: []supplyItem{{Name: "Spoon", Quantity: 1}}}, worker, nil, 200), &reported)
+	var target string
+	check(db.QueryRow(ctx, `SELECT t.id FROM stock_targets t JOIN stock_catalog i ON i.id=t.item WHERE t.property=$1 AND i.name='Spoon'`, casaID).Scan(&target))
+	run(stock, admin, "link", reported.Supplies.Claims[0].ID, "target", target)
+	for _, actor := range []string{admin, worker} {
+		var linked jobWork
+		decodeSchedulingResponse(t, do("GET", "/api/v1/jobs/"+visit.ID+"/work", nil, actor, nil, 200), &linked)
+		if c := linked.Supplies.Claims[0]; !c.InventoryLinked || c.AssignedHere || c.Linked || c.Resolution != "" {
+			t.Fatalf("unexpected inventory status: %+v", c)
+		}
+	}
 	if len(get(queue, worker)) != 2 {
 		t.Fatal(get(queue, worker))
 	}

@@ -227,7 +227,8 @@ func TestFixedWalkthroughAcrossWorkers(t *testing.T) {
 		SELECT $1,id FROM users WHERE email='lucia@example.test'`, casaID); err != nil {
 		t.Fatal(err)
 	}
-	server := &app{db: db, objects: &testStore{}, localHTTP: true}
+	objects := &interleavedStore{testStore: &testStore{}}
+	server := &app{db: db, objects: objects, localHTTP: true}
 	do := workspaceTestRequester(t, server.handler())
 	signIn := workspaceTestSignIn(t, do, password)
 	manager, first, next := signIn("manager@example.test"), signIn("mateo@example.test"), signIn("lucia@example.test")
@@ -282,6 +283,23 @@ func TestFixedWalkthroughAcrossWorkers(t *testing.T) {
 		saved := take(6, 1, video, 200)
 		if saved.CompletedSteps != 2 || len(saved.Evidence) != 2 || saved.State != workCompleted {
 			t.Fatalf("video did not finish: %+v", saved)
+		}
+	}
+	for i, advance := range []string{"", "&advance=true"} {
+		path := schedule("mateo@example.test")
+		capture := func(n int) string {
+			return path + "/evidence/" + pilotOperation(800+i*2+n) + "?attempt=1&step=0" + advance
+		}
+		winner := evidenceJPEG(t, color.Black)
+		before := len(objects.files)
+		objects.afterPut = func() { do("PUT", capture(1), winner, first, nil, 200) }
+		do("PUT", capture(0), evidenceJPEG(t, color.White), first, nil, 409)
+		accepted := read(path, first)
+		if len(objects.files) != before+1 || len(accepted.Evidence) != 1 {
+			t.Fatal("lost or duplicated a concurrent capture")
+		}
+		if result := do("GET", "/api/v1/media/"+accepted.Evidence[0].MediaID, nil, first, nil, 200); !bytes.Equal(result.Body.Bytes(), winner) {
+			t.Fatal("lost winning evidence")
 		}
 	}
 	original := schedule("mateo@example.test")

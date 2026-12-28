@@ -64,6 +64,22 @@ func (s *gcsStore) open(ctx context.Context, key, byteRange string, head bool) (
 	}
 }
 
+func (s *gcsStore) remove(ctx context.Context, key string) error {
+	req, err := s.request(ctx, http.MethodDelete, key, nil)
+	if err != nil {
+		return err
+	}
+	response, err := s.client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusNoContent && response.StatusCode != http.StatusNotFound {
+		return fmt.Errorf("Cloud Storage deletion returned HTTP %d", response.StatusCode)
+	}
+	return nil
+}
+
 func (s *gcsStore) put(ctx context.Context, key, contentType string, body io.ReadSeeker, length int64) error {
 	req, err := s.request(ctx, http.MethodPut, key, body)
 	if err != nil {

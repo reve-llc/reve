@@ -338,7 +338,9 @@ private fun ClaimRecord(
                 }
             }
         }
-        if (manager && source && resolution.isBlank() && followUp.isBlank()) {
+        if (claim.optBoolean("inventoryLinked") && resolution.isBlank()) {
+            Text("Handled in Supplies")
+        } else if (manager && source && resolution.isBlank() && followUp.isBlank()) {
             if (!tracked) OutlinedButton(enabled = editable, onClick = { resolving = true }) { Text("Resolve claim") }
             if (spendStatus.isBlank() || spendStatus == "approved" || purchase != null) {
                 TextButton(onClick = { model.open(Page.ScheduleJob(job.propertyId, id), rememberCurrent = true) }) {
@@ -380,7 +382,7 @@ private fun ClaimRecord(
                 if (purchase?.optString("status") == "authorized" && reimbursement == null && queuedPurchase == null) {
                     ReceiptForm(model, job.id, id, items, purchase, editable)
                 }
-                if (canDeliver && ownPending.none { it.kind == "claim_delivery" }) {
+                if ((canDeliver || claim.optBoolean("deliveryAllowed")) && ownPending.none { it.kind == "claim_delivery" }) {
                     val limits = items.indices.map {
                         picked.quantity(it) + purchased.quantity(it) + queuedPickup.quantity(it) + queuedPurchase.quantity(it) - delivered.quantity(it)
                     }

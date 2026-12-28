@@ -96,6 +96,7 @@ func (a *app) uploadJobEvidence(w http.ResponseWriter, r *http.Request, account 
 		return
 	}
 
+	var superseded bool
 	err = pgx.BeginFunc(ctx, a.db, func(tx pgx.Tx) error {
 		target, err := lockWorkTarget(ctx, tx, account, job)
 		if err != nil {
@@ -106,6 +107,7 @@ func (a *app) uploadJobEvidence(w http.ResponseWriter, r *http.Request, account 
 			return err
 		}
 		if err := validateEvidenceTarget(ctx, tx, job, target, upload); err != nil {
+			superseded = target.work.Attempt > input.Attempt || target.work.CompletedSteps > step || errors.Is(err, errStepCaptured)
 			return err
 		}
 		var mediaID string
@@ -128,6 +130,9 @@ func (a *app) uploadJobEvidence(w http.ResponseWriter, r *http.Request, account 
 		}
 		return saveWork(ctx, tx, job, target)
 	})
+	if superseded {
+		a.discardSupersededUpload(ctx, key)
+	}
 	a.respondWork(w, r, account, job, err)
 }
 
@@ -147,6 +152,8 @@ func (a *app) reserveEvidence(ctx context.Context, account user, job string, upl
 	return operation, err
 }
 
+var errStepCaptured = workConflict("This step already has a capture. Refresh the job.")
+
 func validateEvidenceTarget(ctx context.Context, tx pgx.Tx, job string, target workTarget, upload evidenceUpload) error {
 	input := upload.input
 	if target.work.Attempt != input.Attempt {
@@ -163,7 +170,7 @@ func validateEvidenceTarget(ctx context.Context, tx pgx.Tx, job string, target w
 	// must not both become visible. Identical retries were handled earlier.
 	accepted, err := hasCapture(ctx, tx, job, input.Attempt, *input.Step, upload.kind)
 	if accepted {
-		return workConflict("This step already has a capture. Refresh the job.")
+		return errStepCaptured
 	}
 	return err
 }

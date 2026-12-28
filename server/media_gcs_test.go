@@ -34,6 +34,17 @@ func TestGCSStore(t *testing.T) {
 			t.Fatal(err)
 		}
 	})
+	for _, status := range []int{http.StatusNoContent, http.StatusNotFound, http.StatusForbidden} {
+		store := gcsStore{bucket: "private-media", client: &http.Client{Transport: gcsTransport(func(req *http.Request) (*http.Response, error) {
+			if req.Method != http.MethodDelete || req.URL.String() != objectURL {
+				t.Fatalf("unexpected delete: %s %s", req.Method, req.URL)
+			}
+			return &http.Response{StatusCode: status, Body: http.NoBody}, nil
+		})}}
+		if err := store.remove(ctx, key); (err != nil) != (status == http.StatusForbidden) {
+			t.Fatalf("delete returned %v for status %d", err, status)
+		}
+	}
 	for _, tc := range []struct {
 		name, method, byteRange string
 		head                    bool

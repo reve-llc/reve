@@ -31,6 +31,8 @@ type supplyPickup struct {
 }
 
 type workerClaim struct {
+	InventoryLinked bool           `json:"inventoryLinked,omitempty"`
+	DeliveryAllowed bool           `json:"deliveryAllowed,omitempty"`
 	Tracked         bool           `json:"tracked,omitempty"`
 	Linked          bool           `json:"linked,omitempty"`
 	AssignedHere    bool           `json:"assignedHere,omitempty"`
@@ -192,7 +194,7 @@ func (a *app) updateJobSupplies(w http.ResponseWriter, r *http.Request, account 
 		case "pickup":
 			err = confirmPickup(ctx, tx, id, property, account.ID, pickList, input)
 		case "delivery":
-			if err := requireDeliveryAccess(ctx, tx, id); err != nil {
+			if err := requireDeliveryAccess(ctx, tx, id, ""); err != nil {
 				return err
 			}
 			err = confirmJobDelivery(ctx, tx, id, input)
@@ -330,7 +332,9 @@ const jobSupplySnapshot = `jsonb_build_object(
 			'createdAt',claim.created_at,'resolution',claim.resolution,'resolutionNote',claim.resolution_note,
 			'resolvedBy',resolver.name,'resolvedAt',claim.resolved_at,
 			'tracked',claim.tracked,'linked',claim.job_id<>j.id,
-			'assignedHere',j.id=COALESCE(claim.follow_up_job_id,claim.job_id),
+			'inventoryLinked',inventory.claim IS NOT NULL,
+			'assignedHere',inventory.claim IS NULL AND j.id=COALESCE(claim.follow_up_job_id,claim.job_id),
+			'deliveryAllowed',EXISTS(SELECT FROM job_entry_status g WHERE g.job_id=j.id AND g.delivery_claim_id=claim.id),
 			'storageShort',claim.storage_short,'blocksReadiness',claim.blocks_readiness,
 			'picked',claim.picked,'delivered',claim.delivered,'purchased',reimbursement.quantities,
 			'problemPhotoId',CASE WHEN $2='manager' OR claim.worker_id=$1 THEN claim.problem_photo_id END,
@@ -351,6 +355,7 @@ const jobSupplySnapshot = `jsonb_build_object(
 				'submittedAt',reimbursement.submitted_at,'reviewedAt',reimbursement.reviewed_at,'paidAt',reimbursement.paid_at)
 				END) ORDER BY claim.created_at,claim.id)
 		FROM worker_claims claim JOIN users worker ON worker.id=claim.worker_id
+		LEFT JOIN stock_claim_links inventory ON inventory.claim=claim.id
 		LEFT JOIN users resolver ON resolver.id=claim.resolved_by
 		LEFT JOIN spending_requests spending ON spending.id=claim.spending_request_id
 		LEFT JOIN spending_decisions decision ON decision.request_id=spending.id

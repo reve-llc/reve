@@ -325,6 +325,17 @@ func (a *app) assignJob(w http.ResponseWriter, r *http.Request, account user) {
 		if tag.RowsAffected() != 1 {
 			return workConflict("Job or worker unavailable. Refresh the job to check its assignment.")
 		}
+		// Assignment now holds the job lock. Read inspections again in case
+		// an inspector was assigned while this transaction waited.
+		var conflict bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM inspections i JOIN jobs j ON j.id=i.job_id
+			WHERE j.id=$1 AND i.state<>'passed'
+			AND NOT independent_review(j.property_id,'inspection',i.inspector,j.worker_id))`, id).Scan(&conflict); err != nil {
+			return err
+		}
+		if conflict {
+			return workConflict("Choose a different worker. This person is assigned to inspect the job.")
+		}
 		result, err = queryJob(ctx, tx, account, id)
 		return err
 	})

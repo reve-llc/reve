@@ -136,6 +136,7 @@ function PropertyInstructionsForm({
   const api = useApi();
   const { save, saving, error } = useSave();
   const [saved, setSaved] = useState(false);
+  const shared = useRef({ entry: settings.accessInstructions ?? "", policy: settings.fulfillment });
   const [mode, setMode] = useState<FulfillmentPolicy["mode"]>(settings.fulfillment?.mode ?? "storage_only");
   const [evidenceSteps, setEvidenceSteps] = useState<ChecklistStep[]>(settings.evidenceSteps ?? []);
   const [supplies, setSupplies] = useState<SupplyRow[]>(
@@ -156,7 +157,17 @@ function PropertyInstructionsForm({
       fulfillment.currency = String(fields.get("currency")).trim();
     }
     void save(async () => {
-      await api(path, { method: "PUT", body: { accessInstructions, instructions, problemSpots, evidenceSteps, supplies: supplyItems(supplies), fulfillment } });
+      // Other service forms edit these same property fields. Send only changes.
+      const previous = shared.current.policy;
+      const changed = mode !== (previous?.mode ?? "storage_only") || fulfillment.storage !== (previous?.storage ?? "") ||
+        fulfillment.cap !== previous?.cap || fulfillment.currency !== previous?.currency ||
+        fulfillment.eligibleItems?.join("\n") !== previous?.eligibleItems?.join("\n");
+      await api(path, { method: "PUT", body: {
+        instructions, problemSpots, evidenceSteps, supplies: supplyItems(supplies),
+        accessInstructions: accessInstructions === shared.current.entry ? undefined : accessInstructions,
+        fulfillment: changed ? fulfillment : undefined,
+      } });
+      shared.current = { entry: accessInstructions, policy: fulfillment };
       setSaved(true);
     });
   }

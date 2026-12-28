@@ -167,6 +167,7 @@ export function JobSupplies({ job, work, role, onChange }: { job: Job; work: Job
               {claim.resolvedBy && ` by ${claim.resolvedBy}`}
               {claim.resolvedAt && ` · ${scheduleDate(claim.resolvedAt)}`}
               {claim.resolutionNote && ` · ${claim.resolutionNote}`}
+              {open && claim.inventoryLinked && " · Handled in Supplies"}
               {open && claim.blocksReadiness && " · Blocks guest readiness"}
               {claim.spendingStatus && ` · ${spendingLabel[claim.spendingStatus]}`}
             </p>
@@ -189,7 +190,7 @@ export function JobSupplies({ job, work, role, onChange }: { job: Job; work: Job
               {claim.spendingRequestId && <Link to={`/workspace/spending/${claim.spendingRequestId}`}>View spending request</Link>}
               {source && <ChatAction label="Discuss claim" context={{ scope: "job", reference: { kind: "claim", id: claim.id } }} />}
             </div>
-            {manager && source && open && !claim.followUpJobId && <div className="work-actions">
+            {manager && source && open && !claim.inventoryLinked && !claim.followUpJobId && <div className="work-actions">
               {!claim.tracked && <button className="secondary" type="button" disabled={busy}
                 onClick={() => setResolution(claim.id)}>Resolve claim</button>}
               {!claim.spendingStatus || claim.spendingStatus === "approved" || claim.purchase ? <Link
@@ -278,7 +279,7 @@ function WorkerFulfillment({ claim, work, busy, send }: {
       {receipt ? <button type="button" className="secondary" onClick={() => setReceipt(undefined)}>Retake receipt photo</button>
         : <LiveCapture kind="photo" busy={busy} onUse={file => { setReceipt(file); return true; }} />}
     </QuantityForm>}
-    {work.entryGate?.state !== "blocked" && <QuantityForm key={JSON.stringify(claim.delivered)} items={claim.items}
+    {(work.entryGate?.state !== "blocked" || claim.deliveryAllowed) && <QuantityForm key={JSON.stringify(claim.delivered)} items={claim.items}
       limits={claim.items.map((_, i) => (claim.picked?.[i] ?? 0) + (claim.purchased?.[i] ?? 0) - (claim.delivered?.[i] ?? 0))}
       label="Delivered" action="Confirm delivery" busy={busy} onSubmit={(picked) => send({ kind: "claim_delivery", claimId, picked })} />}
   </>;
