@@ -6,6 +6,9 @@ import { Icon } from "./dusk";
 
 type Property = typeof properties[number];
 const images = import.meta.glob<string>("./portfolio/*.webp", { eager: true, import: "default" });
+const thumbnails = import.meta.glob<string>("./portfolio/*.webp", {
+  eager: true, import: "default", query: "?w=192&quality=72",
+});
 const areas = [...new Set(properties.map(p => p.area))].sort();
 const kinds = [...new Set(properties.map(p => p.kind))].sort();
 
@@ -29,9 +32,9 @@ const collection = [
   ...properties.filter(p => !priority.includes(p.code)),
 ];
 
-function photo(p: Property, number = covers[p.code] ?? 1) {
+function photo(p: Property, number = covers[p.code] ?? 1, sources = images) {
   const prefix = "./portfolio/" + p.code + "-";
-  return images[prefix + String(number).padStart(2, "0") + ".webp"] ?? images[prefix + "01.webp"];
+  return sources[prefix + String(number).padStart(2, "0") + ".webp"] ?? sources[prefix + "01.webp"];
 }
 
 function codes(p: Property) {
@@ -115,7 +118,7 @@ function Featured() {
         <div className="slides" ref={strip}>
           {featured.map((item, i) => <button key={item.code} aria-label={"Show " + item.title}
             aria-pressed={i === index} onClick={() => setIndex(i)}>
-            <img src={photo(item.property, item.photo)} alt="" />
+            <img src={photo(item.property, item.photo, thumbnails)} fetchPriority="low" alt="" />
           </button>)}
         </div>
         <div className="transport">
@@ -162,7 +165,7 @@ function Gallery({ property: p }: { property: Property }) {
     <div ref={strip} className="strip">
       {Array.from({ length: p.photoCount }, (_, i) => <button key={i} aria-label={"Photo " + (i + 1)}
         aria-pressed={number === i + 1} onClick={() => setIndex(i)}>
-        <img src={photo(p, i + 1)} loading="lazy" alt="" />
+        <img src={photo(p, i + 1, thumbnails)} fetchPriority="low" loading="lazy" alt="" />
       </button>)}
     </div>
     <dialog ref={viewer} className="photo-viewer" aria-label={p.name}
