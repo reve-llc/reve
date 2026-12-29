@@ -320,6 +320,9 @@ func (a *app) serveWeb(w http.ResponseWriter, r *http.Request) {
 		if fingerprintedAsset.MatchString(path) {
 			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		}
+		if a.serveCompressed(w, r) {
+			return
+		}
 		http.ServeFileFS(w, r, os.DirFS(a.webDir), strings.TrimPrefix(path, "/"))
 	default:
 		http.NotFound(w, r)
