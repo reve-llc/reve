@@ -461,7 +461,7 @@ function App() {
   const signedIn = state.user !== null;
   return <Routes>
     <Route path="/" element={<Navigate replace to={location.hash === "#pilot" ? "/stays#pilot" : "/properties" + location.search} />} />
-    <Route element={<div className="rentals-site"><RentalsHeader signedIn={signedIn} /><Outlet /><AgencyFooter /></div>}>
+    <Route element={<div className="dusk"><Outlet /><AgencyFooter signedIn={signedIn} /></div>}>
       <Route path="/properties" element={<Sales />} />
       <Route path="/properties/property/:id" element={<Sales />} />
       <Route path="/contacto" element={<Agency />} />

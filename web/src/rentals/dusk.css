@@ -1,0 +1,217 @@
+@font-face {
+  font-family: Marcellus;
+  src: url(./marcellus-400-latin.woff2);
+  font-display: swap;
+}
+
+.dusk {
+  --page: #191b19;
+  --ink: #fffcf2;
+  --hover: var(--ink);
+  --btn: #f7d8a0;
+  --contrast: #251a0a;
+  --rule: color-mix(in srgb, var(--ink) 21%, transparent);
+  --muted: color-mix(in srgb, var(--ink) 75%, var(--page));
+  --display: Marcellus, serif;
+  --edge: max(5vw, (100vw - 1440px) / 2);
+  min-height: 100dvh;
+  background: var(--page);
+  color: var(--ink);
+  color-scheme: dark;
+  font: 1rem/1.45 "Hanken Grotesk", sans-serif;
+  font-variant-numeric: tabular-nums;
+  scrollbar-color: var(--ink) var(--page);
+  caret-color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.dusk ::selection { background: var(--btn); color: var(--contrast); }
+.dusk a, .dusk button, .dusk input, .dusk select { font: inherit; color: inherit; text-underline-offset: 5px; }
+.dusk button, .dusk a, .dusk select { cursor: pointer; touch-action: manipulation; }
+.dusk button, .dusk select, .dusk input { background: none; border: 0; border-radius: 0; padding: 0; }
+.dusk a { text-decoration: none; }
+.dusk form, .dusk input, .dusk select { margin: 0; }
+.dusk button:hover { background: none; }
+.dusk .sort select { width: auto; }
+.dusk button, .dusk header a, .dusk footer a, .dusk .back, .dusk .agent a, .dusk .primary, .dusk .clear, .dusk .sort { display: inline-flex; align-items: center; justify-content: center; gap: 10px; font-weight: 600; min-height: 44px; }
+.dusk button, .dusk .primary, .dusk select { transition: background .16s, color .16s; }
+.dusk svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.65; flex-shrink: 0; }
+.dusk img { display: block; max-width: 100%; width: 100%; object-fit: cover; }
+.dusk button:focus-visible, .dusk a:focus-visible, .dusk input:focus-visible, .dusk select:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; box-shadow: 0 0 0 3px var(--page); }
+.dusk h1, .dusk h2, .dusk h3, .dusk p { margin: 0; }
+.dusk h1, .dusk h2 { font: 400 clamp(38px, 5.75vw, 88px)/1.1 var(--display); letter-spacing: -.035em; text-wrap: balance; }
+.dusk h2 { font-size: clamp(24px, 2vw, 34px); letter-spacing: -.022em; line-height: 1.18; }
+.dusk h3 { font-size: 22px; }
+.dusk footer, .dusk .row, .dusk .intro, .dusk .tools, .dusk .transport, .dusk .slides, .dusk .feature, .dusk .loc, .dusk .facts, .dusk .price { display: flex; align-items: center; gap: 18px; }
+.dusk header, .dusk footer, .dusk .row, .dusk .intro, .dusk .feature, .dusk .price { justify-content: space-between; }
+.dusk header { align-items: center; gap: 18px; padding: 0 var(--edge); min-height: 86px; border-bottom: 1px solid var(--rule); display: grid; grid-template-columns: 1fr auto 1fr; }
+.dusk nav { display: flex; gap: clamp(20px, 3.4vw, 60px); }
+.dusk header a { width: fit-content; white-space: nowrap; }
+.dusk nav a[aria-current], .dusk nav a:hover, .dusk .back:hover, .dusk .agent a:hover, .dusk footer a:hover, .dusk .clear, .dusk .call:hover { text-decoration: underline; text-underline-offset: 6px; }
+.dusk .brand { font: 400 30px/1.05 var(--display); letter-spacing: .005em; }
+.dusk .mark { width: 41px; height: 41px; stroke-width: 1.4; }
+.dusk .call { justify-self: end; font-size: 15px; }
+.dusk .call svg { width: 17px; }
+.dusk main { margin: 0 var(--edge); padding-bottom: 80px; }
+.dusk .intro { align-items: flex-end; padding: 32px 0; }
+.dusk .intro p, .dusk .loc, .dusk .facts, .dusk .detail p, .dusk .office p { color: var(--muted); }
+.dusk .intro p { margin: 11px 0 0; font-size: 17px; }
+.dusk .tools { gap: 24px; flex-shrink: 0; }
+.dusk .sort { gap: 6px; font-weight: 500; }
+.dusk .sort select { min-height: 44px; }
+.dusk .primary, .dusk .filter { background: var(--btn); color: var(--contrast); padding: 0 24px; min-height: 48px; border-radius: 0; }
+.dusk .primary:focus-visible { outline-color: var(--ink); }
+.dusk .primary:hover { background: var(--ink); color: var(--contrast); }
+.dusk .circle, .dusk .zoom { width: 44px; min-height: 44px; border-radius: 50%; border: 1px solid var(--rule); display: grid; place-items: center; }
+.dusk .circle:hover { background: var(--ink); color: var(--page); }
+
+/* Collection */
+.dusk .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 46px 26px; }
+.dusk article { position: relative; min-width: 0; }
+.dusk article a { display: block; }
+.dusk .image { position: relative; overflow: hidden; background: var(--rule); }
+.dusk .image img { aspect-ratio: 1.5; transition: transform .6s cubic-bezier(.16, 1, .3, 1); }
+.dusk article a:hover img:not(.site-plan) { transform: scale(1.035); }
+.dusk .image .site-plan { object-fit: contain; }
+.dusk article a:hover h2 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.dusk .caption { padding-top: 17px; }
+.dusk .loc { font-size: 14px; gap: 10px; font-weight: 550; }
+.dusk .loc span { font-variant-numeric: tabular-nums; }
+.dusk .caption h2 { margin: 7px 0 10px; }
+.dusk .facts { font-size: 15px; gap: 6px 14px; flex-wrap: wrap; }
+.dusk .facts span { display: flex; align-items: center; gap: 5px; }
+.dusk .facts span + span:before { content: ""; width: 3px; height: 3px; background: currentColor; border-radius: 50%; margin-right: 9px; }
+.dusk .price { font-size: 20px; font-weight: 650; margin-top: 14px; }
+.dusk footer { padding: 32px var(--edge); border-top: 1px solid var(--rule); flex-wrap: wrap; gap: 6px 22px; font-size: 15px; }
+.dusk dialog { border: 0; color: var(--ink); background: var(--page); width: min(490px, 96%); padding: clamp(18px, 3vw, 34px); border-radius: 0; }
+.dusk dialog::backdrop { background: #071c23a8; }
+
+/* Search */
+.dusk form { display: grid; gap: 14px; }
+.dusk form label { font-weight: 600; display: grid; gap: 5px; }
+.dusk form input, .dusk form select { border: 1px solid var(--muted); width: 100%; min-height: 46px; padding: 0 12px; font-weight: 450; background: var(--page); }
+.dusk input::placeholder { color: var(--muted); }
+.dusk form .row:last-child { margin-top: 10px; }
+.dusk .empty { padding: 70px 0; text-align: center; }
+.dusk .empty button { margin-top: 26px; }
+
+/* Listing and agency */
+.dusk .back { margin: 20px 0; padding: 0; }
+.dusk .duo > * { min-width: 0; }
+.dusk .duo { display: grid; grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr); gap: 5vw; align-items: start; }
+.dusk .detail h1, .dusk .office h1 { font-size: clamp(33px, 3.6vw, 60px); }
+.dusk .detail h2, .dusk .office h2 { margin: 26px 0 14px; }
+.dusk .detail p, .dusk .office p, .dusk .detail li { font-size: 17px; line-height: 1.6; max-width: 67ch; margin: 14px 0; }
+.dusk .detail li { margin: 4px 0; }
+.dusk .gallery { position: sticky; top: 20px; }
+.dusk .gallery a { position: relative; display: block; }
+.dusk .strip { position: relative; display: flex; gap: 10px; overflow: auto; padding: 4px 4px 10px; margin-top: 14px; scrollbar-width: thin; scrollbar-color: var(--btn) var(--page); }
+.dusk .strip button { flex: 0 0 78px; height: 55px; opacity: .7; }
+.dusk .strip img { height: 100%; object-fit: contain; background: color-mix(in srgb, var(--ink) 5%, var(--page)); }
+.dusk .strip button[aria-pressed=true], .dusk .strip button:hover { opacity: 1; outline: 2px solid var(--btn); outline-offset: 2px; }
+.dusk .gallery > a img { max-height: 55vh; }
+.dusk .detail h2 { color: var(--btn); }
+.dusk .gallery .row { margin-top: 14px; }
+.dusk .gallery > a img { height: clamp(360px, 42vw, 72vh); object-fit: contain; background: color-mix(in srgb, var(--ink) 5%, var(--page)); }
+.dusk .zoom { position: absolute; bottom: 12px; right: 12px; color: var(--page); background: var(--ink); }
+.dusk .agent { border-block: 1px solid var(--rule); margin: 26px 0; padding: 20px 0; display: grid; justify-items: start; }
+.dusk .agent + .agent { border-top: none; padding-top: 0; }
+.dusk .agent h3 { margin-bottom: 8px; }
+.dusk .agent a { color: var(--btn); }
+.dusk .office .duo { margin-top: 38px; grid-template-columns: 1fr 1.4fr; }
+.dusk .office h2 { margin-top: 0; }
+
+/* Featured properties */
+.dusk .scene { overflow: hidden; position: relative; isolation: isolate; min-height: clamp(555px, 78svh, 970px); display: flex; flex-direction: column; justify-content: space-between; background: var(--page); }
+.dusk .panorama, .dusk .scene:before { position: absolute; inset: 0; height: 100%; width: 100%; z-index: -2; }
+.dusk .scene:before { content: ""; z-index: -1; background: linear-gradient(180deg, #0c1516aa, transparent 32%, #090e1144 46%, #0d110ffa), linear-gradient(75deg, #1015128f, transparent 68%); }
+.dusk .panorama { transform: scale(1.019); animation: dusk-expose .62s cubic-bezier(.2, .7, .2, 1); }
+
+@keyframes dusk-expose {
+  from { filter: brightness(.6); opacity: .7; }
+  to { filter: brightness(1); opacity: 1; }
+}
+.dusk .mark { color: var(--btn); }
+.dusk .feature { padding: 60px var(--edge) 48px; align-items: end; gap: 24px; }
+.dusk .feature h1 { font-size: clamp(52px, 6.65vw, 96px); line-height: 1.03; }
+.dusk .feature p { font-size: clamp(18px, 1.52vw, 24px); margin: 16px 0 8px; }
+.dusk .feature .facts { color: inherit; font-size: 16px; }
+.dusk .feature .primary { margin-top: 28px; gap: 20px; }
+.dusk .reel { display: grid; justify-items: end; gap: 20px; }
+.dusk .slides { gap: 9px; }
+.dusk .slides button { width: clamp(52px, 6vw, 105px); height: clamp(48px, 4.4vw, 90px); opacity: .75; overflow: hidden; }
+.dusk .slides img { height: 100%; }
+.dusk .slides button[aria-pressed=true], .dusk .slides button:hover { opacity: 1; outline: 2px solid var(--btn); outline-offset: 2px; }
+.dusk :is(.slides, .strip) button:focus-visible { opacity: 1; outline: 3px solid var(--ink); outline-offset: 1px; box-shadow: 0 0 0 1px var(--page); }
+.dusk .transport .circle { border-color: #fffe; }
+.dusk .transport span { font-size: 16px; letter-spacing: .08em; }
+.dusk .intro h2 { font-size: clamp(30px, 3.1vw, 56px); }
+.dusk .loc, .dusk .price { color: var(--btn); }
+.dusk select { background: var(--page); }
+.dusk .filter { border: 1px solid var(--btn); color: var(--btn); background: none; }
+.dusk .filter:hover { background: var(--btn); color: var(--contrast); }
+
+@media (max-width: 1110px) {
+  .dusk { --edge: 4vw; }
+  .dusk .grid { gap: 32px 18px; }
+  .dusk .tools { gap: 12px; }
+}
+
+@media (max-width: 900px) {
+  .dusk header { grid-template-columns: auto 1fr auto; min-height: 74px; }
+  .dusk nav { justify-self: center; }
+  .dusk .call { font-size: 0; gap: 0; min-width: 44px; border: 1px solid var(--rule); border-radius: 50%; }
+  .dusk .brand { font-size: 25px; }
+  .dusk .mark { width: 33px; height: 33px; }
+  .dusk .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dusk .feature { align-items: start; flex-direction: column; padding-bottom: 30px; }
+  .dusk .reel { display: flex; justify-content: space-between; width: 100%; }
+  .dusk .duo, .dusk .office .duo { grid-template-columns: 1fr; }
+  .dusk .gallery { position: static; }
+  .dusk .gallery > a img { height: clamp(275px, 77vw, 56vh); }
+  .dusk .intro { flex-wrap: wrap; gap: 12px; }
+}
+
+@media (max-width: 650px) {
+  .dusk { --edge: 5vw; }
+  .dusk header { display: flex; flex-wrap: wrap; min-height: 68px; gap: 8px; }
+  .dusk .call { display: none; }
+  .dusk nav { gap: 16px; font-size: 15px; }
+  .dusk .brand { font-size: 22px; gap: 6px; letter-spacing: -.035em; }
+  .dusk .mark { width: 30px; height: 32px; }
+  .dusk .grid { grid-template-columns: minmax(0, 1fr); gap: 32px; margin-top: 5px; }
+
+  .dusk .intro { padding: 23px 0 18px; align-items: start; flex-direction: column; }
+  .dusk .intro p { text-wrap: balance; margin-top: 6px; font-size: 15px; }
+  .dusk .intro h1 { font-size: clamp(38px, 11vw, 56px); }
+  .dusk .tools { justify-content: space-between; width: 100%; gap: 10px; flex-wrap: wrap; }
+  .dusk .tools .clear { order: 3; margin-left: auto; }
+  .dusk .filter, .dusk .primary { padding: 0 16px; min-height: 44px; font-size: 15px; }
+  .dusk .sort { gap: 2px; }
+  .dusk .feature { padding: 90px var(--edge) 25px; gap: 30px; }
+  .dusk .feature h1 { font-size: clamp(38px, 12vw, 64px); }
+  .dusk .feature p { font-size: 17px; }
+  .dusk .scene { min-height: max(600px, 77svh); }
+  .dusk .scene:before { background: linear-gradient(180deg, #101311bf, transparent 26%, #0d1414ab 51%, #0e1412fa); }
+  .dusk .feature .primary { margin-top: 18px; }
+  .dusk .reel { display: grid; justify-items: center; gap: 15px; grid-template-columns: 100%; }
+  .dusk .slides { width: 100%; justify-content: center; }
+  .dusk .slides button { width: 17%; height: 54px; }
+  .dusk .transport { justify-content: space-between; width: 100%; }
+  .dusk .intro h2 { font-size: 32px; }
+  .dusk .row { gap: 10px; }
+  .dusk form .row { flex-wrap: wrap; }
+  .dusk .office .duo { margin-top: 26px; }
+  .dusk main { padding-bottom: 44px; }
+  .dusk footer { display: grid; justify-items: start; gap: 0; }
+}
+
+@media (max-width: 365px) {
+  .dusk .brand { font-size: 19px; }
+  .dusk nav { gap: 9px; }
+  .dusk .mark { width: 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dusk * { animation: none !important; transition: none !important; }
+}
