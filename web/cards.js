@@ -1,5 +1,5 @@
 import properties from "./src/rentals/portfolio.json";
-import { covers } from "./src/rentals/portfolio";
+import { covers, photoName } from "./src/rentals/portfolio";
 
 // Only the collection covers need card sizes. Importing the entire portfolio
 // at each width would generate hundreds of unused images and ship their URLs.
@@ -13,8 +13,8 @@ export function portfolioCards() {
     load(source) {
       if (source !== "\0" + id) return;
       const imports = properties.map(({ code }) => {
-        const number = String(covers[code] ?? 1).padStart(2, "0");
-        return `import card${code} from "/src/rentals/portfolio/${code}-${number}.webp?w=480;800&format=avif&quality=56&as=srcset";`;
+        const name = photoName(code, covers[code] ?? 1);
+        return `import card${code} from "/src/rentals/portfolio/${name}?w=480;800&format=avif&quality=56&as=srcset";`;
       });
       const cards = properties.map(({ code }) => `${code}: card${code}`);
       return imports.join("\n") + "\nexport default {" + cards.join(",") + "};";

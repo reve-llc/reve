@@ -19,3 +19,7 @@ export function initialPhoto(p: typeof properties[number]) {
   const number = featured.find(item => item.code === p.code)?.photo ?? covers[p.code] ?? 1;
   return number <= p.photoCount ? number : 1;
 }
+
+export function photoName(code: number, number: number) {
+  return code + "-" + String(number).padStart(2, "0") + ".webp";
+}
