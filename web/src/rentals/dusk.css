@@ -104,21 +104,59 @@
 .dusk .detail p, .dusk .office p, .dusk .detail li { font-size: 17px; line-height: 1.6; max-width: 67ch; margin: 14px 0; }
 .dusk .detail li { margin: 4px 0; }
 .dusk .gallery { position: sticky; top: 20px; }
-.dusk .gallery a { position: relative; display: block; }
+.dusk .main-photo { position: relative; display: block; width: 100%; cursor: zoom-in; }
 .dusk .strip { position: relative; display: flex; gap: 10px; overflow: auto; padding: 4px 4px 10px; margin-top: 14px; scrollbar-width: thin; scrollbar-color: var(--btn) var(--page); }
 .dusk .strip button { flex: 0 0 78px; height: 55px; opacity: .7; }
 .dusk .strip img { height: 100%; object-fit: contain; background: color-mix(in srgb, var(--ink) 5%, var(--page)); }
-.dusk .gallery > a img { max-height: 55vh; }
 .dusk .detail h2 { color: var(--btn); }
-.dusk .gallery .row { margin-top: 14px; }
-.dusk .gallery > a img { height: clamp(360px, 42vw, 72vh); object-fit: contain; background: color-mix(in srgb, var(--ink) 5%, var(--page)); }
+.dusk .gallery > .row { margin-top: 14px; }
+.dusk .main-photo img { height: clamp(360px, 42vw, 72vh); max-height: 55vh; object-fit: contain; background: color-mix(in srgb, var(--ink) 5%, var(--page)); }
 .dusk .zoom { position: absolute; bottom: 12px; right: 12px; color: var(--page); background: var(--ink); }
+html:has(.dusk .photo-viewer[open]) { overflow: hidden; }
+.dusk .photo-viewer { width: 100%; height: 100dvh; max-width: none; max-height: none; padding: 0; margin: 0; }
+.dusk .photo-viewer[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.dusk .photo-viewer img { height: 100%; object-fit: contain; touch-action: pan-y pinch-zoom; }
+.dusk .photo-viewer .close { position: absolute; top: 16px; right: 16px; background: var(--page); }
+.dusk .photo-viewer .close:hover { background: var(--ink); }
+.dusk .photo-viewer .row { width: min(260px, 88%); margin: auto; padding: 12px 0 max(12px, env(safe-area-inset-bottom)); }
+.dusk .photo-viewer .row span { color: var(--btn); font-weight: 600; }
 .dusk .agent { border-block: 1px solid var(--rule); margin: 26px 0; padding: 20px 0; display: grid; justify-items: start; }
 .dusk .agent + .agent { border-top: none; padding-top: 0; }
 .dusk .agent h3 { margin-bottom: 8px; }
 .dusk .agent a { color: var(--btn); }
-.dusk .office .duo { margin-top: 38px; grid-template-columns: 1fr 1.4fr; }
-.dusk .office h2 { margin-top: 0; }
+.dusk .office { padding-top: clamp(32px, 4vw, 64px); }
+.dusk .office .duo { margin-top: 38px; grid-template-columns: 1fr 1.12fr; gap: 6vw; }
+.dusk .office h2 { margin: 0 0 12px; }
+.dusk .office p { margin: 0 0 16px; max-width: 56ch; }
+.dusk .office strong { color: var(--ink); }
+.dusk .office section + section, .dusk .visit, .dusk .about { padding-top: 32px; border-top: 1px solid var(--rule); }
+.dusk .contact-details, .dusk .address span, .dusk .contact-details a { display: flex; align-items: center; gap: 10px; }
+.dusk .contact-details { flex-wrap: wrap; gap: 0 24px; margin-top: 10px; }
+.dusk .contact-details a, .dusk .address span, .dusk .office form a { color: var(--btn); font-weight: 600; min-height: 44px; }
+.dusk .contact-details a:hover, .dusk .address:hover span, .dusk .office form a { text-decoration: underline; }
+.dusk .contact-details svg { width: 17px; }
+.dusk .inquiry form { margin-top: 22px; gap: 20px; }
+.dusk .sender { display: grid; grid-template-columns: 1fr 1.25fr; gap: 18px; }
+.dusk .inquiry label { min-width: 0; gap: 8px; }
+.dusk .inquiry input, .dusk .inquiry textarea { min-width: 0; border: 1px solid var(--muted); padding: 10px 12px; background: transparent; }
+.dusk .inquiry textarea { font: inherit; font-weight: 400; resize: vertical; color: var(--ink); border-radius: 0; }
+.dusk .inquiry textarea::placeholder { color: var(--muted); }
+.dusk .inquiry textarea:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.dusk .inquiry .filter:hover { background: var(--btn); color: var(--contrast); }
+.dusk .office-map { position: relative; overflow: hidden; height: clamp(250px, 22vw, 360px); }
+.dusk .office-map > a:first-child, .dusk .office-map img { position: absolute; inset: 0; height: 100%; }
+.dusk .office-map img.near { transform: scale(1.6); }
+.dusk .office-map span { display: flex; align-items: center; gap: 6px; position: absolute; left: 50%; bottom: calc(50% + 18px); transform: translateX(-50%); white-space: nowrap; background: var(--btn); color: var(--contrast); font-weight: 650; padding: 8px 12px; }
+.dusk .office-map span::after { content: ""; position: absolute; left: calc(50% - 5px); top: calc(100% + 13px); width: 10px; height: 10px; border-radius: 50%; background: var(--btn); box-shadow: 0 0 0 4px var(--page); }
+.dusk .office-map > a:first-child:focus-visible { outline-offset: -4px; }
+.dusk .office-map .circle { position: absolute; top: 12px; right: 12px; background: var(--page); }
+.dusk .office-map .circle:hover { background: var(--ink); }
+.dusk .office-map .credit { position: absolute; bottom: 0; right: 0; background: var(--page); padding: 5px 8px; font-size: 12px; text-decoration: underline; }
+.dusk .office-map .credit:focus-visible { outline-offset: -2px; }
+.dusk .address { display: inline-block; font-size: 17px; }
+.dusk .address span { margin-top: 10px; }
+.dusk .about { margin-top: 36px; }
+.dusk .about p { max-width: 72ch; }
 
 /* Featured properties */
 .dusk .scene { overflow: hidden; position: relative; isolation: isolate; min-height: clamp(555px, 78svh, 970px); display: flex; flex-direction: column; justify-content: space-between; background: var(--page); }
@@ -167,7 +205,8 @@
   .dusk .reel { display: flex; justify-content: space-between; width: 100%; }
   .dusk .duo, .dusk .office .duo { grid-template-columns: 1fr; }
   .dusk .gallery { position: static; }
-  .dusk .gallery > a img { height: clamp(275px, 77vw, 56vh); }
+  .dusk .main-photo img { height: clamp(275px, 77vw, 56vh); }
+  .dusk .inquiry { border-top: 1px solid var(--rule); padding-top: 28px; }
   .dusk .intro { flex-wrap: wrap; gap: 12px; }
 }
 
@@ -201,6 +240,7 @@
   .dusk .row { gap: 10px; }
   .dusk form .row { flex-wrap: wrap; }
   .dusk .office .duo { margin-top: 26px; }
+  .dusk .sender { grid-template-columns: 1fr; }
   .dusk main { padding-bottom: 44px; }
   .dusk footer { display: grid; justify-items: start; gap: 0; }
 }
