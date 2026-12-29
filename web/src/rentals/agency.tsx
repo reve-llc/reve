@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { Icon } from "./dusk";
+import { useWheelZoom } from "./wheel-zoom";
 import streets from "./plaza-colonial.svg";
 
 const office = { name: "Rêve Tropical", tel: "+18299032404", phone: "+1 829 903 2404", email: "admin@reve-tropical.com" };
@@ -159,14 +160,14 @@ function ContactDetails({ person }: { person: typeof office }) {
 }
 
 function OfficeMap() {
-  const [zoom, setZoom] = useState(false);
+  const { image, style, translate, zoomed, toggle } = useWheelZoom("cover");
   return <div className="office-map">
     <a href={"https://www.google.com/maps/search/?api=1&query=" + plaza} target="_blank" rel="noreferrer" aria-label="Open Plaza Colonial in Google Maps">
-      <img className={zoom ? "near" : ""} src={streets} alt="" />
-      <span>Plaza Colonial <Icon name="open" /></span>
+      <img ref={image} style={style} src={streets} alt="" />
+      <span style={{ translate }}>Plaza Colonial <Icon name="open" /></span>
     </a>
-    <button type="button" className="circle" aria-label={zoom ? "Zoom out" : "Zoom in"} onClick={() => setZoom(!zoom)}>
-      <Icon name={zoom ? "minus" : "plus"} />
+    <button type="button" className="circle" aria-label={zoomed ? "Zoom out" : "Zoom in"} onClick={toggle}>
+      <Icon name={zoomed ? "minus" : "plus"} />
     </button>
     <a className="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>
   </div>;

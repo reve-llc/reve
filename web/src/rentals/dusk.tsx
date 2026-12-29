@@ -10,7 +10,6 @@ const paths = {
   close: "M5 5l14 14M19 5 5 19",
   phone: "M4 3h4l2 5-3 2q2 5 7 7l2-3 5 2v4q0 2-3 1A19 19 0 0 1 3 6q0-3 1-3Z",
   mail: "M3 5h18v14H3zM3 6l9 7 9-7",
-  expand: "M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6",
   sort: "M7 4v16m-4-4 4 4 4-4M17 20V4m-4 4 4-4 4 4",
 };
 

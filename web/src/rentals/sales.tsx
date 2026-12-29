@@ -6,6 +6,7 @@ import properties from "./portfolio.json";
 import { covers, featured, initialPhoto, photoName } from "./portfolio";
 import { AgencyHeader, Contact } from "./agency";
 import { Icon } from "./dusk";
+import { useWheelZoom } from "./wheel-zoom";
 
 type Property = typeof properties[number];
 const images = import.meta.glob<string>("./portfolio/*.webp", { eager: true, import: "default" });
@@ -56,7 +57,7 @@ function Arrow({ direction, label, move }: {
 
 type SlideState = [number, React.Dispatch<React.SetStateAction<number>>];
 
-function useCarousel(length: number, [index, setIndex]: SlideState) {
+function useCarousel(length: number, [index, setIndex]: SlideState, inViewer = false) {
   const strip = useRef<HTMLDivElement>(null);
   function move(step: number) {
     setIndex(current => (current + step + length) % length);
@@ -66,14 +67,14 @@ function useCarousel(length: number, [index, setIndex]: SlideState) {
     function navigate(event: KeyboardEvent) {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-      if (document.querySelector("dialog[open]:not(.photo-viewer)") ||
+      if ((!inViewer && document.querySelector("dialog[open]")) ||
         (event.target instanceof Element && event.target.closest("input, select, textarea, [contenteditable]"))) return;
       event.preventDefault();
       move(event.key === "ArrowLeft" ? -1 : 1);
     }
     window.addEventListener("keydown", navigate);
     return () => window.removeEventListener("keydown", navigate);
-  }, [length, setIndex]);
+  }, [length, setIndex, inViewer]);
 
   useLayoutEffect(() => {
     const row = strip.current;
@@ -86,13 +87,17 @@ function useCarousel(length: number, [index, setIndex]: SlideState) {
   return { index, setIndex, move, strip };
 }
 
-function Featured() {
+type OpenPhoto = (property: Property, number: number) => void;
+
+function Featured({ openPhoto }: { openPhoto: OpenPhoto }) {
   const slide = useOutletContext<SlideState>();
   const { index, setIndex, move, strip } = useCarousel(featured.length, slide);
   const { property, title, photo: number } = featured[index];
   const count = (n: number) => String(n).padStart(2, "0");
 
-  return <div className="scene">
+  return <div className="scene" onDoubleClick={event => {
+    if (!(event.target as Element).closest("a, button")) openPhoto(property, number);
+  }}>
     <img key={property.code} className="panorama" src={photo(property, number)} alt="" fetchPriority="high" />
     <AgencyHeader />
     <section className="feature" aria-label="Featured properties">
@@ -105,7 +110,7 @@ function Featured() {
       <div className="reel">
         <div className="slides" ref={strip}>
           {featured.map((item, i) => <button key={item.code} aria-label={"Show " + item.title}
-            aria-pressed={i === index} onClick={() => setIndex(i)}>
+            aria-pressed={i === index} onClick={() => setIndex(i)} onDoubleClick={() => openPhoto(item.property, item.photo)}>
             <img src={photo(item.property, item.photo, thumbnails)} fetchPriority="low" alt="" />
           </button>)}
         </div>
@@ -119,62 +124,79 @@ function Featured() {
   </div>;
 }
 
+function GalleryPhoto({ property, number, move, fullScreen = false }: {
+  property: Property; number: number; move: (step: number) => void; fullScreen?: boolean;
+}) {
+  const mobile = mobilePhotos[photoName(property.code, number)];
+  const { image, style } = useWheelZoom("contain");
+  const touch = useRef<React.Touch | null>(null);
+
+  return <picture className="photo-frame">
+    {!fullScreen && mobile && <source media="(max-width: 440px)" srcSet={mobile} />}
+    <img ref={image} style={style} src={photo(property, number)} alt={property.name + " · Photo " + number}
+      onTouchStart={event => { touch.current = event.touches.length === 1 ? event.touches[0] : null; }}
+      onTouchEnd={event => {
+        const start = touch.current;
+        touch.current = null;
+        if (!start) return;
+        const end = event.changedTouches[0];
+        const dx = end.clientX - start.clientX;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(end.clientY - start.clientY)) {
+          if (event.cancelable) event.preventDefault();
+          move(dx < 0 ? 1 : -1);
+        }
+      }} />
+  </picture>;
+}
+
+function PhotoControls({ number, count, move }: { number: number; count: number; move: (step: number) => void }) {
+  return <div className="row">
+    <Arrow direction="left" label="Previous photo" move={move} />
+    <span aria-live="polite">{number} / {count}</span>
+    <Arrow direction="right" label="Next photo" move={move} />
+  </div>;
+}
+
+function PhotoViewer({ property, slide }: { property: Property; slide: SlideState }) {
+  const viewer = useRef<HTMLDialogElement>(null);
+  const navigate = useNavigate();
+  const { index, move } = useCarousel(property.photoCount, slide, true);
+  useLayoutEffect(() => {
+    const dialog = viewer.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+
+  return <dialog ref={viewer} className="photo-viewer" aria-label={property.name}
+    onCancel={event => { event.preventDefault(); navigate(-1); }}>
+    <button type="button" className="circle close" aria-label="Close photo viewer"
+      onClick={() => navigate(-1)}><Icon name="close" /></button>
+    <GalleryPhoto key={index} property={property} number={index + 1} move={move} fullScreen />
+    <PhotoControls number={index + 1} count={property.photoCount} move={move} />
+  </dialog>;
+}
+
 function Gallery({ property: p }: { property: Property }) {
   const slide = useState(initialPhoto(p) - 1);
   const { index, setIndex, move, strip } = useCarousel(p.photoCount, slide);
   const number = index + 1;
-  const mobile = mobilePhotos[photoName(p.code, number)];
-  const alt = p.name + " · Photo " + number;
-  const viewer = useRef<HTMLDialogElement>(null);
-  const touch = useRef<React.Touch | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
-  const expanded = location.state?.photoViewer;
-
-  // Only opening the viewer adds history, so Back always returns to the listing.
-  useLayoutEffect(() => {
-    if (expanded) viewer.current?.showModal();
-    else viewer.current?.close();
-  }, [expanded]);
-
-  const controls = <div className="row">
-    <Arrow direction="left" label="Previous photo" move={move} />
-    <span aria-live="polite">{number} / {p.photoCount}</span>
-    <Arrow direction="right" label="Next photo" move={move} />
-  </div>;
 
   return <div className="gallery" role="group" aria-label="Property photos">
     <button type="button" className="main-photo" aria-haspopup="dialog"
+      aria-label={p.name + " · Photo " + number + " (open full screen)"}
       onClick={() => navigate(location, { state: { ...location.state, photoViewer: true } })}>
-      <picture>
-        {mobile && <source media="(max-width: 440px)" srcSet={mobile} />}
-        <img src={photo(p, number)} alt={alt + " (open full screen)"} />
-      </picture>
-      <span className="zoom"><Icon name="expand" /></span>
+      <GalleryPhoto key={number} property={p} number={number} move={move} />
     </button>
-    {controls}
+    <PhotoControls number={number} count={p.photoCount} move={move} />
     <div ref={strip} className="strip">
       {Array.from({ length: p.photoCount }, (_, i) => <button key={i} aria-label={"Photo " + (i + 1)}
         aria-pressed={number === i + 1} onClick={() => setIndex(i)}>
         <img src={photo(p, i + 1, thumbnails)} fetchPriority="low" loading="lazy" alt="" />
       </button>)}
     </div>
-    <dialog ref={viewer} className="photo-viewer" aria-label={p.name}
-      onCancel={event => { event.preventDefault(); navigate(-1); }}>
-      <button type="button" className="circle close" aria-label="Close photo viewer"
-        onClick={() => navigate(-1)}><Icon name="close" /></button>
-      <img src={expanded ? photo(p, number) : undefined} alt={alt}
-        onTouchStart={event => { touch.current = event.touches.length === 1 ? event.touches[0] : null; }}
-        onTouchEnd={event => {
-          const start = touch.current;
-          touch.current = null;
-          if (!start) return;
-          const end = event.changedTouches[0];
-          const dx = end.clientX - start.clientX;
-          if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(end.clientY - start.clientY)) move(dx < 0 ? 1 : -1);
-        }} />
-      {controls}
-    </dialog>
+    {location.state?.photoViewer && <PhotoViewer property={p} slide={slide} />}
   </div>;
 }
 
@@ -212,6 +234,11 @@ function PropertyDetails({ property: p }: { property?: Property }) {
   </>;
 }
 
+function CollectionViewer({ property, number }: { property: Property; number: number }) {
+  const slide = useState(number - 1);
+  return <PhotoViewer property={property} slide={slide} />;
+}
+
 function SaleListings() {
   const [search, setSearch] = useSearchParams();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -238,16 +265,43 @@ function SaleListings() {
   function apply(next: URLSearchParams) {
     setSearch(next, { state: { results: true } });
   }
-  const { state } = useLocation();
+  const location = useLocation();
+  const { state } = location;
+  const navigate = useNavigate();
+  const selected = matches.find(p => p.code === state?.photoViewer?.code);
+  const pendingClick = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(pendingClick.current), [location.key]);
+
+  function openPhoto(property: Property, number: number) {
+    window.clearTimeout(pendingClick.current);
+    navigate(location, { state: { ...state, photoViewer: { code: property.code, number } } });
+  }
+
+  function clickPhoto(event: React.MouseEvent, property: Property) {
+    // Only defer plain mouse clicks on photos. Keep taps and modified links native.
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
+      (event.nativeEvent as PointerEvent).pointerType === "touch") return;
+    event.preventDefault();
+    window.clearTimeout(pendingClick.current);
+    if (event.detail === 2) {
+      openPhoto(property, covers[property.code] ?? 1);
+      return;
+    }
+    pendingClick.current = window.setTimeout(() => {
+      navigate({ pathname: "/properties/property/" + property.code, search: location.search }, { state: { card: property.code } });
+    }, 350);
+  }
+
   useLayoutEffect(() => {
     const card = state?.card && document.getElementById("listing-" + state.card);
     if (card) card.focus();
     else if (state?.results) main.current?.scrollIntoView();
     else window.scrollTo(0, 0);
-  }, [search, state]);
+  }, [search, state?.card, state?.results]);
 
   return <>
-    {showFeatured ? <Featured /> : <AgencyHeader />}
+    {showFeatured ? <Featured openPhoto={openPhoto} /> : <AgencyHeader />}
+    {selected && <CollectionViewer property={selected} number={state.photoViewer.number} />}
     <main ref={main}>
       <div className="intro">
         <div>
@@ -316,7 +370,7 @@ function SaleListings() {
       <div className="grid">
         {matches.map(p => <article key={p.code}>
           <Link id={"listing-" + p.code} state={{ card: p.code }} to={{ pathname: "/properties/property/" + p.code, search: search.toString() }}>
-            <div className="image">
+            <div className="image" onClick={event => clickPhoto(event, p)}>
               <picture>
                 <source type="image/avif" srcSet={cards[p.code]}
                   sizes="(max-width: 650px) 90vw, (max-width: 900px) 46vw, (max-width: 1600px) 30vw, 464px" />

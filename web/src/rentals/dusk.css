@@ -62,7 +62,7 @@ html:has(.dusk) { --page: #191b19; background: var(--page); }
 .dusk .primary, .dusk .filter { background: var(--btn); color: var(--contrast); padding: 0 24px; min-height: 48px; border-radius: 0; }
 .dusk .primary:focus-visible { outline-color: var(--ink); }
 .dusk .primary:hover { background: var(--ink); color: var(--contrast); }
-.dusk .circle, .dusk .zoom { width: 44px; min-height: 44px; border-radius: 50%; border: 1px solid var(--rule); display: grid; place-items: center; }
+.dusk .circle { width: 44px; min-height: 44px; border-radius: 50%; border: 1px solid var(--rule); display: grid; place-items: center; }
 .dusk .circle:hover { background: var(--ink); color: var(--page); }
 
 /* Collection */
@@ -104,19 +104,19 @@ html:has(.dusk) { --page: #191b19; background: var(--page); }
 .dusk .detail p, .dusk .office p, .dusk .detail li { font-size: 17px; line-height: 1.6; max-width: 67ch; margin: 14px 0; }
 .dusk .detail li { margin: 4px 0; }
 .dusk .gallery { position: sticky; top: 20px; }
-.dusk .main-photo { position: relative; display: block; width: 100%; cursor: zoom-in; }
+.dusk .main-photo { display: block; width: 100%; cursor: zoom-in; }
 .dusk .strip { position: relative; display: flex; gap: 10px; overflow: auto; padding: 4px 4px 10px; margin-top: 14px; scrollbar-width: thin; scrollbar-color: var(--btn) var(--page); }
 .dusk .strip button { flex: 0 0 78px; height: 55px; opacity: .7; }
 .dusk .strip img { height: 100%; object-fit: contain; background: color-mix(in srgb, var(--ink) 5%, var(--page)); }
 .dusk .detail h2 { color: var(--btn); }
 .dusk .gallery > .row { margin-top: 14px; }
 .dusk .main-photo img { height: clamp(360px, 42vw, 72vh); max-height: 55vh; object-fit: contain; background: color-mix(in srgb, var(--ink) 5%, var(--page)); }
-.dusk .zoom { position: absolute; bottom: 12px; right: 12px; color: var(--page); background: var(--ink); }
 html:has(.dusk .photo-viewer[open]) { overflow: hidden; }
 .dusk .photo-viewer { width: 100%; height: 100dvh; max-width: none; max-height: none; padding: 0; margin: 0; }
 .dusk .photo-viewer[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
-.dusk .photo-viewer img { height: 100%; object-fit: contain; touch-action: pan-y pinch-zoom; }
-.dusk .photo-viewer .close { position: absolute; top: 16px; right: 16px; background: var(--page); }
+.dusk .photo-frame { display: block; overflow: clip; min-width: 0; touch-action: pan-y pinch-zoom; }
+.dusk .photo-viewer img { height: 100%; object-fit: contain; }
+.dusk .photo-viewer .close { position: absolute; z-index: 1; top: 16px; right: 16px; background: var(--page); }
 .dusk .photo-viewer .close:hover { background: var(--ink); }
 .dusk .photo-viewer .row { width: min(260px, 88%); margin: auto; padding: 12px 0 max(12px, env(safe-area-inset-bottom)); }
 .dusk .photo-viewer .row span { color: var(--btn); font-weight: 600; }
@@ -145,7 +145,6 @@ html:has(.dusk .photo-viewer[open]) { overflow: hidden; }
 .dusk .inquiry .filter:hover { background: var(--btn); color: var(--contrast); }
 .dusk .office-map { position: relative; overflow: hidden; height: clamp(250px, 22vw, 360px); }
 .dusk .office-map > a:first-child, .dusk .office-map img { position: absolute; inset: 0; height: 100%; }
-.dusk .office-map img.near { transform: scale(1.6); }
 .dusk .office-map span { display: flex; align-items: center; gap: 6px; position: absolute; left: 50%; bottom: calc(50% + 18px); transform: translateX(-50%); white-space: nowrap; background: var(--btn); color: var(--contrast); font-weight: 650; padding: 8px 12px; }
 .dusk .office-map span::after { content: ""; position: absolute; left: calc(50% - 5px); top: calc(100% + 13px); width: 10px; height: 10px; border-radius: 50%; background: var(--btn); box-shadow: 0 0 0 4px var(--page); }
 .dusk .office-map > a:first-child:focus-visible { outline-offset: -4px; }
