@@ -6,7 +6,7 @@ import { ScheduleNotifications } from "./reservation-operations";
 import { ChatAction, ChatDetails, ChatInbox } from "./chat";
 import { NotificationInbox, OpenNotification, PropertyNotificationPreferences } from "./notifications";
 import { JobWorkView, workStateLabel } from "./job-work";
-import { useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, Route, Routes, useLocation, useMatch, useParams } from "react-router-dom";
 import { api, APIError, notice, type Job, type Property, type User } from "./api";
 import { lazyPage } from "./lazy-page";
@@ -199,6 +199,45 @@ function EmailInviteForm({ properties }: { properties: Property[] }) {
   </>;
 }
 
+// Mount the route and all notices in parallel. Reveal them together so a
+// late notice won't push a heading or action out from under the pointer.
+function PendingNotice({ track }: { track: React.Dispatch<React.SetStateAction<number>> }) {
+  useLayoutEffect(() => {
+    track(count => count + 1);
+    return () => track(count => count - 1);
+  }, [track]);
+  return null;
+}
+
+function WorkspaceContent({ access, children }: { access: Access; children: ReactNode }) {
+  const { pathname, hash } = useLocation();
+  const [pending, track] = useState(0);
+  const [expired, setExpired] = useState(false);
+  // A stalled background check must not block access to the workspace.
+  useEffect(() => {
+    const timer = window.setTimeout(() => setExpired(true), 1500);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const loading = <PendingNotice track={track} />;
+  const checking = pending > 0 && !expired;
+  // A route's own scroll request has no effect while its container is hidden.
+  useLayoutEffect(() => {
+    if (!checking && hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [checking, hash]);
+  return <>
+    {checking && <p role="status">Loading workspace…</p>}
+    <div hidden={checking}>
+      {access.sections.includes("stock") && pathname !== "/workspace/stock" && <Stock opening access={access} loading={loading} />}
+      {access.profiles.filter(p => p.role !== "owner").map(p =>
+        <Actor.Provider key={p.id} value={p.id}>
+          <ScheduleNotifications role={p.role} loading={loading} />
+          {p.role === "manager" && p.properties.length > 0 && <BookingAlerts loading={loading} />}
+        </Actor.Provider>)}
+      {children}
+    </div>
+  </>;
+}
+
 export function WorkspacePage({initial,session,onSignOut}:{initial:Access;session:User;onSignOut:()=>void}) {
   const [access,update] = useState(initial);
   const location = useLocation();
@@ -240,9 +279,7 @@ export function WorkspacePage({initial,session,onSignOut}:{initial:Access;sessio
         {sessionError && <p className="error" role="alert">{sessionError}</p>}
         {!actor ? <p role="alert">This section is unavailable. {access.sections.length ? <Link to="/workspace/all">View available sections</Link> : "No property access is assigned."}</p> :
         <Actor.Provider key={actor.id} value={actor.id}>
-        {access.sections.includes("stock") && location.pathname !== "/workspace/stock" && <Stock opening access={access}/>}
-        {access.profiles.filter(p=>p.role!=="owner").map(p=>
-          <Actor.Provider key={p.id} value={p.id}><ScheduleNotifications role={p.role}/>{p.role === "manager" && p.properties.length > 0 && <BookingAlerts/>}</Actor.Provider>)}
+        <WorkspaceContent access={access}>
         <Routes>
           <Route path="all" element={<Directory access={access} />} />
           <Route path="settings" element={<Settings access={access} update={update} />} />
@@ -305,6 +342,7 @@ export function WorkspacePage({initial,session,onSignOut}:{initial:Access;sessio
           <Route path="*" element={<h1>Page not found</h1>} />
           </>}
         </Routes>
+        </WorkspaceContent>
         </Actor.Provider>}
       </main>
     </div>

@@ -12,9 +12,11 @@
   background: var(--white);
   font-synthesis: none;
   color-scheme: light;
+  scrollbar-gutter: stable;
 }
 
 * { box-sizing: border-box; }
+#root { display: flow-root; }
 body { margin: 0; line-height: 1.5; }
 ::selection { color: var(--ink); background: var(--selected); }
 :focus-visible { outline: 2px solid #95672d; outline-offset: 3px; }
@@ -36,6 +38,10 @@ input, select { display: block; width: 100%; margin-top: .35rem; padding: .5rem 
 form { display: grid; gap: 1rem; margin-block: 1.5rem; }
 form button { justify-self: start; }
 section + section { margin-top: 1.75rem; }
+/* Size changing labels to their largest wrapped alternative, even before the response. */
+.label-options { display: grid; }
+.label-options > span { grid-area: 1 / 1; }
+.label-options > [aria-hidden="true"] { visibility: hidden; }
 .muted { color: var(--muted); }
 .error { color: var(--error); margin-bottom: .5rem; }
 .wordmark { color: var(--ink); font-size: 1.55rem; font-weight: 720; letter-spacing: -.04em; text-decoration: none; }
@@ -162,6 +168,7 @@ button.google-sign-in { display: inline-grid; place-items: center; padding: 0; b
 .capture-pair :is(img, video), .live-capture :is(img, video) {
   display: block;
   width: 100%;
+  aspect-ratio: 4 / 3;
   max-height: 32dvh;
   object-fit: contain;
   background: var(--surface);
@@ -173,7 +180,7 @@ button.google-sign-in { display: inline-grid; place-items: center; padding: 0; b
 .invite-form canvas { display: block; max-width: 100%; height: auto !important; margin-block: 1rem; }
 .invite-form h2, .invite-form h3 { overflow-wrap: anywhere; }
 
-.inspection-photo { display: block; max-width: 100%; max-height: 26rem; }
+.inspection-photo { display: block; width: min(100%, 35rem); aspect-ratio: 4 / 3; max-height: 26rem; object-fit: contain; }
 
 .reservations { max-width: 44rem; overflow-wrap: anywhere; }
 .reservations fieldset { min-width: 0; margin: 1.5rem 0; padding: 0; border: 0; }
@@ -233,7 +240,7 @@ button.google-sign-in { display: inline-grid; place-items: center; padding: 0; b
 .stock > button { justify-self:start; }
 .stock h1, .stock h3, .stock .page-actions:empty { margin:0; }
 .stock li { padding-block:1rem; }
-.stock img { width:min(100%,22rem); max-height:26rem; object-fit:contain; }
+.stock img { width:min(100%,22rem); aspect-ratio: 4 / 3; max-height:26rem; object-fit:contain; }
 .stock fieldset { border:1px solid var(--border); min-width:0; }
 .stock fieldset label { display:flex; align-items:center; gap:.6rem; }
 .stock input[type=checkbox] { width:1.3rem; margin:0; accent-color:var(--ink); }
@@ -251,6 +258,6 @@ button.google-sign-in { display: inline-grid; place-items: center; padding: 0; b
 
 .listing-editor { display: grid; gap: 1rem; padding-block: 1rem; overflow-wrap: anywhere; }
 .listing-editor > *, .listing-editor fieldset > * { min-width: 0; margin: 0; }
-.listing-editor img { display: block; max-height: 8rem; object-fit: contain; margin-bottom: .5rem; }
+.listing-editor img { display: block; height: 8rem; object-fit: contain; margin-bottom: .5rem; }
 .listing-editor button { white-space: normal; }
 .listing-editor input, .listing-editor select { max-width: 100%; }

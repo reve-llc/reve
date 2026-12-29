@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useApi } from "./api";
 
@@ -7,9 +7,9 @@ type Notice = {
   open: number; unacknowledged: number;
 };
 
-export function BookingAlerts() {
+export function BookingAlerts({ loading }: { loading: ReactNode }) {
   const api = useApi();
-  const [notices, set] = useState<Notice[] | null>([]);
+  const [notices, set] = useState<Notice[] | null>();
   useEffect(() => {
     const request = new AbortController();
     let timer: number;
@@ -25,6 +25,7 @@ export function BookingAlerts() {
     void load();
     return () => { request.abort(); clearTimeout(timer); };
   }, [api]);
+  if (notices === undefined) return loading;
   if (!notices) return <p className="error">Booking alerts unavailable. Retrying shortly.</p>;
   if (!notices.length) return null;
   return <aside aria-label="Booking alerts" aria-live="polite" className="booking-alerts">

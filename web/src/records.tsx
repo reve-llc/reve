@@ -3,7 +3,7 @@ import { useApi, APIError } from "./api";
 
 type Result<T> = { value?: T; error?: string; denied?: boolean };
 
-export function RecordView<T>({ path, children }: { path: string; children: (value: T) => ReactNode }) {
+export function RecordView<T>({ path, children, loading }: { path: string; children: (value: T) => ReactNode; loading?: ReactNode }) {
   const api = useApi();
   const [state, setState] = useState<Result<T>>({});
   const [attempt, setAttempt] = useState(0);
@@ -27,6 +27,6 @@ export function RecordView<T>({ path, children }: { path: string; children: (val
     <p role="alert" className="error">{state.error}</p>
     {!state.denied && <button onClick={() => setAttempt(attempt + 1)}>Try again</button>}
   </div>;
-  if (state.value === undefined) return <p role="status" className="muted">Loading…</p>;
+  if (state.value === undefined) return loading ?? <p role="status" className="muted">Loading…</p>;
   return children(state.value);
 }

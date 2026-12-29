@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useState, type ReactNode } from "react";
 import { Actor, api, APIError, type Access } from "./api";
 
 type Field = {
@@ -92,7 +92,7 @@ function StockRecord({row, busy, submit}: {row:Row; busy:boolean; submit:(comman
   </li>;
 }
 
-export function Stock({access,job,opening=false}: {access?:Access;job?:string;opening?:boolean}) {
+export function Stock({access,job,opening=false,loading}: {access?:Access;job?:string;opening?:boolean;loading?:ReactNode}) {
   const actor = useContext(Actor)!;
   const actors = access ? access.profiles.filter(p=>["manager","worker"].includes(p.role)).map(p=>p.id).join(",") : actor;
   const [rows,setRows] = useState<Row[]>();
@@ -134,6 +134,7 @@ export function Stock({access,job,opening=false}: {access?:Access;job?:string;op
     } finally { saving(false); }
   }
   const blocked = rows?.some(r=>r.section===day);
+  if(opening && !rows && !error) return loading;
   if(opening && !blocked) return null;
   if(job && !error && !rows?.length) return null;
   const groups = [...new Set([...work,...(rows??[]).map(r=>r.section)])];

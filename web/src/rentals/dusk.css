@@ -1,11 +1,11 @@
 @font-face {
   font-family: Marcellus;
   src: url(./marcellus-400-latin.woff2);
-  font-display: swap;
+  font-display: optional;
 }
 
+html:has(.dusk) { --page: #191b19; background: var(--page); }
 .dusk {
-  --page: #191b19;
   --ink: #fffcf2;
   --hover: var(--ink);
   --btn: #f7d8a0;

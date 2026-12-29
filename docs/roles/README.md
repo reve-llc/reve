@@ -27,6 +27,8 @@ For first access, use the [invitation flow](admin/FLOWS.md#invite-a-teammate-or-
 
 Name the property and current state wherever a decision depends on them. Label loading, empty results and failed requests separately. Preserve currency with every amount. Keep local saves, server confirmation, job completion, inspection, readiness, posting and payment distinct. Use synthetic data for the [booking pilot](../booking-pilot.md).
 
+On web, load the current workspace section and its opening notices in parallel. Show them together when the checks finish. After 1.5 seconds let the user start work even if a check is still pending. Keep late alerts visible. Reserve space for photos and video before they arrive.
+
 ## Review a handoff
 
 - **Turnover** runs from [Admin dispatch](admin/FLOWS.md#schedule-a-visit) to [Worker capture](worker/FLOWS.md#complete-a-walkthrough) to [Inspector review](inspector/FLOWS.md#review-an-assignment). A return goes to [Worker correction](worker/FLOWS.md#correct-returned-work) and [Inspector verification](inspector/FLOWS.md#verify-a-correction) before [Admin checks arrival](admin/FLOWS.md#check-arrival-readiness).

@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useMatch, useNavigate } from "react-router-dom";
 import { api, APIError, notice, setWorkspaceProfile, type Access, type User } from "./api";
 import { RecordView } from "./records";
-import { lazyPage } from "./lazy-page";
+import { lazyComponent, lazyPage } from "./lazy-page";
 import { Agency, SalesLayout } from "./rentals/agency";
 import { RentalDetails, RentalListings, RentalsHeader, type Section } from "./rentals/site";
 import googleButton from "./google-sign-in.png?no-inline";
@@ -12,7 +12,7 @@ import "./style.css";
 const loadWorkspace = () => import("./workspace-routes").then(m => m.WorkspacePage);
 const WorkspacePage = lazyPage("workspace", loadWorkspace);
 const Join = lazyPage("invitation", () => import("./device-invitations").then(m => m.Join));
-const Sales = lazyPage("Properties", () => import("./rentals/sales").then(m => m.Sales));
+const Sales = lazyComponent("Properties", () => import("./rentals/sales").then(m => m.Sales));
 const GuestTrips = lazyPage("My trips", () => import("./rentals/trips").then(m => m.GuestTrips));
 
 function workspaceReturnPath(candidate: string | null) {
@@ -82,7 +82,7 @@ function AuthPage({ accept = false, onSignIn }: { accept?: boolean; onSignIn: (u
 
   return (
     <div className="auth-page">
-        <RentalsHeader />
+      <RentalsHeader />
       <main className="auth-content">
         <h1>{accept ? "Accept invitation" : "Sign in to Reve"}</h1>
         {accept && <p>Enter the code you received. If you already use Reve, enter your current password.</p>}
@@ -99,11 +99,11 @@ function AuthPage({ accept = false, onSignIn }: { accept?: boolean; onSignIn: (u
           {error && <p role="alert" className="error">{error}</p>}
           <button disabled={busy}>{busy ? "Please wait…" : accept ? "Accept invitation" : confirmingGoogle ? "Link Google account" : "Sign in"}</button>
         </form>
+        {confirmingGoogle && <Link to="/sign-in" state={{ from: returnTo }} replace onClick={() => setError("")}>Sign in without linking Google</Link>}
+        <p className="auth-link"><Link to={accept ? "/sign-in" : "/join"}>{accept ? "Back to sign in" : "Accept an invitation"}</Link></p>
         {googleEnabled && !confirmingGoogle && <button className="google-sign-in" type="button" disabled={busy} onClick={startGoogleSignIn}>
           <img src={googleButton} width="180" height="40" alt="Sign in with Google" />
         </button>}
-        {confirmingGoogle && <Link to="/sign-in" state={{ from: returnTo }} replace onClick={() => setError("")}>Sign in without linking Google</Link>}
-        <p className="auth-link"><Link to={accept ? "/sign-in" : "/join"}>{accept ? "Back to sign in" : "Accept an invitation"}</Link></p>
       </main>
     </div>
   );
@@ -150,7 +150,7 @@ function App() {
   const sessionStatus = !state.ready ? <main className="notice"><p role="status">Loading Reve…</p></main>
     : state.error ? <main className="notice"><p role="alert" className="error">{state.error}</p>
       <button onClick={() => setAttempt(attempt + 1)}>Try again</button></main> : null;
-  const signedIn = state.user !== null;
+  const signedIn = state.ready ? state.user !== null : null;
   return <Routes>
     <Route path="/" element={<Navigate replace to={location.hash === "#pilot" ? "/stays#pilot" : "/properties" + location.search} />} />
     <Route element={<SalesLayout signedIn={signedIn} />}>
