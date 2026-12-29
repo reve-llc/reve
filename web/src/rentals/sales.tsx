@@ -119,6 +119,65 @@ function Featured() {
   </div>;
 }
 
+function ViewerPhoto({ src, alt, move }: { src: string; alt: string; move: (step: number) => void }) {
+  const image = useRef<HTMLImageElement>(null);
+  const touch = useRef<React.Touch | null>(null);
+
+  useEffect(() => {
+    const photo = image.current!;
+    const frame = photo.parentElement!;
+    let scale = 1, x = 0, y = 0;
+
+    function reset() {
+      scale = 1;
+      x = y = 0;
+      photo.style.transform = "";
+    }
+
+    function zoom(event: WheelEvent) {
+      if (event.ctrlKey || event.metaKey || !event.deltaY || !photo.naturalWidth) return;
+      event.preventDefault();
+      const { left, top, width, height } = frame.getBoundingClientRect();
+      const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 32 :
+        event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? height : 1;
+      const next = Math.min(5, Math.max(1, scale * Math.exp(-event.deltaY * unit / 500)));
+      if (next === scale) return;
+
+      // Scale the distance from the pointer to the photo center. Limit travel
+      // to the fitted photo, excluding the empty margins from object-fit.
+      const fit = Math.min(width / photo.naturalWidth, height / photo.naturalHeight);
+      function offset(current: number, pointer: number, size: number) {
+        const limit = size * fit * (next - 1) / 2;
+        return Math.max(-limit, Math.min(limit, pointer + (current - pointer) * next / scale));
+      }
+      x = offset(x, event.clientX - left - width / 2, photo.naturalWidth);
+      y = offset(y, event.clientY - top - height / 2, photo.naturalHeight);
+      scale = next;
+      photo.style.transform = scale === 1 ? "" : `translate(${x}px, ${y}px) scale(${scale})`;
+    }
+
+    frame.addEventListener("wheel", zoom, { passive: false });
+    window.addEventListener("resize", reset);
+    return () => {
+      frame.removeEventListener("wheel", zoom);
+      window.removeEventListener("resize", reset);
+    };
+  }, []);
+
+  return <div className="photo-frame">
+    <img ref={image} src={src} alt={alt}
+      onTouchStart={event => { touch.current = event.touches.length === 1 ? event.touches[0] : null; }}
+      onTouchEnd={event => {
+        const start = touch.current;
+        touch.current = null;
+        if (!start) return;
+        const end = event.changedTouches[0];
+        const dx = end.clientX - start.clientX;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(end.clientY - start.clientY)) move(dx < 0 ? 1 : -1);
+      }} />
+  </div>;
+}
+
 function Gallery({ property: p }: { property: Property }) {
   const slide = useState(initialPhoto(p) - 1);
   const { index, setIndex, move, strip } = useCarousel(p.photoCount, slide);
@@ -126,7 +185,6 @@ function Gallery({ property: p }: { property: Property }) {
   const mobile = mobilePhotos[photoName(p.code, number)];
   const alt = p.name + " · Photo " + number;
   const viewer = useRef<HTMLDialogElement>(null);
-  const touch = useRef<React.Touch | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
   const expanded = location.state?.photoViewer;
@@ -163,16 +221,7 @@ function Gallery({ property: p }: { property: Property }) {
       onCancel={event => { event.preventDefault(); navigate(-1); }}>
       <button type="button" className="circle close" aria-label="Close photo viewer"
         onClick={() => navigate(-1)}><Icon name="close" /></button>
-      <img src={expanded ? photo(p, number) : undefined} alt={alt}
-        onTouchStart={event => { touch.current = event.touches.length === 1 ? event.touches[0] : null; }}
-        onTouchEnd={event => {
-          const start = touch.current;
-          touch.current = null;
-          if (!start) return;
-          const end = event.changedTouches[0];
-          const dx = end.clientX - start.clientX;
-          if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(end.clientY - start.clientY)) move(dx < 0 ? 1 : -1);
-        }} />
+      {expanded && <ViewerPhoto key={number} src={photo(p, number)} alt={alt} move={move} />}
       {controls}
     </dialog>
   </div>;

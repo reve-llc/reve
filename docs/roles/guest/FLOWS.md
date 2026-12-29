@@ -8,7 +8,7 @@ Open **For sale**. Select a thumbnail or use the arrows to compare featured prop
 
 Scroll down to compare all properties. Sort by lowest or highest price. Open **Filters** to choose a neighborhood, type, minimum bedrooms, maximum USD price or listing code. Select **Find properties**. Open a result and choose a photo from the strip or use the arrows.
 
-Select the main photo to fill the browser window. Swipe left or right, use the arrow keys or select an arrow below the photo. Choose **Close**, press Escape or use browser Back to return to the listing with the last photo selected.
+Select the main photo to fill the browser window. Point at a detail and roll the mouse wheel up to zoom in or down to zoom out. Swipe left or right, use the arrow keys or select an arrow below the photo. Choose **Close**, press Escape or use browser Back to return to the listing with the last photo selected.
 
 Call or email the listed contact, or choose WhatsApp where available. Use **Back to properties** to keep your filters or **Clear filters** to see everything.
 

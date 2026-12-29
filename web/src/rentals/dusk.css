@@ -115,8 +115,9 @@ html:has(.dusk) { --page: #191b19; background: var(--page); }
 html:has(.dusk .photo-viewer[open]) { overflow: hidden; }
 .dusk .photo-viewer { width: 100%; height: 100dvh; max-width: none; max-height: none; padding: 0; margin: 0; }
 .dusk .photo-viewer[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.dusk .photo-frame { overflow: clip; min-width: 0; }
 .dusk .photo-viewer img { height: 100%; object-fit: contain; touch-action: pan-y pinch-zoom; }
-.dusk .photo-viewer .close { position: absolute; top: 16px; right: 16px; background: var(--page); }
+.dusk .photo-viewer .close { position: absolute; z-index: 1; top: 16px; right: 16px; background: var(--page); }
 .dusk .photo-viewer .close:hover { background: var(--ink); }
 .dusk .photo-viewer .row { width: min(260px, 88%); margin: auto; padding: 12px 0 max(12px, env(safe-area-inset-bottom)); }
 .dusk .photo-viewer .row span { color: var(--btn); font-weight: 600; }
