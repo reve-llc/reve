@@ -5,12 +5,12 @@ import { usePublicHomes } from "./published";
 type Listing = ReturnType<typeof usePublicHomes>["homes"][number];
 import heroDesktop from "./hero-photo-1280.avif";
 import heroMobile from "./hero-photo-mobile-640.avif";
+import { AgencyFooter } from "./agency";
 import "../rentals.css";
 
 const sections = {
   stays: { label: "Stays", heading: "Find your island stay", price: "nightly", unit: "night" },
   living: { label: "Long stays", heading: "Find a place to settle in", price: "monthly", unit: "month" },
-  properties: { label: "For sale", heading: "Properties for sale", price: "sale", unit: "" },
 } as const;
 
 export type Section = keyof typeof sections;
@@ -21,11 +21,13 @@ const androidDownload = "https://github.com/reve-llc/reve/releases/download/andr
 export function RentalsHeader({ signedIn = false }: { signedIn?: boolean }) {
   return <header className="rentals-header">
     <div className="rentals-width rentals-navigation">
-      <Link to="/" className="rentals-logo" aria-label="Reve Rentals home">reve rentals</Link>
-      <nav aria-label="Rental listings">
+      <Link to="/" className="rentals-logo" aria-label="Rêve Tropical home">rêve tropical</Link>
+      <nav aria-label="Properties and stays">
+        <NavLink to="/properties">For sale</NavLink>
         {Object.entries(sections).map(([id, section]) => <NavLink key={id} to={`/${id}`}>{section.label}</NavLink>)}
         <NavLink to="/trips">My trips</NavLink>
-        <a href="/#pilot">Pilot</a>
+        <NavLink to="/contacto">Contact</NavLink>
+        <Link to="/stays#pilot">Pilot</Link>
       </nav>
       <NavLink className="rentals-sign-in" to={signedIn ? "/workspace" : "/sign-in"}>{signedIn ? "My workspace" : "Sign in"}</NavLink>
     </div>
@@ -159,6 +161,7 @@ export function RentalListings({ section, signedIn }: { section: Section; signed
         {section === "stays" && <PilotAccess signedIn={signedIn} />}
       </div>
     </main>
+    <AgencyFooter />
   </div>;
 }
 
@@ -197,5 +200,6 @@ export function RentalDetails({ section, signedIn }: { section: Section; signedI
         </div>
       </> : <h1>Listing not found</h1>}
     </main>
+    <AgencyFooter />
   </div>;
 }

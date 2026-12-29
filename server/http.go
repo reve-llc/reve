@@ -280,6 +280,8 @@ func (a *app) handler() http.Handler {
 	})
 }
 
+var legacyProperty = regexp.MustCompile(`^/propiedad/[a-z0-9-]+-([0-9]+)$`)
+
 func (a *app) serveWeb(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		w.Header().Set("Allow", "GET, HEAD")
@@ -288,7 +290,17 @@ func (a *app) serveWeb(w http.ResponseWriter, r *http.Request) {
 	}
 	path := r.URL.Path
 	switch {
-	case path == "/", path == "/sign-in", path == "/join", path == "/accept-invitation", path == "/workspace",
+	case path == "/propiedades":
+		http.Redirect(w, r, "/properties", http.StatusMovedPermanently)
+		return
+	case path == "/nosotros", path == "/agentes", path == "/agente/andrea-soto", path == "/agente/reve-tropical":
+		http.Redirect(w, r, "/contacto", http.StatusMovedPermanently)
+		return
+	case legacyProperty.MatchString(path):
+		code := legacyProperty.FindStringSubmatch(path)[1]
+		http.Redirect(w, r, "/properties/property/"+code, http.StatusMovedPermanently)
+		return
+	case path == "/", path == "/contacto", path == "/sign-in", path == "/join", path == "/accept-invitation", path == "/workspace",
 		strings.HasPrefix(path, "/workspace/finance/"),
 		path == "/workspace/bookings", strings.HasPrefix(path, "/workspace/bookings/"),
 		path == "/workspace/guest-cases", strings.HasPrefix(path, "/workspace/guest-cases/"),

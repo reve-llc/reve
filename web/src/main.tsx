@@ -10,7 +10,7 @@ import { NotificationInbox, OpenNotification, PropertyNotificationPreferences } 
 import { JobWorkView, workStateLabel } from "./job-work";
 import { lazy, Suspense, type ComponentType, useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
+import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api, APIError, setWorkspaceProfile, type Job, type Property, type User } from "./api";
 import { RecordView } from "./records";
 import { NewSpendingRequest, SpendingDetails, SpendingList } from "./spending";
@@ -21,6 +21,7 @@ import { GuestInbox } from "./guest-inbox";
 import { ReservationCalendar } from "./reservations";
 import { AssignJob, JobProfiles, PropertySchedule } from "./job-profiles";
 import { ChecklistTemplates, JobPlanDetails, PropertyChecklistPage, ScheduleJobPage, scheduleDate } from "./scheduling";
+import { Agency, AgencyFooter } from "./rentals/agency";
 import { RentalDetails, RentalListings, RentalsHeader, type Section } from "./rentals/site";
 import googleButton from "./google-sign-in.png?no-inline";
 import { DeviceAccounts, Join } from "./device-invitations";
@@ -36,6 +37,7 @@ function lazyPage(label: string, load: () => Promise<ComponentType>) {
   };
 }
 
+const Sales = lazyPage("Properties", () => import("./rentals/sales").then(m => m.Sales));
 const GuestTrips = lazyPage("My trips", () => import("./rentals/trips").then(m => m.GuestTrips));
 const BookingAccounts = lazyPage("Booking accounts", () => import("./booking-accounts").then(m => m.BookingAccounts));
 const BookingAccounting = lazyPage("Booking accounting", () => import("./booking-accounting").then(m => m.BookingAccounting));
@@ -458,8 +460,13 @@ function App() {
       <button onClick={() => setAttempt(attempt + 1)}>Try again</button></main> : null;
   const signedIn = state.user !== null;
   return <Routes>
-    <Route path="/" element={<RentalListings section="stays" signedIn={signedIn} />} />
-    {(["stays", "living", "properties"] as const satisfies readonly Section[]).map(section => <Route key={section} path={section}>
+    <Route path="/" element={<Navigate replace to={location.hash === "#pilot" ? "/stays#pilot" : "/properties" + location.search} />} />
+    <Route element={<div className="rentals-site"><RentalsHeader signedIn={signedIn} /><Outlet /><AgencyFooter /></div>}>
+      <Route path="/properties" element={<Sales />} />
+      <Route path="/properties/property/:id" element={<Sales />} />
+      <Route path="/contacto" element={<Agency />} />
+    </Route>
+    {(["stays", "living"] as const satisfies readonly Section[]).map(section => <Route key={section} path={section}>
       <Route index element={<RentalListings key={section} section={section} signedIn={signedIn} />} />
       <Route path="property/:id" element={<RentalDetails section={section} signedIn={signedIn} />} />
     </Route>)}

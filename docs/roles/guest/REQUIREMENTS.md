@@ -5,6 +5,8 @@
 | Area | Acceptance criteria |
 | --- | --- |
 | Identity | Keep demo trips available only in the original browser for up to 90 days per conversation. Explain shared-browser visibility. Allow a single-use recovery code for one Direct Reve trip. Deny the old browser, expired or revoked codes, and unrelated trips. Guest access grants no workspace role. Direct Airbnb, Booking.com, Vrbo, Expedia and Agoda guests to the original channel without sharing a Reve session or internal identifiers. |
+| Portfolio | Show a single card per property. Resolve all published codes for that property, including older links. Preserve filters on return. Keep sale photos on this site. Show the currency or offer agent confirmation when the price is unknown. Never present a sale as a bookable stay. |
+| Agency | Make office and agent contact details public. Include the property code in email and WhatsApp drafts. The visitor chooses whether to send a message. |
 | Search | Accept eligible dates within the next 60 days and a valid party size. Use local property dates with exclusive checkout. Return only published, available homes labeled Direct Reve or Demo for dated searches. Preserve the search when returning from detail. |
 | Quote | Distinguish an undated rate from a dated total. Show currency, nights and party size. Require a current quote in one currency before requesting dates. Explain when the dates or price must be checked again. |
 | Inquiry and hold | Require a guest name and text for a question. An inquiry holds no dates. A direct request holds the unit for 15 minutes pending a decision. Show expiry and prevent duplicate submissions while saving. Reuse the operation ID for an unchanged retry. |

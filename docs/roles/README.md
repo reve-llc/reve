@@ -8,7 +8,7 @@ Choose the person doing the work. Each **master design** defines the screens, th
 | Worker | My jobs | [Complete a visit](worker/DESIGN.md) | [Worker requirements](worker/REQUIREMENTS.md) | [Worker flows](worker/FLOWS.md) |
 | Owner | Properties | [Review a property](owner/DESIGN.md) | [Owner requirements](owner/REQUIREMENTS.md) | [Owner flows](owner/FLOWS.md) |
 | Inspector | Inspections | [Verify work](inspector/DESIGN.md) | [Inspector requirements](inspector/REQUIREMENTS.md) | [Inspector flows](inspector/FLOWS.md) |
-| Guest | Stays | [Find a stay](guest/DESIGN.md) | [Guest requirements](guest/REQUIREMENTS.md) | [Guest flows](guest/FLOWS.md) |
+| Guest | For sale | [Find a property or stay](guest/DESIGN.md) | [Guest requirements](guest/REQUIREMENTS.md) | [Guest flows](guest/FLOWS.md) |
 | Accountant | Reconciliation | [Verify payments](accountant/DESIGN.md) | [Accountant requirements](accountant/REQUIREMENTS.md) | [Accountant flows](accountant/FLOWS.md) |
 
 See the [shared workflow and configuration guide](guided-work.md) and [interactive library](../../prototype/index.html).

@@ -225,7 +225,7 @@ func TestWorkspace(t *testing.T) {
 		}
 	}
 
-	for _, path := range []string{"/", "/stays", "/stays/property/palma", "/living", "/living/property/mare", "/properties", "/properties/property/palma", "/sign-in"} {
+	for _, path := range []string{"/", "/stays", "/stays/property/palma", "/living", "/living/property/mare", "/properties", "/properties/property/1022", "/contacto", "/sign-in"} {
 		get(path, "", 200)
 	}
 	get("/api/v1/properties", "", 401)
