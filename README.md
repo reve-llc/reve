@@ -41,7 +41,7 @@ Use Go 1.26 or later, PostgreSQL 18, Node.js 22 or later and npm. Android also r
 
    Sign in as `manager@example.test` to view and invite users to both properties. All five synthetic accounts use the local test password. Repeating the seed preserves existing records and passwords.
 
-3. Build the web app and start the Go service. Open [Rêve Tropical](http://127.0.0.1:8080) to browse properties for sale, select **Stays** for the demo rentals or select **Sign in** to open one workspace for all your assigned roles. Use **All** for every section and **Settings** to arrange up to three account favorites. Reve checks access per property and assignment. See [combined access and operator exceptions](docs/api.md#combined-workspace).
+3. Build the web app and start the Go service. Open [Rêve Tropical](http://127.0.0.1:8080) to browse properties for sale, open [Stays](http://127.0.0.1:8080/stays) directly for the demo rentals or select **Sign in** to open one workspace for all your assigned roles. Use **All** for every section and **Settings** to arrange up to three account favorites. Reve checks access per property and assignment. See [combined access and operator exceptions](docs/api.md#combined-workspace).
 
    ```sh
    npm --prefix web ci

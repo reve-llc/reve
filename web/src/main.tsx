@@ -470,7 +470,7 @@ function App() {
       <Route index element={<RentalListings key={section} section={section} signedIn={signedIn} />} />
       <Route path="property/:id" element={<RentalDetails section={section} signedIn={signedIn} />} />
     </Route>)}
-    <Route path="/trips/:id?" element={<div className="rentals-site"><RentalsHeader signedIn={signedIn} /><GuestTrips /></div>} />
+    <Route path="/trips/:id?" element={<div className="rentals-site"><RentalsHeader signedIn={signedIn} pilot /><GuestTrips /></div>} />
     <Route path="/sign-in" element={sessionStatus ?? (signedIn
       ? <Navigate replace to={workspaceReturnPath(location.state?.from ?? new URLSearchParams(location.search).get("returnTo"))} />
       : <AuthPage key="sign-in" onSignIn={onSignIn} />)} />

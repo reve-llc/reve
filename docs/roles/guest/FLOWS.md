@@ -8,9 +8,9 @@ Open **For sale** and choose a neighborhood, type, minimum bedrooms or maximum p
 
 Open **Contact** for office hours, the Plaza Colonial address and the sales team. Contact links open your own phone or messaging app. No booking or trip is created.
 
-## Find a home
+## Find a home in the rentals pilot
 
-Open **Stays**, choose location, arrival, departure and party size, then **Find your stay**. Compare totals and open a home. If there are no matches, adjust dates or party size. Use Back to keep the search. Without a quote, choose dates before requesting. Use **Long stays** and **For sale** for browsing only.
+Open `/stays` directly for the pilot or `/trips` for an existing trip or recovery code. In **Stays**, choose location, arrival, departure and party size, then **Find your stay**. Compare totals and open a home. If there are no matches, adjust dates or party size. Use Back to keep the search. Without a quote, choose dates before requesting. Use **Long stays** and **For sale** for browsing only.
 
 ## Request dates
 

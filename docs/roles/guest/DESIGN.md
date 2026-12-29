@@ -9,7 +9,7 @@ description: Browse public listings, request dates and follow a private trip.
 
 ## Overview
 
-Guests enter the public Rêve Tropical site through **For sale**. Use **Contact** to reach the agency and **Stays** for the rentals pilot. Let them compare homes by location, capacity and price. Once they request dates, lead with the trip status and what happens next. Keep browser access private and offer recovery for Direct Reve stays. Airbnb guests use Trips. Vrbo, Expedia and Agoda guests sign in to their original channel to check their trips. Booking.com guests use the original channel’s bookings page.
+Guests enter the public Rêve Tropical site through **For sale**. Use **Contact** to reach the agency. The rentals pilot is available by direct link. Let them compare homes by location, capacity and price. Once they request dates, lead with the trip status and what happens next. Keep browser access private and offer recovery for Direct Reve stays. Airbnb guests use Trips. Vrbo, Expedia and Agoda guests sign in to their original channel to check their trips. Booking.com guests use the original channel’s bookings page.
 
 ## Colors
 
@@ -21,7 +21,7 @@ Use the bundled Hanken Grotesk. Reserve the large headline over photography for 
 
 ## Layout
 
-Keep **For sale · Stays · Long stays · My trips · Contact · Pilot** in the header. Keep Sign in or My workspace separate. At desktop widths, center content within 77 rem and show three listings per row. Use two columns through 800 px and one through 620 px. Stack detail content on small screens. Preserve readable dates and currency as fields wrap.
+Show **For sale** and **Contact** in the public menu. Keep **Sign in** or **My workspace** separate on the hosted site. Only the rental and trip pages include **Stays**, **Long stays**, **My trips** and **Pilot** in their menu. At desktop widths, center content within 77 rem and show three listings per row. Use two columns through 800 px and one through 620 px. Stack detail content on small screens. Preserve readable dates and currency as fields wrap.
 
 ## Components
 
