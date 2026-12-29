@@ -171,16 +171,6 @@ type Command = {
   [key: string]: unknown;
 };
 type Send = (command: Command) => void;
-export const sections = [
-  "Overview",
-  "Accounting",
-  "Reconciliation",
-  "Bills and payments",
-  "Agreements",
-  "Reports",
-  "Automation",
-  "Migration Center",
-];
 const money = (n: number, c: string) =>
   (n / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + c;
 const minor = (v: string) => Math.round(Number(v) * 100);

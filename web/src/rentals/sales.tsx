@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
+import mobilePhotos from "virtual:gallery-photos";
+import cards from "virtual:portfolio-cards";
 import properties from "./portfolio.json";
+import { covers, featured, initialPhoto, photoName } from "./portfolio";
 import { AgencyHeader, Contact } from "./agency";
 import { Icon } from "./dusk";
 
@@ -12,20 +15,6 @@ const thumbnails = import.meta.glob<string>("./portfolio/*.webp", {
 const areas = [...new Set(properties.map(p => p.area))].sort();
 const kinds = [...new Set(properties.map(p => p.kind))].sort();
 
-// The collection and the featured strip can show different views of a property.
-const covers: Record<number, number> = {
-  1002: 2, 1003: 16, 1004: 11, 1009: 5, 1014: 6, 1015: 2, 1016: 7, 1019: 2, 1021: 20, 1022: 3,
-};
-const featured = [
-  { code: 1009, photo: 7, title: "Coco Topia" },
-  { code: 1018, photo: 1, title: "Villa Jambo" },
-  { code: 1021, photo: 24, title: "Penthouse en Cosón" },
-  { code: 1017, photo: 1, title: "Villa Zaïa" },
-  { code: 1014, photo: 8, title: "Villa en La Ballena" },
-].flatMap(slide => {
-  const property = properties.find(p => p.code === slide.code);
-  return property ? [{ ...slide, property }] : [];
-});
 const priority = [1009, 1018, 1021, 1017, 1003, 1014];
 const collection = [
   ...priority.flatMap(code => properties.filter(p => p.code === code)),
@@ -33,8 +22,7 @@ const collection = [
 ];
 
 function photo(p: Property, number = covers[p.code] ?? 1, sources = images) {
-  const prefix = "./portfolio/" + p.code + "-";
-  return sources[prefix + String(number).padStart(2, "0") + ".webp"] ?? sources[prefix + "01.webp"];
+  return sources["./portfolio/" + photoName(p.code, number)] ?? sources["./portfolio/" + photoName(p.code, 1)];
 }
 
 function codes(p: Property) {
@@ -132,10 +120,10 @@ function Featured() {
 }
 
 function Gallery({ property: p }: { property: Property }) {
-  const initial = featured.find(item => item.code === p.code)?.photo ?? covers[p.code] ?? 1;
-  const slide = useState(initial <= p.photoCount ? initial - 1 : 0);
+  const slide = useState(initialPhoto(p) - 1);
   const { index, setIndex, move, strip } = useCarousel(p.photoCount, slide);
   const number = index + 1;
+  const mobile = mobilePhotos[photoName(p.code, number)];
   const alt = p.name + " · Photo " + number;
   const viewer = useRef<HTMLDialogElement>(null);
   const touch = useRef<React.Touch | null>(null);
@@ -158,7 +146,10 @@ function Gallery({ property: p }: { property: Property }) {
   return <div className="gallery" role="group" aria-label="Property photos">
     <button type="button" className="main-photo" aria-haspopup="dialog"
       onClick={() => navigate(location, { state: { ...location.state, photoViewer: true } })}>
-      <img src={photo(p, number)} alt={alt + " (open full screen)"} />
+      <picture>
+        {mobile && <source media="(max-width: 440px)" srcSet={mobile} />}
+        <img src={photo(p, number)} alt={alt + " (open full screen)"} />
+      </picture>
       <span className="zoom"><Icon name="expand" /></span>
     </button>
     {controls}
@@ -172,7 +163,7 @@ function Gallery({ property: p }: { property: Property }) {
       onCancel={event => { event.preventDefault(); navigate(-1); }}>
       <button type="button" className="circle close" aria-label="Close photo viewer"
         onClick={() => navigate(-1)}><Icon name="close" /></button>
-      <img src={photo(p, number)} alt={alt}
+      <img src={expanded ? photo(p, number) : undefined} alt={alt}
         onTouchStart={event => { touch.current = event.touches.length === 1 ? event.touches[0] : null; }}
         onTouchEnd={event => {
           const start = touch.current;
@@ -326,7 +317,11 @@ function SaleListings() {
         {matches.map(p => <article key={p.code}>
           <Link id={"listing-" + p.code} state={{ card: p.code }} to={{ pathname: "/properties/property/" + p.code, search: search.toString() }}>
             <div className="image">
-              <img className={p.kind === "Land" ? "site-plan" : undefined} src={photo(p)} alt="" loading="lazy" />
+              <picture>
+                <source type="image/avif" srcSet={cards[p.code]}
+                  sizes="(max-width: 650px) 90vw, (max-width: 900px) 46vw, (max-width: 1600px) 30vw, 464px" />
+                <img className={p.kind === "Land" ? "site-plan" : undefined} src={photo(p)} alt="" loading="lazy" />
+              </picture>
             </div>
             <div className="caption">
               <div className="loc">{p.area} <span>#{p.code}</span></div>

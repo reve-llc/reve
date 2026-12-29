@@ -1,28 +1,28 @@
 import { BookingAlerts } from "./booking-alerts";
 import {Stock} from "./stock";
-import { actorFor, destination, Directory, Settings, WorkspaceNav } from "./workspace";
+import { actorFor, destination, Directory, sections, Settings, WorkspaceNav } from "./workspace";
 import { useApi, Actor, type Access } from "./api";
 import { ScheduleNotifications } from "./reservation-operations";
-import {Inspections} from "./inspections";
-import {Finance,sections} from "./finance";
 import { ChatAction, ChatDetails, ChatInbox } from "./chat";
 import { NotificationInbox, OpenNotification, PropertyNotificationPreferences } from "./notifications";
 import { JobWorkView, workStateLabel } from "./job-work";
 import { useState, type FormEvent } from "react";
-import { Link, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useLocation, useMatch, useParams } from "react-router-dom";
 import { api, APIError, notice, type Job, type Property, type User } from "./api";
-import { DeviceAccounts } from "./device-invitations";
 import { lazyPage } from "./lazy-page";
 import { RecordView } from "./records";
 import { NewSpendingRequest, SpendingDetails, SpendingList } from "./spending";
-import { ApprovalRules } from "./approval-rules";
 import { IncomeDetails, NewIncomeReceipt, PropertyActivity } from "./property-activity";
-import { OwnerBrowser } from "./booking-browser";
-import { GuestInbox } from "./guest-inbox";
-import { ReservationCalendar } from "./reservations";
 import { AssignJob, JobProfiles, PropertySchedule } from "./job-profiles";
 import { ChecklistTemplates, JobPlanDetails, PropertyChecklistPage, ScheduleJobPage, scheduleDate } from "./scheduling";
 
+const Finance = lazyPage("finance", () => import("./finance").then(m => m.Finance));
+const DeviceAccounts = lazyPage("device accounts", () => import("./device-invitations").then(m => m.DeviceAccounts));
+const GuestInbox = lazyPage("guest inbox", () => import("./guest-inbox").then(m => m.GuestInbox));
+const OwnerBrowser = lazyPage("booking browser", () => import("./booking-browser").then(m => m.OwnerBrowser));
+const ReservationCalendar = lazyPage("reservation calendar", () => import("./reservations").then(m => m.ReservationCalendar));
+const Inspections = lazyPage("inspections", () => import("./inspections").then(m => m.Inspections));
+const ApprovalRules = lazyPage("approval rules", () => import("./approval-rules").then(m => m.ApprovalRules));
 const BookingAccounts = lazyPage("Booking accounts", () => import("./booking-accounts").then(m => m.BookingAccounts));
 const BookingAccounting = lazyPage("Booking accounting", () => import("./booking-accounting").then(m => m.BookingAccounting));
 const GuestCases = lazyPage("Guest cases", () => import("./guest-cases").then(m => m.GuestCases));
@@ -205,6 +205,10 @@ export function WorkspacePage({initial,session,onSignOut}:{initial:Access;sessio
   const [sessionError,setSessionError] = useState("");
   const [signingOut,setSigningOut] = useState(false);
   const home = destination(access.favorites[0] ?? "all");
+  // Redirect before mounting workday checks, alerts and notifications.
+  if (useMatch("/workspace") && access.profiles.length > 0) {
+    return <Navigate replace to={home} state={{ workspaceEntry: location.key }} />;
+  }
   const actor = actorFor(access,location.pathname,location.search);
   const has = (role:User["role"])=>access.profiles.some(p=>p.role===role);
   const user = {...session,...actor};
@@ -240,7 +244,6 @@ export function WorkspacePage({initial,session,onSignOut}:{initial:Access;sessio
         {access.profiles.filter(p=>p.role!=="owner").map(p=>
           <Actor.Provider key={p.id} value={p.id}><ScheduleNotifications role={p.role}/>{p.role === "manager" && p.properties.length > 0 && <BookingAlerts/>}</Actor.Provider>)}
         <Routes>
-          <Route index element={<Navigate replace to={home} />} />
           <Route path="all" element={<Directory access={access} />} />
           <Route path="settings" element={<Settings access={access} update={update} />} />
           <Route path="inspections" element={<Inspections profiles={access.profiles}/>} />
