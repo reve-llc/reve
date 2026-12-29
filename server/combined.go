@@ -62,6 +62,9 @@ func (a *app) bindWorkspace(r *http.Request, u *user) error {
  AND EXISTS(SELECT FROM property_members WHERE user_id=u.id)`, id, u.loginID).Scan(&u.ID, &u.Role)
 }
 
+const workspaceMembers = ` FROM users u WHERE coalesce(u.login_id,u.id)=$1 AND EXISTS(SELECT FROM property_members WHERE user_id=u.id)
+ ORDER BY (u.id=$1) DESC,u.role`
+
 func (a *app) access(ctx context.Context, u user) (workspaceAccess, error) {
 	out := workspaceAccess{Login: u.loginID, Profiles: []workspaceProfile{}, Sections: []string{}, Permissions: []string{}, Properties: map[string][]string{}}
 	rows, err := a.db.Query(ctx, `SELECT u.id,u.role,
@@ -76,8 +79,7 @@ func (a *app) access(ctx context.Context, u user) (workspaceAccess, error) {
      OR EXISTS(SELECT FROM finance_terms a WHERE a.id=s.charge_terms AND a.owner_id=u.id))) ORDER BY 1),
  ARRAY(SELECT r.id::text FROM income_receipts r JOIN property_members m ON m.property_id=r.property_id
    WHERE m.user_id=u.id AND u.role IN ('manager','owner') ORDER BY 1)
- FROM users u WHERE coalesce(u.login_id,u.id)=$1 AND EXISTS(SELECT FROM property_members WHERE user_id=u.id)
- ORDER BY (u.id=$1) DESC,u.role`, u.loginID)
+`+workspaceMembers, u.loginID)
 	if err != nil {
 		return out, err
 	}
@@ -145,9 +147,14 @@ func (a *app) workspace(w http.ResponseWriter, r *http.Request, u user) {
 	writeRecord(w, access, err)
 }
 
+type recordProfile struct {
+	ID   string
+	Role string
+}
+
 // Reuse the single-profile projections, including private fields and amount
 // calculations. Prefer assigned work, the owner's decision, and Admin detail.
-func combinedRows[T any](ctx context.Context, db jobQueryer, profiles []workspaceProfile, roles []string, query string, id func(T) string, merge func(*T, T)) ([]T, error) {
+func combinedRows[T any](ctx context.Context, db jobQueryer, profiles []recordProfile, roles []string, query string, id func(T) string, merge func(*T, T)) ([]T, error) {
 	seen := map[string]int{}
 	out := []T{}
 	for _, role := range roles {
@@ -178,7 +185,10 @@ func combinedRows[T any](ctx context.Context, db jobQueryer, profiles []workspac
 
 func (a *app) workspaceRecords(w http.ResponseWriter, r *http.Request, u user) {
 	ctx := r.Context()
-	access, err := a.access(ctx, u)
+	// List queries enforce their own per-profile visibility. They only need
+	// member IDs and roles, not navigation favorites or every visible record ID.
+	rows, err := a.db.Query(ctx, `SELECT u.id,u.role`+workspaceMembers, u.loginID)
+	profiles, err := collect(rows, err, pgx.RowToStructByName[recordProfile])
 	if err != nil {
 		serverError(w, err)
 		return
@@ -186,15 +196,15 @@ func (a *app) workspaceRecords(w http.ResponseWriter, r *http.Request, u user) {
 	var result any
 	switch r.PathValue("kind") {
 	case "jobs":
-		result, err = combinedRows(ctx, a.db, access.Profiles, []string{"worker", "manager", "owner"}, jobQuery+" ORDER BY p.name,j.title,j.id", func(x job) string { return x.ID }, func(selected *job, other job) {
+		result, err = combinedRows(ctx, a.db, profiles, []string{"worker", "manager", "owner"}, jobQuery+" ORDER BY p.name,j.title,j.id", func(x job) string { return x.ID }, func(selected *job, other job) {
 			// Keep the assigned Worker projection and include counts only from a visible Admin row.
 			selected.OpenClaims = max(selected.OpenClaims, other.OpenClaims)
 		})
 	case "properties":
-		result, err = combinedRows(ctx, a.db, access.Profiles, []string{"manager", "owner"}, `SELECT p.id,p.name,p.access_instructions FROM properties p WHERE `+propertyVisible+" ORDER BY p.name,p.id", func(x property) string { return x.ID }, nil)
+		result, err = combinedRows(ctx, a.db, profiles, []string{"manager", "owner"}, `SELECT p.id,p.name,p.access_instructions FROM properties p WHERE `+propertyVisible+" ORDER BY p.name,p.id", func(x property) string { return x.ID }, nil)
 	case "conversations":
 		var threads []conversation
-		threads, err = combinedRows(ctx, a.db, access.Profiles, []string{"worker", "manager", "owner"}, conversationQuery, func(x conversation) string { return x.ID }, nil)
+		threads, err = combinedRows(ctx, a.db, profiles, []string{"worker", "manager", "owner"}, conversationQuery, func(x conversation) string { return x.ID }, nil)
 		slices.SortFunc(threads, func(a, b conversation) int {
 			return cmp.Or(cmp.Compare(b.LatestSequence, a.LatestSequence), cmp.Compare(a.PropertyName, b.PropertyName),
 				cmp.Compare(a.Subject, b.Subject), cmp.Compare(a.ID, b.ID))
@@ -202,7 +212,7 @@ func (a *app) workspaceRecords(w http.ResponseWriter, r *http.Request, u user) {
 		result = threads
 	case "spending-requests":
 		var requests []spendingRequest
-		requests, err = combinedRows(ctx, a.db, access.Profiles, []string{"owner", "manager"}, spendingQuery, func(x spendingRequest) string { return x.ID }, nil)
+		requests, err = combinedRows(ctx, a.db, profiles, []string{"owner", "manager"}, spendingQuery, func(x spendingRequest) string { return x.ID }, nil)
 		slices.SortFunc(requests, func(a, b spendingRequest) int {
 			if (a.Status == "pending") != (b.Status == "pending") {
 				if a.Status == "pending" {
