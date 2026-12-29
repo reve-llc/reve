@@ -1,7 +1,17 @@
 import { Link, NavLink } from "react-router-dom";
 import { useState } from "react";
 import { api, type Access, type Profile, type Role } from "./api";
-import { sections } from "./finance";
+
+export const sections = [
+  "Overview",
+  "Accounting",
+  "Reconciliation",
+  "Bills and payments",
+  "Agreements",
+  "Reports",
+  "Automation",
+  "Migration Center",
+];
 
 const labels: Record<string, string> = {
   jobs: "Jobs",
