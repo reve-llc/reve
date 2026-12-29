@@ -16,13 +16,17 @@ export function publicPreloads(gallery) {
       const font = path => `</${asset(path)}>; rel=preload; as=font; type="font/woff2"; crossorigin`;
       const photo = (code, n) => image("portfolio/" + photoName(code, n));
       const sales = Object.values(bundle).find(item => item.type === "chunk" && item.facadeModuleId?.endsWith("/rentals/sales.tsx"));
-      const fonts = [font("marcellus-400-latin.woff2"), font("hanken-grotesk-latin.woff2")];
+      const bodyFont = font("hanken-grotesk-latin.woff2");
+      const fonts = [font("marcellus-400-latin.woff2"), bodyFont];
       const common = [`</${sales.fileName}>; rel=modulepreload; crossorigin`, ...fonts];
       const first = featured[0];
       const home = first ? [...common, photo(first.code, first.photo)] : common;
       const routes = {
         "/": home, "/properties": home, "/contacto": fonts,
+        "/living": [bodyFont], "/trips": [bodyFont], "/sign-in": [bodyFont],
+        "/join": [bodyFont], "/accept-invitation": [bodyFont],
         "/stays": [
+          bodyFont,
           image("hero-photo-mobile-640.avif") + '; media="(max-width: 640px)"',
           image("hero-photo-1280.avif") + '; media="(width > 640px)"',
         ],

@@ -5,7 +5,7 @@ import { usePublicHomes } from "./published";
 type Listing = ReturnType<typeof usePublicHomes>["homes"][number];
 import heroDesktop from "./hero-photo-1280.avif";
 import heroMobile from "./hero-photo-mobile-640.avif";
-import { AgencyFooter } from "./agency";
+import { AgencyFooter, WorkspaceLink } from "./agency";
 import "../rentals.css";
 
 const sections = {
@@ -18,7 +18,7 @@ export type Section = keyof typeof sections;
 const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const androidDownload = "https://github.com/reve-llc/reve/releases/download/android-pilot-v0.1.0/Reve-Rentals-0.1.0.apk";
 
-export function RentalsHeader({ signedIn, pilot = false }: { signedIn?: boolean; pilot?: boolean }) {
+export function RentalsHeader({ signedIn, pilot = false }: { signedIn?: boolean | null; pilot?: boolean }) {
   return <header className="rentals-header">
     <div className="rentals-width rentals-navigation">
       <Link to="/" className="rentals-logo" aria-label="Rêve Tropical home">rêve tropical</Link>
@@ -31,9 +31,7 @@ export function RentalsHeader({ signedIn, pilot = false }: { signedIn?: boolean;
         <NavLink to="/contacto">Contact</NavLink>
         {pilot && <Link to="/stays#pilot">Pilot</Link>}
       </nav>
-      {signedIn !== undefined && <NavLink className="rentals-sign-in" to={signedIn ? "/workspace" : "/sign-in"}>
-        {signedIn ? "My workspace" : "Sign in"}
-      </NavLink>}
+      {signedIn !== undefined && <WorkspaceLink className="rentals-sign-in" signedIn={signedIn} />}
     </div>
   </header>;
 }
@@ -122,13 +120,14 @@ function Filters({ section, destinations }: { section: Section; destinations: st
   </form>;
 }
 
-export function RentalListings({ section, signedIn }: { section: Section; signedIn: boolean }) {
+export function RentalListings({ section, signedIn }: { section: Section; signedIn: boolean | null }) {
   const [search] = useSearchParams();
   const { quotes, loading, error } = useQuotes(section, search);
   const location = search.get("location");
   const guests = Number(search.get("guests")) || 0;
   const { homes: listings, loading: pending, error: problem } = usePublicHomes(section);
-  const destinations = [...new Set(listings.map(listing => listing.location))].sort();
+  const showFooter = !pending && !loading && (section !== "stays" || signedIn !== null);
+  const destinations = pending && location ? [location] : [...new Set(listings.map(listing => listing.location))].sort();
   const listingsToShow = listings.filter(listing => listing.prices[sections[section].price] !== undefined &&
     (!quotes || quotes[listing.id]) && (!location || listing.location === location) && (section !== "stays" || listing.guests >= guests));
   return <div className="rentals-site">
@@ -142,7 +141,7 @@ export function RentalListings({ section, signedIn }: { section: Section; signed
         <div className="rentals-width rentals-hero-copy"><h1>Make room for<br /> island time.</h1></div>
       </div> : <div className="rentals-width rentals-collection-title"><h1>{sections[section].heading}</h1></div>}
       <div className="rentals-width rentals-content">
-        <Filters key={`${section}:${search}:${pending}`} section={section} destinations={destinations} />
+        <Filters key={`${section}:${search}`} section={section} destinations={destinations} />
         <section className="rentals-collection" aria-labelledby="rentals-collection-heading">
           <div className="rentals-collection-intro">
             <h2 id="rentals-collection-heading">{section === "stays" ? "Vacation rentals" : sections[section].label}</h2>
@@ -162,14 +161,14 @@ export function RentalListings({ section, signedIn }: { section: Section; signed
             </article>)}
           </div> : <p className="rentals-empty">No listings match these filters. Try another destination or group size.</p>}
         </section>
-        {section === "stays" && <PilotAccess signedIn={signedIn} />}
+        {showFooter && section === "stays" && signedIn !== null && <PilotAccess signedIn={signedIn} />}
       </div>
     </main>
-    <AgencyFooter />
+    {showFooter && <AgencyFooter />}
   </div>;
 }
 
-export function RentalDetails({ section, signedIn }: { section: Section; signedIn: boolean }) {
+export function RentalDetails({ section, signedIn }: { section: Section; signedIn: boolean | null }) {
   const { id } = useParams();
   const [search] = useSearchParams();
   const { homes: listings, loading: pending, error: problem } = usePublicHomes(section);
@@ -183,7 +182,7 @@ export function RentalDetails({ section, signedIn }: { section: Section; signedI
     <RentalsHeader signedIn={signedIn} pilot />
     <main className="rentals-width rentals-detail">
       <Link className="back" to={{ pathname: `/${section}`, search: search.toString() }}>Back to {sections[section].label.toLowerCase()}</Link>
-      {pending ? <p role="status">Loading listing…</p> : problem ? <p role="alert">{problem}</p> : listing ? <>
+      {pending || loading ? <p role="status">{pending ? "Loading listing…" : "Checking availability…"}</p> : problem ? <p role="alert">{problem}</p> : listing ? <>
         <h1>{listing.name}</h1>
         <p className="rentals-place">{listing.location} · {listing.id.startsWith("live-") ? "Direct Reve" : "Demo"}</p>
         <div className="rentals-detail-grid">
@@ -196,7 +195,6 @@ export function RentalDetails({ section, signedIn }: { section: Section; signedI
             <h2>Property features</h2>
             <ul>{listing.amenities.map(amenity => <li key={amenity}>{amenity}</li>)}</ul>
             {section !== "stays" ? <p className="rentals-place">Demo listing. Rates and dates are for illustration.</p> :
-              loading ? <p role="status">Checking availability…</p> :
               quote ? <StartTrip listing={listing.id} search={search} quote={quote} /> :
               <p>{error || (start ? "Direct requests are unavailable for these dates." : "Check availability for a stay.")}{" "}
                 <Link to={"/stays?location=" + encodeURIComponent(listing.location)}>Choose dates</Link></p>}
@@ -204,6 +202,6 @@ export function RentalDetails({ section, signedIn }: { section: Section; signedI
         </div>
       </> : <h1>Listing not found</h1>}
     </main>
-    <AgencyFooter />
+    {!pending && !loading && <AgencyFooter />}
   </div>;
 }

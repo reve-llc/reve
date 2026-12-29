@@ -27,6 +27,8 @@ Show **For sale** and **Contact** in the public menu. Keep **Sign in** or **My w
 
 Only the rental and trip pages include **Stays**, **Long stays**, **My trips** and **Pilot** in their menu. For these rental pages, center desktop content within 77 rem and show three listings per row. Use two columns through 800 px and one through 620 px. Stack detail content on small screens. Preserve readable dates and currency as fields wrap.
 
+Keep the navigation and form fields in place while the page loads. Reserve space for both delivery instructions and button labels on Contact. Show the footer with the page content. If a font arrives too late for the first paint, keep the fallback for that visit.
+
 ## Components
 
 | Screen | Reading order and action |

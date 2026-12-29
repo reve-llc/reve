@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { Icon } from "./dusk";
 import streets from "./plaza-colonial.svg";
@@ -58,15 +58,26 @@ export function AgencyFooter() {
   return <footer className="agency-footer"><div className="rentals-width"><AgencyLinks /></div></footer>;
 }
 
-export function SalesLayout({ signedIn }: { signedIn: boolean }) {
+export function WorkspaceLink({ signedIn, className }: { signedIn: boolean | null; className?: string }) {
+  return <Link className={className} to={signedIn ? "/workspace" : "/sign-in"} style={{ visibility: signedIn === null ? "hidden" : undefined }}>
+    <span className="label-options">
+      <span aria-hidden={!signedIn}>My workspace</span>
+      <span aria-hidden={signedIn !== false}>Sign in</span>
+    </span>
+  </Link>;
+}
+
+export function SalesLayout({ signedIn }: { signedIn: boolean | null }) {
   // Keep the selected property across details, Contact and browser history navigation.
   const featuredSlide = useState(0);
   return <div className="dusk">
-    <Outlet context={featuredSlide} />
-    <footer>
-      <AgencyLinks sales />
-      <Link to={signedIn ? "/workspace" : "/sign-in"}>{signedIn ? "My workspace" : "Sign in"}</Link>
-    </footer>
+    <Suspense fallback={<p role="status">Loading Properties…</p>}>
+      <Outlet context={featuredSlide} />
+      <footer>
+        <AgencyLinks sales />
+        <WorkspaceLink signedIn={signedIn} />
+      </footer>
+    </Suspense>
   </div>;
 }
 
@@ -109,7 +120,10 @@ function InquiryForm() {
   const sending = state === "sending";
   return <section className="inquiry">
     <h2>Write to the office</h2>
-    {state !== "sent" && enabled !== null && <p>{enabled ? "Send your question here and we’ll reply by email." : "Review and send your message in your email app."}</p>}
+    {state !== "sent" && <p className="label-options" aria-live="polite">
+      <span aria-hidden={enabled !== true}>Send your question here and we’ll reply by email.</span>
+      <span aria-hidden={enabled !== false}>Review and send your message in your email app.</span>
+    </p>}
     {state === "sent" ? <>
       <p role="status">Your message is on its way to the Las Terrenas office. We’ll reply by email.</p>
       <button className="filter" onClick={() => setState("ready")}>Write another message</button>
@@ -121,7 +135,14 @@ function InquiryForm() {
       <label>Message<textarea name="message" rows={5} required maxLength={2000} readOnly={sending}
         placeholder="If you’re asking about a property, include its name or code."
         onChange={e => e.target.setCustomValidity(e.target.value.trim() ? "" : "Enter a message.")} /></label>
-      <button className="filter" disabled={sending || enabled === null}>{sending ? "Sending…" : enabled === false ? "Continue in email" : "Send message"}<Icon name="right" /></button>
+      <button className="filter" disabled={sending || enabled === null}>
+        <span className="label-options">
+          <span aria-hidden={enabled !== false}>Continue in email</span>
+          <span aria-hidden={enabled !== null}>Checking…</span>
+          <span aria-hidden={enabled !== true}>{sending ? "Sending…" : "Send message"}</span>
+        </span>
+        <Icon name="right" />
+      </button>
       {(state === "failed" || state === "limited") && <p role="alert">
         {state === "limited" ? "Please wait a few minutes before trying again." : "We couldn’t confirm delivery."}{" "}
         <a href={draft}>Open your message in email</a> to send it directly.

@@ -4,6 +4,7 @@
 
 | Area | Acceptance criteria |
 | --- | --- |
+| Page loading | Delay fonts, session and delivery settings on phone and desktop. Check that the navigation and inquiry fields stay in place in both delivery modes. Keep the form disabled for submission until the delivery method is known. Preserve edits made while loading. |
 | Identity | Keep demo trips available only in the original browser for up to 90 days per conversation. Explain shared-browser visibility. Allow a single-use recovery code for one Direct Reve trip. Deny the old browser, expired or revoked codes, and unrelated trips. Guest access grants no workspace role. Direct Airbnb, Booking.com, Vrbo, Expedia and Agoda guests to the original channel without sharing a Reve session or internal identifiers. |
 | Navigation | Keep demo rentals, trips and pilot links out of the public portfolio and contact menus. Preserve direct links for rental testing, existing trips and recovery. |
 | Portfolio | Show a single card per property. Resolve all published codes for that property, including older links. Preserve filters on return. Keep sale photos on this site. Show the currency or offer agent confirmation when the price is unknown. Label starting prices with “From” on cards and details. Include a property when its starting price equals the buyer’s maximum. Never present a sale as a bookable stay. |

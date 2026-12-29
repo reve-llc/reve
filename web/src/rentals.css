@@ -2,7 +2,7 @@
   font-family: "Hanken Grotesk";
   src: url("./rentals/hanken-grotesk-latin.woff2") format("woff2");
   font-weight: 100 900;
-  font-display: swap;
+  font-display: optional;
 }
 
 .rentals-site, .rentals-header { font-family: "Hanken Grotesk", system-ui, sans-serif; }
@@ -14,7 +14,7 @@
 .rentals-navigation nav { display: flex; gap: clamp(.65rem, 2vw, 2rem); }
 .rentals-navigation nav a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; font-weight: 650; }
 .rentals-navigation nav a:hover, .rentals-navigation nav [aria-current="page"] { text-decoration: underline; }
-.rentals-sign-in { justify-self: end; padding: .58rem .9rem; min-height: 44px; border: 1px solid var(--border); border-radius: .5rem; text-decoration: none; font-weight: 710; white-space: nowrap; }
+.rentals-sign-in { text-align: center; justify-self: end; padding: .58rem .9rem; min-height: 44px; border: 1px solid var(--border); border-radius: .5rem; text-decoration: none; font-weight: 710; white-space: nowrap; }
 .rentals-sign-in:hover, .rentals-sign-in[aria-current="page"] { background: var(--selected); }
 
 .rentals-hero { display: grid; align-items: center; position: relative; isolation: isolate; min-height: clamp(24rem, 47vw, 34rem); color: var(--white); }
@@ -112,7 +112,8 @@
 }
 @media (max-width: 380px) {
   .rentals-hero h1 { font-size: 2.55rem; }
-  .rentals-sign-in { padding-inline: .65rem; }
+  .rentals-sign-in { padding-inline: .5rem; }
+  .rentals-logo { font-size: 1.4rem; }
 }
 
 .rentals-navigation nav { flex-wrap: wrap; row-gap: 0; }

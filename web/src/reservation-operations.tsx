@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useApi, type ChecklistVersion, type Role } from "./api";
 import { RecordView } from "./records";
@@ -139,12 +139,12 @@ function Controls({ initial, path, property, templates }: {
 }
 
 type ScheduleNotice = { kind:string; title:string; id: string; propertyName: string; createdAt: string };
-export function ScheduleNotifications({ role }: { role: Role }) {
+export function ScheduleNotifications({ role, loading }: { role: Role; loading: ReactNode }) {
   const api = useApi();
   const [read, mark] = useState<string[]>([]);
   const { save, saving, error } = useSave();
   const destination = role === "manager" ? "properties/booking-accounts" : role === "inspector" ? "inspections" : "jobs";
-  return <RecordView<ScheduleNotice[]> path="/schedule-notifications">{items => <>
+  return <RecordView<ScheduleNotice[]> path="/schedule-notifications" loading={loading}>{items => <>
     {items.filter(n => !read.includes(n.id)).map(n => <div key={n.id} className="page-actions">
       <Link to={"/workspace/" + (n.kind.startsWith("stock_") ? "stock" : destination)}>{n.propertyName} · {n.kind.startsWith("stock_") ? n.title : role === "manager" ? "Review scheduling decisions" : "Check schedule changes"} · {scheduleDate(n.createdAt)}</Link>
       <button className="secondary" disabled={saving} onClick={() => void save(async () => {
