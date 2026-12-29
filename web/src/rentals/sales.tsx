@@ -142,7 +142,7 @@ function GalleryPhoto({ property, number, move, fullScreen = false }: {
         const end = event.changedTouches[0];
         const dx = end.clientX - start.clientX;
         if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(end.clientY - start.clientY)) {
-          event.preventDefault();
+          if (event.cancelable) event.preventDefault();
           move(dx < 0 ? 1 : -1);
         }
       }} />

@@ -2,10 +2,11 @@
 // NODE_PATH=scripts/owner-browser/node_modules node scripts/check-photo-zoom.cjs
 const { chromium } = require("playwright-core");
 const assert = require("node:assert/strict");
+const baseURL = process.env.SITE || "http://127.0.0.1:4173";
 
 async function check(browser, code, fullScreen = false) {
   const page = await browser.newPage({
-    baseURL: process.env.SITE || "http://127.0.0.1:4173",
+    baseURL,
     viewport: { width: 1440, height: 920 },
   });
   page.setDefaultTimeout(5000);
@@ -80,7 +81,7 @@ async function check(browser, code, fullScreen = false) {
 }
 
 async function checkCollection(browser) {
-  const page = await browser.newPage({ baseURL: process.env.SITE || "http://127.0.0.1:4173" });
+  const page = await browser.newPage({ baseURL });
   page.setDefaultTimeout(5000);
   await page.goto("/properties");
   const viewer = page.locator(".photo-viewer");
@@ -117,6 +118,24 @@ async function checkCollection(browser) {
   console.log("Collection double-click, listing click and Back passed");
 }
 
+async function checkMobile(browser) {
+  const page = await browser.newPage({
+    baseURL, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+  });
+  page.setDefaultTimeout(5000);
+  await page.goto("/properties");
+  await page.locator("#listing-1009 img").tap();
+  const photo = page.locator(".main-photo img");
+  await photo.tap();
+  const viewer = page.locator(".photo-viewer");
+  await viewer.waitFor();
+  assert.equal(await viewer.locator("img").getAttribute("src"), await photo.getAttribute("src"));
+  await viewer.getByRole("button", { name: "Close photo viewer" }).tap();
+  await viewer.waitFor({ state: "hidden" });
+  await page.close();
+  console.log("Mobile tap to open and close passed");
+}
+
 (async () => {
   const browser = await chromium.launch({ channel: "chrome" });
   try {
@@ -125,6 +144,7 @@ async function checkCollection(browser) {
     await check(browser, 1009, true);
     await check(browser);
     await checkCollection(browser);
+    await checkMobile(browser);
   } finally {
     await browser.close();
   }
