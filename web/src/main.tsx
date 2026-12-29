@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useMatch, useNavigate } from "react-router-dom";
 import { api, APIError, notice, setWorkspaceProfile, type Access, type User } from "./api";
 import { RecordView } from "./records";
 import { lazyPage } from "./lazy-page";
@@ -113,7 +113,10 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
   const location = useLocation();
   // Fetch the code in parallel with the access check on workspace entry.
   useEffect(() => { void loadWorkspace().catch(() => {}); }, []);
-  return <RecordView<Access> key={location.pathname} path="/workspace">{access =>
+  // Keep the same access request through the index redirect. Other sections
+  // still remount the access check, including after history navigation.
+  const accessKey = useMatch("/workspace") ? location.key : location.state?.workspaceEntry ?? location.pathname;
+  return <RecordView<Access> key={accessKey} path="/workspace">{access =>
     <WorkspacePage initial={access} session={user} onSignOut={onSignOut} />
   }</RecordView>;
 }

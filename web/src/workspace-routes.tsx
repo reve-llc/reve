@@ -9,7 +9,7 @@ import { ChatAction, ChatDetails, ChatInbox } from "./chat";
 import { NotificationInbox, OpenNotification, PropertyNotificationPreferences } from "./notifications";
 import { JobWorkView, workStateLabel } from "./job-work";
 import { useState, type FormEvent } from "react";
-import { Link, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useLocation, useMatch, useParams } from "react-router-dom";
 import { api, APIError, notice, type Job, type Property, type User } from "./api";
 import { DeviceAccounts } from "./device-invitations";
 import { lazyPage } from "./lazy-page";
@@ -205,6 +205,10 @@ export function WorkspacePage({initial,session,onSignOut}:{initial:Access;sessio
   const [sessionError,setSessionError] = useState("");
   const [signingOut,setSigningOut] = useState(false);
   const home = destination(access.favorites[0] ?? "all");
+  // Redirect before mounting workday checks, alerts and notifications.
+  if (useMatch("/workspace") && access.profiles.length > 0) {
+    return <Navigate replace to={home} state={{ workspaceEntry: location.key }} />;
+  }
   const actor = actorFor(access,location.pathname,location.search);
   const has = (role:User["role"])=>access.profiles.some(p=>p.role===role);
   const user = {...session,...actor};
@@ -240,7 +244,6 @@ export function WorkspacePage({initial,session,onSignOut}:{initial:Access;sessio
         {access.profiles.filter(p=>p.role!=="owner").map(p=>
           <Actor.Provider key={p.id} value={p.id}><ScheduleNotifications role={p.role}/>{p.role === "manager" && p.properties.length > 0 && <BookingAlerts/>}</Actor.Provider>)}
         <Routes>
-          <Route index element={<Navigate replace to={home} />} />
           <Route path="all" element={<Directory access={access} />} />
           <Route path="settings" element={<Settings access={access} update={update} />} />
           <Route path="inspections" element={<Inspections profiles={access.profiles}/>} />
