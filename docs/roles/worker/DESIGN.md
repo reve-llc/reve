@@ -15,7 +15,7 @@ Open on the next assigned job. Once a visit starts, the person holding the phone
 
 Use [Service Handover](../../../DESIGN.md) in light and dark on Android. Suggest **My jobs · Claims · Chat** as favorites. Use All and Settings for other destinations. Open **Inspections** from All. Inside a walkthrough put actions above the step and lock unrelated tabs. Let instructions and examples scroll independently of those actions.
 
-The [web workspace](../../../web/src/main.tsx) opens on **Jobs**. Reach supplies and claims through a job. Inspections and Chat have their own navigation. The downloaded queue and offline recovery below belong to Android.
+The [web workspace](../../../web/src/workspace-routes.tsx) opens on **Jobs**. Reach supplies and claims through a job. Inspections and Chat have their own navigation. The downloaded queue and offline recovery below belong to Android.
 
 ## Components
 

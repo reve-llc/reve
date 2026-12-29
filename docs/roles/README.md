@@ -16,7 +16,7 @@ See the [shared workflow and configuration guide](guided-work.md) and [interacti
 ## Where each design applies
 
 - **Android** uses [Service Handover](../../DESIGN.md) in light and dark. It supplies the shared tokens, type and controls for the workspace designs. Use the [screen guide](../android-design.md) for navigation, accessibility, cross-role checks and the source map. The [comparison](../../prototype/index.html) uses sample data. [Orchard](../orchard/DESIGN.md) is a browser concept only.
-- **Web workspace** uses its own [navigation](../../web/src/main.tsx) and [styles](../../web/src/style.css). Follow the web guidance in each master for differences from Android. Keep the green workspace controls, visible focus and labeled fields. Use up to three account favorites, All and Settings. Combine authorized sections without a role picker. In guided workflows show step actions at the top and capture beside the image.
+- **Web workspace** uses its own [navigation](../../web/src/workspace-routes.tsx) and [styles](../../web/src/style.css). Follow the web guidance in each master for differences from Android. Keep the green workspace controls, visible focus and labeled fields. Use up to three account favorites, All and Settings. Combine authorized sections without a role picker. In guided workflows show step actions at the top and capture beside the image.
 - **Public web** uses the Guest master and the rentals styles. Guest access belongs to the current browser. A verified [recovery code](../direct-access.md) can move one native trip. Guest never appears in a workspace role picker.
 
 ## Shared requirements

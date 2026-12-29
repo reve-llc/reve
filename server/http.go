@@ -282,6 +282,9 @@ func (a *app) handler() http.Handler {
 
 var legacyProperty = regexp.MustCompile(`^/propiedad/[a-z0-9-]+-([0-9]+)$`)
 
+// Vite fingerprints generated assets. Files copied from public/ keep their original names.
+var fingerprintedAsset = regexp.MustCompile(`^/assets/[^/]+-[a-zA-Z0-9_-]{8}\.[a-zA-Z0-9]+$`)
+
 func (a *app) serveWeb(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		w.Header().Set("Allow", "GET, HEAD")
@@ -314,6 +317,12 @@ func (a *app) serveWeb(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-cache")
 		http.ServeFile(w, r, filepath.Join(a.webDir, "index.html"))
 	case strings.HasPrefix(path, "/assets/"):
+		if fingerprintedAsset.MatchString(path) {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		}
+		if a.serveCompressed(w, r) {
+			return
+		}
 		http.ServeFileFS(w, r, os.DirFS(a.webDir), strings.TrimPrefix(path, "/"))
 	default:
 		http.NotFound(w, r)
