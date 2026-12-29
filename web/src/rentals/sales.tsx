@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
+import mobilePhotos from "virtual:gallery-photos";
 import cards from "virtual:portfolio-cards";
 import properties from "./portfolio.json";
-import { covers, featured, initialPhoto } from "./portfolio";
+import { covers, featured, initialPhoto, photoName } from "./portfolio";
 import { AgencyHeader, Contact } from "./agency";
 import { Icon } from "./dusk";
 
@@ -21,8 +22,7 @@ const collection = [
 ];
 
 function photo(p: Property, number = covers[p.code] ?? 1, sources = images) {
-  const prefix = "./portfolio/" + p.code + "-";
-  return sources[prefix + String(number).padStart(2, "0") + ".webp"] ?? sources[prefix + "01.webp"];
+  return sources["./portfolio/" + photoName(p.code, number)] ?? sources["./portfolio/" + photoName(p.code, 1)];
 }
 
 function codes(p: Property) {
@@ -123,6 +123,7 @@ function Gallery({ property: p }: { property: Property }) {
   const slide = useState(initialPhoto(p) - 1);
   const { index, setIndex, move, strip } = useCarousel(p.photoCount, slide);
   const number = index + 1;
+  const mobile = mobilePhotos[photoName(p.code, number)];
   const alt = p.name + " · Photo " + number;
   const viewer = useRef<HTMLDialogElement>(null);
   const touch = useRef<React.Touch | null>(null);
@@ -145,7 +146,10 @@ function Gallery({ property: p }: { property: Property }) {
   return <div className="gallery" role="group" aria-label="Property photos">
     <button type="button" className="main-photo" aria-haspopup="dialog"
       onClick={() => navigate(location, { state: { ...location.state, photoViewer: true } })}>
-      <img src={photo(p, number)} alt={alt + " (open full screen)"} />
+      <picture>
+        {mobile && <source media="(max-width: 440px)" srcSet={mobile} />}
+        <img src={photo(p, number)} alt={alt + " (open full screen)"} />
+      </picture>
       <span className="zoom"><Icon name="expand" /></span>
     </button>
     {controls}
@@ -159,7 +163,7 @@ function Gallery({ property: p }: { property: Property }) {
       onCancel={event => { event.preventDefault(); navigate(-1); }}>
       <button type="button" className="circle close" aria-label="Close photo viewer"
         onClick={() => navigate(-1)}><Icon name="close" /></button>
-      <img src={photo(p, number)} alt={alt}
+      <img src={expanded ? photo(p, number) : undefined} alt={alt}
         onTouchStart={event => { touch.current = event.touches.length === 1 ? event.touches[0] : null; }}
         onTouchEnd={event => {
           const start = touch.current;
