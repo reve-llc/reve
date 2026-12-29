@@ -4,11 +4,11 @@
 
 ## Browse properties for sale
 
-Open **For sale**. Select a thumbnail or use the arrows to compare featured properties. Choose **View property** for the full listing.
+Open **For sale**. Select a thumbnail or use the arrows to compare featured properties. Choose **View property** for the full listing. Double-click a featured photo or a photo in the grid to see it full screen without leaving the collection.
 
 Scroll down to compare all properties. Sort by lowest or highest price. Open **Filters** to choose a neighborhood, type, minimum bedrooms, maximum USD price or listing code. Select **Find properties**. Open a result and choose a photo from the strip or use the arrows.
 
-Point at a detail in the main photo and roll the mouse wheel up to zoom in or down to zoom out. Swipe left or right, use the arrow keys or select an arrow below the photo. Each new photo starts fully visible.
+Point at a detail in the main photo and roll the mouse wheel up to zoom in or down to zoom out. Click the main photo once to open it full screen. The wheel works there too. Swipe left or right, use the arrow keys or select an arrow below the photo. Choose **Close**, press Escape or use browser Back to exit full screen. Each new photo starts fully visible.
 
 Call or email the listed contact, or choose WhatsApp where available. Use **Back to properties** to keep your filters or **Clear filters** to see everything.
 

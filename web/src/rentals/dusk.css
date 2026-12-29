@@ -104,13 +104,22 @@ html:has(.dusk) { --page: #191b19; background: var(--page); }
 .dusk .detail p, .dusk .office p, .dusk .detail li { font-size: 17px; line-height: 1.6; max-width: 67ch; margin: 14px 0; }
 .dusk .detail li { margin: 4px 0; }
 .dusk .gallery { position: sticky; top: 20px; }
-.dusk .main-photo { display: block; overflow: clip; touch-action: pan-y pinch-zoom; }
+.dusk .main-photo { display: block; width: 100%; cursor: zoom-in; }
 .dusk .strip { position: relative; display: flex; gap: 10px; overflow: auto; padding: 4px 4px 10px; margin-top: 14px; scrollbar-width: thin; scrollbar-color: var(--btn) var(--page); }
 .dusk .strip button { flex: 0 0 78px; height: 55px; opacity: .7; }
 .dusk .strip img { height: 100%; object-fit: contain; background: color-mix(in srgb, var(--ink) 5%, var(--page)); }
 .dusk .detail h2 { color: var(--btn); }
 .dusk .gallery > .row { margin-top: 14px; }
 .dusk .main-photo img { height: clamp(360px, 42vw, 72vh); max-height: 55vh; object-fit: contain; background: color-mix(in srgb, var(--ink) 5%, var(--page)); }
+html:has(.dusk .photo-viewer[open]) { overflow: hidden; }
+.dusk .photo-viewer { width: 100%; height: 100dvh; max-width: none; max-height: none; padding: 0; margin: 0; }
+.dusk .photo-viewer[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.dusk .photo-frame { display: block; overflow: clip; min-width: 0; touch-action: pan-y pinch-zoom; }
+.dusk .photo-viewer img { height: 100%; object-fit: contain; }
+.dusk .photo-viewer .close { position: absolute; z-index: 1; top: 16px; right: 16px; background: var(--page); }
+.dusk .photo-viewer .close:hover { background: var(--ink); }
+.dusk .photo-viewer .row { width: min(260px, 88%); margin: auto; padding: 12px 0 max(12px, env(safe-area-inset-bottom)); }
+.dusk .photo-viewer .row span { color: var(--btn); font-weight: 600; }
 .dusk .agent { border-block: 1px solid var(--rule); margin: 26px 0; padding: 20px 0; display: grid; justify-items: start; }
 .dusk .agent + .agent { border-top: none; padding-top: 0; }
 .dusk .agent h3 { margin-bottom: 8px; }
