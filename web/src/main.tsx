@@ -10,7 +10,7 @@ import { NotificationInbox, OpenNotification, PropertyNotificationPreferences } 
 import { JobWorkView, workStateLabel } from "./job-work";
 import { lazy, Suspense, type ComponentType, useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api, APIError, setWorkspaceProfile, type Job, type Property, type User } from "./api";
 import { RecordView } from "./records";
 import { NewSpendingRequest, SpendingDetails, SpendingList } from "./spending";
@@ -21,7 +21,7 @@ import { GuestInbox } from "./guest-inbox";
 import { ReservationCalendar } from "./reservations";
 import { AssignJob, JobProfiles, PropertySchedule } from "./job-profiles";
 import { ChecklistTemplates, JobPlanDetails, PropertyChecklistPage, ScheduleJobPage, scheduleDate } from "./scheduling";
-import { Agency, AgencyFooter } from "./rentals/agency";
+import { Agency, SalesLayout } from "./rentals/agency";
 import { RentalDetails, RentalListings, RentalsHeader, type Section } from "./rentals/site";
 import googleButton from "./google-sign-in.png?no-inline";
 import { DeviceAccounts, Join } from "./device-invitations";
@@ -461,7 +461,7 @@ function App() {
   const signedIn = state.user !== null;
   return <Routes>
     <Route path="/" element={<Navigate replace to={location.hash === "#pilot" ? "/stays#pilot" : "/properties" + location.search} />} />
-    <Route element={<div className="rentals-site"><RentalsHeader signedIn={signedIn} /><Outlet /><AgencyFooter /></div>}>
+    <Route element={<SalesLayout signedIn={signedIn} />}>
       <Route path="/properties" element={<Sales />} />
       <Route path="/properties/property/:id" element={<Sales />} />
       <Route path="/contacto" element={<Agency />} />

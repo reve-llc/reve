@@ -1,0 +1,26 @@
+---
+version: 1
+slug: "web-src-rentals-sales-tsx"
+primary_target: "web/src/rentals/sales.tsx"
+related_targets:
+  - "web/src/rentals/dusk.tsx"
+  - "web/src/rentals/dusk.css"
+  - "web/src/rentals/agency.tsx"
+---
+
+# Rêve Tropical sales
+Mode: Persuade
+
+## Direction contract
+
+**THESIS** — Let buyers compare five featured properties in Las Terrenas before narrowing the full collection.
+
+**OWN-WORLD** — Dusk pairs Marcellus titles with Hanken Grotesk prices and details. Use charcoal, warm white and amber. Frame the selected photo with an amber outline.
+
+**STORY** — Select a property, filter the collection, inspect every photo and reach the listed contact. Keep the listing code and original Spanish copy intact.
+
+**FIRST VIEWPORT** — A full-width property photograph carries the agency header, location, price, facts and View property link. Keep the thumbnail strip beside the listing on desktop and below it on mobile. Follow it with the collection heading and filters.
+
+**FORM** — Approved Dusk browser prototype. A photographic darkroom with manually selected prints. seed:1db355c74f9d12c8
+
+**FINISH** — The [Guest master](../../docs/roles/guest/DESIGN.md) covers the sales pages. Compare desktop and mobile against Dusk. Use only the local portfolio photos.

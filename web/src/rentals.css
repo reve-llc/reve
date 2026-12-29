@@ -126,26 +126,8 @@
 .rentals-detail-grid img + img { margin-top: 1rem; }
 .rentals-detail, .rentals-grid { overflow-wrap: anywhere; }
 
-.sale-results, .sale-gallery > div, .agency-footer > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: .5rem 1rem;
-}
-.sale-results { margin: 2rem 0 1rem; font-weight: 650; }
-.sale-detail h1 { font-size: clamp(2rem, 4vw, 3rem); }
-.sale-gallery { position: sticky; top: 1rem; }
-.sale-gallery img { object-fit: contain; background: #e6ebe3; max-height: 72vh; }
-.sale-gallery > div { margin-top: .75rem; }
-.sale-contact { background: var(--white); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; margin-block: 1.4rem; }
-.sale-contact h2 { margin: 0 0 .35rem; }
-.sale-contact a { display: block; width: fit-content; padding-block: .45rem; }
+.agency-footer > div { display: flex; align-items: center; justify-content: space-between; gap: .5rem 1rem; flex-wrap: wrap; }
 .agency-footer { background: var(--ink); color: var(--white); padding-block: 1.6rem; }
-.agency-footer > div { flex-wrap: wrap; }
 .agency-footer a { padding-block: .5rem; }
 .agency-footer a:first-child { font-weight: 750; }
 .agency-footer a:hover { color: var(--selected); }
-@media (max-width: 620px) {
-  .sale-gallery { position: static; }
-  .sale-gallery > div { gap: .25rem; }
-}

@@ -1,6 +1,6 @@
 ---
-name: Reve Rentals · Guest
-description: Browse public listings, request dates and follow a private trip.
+name: Rêve Tropical · Guest
+description: Explore properties for sale, contact the agency or follow a private rental trip.
 ---
 
 # Guest master design
@@ -13,23 +13,27 @@ Guests enter the public Rêve Tropical site through **For sale**. Use **Contact*
 
 ## Colors
 
-Use the [rentals palette](../../../web/src/rentals.css) with the [web color variables](../../../web/src/style.css). Set deep green text on pale backgrounds, a white search form and a brown search action. Keep the current destination underlined and keyboard focus visible.
+The public sales collection, details and contact page use [Dusk](../../../web/src/rentals/dusk.css). Set warm white text (#fffcf2) on charcoal (#191b19). Use amber (#f7d8a0) for card and detail prices, active photos and the main action. Keep the featured price warm white over photography. Shade featured photos behind text and controls. Show selection with an outline as well as color.
+
+For the rental pilot, use the [rentals palette](../../../web/src/rentals.css) with the [web color variables](../../../web/src/style.css). Set deep green text on pale backgrounds, a white search form and a brown search action. Keep the current destination underlined and keyboard focus visible.
 
 ## Typography
 
-Use the bundled Hanken Grotesk. Reserve the large headline over photography for Stays. Lead other collections with their title. Give listing names and the dated total more weight than location or supporting copy.
+Use Marcellus for page and listing titles, the detail price and the agency wordmark. Use the bundled Hanken Grotesk for controls, descriptions, contact names, amenities and all other prices. In the rental pilot, reserve the large headline over photography for Stays. Give listing names and the dated total more weight than location or supporting copy.
 
 ## Layout
 
-Show **For sale** and **Contact** in the public menu. Keep **Sign in** or **My workspace** separate on the hosted site. Only the rental and trip pages include **Stays**, **Long stays**, **My trips** and **Pilot** in their menu. At desktop widths, center content within 77 rem and show three listings per row. Use two columns through 800 px and one through 620 px. Stack detail content on small screens. Preserve readable dates and currency as fields wrap.
+Show **For sale** and **Contact** in the public menu. Keep **Sign in** or **My workspace** in the sales footer. The desktop header also includes the office phone number. The featured image fills the width above a three-column collection. Switch to two columns at 900 px and one at 650 px. Stack gallery and details at 900 px.
+
+Only the rental and trip pages include **Stays**, **Long stays**, **My trips** and **Pilot** in their menu. For these rental pages, center desktop content within 77 rem and show three listings per row. Use two columns through 800 px and one through 620 px. Stack detail content on small screens. Preserve readable dates and currency as fields wrap.
 
 ## Components
 
 | Screen | Reading order and action |
 | --- | --- |
 | Stays | Follow the island photo with location, dates, guest count and **Find your stay**. Show search feedback next to the form. Lead each result with a photo in a 3:2 aspect ratio, location, property name, capacity and price. |
-| For sale | Lead with Las Terrenas and the collection heading. Filter by neighborhood, type, bedrooms, maximum USD price and property code. Keep the result count and a clear action above the grid. |
-| Sale detail | Keep the original codes and Spanish copy. Pair the photo gallery with the price, dimensions, assigned contact, description and features. Keep the full image visible in the gallery and stack on phones. |
+| For sale | Open with five featured properties, a manual photo strip and **View property**. Keep the count, price sort and **Filters** above the grid. Hide the feature when sorting by price or filtering. Show the full land plan inside the card. |
+| Sale detail | Keep the original codes and Spanish copy. Pair the photo gallery with the price, dimensions, assigned contact, description and features. Show the full image with a photo counter, arrow controls and a scrollable strip of thumbnails. |
 | Contact | Show the Las Terrenas office, address, hours, services, languages and agency and agent contact links. Link to the office and social accounts from the collection footer. |
 | Long stays | Use the collection heading, location filter and listing grid. Label monthly prices. Keep the direct request form exclusive to eligible stays. |
 | Listing | Preserve Back to results. Pair property image and features with dates, nights and quote. Show Direct Reve or Demo, quote expiry when applicable and the hold terms before name and note. Emphasize **Request dates** and offer **Ask a question** beside it. |

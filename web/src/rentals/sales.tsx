@@ -1,15 +1,37 @@
-import { useEffect, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Link, useLocation, useOutletContext, useParams, useSearchParams } from "react-router-dom";
 import properties from "./portfolio.json";
-import { Contact } from "./agency";
+import { AgencyHeader, Contact } from "./agency";
+import { Icon } from "./dusk";
 
 type Property = typeof properties[number];
 const images = import.meta.glob<string>("./portfolio/*.webp", { eager: true, import: "default" });
 const areas = [...new Set(properties.map(p => p.area))].sort();
 const kinds = [...new Set(properties.map(p => p.kind))].sort();
 
-function photo(p: Property, index: number) {
-  return images[`./portfolio/${p.code}-${String(index + 1).padStart(2, "0")}.webp`];
+// The collection and the featured strip can show different views of a property.
+const covers: Record<number, number> = {
+  1002: 2, 1003: 16, 1004: 11, 1009: 5, 1014: 6, 1015: 2, 1016: 7, 1019: 2, 1021: 20, 1022: 3,
+};
+const featured = [
+  { code: 1009, photo: 7, title: "Coco Topia" },
+  { code: 1018, photo: 1, title: "Villa Jambo" },
+  { code: 1021, photo: 24, title: "Penthouse en Cosón" },
+  { code: 1017, photo: 1, title: "Villa Zaïa" },
+  { code: 1014, photo: 8, title: "Villa en La Ballena" },
+].flatMap(slide => {
+  const property = properties.find(p => p.code === slide.code);
+  return property ? [{ ...slide, property }] : [];
+});
+const priority = [1009, 1018, 1021, 1017, 1003, 1014];
+const collection = [
+  ...priority.flatMap(code => properties.filter(p => p.code === code)),
+  ...properties.filter(p => !priority.includes(p.code)),
+];
+
+function photo(p: Property, number = covers[p.code] ?? 1) {
+  const prefix = "./portfolio/" + p.code + "-";
+  return images[prefix + String(number).padStart(2, "0") + ".webp"] ?? images[prefix + "01.webp"];
 }
 
 function codes(p: Property) {
@@ -18,135 +40,281 @@ function codes(p: Property) {
 
 function price(p: Property) {
   if (!p.usd) return "Contact us for pricing";
-  const amount = p.usd.toLocaleString("en-US");
-  return p.startingPrice ? "From US$" + amount : "$" + amount + " USD";
+  return (p.startingPrice ? "From " : "") + "US$" + p.usd.toLocaleString("en-US");
 }
 
-function facts(p: Property) {
-  return [
-    p.bedrooms && p.bedrooms + (p.bedrooms === 1 ? " bedroom" : " bedrooms"),
-    p.baths && p.baths + (p.baths === 1 ? " bath" : " baths"),
-    p.halfBaths && p.halfBaths + (p.halfBaths === 1 ? " half bath" : " half baths"),
-    p.interior && p.interior.toLocaleString("en-US") + " m²",
-    p.land && p.land.toLocaleString("en-US") + " m² lot",
-  ].filter(Boolean).join(" · ");
+function lot(p: Property) {
+  return p.land ? p.land.toLocaleString("en-US") + " m² lot" : null;
+}
+
+function Facts({ property: p }: { property: Property }) {
+  return <div className="facts">
+    {!!p.bedrooms && <span>{p.bedrooms} {p.bedrooms === 1 ? "bedroom" : "bedrooms"}</span>}
+    {!!p.baths && <span>{p.baths} {p.baths === 1 ? "bath" : "baths"}</span>}
+    {p.interior ? <span>{p.interior.toLocaleString("en-US")} m²</span>
+      : p.land ? <span>{lot(p)}</span> : null}
+  </div>;
+}
+
+function Arrow({ direction, label, move }: {
+  direction: "left" | "right"; label: string; move: (step: number) => void;
+}) {
+  return <button type="button" className="circle" aria-label={label}
+    onClick={() => move(direction === "left" ? -1 : 1)}><Icon name={direction} /></button>;
+}
+
+type SlideState = [number, React.Dispatch<React.SetStateAction<number>>];
+
+function useCarousel(length: number, [index, setIndex]: SlideState) {
+  const strip = useRef<HTMLDivElement>(null);
+  function move(step: number) {
+    setIndex(current => (current + step + length) % length);
+  }
+
+  useEffect(() => {
+    function navigate(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      if (document.querySelector("dialog[open]") ||
+        (event.target instanceof Element && event.target.closest("input, select, textarea, [contenteditable]"))) return;
+      event.preventDefault();
+      move(event.key === "ArrowLeft" ? -1 : 1);
+    }
+    window.addEventListener("keydown", navigate);
+    return () => window.removeEventListener("keydown", navigate);
+  }, [length, setIndex]);
+
+  useLayoutEffect(() => {
+    const row = strip.current;
+    const selected = row?.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
+    if (!row || !selected) return;
+    if (row.contains(document.activeElement)) selected.focus({ preventScroll: true });
+    row.scrollLeft = selected.offsetLeft + (selected.offsetWidth - row.clientWidth) / 2;
+  }, [index]);
+
+  return { index, setIndex, move, strip };
+}
+
+function Featured() {
+  const slide = useOutletContext<SlideState>();
+  const { index, setIndex, move, strip } = useCarousel(featured.length, slide);
+  const { property, title, photo: number } = featured[index];
+  const count = (n: number) => String(n).padStart(2, "0");
+
+  return <div className="scene">
+    <img key={property.code} className="panorama" src={photo(property, number)} alt="" fetchPriority="high" />
+    <AgencyHeader />
+    <section className="feature" aria-label="Featured properties">
+      <div className="featuretxt" aria-live="polite">
+        <h1 lang="es">{title}</h1>
+        <p>{property.area}, Las Terrenas &nbsp; · &nbsp; {price(property)}</p>
+        <Facts property={property} />
+        <Link className="primary" to={"/properties/property/" + property.code}>View property <Icon name="open" /></Link>
+      </div>
+      <div className="reel">
+        <div className="slides" ref={strip}>
+          {featured.map((item, i) => <button key={item.code} aria-label={"Show " + item.title}
+            aria-pressed={i === index} onClick={() => setIndex(i)}>
+            <img src={photo(item.property, item.photo)} alt="" />
+          </button>)}
+        </div>
+        <div className="transport">
+          <Arrow direction="left" label="Previous property" move={move} />
+          <span>{count(index + 1)} / {count(featured.length)}</span>
+          <Arrow direction="right" label="Next property" move={move} />
+        </div>
+      </div>
+    </section>
+  </div>;
 }
 
 function Gallery({ property: p }: { property: Property }) {
-  const [index, setIndex] = useState(0);
-  function move(step: number) {
-    setIndex(current => (current + step + p.photoCount) % p.photoCount);
-  }
-  return <div className="sale-gallery" role="group" aria-label="Property photos" onKeyDown={event => {
-    if (event.key === "ArrowLeft") move(-1);
-    if (event.key === "ArrowRight") move(1);
-  }}>
-    <a href={photo(p, index)} target="_blank" rel="noreferrer">
-      <img src={photo(p, index)} alt={p.name + " · Photo " + (index + 1) + " (open full size)"} />
+  const initial = featured.find(item => item.code === p.code)?.photo ?? covers[p.code] ?? 1;
+  const slide = useState(initial <= p.photoCount ? initial - 1 : 0);
+  const { index, setIndex, move, strip } = useCarousel(p.photoCount, slide);
+  const number = index + 1;
+  return <div className="gallery" role="group" aria-label="Property photos">
+    <a href={photo(p, number)} target="_blank" rel="noreferrer">
+      <img src={photo(p, number)} alt={p.name + " · Photo " + number + " (open full size)"} />
+      <span className="zoom"><Icon name="expand" /></span>
     </a>
-    <div>
-      <button type="button" className="secondary" onClick={() => move(-1)}>Previous</button>
-      <span aria-live="polite">{index + 1} / {p.photoCount}</span>
-      <button type="button" className="secondary" onClick={() => move(1)}>Next</button>
+    <div className="row">
+      <Arrow direction="left" label="Previous photo" move={move} />
+      <span aria-live="polite">{number} / {p.photoCount}</span>
+      <Arrow direction="right" label="Next photo" move={move} />
+    </div>
+    <div ref={strip} className="strip">
+      {Array.from({ length: p.photoCount }, (_, i) => <button key={i} aria-label={"Photo " + (i + 1)}
+        aria-pressed={number === i + 1} onClick={() => setIndex(i)}>
+        <img src={photo(p, i + 1)} loading="lazy" alt="" />
+      </button>)}
     </div>
   </div>;
 }
 
 function PropertyDetails({ property: p }: { property?: Property }) {
-  const [search] = useSearchParams();
-  return <main className="rentals-width rentals-detail sale-detail">
-    <Link className="back" to={{ pathname: "/properties", search: search.toString() }}>Back to properties</Link>
-    {!p ? <h1>Listing not found</h1> : <>
-      <p className="rentals-place">{p.area}, Las Terrenas · #{codes(p).join(" / #")}</p>
-      <h1 lang="es">{p.name}</h1>
-      <div className="rentals-detail-grid">
+  const { search, state } = useLocation();
+  return <>
+    <AgencyHeader />
+    <main className="detail">
+      <Link className="back" to={{ pathname: "/properties", search }} state={state}>
+        <Icon name="left" />Back to properties
+      </Link>
+      {!p ? <h1>Listing not found</h1> : <div className="duo">
         <Gallery key={p.code} property={p} />
         <div>
-          <p className="rentals-price">{price(p)}</p>
-          <p>{facts(p)}</p>
-          {p.parking && <p>{p.parking} parking {p.parking === 1 ? "space" : "spaces"}</p>}
-          {p.furnished && <p>Furnished</p>}
-          {p.underConstruction && <p>Under construction</p>}
-          {p.maintenanceUSD && <p>Maintenance fee · ${p.maintenanceUSD} USD</p>}
+          <h1 lang="es">{p.name}</h1>
+          <p>{p.area}, Las Terrenas &nbsp; · &nbsp; #{codes(p).join(" / #")}</p>
+          <h2>{price(p)}</h2>
+          <Facts property={p} />
+          <p>{[
+            p.halfBaths && p.halfBaths + (p.halfBaths === 1 ? " half bath" : " half baths"),
+            p.interior && lot(p),
+            p.parking && p.parking + (p.parking === 1 ? " parking space" : " parking spaces"),
+            p.furnished && "Furnished",
+            p.underConstruction && "Under construction",
+            p.maintenanceUSD && "Maintenance fee · US$" + p.maintenanceUSD,
+          ].filter(Boolean).join(" · ")}</p>
           <Contact agent={p.agent} code={p.code} />
           <div lang="es">
             {p.description.map(line => <p key={line}>{line}</p>)}
-            {!!p.amenities.length && <><h2>Amenidades</h2><ul>{p.amenities.map(item => <li key={item}>{item}</li>)}</ul></>}
+            {!!p.amenities.length && <><h3>Amenidades</h3><ul>{p.amenities.map(item => <li key={item}>{item}</li>)}</ul></>}
           </div>
         </div>
-      </div>
-    </>}
-  </main>;
+      </div>}
+    </main>
+  </>;
 }
 
 function SaleListings() {
   const [search, setSearch] = useSearchParams();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const main = useRef<HTMLElement>(null);
   const area = search.get("area");
   const kind = search.get("kind");
   const bedrooms = Number(search.get("beds"));
   const limit = Number(search.get("max"));
   const code = search.get("code")?.trim().replace(/^#/, "");
-  const matches = properties.filter(p =>
+  const sort = search.get("sort");
+  const filters = [area, kind, bedrooms, limit, code].filter(Boolean).length;
+  const sorted = sort === "low" || sort === "high";
+  const showFeatured = !sorted && !filters && featured.length > 0;
+  const Heading = showFeatured ? "h2" : "h1";
+  const matches = collection.filter(p =>
     (!area || p.area === area) && (!kind || p.kind === kind) &&
     (!bedrooms || (p.bedrooms ?? 0) >= bedrooms) && (!limit || (p.usd && p.usd <= limit)) &&
     (!code || codes(p).some(value => String(value) === code)));
-  return <main>
-    <div className="rentals-width rentals-collection-title">
-      <p className="rentals-place">Las Terrenas · Samaná, Dominican Republic</p>
-      <h1>Properties for sale</h1>
-    </div>
-    <div className="rentals-width rentals-content">
-      <form key={search.toString()} className="rentals-filter" onSubmit={event => {
-        event.preventDefault();
-        const next = new URLSearchParams();
-        for (const [key, value] of new FormData(event.currentTarget)) {
-          if (typeof value === "string" && value.trim()) next.set(key, value.trim());
-        }
-        setSearch(next);
-      }}>
-        <label>Neighborhood<select name="area" defaultValue={area ?? ""}>
-          <option value="">All neighborhoods</option>
-          {areas.map(value => <option key={value}>{value}</option>)}
-        </select></label>
-        <label>Property type<select name="kind" defaultValue={kind ?? ""}>
-          <option value="">All types</option>
-          {kinds.map(value => <option key={value}>{value}</option>)}
-        </select></label>
-        <label>Bedrooms<select name="beds" defaultValue={search.get("beds") ?? ""}>
-          <option value="">Any</option>
-          {[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value}+</option>)}
-        </select></label>
-        <label>Max price (USD)<input name="max" type="number" min="1" placeholder="Any price" defaultValue={search.get("max") ?? ""} /></label>
-        <label>Property code<input name="code" inputMode="numeric" placeholder="Any code" defaultValue={code ?? ""} /></label>
-        <button>Find properties</button>
-      </form>
-      <div className="sale-results">
-        <p role="status">{matches.length} {matches.length === 1 ? "property" : "properties"}</p>
-        {search.size > 0 && <Link to="/properties">Clear filters</Link>}
+  if (sorted) matches.sort((a, b) => {
+    if (!a.usd || !b.usd) return Number(!a.usd) - Number(!b.usd);
+    return sort === "low" ? a.usd - b.usd : b.usd - a.usd;
+  });
+
+  function apply(next: URLSearchParams) {
+    setSearch(next, { state: { results: true } });
+  }
+  const { state } = useLocation();
+  useLayoutEffect(() => {
+    const card = state?.card && document.getElementById("listing-" + state.card);
+    if (card) card.focus();
+    else if (state?.results) main.current?.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, [search, state]);
+
+  return <>
+    {showFeatured ? <Featured /> : <AgencyHeader />}
+    <main ref={main}>
+      <div className="intro">
+        <div>
+          <Heading>Properties for sale</Heading>
+          <p role="status">Las Terrenas &nbsp; · &nbsp; {matches.length} {matches.length === 1 ? "property" : "properties"}</p>
+        </div>
+        <div className="tools">
+          {!!filters && <button className="clear" onClick={() => apply(new URLSearchParams())}>Clear filters</button>}
+          <label className="sort"><Icon name="sort" />
+            <select aria-label="Sort properties" value={sorted ? sort : ""} onChange={event => {
+              const next = new URLSearchParams(search);
+              if (event.target.value) next.set("sort", event.target.value);
+              else next.delete("sort");
+              apply(next);
+            }}>
+              <option value="">Featured</option>
+              <option value="low">Lowest price</option>
+              <option value="high">Highest price</option>
+            </select>
+          </label>
+          <button className="filter" onClick={() => {
+            dialog.current?.querySelector("form")?.reset();
+            dialog.current?.showModal();
+          }}><Icon name="filter" />Filters{filters ? " (" + filters + ")" : ""}</button>
+        </div>
       </div>
-      <div className="rentals-grid">
+      <dialog ref={dialog} aria-labelledby="filter-title">
+        <form key={search.toString()} onSubmit={event => {
+          event.preventDefault();
+          const next = new URLSearchParams();
+          if (sorted) next.set("sort", sort);
+          for (const [key, value] of new FormData(event.currentTarget)) {
+            if (typeof value === "string" && value.trim()) next.set(key, value.trim());
+          }
+          dialog.current?.close();
+          apply(next);
+        }}>
+          <div className="row">
+            <h2 id="filter-title">Filter properties</h2>
+            <button type="button" className="circle" aria-label="Close" onClick={() => dialog.current?.close()}><Icon name="close" /></button>
+          </div>
+          <label>Neighborhood<select name="area" defaultValue={area ?? ""}>
+            <option value="">All neighborhoods</option>
+            {areas.map(value => <option key={value}>{value}</option>)}
+          </select></label>
+          <label>Property type<select name="kind" defaultValue={kind ?? ""}>
+            <option value="">All types</option>
+            {kinds.map(value => <option key={value}>{value}</option>)}
+          </select></label>
+          <label>Bedrooms<select name="beds" defaultValue={search.get("beds") ?? ""}>
+            <option value="">Any</option>
+            {[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value}+</option>)}
+          </select></label>
+          <label>Max price (USD)<input name="max" type="number" min="1" placeholder="Any price" defaultValue={search.get("max") ?? ""} /></label>
+          <label>Property code<input name="code" inputMode="numeric" placeholder="Any code" defaultValue={code ?? ""} /></label>
+          <div className="row">
+            <button className="clear" type="button" onClick={event => {
+              for (const field of event.currentTarget.form?.elements ?? []) {
+                if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) field.value = "";
+              }
+            }}>Clear filters</button>
+            <button className="primary">Find properties <Icon name="right" /></button>
+          </div>
+        </form>
+      </dialog>
+      <div className="grid">
         {matches.map(p => <article key={p.code}>
-          <Link to={{ pathname: "/properties/property/" + p.code, search: search.toString() }}>
-            <img src={photo(p, 0)} alt="" loading="lazy" width="720" height="480" />
-            <div className="rentals-listing-copy">
-              <p className="rentals-place">{p.area} · #{codes(p).join(" / #")}</p>
+          <Link id={"listing-" + p.code} state={{ card: p.code }} to={{ pathname: "/properties/property/" + p.code, search: search.toString() }}>
+            <div className="image">
+              <img className={p.kind === "Land" ? "site-plan" : undefined} src={photo(p)} alt="" loading="lazy" />
+            </div>
+            <div className="caption">
+              <div className="loc">{p.area} <span>#{p.code}</span></div>
               <h2 lang="es">{p.name}</h2>
-              <p>{facts(p)}</p>
-              <p className="rentals-price">{price(p)}</p>
+              <Facts property={p} />
+              <div className="price">{price(p)}</div>
             </div>
           </Link>
         </article>)}
       </div>
-      {!matches.length && <p>No properties match your filters. Try a different neighborhood or price.</p>}
-    </div>
-  </main>;
+      {!matches.length && <div className="empty">
+        <h2>No properties match these filters.</h2>
+        <button className="primary" onClick={() => apply(new URLSearchParams())}>Show all properties <Icon name="right" /></button>
+      </div>}
+    </main>
+  </>;
 }
 
 export function Sales() {
   const { id } = useParams();
   const property = properties.find(item => codes(item).some(code => String(code) === id));
   useEffect(() => {
-    window.scrollTo(0, 0);
+    if (id) window.scrollTo(0, 0);
     const previous = document.title;
     document.title = (id ? property?.name ?? "Listing not found" : "Properties for sale in Las Terrenas") + " · Rêve Tropical";
     return () => { document.title = previous; };
