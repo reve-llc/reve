@@ -23,7 +23,7 @@ Use Marcellus for page and listing titles, the detail price and the agency wordm
 
 ## Layout
 
-Show **For sale** and **Contact** in the public menu. Keep **Sign in** or **My workspace** in the sales footer. The desktop header also includes the office phone number. The featured image fills the width above a three-column collection. Switch to two columns at 900 px and one at 650 px. Stack gallery and details at 900 px.
+Show **For sale** and **Contact** in the public menu. Keep **Sign in** or **My workspace** in the sales footer. The desktop header includes the office phone number. On Contact, label this link **Call the office** and show the number once in the office section. The featured image fills the width above a three-column collection. Switch to two columns at 900 px and one at 650 px. Stack gallery and details at 900 px.
 
 Only the rental and trip pages include **Stays**, **Long stays**, **My trips** and **Pilot** in their menu. For these rental pages, center desktop content within 77 rem and show three listings per row. Use two columns through 800 px and one through 620 px. Stack detail content on small screens. Preserve readable dates and currency as fields wrap.
 
@@ -34,7 +34,7 @@ Only the rental and trip pages include **Stays**, **Long stays**, **My trips** a
 | Stays | Follow the island photo with location, dates, guest count and **Find your stay**. Show search feedback next to the form. Lead each result with a photo in a 3:2 aspect ratio, location, property name, capacity and price. |
 | For sale | Open with five featured properties, a manual photo strip and **View property**. Keep the count, price sort and **Filters** above the grid. Hide the feature when sorting by price or filtering. Show the full land plan inside the card. |
 | Sale detail | Keep the original codes and Spanish copy. Pair the photo gallery with the price, dimensions, assigned contact, description and features. Keep a scrollable strip of thumbnails below the gallery. Open the selected photo in a full-window viewer on charcoal. Fit the whole image, place Close at the top right and keep the arrows and photo count below the photo in both views. |
-| Contact | Show the Las Terrenas office, address, hours, services, languages and agency and agent contact links. Link to the office and social accounts from the collection footer. |
+| Contact | Lead with WhatsApp for Andrea Soto, sales agent. Group calls and emails by sales or office services. Place the office inquiry form beside the contacts on desktop and below them on mobile. Follow with local hours, directions, a zoomable map of Plaza Colonial, agency history and languages. Link to the collection and social profiles from the footer. |
 | Long stays | Use the collection heading, location filter and listing grid. Label monthly prices. Keep the direct request form exclusive to eligible stays. |
 | Listing | Preserve Back to results. Pair property image and features with dates, nights and quote. Show Direct Reve or Demo, quote expiry when applicable and the hold terms before name and note. Emphasize **Request dates** and offer **Ask a question** beside it. |
 | My trips | Show property, dates and state per trip. On detail show guests, quoted total, decision or hold deadline, then Refresh. Put messages and confirmed attachments before issue history and the issue form. |
