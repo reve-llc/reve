@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
+import cards from "virtual:portfolio-cards";
 import properties from "./portfolio.json";
 import { covers, featured, initialPhoto } from "./portfolio";
 import { AgencyHeader, Contact } from "./agency";
@@ -312,7 +313,11 @@ function SaleListings() {
         {matches.map(p => <article key={p.code}>
           <Link id={"listing-" + p.code} state={{ card: p.code }} to={{ pathname: "/properties/property/" + p.code, search: search.toString() }}>
             <div className="image">
-              <img className={p.kind === "Land" ? "site-plan" : undefined} src={photo(p)} alt="" loading="lazy" />
+              <picture>
+                <source type="image/avif" srcSet={cards[p.code]}
+                  sizes="(max-width: 650px) 90vw, (max-width: 900px) 46vw, (max-width: 1600px) 30vw, 464px" />
+                <img className={p.kind === "Land" ? "site-plan" : undefined} src={photo(p)} alt="" loading="lazy" />
+              </picture>
             </div>
             <div className="caption">
               <div className="loc">{p.area} <span>#{p.code}</span></div>
