@@ -21,6 +21,8 @@ Mode: Persuade
 
 **FIRST VIEWPORT** — A full-width property photograph carries the agency header, location, price, facts and View property link. Keep the thumbnail strip beside the listing on desktop and below it on mobile. Follow it with the collection heading and filters.
 
+**CONTACT** — Lead with Andrea’s WhatsApp for sales and viewings. Group the office services with their own contact details and inquiry form. Show the Plaza Colonial map and directions before the agency story.
+
 **FORM** — Approved Dusk browser prototype. A photographic darkroom with manually selected prints. seed:1db355c74f9d12c8
 
 **FINISH** — The [Guest master](../../docs/roles/guest/DESIGN.md) covers the sales pages. Compare desktop and mobile against Dusk. Use only the local portfolio photos.

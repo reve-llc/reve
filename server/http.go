@@ -17,6 +17,7 @@ import (
 )
 
 type app struct {
+	sendContact func(*http.Request, contactInquiry) error
 	db          *pgxpool.Pool
 	objects     objectStore
 	localHTTP   bool
@@ -87,6 +88,8 @@ func (a *app) handler() http.Handler {
 	api.HandleFunc("GET /api/v1/workspace", a.requireAccount(a.workspace))
 	api.HandleFunc("PUT /api/v1/workspace/favorites", a.requireAccount(a.workspace))
 	api.HandleFunc("GET /api/v1/workspace/{kind}", a.requireAccount(a.workspaceRecords))
+	api.HandleFunc("GET /api/v1/contact", a.contact)
+	api.HandleFunc("POST /api/v1/contact", a.contact)
 	api.HandleFunc("GET /api/v1/direct/listings", a.publicListings)
 	api.HandleFunc("GET /api/v1/direct/photos/{id}", a.publicListingPhoto)
 	api.HandleFunc("GET /api/v1/booking/listings", a.requireAccount(a.propertyListing))

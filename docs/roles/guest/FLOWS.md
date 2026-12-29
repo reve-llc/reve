@@ -8,7 +8,11 @@ Open **For sale**. Select a thumbnail or use the arrows to compare featured prop
 
 Scroll down to compare all properties. Sort by lowest or highest price. Open **Filters** to choose a neighborhood, type, minimum bedrooms, maximum USD price or listing code. Select **Find properties**. Open a result, choose a photo from the strip, use the arrows or open the main photo at full size. Call or email the listed contact, or choose WhatsApp where available. Use **Back to properties** to keep your filters or **Clear filters** to see everything.
 
-Open **Contact** for office hours, the Plaza Colonial address and the sales team. Contact links open your own phone or messaging app. No booking or trip is created.
+## Contact the agency
+
+Open **Contact** to message Andrea Soto on WhatsApp about a sale or viewing. For rentals or property management, call or email the office. **Get directions** opens Google Maps for Plaza Colonial. Find the office in Local A2.
+
+To write to the office, enter your name, email address and message. Choose **Send message** and wait for confirmation. If delivery fails, keep the draft and retry or open it in your email app. When direct sending is unavailable, choose **Continue in email**, review the draft and send it there. No booking or trip is created. Choose **Back to properties** in the footer to return with your filters.
 
 ## Find a home in the rentals pilot
 

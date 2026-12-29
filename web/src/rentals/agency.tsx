@@ -1,12 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { Icon } from "./dusk";
-import coast from "./portfolio/1011-02.webp";
+import streets from "./plaza-colonial.svg";
 
 const office = { name: "Rêve Tropical", tel: "+18299032404", phone: "+1 829 903 2404", email: "admin@reve-tropical.com" };
 const andrea = { name: "Andrea Soto", tel: "+18295807264", phone: "+1 829 580 7264", email: "andrea@reve-tropical.com" };
 
-export function AgencyHeader() {
+const whatsapp = "https://wa.me/" + andrea.tel.slice(1);
+const plaza = encodeURIComponent("Plaza Colonial, Las Terrenas, Dominican Republic");
+const directions = "https://www.google.com/maps/dir/?api=1&destination=" + plaza;
+
+export function AgencyHeader({ contact = false }: { contact?: boolean }) {
   const { search } = useLocation();
   return <header>
     <Link className="brand" to="/">
@@ -19,7 +23,7 @@ export function AgencyHeader() {
       <NavLink to={{ pathname: "/properties", search }}>For sale</NavLink>
       <NavLink to={{ pathname: "/contacto", search }}>Contact</NavLink>
     </nav>
-    <a className="call" href={"tel:" + office.tel}><Icon name="phone" />{office.phone}</a>
+    <a className="call" href={"tel:" + office.tel}><Icon name="phone" />{contact ? "Call the office" : office.phone}</a>
   </header>;
 }
 
@@ -30,7 +34,7 @@ export function Contact({ agent, code }: { agent: string; code?: number }) {
     <h3>{person.name}</h3>
     <a href={"tel:" + person.tel}>{person.phone}</a>
     <a href={"mailto:" + person.email + (subject ? "?subject=" + encodeURIComponent(subject) : "")}>{person.email}</a>
-    {person === andrea && <a target="_blank" rel="noreferrer" href={"https://wa.me/" + person.tel.slice(1) + (code ? "?text=" + encodeURIComponent("Hola Andrea, me interesa la propiedad #" + code) : "")}>
+    {person === andrea && <a target="_blank" rel="noreferrer" href={whatsapp + (code ? "?text=" + encodeURIComponent("Hola Andrea, me interesa la propiedad #" + code) : "")}>
       WhatsApp
       <Icon name="open" />
     </a>}
@@ -38,13 +42,15 @@ export function Contact({ agent, code }: { agent: string; code?: number }) {
 }
 
 function AgencyLinks({ sales = false }: { sales?: boolean }) {
-  const { search } = useLocation();
+  const { search, pathname } = useLocation();
   return <>
-    <Link to={{ pathname: "/contacto", search: sales ? search : "" }}>Rêve Tropical · Las Terrenas{sales && <Icon name="open" />}</Link>
-    <a href={"tel:" + office.tel}>{office.phone}</a>
-    <a href={"mailto:" + office.email}>{office.email}</a>
+    {pathname.replace(/\/$/, "") === "/contacto" ? <Link to={{ pathname: "/properties", search }}>Back to properties <Icon name="right" /></Link> : <>
+      <Link to={{ pathname: "/contacto", search: sales ? search : "" }}>Rêve Tropical · Las Terrenas{sales && <Icon name="open" />}</Link>
+      <a href={"tel:" + office.tel}>{office.phone}</a>
+      <a href={"mailto:" + office.email}>{office.email}</a>
+    </>}
     <a target="_blank" rel="noreferrer" href="https://www.instagram.com/revetropical_lt/">Instagram</a>
-    <a target="_blank" rel="noreferrer" href="https://www.facebook.com/share/r/18hS6ezqAB/">Facebook</a>
+    <a target="_blank" rel="noreferrer" href="https://www.facebook.com/reve.las.terrenas/">Facebook</a>
   </>;
 }
 
@@ -64,8 +70,88 @@ export function SalesLayout({ signedIn }: { signedIn: boolean }) {
   </div>;
 }
 
+function InquiryForm() {
+  const [state, setState] = useState<"ready" | "sending" | "sent" | "failed" | "limited">("ready");
+  const [draft, setDraft] = useState("");
+  const [enabled, setEnabled] = useState<boolean | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/v1/contact", { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]) })
+      .then(response => response.json())
+      .then(config => setEnabled(config.enabled === true))
+      .catch(() => setEnabled(false));
+    return () => controller.abort();
+  }, []);
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (state === "sending" || enabled === null) return;
+    const data = new FormData(event.currentTarget);
+    const name = String(data.get("name")).trim();
+    const email = String(data.get("email")).trim();
+    const message = String(data.get("message")).trim();
+    const link = "mailto:" + office.email + "?subject=Website%20inquiry&body=" + encodeURIComponent(message + "\n\n" + name + "\n" + email);
+    if (!enabled) {
+      window.location.href = link;
+      return;
+    }
+    setDraft(link);
+    setState("sending");
+    try {
+      const response = await fetch("/api/v1/contact", {
+        method: "POST", signal: AbortSignal.timeout(15000), headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, message }),
+      });
+      setState(response.status === 204 ? "sent" : response.status === 429 ? "limited" : "failed");
+    } catch {
+      setState("failed");
+    }
+  }
+  const sending = state === "sending";
+  return <section className="inquiry">
+    <h2>Write to the office</h2>
+    {state !== "sent" && enabled !== null && <p>{enabled ? "Send your question here and we’ll reply by email." : "Review and send your message in your email app."}</p>}
+    {state === "sent" ? <>
+      <p role="status">Your message is on its way to the Las Terrenas office. We’ll reply by email.</p>
+      <button className="filter" onClick={() => setState("ready")}>Write another message</button>
+    </> : <form onSubmit={submit} onChange={() => { if (!sending) setState("ready"); }}>
+      <div className="sender">
+        <label>Your name<input name="name" autoComplete="name" required pattern=".*\S.*" maxLength={100} readOnly={sending} /></label>
+        <label>Email address<input type="email" name="email" autoComplete="email" required maxLength={254} readOnly={sending} /></label>
+      </div>
+      <label>Message<textarea name="message" rows={5} required maxLength={2000} readOnly={sending}
+        placeholder="If you’re asking about a property, include its name or code."
+        onChange={e => e.target.setCustomValidity(e.target.value.trim() ? "" : "Enter a message.")} /></label>
+      <button className="filter" disabled={sending || enabled === null}>{sending ? "Sending…" : enabled === false ? "Continue in email" : "Send message"}<Icon name="right" /></button>
+      {(state === "failed" || state === "limited") && <p role="alert">
+        {state === "limited" ? "Please wait a few minutes before trying again." : "We couldn’t confirm delivery."}{" "}
+        <a href={draft}>Open your message in email</a> to send it directly.
+      </p>}
+    </form>}
+  </section>;
+}
+
+function ContactDetails({ person }: { person: typeof office }) {
+  return <div className="contact-details">
+    <a href={"tel:" + person.tel}><Icon name="phone" />{person.phone}</a>
+    <a href={"mailto:" + person.email}><Icon name="mail" />{person.email}</a>
+  </div>;
+}
+
+function OfficeMap() {
+  const [zoom, setZoom] = useState(false);
+  return <div className="office-map">
+    <a href={"https://www.google.com/maps/search/?api=1&query=" + plaza} target="_blank" rel="noreferrer" aria-label="Open Plaza Colonial in Google Maps">
+      <img className={zoom ? "near" : ""} src={streets} alt="" />
+      <span>Plaza Colonial <Icon name="open" /></span>
+    </a>
+    <button type="button" className="circle" aria-label={zoom ? "Zoom out" : "Zoom in"} onClick={() => setZoom(!zoom)}>
+      <Icon name={zoom ? "minus" : "plus"} />
+    </button>
+    <a className="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>
+  </div>;
+}
+
 export function Agency() {
-  const { search } = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
     const previous = document.title;
@@ -73,24 +159,41 @@ export function Agency() {
     return () => { document.title = previous; };
   }, []);
   return <>
-    <AgencyHeader />
+    <AgencyHeader contact />
     <main className="office">
-      <Link className="back" to={{ pathname: "/properties", search }}><Icon name="left" />Back to properties</Link>
       <h1>Contact Rêve Tropical</h1>
       <div className="duo">
         <div>
-          <h2>Las Terrenas office</h2>
-          <p>Plaza Colonial, Local A2<br />Las Terrenas, Samaná, Dominican Republic</p>
-          <p>Monday to Friday, 8 am to 7 pm</p>
-          <Contact agent="office" />
-          <Contact agent="andrea" />
+          <section>
+            <h2>Property sales &amp; viewings</h2>
+            <p>Our sales agent <strong>Andrea Soto</strong> can answer questions about a listing, arrange a viewing or help you sell your home.</p>
+            <a className="primary" target="_blank" rel="noreferrer" href={whatsapp}>Message Andrea on WhatsApp <Icon name="open" /></a>
+            <ContactDetails person={andrea} />
+          </section>
+          <section>
+            <h2>Rentals &amp; property management</h2>
+            <p>Contact the office about vacation rentals, long-term leases, maintenance, cleaning or pool care.</p>
+            <ContactDetails person={office} />
+          </section>
         </div>
-        <div>
-          <img src={coast} alt="Coastline seen from Monte Buena Vista" />
-          <p>Genesis Reyes founded Rêve Tropical in Las Terrenas in 2021. Our team helps buyers and sellers from the first viewing through signing. We also manage vacation rentals, long-term leases, condominium maintenance, cleaning and pool care.</p>
-          <p>We speak Spanish, German, English, Creole, French and Italian.</p>
-        </div>
+        <InquiryForm />
       </div>
+      <div className="duo visit">
+        <section>
+          <h2>Visit our Las Terrenas office</h2>
+          <p>Monday to Friday, 8 am to 7 pm local time</p>
+          <a className="address" href={directions} target="_blank" rel="noreferrer">
+            Plaza Colonial, Local A2<br />Las Terrenas, Samaná, Dominican Republic
+            <span>Get directions <Icon name="open" /></span>
+          </a>
+        </section>
+        <OfficeMap />
+      </div>
+      <section className="about">
+        <h2>About Rêve Tropical</h2>
+        <p>Genesis Reyes founded Rêve Tropical in Las Terrenas in 2021. We guide buyers and sellers from the first viewing through signing and manage homes and condominiums for owners.</p>
+        <p>We speak Spanish, English, French, German, Italian and Creole.</p>
+      </section>
     </main>
   </>;
 }
