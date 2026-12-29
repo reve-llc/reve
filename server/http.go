@@ -269,7 +269,7 @@ func (a *app) handler() http.Handler {
 		mux.HandleFunc("POST "+schedulePath, a.triggerSchedule)
 	}
 	if a.webDir != "" {
-		mux.HandleFunc("/", a.serveWeb)
+		mux.Handle("/", a.webHandler())
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
