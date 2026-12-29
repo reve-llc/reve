@@ -15,7 +15,7 @@ Start with the day’s work. An Admin should be able to identify a blocked arriv
 
 Use [Service Handover](../../../DESIGN.md) in light and dark on Android. Suggest **Jobs · Properties · Finance · Chat** as favorites. Use All and Settings for other destinations. Give the date and **Schedule job** the first row when they fit. Wrap the action below the date on narrow phones. Follow with property and attention filters, then the queue grouped by day.
 
-On the [web workspace](../../../web/src/main.tsx), start at **Maintenance** (Jobs). Use **Communications** for team chat. Keep Guest inbox, Guest cases, Guest reviews and Booking accounting separate. Properties leads to the reservation calendar and Booking accounts. Inspections, Spending and Invitations have direct navigation.
+On the [web workspace](../../../web/src/workspace-routes.tsx), start at **Maintenance** (Jobs). Use **Communications** for team chat. Keep Guest inbox, Guest cases, Guest reviews and Booking accounting separate. Properties leads to the reservation calendar and Booking accounts. Inspections, Spending and Invitations have direct navigation.
 
 ## Components
 
