@@ -9,57 +9,63 @@ async function check(browser, code) {
     viewport: { width: 1440, height: 920 },
   });
   page.setDefaultTimeout(5000);
-  await page.goto("/properties/property/" + code);
-  const open = page.locator(".main-photo");
-  const viewer = page.locator(".photo-viewer");
-  const photo = viewer.locator("img");
-  await open.click();
-  await photo.evaluate(img => img.decode());
-  const fit = await photo.boundingBox();
-  const controls = await viewer.locator(".row").boundingBox();
+  await page.goto(code ? "/properties/property/" + code : "/contacto");
+  const selector = code ? ".main-photo img" : ".office-map img";
+  const image = page.locator(selector);
+  await image.evaluate(async img => {
+    await img.decode();
+    img.scrollIntoView({ block: "center" });
+  });
+  const fit = await image.boundingBox();
+  const controls = page.locator(code ? ".gallery .row" : ".office-map button");
+  const initialControls = await controls.boundingBox();
+  const marker = page.locator(".office-map span");
+  const initialMarker = code ? null : await marker.boundingBox();
 
-  // A point's fractional coordinates within the image must survive each step,
-  // including when the pointer moves between steps.
-  async function wheel(x, y, delta) {
-    const before = await photo.boundingBox();
+  // The same point should stay under the pointer, even when it moves between steps.
+  async function wheel(fx, fy, delta) {
+    const x = Math.round(fit.x + fit.width * fx);
+    const y = Math.round(fit.y + fit.height * fy);
+    const before = await image.boundingBox();
     await page.mouse.move(x, y);
     await page.mouse.wheel(0, delta);
-    await page.waitForFunction(width =>
-      document.querySelector(".photo-viewer img").getBoundingClientRect().width !== width, before.width);
-    const after = await photo.boundingBox();
+    await page.waitForFunction(({ selector, width }) =>
+      document.querySelector(selector).getBoundingClientRect().width !== width, { selector, width: before.width });
+    const after = await image.boundingBox();
     const ratio = after.width / before.width;
     assert.ok(delta < 0 ? ratio > 1 : ratio < 1);
     assert.ok(Math.abs(after.x + (x - before.x) * ratio - x) < 0.1);
     assert.ok(Math.abs(after.y + (y - before.y) * ratio - y) < 0.1);
+    if (initialMarker) {
+      const label = await marker.boundingBox();
+      assert.ok(Math.abs(label.width - initialMarker.width) < 0.1);
+      assert.ok(Math.abs(label.x + label.width / 2 - after.x - after.width / 2) < 0.1);
+      assert.ok(Math.abs(label.y + label.height + 18 - after.y - after.height / 2) < 0.1);
+    }
   }
 
-  await wheel(550, 260, -120);
-  await wheel(840, 510, -120);
-  await wheel(840, 510, 120);
-  await wheel(550, 260, 120);
-  assert.deepEqual(await photo.boundingBox(), fit);
-  await wheel(550, 260, -3000);
-  assert.equal((await photo.boundingBox()).width, fit.width * 5);
-  assert.deepEqual(await viewer.locator(".row").boundingBox(), controls);
-  const src = await photo.getAttribute("src");
-  await viewer.getByRole("button", { name: "Next photo" }).click();
-  assert.notEqual(await photo.getAttribute("src"), src);
-  assert.deepEqual(await photo.boundingBox(), fit);
-  await photo.evaluate(img => img.decode());
-  await wheel(810, 380, -120);
-  await viewer.locator(".close").click();
-  await viewer.waitFor({ state: "hidden" });
-  await open.click();
-  assert.deepEqual(await photo.boundingBox(), fit);
-  await photo.evaluate(img => img.decode());
-  await wheel(550, 260, -3000);
+  await wheel(.35, .32, -120);
+  await wheel(.6, .59, -120);
+  await wheel(.6, .59, 120);
+  await wheel(.35, .32, 120);
+  assert.deepEqual(await image.boundingBox(), fit);
+  await wheel(.35, .32, -3000);
+  assert.equal((await image.boundingBox()).width, fit.width * 5);
+  assert.deepEqual(await controls.boundingBox(), initialControls);
+  if (code) {
+    const src = await image.getAttribute("src");
+    await page.getByRole("button", { name: "Next photo" }).click();
+    assert.notEqual(await image.getAttribute("src"), src);
+  } else {
+    await page.getByRole("button", { name: "Zoom out" }).click();
+  }
+  assert.deepEqual(await image.boundingBox(), fit);
+  await image.evaluate(img => img.decode());
+  await wheel(.45, .48, -120);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.waitForFunction(() => {
-    const image = document.querySelector(".photo-viewer img");
-    return image.getBoundingClientRect().width === image.clientWidth;
-  });
+  await page.waitForFunction(selector => getComputedStyle(document.querySelector(selector)).scale === "none", selector);
   await page.close();
-  console.log("Photo zoom passed", code);
+  console.log("Wheel zoom passed", code ?? "office map");
 }
 
 (async () => {
@@ -67,6 +73,7 @@ async function check(browser, code) {
   try {
     await check(browser, 1009); // Landscape
     await check(browser, 1014); // Portrait
+    await check(browser);
   } finally {
     await browser.close();
   }

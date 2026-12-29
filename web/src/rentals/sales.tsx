@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useOutletContext, useParams, useSearchParams } from "react-router-dom";
 import mobilePhotos from "virtual:gallery-photos";
 import cards from "virtual:portfolio-cards";
 import properties from "./portfolio.json";
 import { covers, featured, initialPhoto, photoName } from "./portfolio";
 import { AgencyHeader, Contact } from "./agency";
 import { Icon } from "./dusk";
+import { useWheelZoom } from "./wheel-zoom";
 
 type Property = typeof properties[number];
 const images = import.meta.glob<string>("./portfolio/*.webp", { eager: true, import: "default" });
@@ -66,7 +67,7 @@ function useCarousel(length: number, [index, setIndex]: SlideState) {
     function navigate(event: KeyboardEvent) {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-      if (document.querySelector("dialog[open]:not(.photo-viewer)") ||
+      if (document.querySelector("dialog[open]") ||
         (event.target instanceof Element && event.target.closest("input, select, textarea, [contenteditable]"))) return;
       event.preventDefault();
       move(event.key === "ArrowLeft" ? -1 : 1);
@@ -119,53 +120,14 @@ function Featured() {
   </div>;
 }
 
-function ViewerPhoto({ src, alt, move }: { src: string; alt: string; move: (step: number) => void }) {
-  const image = useRef<HTMLImageElement>(null);
+function GalleryPhoto({ property, number, move }: { property: Property; number: number; move: (step: number) => void }) {
+  const mobile = mobilePhotos[photoName(property.code, number)];
+  const { image, style } = useWheelZoom("contain");
   const touch = useRef<React.Touch | null>(null);
 
-  useEffect(() => {
-    const photo = image.current!;
-    const frame = photo.parentElement!;
-    let scale = 1, x = 0, y = 0;
-
-    function reset() {
-      scale = 1;
-      x = y = 0;
-      photo.style.transform = "";
-    }
-
-    function zoom(event: WheelEvent) {
-      if (event.ctrlKey || event.metaKey || !event.deltaY || !photo.naturalWidth) return;
-      event.preventDefault();
-      const { left, top, width, height } = frame.getBoundingClientRect();
-      const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 32 :
-        event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? height : 1;
-      const next = Math.min(5, Math.max(1, scale * Math.exp(-event.deltaY * unit / 500)));
-      if (next === scale) return;
-
-      // Scale the distance from the pointer to the photo center. Limit travel
-      // to the fitted photo, excluding the empty margins from object-fit.
-      const fit = Math.min(width / photo.naturalWidth, height / photo.naturalHeight);
-      function offset(current: number, pointer: number, size: number) {
-        const limit = size * fit * (next - 1) / 2;
-        return Math.max(-limit, Math.min(limit, pointer + (current - pointer) * next / scale));
-      }
-      x = offset(x, event.clientX - left - width / 2, photo.naturalWidth);
-      y = offset(y, event.clientY - top - height / 2, photo.naturalHeight);
-      scale = next;
-      photo.style.transform = scale === 1 ? "" : `translate(${x}px, ${y}px) scale(${scale})`;
-    }
-
-    frame.addEventListener("wheel", zoom, { passive: false });
-    window.addEventListener("resize", reset);
-    return () => {
-      frame.removeEventListener("wheel", zoom);
-      window.removeEventListener("resize", reset);
-    };
-  }, []);
-
-  return <div className="photo-frame">
-    <img ref={image} src={src} alt={alt}
+  return <picture className="main-photo">
+    {mobile && <source media="(max-width: 440px)" srcSet={mobile} />}
+    <img ref={image} style={style} src={photo(property, number)} alt={property.name + " · Photo " + number}
       onTouchStart={event => { touch.current = event.touches.length === 1 ? event.touches[0] : null; }}
       onTouchEnd={event => {
         const start = touch.current;
@@ -175,55 +137,27 @@ function ViewerPhoto({ src, alt, move }: { src: string; alt: string; move: (step
         const dx = end.clientX - start.clientX;
         if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(end.clientY - start.clientY)) move(dx < 0 ? 1 : -1);
       }} />
-  </div>;
+  </picture>;
 }
 
 function Gallery({ property: p }: { property: Property }) {
   const slide = useState(initialPhoto(p) - 1);
   const { index, setIndex, move, strip } = useCarousel(p.photoCount, slide);
   const number = index + 1;
-  const mobile = mobilePhotos[photoName(p.code, number)];
-  const alt = p.name + " · Photo " + number;
-  const viewer = useRef<HTMLDialogElement>(null);
-  const location = useLocation();
-  const navigate = useNavigate();
-  const expanded = location.state?.photoViewer;
-
-  // Only opening the viewer adds history, so Back always returns to the listing.
-  useLayoutEffect(() => {
-    if (expanded) viewer.current?.showModal();
-    else viewer.current?.close();
-  }, [expanded]);
-
-  const controls = <div className="row">
-    <Arrow direction="left" label="Previous photo" move={move} />
-    <span aria-live="polite">{number} / {p.photoCount}</span>
-    <Arrow direction="right" label="Next photo" move={move} />
-  </div>;
 
   return <div className="gallery" role="group" aria-label="Property photos">
-    <button type="button" className="main-photo" aria-haspopup="dialog"
-      onClick={() => navigate(location, { state: { ...location.state, photoViewer: true } })}>
-      <picture>
-        {mobile && <source media="(max-width: 440px)" srcSet={mobile} />}
-        <img src={photo(p, number)} alt={alt + " (open full screen)"} />
-      </picture>
-      <span className="zoom"><Icon name="expand" /></span>
-    </button>
-    {controls}
+    <GalleryPhoto key={number} property={p} number={number} move={move} />
+    <div className="row">
+      <Arrow direction="left" label="Previous photo" move={move} />
+      <span aria-live="polite">{number} / {p.photoCount}</span>
+      <Arrow direction="right" label="Next photo" move={move} />
+    </div>
     <div ref={strip} className="strip">
       {Array.from({ length: p.photoCount }, (_, i) => <button key={i} aria-label={"Photo " + (i + 1)}
         aria-pressed={number === i + 1} onClick={() => setIndex(i)}>
         <img src={photo(p, i + 1, thumbnails)} fetchPriority="low" loading="lazy" alt="" />
       </button>)}
     </div>
-    <dialog ref={viewer} className="photo-viewer" aria-label={p.name}
-      onCancel={event => { event.preventDefault(); navigate(-1); }}>
-      <button type="button" className="circle close" aria-label="Close photo viewer"
-        onClick={() => navigate(-1)}><Icon name="close" /></button>
-      {expanded && <ViewerPhoto key={number} src={photo(p, number)} alt={alt} move={move} />}
-      {controls}
-    </dialog>
   </div>;
 }
 
