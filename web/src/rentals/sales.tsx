@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
 import properties from "./portfolio.json";
+import { covers, featured, initialPhoto } from "./portfolio";
 import { AgencyHeader, Contact } from "./agency";
 import { Icon } from "./dusk";
 
@@ -12,20 +13,6 @@ const thumbnails = import.meta.glob<string>("./portfolio/*.webp", {
 const areas = [...new Set(properties.map(p => p.area))].sort();
 const kinds = [...new Set(properties.map(p => p.kind))].sort();
 
-// The collection and the featured strip can show different views of a property.
-const covers: Record<number, number> = {
-  1002: 2, 1003: 16, 1004: 11, 1009: 5, 1014: 6, 1015: 2, 1016: 7, 1019: 2, 1021: 20, 1022: 3,
-};
-const featured = [
-  { code: 1009, photo: 7, title: "Coco Topia" },
-  { code: 1018, photo: 1, title: "Villa Jambo" },
-  { code: 1021, photo: 24, title: "Penthouse en Cosón" },
-  { code: 1017, photo: 1, title: "Villa Zaïa" },
-  { code: 1014, photo: 8, title: "Villa en La Ballena" },
-].flatMap(slide => {
-  const property = properties.find(p => p.code === slide.code);
-  return property ? [{ ...slide, property }] : [];
-});
 const priority = [1009, 1018, 1021, 1017, 1003, 1014];
 const collection = [
   ...priority.flatMap(code => properties.filter(p => p.code === code)),
@@ -132,8 +119,7 @@ function Featured() {
 }
 
 function Gallery({ property: p }: { property: Property }) {
-  const initial = featured.find(item => item.code === p.code)?.photo ?? covers[p.code] ?? 1;
-  const slide = useState(initial <= p.photoCount ? initial - 1 : 0);
+  const slide = useState(initialPhoto(p) - 1);
   const { index, setIndex, move, strip } = useCarousel(p.photoCount, slide);
   const number = index + 1;
   const alt = p.name + " · Photo " + number;
