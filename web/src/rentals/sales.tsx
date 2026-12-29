@@ -17,7 +17,9 @@ function codes(p: Property) {
 }
 
 function price(p: Property) {
-  return p.usd ? "$" + p.usd.toLocaleString("en-US") + " USD" : "Contact us for pricing";
+  if (!p.usd) return "Contact us for pricing";
+  const amount = p.usd.toLocaleString("en-US");
+  return p.startingPrice ? "From US$" + amount : "$" + amount + " USD";
 }
 
 function facts(p: Property) {
