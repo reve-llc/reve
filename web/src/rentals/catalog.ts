@@ -3,13 +3,12 @@ import mare from "./listing-mare-720.avif";
 import jacaranda from "./listing-jacaranda-720.avif";
 import terrazas from "./interior-720.avif";
 import jardin from "./house-720.avif";
-import vista from "./land-720.avif";
 
 // Public demo catalog. Keep private addresses, records, and access instructions out of this file.
 export const listings = [
   {
     id: "palma", name: "Villa Palma", location: "Las Terrenas", image: palma,
-    prices: { nightly: 475, sale: 845000 },
+    prices: { nightly: 475 },
     guests: 8, bedrooms: 4, baths: 4, area: 340,
     description: "Slow mornings on the terrace. Afternoons by your own pool. A spacious tropical home with room for everyone to find their favourite corner.",
     amenities: ["Private pool", "Walk to the beach", "Outdoor dining", "Air conditioning"],
@@ -30,24 +29,17 @@ export const listings = [
   },
   {
     id: "terrazas", name: "Las Terrazas", location: "Punta Cana", image: terrazas,
-    prices: { monthly: 1800, sale: 285000 },
+    prices: { monthly: 1800 },
     guests: 4, bedrooms: 2, baths: 2, area: 112,
     description: "A bright, practical base for a longer chapter in the Dominican Republic. Comfortable living spaces, a private balcony, and room for everyday life.",
     amenities: ["Fully furnished", "Workspace", "Shared pool", "Private balcony"],
   },
   {
     id: "jardin", name: "Casa del Jardín", location: "Las Terrenas", image: jardin,
-    prices: { monthly: 2900, sale: 495000 },
+    prices: { monthly: 2900 },
     guests: 6, bedrooms: 3, baths: 3, area: 220,
     description: "A considered home with generous indoor and outdoor spaces. Put down roots, get to know the neighbourhood, and find your own daily rhythm.",
     amenities: ["Private garden", "Covered terrace", "Parking", "Three bedrooms"],
-  },
-  {
-    id: "vista", name: "Vista Norte", location: "Samaná", image: vista,
-    prices: { sale: 195000 },
-    guests: 0, bedrooms: 0, baths: 0, area: 1800,
-    description: "An illustrative land opportunity for a future project. Ask for a site visit and property documentation before considering any purchase.",
-    amenities: ["1,800 m² plot", "Natural surroundings", "View potential", "Inquiry for site details"],
   },
 ];
 

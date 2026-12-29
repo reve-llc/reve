@@ -10,6 +10,12 @@ Reve connects property service, spending approvals and booking operations. Start
 
 The [Reve operations pilot](https://github.com/reve-llc/reve/issues/11) tracks the build order and release checks. After workflow verification, the limited pilot uses Android internal testing and a hosted web workspace with two demo properties, Casa Maré and Villa Jacaranda. Real property onboarding follows in a later phase. See the [limited pilot runbook](docs/limited-pilot.md) for verification and rollout.
 
+## Public property portfolio
+
+The public site opens the [Rêve Tropical sales portfolio](web/src/rentals/portfolio.json) at `/properties`. This is a one-time import from the [sales directory](https://reve-tropical.alterestate.com/propiedades?listing_type=1&currency=USD&page=1). Edit listings in the JSON file and [agency contacts](web/src/rentals/agency.tsx) locally. The catalog has no connection to workspace records or Direct bookings.
+
+Keep property codes stable. Put additional codes for the same listing in `aliases`. Store photos in `web/src/rentals/portfolio/` as `CODE-01.webp` through the listed `photoCount`, cover first. A null USD price asks visitors to contact the agent. The Go service redirects old `/propiedad/…-CODE` paths on this host. Traffic to the original domain needs forwarding from its operator.
+
 ## Run the workspace locally
 
 Use Go 1.26 or later, PostgreSQL 18, Node.js 22 or later and npm. Android also requires JDK 17 and Android SDK 36.
@@ -35,7 +41,7 @@ Use Go 1.26 or later, PostgreSQL 18, Node.js 22 or later and npm. Android also r
 
    Sign in as `manager@example.test` to view and invite users to both properties. All five synthetic accounts use the local test password. Repeating the seed preserves existing records and passwords.
 
-3. Build the web app and start the Go service. Open [Reve Rentals](http://127.0.0.1:8080) to browse the public demo listings or select **Sign in** to open one workspace for all your assigned roles. Use **All** for every section and **Settings** to arrange up to three account favorites. Reve checks access per property and assignment. See [combined access and operator exceptions](docs/api.md#combined-workspace).
+3. Build the web app and start the Go service. Open [Rêve Tropical](http://127.0.0.1:8080) to browse properties for sale, open [Stays](http://127.0.0.1:8080/stays) directly for the demo rentals or select **Sign in** to open one workspace for all your assigned roles. Use **All** for every section and **Settings** to arrange up to three account favorites. Reve checks access per property and assignment. See [combined access and operator exceptions](docs/api.md#combined-workspace).
 
    ```sh
    npm --prefix web ci

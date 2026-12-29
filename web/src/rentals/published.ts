@@ -14,7 +14,7 @@ type Home = {
   bedrooms: number;
   baths: number;
   amenities: string[];
-  prices: { nightly?: number; monthly?: number; sale?: number };
+  prices: { nightly?: number; monthly?: number };
   photos?: string[];
   policies?: string;
   currency?: string;

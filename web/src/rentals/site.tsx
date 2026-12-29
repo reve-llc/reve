@@ -5,12 +5,12 @@ import { usePublicHomes } from "./published";
 type Listing = ReturnType<typeof usePublicHomes>["homes"][number];
 import heroDesktop from "./hero-photo-1280.avif";
 import heroMobile from "./hero-photo-mobile-640.avif";
+import { AgencyFooter } from "./agency";
 import "../rentals.css";
 
 const sections = {
   stays: { label: "Stays", heading: "Find your island stay", price: "nightly", unit: "night" },
   living: { label: "Long stays", heading: "Find a place to settle in", price: "monthly", unit: "month" },
-  properties: { label: "For sale", heading: "Properties for sale", price: "sale", unit: "" },
 } as const;
 
 export type Section = keyof typeof sections;
@@ -18,16 +18,22 @@ export type Section = keyof typeof sections;
 const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const androidDownload = "https://github.com/reve-llc/reve/releases/download/android-pilot-v0.1.0/Reve-Rentals-0.1.0.apk";
 
-export function RentalsHeader({ signedIn = false }: { signedIn?: boolean }) {
+export function RentalsHeader({ signedIn, pilot = false }: { signedIn?: boolean; pilot?: boolean }) {
   return <header className="rentals-header">
     <div className="rentals-width rentals-navigation">
-      <Link to="/" className="rentals-logo" aria-label="Reve Rentals home">reve rentals</Link>
-      <nav aria-label="Rental listings">
-        {Object.entries(sections).map(([id, section]) => <NavLink key={id} to={`/${id}`}>{section.label}</NavLink>)}
-        <NavLink to="/trips">My trips</NavLink>
-        <a href="/#pilot">Pilot</a>
+      <Link to="/" className="rentals-logo" aria-label="Rêve Tropical home">rêve tropical</Link>
+      <nav aria-label="Main">
+        <NavLink to="/properties">For sale</NavLink>
+        {pilot && <>
+          {Object.entries(sections).map(([id, section]) => <NavLink key={id} to={`/${id}`}>{section.label}</NavLink>)}
+          <NavLink to="/trips">My trips</NavLink>
+        </>}
+        <NavLink to="/contacto">Contact</NavLink>
+        {pilot && <Link to="/stays#pilot">Pilot</Link>}
       </nav>
-      <NavLink className="rentals-sign-in" to={signedIn ? "/workspace" : "/sign-in"}>{signedIn ? "My workspace" : "Sign in"}</NavLink>
+      {signedIn !== undefined && <NavLink className="rentals-sign-in" to={signedIn ? "/workspace" : "/sign-in"}>
+        {signedIn ? "My workspace" : "Sign in"}
+      </NavLink>}
     </div>
   </header>;
 }
@@ -126,7 +132,7 @@ export function RentalListings({ section, signedIn }: { section: Section; signed
   const listingsToShow = listings.filter(listing => listing.prices[sections[section].price] !== undefined &&
     (!quotes || quotes[listing.id]) && (!location || listing.location === location) && (section !== "stays" || listing.guests >= guests));
   return <div className="rentals-site">
-    <RentalsHeader signedIn={signedIn} />
+    <RentalsHeader signedIn={signedIn} pilot />
     <main>
       {section === "stays" ? <div className="rentals-hero">
         <picture>
@@ -159,6 +165,7 @@ export function RentalListings({ section, signedIn }: { section: Section; signed
         {section === "stays" && <PilotAccess signedIn={signedIn} />}
       </div>
     </main>
+    <AgencyFooter />
   </div>;
 }
 
@@ -173,7 +180,7 @@ export function RentalDetails({ section, signedIn }: { section: Section; signedI
   const { quotes, loading, error } = useQuotes(section, search);
   const quote = listing && quotes?.[listing.id];
   return <div className="rentals-site">
-    <RentalsHeader signedIn={signedIn} />
+    <RentalsHeader signedIn={signedIn} pilot />
     <main className="rentals-width rentals-detail">
       <Link className="back" to={{ pathname: `/${section}`, search: search.toString() }}>Back to {sections[section].label.toLowerCase()}</Link>
       {pending ? <p role="status">Loading listing…</p> : problem ? <p role="alert">{problem}</p> : listing ? <>
@@ -197,5 +204,6 @@ export function RentalDetails({ section, signedIn }: { section: Section; signedI
         </div>
       </> : <h1>Listing not found</h1>}
     </main>
+    <AgencyFooter />
   </div>;
 }
