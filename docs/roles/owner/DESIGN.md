@@ -15,7 +15,7 @@ Start with the Owner’s properties. From a property, follow a completed service
 
 Use [Service Handover](../../../DESIGN.md) in light and dark on Android. Suggest **Properties · Finance · Approvals · Chat** as favorites. Use All and Settings for other destinations. Give Properties and Approvals room to wrap. Reach Inspections and Notifications through All. Open jobs through a property.
 
-The [web workspace](../../../web/src/main.tsx) starts at Properties. Use **Spending** for requests and rules. Accounting, Agreements, Bills and payments, Stay earnings, Jobs, Inspections, Chat and Notifications have direct navigation. Open the reservation calendar from a property. Identify production and synthetic units separately.
+The [web workspace](../../../web/src/workspace-routes.tsx) starts at Properties. Use **Spending** for requests and rules. Accounting, Agreements, Bills and payments, Stay earnings, Jobs, Inspections, Chat and Notifications have direct navigation. Open the reservation calendar from a property. Identify production and synthetic units separately.
 
 On the web listing import screen, show the property, channel, account, permission and expiry above the one-time authorization. Keep the private key on this screen and place revocation beside the setup instructions.
 
