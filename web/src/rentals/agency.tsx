@@ -1,13 +1,26 @@
-import { useEffect } from "react";
-import { Link } from "react-router-dom";
-import { Icon, SalesHeader } from "./dusk";
+import { useEffect, useState } from "react";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { Icon } from "./dusk";
 import coast from "./portfolio/1011-02.webp";
 
 const office = { name: "Rêve Tropical", tel: "+18299032404", phone: "+1 829 903 2404", email: "admin@reve-tropical.com" };
 const andrea = { name: "Andrea Soto", tel: "+18295807264", phone: "+1 829 580 7264", email: "andrea@reve-tropical.com" };
 
 export function AgencyHeader() {
-  return <SalesHeader tel={office.tel} phone={office.phone} />;
+  const { search } = useLocation();
+  return <header>
+    <Link className="brand" to="/">
+      <svg className="mark" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M3 41h42M8 45h32M4 37a20 20 0 1 1 40 0ZM19 37Q18 25 25 15M23 37Q20 25 25 15M25 15Q18 7 12 19q8-6 13-4Q14 14 13 26q6-8 12-11 0-11 11-8-7 1-11 8 8-7 14 3-7-4-14-3 9 1 8 11-3-7-8-11M5 31q9-3 14 0m4 0q12-4 21 0M7 34h11m5 0h18" />
+      </svg>
+      Rêve Tropical
+    </Link>
+    <nav aria-label="Main">
+      <NavLink to={{ pathname: "/properties", search }}>For sale</NavLink>
+      <NavLink to={{ pathname: "/contacto", search }}>Contact</NavLink>
+    </nav>
+    <a className="call" href={"tel:" + office.tel}><Icon name="phone" />{office.phone}</a>
+  </header>;
 }
 
 export function Contact({ agent, code }: { agent: string; code?: number }) {
@@ -17,31 +30,42 @@ export function Contact({ agent, code }: { agent: string; code?: number }) {
     <h3>{person.name}</h3>
     <a href={"tel:" + person.tel}>{person.phone}</a>
     <a href={"mailto:" + person.email + (subject ? "?subject=" + encodeURIComponent(subject) : "")}>{person.email}</a>
-    {person === andrea && <a href={"https://wa.me/" + person.tel.slice(1) + (code ? "?text=" + encodeURIComponent("Hola Andrea, me interesa la propiedad #" + code) : "")}>
+    {person === andrea && <a target="_blank" rel="noreferrer" href={"https://wa.me/" + person.tel.slice(1) + (code ? "?text=" + encodeURIComponent("Hola Andrea, me interesa la propiedad #" + code) : "")}>
       WhatsApp
       <Icon name="open" />
     </a>}
   </section>;
 }
 
-export function AgencyFooter({ signedIn }: { signedIn?: boolean }) {
-  const links = <>
-    <Link to="/contacto">Rêve Tropical · Las Terrenas{signedIn !== undefined && <Icon name="open" />}</Link>
+function AgencyLinks({ sales = false }: { sales?: boolean }) {
+  const { search } = useLocation();
+  return <>
+    <Link to={{ pathname: "/contacto", search: sales ? search : "" }}>Rêve Tropical · Las Terrenas{sales && <Icon name="open" />}</Link>
     <a href={"tel:" + office.tel}>{office.phone}</a>
     <a href={"mailto:" + office.email}>{office.email}</a>
-    <a href="https://www.instagram.com/revetropical_lt/">Instagram</a>
-    <a href="https://www.facebook.com/share/r/18hS6ezqAB/">Facebook</a>
+    <a target="_blank" rel="noreferrer" href="https://www.instagram.com/revetropical_lt/">Instagram</a>
+    <a target="_blank" rel="noreferrer" href="https://www.facebook.com/share/r/18hS6ezqAB/">Facebook</a>
   </>;
-  if (signedIn === undefined) {
-    return <footer className="agency-footer"><div className="rentals-width">{links}</div></footer>;
-  }
-  return <footer>
-    {links}
-    <Link to={signedIn ? "/workspace" : "/sign-in"}>{signedIn ? "My workspace" : "Sign in"}</Link>
-  </footer>;
+}
+
+export function AgencyFooter() {
+  return <footer className="agency-footer"><div className="rentals-width"><AgencyLinks /></div></footer>;
+}
+
+export function SalesLayout({ signedIn }: { signedIn: boolean }) {
+  // Keep the selected property across details, Contact and browser history navigation.
+  const featuredSlide = useState(0);
+  return <div className="dusk">
+    <Outlet context={featuredSlide} />
+    <footer>
+      <AgencyLinks sales />
+      <Link to={signedIn ? "/workspace" : "/sign-in"}>{signedIn ? "My workspace" : "Sign in"}</Link>
+    </footer>
+  </div>;
 }
 
 export function Agency() {
+  const { search } = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
     const previous = document.title;
@@ -51,7 +75,7 @@ export function Agency() {
   return <>
     <AgencyHeader />
     <main className="office">
-      <Link className="back" to="/properties"><Icon name="left" />Back to properties</Link>
+      <Link className="back" to={{ pathname: "/properties", search }}><Icon name="left" />Back to properties</Link>
       <h1>Contact Rêve Tropical</h1>
       <div className="duo">
         <div>

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useOutletContext, useParams, useSearchParams } from "react-router-dom";
 import properties from "./portfolio.json";
 import { AgencyHeader, Contact } from "./agency";
 import { Icon } from "./dusk";
@@ -43,12 +43,16 @@ function price(p: Property) {
   return (p.startingPrice ? "From " : "") + "US$" + p.usd.toLocaleString("en-US");
 }
 
+function lot(p: Property) {
+  return p.land ? p.land.toLocaleString("en-US") + " m² lot" : null;
+}
+
 function Facts({ property: p }: { property: Property }) {
   return <div className="facts">
     {!!p.bedrooms && <span>{p.bedrooms} {p.bedrooms === 1 ? "bedroom" : "bedrooms"}</span>}
     {!!p.baths && <span>{p.baths} {p.baths === 1 ? "bath" : "baths"}</span>}
     {p.interior ? <span>{p.interior.toLocaleString("en-US")} m²</span>
-      : p.land ? <span>{p.land.toLocaleString("en-US")} m² lot</span> : null}
+      : p.land ? <span>{lot(p)}</span> : null}
   </div>;
 }
 
@@ -59,8 +63,9 @@ function Arrow({ direction, label, move }: {
     onClick={() => move(direction === "left" ? -1 : 1)}><Icon name={direction} /></button>;
 }
 
-function useCarousel(length: number, initial: number) {
-  const [index, setIndex] = useState(initial);
+type SlideState = [number, React.Dispatch<React.SetStateAction<number>>];
+
+function useCarousel(length: number, [index, setIndex]: SlideState) {
   const strip = useRef<HTMLDivElement>(null);
   function move(step: number) {
     setIndex(current => (current + step + length) % length);
@@ -77,7 +82,7 @@ function useCarousel(length: number, initial: number) {
     }
     window.addEventListener("keydown", navigate);
     return () => window.removeEventListener("keydown", navigate);
-  }, [length]);
+  }, [length, setIndex]);
 
   useLayoutEffect(() => {
     const row = strip.current;
@@ -91,9 +96,8 @@ function useCarousel(length: number, initial: number) {
 }
 
 function Featured() {
-  const { state } = useLocation();
-  const initial = Math.max(0, featured.findIndex(item => item.code === state?.feature));
-  const { index, setIndex, move, strip } = useCarousel(featured.length, initial);
+  const slide = useOutletContext<SlideState>();
+  const { index, setIndex, move, strip } = useCarousel(featured.length, slide);
   const { property, title, photo: number } = featured[index];
   const count = (n: number) => String(n).padStart(2, "0");
 
@@ -105,7 +109,7 @@ function Featured() {
         <h1 lang="es">{title}</h1>
         <p>{property.area}, Las Terrenas &nbsp; · &nbsp; {price(property)}</p>
         <Facts property={property} />
-        <Link className="primary" state={{ feature: property.code }} to={"/properties/property/" + property.code}>View property <Icon name="open" /></Link>
+        <Link className="primary" to={"/properties/property/" + property.code}>View property <Icon name="open" /></Link>
       </div>
       <div className="reel">
         <div className="slides" ref={strip}>
@@ -126,7 +130,8 @@ function Featured() {
 
 function Gallery({ property: p }: { property: Property }) {
   const initial = featured.find(item => item.code === p.code)?.photo ?? covers[p.code] ?? 1;
-  const { index, setIndex, move, strip } = useCarousel(p.photoCount, initial <= p.photoCount ? initial - 1 : 0);
+  const slide = useState(initial <= p.photoCount ? initial - 1 : 0);
+  const { index, setIndex, move, strip } = useCarousel(p.photoCount, slide);
   const number = index + 1;
   return <div className="gallery" role="group" aria-label="Property photos">
     <a href={photo(p, number)} target="_blank" rel="noreferrer">
@@ -164,7 +169,7 @@ function PropertyDetails({ property: p }: { property?: Property }) {
           <Facts property={p} />
           <p>{[
             p.halfBaths && p.halfBaths + (p.halfBaths === 1 ? " half bath" : " half baths"),
-            p.interior && p.land && p.land.toLocaleString("en-US") + " m² lot",
+            p.interior && lot(p),
             p.parking && p.parking + (p.parking === 1 ? " parking space" : " parking spaces"),
             p.furnished && "Furnished",
             p.underConstruction && "Under construction",

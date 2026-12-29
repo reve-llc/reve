@@ -1,4 +1,3 @@
-import { Link, NavLink } from "react-router-dom";
 import "./dusk.css";
 
 const paths = {
@@ -14,20 +13,4 @@ const paths = {
 
 export function Icon({ name }: { name: keyof typeof paths }) {
   return <svg aria-hidden="true" viewBox="0 0 24 24"><path d={paths[name]} /></svg>;
-}
-
-export function SalesHeader({ tel, phone }: { tel: string; phone: string }) {
-  return <header>
-    <Link className="brand" to="/">
-      <svg className="mark" viewBox="0 0 48 48" aria-hidden="true">
-        <path d="M3 41h42M8 45h32M4 37a20 20 0 1 1 40 0ZM19 37Q18 25 25 15M23 37Q20 25 25 15M25 15Q18 7 12 19q8-6 13-4Q14 14 13 26q6-8 12-11 0-11 11-8-7 1-11 8 8-7 14 3-7-4-14-3 9 1 8 11-3-7-8-11M5 31q9-3 14 0m4 0q12-4 21 0M7 34h11m5 0h18" />
-      </svg>
-      Rêve Tropical
-    </Link>
-    <nav aria-label="Main">
-      <NavLink to="/properties">For sale</NavLink>
-      <NavLink to="/contacto">Contact</NavLink>
-    </nav>
-    <a className="call" href={"tel:" + tel}><Icon name="phone" />{phone}</a>
-  </header>;
 }

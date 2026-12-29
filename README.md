@@ -14,7 +14,7 @@ The [Reve operations pilot](https://github.com/reve-llc/reve/issues/11) tracks t
 
 The public site opens the [Rêve Tropical sales portfolio](web/src/rentals/portfolio.json) at `/properties`. This is a one-time import from the [sales directory](https://reve-tropical.alterestate.com/propiedades?listing_type=1&currency=USD&page=1). Edit listings in the JSON file and [agency contacts](web/src/rentals/agency.tsx) locally. The catalog has no connection to workspace records or Direct bookings.
 
-Keep property codes stable. Put additional codes for the same listing in `aliases`. Store photos in `web/src/rentals/portfolio/` as `CODE-01.webp` through the listed `photoCount`, cover first. A null USD price asks visitors to contact the agent. The Go service redirects old `/propiedad/…-CODE` paths on this host. Traffic to the original domain needs forwarding from its operator.
+Keep property codes stable. Put additional codes for the same listing in `aliases`. Store photos in `web/src/rentals/portfolio/` as `CODE-01.webp` through the listed `photoCount`, cover first. The Dusk gallery uses one-based photo numbers in [sales.tsx](web/src/rentals/sales.tsx). Update `covers` for card images, `featured` for the five opening slides and `priority` for collection order when changing the portfolio. A null USD price asks visitors to contact the agent. The Go service redirects old `/propiedad/…-CODE` paths on this host. Traffic to the original domain needs forwarding from its operator.
 
 ## Run the workspace locally
 

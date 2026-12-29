@@ -13,13 +13,13 @@ Guests enter the public Rêve Tropical site through **For sale**. Use **Contact*
 
 ## Colors
 
-The public sales collection, details and contact page use [Dusk](../../../web/src/rentals/dusk.css). Set warm white text (#fffcf2) on charcoal (#191b19). Use amber (#f7d8a0) for prices, active photos and the main action. Shade featured photos behind text and controls. Show selection with an outline as well as color.
+The public sales collection, details and contact page use [Dusk](../../../web/src/rentals/dusk.css). Set warm white text (#fffcf2) on charcoal (#191b19). Use amber (#f7d8a0) for card and detail prices, active photos and the main action. Keep the featured price warm white over photography. Shade featured photos behind text and controls. Show selection with an outline as well as color.
 
 For the rental pilot, use the [rentals palette](../../../web/src/rentals.css) with the [web color variables](../../../web/src/style.css). Set deep green text on pale backgrounds, a white search form and a brown search action. Keep the current destination underlined and keyboard focus visible.
 
 ## Typography
 
-Use Marcellus for sales headings and the agency name. Use the bundled Hanken Grotesk for controls, descriptions and prices. In the rental pilot, reserve the large headline over photography for Stays. Give listing names and the dated total more weight than location or supporting copy.
+Use Marcellus for page and listing titles, the detail price and the agency wordmark. Use the bundled Hanken Grotesk for controls, descriptions, contact names, amenities and all other prices. In the rental pilot, reserve the large headline over photography for Stays. Give listing names and the dated total more weight than location or supporting copy.
 
 ## Layout
 
