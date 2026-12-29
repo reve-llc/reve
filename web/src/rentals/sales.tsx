@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link, useLocation, useOutletContext, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
 import properties from "./portfolio.json";
 import { AgencyHeader, Contact } from "./agency";
 import { Icon } from "./dusk";
@@ -75,7 +75,7 @@ function useCarousel(length: number, [index, setIndex]: SlideState) {
     function navigate(event: KeyboardEvent) {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-      if (document.querySelector("dialog[open]") ||
+      if (document.querySelector("dialog[open]:not(.photo-viewer)") ||
         (event.target instanceof Element && event.target.closest("input, select, textarea, [contenteditable]"))) return;
       event.preventDefault();
       move(event.key === "ArrowLeft" ? -1 : 1);
@@ -133,22 +133,54 @@ function Gallery({ property: p }: { property: Property }) {
   const slide = useState(initial <= p.photoCount ? initial - 1 : 0);
   const { index, setIndex, move, strip } = useCarousel(p.photoCount, slide);
   const number = index + 1;
+  const alt = p.name + " · Photo " + number;
+  const viewer = useRef<HTMLDialogElement>(null);
+  const touch = useRef<React.Touch | null>(null);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const expanded = location.state?.photoViewer;
+
+  // Only opening the viewer adds history, so Back always returns to the listing.
+  useLayoutEffect(() => {
+    if (expanded) viewer.current?.showModal();
+    else viewer.current?.close();
+  }, [expanded]);
+
+  const controls = <div className="row">
+    <Arrow direction="left" label="Previous photo" move={move} />
+    <span aria-live="polite">{number} / {p.photoCount}</span>
+    <Arrow direction="right" label="Next photo" move={move} />
+  </div>;
+
   return <div className="gallery" role="group" aria-label="Property photos">
-    <a href={photo(p, number)} target="_blank" rel="noreferrer">
-      <img src={photo(p, number)} alt={p.name + " · Photo " + number + " (open full size)"} />
+    <button type="button" className="main-photo" aria-haspopup="dialog"
+      onClick={() => navigate(location, { state: { ...location.state, photoViewer: true } })}>
+      <img src={photo(p, number)} alt={alt + " (open full screen)"} />
       <span className="zoom"><Icon name="expand" /></span>
-    </a>
-    <div className="row">
-      <Arrow direction="left" label="Previous photo" move={move} />
-      <span aria-live="polite">{number} / {p.photoCount}</span>
-      <Arrow direction="right" label="Next photo" move={move} />
-    </div>
+    </button>
+    {controls}
     <div ref={strip} className="strip">
       {Array.from({ length: p.photoCount }, (_, i) => <button key={i} aria-label={"Photo " + (i + 1)}
         aria-pressed={number === i + 1} onClick={() => setIndex(i)}>
         <img src={photo(p, i + 1)} loading="lazy" alt="" />
       </button>)}
     </div>
+    <dialog ref={viewer} className="photo-viewer" aria-label={p.name}
+      onCancel={event => { event.preventDefault(); navigate(-1); }}>
+      <button type="button" className="circle close" aria-label="Close photo viewer"
+        onClick={() => navigate(-1)}><Icon name="close" /></button>
+      <img src={photo(p, number)} alt={alt}
+        onTouchStart={event => { touch.current = event.touches.length === 1 ? event.touches[0] : null; }}
+        onTouchEnd={event => {
+          const start = touch.current;
+          touch.current = null;
+          if (!start) return;
+          const end = event.changedTouches[0];
+          const dx = end.clientX - start.clientX;
+          if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(end.clientY - start.clientY)) move(dx < 0 ? 1 : -1);
+        }} />
+      {controls}
+    </dialog>
   </div>;
 }
 

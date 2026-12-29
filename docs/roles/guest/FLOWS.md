@@ -6,7 +6,11 @@
 
 Open **For sale**. Select a thumbnail or use the arrows to compare featured properties. Choose **View property** for the full listing.
 
-Scroll down to compare all properties. Sort by lowest or highest price. Open **Filters** to choose a neighborhood, type, minimum bedrooms, maximum USD price or listing code. Select **Find properties**. Open a result, choose a photo from the strip, use the arrows or open the main photo at full size. Call or email the listed contact, or choose WhatsApp where available. Use **Back to properties** to keep your filters or **Clear filters** to see everything.
+Scroll down to compare all properties. Sort by lowest or highest price. Open **Filters** to choose a neighborhood, type, minimum bedrooms, maximum USD price or listing code. Select **Find properties**. Open a result and choose a photo from the strip or use the arrows.
+
+Select the main photo to fill the browser window. Swipe left or right, use the arrow keys or select an arrow below the photo. Choose **Close**, press Escape or use browser Back to return to the listing with the last photo selected.
+
+Call or email the listed contact, or choose WhatsApp where available. Use **Back to properties** to keep your filters or **Clear filters** to see everything.
 
 Open **Contact** for office hours, the Plaza Colonial address and the sales team. Contact links open your own phone or messaging app. No booking or trip is created.
 

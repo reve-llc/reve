@@ -17,9 +17,9 @@ Mode: Persuade
 
 **OWN-WORLD** — Dusk pairs Marcellus titles with Hanken Grotesk prices and details. Use charcoal, warm white and amber. Frame the selected photo with an amber outline.
 
-**STORY** — Select a property, filter the collection, inspect every photo and reach the listed contact. Keep the listing code and original Spanish copy intact.
+**STORY** — Select a property, filter the collection, inspect every photo and reach the listed contact. Let buyers swipe or step through full-screen photos and return to the same image. Keep the listing code and original Spanish copy intact.
 
-**FIRST VIEWPORT** — A full-width property photograph carries the agency header, location, price, facts and View property link. Keep the thumbnail strip beside the listing on desktop and below it on mobile. Follow it with the collection heading and filters.
+**FIRST VIEWPORT** — A full-width property photograph carries the agency header, location, price, facts and View property link. Keep the thumbnail strip beside the listing on desktop and below it on mobile. Follow it with the collection heading and filters. In the full-screen viewer, center the uncropped photo on charcoal and keep Close and the photo controls within reach.
 
 **FORM** — Approved Dusk browser prototype. A photographic darkroom with manually selected prints. seed:1db355c74f9d12c8
 
