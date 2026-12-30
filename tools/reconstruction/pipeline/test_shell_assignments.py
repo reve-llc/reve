@@ -9,7 +9,7 @@ from unittest.mock import patch
 from geometry import read, save
 from geometry_stages import add_disputed_view, add_reverse_view
 from scene import digest
-from shell_assignments import process
+from shell_assignments import StaleAssignment, process, process_photos
 from shell_reviewer import CHECKS, add_joint_evidence, piece_token, truss_bearings
 from visual_review import fingerprint
 
@@ -59,6 +59,40 @@ class Assignments(unittest.TestCase):
             "changes": [],
             "reviewer": owner,
         }
+
+    def test_late_answer_cannot_replace_a_new_review_on_an_unchanged_render(self):
+        def supersede(*args):
+            path = self.work / "piece-0.json"
+            save(path, read(path) | {"token": "new-evidence"})
+            save(self.work / "verdict-0.json", {"token": "new-evidence"})
+            return self.reply("wall")
+
+        self.review.side_effect = supersede
+        with self.assertRaises(StaleAssignment):
+            self.run_queue("wall")
+        self.assertEqual(read(self.work / "verdict-0.json")["token"], "new-evidence")
+
+    def test_stale_photo_retries_after_other_photos_using_current_manifest(self):
+        manifest = self.folder / "stages.json"
+        data = {"2": {"token": "current"}, "3": {"token": "other"}}
+        save(manifest, data)
+        calls = []
+
+        def run(folder, photo, token, pool, pieces):
+            calls.append((photo, token))
+            if token == "current":
+                save(manifest, data | {"2": {"token": "rebuilt"}})
+                raise StaleAssignment("Photo changed")
+
+        with patch("shell_assignments.process", side_effect=run):
+            process_photos(self.folder, manifest, [2, 3], self.pool)
+        self.assertEqual(calls, [(2, "current"), (3, "other"), (2, "rebuilt")])
+        with patch(
+            "shell_assignments.process", side_effect=StaleAssignment("changed")
+        ) as blocked:
+            with self.assertRaisesRegex(StaleAssignment, "photos .2."):
+                process_photos(self.folder, manifest, [2], self.pool)
+            self.assertEqual(blocked.call_count, 2)
 
     def test_camera_hold_stops_all_visual_calls(self):
         path = self.work / "queue.json"

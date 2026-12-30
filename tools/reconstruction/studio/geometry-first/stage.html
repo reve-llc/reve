@@ -224,6 +224,47 @@
         ) {
           guides.push({ name, lines, note, failed, rendered });
         }
+        for (const [label, y, lo, hi, first, second] of s.beamJoins ?? []) {
+          const x = v.coverage.beamJoins?.find(([name]) => name === label)?.[6];
+          const title = (owner) =>
+            Object.values(v.jobs).find((j) => j.owner === owner)?.name ?? owner;
+          add(
+            label,
+            [
+              [
+                [lo, y],
+                [hi, y],
+              ],
+            ],
+            title(first) +
+              " → " +
+              title(second) +
+              " · Photo x = " +
+              lo +
+              "–" +
+              hi +
+              (x === undefined ? " · No matching join" : " · Render x = " + x),
+            x === undefined,
+            x === undefined
+              ? []
+              : [
+                  [
+                    [x, y - 6],
+                    [x, y + 6],
+                  ],
+                ],
+          );
+        }
+        if (guides.length > 1) {
+          const joins = guides.slice();
+          add(
+            "All beam joins",
+            joins.flatMap((g) => g.lines),
+            "Photo bands and projected joins · Select a single join for a closer view",
+            joins.some((g) => g.failed),
+            joins.flatMap((g) => g.rendered),
+          );
+        }
         for (const comparison of s.edgeComparisons ?? []) {
           const ref = String(comparison.photo).padStart(2, "0");
           const piece = Object.values(v.jobs).find(

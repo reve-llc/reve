@@ -7,7 +7,7 @@ import cv2 as cv
 import numpy as np
 from metrics import photo, principal_point
 from perspective import focal, intersect, project, rays, rotation
-from roof_joints import clip, cuts, retained, section
+from roof_joints import clip, cuts, frame, retained, section
 from scipy.spatial.transform import Rotation
 from shell_connectivity import EPS, connections
 from solid import Camera, triangles
@@ -43,18 +43,65 @@ def gable_seated(objects, axis, plane, start, end, top):
     return False
 
 
+def gable_rake(row):
+    """Four corners of the sloping face, including inverted wedges."""
+    centre, axes = frame(row)
+    return np.array(
+        [
+            centre
+            + side * (row[4] * axes[0] - row[5] * axes[1]) / 2
+            + depth * row[6] * axes[2] / 2
+            for side in (-1, 1)
+            for depth in (-1, 1)
+        ]
+    )
+
+
+def beam_seated(objects, axis, plane, start, end, bottom):
+    """A tapered infill must sit flush across a sloping beam, including both edges."""
+    for wedge in objects.values():
+        kind, x, y, z, w, h, d, yaw, roll = wedge[:9]
+        if (
+            kind != "gable"
+            or roll % 360 != 180
+            or yaw % 180 != (90 if axis == "x" else 0)
+        ):
+            continue
+        along, across = (z, x) if axis == "x" else (x, z)
+        if (
+            abs(across - plane) > d / 2 + EPS
+            or abs(y + h - bottom) > EPS
+            or abs(along - w / 2 - start) > EPS
+            or abs(along + w / 2 - end) > EPS
+        ):
+            continue
+        rake = gable_rake(wedge)
+        top = rake.copy()
+        top[:, 1] = bottom
+
+        # Check full face coverage in each support's local coordinates.
+        def covers(row, points, side):
+            centre, axes = frame(row)
+            u, v, t = ((points - centre) @ axes.T).T
+            return (
+                max(abs(u)) <= row[4] / 2 + EPS
+                and max(abs(t)) <= row[6] / 2 + EPS
+                and max(abs(v - side * row[5] / 2)) <= EPS
+            )
+
+        if any(r[0] == "beam" and covers(r, rake, 1) for r in objects.values()) and any(
+            r[0] in ("panel", "box") and covers(r, top, -1) for r in objects.values()
+        ):
+            return True
+    return False
+
+
 def gable_roofs(row, objects):
     """Verify the full gable rake inside a slab or across a mitered hip."""
-    kind, x, y, z, w, h, d, yaw, roll = row[:9]
-    if kind != "gable" or roll:
+    if row[0] != "gable" or row[8]:
         return []
     # Both prisms are convex. Testing all four corners covers the entire rake.
-    local = [
-        [side * w / 2, h if side < 0 else 0, depth * d / 2]
-        for side in (-1, 1)
-        for depth in (-1, 1)
-    ]
-    rake = Rotation.from_euler("Y", yaw, degrees=True).apply(local) + [x, y, z]
+    rake = gable_rake(row)
 
     def contains(record, points):
         _, rx, ry, rz, width, height, depth, azimuth, pitch = record[:9]
@@ -96,10 +143,14 @@ def wall_gaps(objects, runs):
             axis not in ("x", "z")
             or start >= end
             or bottom >= top
-            or cap not in ([], ["gable"])
+            or cap not in ([], ["gable"], ["beam"])
         ):
             raise ValueError("Invalid wall section")
-        if cap and not gable_seated(objects, axis, plane, start, end, top):
+        if cap == ["beam"] and not beam_seated(
+            objects, axis, plane, start, end, bottom
+        ):
+            gaps.append([axis, plane, start, end, bottom, "beam"])
+        if cap == ["gable"] and not gable_seated(objects, axis, plane, start, end, top):
             gaps.append([axis, plane, start, end, top, "gable"])
         rectangles = []
         for kind, x, y, z, w, h, d, yaw, roll, *_ in objects.values():
@@ -112,7 +163,7 @@ def wall_gaps(objects, runs):
             if abs(z - plane) > d / 2 + 1e-7 or x + w / 2 <= start or x - w / 2 >= end:
                 continue
             if (
-                cap
+                cap == ["gable"]
                 and min(x + w / 2, end) - max(x - w / 2, start) > 1e-7
                 and y + h > top + 1e-7
             ):
@@ -418,6 +469,35 @@ def wall_profile(camera, view):
     return issues
 
 
+def beam_joins(ids, view):
+    """Require a direct visible transition within each photographed joint band."""
+    keys = {k: n for n, k in enumerate(view["objects"], 1)}
+    errors, measured = [], []
+    height, width = ids.shape
+    for label, y, start, end, left, right in view.get("beam_joins", []):
+        if not 0 <= y < height or not 0 < start <= end < width or left == right:
+            raise ValueError(f"Invalid beam joint {label}")
+        transitions = (
+            np.flatnonzero(
+                (ids[y, start - 1 : end] == keys.get(left, -1))
+                & (ids[y, start : end + 1] == keys.get(right, -1))
+            )
+            + start
+        )
+        if len(transitions) != 1:
+            errors.append(
+                {
+                    "label": label,
+                    "expected": [left, right],
+                    "observed": transitions.tolist(),
+                    "pixels": 1,
+                }
+            )
+        else:
+            measured.append([label, y, start, end, left, right, int(transitions[0])])
+    return errors, measured
+
+
 def beam_profile(ids, view):
     """Match distinct visible lower beam edges at measured photo columns."""
     probes = view.get("beam_edges", [])
@@ -679,6 +759,7 @@ def inspect_shell(view):
     camera, ids, missing = render_shell(view)
     _, _, stats, _ = cv.connectedComponentsWithStats(missing.astype("uint8"))
     beam_errors, measured = beam_profile(ids, view)
+    join_errors, joins = beam_joins(ids, view)
     trace_errors, traces = shared_profiles(ids, view)
     survey_errors = camera_errors(view)
     _, detached = connections(view["objects"])
@@ -690,7 +771,11 @@ def inspect_shell(view):
         "total": int(ids.size),
         "walls": len(view.get("wall_runs", [])),
         "regions": stats[1:].tolist(),
-        "profileErrors": wall_profile(camera, view) + beam_errors + trace_errors,
+        "profileErrors": wall_profile(camera, view)
+        + beam_errors
+        + join_errors
+        + trace_errors,
+        **({"beamJoins": joins} if joins else {}),
         "sharedTraces": traces,
         "measuredBeams": measured,
         "wallGaps": wall_gaps(view["objects"], view.get("wall_runs", [])),

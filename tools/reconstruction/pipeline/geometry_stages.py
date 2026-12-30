@@ -366,6 +366,7 @@ def check_stage(phase, views, cache):
             crossings = roof_crossings(v["objects"])
             bases = floor_coverage(v["objects"])
             packet["survey"] = {
+                "beamJoins": v.get("beam_joins", []),
                 "partialBases": {k: f for k, f in bases.items() if f < 1},
                 "roofCrossings": crossings,
                 "sightlines": ranges[i],

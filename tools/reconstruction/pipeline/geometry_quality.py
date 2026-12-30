@@ -361,12 +361,13 @@ def physical_errors(objects):
                 flag(b, f"Overlapping panel {a}")
     # Independent kitchen and living-room surveys have different supports.
     bearings = {}
-    if "p10.kitchenTie" in objects or "p10.kitchenHead" in objects:
+    if "p10.kitchenHead" in objects or "p10.hipBrace" in objects:
         bearings["kitchen.crossbeam"] = ("p10.kitchenTie", "p10.kitchenHead")
         bearings["p10.kitchenTie"] = ("p10.hipRafter2", "kitchen.crossbeam")
         bearings["p10.hipBrace"] = ("kitchen.crossbeam", "p10.hipRafter4")
     elif "p08.hip" in objects or "p08.hipBrace" in objects:
-        bearings["kitchen.crossbeam"] = ("kitchen.rafter7", "kitchen.east")
+        bearings["kitchen.crossbeam"] = ("p10.kitchenTie", "kitchen.east")
+        bearings["p10.kitchenTie"] = ("p08.hipRafter5", "kitchen.crossbeam")
         bearings["p08.hipBrace"] = ("kitchen.crossbeam", "p08.hipRafter3")
     if "p08.hip" in objects and "p04.returnGable" in objects:
         # The two concealed rafters flank this gable. Check the entire

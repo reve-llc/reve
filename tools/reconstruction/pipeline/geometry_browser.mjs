@@ -93,6 +93,26 @@ try {
           );
           await page.uncheck("#highlight");
         }
+        if (i === 8) {
+          for (const [label, x] of [
+            ["Pier above oven", 76],
+            ["Crossbeam to angled tie", 346],
+            ["Tie behind dining hip", 450],
+          ]) {
+            await page.selectOption("#trace", { label });
+            assert.ok(
+              (await page.innerText("#traceNote")).includes("Render x = " + x),
+            );
+            await page.check("#zoom");
+            assert.equal(await page.locator("svg line").count(), 2);
+            await page.uncheck("#zoom");
+          }
+        }
+        if (i === 8) {
+          await page.selectOption("#trace", { label: "All beam joins" });
+          assert.equal(await page.locator("svg line").count(), 6);
+          await page.uncheck("#zoom");
+        }
         if (i === 11 || i === 4) {
           const full = i === 11;
           await page.selectOption(

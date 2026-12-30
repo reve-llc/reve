@@ -192,7 +192,9 @@ class ShellQuality(unittest.TestCase):
         o = activate(observations(8), {}, "shell")["objects"]
         self.assertFalse(physical_errors(o))
         for beam, support in [
-            ("kitchen.crossbeam", "kitchen.rafter7"),
+            ("kitchen.crossbeam", "p10.kitchenTie"),
+            ("p10.kitchenTie", "p08.hipRafter5"),
+            ("p10.kitchenTie", "kitchen.crossbeam"),
             ("kitchen.crossbeam", "kitchen.east"),
             ("p08.hipBrace", "p08.hipRafter3"),
             ("p08.hipBrace", "kitchen.crossbeam"),
@@ -203,6 +205,57 @@ class ShellQuality(unittest.TestCase):
             self.assertIn(beam, physical_errors(partial))
         o["p08.hipRafter1"][2] += 0.2
         self.assertIn("p08.hipRafter1", physical_errors(o))
+
+    def test_kitchen_bar_must_turn_at_the_tie_and_end_behind_the_hip(self):
+        from geometry_quality import beam_bearings
+        from shell_connectivity import disconnected
+
+        v = activate(observations(8), {}, "shell")
+        o = v["objects"]
+        result = inspect_shell(v)
+        self.assertFalse(result["profileErrors"])
+        self.assertEqual([r[-1] for r in result["beamJoins"]], [76, 346, 450])
+        for key, count in (("kitchen.crossbeam", 9), ("p10.kitchenTie", 4)):
+            samples = [abs(y - b) for _, y, b, k in result["measuredBeams"] if k == key]
+            self.assertEqual(len(samples), count)
+            self.assertLessEqual(max(samples), 2)
+        # The original bar touched two solids yet projected a free end into
+        # the dining slope. Both contact alone and a generic roof mask passed.
+        del o["p10.kitchenTie"]
+        cross = o["kitchen.crossbeam"] = [
+            "beam",
+            11.302,
+            4.021,
+            6.2589812,
+            3.4173508,
+            0.095,
+            0.105,
+            5.0812104,
+            -3.9095435,
+        ]
+        o["p08.hipBrace"] = [
+            "beam",
+            11.063,
+            4.0905,
+            7.15,
+            1.7436757,
+            0.114,
+            0.084,
+            -89.8024291,
+            3.7156929,
+        ]
+        self.assertFalse(disconnected(o))
+        self.assertEqual(
+            len(
+                beam_bearings(
+                    cross, {k: o[k] for k in ("kitchen.east", "kitchen.rafter7")}
+                )
+            ),
+            2,
+        )
+        self.assertIn("kitchen.crossbeam", physical_errors(o))
+        labels = {e["label"] for e in inspect_shell(v)["profileErrors"]}
+        self.assertTrue({"Crossbeam to angled tie", "Tie behind dining hip"} <= labels)
 
     def test_tie_needs_a_second_bearing_and_a_matching_lower_edge(self):
         v = activate(observations(10), {}, "shell")
@@ -532,6 +585,27 @@ class ShellQuality(unittest.TestCase):
         errors = {e["label"] for e in inspect_shell(v)["profileErrors"]}
         self.assertIn("Far tile at x180", errors)
         self.assertIn("Side tile at x650", errors)
+
+    def test_grille_needs_full_contact_even_when_soffit_closes_the_image(self):
+        v = activate(observations(7), {}, "shell")
+        o = v["objects"]
+        self.assertFalse(wall_gaps(o, v["wall_runs"]))
+        for key, field, delta in [
+            ("entry.beam", 8, 0.15),
+            ("entry.beam", 2, -0.005),
+            ("shell.grilleBase", 4, -0.01),
+            ("shell.grilleBase", 7, 180),
+            ("shell.grille", 6, -0.01),
+        ]:
+            with self.subTest(key=key, field=field):
+                old = o[key][field]
+                o[key][field] += delta
+                self.assertEqual(wall_gaps(o, v["wall_runs"])[0][-1], "beam")
+                o[key][field] = old
+        del o["shell.grilleBase"]
+        coverage = inspect_shell(v)
+        self.assertFalse(coverage["pixels"] or coverage.get("detached"))
+        self.assertEqual(coverage["wallGaps"][0][-1], "beam")
 
     def test_entrance_rafters_have_opposite_signed_offsets(self):
         v = activate(observations(7), {}, "shell")

@@ -150,6 +150,7 @@ def observations(i):
         "shared_traces": shared,
         "wall_tops": phases.get("wall_tops", []),
         "beam_edges": phases.get("beam_edges", []),
+        "beam_joins": phases.get("beam_joins", []),
         "wall_profiles": phases.get("wall_profiles", []),
         "reference_photos": phases.get("reference_photos", []),
         "photo_constraints": phases.get("photo_constraints", []),

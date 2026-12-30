@@ -19,14 +19,18 @@ from visual_review import fingerprint, verdict
 STAGE = WORK / "geometry-first/stages/shell"
 
 
+class StaleAssignment(ValueError):
+    """An in-progress rebuild has superseded this review."""
+
+
 def checked_images(folder, files):
     paths = [folder / name for name in files]
-    if any(fingerprint(p) != files[p.name] for p in paths):
-        raise ValueError("Stage image changed. Rebuild before reviewing.")
+    if any(not p.is_file() or fingerprint(p) != files[p.name] for p in paths):
+        raise StaleAssignment("Stage image changed. Rebuild before reviewing.")
     return paths
 
 
-def inspect_assignment(folder, assignment, path, *, scene=False):
+def inspect_assignment(folder, assignment, source, path, *, scene=False):
     token, agent = assignment["token"], assignment["agent"]
     files = assignment["images"] | assignment.get("referenceImages", {})
     packet = assignment["context"]
@@ -49,6 +53,10 @@ def inspect_assignment(folder, assignment, path, *, scene=False):
     )
     check_reply(result, packet["editable"], scene=scene)
     checked_images(folder, files)
+    # A reverse view or joint measurement can change even if the local
+    # render remains identical. Keep a late answer out of the new queue.
+    if not source.exists() or read(source) != assignment:
+        raise StaleAssignment(f"Assignment changed for {agent}")
     row = result | {
         "token": token,
         "agent": agent,
@@ -75,7 +83,8 @@ def process(folder, photo, token, pool, pieces=()):
     def one(item):
         agent, job = item
         number = job["number"]
-        assignment = read(work / f"piece-{number}.json")
+        source = work / f"piece-{number}.json"
+        assignment = read(source)
         if (
             assignment["agent"] != agent
             or assignment["token"] != piece_token(token, assignment["context"])
@@ -83,9 +92,9 @@ def process(folder, photo, token, pool, pieces=()):
             or assignment["job"] != job
             or assignment["context"]["editable"] != [job["owner"]]
         ):
-            raise ValueError(f"Stale assignment for {agent}")
+            raise StaleAssignment(f"Stale assignment for {agent}")
         return agent, inspect_assignment(
-            folder, assignment, work / f"verdict-{number}.json"
+            folder, assignment, source, work / f"verdict-{number}.json"
         )
 
     replies = dict(
@@ -108,7 +117,27 @@ def process(folder, photo, token, pool, pieces=()):
         or scene["images"] != queue["images"]
     ):
         raise ValueError("Stale scene assignment")
-    inspect_assignment(folder, scene, work / "verdict-scene.json", scene=True)
+    inspect_assignment(
+        folder, scene, scene_path, work / "verdict-scene.json", scene=True
+    )
+
+
+def process_photos(folder, manifest, photos, pool, pieces=()):
+    """Finish independent photos before retrying any replaced assignments once."""
+    pending = list(photos)
+    for _ in range(2):
+        retry = []
+        for i in pending:
+            token = read(manifest)[str(i)]["token"]
+            try:
+                process(folder, i, token, pool, pieces)
+            except StaleAssignment as exc:
+                print(f"Photo {i} · {exc}", flush=True)
+                retry.append(i)
+        if not retry:
+            return
+        pending = retry
+    raise StaleAssignment(f"Rebuild Stage 1 before reviewing photos {pending}")
 
 
 def main():
@@ -117,10 +146,9 @@ def main():
     parser.add_argument("--pieces", nargs="+", default=[])
     parser.add_argument("--workers", type=int, default=2)
     args = parser.parse_args()
-    active = read(OUT / "geometry-stages/shell/stages.json")
+    manifest = OUT / "geometry-stages/shell/stages.json"
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        for i in args.photos:
-            process(STAGE, i, active[str(i)]["token"], pool, args.pieces)
+        process_photos(STAGE, manifest, args.photos, pool, args.pieces)
 
 
 if __name__ == "__main__":

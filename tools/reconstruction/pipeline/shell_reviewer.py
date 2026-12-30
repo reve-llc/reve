@@ -256,6 +256,10 @@ def request(view, jobs, target, last_rejection):
                 for p in packet["wall_tops"]
                 if p["line"][0][0] <= right and p["line"][1][0] >= left
             ]
+    if joins := [
+        row for row in view.get("beam_joins", []) if not target or target in row[4:]
+    ]:
+        packet["beam_joins"] = joins
     if guides := floor_guides(view, packet["wall_profiles"]):
         packet["visible_floor_spans_xyz"] = guides
     return packet
@@ -288,10 +292,13 @@ each roof's own frame and split at any shared miter. Joint_survey gives the phot
 the shared coordinate ranges and the finite model end on the stated plane. These checks
 constrain the measured joint only. Check other contacts and any concealed extents.
 Measured_beams lists [x,photoY,renderY,owner] in native pixels.
+Beam_joins rows [label,y,minX,maxX,leftID,rightID] require an adjacent visible transition.
+Check physical bearing separately as a foreground pier can hide the true support.
 Visible_floor_spans_xyz are minimum required floor spans in metres from pixel centres at
 the surveyed elevation (sixth profile field). They cannot establish a hidden outer edge.
 Positive renderY minus photoY means the render is lower. Respect measurement uncertainty. Report localized visual evidence.
 A wall_runs row ending in "gable" requires a full-width triangular cap seated in a roof slab.
+A row ending in "beam" needs an inverted gable under the panel with its full rake on a beam.
 Shared_traces names fixed corners at xz and strips from xz to end_z. Samples are [x,y,tolerance]
 in native pixels. Retain these shared coordinates across photos.
 Base_coverage is the fraction of this base over flush floor slabs when less than one.
@@ -349,6 +356,7 @@ Match one distinct visible beam per y at that column, in order. Measured_beams l
 [x,photoY,renderY,owner] in native pixels for matches within uncertainty. Use the actual
 signed residuals before proposing an edit. Do not detach beams to chase measurement noise.
 A wall_runs row ending in "gable" requires a full-width triangular cap seated in a roof slab.
+A row ending in "beam" needs an inverted gable under the panel with its full rake on a beam.
 For shared_traces preserve the common vertical corner at xz or floor strip from xz to end_z
 at the specified top and width. Samples are [x,y,tolerance] in native pixels. A failed trace
 also gives the projected x and whether a matching physical piece is visible at the sample.
