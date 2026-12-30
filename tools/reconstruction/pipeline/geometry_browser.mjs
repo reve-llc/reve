@@ -136,7 +136,7 @@ try {
         if (i === 12 || i === 13) {
           assert.match(
             await page.innerText("#coverage"),
-            /13 of 13 sloping timbers/,
+            /14 of 14 sloping timbers/,
           );
           await page.selectOption("#piece", "photo-" + i + "/bedroom.rafter3");
           assert.match(

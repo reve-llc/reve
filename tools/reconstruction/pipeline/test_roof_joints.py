@@ -10,6 +10,7 @@ from object_agent import activate, observations
 from perspective import widest_chord
 from reconcile import blend, translated
 from roof_joints import (
+    beam_end,
     clipped_solid,
     cuts,
     full_depth_joint,
@@ -91,6 +92,25 @@ class RoofJoints(unittest.TestCase):
                 for end in ends.values():
                     self.assertTrue(end["bearing"])
                     self.assertLessEqual(end["exposed"], 1)
+
+    def test_concealed_entrance_jamb_reaches_both_slopes_and_both_hip_cuts(self):
+        v = activate(observations(13), {}, "shell")
+        o = v["objects"]
+        key = "bedroom.leftJamb"
+        for roof in ("p13.nearroof", "bedroom.westRoof"):
+            self.assertTrue(seated_face(o[key], o[roof]))
+        for beam, side in (("bedroom.hipTail", 1), ("bedroom.westHipNear", -1)):
+            edge = beam_end(o[beam], side, underside=True)
+            self.assertAlmostEqual(edge[0], o[key][1] - side * o[key][6] / 2)
+        # The previous flat top still bore on the floor, but left the upper
+        # corners of both hip cuts exposed above the jamb.
+        o[key] = o[key][:9]
+        o[key][5] = 3.305
+        self.assertEqual(
+            set(physical_errors(o)), {"bedroom.hipTail", "bedroom.westHipNear"}
+        )
+        del o[key]
+        self.assertTrue(wall_gaps(o, v["wall_runs"]))
 
     def test_ridge_requires_collinear_opposing_runs_with_enough_stock(self):
         for yaw in (0, -90):

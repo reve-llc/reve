@@ -10,6 +10,9 @@ evidence: >-
   last 43 mm of wall stops beneath the fourth rafter and the rest
   reaches the roof. These hidden cuts are inferred from the adjacent
   surfaces. The west rafter above the window tapers toward the hip.
+  The left entrance jamb reaches both roof slopes. The diagonal
+  timber meets each face of the jamb. The photographs conceal the
+  connection inside the wall, so continuity there remains uncertain.
   Photos 12 and 13 share one shell. Both sets of rafter ends, the headwall
   eave, floor contacts and foreground returns constrain the two poses.
   The depth of the outer west rafter, the returns and
@@ -102,6 +105,7 @@ objects:
   76: [bedroom.jambCap, shared]
   77: [bedroom.returnCap, shared]
   78: [bedroom.returnEnd, shared]
+  79: [bedroom.hipTail, shared]
 extras:
   32: [Left rafter, [98, 28, 104, 64]]
   33: [Rafter above hat, [155, 68, 155, 61, 182, 3, 189, 5, 161, 68]]
@@ -150,6 +154,7 @@ extras:
   76: [Entry reveal under near roof, []]
   77: [Entry return under hip, []]
   78: [Return beneath near rafter, []]
+  79: [Short hip above the entrance, []]
 parents:
   bedroom.left.bin: bedroom.left
   bedroom.lampL: bedroom.left
@@ -209,9 +214,9 @@ stages:
     - [330, 4, [231]]
     - [400, 4, [245]]
   shared_shell: bedroom
-  shell: [bedroom.rafter3, bedroom.headwall, bedroom.floor, p13.return, bedroom.returnEnd, bedroom.roof, p13.nearroof, bedroom.rafter1, bedroom.rafter2, bedroom.rafter4, p13.westSillWall, p13.westAbove, p13.westRear, p13.westNear, bedroom.nearRafter1, bedroom.nearRafter2, bedroom.nearRafter3, bedroom.nearRafter4, bedroom.eastRearGable, bedroom.eastNearGable, bedroom.westRoof, bedroom.westHipRear, bedroom.westHipNear, bedroom.hipRafter1, bedroom.hipRafter2, bedroom.hipRafter3, shell.bedroomWindowInfill, bedroom.eastWall, shell.bathDoorInfill, bedroom.eastReturn, bedroom.entryLeft, bedroom.entryRight, bedroom.entryLintel, shell.bedroomDoorInfill, bedroom.leftReturn, bedroom.rightReturn, bedroom.rightJamb, bedroom.leftJamb, bedroom.jambCap, bedroom.returnCap]
+  shell: [bedroom.rafter3, bedroom.headwall, bedroom.floor, p13.return, bedroom.returnEnd, bedroom.roof, p13.nearroof, bedroom.rafter1, bedroom.rafter2, bedroom.rafter4, p13.westSillWall, p13.westAbove, p13.westRear, p13.westNear, bedroom.nearRafter1, bedroom.nearRafter2, bedroom.nearRafter3, bedroom.nearRafter4, bedroom.eastRearGable, bedroom.eastNearGable, bedroom.westRoof, bedroom.westHipRear, bedroom.westHipNear, bedroom.hipTail, bedroom.hipRafter1, bedroom.hipRafter2, bedroom.hipRafter3, shell.bedroomWindowInfill, bedroom.eastWall, shell.bathDoorInfill, bedroom.eastReturn, bedroom.entryLeft, bedroom.entryRight, bedroom.entryLintel, shell.bedroomDoorInfill, bedroom.leftReturn, bedroom.rightReturn, bedroom.rightJamb, bedroom.leftJamb, bedroom.jambCap, bedroom.returnCap]
   openings: [bedroom.bathOpening, bedroom.leftTrim, bedroom.bathLintel, bedroom.rightTrim]
   furniture: [bedroom.left, bedroom.right, bedroom.bed, bedroom.rail, bedroom.footboard, bedroom.cubby, bedroom.shelf]
   details: [bedroom.left.bin, bedroom.lampL, bedroom.lampR, bedroom.hat, bedroom.plant, bedroom.hanging, bedroom.sprig, bedroom.controls, bedroom.plate, bedroom.fan, bedroom.foliage, bedroom.roundMat, bedroom.woven, bedroom.pillows, bedroom.rightPillow, bedroom.centrePillow, bedroom.accent, bedroom.cubby.top, bedroom.cubby.bag, bedroom.cubby.bin, bedroom.cubby.blue, bedroom.cubby.bottom, bedroom.rightPot, bedroom.leftPot]
   shell_landmarks: []
-  fixed: [bedroom.rafter3, bedroom.headwall, bedroom.floor, p13.return, bedroom.returnEnd, bedroom.roof, p13.nearroof, bedroom.rafter1, bedroom.rafter2, bedroom.rafter4, p13.westSillWall, p13.westAbove, p13.westRear, p13.westNear, bedroom.nearRafter1, bedroom.nearRafter2, bedroom.nearRafter3, bedroom.nearRafter4, bedroom.eastRearGable, bedroom.eastNearGable, bedroom.westRoof, bedroom.westHipRear, bedroom.westHipNear, bedroom.hipRafter1, bedroom.hipRafter2, bedroom.hipRafter3, shell.bedroomWindowInfill, bedroom.eastWall, shell.bathDoorInfill, bedroom.eastReturn, bedroom.entryLeft, bedroom.entryRight, bedroom.entryLintel, shell.bedroomDoorInfill, bedroom.leftReturn, bedroom.rightReturn, bedroom.rightJamb, bedroom.leftJamb, bedroom.jambCap, bedroom.returnCap]
+  fixed: [bedroom.rafter3, bedroom.headwall, bedroom.floor, p13.return, bedroom.returnEnd, bedroom.roof, p13.nearroof, bedroom.rafter1, bedroom.rafter2, bedroom.rafter4, p13.westSillWall, p13.westAbove, p13.westRear, p13.westNear, bedroom.nearRafter1, bedroom.nearRafter2, bedroom.nearRafter3, bedroom.nearRafter4, bedroom.eastRearGable, bedroom.eastNearGable, bedroom.westRoof, bedroom.westHipRear, bedroom.westHipNear, bedroom.hipTail, bedroom.hipRafter1, bedroom.hipRafter2, bedroom.hipRafter3, shell.bedroomWindowInfill, bedroom.eastWall, shell.bathDoorInfill, bedroom.eastReturn, bedroom.entryLeft, bedroom.entryRight, bedroom.entryLintel, shell.bedroomDoorInfill, bedroom.leftReturn, bedroom.rightReturn, bedroom.rightJamb, bedroom.leftJamb, bedroom.jambCap, bedroom.returnCap]
