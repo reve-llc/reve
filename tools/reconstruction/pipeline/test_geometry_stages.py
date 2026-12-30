@@ -8,12 +8,51 @@ from unittest.mock import patch
 
 from geometry_first import independent, run
 from geometry_quality import physical_errors
-from geometry_stages import assess, require_previous, seal
+from geometry_stages import (
+    assess,
+    individual_inventory,
+    inspect_pieces,
+    require_previous,
+    seal,
+)
 from object_agent import PHASES, Coordinator, activate, observations
 from perspective import fit_camera
+from shell_reviewer import piece_token, request
 
 
 class Stages(unittest.TestCase):
+    def test_group_outline_does_not_make_hidden_member_visible(self):
+        for i, key in ((7, "main.roof1"), (10, "entry.partition"), (13, "p13.return")):
+            view = activate(observations(i), {}, "shell")
+            jobs = inspect_pieces(view)
+            group = jobs[f"photo-{i:02}/{key}"]
+            self.assertTrue(group["visible"])
+            pieces = individual_inventory(view, jobs)
+            target = request(view, pieces, key, None)
+            self.assertEqual(pieces[key]["scores"], group["scores"])
+            self.assertTrue(group["visible"])
+            self.assertNotEqual(
+                piece_token("base", target),
+                piece_token(
+                    "base", {k: v for k, v in target.items() if k != "individual"}
+                ),
+            )
+            self.assertEqual(
+                target["inventory"][key][1], target["individual"]["bounds"]
+            )
+            if i == 13:
+                self.assertEqual(
+                    target["individual"], {"pixels": 15, "bounds": [637, 951, 639, 959]}
+                )
+            else:
+                self.assertEqual(target["individual"], {"pixels": 0, "bounds": []})
+                self.assertFalse(pieces[key]["visible"])
+                self.assertNotEqual(
+                    piece_token("base", target),
+                    piece_token("base", target | {"reverse_view": {"photo": 8}}),
+                )
+                self.assertFalse(request(view, pieces, None, None)["inventory"][key][1])
+
     def test_all_inventory_has_one_owner(self):
         identities = set()
         for i in range(1, 15):

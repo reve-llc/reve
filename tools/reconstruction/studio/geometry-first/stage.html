@@ -1069,11 +1069,19 @@
           ...(j.decision === "pending"
             ? []
             : [j.decision === "pass" ? "Reviewed" : "Needs revision"]),
+          ...(j.individual
+            ? [
+                j.individual.pixels
+                  ? j.individual.pixels.toLocaleString() +
+                    " visible pixels on this piece"
+                  : "This piece is hidden in the render",
+              ]
+            : []),
           j.evidence || "Visual review pending",
           j.hiddenBy
             ? "Behind solid wall · " + j.hiddenBy
             : j.scores
-              ? "Source coverage " +
+              ? (j.individual ? "Group coverage " : "Source coverage ") +
                 Math.round(100 * j.scores.coverage) +
                 "% · IoU " +
                 j.scores.iou

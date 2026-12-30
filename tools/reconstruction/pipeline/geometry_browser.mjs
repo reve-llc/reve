@@ -521,6 +521,14 @@ try {
         if (i === 7) {
           await page.selectOption("#piece", "photo-07/main.roof1");
           assert.match(
+            await page.innerText("#evidence"),
+            /hidden in the render.*Group coverage/,
+          );
+          assert.equal(
+            await page.locator('svg polygon[fill="#dd640f"]').count(),
+            0,
+          );
+          assert.match(
             await page.innerText("#shape"),
             /Before trimming.*2 cuts/,
           );

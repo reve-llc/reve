@@ -238,7 +238,12 @@ def add_joint_evidence(context, sightlines=()):
 
 
 def piece_token(token, context):
+    # A grouped annotation may hide the fact that this member needs a
+    # reverse view. That view is then added after the photo-wide digest.
+    if context.get("individual") and context.get("reverse_view"):
+        token = digest([token, context["reverse_view"]])
     for field in (
+        "individual",
         "edge_residuals",
         "truss_bearings",
         "top_seats",
@@ -286,6 +291,8 @@ def request(view, jobs, target, last_rejection):
     inventory = {}
     for key, job in jobs.items():
         bounds = native_bounds(job, w, h) if target else native_bounds(job, 400, 300)
+        if target and "individual" in job:
+            bounds = job["individual"]["bounds"]
         inventory[key] = [job["geometry"], bounds]
     packet = {
         "photo": view["photo"],
@@ -293,6 +300,11 @@ def request(view, jobs, target, last_rejection):
         "size": [w, h],
         "scope": "object" if target else "scene",
         "editable": editable,
+        **(
+            {"individual": jobs[target]["individual"]}
+            if target and "individual" in jobs[target]
+            else {}
+        ),
         "occlusions": view.get("occlusions", {}),
         "inventory": inventory,
         "pose": view["pose"],
@@ -449,7 +461,10 @@ against the roof. An inferred_contact join needs actual 3D contact and a continu
 projection. Its exact location is an estimate. Flag an exposed stub absent in the photo.
 Inventory gives [geometry, approximate visible bounds x1,y1,x2,y2
 in original pixels] for this piece, its possible contacts and two nearby examples. An empty
-box means hidden. If reverse_view is present, images 3 and 4 are the other camera's
+box means hidden. Individual gives the assigned solid's exact native pixel count and
+bounds without any other parts in its annotation. Zero pixels means fully hidden,
+even if neighbouring rafters are visible. Never cite a neighbouring face as direct
+evidence of the target. Nearby inventory bounds can cover an assembly. If reverse_view is present, images 3 and 4 are the other camera's
 original and render of the identical shell. Use its native bounds and measurements to
 check the same hidden piece, including its extent and contacts.
 If disputed_view is present, images 3 and 4 are a second original and an independent

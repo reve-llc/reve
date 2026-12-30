@@ -18,6 +18,7 @@ from shell_quality import (
     gable_piercings,
     inspect_shell,
     miter_profiles,
+    render_shell,
     roof_crossings,
     shared_member_conflicts,
     shared_roof_conflicts,
@@ -196,6 +197,46 @@ def assess(
     return blocked
 
 
+def individual_inventory(view, jobs):
+    """Keep group masks for scoring. Isolate the assigned solid for review."""
+    inventory = {job["owner"]: job for job in jobs.values()}
+    grouped = {
+        m["id"]
+        for m in view["marks"]
+        if m.get("id") in inventory
+        and set(m.get("include", ())) & view["objects"].keys()
+    }
+    if not grouped:
+        return inventory
+    _, ids, _ = render_shell(view)
+    h, w = ids.shape
+    for number, key in enumerate(view["objects"], 1):
+        if key not in grouped:
+            continue
+        mask = (ids == number).astype("uint8")
+        contours, _ = cv.findContours(mask, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE)
+        x, y, width, height = cv.boundingRect(mask)
+        # The viewer uses a 400 × 300 drawing surface even for portrait photos.
+        # Keep native bounds separately so subpixel slivers are never enlarged.
+        inventory[key] = inventory[key] | {
+            "visible": [
+                (
+                    (cv.approxPolyDP(c, 0.6, True).reshape(-1, 2) + 0.5)
+                    * [400 / w, 300 / h]
+                )
+                .round(2)
+                .ravel()
+                .tolist()
+                for c in contours
+            ],
+            "individual": {
+                "pixels": int(mask.sum()),
+                "bounds": [x, y, x + width - 1, y + height - 1] if width else [],
+            },
+        }
+    return inventory
+
+
 def add_reverse_view(packet, view, views, inventories, surveys, folder):
     """Give a hidden piece one visible reverse view of the identical shell."""
     (key,) = packet["editable"]
@@ -222,7 +263,9 @@ def peer_view(ref, key, views, inventories, surveys, folder):
     return {
         "photo": ref,
         "size": [w, h],
-        "bounds": native_bounds(inventories[ref][key], w, h),
+        "bounds": inventories[ref][key]
+        .get("individual", {})
+        .get("bounds", native_bounds(inventories[ref][key], w, h)),
         "pose": views[ref]["pose"],
         "measured_beams": [
             row for row in surveys[ref]["measuredBeams"] if row[3] == key
@@ -404,6 +447,9 @@ def check_stage(phase, views, cache):
             i: {job["owner"]: job for job in jobs.values()}
             for i, jobs in assignments.items()
         }
+        individual = {
+            i: individual_inventory(views[i], jobs) for i, jobs in assignments.items()
+        }
     for i, v in views.items():
         jobs = assignments[i]
         held = calibration.get(i, {}).get("hold", False)
@@ -505,6 +551,14 @@ def check_stage(phase, views, cache):
         tokens = {}
         for agent, job in jobs.items():
             context = contexts.get(agent, {})
+            if context and "individual" in individual[i][job["owner"]]:
+                # Only the assigned member gets new visibility evidence. The
+                # assembly's original outline and IoU still describe its group.
+                job.update(individual[i][job["owner"]])
+                context = contexts[agent] = request(
+                    snapshot, individual[i], job["owner"], None
+                )
+                add_reverse_view(context, v, views, individual, surveys, folder)
             if context:
                 add_joint_evidence(context, ranges[i])
                 if supports := context.get("top_seats"):
@@ -526,7 +580,7 @@ def check_stage(phase, views, cache):
                 for row in context.get("joint_survey", [])
             ):
                 add_disputed_view(
-                    context, i, views, inventories, surveys, folder, slopes[i]
+                    context, i, views, individual, surveys, folder, slopes[i]
                 )
             if local_only:
                 context["local_only"] = True
@@ -582,7 +636,7 @@ def check_stage(phase, views, cache):
                     "images": images,
                     "objects": v["objects"],
                     "instructions": "Use the source photo to check for missing pieces, invented pieces and incorrect relationships. Challenge every object. Revise the source inventory if needed.",
-                    "context": request(snapshot, by_owner, None, None)
+                    "context": request(snapshot, individual[i], None, None)
                     | {
                         "reference_photos": v.get("reference_photos", []),
                         "beam_traces": coverage.get("beamTraces", {}),
