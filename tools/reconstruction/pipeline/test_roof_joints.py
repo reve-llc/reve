@@ -100,14 +100,14 @@ class RoofJoints(unittest.TestCase):
         )
         self.assertEqual(blend([(2, 1, row), (1, 2, row[:9])]), row)
 
-    def test_replay_all_fifteen_crossings(self):
+    def test_uncut_roof_crossings(self):
         for i, count in [
             (2, 1),
             (3, 1),
             (4, 1),
             (7, 1),
             (8, 2),
-            (10, 4),
+            (10, 5),
             (11, 1),
             (12, 2),
             (13, 2),

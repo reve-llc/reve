@@ -5,7 +5,11 @@ evidence: >-
   The original camera put the rear floor contact at y=505 and the WC partition
   foot at y=618, against y=541 and y=668 in the 640 by 960 photo. One refit
   uses both contacts, the tile corners and the two joist ends together.
-  The 2.4 m inset ends at a return behind the built-in WC enclosure. Visible
+  The base ends near (515,668) and (595,664). Projecting those points
+  onto the floor puts the end near Z=0.17 m. The west wall meets the
+  partition at X=48.87 m. The top ledge conceals the joint and its
+  later fit will need to follow this revised inner face.
+  The roughly 2.4 m inset ends at a return behind the built-in WC enclosure. Visible
   flooring at the right crop continues beyond this return. The slab, ceiling
   and rear wall extend to cover those rays. The outer boundary is unseen.
   Both horizontal slabs span the full width of the east wall to X=51.24 m.
@@ -49,13 +53,13 @@ objects:
   30: [bathC.sill, panel, 50.14, 0.886, 1.60, 0.828, 0.03, 0.155, 180]
   31: [bathC.rearWall, panel, 49.3, 2.61, 1.665, 3.8, 0.57, 0.05, 180]
   32: [bathC.eastWall, panel, 51.2, 0, 0, 3.38, 3.18, 0.08, -90]
-  33: [bathC.westWall, panel, 48.8, 0, 0.99, 1.30, 3.18, 0.08, 90]
+  33: [bathC.westWall, panel, 48.83, 0, 0.99, 1.30, 3.18, 0.08, 90]
   34: [bathC.ceiling, roof, 49.32, 3.18, 0, 3.84, 0.11, 3.38, 0]
   35: [bathC.beamE, beam, 50.79, 3.03, 0, 0.072, 0.15, 3.38, 0]
   36: [bathC.beamW, beam, 49.925, 3.045, 0, 0.072, 0.135, 3.38, 0]
-  37: [bathC.cistern, box, 49.0125, 0.09, 0.71, 0.98, 1.115, 0.345, 90]
+  37: [bathC.cistern, box, 49.0275, 0.09, 0.7025, 0.995, 1.115, 0.315, 90]
   38: [bathC.cap, panel, 49.023, 1.205, 0.885, 1.42, 0.03, 0.363, 90]
-  39: [bathC.plinth, box, 49.03, 0, 0.6825, 1.035, 0.09, 0.38, 90]
+  39: [bathC.plinth, box, 49.05, 0, 0.685, 1.03, 0.09, 0.36, 90]
   40: [bathC.switch, panel, 49.197, 0.95, 0.403, 0.095, 0.1, 0.018, 90]
   41: [bathC.diffuser, cylinder, 49.093, 1.235, 1.305, 0.115, 0.084, 0.115, 0]
   42: [bathC.reed1, beam, 49.132, 1.30, 1.305, 0.005, 0.156, 0.005, 0, -24]
@@ -153,6 +157,9 @@ stages:
     - [Floor beside WC base, 640, 605, 639, floor, 0]
     - [WC base end, 655, 522, 591, z]
     - [Floor below WC base, 671, 503, 625, floor, 0]
+  face_edges:
+    - [WC partition beside floor, bathC.cistern, bathC.floor, 2, [[610, 562], [608, 570], [604, 590], [599, 610], [595, 630], [594, 640]]]
+    - [WC base beside floor, bathC.plinth, bathC.floor, 2, [[597, 650], [596, 655], [595, 661]]]
   beam_edges:
     - [186, 4, [54]]
     - [193, 4, [54]]
@@ -160,9 +167,9 @@ stages:
     - [342, 4, [60]]
   wall_runs:
     - [z, 1.665, 47.4, 51.2, 0, 3.18]
-    - [x, 48.8, 0.34, 1.64, 0, 3.18]
+    - [x, 48.83, 0.34, 1.64, 0, 3.18]
     - [x, 51.2, -1.69, 1.69, 0, 3.18]
-    - [x, 49.01, 0.22, 1.2, 0, 1.205]
+    - [x, 49.01, 0.205, 1.2, 0, 1.205]
   shell: [bathC.floor, bathC.tileW, bathC.tileE, bathC.tileBase, bathC.tileHead, bathC.rearWall, bathC.eastWall, bathC.westWall, bathC.ceiling, bathC.beamE, bathC.beamW, bathC.cistern, bathC.plinth, shell.bathCRear]
   fixed: [bathC.floor, bathC.tileW, bathC.tileE, bathC.tileBase, bathC.tileHead, bathC.rearWall, bathC.eastWall, bathC.westWall, bathC.ceiling, bathC.beamE, bathC.beamW, bathC.cistern, bathC.plinth, shell.bathCRear]
   openings: [bathC.screen, bathC.rail, bathC.window, bathC.pane, bathC.sill]

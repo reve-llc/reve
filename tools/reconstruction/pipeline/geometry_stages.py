@@ -15,6 +15,7 @@ from shell_quality import (
     conflicting_edges,
     inspect_shell,
     roof_crossings,
+    shared_member_conflicts,
     shared_roof_conflicts,
     shared_wall_conflicts,
     wall_top_guides,
@@ -247,7 +248,9 @@ def add_disputed_view(packet, i, views, inventories, surveys, folder):
             continue
         pair = {j: {"objects": {key: views[j]["objects"][key]}} for j in (i, ref)}
         if ref not in disputed and not (
-            shared_wall_conflicts(pair)[i] or shared_roof_conflicts(pair)[i]
+            shared_wall_conflicts(pair)[i]
+            or shared_roof_conflicts(pair)[i]
+            or key in shared_member_conflicts({j: views[j] for j in (i, ref)})[i]
         ):
             continue
         x, y, u, v = native_bounds(inventories[ref][key], 400, 300)
@@ -305,6 +308,9 @@ def check_stage(phase, views, cache):
         walls = shared_wall_conflicts(views)
         roofs = shared_roof_conflicts(views)
         conflicts = {i: walls[i] | roofs[i] for i in views}
+        for i, issues in shared_member_conflicts(views).items():
+            for key, flags in issues.items():
+                conflicts[i].setdefault(key, []).extend(flags)
     for i, v in views.items():
         jobs = assignments[i]
         images = {}
@@ -332,6 +338,7 @@ def check_stage(phase, views, cache):
             by_owner = inventories[i]
             snapshot = v | {
                 "profile_errors": coverage["profileErrors"],
+                "measured_faces": coverage.get("faceEdges", {}),
                 "measured_beams": coverage["measuredBeams"],
             }
             contexts = {

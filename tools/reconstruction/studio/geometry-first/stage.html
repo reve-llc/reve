@@ -277,6 +277,27 @@
             joins.flatMap((g) => g.rendered),
           );
         }
+        for (const [name, edge] of Object.entries(v.coverage.faceEdges ?? {})) {
+          const tick = (x, y) => [
+            [x, y - 2],
+            [x, y + 2],
+          ];
+          const matched = edge.samples.filter(([, , x]) => x != null);
+          add(
+            name,
+            edge.samples.map(([x, y]) => tick(x, y)),
+            "Photo → render x (px) · " +
+              edge.samples
+                .map(([x, , actual]) => x + " → " + (actual ?? "missing"))
+                .join(", ") +
+              " · ±" +
+              edge.tolerance +
+              " px",
+            matched.length !== edge.samples.length,
+            matched.map(([, y, x]) => tick(x, y)),
+          );
+          guides.at(-1).owner = edge.owners[0];
+        }
         for (const [name, face] of Object.entries(v.coverage.beamFaces ?? {})) {
           const outline = [
             ...face.columns.map(([x, y]) => [x, y]),
@@ -305,11 +326,19 @@
           add(
             (piece?.name ?? comparison.key) + " · photo " + ref,
             comparison.lines,
-            "Projected wall end · solid line from this view · dashed line from " +
-              ref +
-              " · " +
-              comparison.pixels +
-              " px apart at mid-height · may be hidden",
+            comparison.joint
+              ? "Header bend · Solid mark from this view · Dashed mark from " +
+                  ref +
+                  " · " +
+                  comparison.pixels +
+                  " px apart in this view · " +
+                  comparison.millimetres +
+                  " mm apart in 3D"
+              : "Projected wall end · solid line from this view · dashed line from " +
+                  ref +
+                  " · " +
+                  comparison.pixels +
+                  " px apart at mid-height · may be hidden",
             true,
           );
           guides.at(-1).comparison = true;
@@ -858,10 +887,7 @@
                 ]
               : []),
             ...(conflicts
-              ? [
-                  conflicts +
-                    " conflicting wall or roof positions across photos",
-                ]
+              ? [conflicts + " conflicting structural positions across photos"]
               : []),
             ...(c.profileErrors?.map((issue) => issue.label + " mismatch") ??
               []),

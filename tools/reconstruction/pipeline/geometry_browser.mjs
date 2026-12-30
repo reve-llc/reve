@@ -177,6 +177,21 @@ try {
           assert.equal(await page.locator("svg line").count(), 14);
           await page.uncheck("#zoom");
         }
+        if (i === 14) {
+          await page.selectOption("#trace", {
+            label: "WC partition beside floor",
+          });
+          assert.match(await page.innerText("#traceNote"), /604 → 603/);
+          assert.equal(
+            await page.innerText("#agent"),
+            "photo-14/bathC.cistern",
+          );
+          assert.equal(await page.locator("svg line").count(), 12);
+          await page.selectOption("#trace", { label: "WC base beside floor" });
+          assert.equal(await page.innerText("#agent"), "photo-14/bathC.plinth");
+          assert.equal(await page.locator("svg line").count(), 6);
+          await page.uncheck("#zoom");
+        }
         if (i === 11 || i === 4) {
           await page.selectOption(
             "#piece",
@@ -345,7 +360,39 @@ try {
             `Photo ${i} wall edge moved from ${edges[0]} to ${edges[1]}`,
           );
         }
+        if (i === 8 || i === 10) {
+          const bend = stages[i].survey.edgeComparisons.find((c) => c.joint);
+          if (bend) {
+            const job = Object.values(stages[i].jobs).find(
+              (j) => j.owner === bend.key,
+            );
+            await page.selectOption("#trace", {
+              label:
+                "! " +
+                job.name +
+                " · photo " +
+                String(bend.photo).padStart(2, "0"),
+            });
+            assert.match(
+              await page.innerText("#traceNote"),
+              /Header bend.*mm apart in 3D/,
+            );
+            assert.equal(
+              await page.locator("svg line[stroke-dasharray]").count(),
+              2,
+            );
+          }
+        }
         if (i === 10) {
+          await page.selectOption("#trace", { label: "Header above the oven" });
+          assert.match(
+            await page.innerText("#traceNote"),
+            /2517 of 2517 pixels/,
+          );
+          assert.equal(
+            await page.innerText("#agent"),
+            "photo-10/kitchen.crossbeam",
+          );
           await page.selectOption("#trace", {
             label: "Hall tie at visible rafter 6",
           });

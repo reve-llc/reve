@@ -18,6 +18,7 @@ from shell_quality import (
     holes,
     inspect_shell,
     render_shell,
+    shared_member_conflicts,
     shared_roof_conflicts,
     shared_wall_conflicts,
     wall_gaps,
@@ -172,6 +173,90 @@ class ShellQuality(unittest.TestCase):
         o["p10.kitchenHead"][2] -= 0.04
         self.assertEqual(set(physical_errors(o)), {"kitchen.east", "p10.kitchenHead"})
 
+    def test_shared_members_reject_collisions_unlocks_and_local_overrides(self):
+        from unittest.mock import patch
+
+        for case, message in (
+            ("collision", "must lock"),
+            ("unknown", "must lock"),
+            ("unlock", "must lock"),
+            ("override", "Local override"),
+        ):
+            spec = yaml.safe_load((ROOT / "10.yaml").read_text())
+            shared = yaml.safe_load((ROOT / "shared/kitchen.yaml").read_text())
+            if case == "collision":
+                shared["aliases"][10]["p08.hip"] = "main.roof1"
+            elif case == "unknown":
+                shared["aliases"][10]["missing"] = "unmapped"
+            elif case == "unlock":
+                spec["stages"]["fixed"].remove("main.roof1")
+            else:
+                for row in spec["objects"].values():
+                    if row[0] == "main.roof1":
+                        row[1:] = shared["objects"]["main.roof1"]
+            with (
+                self.subTest(case=case),
+                patch.object(yaml, "safe_load", side_effect=[spec, shared]),
+                self.assertRaisesRegex(ValueError, message),
+            ):
+                observations(10)
+
+    def test_living_and_kitchen_share_finished_geometry_including_aliases(self):
+        views = {i: activate(observations(i), {}, "shell") for i in (8, 10)}
+
+        def shared(view):
+            return {
+                identity: view["objects"][key]
+                for key, identity in view["shared_members"].items()
+            }
+
+        self.assertEqual(len(shared(views[8])), 33)
+        self.assertEqual(shared(views[8]), shared(views[10]))
+        self.assertEqual(
+            views[8]["objects"]["p08.hip"], views[10]["objects"]["p10.rearHip"]
+        )
+        self.assertEqual(shared_roof_conflicts(views), {8: {}, 10: {}})
+        hip = views[10]["objects"]["p10.rearHip"]
+        hip[9:13], hip[13:17] = hip[13:17], hip[9:13]
+        self.assertNotIn("p08.hip", shared_member_conflicts(views)[8])
+        hip[12] += 0.015
+        self.assertIn("p08.hip", shared_member_conflicts(views)[8])
+        self.assertIn("p10.rearHip", shared_member_conflicts(views)[10])
+
+    def test_different_bends_are_reported_even_when_both_faces_are_solid(self):
+        from copy import deepcopy
+
+        from reconcile import translated
+
+        a, b = "kitchen.crossbeam", "p10.kitchenTie"
+        first = activate(observations(8), {}, "shell")
+        second = deepcopy(first)
+        second["photo"] = 10
+        second["beam_miters"] = [[b, a]]
+        views = {8: first, 10: second}
+        self.assertFalse(shared_member_conflicts(views)[8])
+        for k in (a, b):
+            second["objects"][k] = translated(second["objects"][k], [0, 0.1, 0])
+        conflicts = shared_member_conflicts(views)
+        for i, view in views.items():
+            self.assertEqual(set(conflicts[i]), {a, b})
+            (guide,) = conflicting_edges(view, views, conflicts[i])
+            self.assertTrue(guide["joint"])
+            self.assertAlmostEqual(guide["millimetres"], 100)
+            self.assertGreater(guide["pixels"], 10)
+
+    def test_living_header_cannot_expose_a_rear_rafter_between_samples(self):
+        from shell_quality import beam_faces
+
+        v = activate(observations(10), {}, "shell")
+        ids = render_shell(v)[1]
+        label = "Header above the oven"
+        self.assertEqual(beam_faces(ids, v)[1][label]["wrong"], 0)
+        ids[263, 600] = list(v["objects"]).index("p10.hipRafter4") + 1
+        errors, measured = beam_faces(ids, v)
+        self.assertEqual(measured[label]["wrong"], 1)
+        self.assertEqual(errors[0]["first"], [600, 263])
+
     def test_living_crossbeam_reaches_tie_and_wall_and_matches_photo(self):
         v = activate(observations(10), {}, "shell")
         key = "kitchen.crossbeam"
@@ -269,25 +354,25 @@ class ShellQuality(unittest.TestCase):
         self.assertLessEqual(max(offsets), 1)
         # The previous tie reached the crossbeam but stopped between rafters.
         v["objects"][key][1:] = [9.567, 3.778, 6.16, 2.54, 0.215, 0.1, 0, 13.36]
-        self.assertEqual(set(physical_errors(v["objects"])), {key})
+        self.assertEqual(set(physical_errors(v["objects"])), {key, "kitchen.crossbeam"})
         self.assertTrue(inspect_shell(v)["profileErrors"])
 
-    def test_living_return_caps_meet_both_pitches_at_their_own_depth(self):
+    def test_living_return_and_office_caps_meet_the_common_roof(self):
         v = activate(observations(10), {}, "shell")
         objects = v["objects"]
         self.assertFalse(wall_gaps(objects, v["wall_runs"]))
         for k in (
-            "p10.kitchenTransition",
             "p04.returnGable",
-            "p10.returnTop",
-            "p10.kitchenRise",
+            "p10.benchTop",
+            "p10.officeTop",
+            "view10.consolewall",
             "entry.gable",
             "p10.officeGable",
         ):
             partial = objects.copy()
             del partial[k]
             self.assertTrue(wall_gaps(partial, v["wall_runs"]), k)
-        objects["p10.kitchenTransition"][8] = 180
+        objects["p04.returnGable"][8] = 180
         self.assertTrue(wall_gaps(objects, v["wall_runs"]))
 
     def test_hidden_rafters_must_stay_on_their_side_of_the_return(self):
@@ -451,7 +536,7 @@ class ShellQuality(unittest.TestCase):
         )
 
     def test_brace_trace_requires_the_assigned_timber_in_both_photos(self):
-        for i, n, max_error in ((8, 8, 1), (10, 7, 2)):
+        for i, n, max_error in ((8, 8, 1), (10, 7, 1)):
             view = activate(observations(i), {}, "shell")
             owner = f"p{i:02}.hipBrace"
             _, ids, _ = render_shell(view)
@@ -587,6 +672,75 @@ class ShellQuality(unittest.TestCase):
                         for row in view["objects"].values()
                     )
                 )
+
+    def test_wc_edges_report_actual_floor_visibility_to_the_return_reviewer(self):
+        from shell_reviewer import request
+
+        view = activate(observations(14), {}, "shell")
+        cov = inspect_shell(view)
+        view["measured_faces"] = cov["faceEdges"]
+        jobs = {j["owner"]: j for j in inspect_pieces(view).values()}
+        for key in ["bathC.westWall", "bathC.cistern", None]:
+            packet = request(view, jobs, key, None)
+            edge = packet["measured_faces"]["WC partition beside floor"]
+            self.assertEqual(edge["owners"], ["bathC.cistern", "bathC.floor"])
+            for x, y in [(630, 590), (605, 640)]:
+                (sample,) = [p for p in edge["samples"] if p[1] == y]
+                self.assertLessEqual(sample[2], x)
+                self.assertGreaterEqual(sample[3], x)
+
+    def test_wc_face_band_rejects_a_protruding_base_and_intervening_wall(self):
+        from shell_quality import face_edges
+
+        view = activate(observations(14), {}, "shell")
+        ids = render_shell(view)[1]
+        self.assertFalse(face_edges(ids, view)[0])
+        wall = list(view["objects"]).index("bathC.westWall") + 1
+        ids[590, 623] = wall
+        errors, edges = face_edges(ids, view)
+        self.assertEqual(edges["WC partition beside floor"]["samples"][2][-1], 622)
+        # The partition edge is still correct, but the separate floor
+        # profile also checks every ray through to the right-hand crop.
+        self.assertFalse(errors)
+        ids[590, 599:610] = wall
+        self.assertEqual(
+            face_edges(ids, view)[0][0]["label"], "WC partition beside floor at row 590"
+        )
+        panel = view["objects"]["bathC.westWall"]
+        saved = panel[3:5]
+        panel[3:5] = [0.83, 1.62]
+        blocked = {e["label"] for e in inspect_shell(view)["profileErrors"]}
+        self.assertIn("Floor beyond west return", blocked)
+        self.assertIn("Floor beside WC base", blocked)
+        panel[3:5] = saved
+        view["objects"]["bathC.plinth"] = [
+            "box",
+            49.03,
+            0,
+            0.6825,
+            1.035,
+            0.09,
+            0.38,
+            90,
+            0,
+        ]
+        labels = [e["label"] for e in inspect_shell(view)["profileErrors"]]
+        self.assertIn("WC base beside floor at row 655", labels)
+
+    def test_face_edges_require_one_transition_per_row(self):
+        from shell_quality import face_edges
+
+        ids = np.array([[1, 2, 1, 2], [1, 1, 2, 2]])
+        view = {
+            "objects": {"left": [], "right": []},
+            "face_edges": [["edge", "left", "right", 1, [[2, 0], [2, 1]]]],
+        }
+        errors, edges = face_edges(ids, view)
+        self.assertEqual(errors[0]["observed"], [1, 3])
+        self.assertEqual(edges["edge"]["samples"], [[2, 0, None, None], [2, 1, 2, 3]])
+        view["face_edges"][0][-1][1][1] = 0
+        with self.assertRaisesRegex(ValueError, "Invalid face edge"):
+            face_edges(ids, view)
 
     def test_floor_must_reach_beyond_wc_inset_at_the_surveyed_level(self):
         v = activate(observations(14), {}, "shell")

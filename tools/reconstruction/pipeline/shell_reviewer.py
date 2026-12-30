@@ -162,6 +162,7 @@ def piece_token(token, context):
         "roof_crossings",
         "disputed_view",
         "beam_trace",
+        "measured_faces",
         "beam_faces",
         "beam_joins",
         "flags",
@@ -270,6 +271,16 @@ def request(view, jobs, target, last_rejection):
                 for p in packet["wall_tops"]
                 if p["line"][0][0] <= right and p["line"][1][0] >= left
             ]
+    # A neighbouring return can obscure the floor behind a partition.
+    # Give its reviewer the same first-hit evidence as the two owners.
+    if measured := {
+        name: edge
+        for name, edge in view.get("measured_faces", {}).items()
+        if not target
+        or target in edge["owners"]
+        or all(k in jobs for k in edge["owners"])
+    }:
+        packet["measured_faces"] = measured
     if faces := [f for f in view.get("beam_faces", []) if not target or target in f[1]]:
         packet["beam_faces"] = faces
     if floors := [
@@ -327,6 +338,10 @@ Rafter_bearings lists [rafter,highSupport,lowSupport]. Even when the top touches
 ceiling, check the midpoint of each end of the underside against that support. Check
 that neither end face is exposed. For a beam with a vertical cut plane, check the end
 at the miter where the underside intersects the cut. Ignore stock beyond this plane.
+Measured_faces samples [photoX,y,renderX,lastX] are native first-hit results.
+At row y the left owner ends at renderX-1. The right owner is visible from
+renderX through lastX inclusive. Null means missing or ambiguous. Use these
+runs to check whether another object blocks a surveyed point.
 Beam_faces rows [label,allowedIDs,[[x,top,bottom],...]] mark the visible face
 and its foreground rafters. Check for gaps across the full band between columns.
 A beam can touch both supports yet show a rear rafter or wall through its face.
@@ -365,6 +380,8 @@ PROMPT = """Inspect the ORIGINAL PHOTO first, then the current neutral 3D render
 the attached images and JSON. Any photos after the render are reference views of the
 same room. Use these to verify continuity, depth and occlusion. Only image 1 defines the view. No tools or files. The model is a hypothesis. Challenge the existence,
 identity, orientation, location and size of every assigned piece against the photograph.
+Measured_faces [photoX,y,renderX,lastX] gives the visible transition between
+the named owners and the last uninterrupted column of the right owner.
 Check the full area of every Beam_faces band for visible gaps behind the front rafters.
 Check raised landings as separate floor slabs. Floor_edges gives [label,upper,lower,
 topTolerance,footTolerance,points]. Each native [x,yTop,yFoot] must show the upper floor,

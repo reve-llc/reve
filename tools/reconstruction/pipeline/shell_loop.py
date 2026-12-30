@@ -310,6 +310,7 @@ def run_loop(
                 view
                 | {
                     "profile_errors": coverage["profileErrors"],
+                    "measured_faces": coverage.get("faceEdges", {}),
                     "measured_beams": coverage.get("measuredBeams", []),
                     "measured_traces": coverage.get("beamTraces", {}),
                     "occlusions": occlusions.copy(),

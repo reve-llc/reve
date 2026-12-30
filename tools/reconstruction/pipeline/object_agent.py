@@ -39,6 +39,23 @@ def observations(i):
         raise ValueError(f"Observation coverage for photo {i}")
     phases = spec["stages"]
     shared_objects = {}
+    member_ids = {}
+    if name := phases.get("shared_members"):
+        if not name.isidentifier() or "shared_shell" in phases:
+            raise ValueError(f"Invalid shared members in photo {i}")
+        shared = yaml.safe_load((ROOT / "shared" / f"{name}.yaml").read_text())
+        aliases = shared.get("aliases", {}).get(i, {})
+        members = shared["objects"]
+        local = {key: aliases.get(key, key) for key in members}
+        shared_objects = {local[key]: row for key, row in members.items()}
+        if (
+            not members
+            or len(shared_objects) != len(members)
+            or not aliases.keys() <= members.keys()
+            or not shared_objects.keys() <= set(phases["shell"]) & set(phases["fixed"])
+        ):
+            raise ValueError(f"Photo {i} must lock each {name} member exactly once")
+        member_ids = {val: f"{name}/{key}" for key, val in local.items()}
     if name := phases.get("shared_shell"):
         if not name.isidentifier() or "wall_runs" in phases:
             raise ValueError(f"Invalid shared shell in photo {i}")
@@ -152,8 +169,10 @@ def observations(i):
     return {
         "photo": i,
         "shared_traces": shared,
+        "shared_members": member_ids,
         "wall_tops": phases.get("wall_tops", []),
         "beam_edges": phases.get("beam_edges", []),
+        "face_edges": phases.get("face_edges", []),
         "beam_faces": phases.get("beam_faces", []),
         "beam_traces": phases.get("beam_traces", []),
         "floor_edges": phases.get("floor_edges", []),

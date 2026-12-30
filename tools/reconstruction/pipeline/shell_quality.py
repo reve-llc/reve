@@ -233,6 +233,56 @@ def roof_crossings(objects):
     return dict(crossed)
 
 
+def miter_points(view):
+    """The same named pair must turn at the same finished underside in 3D."""
+    objects = view["objects"]
+    result = {}
+    for pair in view.get("beam_miters", []):
+        key, other = sorted(pair)
+        if key not in objects or other not in objects:
+            continue
+        row = objects[key]
+        for sign in (-1, 1):
+            if miter_cut(row, sign) is not None:
+                result[key, other] = beam_end(row, sign, underside=True)
+    return result
+
+
+def shared_member_conflicts(views):
+    """Compare finished cuts after assembly and the location of each shared bend."""
+    conflicts = {i: {} for i in views}
+    members = defaultdict(list)
+    bends = defaultdict(list)
+    for i, view in views.items():
+        for key, identity in view.get("shared_members", {}).items():
+            members[identity].append((i, key, view["objects"][key]))
+        for pair, point in miter_points(view).items():
+            bends[pair].append((i, point))
+    for identity, rows in members.items():
+        for (i, k, a), (j, h, b) in combinations(rows, 2):
+            # The shared stock can acquire different cuts from a moved
+            # local support. Cut order does not affect the finished solid.
+            if a[:9] == b[:9] and sorted(map(tuple, cuts(a))) == sorted(
+                map(tuple, cuts(b))
+            ):
+                continue
+            for source, key, ref in ((i, k, j), (j, h, i)):
+                conflicts[source].setdefault(key, []).append(
+                    f"{identity} has a different transform or cuts in photo {ref:02}"
+                )
+    for pair, points in bends.items():
+        for (i, a), (j, b) in combinations(points, 2):
+            gap = np.linalg.norm(a - b)
+            if gap <= EPS:
+                continue
+            for source, ref in ((i, j), (j, i)):
+                for key in pair:
+                    conflicts[source].setdefault(key, []).append(
+                        f"{key} underside at the bend differs by {gap * 1000:.1f} mm from photo {ref:02}"
+                    )
+    return conflicts
+
+
 def shared_roof_conflicts(views):
     """The same roof cannot occupy disjoint height intervals at a shared XZ."""
     roofs = defaultdict(list)
@@ -739,6 +789,56 @@ def beam_joins(ids, view):
     return errors, measured
 
 
+def face_edges(ids, view):
+    """Measure a visible transition and the uninterrupted run beyond it."""
+    numbers = {key: i for i, key in enumerate(view["objects"], 1)}
+    height, width = ids.shape
+    errors, measured = [], {}
+    for label, left, right, tolerance, points in view.get("face_edges", []):
+        if (
+            label in measured
+            or left == right
+            or type(tolerance) is not int
+            or tolerance < 0
+            or len(points) < 2
+            or len({y for x, y in points}) != len(points)
+        ):
+            raise ValueError(f"Invalid face edge {label}")
+        samples = []
+        for x, y in points:
+            if (
+                type(x) is not int
+                or type(y) is not int
+                or not (0 < x < width and 0 <= y < height)
+            ):
+                raise ValueError(f"Invalid face edge pixel for {label}")
+            line = ids[y]
+            after = line == numbers.get(right, -1)
+            edges = np.flatnonzero((line[:-1] == numbers.get(left, -1)) & after[1:]) + 1
+            hits = edges[abs(edges - x) <= tolerance]
+            actual = last = None
+            if len(hits) == 1:
+                actual = int(hits[0])
+                stop = np.flatnonzero(~after[actual:])
+                last = actual + int(stop[0]) - 1 if len(stop) else width - 1
+            else:
+                errors.append(
+                    {
+                        "label": f"{label} at row {y}",
+                        "pixels": 1,
+                        "expected": x,
+                        "observed": edges.tolist(),
+                    }
+                )
+            samples.append([x, y, actual, last])
+        measured[label] = {
+            "owners": [left, right],
+            "tolerance": tolerance,
+            "samples": samples,
+        }
+    return errors, measured
+
+
 def beam_faces(ids, view):
     """Check the whole photographed band, even between measured edge points."""
     errors, measured = [], {}
@@ -989,6 +1089,31 @@ def conflicting_edges(view, views, conflicts):
     pose = view["pose"]
     shape = photo(view["photo"]).shape
     guides = []
+    for pair, point in miter_points(view).items():
+        if not any(key in conflicts for key in pair):
+            continue
+        for ref, other in views.items():
+            peer = miter_points(other).get(pair)
+            if peer is None or np.linalg.norm(point - peer) <= EPS:
+                continue
+            pts = np.array([point, peer])
+            if np.any((pts - pose[:3]) @ rotation(pose)[:, 2] >= 0):
+                continue
+            xy = project(pose, shape, pts)
+            if np.any(xy < 0) or np.any(xy >= shape[1::-1]):
+                continue
+            guides.append(
+                {
+                    "key": pair[0],
+                    "photo": ref,
+                    "joint": True,
+                    "millimetres": round(float(np.linalg.norm(point - peer) * 1000), 1),
+                    "pixels": round(float(np.linalg.norm(xy[0] - xy[1])), 1),
+                    "lines": np.round(
+                        xy[:, None, :] + np.array([[-5, 0], [5, 0]]), 1
+                    ).tolist(),
+                }
+            )
     for key in conflicts:
         own = wall_ends(view["objects"][key], pose)
         if not own:
@@ -1100,6 +1225,7 @@ def inspect_shell(view):
     floor_errors, landings = floor_edges(camera, view)
     end_errors, bearings = rafter_ends(camera, view)
     join_errors, joins = beam_joins(ids, view)
+    boundary_errors, boundaries = face_edges(ids, view)
     face_errors, faces = beam_faces(ids, view)
     owner_errors, measured_edges = beam_traces(ids, view)
     trace_errors, traces = shared_profiles(ids, view)
@@ -1115,6 +1241,7 @@ def inspect_shell(view):
         "regions": stats[1:].tolist(),
         "profileErrors": wall_profile(camera, view, ids)
         + beam_errors
+        + boundary_errors
         + face_errors
         + owner_errors
         + floor_errors
@@ -1124,6 +1251,7 @@ def inspect_shell(view):
         **({"floorEdges": landings} if landings else {}),
         **({"rafterEnds": bearings} if bearings else {}),
         **({"beamJoins": joins} if joins else {}),
+        **({"faceEdges": boundaries} if boundaries else {}),
         **({"beamFaces": faces} if faces else {}),
         **({"beamTraces": measured_edges} if measured_edges else {}),
         "sharedTraces": traces,

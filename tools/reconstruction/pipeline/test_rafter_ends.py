@@ -19,15 +19,20 @@ class RafterEnds(unittest.TestCase):
     def test_all_eight_rafters_bear_at_both_ends(self):
         result = inspect_shell(self.view)
         self.assertFalse(result["profileErrors"])
-        self.assertEqual(len(result["beamJoins"]), 7)
-        self.assertEqual(len(result["rafterEnds"]), 8)
+        self.assertEqual(len(result["beamJoins"]), 8)
+        hall = [
+            k
+            for k, r in result["rafterEnds"].items()
+            if r["high"]["support"] == "p10.hallTie"
+        ]
+        self.assertEqual(len(hall), 8)
+        self.assertEqual(len(result["rafterEnds"]), 48)
         for key, ends in result["rafterEnds"].items():
-            self.assertEqual(ends["high"]["support"], "p10.hallTie")
             self.assertEqual(set(ends), {"high", "low"})
             for end in ends.values():
                 self.assertTrue(end["bearing"], key)
                 self.assertEqual(end["exposed"], 0)
-            if key != "roof.east-6":
+            if key in hall and key != "roof.east-6":
                 self.assertIn(key, result["beamTraces"])
 
     def test_previous_stub_is_connected_but_exposes_the_high_end(self):
