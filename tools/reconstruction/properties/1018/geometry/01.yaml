@@ -23,10 +23,15 @@ evidence: >-
   The outline rises from (1170,210) to (1276,200) in the image.
   A hip hidden behind that edge is inferred. Its extent behind the
   visible roof and the change to a steeper pitch above the bedroom
-  remain provisional. The eave depth and header taper are inferred.
+  remain provisional. The fascia follows the bright seam from
+  (430,359) to (1275,231). Its lower edge is obscured by the
+  projecting rail in the middle. An estimated 119 mm face and a
+  shallow fall along the terrace fit the visible edges. The skewed
+  joint and the continuation beyond the right crop are inferred.
+  The ceiling planes and the camera have not moved.
   At the far end the exposed outline from (430,358) to (550,324)
   stands above both pitches. The rake follows this line and rests
-  on both slopes. Its finished section and concealed depth are
+  on both slopes and the overhang. Its finished section and concealed depth are
   estimates. The ridge rises from the far end and runs from
   (690,288) to (1150,208). Its dark cap ends near x1158.
   Tapered supports seat the cap on the roof. The
@@ -84,9 +89,9 @@ objects:
   39: [pool.step3, cylinder, -3.38, 0.34, 2.39, 2.21, 0.17, 0.53, 0]
   40: [terrace.deck, box, 4.084035359011, -0.045, -1.7, 3.711929281978, 0.1, 19.6, 0]
   41: [terrace.drain, panel, 1.67, 0.055, 0.50, 0.05, 0.007, 15, 0]
-  42: [main.roof1, roof, 7.148923910819, 3.567693390259, 0.712511835276, 3.497688480467, 0.1, 15.241733749487, 3.5, 17.27]
+  42: [main.roof1, roof, 6.243445411718, 3.285662214595, 0.767893272771, 5.397688480467, 0.1, 15.241733749487, 3.5, 17.27]
   43: [bedroom.westRoof, roof, 6.495199181634, 3.567693390259, -9.975793008054, 3.497688480467, 0.1, 6.174822131, 3.5, 17.27]
-  44: [pool.eave, roof, 5.260493642594, 2.956318642631, -2.265167292143, 0.094249090634, 0.18, 21.416555880487, 3.5, 17.27]
+  44: [pool.eave, roof, 5.441105204516, 2.95484571791, -2.200597891349, 22.214059363983, 0.119, 1.8, -91.460953919094, -2.276024733612]
   45: [terrace.lounger1, table, 3.48, 0.055, 3.39, 1.52, 0.24, 0.65, 0]
   46: [terrace.back1, panel, 4.48, 0.49, 3.39, 0.74, 0.045, 0.65, 0, 42]
   47: [terrace.lounger2, table, 3.38, 0.055, 4.24, 1.52, 0.24, 0.65, 0]
@@ -123,7 +128,7 @@ objects:
   78: [pool.farRidgeCap, roof, 9.978689628, 5.347914703, -10.188852411, 6.186198619, 0.065, 0.15, -86.5, 3.475332637]
   79: [yard.rearCap, gable, 5.257720766243, 7.041342447732, -15.425, 5.846440035606, 0.236393671951, 4.15, 180]
   80: [pool.nearHip, roof, 10.012644943471, 4.613279965814, 4.862973379381, 2.77109087365, 0.1, 1.969999999762, -86.5, -23.025492008528]
-  81: [pool.farRake, beam, 7.24027115615, 3.794618898977, -13.066955270176, 5.448523562064, 0.53, 0.095, 3.5, 22.05]
+  81: [pool.farRake, beam, 7.368424422654, 3.777453965681, -13.074793459737, 5.158939910485, 0.675, 0.095, 3.5, 20.539146877733]
   82: [main.floor, box, 6.0325, 0, -2.425, 0.185, 0.11, 21.05, 0]
 extras:
   29: [Far pool lip, [16, 160, 125, 159, 125, 161, 37, 162]]
@@ -211,9 +216,17 @@ stages:
     - [bedroom.westRoof, pool.upperSlope, valley]
     - [main.roof1, pool.upperSlope, valley]
     - [pool.upperSlope, pool.nearHip]
+    - [bedroom.westRoof, pool.eave, eave]
+    - [main.roof1, pool.eave, eave]
   roof_seats:
     - [pool.farRake, bedroom.westRoof, top]
     - [pool.farRake, pool.upperSlope, top]
+    - [pool.farRake, pool.eave, top]
+  # First pixel of the fascia and first pixel below its front face.
+  # The projecting rail hides the lower crease from x570 to x895.
+  face_edges:
+    - [Fascia below shingles, null, pool.eave, 3, [[430, 359], [450, 355], [470, 352], [490, 348], [520, 343], [550, 337], [580, 332], [600, 328], [625, 324], [650, 320], [675, 317], [700, 313], [725, 309], [750, 306], [775, 302], [800, 298], [825, 295], [850, 291], [875, 288], [900, 284], [925, 281], [950, 277], [975, 273], [1000, 270], [1025, 267], [1050, 263], [1075, 260], [1100, 256], [1125, 252], [1150, 249], [1175, 245], [1200, 242], [1225, 238], [1250, 235], [1275, 231]], fascia]
+    - [Fascia above soffit, pool.eave, null, 3, [[430, 363], [450, 360], [470, 357], [490, 353], [520, 349], [550, 343], [900, 295], [925, 292], [950, 289], [975, 285], [1000, 282], [1025, 278], [1050, 275], [1075, 272], [1100, 269], [1125, 265], [1150, 262], [1175, 259], [1200, 255], [1225, 252], [1250, 249], [1275, 245]], fascia]
   beam_traces:
     - [pool.farRake, 3, [[430, 358], [460, 350], [480, 344], [500, 338], [520, 330], [530, 330], [550, 324]], top]
     - [yard.wall, 3, [[350, 372], [375, 374], [396, 375], [410, 376], [425, 377], [440, 378], [450, 379]], top]

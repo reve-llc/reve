@@ -53,6 +53,39 @@ def full_depth_joint(a, b):
     return True
 
 
+def eave_span(panels):
+    """Measure a run along the depth axis of the adjoining roof panels."""
+    axis = frame(panels[0])[1][2]
+    intervals = []
+    for panel in panels:
+        centre, axes = frame(panel)
+        if not np.allclose(axis, axes[2], rtol=0, atol=TOL):
+            raise ValueError("Inconsistent panel direction at eave")
+        mid = centre @ axis
+        intervals.append((mid - panel[6] / 2, mid + panel[6] / 2))
+    return axis, intervals
+
+
+def eave_joint(panel, strip, axis, interval, tolerance):
+    """The finished seam must reach both ends on both skins of the panel."""
+    plane = hip_plane(panel, strip)
+    if not np.any(np.all(abs(cuts(strip) - plane) < TOL, axis=1)) or not np.any(
+        np.all(abs(cuts(panel) + plane) < TOL, axis=1)
+    ):
+        return False
+    for side in (-0.5, 0.5):
+        for slab in (panel, strip):
+            face = section(slab, side * slab[5])
+            shared = face[abs(face @ plane[:3] + plane[3]) <= tolerance]
+            if len(shared) < 2:
+                return False
+            positions = shared @ axis
+            lo, hi = positions.min(), positions.max()
+            if lo > interval[0] + tolerance or hi < interval[1] - tolerance:
+                return False
+    return True
+
+
 def wall_plane(wall, axis, side, face="inner"):
     """Stop a roof against a partition or carry it to the outside of a wall."""
     kind, x, _, z, w, _, d, yaw, roll = wall

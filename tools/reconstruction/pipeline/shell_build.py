@@ -53,8 +53,8 @@ Fit the midpoint of the lower end of the rafter underside into the supporting be
 Count each run over the crossbeam and follow it to its opposite end.
 The precise construction of these joints remains uncertain.
 Each eave_runs row names the eave strip followed by the adjoining roof panels.
-Keep the full low edges flush against the uphill face of the strip, including
-the hidden corners. The upper surfaces must align across the entire run.
+Join both faces over the full length, including hidden corners. An oblique strip
+can use a different pitch. Check both surfaces along the finished seam.
 For rafter_bearings [rafter,highSupport,lowSupport], seat both underside endpoints
 in the named members. One visible end pixel is advisory only with both bearings intact.
 For beam_stops [member,wall,axis,side], cut the end vertically on the inside face
@@ -64,6 +64,9 @@ vertical depth. Use the cut face as the end when checking both contacts.
 For face_edges [label,leftID,rightID,tolerance,points], the first visible surface
 must change from leftID to rightID within tolerance pixels of x at each [x,y].
 If a final "y" follows points, scan down the column at x and measure y instead.
+For a final "fascia", use the front of the eave (positive local Z) at each x.
+A null leftID marks the first front pixel. A null rightID marks the first pixel
+below the front, even when the same strip continues on its underside.
 Check the actual wall foot against the named floor, including the full visible run.
 A null leftID allows alternating visible neighbours on a diagonal silhouette.
 The rightID must start on that edge, with no empty pixel immediately to its left.

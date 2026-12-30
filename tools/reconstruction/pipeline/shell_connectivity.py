@@ -8,6 +8,7 @@ from roof_joints import (
     clip,
     clipped_solid,
     cuts,
+    eave_span,
     frame,
     full_depth_joint,
     hip_plane,
@@ -91,6 +92,7 @@ def trim_roofs(objects, hips, stops=(), seats=(), miters=(), beam_stops=()):
     """Generate cuts from the current planes and verify finite face contacts."""
     result = objects.copy()
     joined = set()
+    eaves = {}
 
     def add_cut(key, plane, kind="roof"):
         if key not in objects or objects[key][0] != kind:
@@ -113,7 +115,7 @@ def trim_roofs(objects, hips, stops=(), seats=(), miters=(), beam_stops=()):
             a == b
             or a not in objects
             or b not in objects
-            or mode not in ([], ["valley"])
+            or mode not in ([], ["valley"], ["eave"])
             or frozenset((a, b)) in joined
         ):
             raise ValueError(f"Invalid roof hip {a}, {b}")
@@ -123,6 +125,14 @@ def trim_roofs(objects, hips, stops=(), seats=(), miters=(), beam_stops=()):
             plane = -plane
         add_joint(a, plane)
         add_joint(b, -plane)
+        if mode == ["eave"]:
+            eaves.setdefault(b, []).append(objects[a])
+    # The strip can run obliquely to the panels. Square off its ends
+    # in the panels' frame so it finishes flush even below the roof.
+    for strip, panels in eaves.items():
+        axis, intervals = eave_span(panels)
+        add_joint(strip, np.r_[-axis, min(lo for lo, _ in intervals)])
+        add_joint(strip, np.r_[axis, -max(hi for _, hi in intervals)])
     for roof, wall, axis, side, *face in stops:
         if wall not in objects:
             raise ValueError(f"Missing wall {wall}")

@@ -370,21 +370,51 @@
             [-2, 2].map((delta) =>
               axis === "y" ? [fixed + delta, value] : [value, fixed + delta],
             );
-          const matched = edge.samples.filter(([, , x]) => x != null);
-          add(
-            name,
-            edge.samples.map(([x, y]) => tick(x, y)),
-            `Photo → render ${axis} (px) · ` +
-              edge.samples
-                .map(([x, , actual]) => x + " → " + (actual ?? "missing"))
-                .join(", ") +
-              " · ±" +
-              edge.tolerance +
-              " px",
-            matched.length !== edge.samples.length,
-            matched.map(([, y, x]) => tick(x, y)),
-          );
-          guides.at(-1).owner = edge.owners[0];
+          function addRun(title, samples) {
+            const matched = samples.filter(([, , x]) => x != null);
+            const error = Math.max(
+              0,
+              ...matched.map(([x, , actual]) => Math.abs(x - actual)),
+            );
+            const note =
+              samples.length > 15
+                ? matched.length +
+                  " of " +
+                  samples.length +
+                  " points matched" +
+                  (matched.length
+                    ? " · Largest difference " + error + " px"
+                    : "")
+                : `Photo → render ${axis} (px) · ` +
+                  samples
+                    .map(([x, , actual]) => x + " → " + (actual ?? "missing"))
+                    .join(", ");
+            add(
+              title,
+              samples.map(([x, y]) => tick(x, y)),
+              note + " · ±" + edge.tolerance + " px",
+              matched.length !== samples.length,
+              matched.map(([, y, x]) => tick(x, y)),
+            );
+            guides.at(-1).owner = edge.owners[0];
+          }
+          addRun(name, edge.samples);
+          // A long edge fills the frame even in zoom mode. Offer shorter
+          // spans and keep gaps between visible sections out of the crop.
+          if (edge.samples.length > 15) {
+            const rows = [...edge.samples].sort((a, b) => a[1] - b[1]);
+            const span = size[axis === "y" ? 0 : 1] / 8;
+            while (rows.length) {
+              const first = rows[0][1];
+              const count = rows.findIndex(([, fixed]) => fixed > first + span);
+              const section = rows.splice(0, count < 0 ? rows.length : count);
+              const fixedAxis = axis === "y" ? "x" : "y";
+              addRun(
+                name + " · " + fixedAxis + first + "–" + section.at(-1)[1],
+                section,
+              );
+            }
+          }
         }
         for (const [name, face] of Object.entries(v.coverage.beamFaces ?? {})) {
           const outline = [

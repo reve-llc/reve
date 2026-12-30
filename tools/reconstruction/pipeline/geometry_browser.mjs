@@ -174,6 +174,24 @@ try {
           assert.match(await page.innerText("#history"), /Round 1.*Round 2/);
         }
         if (i === 1) {
+          for (const [label, count] of [
+            ["Fascia below shingles", 35],
+            ["Fascia above soffit", 22],
+          ]) {
+            await page.selectOption("#trace", { label });
+            assert.equal(await page.innerText("#agent"), "photo-01/pool.eave");
+            assert.ok(
+              (await page.innerText("#traceNote")).includes(
+                count + " of " + count + " points matched",
+              ),
+            );
+            assert.equal(await page.locator("svg line").count(), count * 2);
+          }
+          await page.selectOption("#trace", {
+            label: "Fascia below shingles · x430–580",
+          });
+          assert.match(await page.innerText("#traceNote"), /359 → 357/);
+          assert.equal(await page.locator("svg line").count(), 14);
           await page.selectOption("#trace", {
             label: "Upper edge · Garden wall behind pool",
           });

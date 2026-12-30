@@ -510,6 +510,9 @@ renderX through lastX inclusive. Null means missing or ambiguous. Use these
 runs to check whether another object blocks a surveyed point.
 For axis "y" read [photoY,x,renderY,lastY] down each column. Check the
 wall foot against the floor, allowing for projecting skirting and occlusion.
+For fascia measurements, the upper trace enters the front of the strip and the
+lower trace leaves it for the soffit or background. Both roof faces must join
+along the full eave. The stock dimensions precede the cuts.
 Beam_faces rows [label,allowedIDs,[[x,top,bottom],...]] mark the visible face
 and its foreground rafters. Check for gaps across the full band between columns.
 A beam can touch both supports yet show a rear rafter or wall through its face.
@@ -559,6 +562,9 @@ Measured_faces [photoX,y,renderX,lastX] gives the visible transition between
 the named owners and the last uninterrupted column of the right owner.
 For axis "y" read [photoY,x,renderY,lastY] down each column. Check the
 wall foot against the floor, allowing for projecting skirting and occlusion.
+For fascia measurements, the upper trace enters the front of the strip and the
+lower trace leaves it for the soffit or background. Both roof faces must join
+along the full eave. The stock dimensions precede the cuts.
 Check the full area of every Beam_faces band for visible gaps behind the front rafters.
 Check raised landings as separate floor slabs. Floor_edges gives [label,upper,lower,
 topTolerance,footTolerance,points]. Each native [x,yTop,yFoot] must show the upper floor,

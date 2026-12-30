@@ -313,13 +313,43 @@ class ShellQuality(unittest.TestCase):
             "Incomplete run along pool.eave", [e["label"] for e in eave_errors(v)]
         )
         panel[6] += 0.01
-        panel.extend([-1, 0, 0, 4.7])
+        panel.extend([-1, 0, 0, 5.32])
         self.assertTrue(eave_errors(v))
         del v["objects"]["bedroom.westRoof"]
         self.assertTrue(eave_errors(v))
         v["eave_runs"] = [["pool.eave", "main.roof1", "main.roof1"]]
         with self.assertRaisesRegex(ValueError, "Invalid eave run"):
             eave_errors(v)
+
+    def test_white_fascia_measurements_stop_where_the_soffit_starts(self):
+        view = activate(observations(1), {}, "shell")
+        camera, ids, _ = render_shell(view)
+        errors, traces = face_edges(ids, view, camera)
+        self.assertFalse(errors)
+        top, lower = traces.values()
+        self.assertEqual([len(row["samples"]) for row in [top, lower]], [35, 22])
+        tops = {x: last for _, x, _, last in top["samples"]}
+        for trace in traces.values():
+            self.assertEqual(trace["owners"], ["pool.eave"])
+            self.assertLessEqual(max(abs(a - b) for a, _, b, _ in trace["samples"]), 3)
+        for _, x, y, _ in lower["samples"]:
+            self.assertEqual(tops[x] + 1, y)
+        # Both sides of the crease belong to the same object. Replace
+        # just the front by underside triangles. An ID check would pass.
+        x = 1000
+        y = tops[x] + 1
+        self.assertEqual(ids[y - 1, x], ids[y, x])
+        camera.hits[:y, x][ids[:y, x] == ids[y, x]] = camera.hits[y, x]
+        errors, _ = face_edges(ids, view, camera)
+        self.assertEqual(
+            [e["label"] for e in errors],
+            [
+                "Fascia below shingles at column 1000",
+                "Fascia above soffit at column 1000",
+            ],
+        )
+        with self.assertRaisesRegex(ValueError, "Invalid fascia"):
+            face_edges(ids, view)
 
     def test_far_rake_needs_its_own_upper_silhouette_and_near_hip_needs_the_turn(self):
         v = activate(observations(1), {}, "shell")

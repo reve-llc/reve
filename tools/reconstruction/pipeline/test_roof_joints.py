@@ -25,6 +25,7 @@ from roof_joints import (
 from shell_connectivity import contact, floor_coverage, solid, trim_roofs
 from shell_loop import apply_changes
 from shell_quality import (
+    eave_errors,
     gable_roofs,
     inspect_shell,
     miter_profiles,
@@ -93,11 +94,53 @@ class RoofJoints(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Invalid roof hip"):
             trim_roofs(self.slabs, [["left", "right", "unknown"]])
 
+    def test_partial_hip_contact_cannot_hide_short_stock_beyond_the_pool_crop(self):
+        view = activate(observations(1), {}, "shell")
+        panel, strip = (view["objects"][k] for k in ("main.roof1", "pool.eave"))
+        self.assertFalse(eave_errors(view))
+        # Remove 17 cm of raw stock from the eave side. Only the near
+        # underside runs out before the end of the finished oblique cut.
+        panel[4] -= 0.17
+        panel[1:4] = (panel[1:4] + frame(panel)[1][0] * 0.085).tolist()
+        self.assertTrue(contact(tuple(panel), tuple(strip))[0])
+        self.assertTrue(full_depth_joint(panel, strip))
+        self.assertEqual(
+            [e["label"] for e in eave_errors(view)],
+            ["Incomplete eave contact pool.eave with main.roof1"],
+        )
+        self.assertFalse(inspect_shell(view)["pixels"])
+
+    def test_tapered_strip_must_cover_the_full_span_of_both_slopes(self):
+        view = activate(observations(1), {}, "shell")
+        objects = view["objects"]
+        eave = objects["pool.eave"]
+        self.assertEqual(len(cuts(eave)), 3)
+        for side in (-0.5, 0.5):
+            # The two panels have three different joint stations.
+            plane = cuts(eave)[0]
+
+            def seam(key, side=side, plane=plane):
+                slab = objects[key]
+                points = section(slab, side * slab[5])
+                ends = points[abs(points @ plane[:3] + plane[3]) < 1e-7]
+                self.assertEqual(len(ends), 2)
+                return ends[ends[:, 2].argsort()]
+
+            a, b = seam("bedroom.westRoof"), seam("main.roof1")
+            outer = seam("pool.eave")
+            np.testing.assert_allclose(a[0], outer[0], atol=1e-8)
+            np.testing.assert_allclose(a[1], b[0], atol=1e-8)
+            np.testing.assert_allclose(b[1], outer[1], atol=1e-8)
+        # Losing the end cut leaves an overhanging offcut.
+        del eave[-4:]
+        self.assertTrue(eave_errors(view))
+
     def test_rake_is_cut_from_above_and_cannot_bridge_an_unsupported_end(self):
         v = activate(observations(1), {}, "shell")
         objects = v["objects"]
         rake = objects["pool.farRake"]
-        for sign, key in [(-1, "bedroom.westRoof"), (1, "pool.upperSlope")]:
+        self.assertTrue(seated_face(rake, objects["bedroom.westRoof"], above=True))
+        for sign, key in [(-1, "pool.eave"), (1, "pool.upperSlope")]:
             roof = objects[key]
             self.assertTrue(seated_face(rake, roof, above=True))
             self.assertFalse(seated_face(rake, roof))

@@ -13,6 +13,8 @@ from roof_joints import (
     clip,
     clipped_solid,
     cuts,
+    eave_joint,
+    eave_span,
     frame,
     miter_cut,
     retained,
@@ -974,12 +976,41 @@ def beam_joins(ids, view):
     return errors, measured
 
 
-def face_edges(ids, view):
+def fascia_face(camera, key):
+    """Use first-hit triangles to separate the outward face from the soffit."""
+    row = camera.objects[key]
+    mesh = triangles(tuple(row))
+    centre, axes = frame(row)
+    # The exposed face is the positive local Z side of the strip.
+    distances = (mesh - centre) @ axes[2]
+    faces = np.flatnonzero(np.all(abs(distances - row[6] / 2) < EPS, axis=1))
+    first = camera.ends[key] - len(mesh)
+    return np.isin(camera.hits, first + faces)
+
+
+def face_edges(ids, view, camera=None):
     """Measure a visible transition and the uninterrupted run beyond it."""
     numbers = {key: i for i, key in enumerate(view["objects"], 1)}
     errors, measured = [], {}
+    strips = {}
     for label, left, right, tolerance, points, *axis in view.get("face_edges", []):
-        vertical = axis == ["y"]
+        fascia = axis == ["fascia"]
+        vertical = axis == ["y"] or fascia
+        if fascia:
+            key = right or left
+            if (
+                camera is None
+                or (left is None) == (right is None)
+                or key not in {run[0] for run in view.get("eave_runs", [])}
+            ):
+                raise ValueError(f"Invalid fascia trace {label}")
+            if key not in strips:
+                strips[key] = (
+                    fascia_face(camera, key)
+                    if key in numbers
+                    else np.zeros_like(ids, dtype=bool)
+                )
+
         scan = ids.T if vertical else ids
         height, width = scan.shape
         # Source points always use image [x, y]. The measured coordinate
@@ -1005,17 +1036,28 @@ def face_edges(ids, view):
             ):
                 raise ValueError(f"Invalid face edge pixel for {label}")
             line = scan[y]
-            after = line == numbers.get(right, -1)
-            # A diagonal silhouette can cross several rafters and the roof.
-            # Require a visible surface on the other side, never empty space.
-            before = (
-                (line > 0) & ~after if left is None else line == numbers.get(left, -1)
-            )
+            if fascia:
+                front = strips[key][:, y] & (line == numbers.get(key, -1))
+                other = (line > 0) & ~front
+                before, after = (other, front) if right else (front, other)
+            else:
+                after = line == numbers.get(right, -1)
+                # A diagonal silhouette can cross several rafters and the roof.
+                # Require a visible surface on the other side, never empty space.
+                before = (
+                    (line > 0) & ~after
+                    if left is None
+                    else line == numbers.get(left, -1)
+                )
             edges = np.flatnonzero(before[:-1] & after[1:]) + 1
+            if fascia and np.count_nonzero(~front[:-1] & front[1:]) != 1:
+                edges = np.array([], dtype=int)
             hits = edges[abs(edges - x) <= tolerance]
             actual = last = None
             if len(hits) == 1:
                 actual = int(hits[0])
+                if fascia and left:
+                    after &= line == line[actual]
                 stop = np.flatnonzero(~after[actual:])
                 last = actual + int(stop[0]) - 1 if len(stop) else width - 1
             else:
@@ -1032,7 +1074,7 @@ def face_edges(ids, view):
             samples.append([x, y, actual, last])
         measured[label] = {
             **({"axis": "y"} if vertical else {}),
-            "owners": [right] if left is None else [left, right],
+            "owners": [k for k in (left, right) if k is not None],
             "tolerance": tolerance,
             "samples": samples,
         }
@@ -1517,6 +1559,36 @@ def hidden_gaps(camera, view):
     return gaps
 
 
+def tapered_eave_errors(objects, strip, panels):
+    """Check the entire finished joint, including the concealed underside."""
+    eave = objects[strip]
+    issues = []
+    try:
+        axis, intervals = eave_span([objects[k] for k in panels])
+        # Both faces must span exactly the same end planes. A contact
+        # somewhere along the joint does not prove this.
+        for key, interval in zip(panels, intervals, strict=True):
+            if not eave_joint(objects[key], eave, axis, interval, EPS):
+                issues.append(
+                    {
+                        "pixels": 1,
+                        "label": f"Incomplete eave contact {strip} with {key}",
+                    }
+                )
+        for side in (-0.5, 0.5):
+            ends = section(eave, side * eave[5]) @ axis
+            end = ends.min()
+            for start, stop in sorted(intervals):
+                if abs(start - end) > EPS:
+                    raise ValueError("Inconsistent panel spans")
+                end = stop
+            if abs(end - ends.max()) > EPS:
+                raise ValueError("Unequal eave and panel spans")
+    except ValueError:
+        issues.append({"pixels": 1, "label": f"Incomplete run along {strip}"})
+    return issues
+
+
 def eave_errors(view):
     """Require the full low edge of each slab to meet the same fascia."""
     issues = []
@@ -1527,6 +1599,19 @@ def eave_errors(view):
         eave = objects.get(strip)
         if not eave or eave[0] != "roof":
             issues.append({"pixels": 1, "label": f"Missing eave {strip}"})
+            continue
+        tapered = {
+            a
+            for a, b, *mode in view.get("roof_hips", [])
+            if b == strip and mode == ["eave"]
+        }
+        if tapered:
+            if tapered != set(panels) or any(
+                key not in objects or objects[key][0] != "roof" for key in panels
+            ):
+                issues.append({"pixels": 1, "label": f"Incomplete run along {strip}"})
+            else:
+                issues.extend(tapered_eave_errors(objects, strip, panels))
             continue
         origin, axes = frame(eave)
         spans = []
@@ -1581,7 +1666,7 @@ def inspect_shell(view):
     end_errors, bearings = rafter_ends(camera, view)
     beam_errors, measured = beam_profile(ids, view, bearings)
     join_errors, joins = beam_joins(ids, view)
-    boundary_errors, boundaries = face_edges(ids, view)
+    boundary_errors, boundaries = face_edges(ids, view, camera)
     face_errors, faces = beam_faces(ids, view)
     owner_errors, measured_edges = beam_traces(ids, view)
     trace_errors, traces = shared_profiles(ids, view)
