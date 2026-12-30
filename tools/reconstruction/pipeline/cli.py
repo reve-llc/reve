@@ -1,0 +1,177 @@
+"""Local command-line interface. Run from tools/reconstruction."""
+
+import argparse
+from pathlib import Path
+
+import yaml
+from capture import Browser
+from geometry import OUT, PROP, WORK, index, read, save
+from jsonschema import validate
+from metrics import evidence
+from optimize import Coordinator, order, select, stage_keys, stages
+from publish import bundle
+from scene import Evaluator, baseline, digest, export, fingerprint, prepare
+
+
+def job(path, reg):
+    cfg = yaml.safe_load(Path(path).read_text())
+    if (
+        isinstance(cfg, dict)
+        and isinstance(cfg.get("targets"), dict)
+        and "regions" in cfg["targets"]
+    ):
+        cfg["targets"]["regions"] = {
+            str(k): v for k, v in cfg["targets"]["regions"].items()
+        }
+    validate(cfg, read("schemas/job.schema.json"))
+    scope = cfg["scope"]
+    scope.setdefault(
+        "mode", "related" if scope.get("allow_related_changes") else "strict"
+    )
+    t = cfg["targets"]
+    if scope["mode"] == "strict" and not t.get("parameters"):
+        raise ValueError("Strict scope needs parameters")
+    keys = {
+        k for stage in stages for k in stage_keys(stage, baseline(), reg, reg, order)
+    }
+    if set(t.get("parameters", [])) - keys:
+        raise ValueError("Unknown editable parameter")
+    for kind, field in [("rooms", "room"), ("categories", "category")]:
+        if set(t.get(kind, [])) - {r[field] for r in reg.values()}:
+            raise ValueError("Unknown " + kind)
+    for x, y, u, v in t.get("regions", {}).values():
+        if max(y, v) > 300 or min(abs(x - u), abs(y - v)) < 2:
+            raise ValueError("Region outside 400 × 300 grid or too small")
+    select(cfg, reg, {str(i): {"visible": {}} for i in order})
+    return cfg
+
+
+def summary(before, after, run):
+    rows = {}
+    for i in order:
+        view = after[str(i)]
+        m = view["metrics"]
+        rows[i] = dict(
+            camera=view["camera"],
+            stop=run["progress"]
+            .get(f"camera.{i:02}", {})
+            .get("reason", "outside target"),
+            before={
+                k: before[str(i)]["metrics"][k]
+                for k in ("ssim", "silhouette_iou", "structural")
+            },
+            after={k: m[k] for k in ("ssim", "silhouette_iou", "structural")},
+            issue=evidence[str(i)][1],
+        )
+    return dict(
+        photos=rows,
+        progress=run["progress"],
+        tokens=run["tokens"],
+        history=run["history"],
+    )
+
+
+def captures(ev, scene, folder):
+    path = WORK / (folder + ".json")
+    signature = digest([ev.version, scene, ev.regions])
+    checkpoint = read(path) if path.exists() else {}
+    views = (
+        checkpoint.get("views", {}) if checkpoint.get("signature") == signature else {}
+    )
+    for i in order:
+        if str(i) in views and all(
+            (OUT / f"{folder}/{i}{suffix}.png").exists()
+            for suffix in ("", "-ids", "-depth")
+        ):
+            continue
+        views[str(i)] = ev.evaluate(scene, i, OUT / folder)
+        save(path, dict(signature=signature, views=views))
+        print(folder, i, round(views[str(i)]["metrics"]["ssim"], 3), flush=True)
+    return views
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "command",
+        choices=[
+            "import",
+            "index",
+            "calibrate",
+            "render",
+            "compare",
+            "optimize",
+            "review",
+            "resume",
+            "build",
+        ],
+    )
+    parser.add_argument("--config", default=PROP / "targets/balanced.json")
+    parser.add_argument("--agent", help="Local token-capped adapter executable")
+    parser.add_argument("--reserve", type=int, default=4096)
+    parser.add_argument("--stage", choices=stages)
+    args = parser.parse_args()
+    action = args.command
+    if action == "review":
+        print((WORK / "review.json").read_text())
+        return
+    if action in ("build", "import") or not (OUT / "view.js").exists():
+        prepare()
+        (WORK / "registry.json").unlink(missing_ok=True)
+    if action == "import":
+        return
+    if action in ("build", "index") or not (WORK / "registry.json").exists():
+        index()
+    reg = read(WORK / "registry.json")
+    for i in order:
+        if not evidence[str(i)][1] or not set(evidence[str(i)][2]) <= reg.keys():
+            raise ValueError(f"Invalid evidence {i}")
+    if action == "index":
+        return
+    cfg = job(args.config, reg)
+    version = fingerprint()
+    path = WORK / "checkpoint.json"
+    if action == "resume":
+        if not path.exists():
+            raise ValueError("No interrupted run")
+        cfg = read(path)["config"]
+        if read(path).get("use_agent") and not args.agent:
+            raise ValueError("Resume with the same local adapter")
+    elif action in ("optimize", "calibrate"):
+        if path.exists():
+            path.replace(WORK / "previous.json")
+    accepted = read(PROP / "revisions/accepted.json")
+    initial = baseline()
+    if (
+        action in ("optimize", "calibrate", "resume")
+        and cfg.get("preset") != "Balanced"
+    ):
+        initial = accepted["scene"]
+    export(initial, reg)
+    with Browser() as b:
+        ev = Evaluator(b, reg, version, cfg["targets"].get("regions", {}))
+        before = captures(ev, initial, "before")
+        if action in ("build", "compare", "render"):
+            run = accepted
+        else:
+            coordinator = Coordinator(
+                ev, cfg, before, path, initial, args.agent, args.reserve
+            )
+            run = coordinator.run
+            for stage in stages[:-1]:
+                coordinator.optimize(stage)
+                if stage == (
+                    args.stage or ("calibration" if action == "calibrate" else None)
+                ):
+                    print("Checkpoint saved. Continue with resume.")
+                    return
+        after = captures(ev, run["scene"], "after")
+        if action in ("optimize", "resume", "calibrate"):
+            coordinator.optimize("validation")
+        save(WORK / "review.json", summary(before, after, run))
+        bundle(before, after, run, cfg, initial)
+        print("Ready in dist/index.html")
+
+
+if __name__ == "__main__":
+    main()

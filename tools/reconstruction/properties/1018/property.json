@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "id": 1018,
+  "name": "Villa Jambo",
+  "photos": "../../web/src/rentals/portfolio",
+  "order": [4,7,8,10,12,13,2,3,14,6,11,1,9,5],
+  "groups": [[4,7,8,10],[12,13],[2,3,14],[6,11],[1],[9],[5]],
+  "listing": {"bedrooms":3,"bathrooms":3},
+  "survey": "One bedroom is visible. The double basin, flush plate and timber shower in 2, 3 and 14 differ from the floating counter, stone wall and black mirror in 6 and 11. Treat these as two bathroom groups. The opposed basin positions in 6 and 11 could indicate a third room or a reversed photograph. Neither their connection nor the other bedrooms can be established. No EXIF focal length or surveyed scale."
+}

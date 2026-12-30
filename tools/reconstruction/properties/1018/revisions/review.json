@@ -1,0 +1,4 @@
+{
+ "geometry":"Reviewed imported geometry against all fourteen photos. Allow bounded fitting. Keep separate insets, preserve paths and flag uncertain items in evidence.json.",
+ "materials":"Reviewed the imported wood, linen, wall, ceiling and stone finishes. Allow gain and repeat tests. Color casts and directional daylight still disagree."
+}
