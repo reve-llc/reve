@@ -215,7 +215,7 @@ class ShellQuality(unittest.TestCase):
         o = v["objects"]
         result = inspect_shell(v)
         self.assertFalse(result["profileErrors"])
-        self.assertEqual([r[-1] for r in result["beamJoins"]], [76, 346, 450])
+        self.assertEqual([r[-1] for r in result["beamJoins"]], [76, 346, 450, 314])
         for key, count in (("kitchen.crossbeam", 9), ("p10.kitchenTie", 4)):
             samples = [abs(y - b) for _, y, b, k in result["measuredBeams"] if k == key]
             self.assertEqual(len(samples), count)
@@ -300,6 +300,42 @@ class ShellQuality(unittest.TestCase):
                 set(physical_errors(v["objects"])), {key, "p04.returnGable"}
             )
             beam[:] = original
+
+    def test_third_rafter_needs_both_contact_and_a_continuous_projection(self):
+        from shell_connectivity import contact
+        from shell_quality import beam_joins
+
+        v = activate(observations(8), {}, "shell")
+        o = v["objects"]
+        key = "p08.hipRafter3"
+        support = "roof.east4"
+        label = "Third rafter under east slope"
+        self.assertTrue(contact(tuple(o[key]), tuple(o[support]))[0])
+        ids = render_shell(v)[1]
+        self.assertFalse(beam_joins(ids, v)[0])
+        # Expose the roof between the two IDs while keeping both solids seated.
+        gap = ids.copy()
+        gap[118, 314] = list(o).index("main.roof2") + 1
+        self.assertEqual([e["label"] for e in beam_joins(gap, v)[0]], [label])
+        # The old short end passed the roof check. Even an apparently closed
+        # projection cannot excuse a gap between the two named solids.
+        o[key] = [
+            "beam",
+            11.04,
+            4.3138329,
+            7.2419638,
+            1.6314599,
+            0.13,
+            0.072,
+            -90,
+            -13.4957333,
+        ]
+        self.assertFalse(physical_errors(o))
+        self.assertFalse(contact(tuple(o[key]), tuple(o[support]))[0])
+        self.assertEqual(beam_joins(ids, v)[0][0]["observed"], "Missing 3D contact")
+        self.assertEqual(
+            [e["label"] for e in inspect_shell(v)["profileErrors"]], [label]
+        )
 
     def test_first_short_rafter_reaches_behind_crossbeam(self):
         v = activate(observations(8), {}, "shell")

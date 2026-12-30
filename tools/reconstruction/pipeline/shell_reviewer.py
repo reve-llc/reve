@@ -91,6 +91,10 @@ def local_inventory(view, jobs, target):
     low, high = bounds(target)
     kind = jobs[target]["geometry"][0]
     keys = {target, *view.get("occlusions", {}).get(target, [])}
+    # Keep the required support in scope even after a move opens a gap.
+    for join in view.get("beam_joins", []):
+        if join[6:] == ["inferred_contact"] and target in join[4:6]:
+            keys.update(join[4:6])
     peers = []
     for key, job in jobs.items():
         if key == target:
@@ -152,6 +156,7 @@ def piece_token(token, context):
         "roof_crossings",
         "disputed_view",
         "beam_trace",
+        "beam_joins",
         "flags",
     ):
         if evidence := context.get(field):
@@ -259,7 +264,7 @@ def request(view, jobs, target, last_rejection):
                 if p["line"][0][0] <= right and p["line"][1][0] >= left
             ]
     if joins := [
-        row for row in view.get("beam_joins", []) if not target or target in row[4:]
+        row for row in view.get("beam_joins", []) if not target or target in row[4:6]
     ]:
         packet["beam_joins"] = joins
     if guides := floor_guides(view, packet["wall_profiles"]):
@@ -268,7 +273,10 @@ def request(view, jobs, target, last_rejection):
 
 
 OBJECT_PROMPT = """The first image is the original. The second is the fixed-camera Stage 1 render.
-Review ONLY the editable ID. Inventory gives [geometry, approximate visible bounds x1,y1,x2,y2
+Review ONLY the editable ID. Check both visible ends, even on a beam fully seated
+against the roof. An inferred_contact join needs actual 3D contact and a continuous
+projection. Its exact location is an estimate. Flag an exposed stub absent in the photo.
+Inventory gives [geometry, approximate visible bounds x1,y1,x2,y2
 in original pixels] for this piece, its possible contacts and two nearby examples. An empty
 box means hidden. If reverse_view is present, images 3 and 4 are the other camera's
 original and render of the identical shell. Use its native bounds and measurements to

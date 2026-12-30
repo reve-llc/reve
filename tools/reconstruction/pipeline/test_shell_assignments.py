@@ -219,6 +219,28 @@ class Assignments(unittest.TestCase):
         packet["beam_trace"]["samples"][1][2] = None
         self.assertNotEqual(piece_token("photo", packet), current)
 
+    def test_separated_support_stays_in_the_rafter_review(self):
+        from shell_reviewer import local_inventory
+
+        jobs = {
+            name: {"geometry": ["beam", x, 4, 0, 1, 0.15, 0.1, 0, 0]}
+            for x, name in enumerate(
+                ("rafter", "peer1", "peer2", "other", "support"), 1
+            )
+        }
+        join = ["Upper end", 118, 301, 329, "support", "rafter", "inferred_contact"]
+        view = {"beam_joins": [join]}
+        self.assertNotIn("support", local_inventory({}, jobs, "rafter"))
+        self.assertIn("support", local_inventory(view, jobs, "rafter"))
+        self.assertNotIn("other", local_inventory(view, jobs, "rafter"))
+
+    def test_inferred_contact_invalidates_a_projection_only_review(self):
+        join = ["Third rafter", 118, 301, 329, "roof.east4", "p08.hipRafter3"]
+        context = {"beam_joins": [join]}
+        original = piece_token("photo", context)
+        join.append("inferred_contact")
+        self.assertNotEqual(piece_token("photo", context), original)
+
     def test_base_fraction_is_bound_to_the_individual_review(self):
         half = piece_token("photo", {"base_coverage": 0.5})
         self.assertNotEqual(half, piece_token("photo", {}))

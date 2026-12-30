@@ -229,7 +229,8 @@
         ) {
           guides.push({ name, lines, note, failed, rendered });
         }
-        for (const [label, y, lo, hi, first, second] of s.beamJoins ?? []) {
+        for (const [label, y, lo, hi, first, second, mode] of s.beamJoins ??
+          []) {
           const x = v.coverage.beamJoins?.find(([name]) => name === label)?.[6];
           const title = (owner) =>
             Object.values(v.jobs).find((j) => j.owner === owner)?.name ?? owner;
@@ -244,7 +245,9 @@
             title(first) +
               " → " +
               title(second) +
-              " · Photo x = " +
+              (mode === "inferred_contact"
+                ? " · Inferred 3D contact · Estimated x = "
+                : " · Photo x = ") +
               lo +
               "–" +
               hi +
@@ -265,7 +268,7 @@
           add(
             "All beam joins",
             joins.flatMap((g) => g.lines),
-            "Photo bands and projected joins · Select a single join for a closer view",
+            "Measured and inferred joins · Select a single join for a closer view",
             joins.some((g) => g.failed),
             joins.flatMap((g) => g.rendered),
           );

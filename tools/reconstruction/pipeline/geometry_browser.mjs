@@ -134,8 +134,15 @@ try {
               stages[i].survey.size[1],
             );
           assert.deepEqual(rows, [200, 199]);
+          await page.selectOption("#trace", {
+            label: "Third rafter under east slope",
+          });
+          assert.match(
+            await page.innerText("#traceNote"),
+            /Inferred 3D contact.*Render x = 314/,
+          );
           await page.selectOption("#trace", { label: "All beam joins" });
-          assert.equal(await page.locator("svg line").count(), 6);
+          assert.equal(await page.locator("svg line").count(), 8);
           await page.uncheck("#zoom");
         }
         if (i === 11 || i === 4) {

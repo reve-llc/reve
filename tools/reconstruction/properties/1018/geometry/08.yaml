@@ -35,6 +35,10 @@ evidence: >-
   ends approach the intersection of the east and rear roof planes.
   The first continues under the east slope to the crossbeam silhouette.
   Its hidden end is inferred. The beam conceals it in projection.
+  No square end is visible above the crossbeam. The third short rafter
+  is estimated to meet the last east rafter under both slopes.
+  The joint band is inferred from the two projected runs. The white
+  ceiling obscures its exact location and construction.
   The crossbeam runs from the east wall to a short angled tie as in
   photo 10. Its lower edge rises from (85,193) to (340,179). The tie
   turns back toward the fifth rear rafter, behind the diagonal at the
@@ -168,7 +172,7 @@ objects:
   104: [p08.hip, roof, 11.06, 4.3863433, 7.5, 3.0895995, 0.1, 5.3, -102.9074087, -13.8323028]
   105: [p08.hipRafter1, beam, 12.3453534903, 4.3287470272, 7.5317978245, 1.0823408, 0.13, 0.072, -71.8405095, -11.9094194]
   106: [p08.hipRafter2, beam, 11.7545071, 4.314672, 7.4581282, 1.2085668, 0.117, 0.072, -77.3196165, -12.5206693]
-  107: [p08.hipRafter3, beam, 11.04, 4.3138329, 7.2419638, 1.6314599, 0.13, 0.072, -90, -13.4957333]
+  107: [p08.hipRafter3, beam, 11.04, 4.351034509, 7.0875486965, 1.9514599, 0.14, 0.072, -90, -13.4957333]
   108: [p08.hipRafter4, beam, 10.57, 4.3339217, 7.0674552, 1.98943, 0.126, 0.072, -90.0, -13.4957333]
   109: [p08.hipRafter5, beam, 10.13, 4.2341578, 7.3865309, 1.3329173, 0.125, 0.072, -90.0, -13.4957333]
   110: [p08.hipRafter6, beam, 9.66, 4.1041546, 7.7528894, 0.5832335, 0.141, 0.072, -90.0, -13.4957333]
@@ -304,6 +308,8 @@ stages:
     - [kitchen.east, p08.hip]
     - [p08.hipRafter1, p08.hip]
     - [p08.hipRafter1, main.roof2]
+    - [p08.hipRafter3, p08.hip]
+    - [p08.hipRafter3, main.roof2]
   behind: {kitchen.passage.floor: shell.passage}
   reference_photos: [4, 10]
   photo_constraints:
@@ -342,6 +348,8 @@ stages:
     - [Pier above oven, 185, 72, 80, kitchen.pier, kitchen.crossbeam]
     - [Crossbeam to angled tie, 177, 335, 356, kitchen.crossbeam, p10.kitchenTie]
     - [Tie behind dining hip, 185, 440, 460, p10.kitchenTie, p08.hipBeam2]
+    # Inferred from the runs, with no exposed end against the ceiling.
+    - [Third rafter under east slope, 118, 301, 329, roof.east4, p08.hipRafter3, inferred_contact]
   # Follow the same visible timber through the overlap with its neighbours.
   beam_traces:
     - [p08.hipBrace, 2, [[320, 191], [330, 198], [340, 206], [350, 213], [360, 220], [370, 229], [380, 236], [385, 239]]]

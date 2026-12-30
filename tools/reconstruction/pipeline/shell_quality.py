@@ -10,7 +10,7 @@ from metrics import photo, principal_point
 from perspective import focal, intersect, project, rays, rotation
 from roof_joints import clip, cuts, frame, retained, section
 from scipy.spatial.transform import Rotation
-from shell_connectivity import EPS, connections
+from shell_connectivity import EPS, connections, contact
 from solid import Camera, triangles
 
 
@@ -532,7 +532,9 @@ def beam_joins(ids, view):
     keys = {k: n for n, k in enumerate(view["objects"], 1)}
     errors, measured = [], []
     height, width = ids.shape
-    for label, y, start, end, left, right in view.get("beam_joins", []):
+    for label, y, start, end, left, right, *mode in view.get("beam_joins", []):
+        if mode and mode != ["inferred_contact"]:
+            raise ValueError(f"Invalid beam joint mode for {label}")
         if not 0 <= y < height or not 0 < start <= end < width or left == right:
             raise ValueError(f"Invalid beam joint {label}")
         transitions = (
@@ -542,7 +544,23 @@ def beam_joins(ids, view):
             )
             + start
         )
-        if len(transitions) != 1:
+        # A projected overlap can hide a gap in depth. Apply this check only
+        # to declared contacts. The pier, for example, only obscures the tie.
+        objects = view["objects"]
+        if mode and (
+            left not in objects
+            or right not in objects
+            or not contact(tuple(objects[left]), tuple(objects[right]))[0]
+        ):
+            errors.append(
+                {
+                    "label": label,
+                    "expected": [left, right],
+                    "observed": "Missing 3D contact",
+                    "pixels": 1,
+                }
+            )
+        elif len(transitions) != 1:
             errors.append(
                 {
                     "label": label,

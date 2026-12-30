@@ -39,6 +39,9 @@ If the row ends [elevation,infillID,slabID], use those two IDs. Keep that infill
 The entire span must reveal the slab top when only that infill is removed.
 Each beam_edges row gives [pixel x, tolerance, lower edge pixel ys].
 Match one distinct visible beam per y at that column, in order.
+For beam_joins [label,y,x0,x1,leftID,rightID], require a direct visible transition
+between those IDs in the given band. A trailing inferred_contact also requires contact
+in 3D. The precise construction of this joint remains uncertain.
 For beam_traces [owner,tolerance,points], use that exact timber ID. Its lower exposed
 edge must be visible at every [x,y] within the vertical tolerance.
 Each wall_tops guide gives visible image endpoints and their XYZ intersections with the
@@ -92,6 +95,7 @@ def build(view, source, directory, mode, workers):
         "floor_top": y + h,
         "wall_runs": view["wall_runs"],
         "beam_edges": view.get("beam_edges", []),
+        "beam_joins": view.get("beam_joins", []),
         "beam_traces": view.get("beam_traces", []),
         "wall_profiles": view.get("wall_profiles", []),
         "shared_traces": view.get("shared_traces", []),
@@ -192,6 +196,7 @@ def build(view, source, directory, mode, workers):
         "reference_photos": view.get("reference_photos", []),
         "photo_constraints": view.get("photo_constraints", []),
         "beam_edges": view.get("beam_edges", []),
+        "beam_joins": view.get("beam_joins", []),
         "beam_traces": view.get("beam_traces", []),
         "wall_profiles": view.get("wall_profiles", []),
         "shared_traces": view.get("shared_traces", []),
