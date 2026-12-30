@@ -187,7 +187,7 @@ try {
           assert.match(
             await page.innerText("#traceNote"),
             i === 12
-              ? /Within tolerance.*22 matched samples.*vertical difference 5 px.*±5 px/
+              ? /Within tolerance.*22 matched samples.*vertical difference 3 px.*±5 px/
               : /Within tolerance.*15 matched samples.*horizontal difference 4 px.*±4 px/,
           );
           const ticks = await page
@@ -199,6 +199,41 @@ try {
             );
           assert.equal(ticks.length, i === 12 ? 44 : 30);
           assert.ok(ticks.every((vertical) => vertical === (i === 13)));
+          assert.equal(calibration.hold, false);
+          await page.selectOption("#trace", {
+            label: i === 12 ? "Left return at floor" : "Window wall at floor",
+          });
+          assert.match(
+            await page.innerText("#traceNote"),
+            i === 12
+              ? /Photo → render y .*820 → 820.*785 → 789/
+              : /Photo → render y .*561 → 560.*539 → 539/,
+          );
+          const horizontal = page.locator("svg line");
+          assert.equal(await horizontal.count(), i === 12 ? 20 : 18);
+          assert.ok(
+            await horizontal.evaluateAll((lines) =>
+              lines.every(
+                (line) => line.getAttribute("y1") === line.getAttribute("y2"),
+              ),
+            ),
+          );
+          for (const [label, number] of [
+            ["First rafter below hip", 1],
+            [
+              i === 12
+                ? "Measured edge · Right rafter"
+                : "Fourth rafter above bath",
+              4,
+            ],
+          ]) {
+            await page.selectOption("#trace", { label });
+            assert.equal(
+              await page.innerText("#agent"),
+              `photo-${i}/bedroom.rafter${number}`,
+            );
+            assert.equal(await page.locator("svg line").count(), 22);
+          }
           if (i === 12) {
             await page.selectOption("#trace", {
               label: "Sampled columns · West hip rear",
@@ -210,7 +245,7 @@ try {
             await page.selectOption("#trace", { label: "Rafters at x = 400" });
             assert.match(
               await page.innerText("#traceNote"),
-              /Within tolerance.*±4 px.*245 → 242 \(-3 px\)/,
+              /Within tolerance.*±4 px.*245 → 243 \(-2 px\)/,
             );
             assert.equal(
               await page.innerText("#agent"),
@@ -221,7 +256,7 @@ try {
             });
             assert.match(
               await page.innerText("#traceNote"),
-              /430 → 430.*423 → 423/,
+              /430 → 431.*423 → 424/,
             );
           }
         }

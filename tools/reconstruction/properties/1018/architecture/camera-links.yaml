@@ -63,5 +63,34 @@
   photos: {12: [328, 344, 4], 13: [476, 369, 4]}
 - label: Ceiling fan hub
   group: fan
-  check_only: true
   photos: {12: [367, 46, 5], 13: [329, 83, 5]}
+# The headwall alone does not constrain depth near the cameras. The four
+# corners of the footboard count as a single independent object.
+- label: Footboard upper left
+  group: footboard
+  photos: {12: [215, 558, 4], 13: [158, 521, 4]}
+- label: Footboard upper right
+  group: footboard
+  photos: {12: [538, 501, 4], 13: [470, 619, 4]}
+- label: Footboard lower left
+  group: footboard
+  photos: {12: [219, 600, 4], 13: [159, 550, 4]}
+- label: Footboard lower right
+  group: footboard
+  photos: {12: [536, 531, 4], 13: [467, 666, 4]}
+- label: Bedroom left lampshade top
+  group: lamps
+  check_only: true
+  photos: {12: [130, 389, 4], 13: [305, 418, 4]}
+- label: Bedroom right lampshade top
+  group: lamps
+  check_only: true
+  photos: {12: [403, 393, 4], 13: [590, 424, 4]}
+- label: Hat on bedroom wall
+  group: hat
+  check_only: true
+  photos: {12: [279, 275, 5], 13: [435, 301, 5]}
+- label: First rafter at rear hip
+  group: rear hip
+  check_only: true
+  photos: {12: [162, 88, 4], 13: [299, 201, 4]}

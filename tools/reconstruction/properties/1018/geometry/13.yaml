@@ -1,14 +1,27 @@
 room: Bedroom
-camera: [9.5836664, 1.2351567, -7.1199312, 6.2708769, 0.4129869, -12.0544487, 104.1586063]
-camera_roll_deg: 1.59024469
+camera: [9.496930344353, 1.257867126551, -7.256901766922, 6.875452364454, 0.345098297262, -11.514583436669, 107.551324512994]
+camera_roll_deg: 1.495043198537
+principal_offset_px: [15.749488156384, 12.782830669871]
 evidence: >-
+  Fit both cameras together using the rafter feet, shelf, fan hub and
+  footboard corners. The opposite shelf end, lamps and hat check the
+  solution independently. The principal point offsets are estimated.
+  The first rafter runs nearly vertically in photo 12 from the rear
+  hip to the wall. Both visible edges at the window constrain the
+  temporary wall panels in photo 13. The blind conceals their head
+  and sill. Their exact heights and the concealed hip cut are estimates.
+  The fourth rafter meets the headwall near (400,245) in 12 and
+  (612,204) in 13. Its exposed edge constrains the run to the ridge.
+  Its 100 mm width, 4.5 degree skew, concealed mirror and short bearing
+  above the return are inferred. The meeting with the taller wall is
+  approximate within 5 mm across the wall thickness.
   The rear hip descends to the window wall. In photo 12 its lower
   edge crosses the first rafter. In photo 13 its right edge is nearly
   vertical. Both traces constrain the same timber. The exact depth
   of the cut above the window remains uncertain.
   The opposing rafters meet on a vertical cut at Z=-9.225. The two
   diagonal hip beams meet on that same plane. At the bath return the
-  last 43 mm of wall stops beneath the fourth rafter and the rest
+  last 71 mm of wall stops beneath the fourth rafter and the rest
   reaches the roof. These hidden cuts are inferred from the adjacent
   surfaces. The west rafter above the window tapers toward the hip.
   The left entrance jamb reaches both roof slopes. The diagonal
@@ -176,12 +189,19 @@ include:
 stages:
   reference_photos: [12, 1]
   photo_constraints:
+    - "Trace the fourth rafter through the upper edge in both views. The paired run above the doorway is inferred. Verify the wall foot where the skirting meets the floor. Camera checks use existing objects only as landmarks."
     - "The short west rafter above the air conditioner ends near (85,200). Its bright bevel passes (100,180), (114,150), (129,120), (147,80) and (161,50). The inferred deep section is uncertain."
-    - "The window edges run from (38,255) to (63,475) and (245,310) to (249,451). The solid infill meets both sides at these photo rays on the west wall. The plan gives a wider estimate."
+    - "The blind edges run from (38,255) to (63,475) and (245,310) to (249,451). Check both sides of the continuous infill along the exposed runs. The blind hides the exact head and sill. Their heights are estimates."
     - "The lower edge of the short west rafter runs from about (245,259) through (257,249) to (291,208) near the rear hip. The fan obscures the next joint."
     - "The headwall meets the west wall near x=290. Its ceiling line rises from (295,265) through (405,236) to (608,184). The west floor line runs from (65,562) to (156,537)."
     - "Photo 12 shows the bath doorway at the right of the east wall. The plan locates it between z=-9.23 and -8.30. Its solid infill continues to the gable base in this stage. The foreground edge in photo 13 is the short return."
     - "The plan shows the entrance along z=-6.95. The doorway spans x=6.68 to 7.72. A lintel carries the first near rafter, and a temporary panel closes the doorway below it."
+  face_edges:
+    - [First rafter below hip, null, bedroom.rafter1, 5, [[305, 210], [308, 215], [311, 220], [314, 225], [317, 230], [321, 235], [324, 240], [327, 245], [330, 250], [333, 255], [336, 260]]]
+    - [Window infill by near wall, p13.westNear, shell.bedroomWindowInfill, 4, [[40, 270], [43, 300], [47, 330], [50, 360], [54, 390], [57, 420], [61, 450]]]
+    - [Window infill by rear wall, shell.bedroomWindowInfill, p13.westRear, 4, [[246, 330], [247, 360], [248, 390], [248, 420], [249, 445]]]
+    - [Window wall at floor, p13.westSillWall, bedroom.floor, 5, [[70, 561], [80, 559], [90, 556], [100, 553], [110, 550], [120, 548], [130, 545], [140, 542], [150, 539]], y]
+    - [Fourth rafter above bath, null, bedroom.rafter4, 5, [[620, 0], [619, 20], [618, 40], [616, 60], [615, 80], [613, 100], [612, 120], [611, 140], [610, 160], [609, 180], [608, 200]]]
   wall_profiles:
     - [West wall under rafters, 272, 18, 272, x]
     - [Near side of window, 315, 10, 36, x]

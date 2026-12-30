@@ -21,6 +21,7 @@ from shell_quality import (
     wall_top_guides,
 )
 from solid import triangles
+from survey_tolerance import PIXEL_ERROR
 
 CHECKS = ("missing", "invented", "relationships")
 KINDS = ["box", "beam", "panel", "roof", "gable"]
@@ -166,7 +167,11 @@ def add_joint_evidence(context, sightlines=()):
         for y in rows
     }
     for x, y, actual, owner in context.get("measured_beams", []):
-        if owner == key and abs(actual - y) > 1 and (x, y) in bands:
+        if (
+            owner == key
+            and (x, y) in bands
+            and (abs(actual - y) > PIXEL_ERROR or abs(actual - y) > bands[x, y])
+        ):
             tolerance = bands[x, y]
             context.setdefault("edge_residuals", []).append(
                 {
@@ -176,6 +181,13 @@ def add_joint_evidence(context, sightlines=()):
                     "errorPx": actual - y,
                     "tolerancePx": tolerance,
                     "withinBand": abs(actual - y) <= tolerance,
+                    # beam_profile only emits an out-of-band measurement
+                    # after checking uniqueness, both supports and exposure.
+                    **(
+                        {"samplingAccepted": True}
+                        if abs(actual - y) == tolerance + PIXEL_ERROR
+                        else {}
+                    ),
                 }
             )
     members = context["inventory"]
@@ -415,9 +427,12 @@ acceptable. Use the local thickness for a thickness discrepancy. Keep the uncert
 in your evidence and stop iterating when only such differences remain. Missing objects,
 continuous gaps, lost supports, occlusions and failed physical checks still need repair.
 For a measured edge use its supplied photo tolerance. A three-pixel difference
-inside a four-pixel band passes that measurement. The isolated one-pixel rule
-does not replace a surveyed band. Do not move a supported member solely to
-reduce an in-band error. Check for other visible defects independently.
+inside a four-pixel band passes that measurement. A measured_beams hit one
+pixel beyond its band has also passed sampling, both supports and end exposure.
+In edge_residuals this is samplingAccepted even when withinBand is false.
+Keep the actual residual. Never move a member solely for either passing result.
+Check the full visible run between the tip and opposite joint independently.
+A measured edge of a neighbouring timber cannot establish this timber's angle.
 A chosen provisional depth remains uncertain. Leave it fixed unless new evidence appears.
 """
 
@@ -493,6 +508,8 @@ Measured_faces samples [photoX,y,renderX,lastX] are native first-hit results.
 At row y the left owner ends at renderX-1. The right owner is visible from
 renderX through lastX inclusive. Null means missing or ambiguous. Use these
 runs to check whether another object blocks a surveyed point.
+For axis "y" read [photoY,x,renderY,lastY] down each column. Check the
+wall foot against the floor, allowing for projecting skirting and occlusion.
 Beam_faces rows [label,allowedIDs,[[x,top,bottom],...]] mark the visible face
 and its foreground rafters. Check for gaps across the full band between columns.
 A beam can touch both supports yet show a rear rafter or wall through its face.
@@ -540,6 +557,8 @@ same room. Use these to verify continuity, depth and occlusion. Only image 1 def
 identity, orientation, location and size of every assigned piece against the photograph.
 Measured_faces [photoX,y,renderX,lastX] gives the visible transition between
 the named owners and the last uninterrupted column of the right owner.
+For axis "y" read [photoY,x,renderY,lastY] down each column. Check the
+wall foot against the floor, allowing for projecting skirting and occlusion.
 Check the full area of every Beam_faces band for visible gaps behind the front rafters.
 Check raised landings as separate floor slabs. Floor_edges gives [label,upper,lower,
 topTolerance,footTolerance,points]. Each native [x,yTop,yFoot] must show the upper floor,

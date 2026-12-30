@@ -51,6 +51,58 @@ class CrossCalibration(unittest.TestCase):
             )
         ]
 
+    def test_bedroom_cameras_agree_beyond_the_headwall(self):
+        views = {i: observations(i) for i in (4, 7, 8, 10, 12, 13)}
+        links = read_links(views)
+        checks = check_links(views, links)
+        for i in (12, 13):
+            self.assertFalse(any(c["conflict"] for c in checks[i]))
+            held = {c["group"] for c in checks[i] if c["checkOnly"]}
+            self.assertTrue({"rear hip", "headwall", "shelf", "lamps", "hat"} <= held)
+            fan = next(c for c in checks[i] if c["group"] == "fan")
+            self.assertFalse(fan["checkOnly"])
+            np.testing.assert_allclose(fan["projected"], fan["sample"][:2], atol=1.5)
+            marginal = [c["group"] for c in checks[i] if c.get("withinPixel")]
+            self.assertEqual(marginal, ["footboard"] * 3)
+        # The previous pair fit all four rafter feet but disagreed at
+        # the ceiling and the foreground, well beyond pixel rounding.
+        for i, camera, roll in (
+            (
+                12,
+                [
+                    7.1046143,
+                    1.0135109,
+                    -7.06,
+                    9.0227279,
+                    -0.0739459,
+                    -12.6401683,
+                    108.9750903,
+                ],
+                -0.35081613,
+            ),
+            (
+                13,
+                [
+                    9.5836664,
+                    1.2351567,
+                    -7.1199312,
+                    6.2708769,
+                    0.4129869,
+                    -12.0544487,
+                    104.1586063,
+                ],
+                1.59024469,
+            ),
+        ):
+            pose = initial(camera)
+            pose[6] = np.deg2rad(roll)
+            views[i]["pose"] = pose
+        old = check_links(views, links)
+        for i in (12, 13):
+            self.assertEqual(
+                {c["group"] for c in old[i] if c["conflict"]}, {"fan", "footboard"}
+            )
+
     def test_intersection_in_native_pixels_requires_positive_depth_and_parallax(self):
         marks = self.links[0]["photos"]
         point, ok = triangulate(self.poses, marks, self.shapes)

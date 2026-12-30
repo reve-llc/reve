@@ -13,6 +13,7 @@ from roof_joints import (
     beam_end,
     clipped_solid,
     cuts,
+    frame,
     full_depth_joint,
     miter_plane,
     seated_face,
@@ -181,7 +182,10 @@ class RoofJoints(unittest.TestCase):
             o[k] for k in ("bedroom.returnEnd", "p13.return", "bedroom.nearRafter4")
         )
         self.assertAlmostEqual(tip[1] + tip[4] / 2, wall[1] - wall[4] / 2)
-        self.assertAlmostEqual(tip[1] + tip[4] / 2, beam[1] + beam[6] / 2)
+        centre, axes = frame(beam)
+        cross = (clipped_solid(tuple(tip))[0] - centre) @ axes[2]
+        self.assertAlmostEqual(min(cross), -beam[6] / 2)
+        self.assertLessEqual(max(cross), beam[6] / 2)
         self.assertTrue(seated_face(wall, o["p13.nearroof"]))
         self.assertTrue(seated_face(tip, beam))
         self.assertFalse(seated_face(tip, o["p13.nearroof"]))
@@ -266,7 +270,26 @@ class RoofJoints(unittest.TestCase):
     def test_gable_across_a_hip_needs_both_slopes(self):
         for i in (2, 3, 12, 13):
             objects = activate(observations(i), {}, "shell")["objects"]
-            gable = objects["suite.westGable" if i < 4 else "bedroom.returnCap"]
+            if i < 4:
+                gable = objects["suite.westGable"]
+            else:
+                # The current return ends before the seam. Its previous
+                # position straddled both slopes of this same roof.
+                self.assertEqual(
+                    gable_roofs(objects["bedroom.returnCap"], objects),
+                    ["bedroom.westRoof"],
+                )
+                gable = [
+                    "gable",
+                    6.51712688,
+                    3.46,
+                    -7.90155725,
+                    0.78425375,
+                    0.22,
+                    0.08,
+                    180,
+                    0,
+                ]
             roofs = gable_roofs(gable, objects)
             self.assertEqual(len(roofs), 2)
             for k in roofs:

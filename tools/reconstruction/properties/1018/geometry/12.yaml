@@ -1,7 +1,20 @@
 room: Bedroom
-camera: [7.1046143, 1.0135109, -7.06, 9.0227279, -0.0739459, -12.6401683, 108.9750903]
-camera_roll_deg: -0.35081613
+camera: [7.165369450156, 1.229589056436, -7.090609676926, 8.886101951075, 0.268920841842, -11.78518949415, 109.088202088679]
+camera_roll_deg: -0.032936602225
+principal_offset_px: [11.336332612902, -14.912768946146]
 evidence: >-
+  Fit both cameras together using the rafter feet, shelf, fan hub and
+  footboard corners. The opposite shelf end, lamps and hat check the
+  solution independently. The principal point offsets are estimated.
+  The first rafter runs nearly vertically in photo 12 from the rear
+  hip to the wall. Both visible edges at the window constrain the
+  temporary wall panels in photo 13. The blind conceals their head
+  and sill. Their exact heights and the concealed hip cut are estimates.
+  The fourth rafter meets the headwall near (400,245) in 12 and
+  (612,204) in 13. Its exposed edge constrains the run to the ridge.
+  Its 100 mm width, 4.5 degree skew, concealed mirror and short bearing
+  above the return are inferred. The meeting with the taller wall is
+  approximate within 5 mm across the wall thickness.
   The short west rafter crosses the upper left from (80,116) to
   (144,93). Its oblique angle also fits the exposed edge from (246,259)
   to (275,227) in photo 13. The return obscures the exact bearing.
@@ -11,7 +24,7 @@ evidence: >-
   of the cut above the window remains uncertain.
   The opposing rafters meet on a vertical cut at Z=-9.225. The two
   diagonal hip beams meet on that same plane. At the bath return the
-  last 43 mm of wall stops beneath the fourth rafter and the rest
+  last 71 mm of wall stops beneath the fourth rafter and the rest
   reaches the roof. These hidden cuts are inferred from the adjacent
   surfaces. The west rafter above the window tapers toward the hip.
   The left entrance jamb reaches both roof slopes. The diagonal
@@ -186,10 +199,13 @@ include:
 stages:
   reference_photos: [13, 1]
   photo_constraints:
+    - "Trace the fourth rafter through the upper edge in both views. The paired run above the doorway is inferred. Verify the wall foot where the skirting meets the floor. Camera checks use existing objects only as landmarks."
     - "The left return extends from about (43,0) to the skirting near (139,783). The skirting projects slightly past the wall face."
     - "The roof meets the headwall near (85,166) and (430,235). The four visible rafter tips end at around (162,202), (252,218), (330,231) and (400,245)."
     - "The narrow shelf opening from (454,289) to (508,272) is in front of the east wall. The photograph does not establish the depth behind the shelf. Keep the doorway filled."
   face_edges:
+    - [First rafter below hip, null, bedroom.rafter1, 4, [[159, 100], [159, 110], [159, 120], [159, 130], [159, 140], [159, 150], [159, 160], [159, 170], [159, 180], [159, 190], [159, 200]]]
+    - [Left return at floor, bedroom.leftReturn, bedroom.floor, 5, [[45, 820], [55, 816], [65, 812], [75, 809], [85, 805], [95, 800], [105, 797], [115, 793], [125, 789], [135, 785]], y]
     - [Headwall beside the bath, bedroom.headwall, bedroom.eastWall, 2, [[430, 245], [429, 260], [429, 280], [427, 300], [426, 320], [425, 340], [425, 360], [424, 380], [423, 400]]]
   wall_profiles:
     - [Foreground wall near ceiling, 15, 16, 38, z]
@@ -203,6 +219,7 @@ stages:
     - [Right return face, 845, 610, 620, z]
     - [Floor beside right return, 845, 455, 523, floor]
   beam_traces:
+    - [bedroom.rafter4, 5, [[558, 0], [546, 20], [534, 40], [522, 60], [510, 80], [497, 100], [484, 120], [471, 140], [458, 160], [444, 180], [431, 200]], x]
     - [bedroom.westHipRear, 5, [[92, 157], [104, 147], [116, 136], [128, 125], [134, 119], [140, 113], [146, 108], [152, 103], [154, 101], [156, 98], [158, 98], [168, 87], [170, 84], [172, 83], [182, 74], [188, 67], [206, 52], [212, 44], [230, 27], [242, 18], [248, 11], [254, 5]]]
   beam_edges:
     # Trace the diagonal into the hip in both bedroom views.

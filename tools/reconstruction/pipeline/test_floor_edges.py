@@ -2,6 +2,7 @@
 
 import unittest
 
+import numpy as np
 import yaml
 from geometry import PROP
 from geometry_quality import physical_errors, rafter_fits
@@ -9,6 +10,7 @@ from object_agent import activate, observations
 from shell_connectivity import base_coverage, contact, floor_coverage
 from shell_quality import (
     bearing_errors,
+    face_edges,
     floor_edges,
     inspect_shell,
     render_shell,
@@ -23,6 +25,45 @@ def shell(i):
 
 
 class FloorEdges(unittest.TestCase):
+    def test_floor_contact_requires_the_correct_wall_above_each_column(self):
+        for i, label, count, maximum in (
+            (12, "Left return at floor", 10, 4),
+            (13, "Window wall at floor", 9, 2),
+        ):
+            v = shell(i)
+            _, ids, _ = render_shell(v)
+            errors, measured = face_edges(ids, v)
+            self.assertFalse(errors)
+            edge = measured[label]
+            self.assertEqual(edge["axis"], "y")
+            samples = edge["samples"]
+            self.assertEqual(len(samples), count)
+            for photo, x, y, last in samples:
+                self.assertLessEqual(abs(photo - y), maximum)
+                self.assertEqual(last, ids.shape[0] - 1)
+            photo, x, y, _ = samples[0]
+            # Keep the same continuous floor outline, substitute another wall.
+            ids[y - 1, x] = list(v["objects"]).index("bedroom.headwall") + 1
+            errors, measured = face_edges(ids, v)
+            self.assertEqual([e["label"] for e in errors], [f"{label} at column {x}"])
+            self.assertEqual(measured[label]["samples"][0], [photo, x, None, None])
+
+    def test_vertical_face_edge_still_takes_native_xy_pairs(self):
+        row = ["Foot", "wall", "floor", 1, [[0, 1], [1, 2]], "y"]
+        view = {"objects": {"wall": [], "floor": []}, "face_edges": [row]}
+        ids = np.array([[1, 1], [2, 1], [2, 2], [1, 2]])
+        errors, measured = face_edges(ids, view)
+        self.assertFalse(errors)
+        self.assertEqual(measured["Foot"]["samples"], [[1, 0, 1, 2], [2, 1, 2, 3]])
+        for xy in ([0, 2], [1, 4], [2, 1], [1, 0]):
+            row[4][1] = xy
+            with self.assertRaisesRegex(ValueError, "Invalid face edge"):
+                face_edges(ids, view)
+        row[4][1] = [1, 2]
+        row[5] = "diagonal"
+        with self.assertRaisesRegex(ValueError, "Invalid face edge"):
+            face_edges(ids, view)
+
     def test_infill_keeps_the_landing_but_excludes_stairs_and_door_sill(self):
         for i in (4, 7, 10):
             with self.subTest(photo=i):

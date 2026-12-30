@@ -970,11 +970,18 @@ def beam_joins(ids, view):
 def face_edges(ids, view):
     """Measure a visible transition and the uninterrupted run beyond it."""
     numbers = {key: i for i, key in enumerate(view["objects"], 1)}
-    height, width = ids.shape
     errors, measured = [], {}
-    for label, left, right, tolerance, points in view.get("face_edges", []):
+    for label, left, right, tolerance, points, *axis in view.get("face_edges", []):
+        vertical = axis == ["y"]
+        scan = ids.T if vertical else ids
+        height, width = scan.shape
+        # Source points always use image [x, y]. The measured coordinate
+        # comes first in the packet, followed by the fixed row or column.
+        if vertical:
+            points = [(y, x) for x, y in points]
         if (
-            label in measured
+            (axis and not vertical)
+            or label in measured
             or left == right
             or type(tolerance) is not int
             or tolerance < 0
@@ -990,7 +997,7 @@ def face_edges(ids, view):
                 or not (0 < x < width and 0 <= y < height)
             ):
                 raise ValueError(f"Invalid face edge pixel for {label}")
-            line = ids[y]
+            line = scan[y]
             after = line == numbers.get(right, -1)
             # A diagonal silhouette can cross several rafters and the roof.
             # Require a visible surface on the other side, never empty space.
@@ -1007,7 +1014,9 @@ def face_edges(ids, view):
             else:
                 errors.append(
                     {
-                        "label": f"{label} at row {y}",
+                        "label": f"{label} at column {y}"
+                        if vertical
+                        else f"{label} at row {y}",
                         "pixels": 1,
                         "expected": x,
                         "observed": edges.tolist(),
@@ -1015,6 +1024,7 @@ def face_edges(ids, view):
                 )
             samples.append([x, y, actual, last])
         measured[label] = {
+            **({"axis": "y"} if vertical else {}),
             "owners": [right] if left is None else [left, right],
             "tolerance": tolerance,
             "samples": samples,

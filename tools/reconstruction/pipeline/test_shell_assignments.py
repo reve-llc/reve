@@ -396,7 +396,14 @@ class Assignments(unittest.TestCase):
         packet.pop("edge_residuals")
         packet["beam_edges"][0][1] = 2
         add_joint_evidence(packet)
-        self.assertFalse(packet["edge_residuals"][0]["withinBand"])
+        residual = packet["edge_residuals"][0]
+        self.assertFalse(residual["withinBand"])
+        self.assertTrue(residual["samplingAccepted"])
+        self.assertEqual(residual["errorPx"], -3)
+        packet.pop("edge_residuals")
+        packet["beam_edges"][0][1] = 1
+        add_joint_evidence(packet)
+        self.assertNotIn("samplingAccepted", packet["edge_residuals"][0])
 
     def test_cut_wall_evidence_reaches_both_owners_only(self):
         from object_agent import activate, observations

@@ -365,15 +365,16 @@
           );
         }
         for (const [name, edge] of Object.entries(v.coverage.faceEdges ?? {})) {
-          const tick = (x, y) => [
-            [x, y - 2],
-            [x, y + 2],
-          ];
+          const axis = edge.axis ?? "x";
+          const tick = (value, fixed) =>
+            [-2, 2].map((delta) =>
+              axis === "y" ? [fixed + delta, value] : [value, fixed + delta],
+            );
           const matched = edge.samples.filter(([, , x]) => x != null);
           add(
             name,
             edge.samples.map(([x, y]) => tick(x, y)),
-            "Photo → render x (px) · " +
+            `Photo → render ${axis} (px) · ` +
               edge.samples
                 .map(([x, , actual]) => x + " → " + (actual ?? "missing"))
                 .join(", ") +

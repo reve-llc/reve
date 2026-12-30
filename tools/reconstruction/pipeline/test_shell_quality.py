@@ -15,6 +15,7 @@ from shell_quality import (
     camera_errors,
     conflicting_edges,
     eave_errors,
+    face_edges,
     floor_guides,
     gable_piercings,
     holes,
@@ -144,6 +145,41 @@ class ShellQuality(unittest.TestCase):
             ids[ids == keys.index(hip) + 1] = keys.index("bedroom.rafter1") + 1
             errors, _ = beam_traces(ids, v)
             self.assertEqual(len(errors), count)
+
+    def test_visible_rafter_runs_are_independent_of_their_tips_and_hip(self):
+        for i in (12, 13):
+            v = activate(observations(i), {}, "shell")
+            _, ids, _ = render_shell(v)
+            keys = list(v["objects"])
+            errors, edges = face_edges(ids, v)
+            self.assertFalse(errors)
+            first = edges["First rafter below hip"]
+            self.assertEqual(first["owners"], ["bedroom.rafter1"])
+            self.assertEqual(len(first["samples"]), 11)
+            if i == 13:
+                for side, count in (("near", 7), ("rear", 5)):
+                    samples = edges[f"Window infill by {side} wall"]["samples"]
+                    self.assertEqual(len(samples), count)
+                    self.assertLessEqual(
+                        max(abs(x - actual) for x, _, actual, _ in samples), 1
+                    )
+            # Keep the lower tip and all roof pixels. Hide the first
+            # three sampled rows of the fourth timber behind the roof.
+            top = ids[:41]
+            top[top == keys.index("bedroom.rafter4") + 1] = (
+                keys.index("bedroom.roof") + 1
+            )
+            if i == 12:
+                errors, traces = beam_traces(ids, v)
+                samples = traces["bedroom.rafter4"]["samples"]
+            else:
+                errors, edges = face_edges(ids, v)
+                samples = edges["Fourth rafter above bath"]["samples"]
+            self.assertEqual(len(samples), 11)
+            self.assertEqual(len(errors), 3)
+            self.assertEqual(
+                [n for n, row in enumerate(samples) if row[2] is None], [0, 1, 2]
+            )
 
     def test_right_edge_trace_uses_unique_rows_and_rejects_ambiguous_hits(self):
         ids = np.zeros((4, 12), dtype=int)

@@ -63,6 +63,8 @@ For beam_miters, fit the named pair on one vertical bisector with matching width
 vertical depth. Use the cut face as the end when checking both contacts.
 For face_edges [label,leftID,rightID,tolerance,points], the first visible surface
 must change from leftID to rightID within tolerance pixels of x at each [x,y].
+If a final "y" follows points, scan down the column at x and measure y instead.
+Check the actual wall foot against the named floor, including the full visible run.
 A null leftID allows alternating visible neighbours on a diagonal silhouette.
 The rightID must start on that edge, with no empty pixel immediately to its left.
 For beam_faces [label,allowedIDs,[[x,top,bottom],...]], check the entire band
