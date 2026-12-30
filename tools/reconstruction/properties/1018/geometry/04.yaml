@@ -20,7 +20,9 @@ evidence: >-
   The ridge top stays at 4.145 m. Its estimated depth of 0.31 m
   seats the deep office tie and the hip as well as the east rafters.
   The three longest hip rafters bear between the rear wall and hip.
-  The wall partly conceals their lower ends.
+  The wall partly conceals their lower ends. Each short rafter below
+  the entrance beam reaches the east wall on its underside. The hidden
+  bearing depth behind the kitchen return remains an estimate.
   The near bench corner meets the floor at (673,556). The other edge
   of the same short end is at (664,552). The change at x=656 stops
   above the cabinet. Assigning the two edges correctly moves the local
@@ -203,13 +205,13 @@ objects:
   137: [p04.valley4, beam, 11.825, 3.6975, -2.58, 2.445, 0.14, 0.075, 0, -14.2]
   138: [p04.valley5, beam, 11.825, 3.6975, -3.215, 2.445, 0.14, 0.075, 0, -14.2]
   139: [entry.soffit, roof, 12.78, 2.415, 1.2735, 0.6, 0.1, 1.807, 0, -37.3181]
-  140: [entry.short1, beam, 12.729, 2.3315, 0.479294355, 0.5, 0.09, 0.052, 0, -37.3181]
-  141: [entry.short2, beam, 12.729, 2.3315, 0.752530242, 0.5, 0.09, 0.052, 0, -37.3181]
-  142: [entry.short3, beam, 12.729, 2.3315, 1.025766129, 0.5, 0.09, 0.052, 0, -37.3181]
-  143: [entry.short4, beam, 12.729, 2.3315, 1.299002016, 0.5, 0.09, 0.052, 0, -37.3181]
-  144: [entry.short5, beam, 12.729, 2.3315, 1.572237903, 0.5, 0.09, 0.052, 0, -37.3181]
-  145: [entry.short6, beam, 12.729, 2.3315, 1.84547379, 0.5, 0.09, 0.052, 0, -37.3181]
-  146: [entry.short7, beam, 12.729, 2.3315, 2.118709677, 0.5, 0.09, 0.052, 0, -37.3181]
+  140: [entry.short1, beam, 12.754449024, 2.312100331, 0.479294355, 0.564, 0.09, 0.052, 0, -37.3181]
+  141: [entry.short2, beam, 12.754449024, 2.312100331, 0.752530242, 0.564, 0.09, 0.052, 0, -37.3181]
+  142: [entry.short3, beam, 12.754449024, 2.312100331, 1.025766129, 0.564, 0.09, 0.052, 0, -37.3181]
+  143: [entry.short4, beam, 12.754449024, 2.312100331, 1.299002016, 0.564, 0.09, 0.052, 0, -37.3181]
+  144: [entry.short5, beam, 12.754449024, 2.312100331, 1.572237903, 0.564, 0.09, 0.052, 0, -37.3181]
+  145: [entry.short6, beam, 12.754449024, 2.312100331, 1.84547379, 0.564, 0.09, 0.052, 0, -37.3181]
+  146: [entry.short7, beam, 12.754449024, 2.312100331, 2.118709677, 0.564, 0.09, 0.052, 0, -37.3181]
   147: [hall.web1, beam, 10.9065, 3.849123, 1.053, 0.122146, 0.069, 0.081, 0, 22.313688]
   148: [hall.web2, beam, 11.151, 3.727744, 1.053, 0.21346, 0.069, 0.081, 0, 47.577063]
   149: [hall.web3, beam, 11.3955, 3.606366, 1.053, 0.320722, 0.069, 0.081, 0, 56.931327]
@@ -380,6 +382,13 @@ components:
   38: front-right-leg
 stages:
   rafter_bearings:
+    - [entry.short1, entry.beam, shell.entryEast]
+    - [entry.short2, entry.beam, shell.entryEast]
+    - [entry.short3, entry.beam, shell.entryEast]
+    - [entry.short4, entry.beam, shell.entryEast]
+    - [entry.short5, entry.beam, shell.entryEast]
+    - [entry.short6, entry.beam, shell.entryEast]
+    - [entry.short7, entry.beam, shell.entryEast]
     - [p07.hiprafter1, p07.hipbeam, p04.officeback]
     - [p07.hiprafter2, p07.hipbeam, p04.officeback]
     - [p07.hiprafter3, p07.hipbeam, p04.officeback]

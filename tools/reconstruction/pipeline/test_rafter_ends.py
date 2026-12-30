@@ -39,7 +39,7 @@ class RafterEnds(unittest.TestCase):
         view = activate(observations(4), {}, "shell")
         result = inspect_shell(view)
         self.assertFalse(result["profileErrors"])
-        self.assertEqual(len(result["rafterEnds"]), 58)
+        self.assertEqual(len(result["rafterEnds"]), 65)
         for pair in result["rafterEnds"].values():
             for end in pair.values():
                 self.assertTrue(end["bearing"])
@@ -52,6 +52,18 @@ class RafterEnds(unittest.TestCase):
         ends = report["rafterEnds"]
         self.assertFalse(ends["office.rafter1"]["high"]["bearing"])
         self.assertGreater(ends["p04.rafter"]["high"]["exposed"], 1)
+
+    def test_dining_short_rafters_need_more_than_an_upper_corner_contact(self):
+        view = activate(observations(4), {}, "shell")
+        for n in range(1, 8):
+            rafter = view["objects"][f"entry.short{n}"]
+            rafter[1], rafter[2], rafter[4] = 12.729, 2.3315, 0.5
+        report = inspect_shell(view)
+        self.assertFalse(report.get("detached"))
+        for n in range(1, 8):
+            ends = report["rafterEnds"][f"entry.short{n}"]
+            self.assertTrue(ends["high"]["bearing"])
+            self.assertFalse(ends["low"]["bearing"])
 
     def test_single_row_outside_band_requires_unique_supported_member(self):
         from shell_quality import beam_profile
