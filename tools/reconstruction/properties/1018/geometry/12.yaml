@@ -2,6 +2,9 @@ room: Bedroom
 camera: [7.1046143, 1.0135109, -7.06, 9.0227279, -0.0739459, -12.6401683, 108.9750903]
 camera_roll_deg: -0.35081613
 evidence: >-
+  The short west rafter crosses the upper left from (80,116) to
+  (144,93). Its oblique angle also fits the exposed edge from (246,259)
+  to (275,227) in photo 13. The return obscures the exact bearing.
   Photos 12 and 13 share one shell. Both sets of rafter ends, the headwall
   eave, floor contacts and foreground returns constrain the two poses.
   The depth of the outer west rafter, the returns and
@@ -178,6 +181,16 @@ stages:
     - [Right return face, 845, 610, 620, z]
     - [Floor beside right return, 845, 455, 523, floor]
   beam_edges:
+    # Trace the diagonal into the hip in both bedroom views.
+    - [80, 3, [116]]
+    - [88, 3, [114]]
+    - [96, 3, [111]]
+    - [104, 3, [108]]
+    - [112, 3, [105]]
+    - [120, 3, [102]]
+    - [128, 3, [99]]
+    - [136, 3, [97]]
+    - [144, 3, [93]]
     - [162, 4, [202]]
     - [252, 4, [218]]
     - [330, 4, [231]]

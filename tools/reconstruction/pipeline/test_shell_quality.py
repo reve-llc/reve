@@ -81,8 +81,13 @@ class ShellQuality(unittest.TestCase):
         self.assertNotEqual(a["pose"], b["pose"])
         self.assertEqual(a["objects"], b["objects"])
         self.assertEqual(a["wall_runs"], b["wall_runs"])
-        for v in (a, b):
-            self.assertFalse(inspect_shell(v)["profileErrors"])
+        for v, expected in ((a, 9), (b, 4)):
+            c = inspect_shell(v)
+            self.assertFalse(c["profileErrors"])
+            self.assertEqual(
+                sum(row[3] == "bedroom.hipRafter1" for row in c["measuredBeams"]),
+                expected,
+            )
         # A return that fits the doorway view can obscure the reverse view.
         for v in (a, b):
             v["objects"]["bedroom.rightReturn"] = [
