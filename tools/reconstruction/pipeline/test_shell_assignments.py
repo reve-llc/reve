@@ -367,6 +367,52 @@ class Assignments(unittest.TestCase):
         self.assertNotEqual(half, piece_token("photo", {}))
         self.assertNotEqual(half, piece_token("photo", {"base_coverage": 0.75}))
 
+    def test_beam_review_uses_its_photo_band_and_keeps_other_members_separate(self):
+        packet = {
+            "editable": ["rafter"],
+            "inventory": {"rafter": [["beam", 0, 1, 0, 2, 0.14, 0.08, 0, 0], []]},
+            "beam_edges": [[400, 4, [245, 300]], [420, 2, [245]]],
+            "measured_beams": [
+                [400, 245, 242, "rafter"],
+                [400, 300, 303, "other"],
+                [420, 245, 244, "rafter"],
+            ],
+        }
+        add_joint_evidence(packet)
+        self.assertEqual(
+            packet["edge_residuals"],
+            [
+                {
+                    "x": 400,
+                    "photoY": 245,
+                    "renderY": 242,
+                    "errorPx": -3,
+                    "tolerancePx": 4,
+                    "withinBand": True,
+                }
+            ],
+        )
+        self.assertNotEqual(piece_token("camera", packet), "camera")
+        packet.pop("edge_residuals")
+        packet["beam_edges"][0][1] = 2
+        add_joint_evidence(packet)
+        self.assertFalse(packet["edge_residuals"][0]["withinBand"])
+
+    def test_cut_wall_evidence_reaches_both_owners_only(self):
+        from object_agent import activate, observations
+
+        v = activate(observations(12), {}, "shell")
+        pair = ["bedroom.returnEnd", "bedroom.nearRafter4"]
+        inventory = {k: [r, []] for k, r in v["objects"].items()}
+        for owner in [*pair, "bedroom.floor"]:
+            packet = {"editable": [owner], "inventory": inventory}
+            add_joint_evidence(packet)
+            if owner in pair:
+                self.assertEqual(packet["panel_bearings"], [pair])
+                self.assertNotEqual(piece_token("current", packet), "current")
+            else:
+                self.assertNotIn("panel_bearings", packet)
+
     def test_computed_joint_evidence_is_local_and_invalidates_the_verdict(self):
         from object_agent import activate, observations
 

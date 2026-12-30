@@ -133,6 +133,36 @@ try {
         } else {
           assert.match(await page.innerText("#history"), /Round 1.*Round 2/);
         }
+        if (i === 12 || i === 13) {
+          assert.match(
+            await page.innerText("#coverage"),
+            /13 of 13 sloping timbers/,
+          );
+          await page.selectOption("#piece", "photo-" + i + "/bedroom.rafter3");
+          assert.match(
+            await page.innerText("#connection"),
+            /High end seated.*Low end seated.*step at miter in model 0 mm/,
+          );
+          await page.uncheck("#highlight");
+          if (i === 12) {
+            await page.selectOption("#trace", { label: "Rafters at x = 400" });
+            assert.match(
+              await page.innerText("#traceNote"),
+              /Within tolerance.*±4 px.*245 → 242 \(-3 px\)/,
+            );
+            assert.equal(
+              await page.innerText("#agent"),
+              "photo-12/bedroom.rafter4",
+            );
+            await page.selectOption("#trace", {
+              label: "Headwall beside the bath",
+            });
+            assert.match(
+              await page.innerText("#traceNote"),
+              /430 → 430.*423 → 423/,
+            );
+          }
+        }
         const [crossing] = Object.keys(stages[i].survey.roofCrossings);
         if (crossing) {
           assert.match(await page.innerText("#coverage"), /roof crossing/);

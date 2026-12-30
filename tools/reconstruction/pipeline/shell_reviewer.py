@@ -11,7 +11,7 @@ import numpy as np
 from geometry import OUT, PROP, read, save
 from geometry_quality import beam_bearings, rafter_fits
 from metrics import photo
-from roof_joints import beam_end, frame
+from roof_joints import beam_end, frame, seated_face
 from scene import digest
 from shell_quality import (
     floor_guides,
@@ -146,6 +146,26 @@ def underside_contact(row, support, high):
 def add_joint_evidence(context, sightlines=()):
     """Send numeric evidence only to the reviewer of the corresponding joint."""
     (key,) = context["editable"]
+    # The photo band and one-pixel sampling allowance answer different
+    # questions. Give only the owner its measured residuals beyond one row.
+    bands = {
+        (x, y): tolerance
+        for x, tolerance, rows in context.get("beam_edges", [])
+        for y in rows
+    }
+    for x, y, actual, owner in context.get("measured_beams", []):
+        if owner == key and abs(actual - y) > 1 and (x, y) in bands:
+            tolerance = bands[x, y]
+            context.setdefault("edge_residuals", []).append(
+                {
+                    "x": x,
+                    "photoY": y,
+                    "renderY": actual,
+                    "errorPx": actual - y,
+                    "tolerancePx": tolerance,
+                    "withinBand": abs(actual - y) <= tolerance,
+                }
+            )
     if bearings := truss_bearings(context):
         context["truss_bearings"] = bearings
     members = context["inventory"]
@@ -161,6 +181,18 @@ def add_joint_evidence(context, sightlines=()):
                 context.setdefault("underside_ends", []).append(
                     ["high" if high else "low", support, point, inside]
                 )
+    # Verify the entire trimmed wall face, including any hip or ridge cuts.
+    if row[0] in ("panel", "beam", "roof"):
+        for other in members:
+            panel, support = (key, other) if row[0] == "panel" else (other, key)
+            wall, member = members[panel][0], members[support][0]
+            if (
+                wall[0] == "panel"
+                and len(wall) > 9
+                and member[0] in ("roof", "beam")
+                and seated_face(wall, member)
+            ):
+                context.setdefault("panel_bearings", []).append([panel, support])
     if row[0] == "gable" and not row[8]:
         roofs = gable_roofs(row, {k: g for k, (g, _) in members.items()})
         if roofs:
@@ -179,7 +211,9 @@ def add_joint_evidence(context, sightlines=()):
 
 def piece_token(token, context):
     for field in (
+        "edge_residuals",
         "truss_bearings",
+        "panel_bearings",
         "supported_ends",
         "underside_ends",
         "gable_roofs",
@@ -352,6 +386,10 @@ within 1% of the affected span. For example, a 10 cm discrepancy in a 10 m lengt
 acceptable. Use the local thickness for a thickness discrepancy. Keep the uncertainty
 in your evidence and stop iterating when only such differences remain. Missing objects,
 continuous gaps, lost supports, occlusions and failed physical checks still need repair.
+For a measured edge use its supplied photo tolerance. A three-pixel difference
+inside a four-pixel band passes that measurement. The isolated one-pixel rule
+does not replace a surveyed band. Do not move a supported member solely to
+reduce an in-band error. Check for other visible defects independently.
 A chosen provisional depth remains uncertain. Leave it fixed unless new evidence appears.
 """
 
@@ -393,9 +431,14 @@ Gable_roofs lists the finite roof slabs covering the entire gable rake, checked 
 each roof's own frame and split at any shared miter. Joint_survey gives the photographed segment,
 the shared coordinate ranges and the finite model end on the stated plane. These checks
 constrain the measured joint only. Check other contacts and any concealed extents.
-Measured_beams lists [x,photoY,renderY,owner] in native pixels.
+Beam_edges lists [x,tolerancePx,photoYs]. Measured_beams lists
+[x,photoY,renderY,owner] in native pixels. Edge_residuals compares the assigned
+timber's larger offsets with the corresponding band. Use the tolerance for
+that sample only. A passing measurement does not certify the supports.
 Beam_trace samples [x,photoY,renderY] follow the assigned timber only. Null means its
 lower edge is missing or ambiguous. Check the exposed run even if an end is concealed.
+Panel_bearings [panel,support] records a panel cut to the finite underside of a roof or beam.
+The panel stock above that plane has been removed. Check the adjoining wall too.
 Underside_ends [highOrLow,support,XYZ,inSupport] gives the finished underside
 midpoint and containment test for each end of the assigned beam. Y in the inventory is base Y. The uncut centre
 is at Y + height/2. For a horizontal uncut beam the top is Y + height.

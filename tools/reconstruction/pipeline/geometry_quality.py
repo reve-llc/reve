@@ -297,10 +297,11 @@ def physical_errors(objects):
                 if not len(planes):
                     continue
             # A valid face on one pitch cannot substitute for the second.
-            roofs = [
-                r for r in objects.values() if r[0] == "roof" and seated_face(row, r)
+            supports = ("roof", "beam") if row[0] == "panel" else ("roof",)
+            seats = [
+                r for r in objects.values() if r[0] in supports and seated_face(row, r)
             ]
-            if len(roofs) != len(planes):
+            if len(seats) != len(planes):
                 flag(k, "Missing or incomplete roof seat")
     if {"main.roof1", "main.roof2"} <= objects.keys():
         west, east = objects["main.roof1"], objects["main.roof2"]

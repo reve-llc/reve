@@ -283,7 +283,7 @@
           : " · Verified");
       $("#caption").textContent = names[stage];
       $("#wallTool").hidden = stage !== "shell";
-      let jobs, guides, size, cameraHold, localOnly, rafterEnds;
+      let jobs, guides, size, cameraHold, localOnly, rafterEnds, miters;
       function measurements(v) {
         const s = v.survey;
         $("#guideBar").hidden = $("#notes").hidden = !s;
@@ -705,7 +705,12 @@
           const hits = measured.filter(
             ([col, y]) => col === x && ys.includes(y),
           );
-          const offsets = hits.map(([, y, actual]) => y + " → " + actual);
+          const offsets = hits.map(([, y, actual]) => {
+            const delta = actual - y;
+            const extra =
+              Math.abs(delta) > tol ? ", 1 px sampling allowance" : "";
+            return `${y} → ${actual} (${delta > 0 ? "+" : ""}${delta} px${extra})`;
+          });
           add(
             "Rafters at x = " + x,
             ys.map((y) => tick(x, y)),
@@ -721,6 +726,8 @@
             ys.some((y) => failing.has("Beam edge at (" + x + ", " + y + ")")),
             hits.map(([, , actual]) => tick(x, actual)),
           );
+          if (ys.length === 1 && hits.length === 1)
+            guides.at(-1).owner = hits[0][3];
         }
         $("#trace").replaceChildren(
           new Option("Full view", ""),
@@ -912,6 +919,13 @@
           if (!ends.high.exposed && !ends.low.exposed)
             row.append("No end faces visible · ");
         }
+        const joint = miters.find(({ members }) => members.includes(j.owner));
+        if (joint)
+          row.append(
+            "Maximum underside step at miter in model " +
+              joint.stepMm +
+              " mm · ",
+          );
         row.append("3D contact path");
         for (const owner of j.connection.slice(1))
           row.append(" → ", link(owner));
@@ -1179,6 +1193,7 @@
           v.coverage?.cameraErrors || v.survey?.calibration?.hold,
         );
         rafterEnds = v.coverage?.rafterEnds ?? {};
+        miters = v.survey?.miters ?? [];
         measurements(v);
         $("#heading").textContent =
           String(v.photo).padStart(2, "0") + " / " + v.room;

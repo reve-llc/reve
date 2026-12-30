@@ -70,7 +70,7 @@ def observations(i):
             "roof_seats",
         ):
             phases[field] = shared.get(field, [])
-        for field in ("beam_stops", "beam_miters"):
+        for field in ("beam_stops", "beam_miters", "rafter_bearings"):
             if field in shared:
                 phases[field] = shared[field]
     objects = {}

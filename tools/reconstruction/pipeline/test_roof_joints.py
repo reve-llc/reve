@@ -13,6 +13,7 @@ from roof_joints import (
     clipped_solid,
     cuts,
     full_depth_joint,
+    miter_plane,
     seated_face,
     section,
     underside_plane,
@@ -20,7 +21,13 @@ from roof_joints import (
 )
 from shell_connectivity import contact, floor_coverage, solid, trim_roofs
 from shell_loop import apply_changes
-from shell_quality import gable_roofs, roof_crossings, wall_gaps
+from shell_quality import (
+    gable_roofs,
+    inspect_shell,
+    miter_profiles,
+    roof_crossings,
+    wall_gaps,
+)
 from solid import triangles
 
 
@@ -58,6 +65,66 @@ class RoofJoints(unittest.TestCase):
             for (u, v), count in edges.items():
                 self.assertEqual(count, 1)
                 self.assertEqual(edges[v, u], 1)
+
+    def test_bedroom_ridge_is_closed_through_the_full_depth_in_both_views(self):
+        for i in (12, 13):
+            v = activate(observations(i), {}, "shell")
+            o = v["objects"]
+            self.assertFalse(physical_errors(o))
+            self.assertEqual(len(miter_profiles(v)), 3)
+            for joint in miter_profiles(v):
+                self.assertEqual(joint["stepMm"], 0)
+                faces = []
+                for key in joint["members"]:
+                    vertices = clipped_solid(tuple(o[key]))[0]
+                    face = vertices[np.abs(vertices[:, 2] + 9.225) < 1e-7]
+                    self.assertGreaterEqual(len(face), 4)
+                    faces.append(face)
+                for a, b in (faces, faces[::-1]):
+                    for point in a:
+                        self.assertLess(np.linalg.norm(b - point, axis=1).min(), 1e-7)
+            report = inspect_shell(v)
+            self.assertFalse(report["profileErrors"])
+            pitched = {k for k, r in o.items() if r[0] == "beam" and r[8]}
+            self.assertEqual(set(report["rafterEnds"]), pitched)
+            for ends in report["rafterEnds"].values():
+                for end in ends.values():
+                    self.assertTrue(end["bearing"])
+                    self.assertLessEqual(end["exposed"], 1)
+
+    def test_ridge_requires_collinear_opposing_runs_with_enough_stock(self):
+        for yaw in (0, -90):
+            a = ["beam", 0, 2, 0, 2.4, 0.18, 0.1, yaw, 20]
+            b = a.copy()
+            b[1 if yaw == 0 else 3] = 2
+            with self.assertRaisesRegex(ValueError, "Parallel"):
+                miter_plane(a, b)
+            b[8] = -20
+            np.testing.assert_allclose(miter_plane(a, b), -miter_plane(b, a))
+            for pos, delta in [(3 if yaw == 0 else 1, 0.002), (4, -0.3), (6, 0.01)]:
+                moved = b.copy()
+                moved[pos] += delta
+                with self.assertRaises(ValueError):
+                    miter_plane(a, moved)
+            a[8], b[8] = -20, 20
+            with self.assertRaisesRegex(ValueError, "opposing rising"):
+                miter_plane(a, b)
+
+    def test_return_top_reaches_the_clipped_beam_only_within_its_footprint(self):
+        v = activate(observations(13), {}, "shell")
+        o = v["objects"]
+        tip, wall, beam = (
+            o[k] for k in ("bedroom.returnEnd", "p13.return", "bedroom.nearRafter4")
+        )
+        self.assertAlmostEqual(tip[1] + tip[4] / 2, wall[1] - wall[4] / 2)
+        self.assertAlmostEqual(tip[1] + tip[4] / 2, beam[1] + beam[6] / 2)
+        self.assertTrue(seated_face(wall, o["p13.nearroof"]))
+        self.assertTrue(seated_face(tip, beam))
+        self.assertFalse(seated_face(tip, o["p13.nearroof"]))
+        # A sliver projecting beyond the beam no longer has a full seat.
+        tip[1] += 0.002
+        self.assertFalse(seated_face(tip, beam))
+        self.assertIn("bedroom.returnEnd", physical_errors(o))
 
     def test_partial_contact_cannot_hide_gap_at_top(self):
         slopes = {

@@ -111,6 +111,33 @@ class ShellQuality(unittest.TestCase):
             ]
         self.assertTrue(inspect_shell(b)["profileErrors"])
 
+    def test_return_outline_includes_both_cuts_with_separate_reviewers(self):
+        view = activate(observations(13), {}, "shell")
+        jobs = inspect_pieces(view)
+        wall = jobs["photo-13/p13.return"]["scores"]
+        self.assertFalse(wall["occluded"])
+        self.assertGreater(wall["coverage"], 0.99)
+        self.assertTrue(jobs["photo-13/bedroom.returnEnd"]["visible"])
+        mark = next(m for m in view["marks"] if m.get("id") == "p13.return")
+        mark["include"] = []
+        self.assertTrue(
+            inspect_pieces(view)["photo-13/p13.return"]["scores"]["occluded"]
+        )
+
+    def test_bedroom_corner_tracks_headwall_and_east_wall_at_nine_heights(self):
+        v = activate(observations(12), {}, "shell")
+        label = "Headwall beside the bath"
+        samples = inspect_shell(v)["faceEdges"][label]["samples"]
+        self.assertEqual(len(samples), 9)
+        self.assertTrue(all(abs(x - actual) <= 1 for x, _, actual, _ in samples))
+        # The old corner still formed a closed room but missed the photo.
+        v["objects"]["bedroom.eastWall"][1] = 10.45
+        v["objects"]["bedroom.eastWall"][6] = 0.1
+        v["objects"]["bedroom.headwall"][1] = 8.2625
+        v["objects"]["bedroom.headwall"][4] = 4.275
+        faults = inspect_shell(v)["profileErrors"]
+        self.assertEqual(sum(f["label"].startswith(label) for f in faults), 9)
+
     def test_exterior_sky_probe_detects_raised_silhouette(self):
         v = activate(observations(1), {}, "shell")
         self.assertFalse(inspect_shell(v)["profileErrors"])

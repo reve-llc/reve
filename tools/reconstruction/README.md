@@ -52,6 +52,8 @@ In 08, select **Measured edge · Near dining rafter** and **Measured edge · Sec
 
 Use the **High end** and **Low end** links to inspect the supports of any sloping beam in 08. In photo 10, select **Hall tie at visible rafter 6** to check the same two contacts above the console. Both views check even the rafters hidden by walls. A connection to the roof along a beam’s length can still leave a free end.
 
+In **12 / Bedroom**, select **Headwall beside the bath** to compare the inside corner at nine heights. Select **Rafters at x = 400** to inspect the fourth rafter. Its lower edge is 3 px above the photographed edge, within the ±4 px survey tolerance. Both bedroom views use the same walls and roof. Select a rafter to check both bearings. For a miter, the viewer also reports the maximum step between the lower edges of the finished timbers. A flush model joint does not establish the exact construction behind the ceiling.
+
 For disputed dimensions, the review allows 1% of the affected span. An isolated native pixel can pass. In Dining, both ends of 65 timbers have named supports. A single pixel on an end face is advisory when the timber bears at both ends. The viewer retains the count. A real break in a support or a continuous crack still needs repair. The [stopping criteria](skills/geometry-first/SKILL.md#decide-when-to-stop) explain which errors remain blocking.
 
 In photos 04, 07 and 10, use **Show provisional landing** to see the same selected depth in all three views. The viewer shows the worst error from each measured view. Switch it off to return to the independent fit.

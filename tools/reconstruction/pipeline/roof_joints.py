@@ -76,6 +76,12 @@ def wall_plane(wall, axis, side, face="inner"):
 
 def underside_plane(roof):
     """Keep material up to the inner face of a roof, with distances in metres."""
+    if roof[0] == "beam":
+        centre, axes = frame(roof)
+        up = axes[1]
+        if up[1] <= TOL:
+            raise ValueError("Expected an upward facing beam")
+        return np.r_[up, roof[5] / 2 - up @ centre]
     plane = depth_plane(roof)
     plane[3] += 0.5
     return plane * roof[5]
@@ -86,13 +92,28 @@ def cuts(row):
 
 
 def miter_plane(a, b):
-    """Bisect the two beam runs in plan at their common centreline."""
+    """Bisect a turn in plan or join opposite rising rafters at a plumb ridge."""
     origins, frames = zip(frame(a), frame(b), strict=True)
     u, w = (axes[0, [0, 2]] for axes in frames)
     system = np.column_stack((u, -w))
+    offset = origins[1] - origins[0]
     if abs(np.linalg.det(system)) < TOL:
-        raise ValueError("Parallel beams cannot form a miter")
-    distances = np.linalg.solve(system, (origins[1] - origins[0])[[0, 2]])
+        # Opposite rafters share a line in plan. Solve in elevation instead,
+        # then use the full 3D check below to reject laterally offset runs.
+        basis = [0 if abs(u[0]) > abs(u[1]) else 2, 1]
+        system = np.column_stack((frames[0][0, basis], -frames[1][0, basis]))
+        if abs(np.linalg.det(system)) < TOL:
+            raise ValueError("Parallel beams cannot form a miter")
+        distances = np.linalg.solve(system, offset[basis])
+        if (
+            any(
+                d * axes[0, 1] <= TOL for d, axes in zip(distances, frames, strict=True)
+            )
+            or (u * distances[0]) @ (w * distances[1]) >= 0
+        ):
+            raise ValueError("Ridge requires two opposing rising rafters")
+    else:
+        distances = np.linalg.solve(system, offset[[0, 2]])
     tips = [
         c + d * axes[0] for c, d, axes in zip(origins, distances, frames, strict=True)
     ]
@@ -283,6 +304,8 @@ def clipped_solid(row):
 
 def seated_face(row, roof, tolerance=1e-6):
     """Verify one complete bearing face, including corners on a shared hip."""
+    if roof[0] == "beam" and (row[0] != "panel" or frame(roof)[1][1, 1] <= TOL):
+        return False
     plane = underside_plane(roof)
     if not np.any(np.all(np.abs(cuts(row) - plane) < TOL, axis=1)):
         return False
