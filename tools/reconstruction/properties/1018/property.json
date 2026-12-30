@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "id": 1018,
+  "name": "Villa Jambo",
+  "photos": "../../web/src/rentals/portfolio",
+  "order": [4,7,8,10,12,13,2,3,14,6,11,1,9,5],
+  "groups": [[4,7,8,10],[12,13],[2,3],[14],[6,11],[1],[9],[5]],
+  "listing": {"bedrooms":3,"bathrooms":3},
+  "survey": "One bedroom is visible. Photos 2 and 3 show ribbed walls, separate mirrors and a timber shower. Photo 14 shows a continuous mirror, side-mounted WC and window where 3 shows a door. The third bath is a detached hypothesis. Photos 6 and 11 also disagree on basin position. Room connections and the other bedrooms remain unverified. No EXIF focal length or surveyed scale."
+}

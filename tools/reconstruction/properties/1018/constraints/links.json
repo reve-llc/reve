@@ -1,0 +1,8 @@
+{
+ "living-room.sectional":["living-room.rug","living-room.coffee-table"],
+ "kitchen.island":["kitchen.stools","dining.table"],
+ "dining.table":["dining.chairs"],
+ "bedroom.bed":["bedroom.nightstands"],
+ "suite-bath.vanity":["suite-bath.mirrors"],
+ "guest-bath.vanity":["guest-bath.mirror"]
+}

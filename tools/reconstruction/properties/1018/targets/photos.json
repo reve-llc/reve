@@ -1,0 +1,7 @@
+{
+ "property":1018,
+ "preset":"Photo review",
+ "targets":{"photos":[4,7,8,10,12,13,2,3,14,6,11,1,9,5],"include_children":true},
+ "scope":{"mode":"related","allow_related_changes":true,"protect_other_views":true,"locked":[]},
+ "stop":{"similarity":{"structural":0.95,"silhouette_iou":0.9,"ssim":0.9},"maximum_cycles_per_stage":10,"maximum_agent_tokens":60000}
+}

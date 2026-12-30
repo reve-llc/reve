@@ -1,0 +1,19 @@
+{
+ "$schema":"https://json-schema.org/draft/2020-12/schema",
+ "type":"object","required":["property","targets","scope","stop"],
+ "properties":{
+  "property":{"const":1018},
+  "targets":{"type":"object","properties":{
+   "photos":{"type":"array","items":{"type":"integer","minimum":1,"maximum":14}},
+   "objects":{"$ref":"#/$defs/list"},"components":{"$ref":"#/$defs/list"},"rooms":{"$ref":"#/$defs/list"},"categories":{"$ref":"#/$defs/list"},"parameters":{"$ref":"#/$defs/list"},
+   "include_children":{"type":"boolean"},"regions":{"type":"object","propertyNames":{"pattern":"^([1-9]|1[0-4])$"},"additionalProperties":{"type":"array","items":{"type":"number","minimum":0,"maximum":400},"minItems":4,"maxItems":4}}
+  },"additionalProperties":false},
+  "scope":{"type":"object","properties":{"mode":{"enum":["strict","related","global"]},"locked":{"$ref":"#/$defs/list"},"protect_other_views":{"type":"boolean"},"allow_related_changes":{"type":"boolean"}},"additionalProperties":false},
+  "stop":{"type":"object","minProperties":1,"additionalProperties":false,"properties":{
+    "maximum_agent_tokens":{"type":"integer","minimum":0},"maximum_cycles_per_stage":{"type":"integer","minimum":1},
+    "convergence":{"type":"object","required":["minimum_improvement","patience"],"properties":{"minimum_improvement":{"type":"number","minimum":0},"patience":{"type":"integer","minimum":1}}},
+    "similarity":{"type":"object","minProperties":1,"properties":{"ssim":{"$ref":"#/$defs/ratio"},"structural":{"$ref":"#/$defs/ratio"},"silhouette_iou":{"$ref":"#/$defs/ratio"}},"additionalProperties":false}
+  }}
+ },
+ "$defs":{"list":{"type":"array","items":{"type":"string","minLength":1}},"ratio":{"type":"number","minimum":0,"maximum":1}}
+}

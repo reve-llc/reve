@@ -1,0 +1,16 @@
+{
+  "dependencies": {
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "three": "^0.188.0"
+  },
+  "name": "reve-reconstruction",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": ".venv/bin/python -m http.server --directory dist --bind 127.0.0.1 8087",
+    "build": ".venv/bin/python pipeline/cli.py build",
+    "test": ".venv/bin/python -m unittest discover -s pipeline && node pipeline/browser.mjs"
+  }
+}
