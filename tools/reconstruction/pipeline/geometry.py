@@ -65,6 +65,16 @@ def index():
     classify = runpy.run_path(str(PROP / "objects/classify.py"))["classify"]
     links = read(PROP / "constraints/links.json")
     records = {}
+    priority = read(PROP / "annotations/priority.json")
+    # Measure local extents from vertices, before world-aligned boxing.
+    bounds = {}
+
+    def measure(key, vertices):
+        axis = np.deg2rad(priority[key].get("axis", 0))
+        c, s = np.cos(axis), np.sin(axis)
+        v = vertices @ np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
+        lo, hi = bounds.get(key, (np.inf, -np.inf))
+        bounds[key] = (np.minimum(lo, v.min(0)), np.maximum(hi, v.max(0)))
 
     def add(key, lo, hi, m):
         parent = key.rpartition(".")[0] or "villa"
@@ -79,13 +89,35 @@ def index():
             records[parent]["children"].add(key)
 
     ids = []
-    for m, p, t in meshes():
+    ranges = read(WORK / "labels.json")
+    for batch, (m, p, t) in enumerate(meshes()):
         labels, centers, dims = parts(p, t)
-        names = []
-        for center, size in zip(centers, dims):
-            name = classify(m, center, size)
-            add(name, center - size / 2, center + size / 2, m)
-            names.append(name)
+        names = [classify(m, center, size) for center, size in zip(centers, dims)]
+        # A procedural label overrides the spatial fallback. Split shared
+        # positions at a tag boundary without adding a draw call.
+        for start, count, key in ranges.get(str(batch), []):
+            labels[start : start + count] = len(names)
+            names.append(key)
+        if np.any(labels[t[:, 0]] != labels[t[:, 1]]) or np.any(
+            labels[t[:, 0]] != labels[t[:, 2]]
+        ):
+            raise ValueError(f"Triangle crosses object boundary in batch {batch}")
+        low = np.full((len(names), 3), np.inf)
+        high = -low
+        np.minimum.at(low, labels, p)
+        np.maximum.at(high, labels, p)
+        for j in np.unique(labels):
+            add(names[j], low[j], high[j], m)
+        for key in priority:
+            group = [
+                j
+                for j, name in enumerate(names)
+                if name == key or name.startswith(key + ".")
+            ]
+            if group:
+                v = p[np.isin(labels, group)]
+                if len(v):
+                    measure(key, v)
         ids.append((names, labels))
     # Renderer-only groups are separate from baked geometry.
     add("terrace.pool.water", [-3.354, 0.59, -4.61], [0.344, 0.59, 2.008], "water")
@@ -94,7 +126,10 @@ def index():
     keys = sorted(records)
     numbers = {k: i + 1 for i, k in enumerate(keys)}
     packed = np.concatenate(
-        [np.array([numbers[n] for n in names], "<u2")[labels] for names, labels in ids]
+        [
+            np.array([numbers.get(n, 0) for n in names], "<u2")[labels]
+            for names, labels in ids
+        ]
     )
     (OUT / "ids.gz").write_bytes(gzip.compress(packed.tobytes(), mtime=0))
     result = {}
@@ -106,6 +141,17 @@ def index():
             if "." not in k
             else "architecture"
             if room == "shell"
+            or any(
+                x in k.split(".")
+                for x in [
+                    "door",
+                    "windows",
+                    "side-door",
+                    "blinds",
+                    "window",
+                    "shower-window",
+                ]
+            )
             or k.split(".")[-1]
             in [
                 "walls",
@@ -119,7 +165,7 @@ def index():
                 "boundary",
             ]
             else "fixture"
-            if room in ("laundry", "guest-bath", "suite-bath")
+            if room in ("laundry", "guest-bath", "suite-bath", "window-bath")
             else "furniture"
         )
         result[k] = dict(
@@ -136,8 +182,11 @@ def index():
             if k in ("terrace.pool.water", "terrace.lanterns", "shell.reflections")
             else "engine/all.mjs",
             confidence="low"
-            if room in ("entrance", "guest-bath", "laundry")
+            if room in ("entrance", "guest-bath", "laundry", "window-bath")
             else "estimated",
         )
+    for key, profile in priority.items():
+        lo, hi = bounds[key]
+        result[key]["profile"] = dict(profile, local_size=(hi - lo).round(4).tolist())
     save(WORK / "registry.json", result)
     print(len(result), "objects,", len(packed), "vertices")

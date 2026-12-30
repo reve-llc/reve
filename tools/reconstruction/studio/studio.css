@@ -97,7 +97,7 @@ a:hover {
   background: #e6f1e8;
 }
 .primary,
-[aria-pressed="true"],
+button[aria-pressed="true"],
 .primary:hover {
   background: var(--green);
   border-color: var(--green);
@@ -457,4 +457,18 @@ fieldset select {
   .identity {
     gap: 10px;
   }
+}
+.sample {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.3em;
+  border: 1px solid #0002;
+  border-radius: 3px;
+  vertical-align: middle;
+}
+#table .chip {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
 }

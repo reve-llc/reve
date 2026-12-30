@@ -75,14 +75,53 @@ async function inspect(
   const colors = Object.fromEntries(
     Object.entries(materials).map(([m, v]) => [m, v.color.clone()]),
   );
+  // Per-assembly linear RGB reflectance corrections. Restore original
+  // vertex colors on every trial, including after a rejected proposal.
+  const previous = new Map();
   function apply(state) {
+    const gains = new Map(
+      Object.entries(state.tints ?? {}).map(([k, v]) => [
+        registry[k].number,
+        v,
+      ]),
+    );
+    for (const { mesh, codes, groups, source } of entries) {
+      if (
+        source ||
+        ![...groups].some(
+          (id) => gains.get(id)?.join() !== previous.get(id)?.join(),
+        )
+      )
+        continue;
+      const g = mesh.geometry,
+        color = g.attributes.color;
+      const base = (g.userData.color ??= color.array.slice());
+      for (let i = 0; i < codes.length; i++) {
+        const scale = gains.get(codes[i]);
+        for (let ch = 0; ch < 3; ch++) {
+          const j = i * 3 + ch;
+          color.array[j] = Math.min(
+            255,
+            Math.round(base[j] * (scale?.[ch] ?? 1)),
+          );
+        }
+      }
+      color.needsUpdate = true;
+    }
+    previous.clear();
+    for (const [id, values] of gains) previous.set(id, values);
+
     const matrices = new Map();
     for (const [id, matrix] of Object.entries(state.transforms))
       matrices.set(registry[id].number, new Matrix(matrix));
     for (const { mesh, codes, groups, source } of entries) {
       if (
         source ||
-        ![...groups].some((id) => matrices.has(id) || edits.has(id))
+        ![...groups].some(
+          (id) =>
+            matrices.get(id)?.world.elements.join() !==
+            edits.get(id)?.world.elements.join(),
+        )
       )
         continue;
       const g = mesh.geometry,
@@ -106,7 +145,7 @@ async function inspect(
           child.userData.bounds?.copy(g.boundingBox).expandByScalar(0.15);
     }
     edits.clear();
-    for (const key of matrices.keys()) edits.set(key, true);
+    for (const [id, m] of matrices) edits.set(id, m);
     for (const [name, { gain, repeat }] of Object.entries(state.materials)) {
       const m = materials[name];
       m.color.copy(colors[name]).multiplyScalar(gain);

@@ -144,7 +144,9 @@ for m, p, n, g, mask, j in query:
             else [153, 161, 179, 129, 103, 101, 48, 48, 54]
         )
         # directional bounce from the opening in each supplemental view
-        if x[0] < 25:
+        if x[0] > 46:
+            source = np.array([50.14, 1.68, 1.54])
+        elif x[0] < 25:
             source = np.array([19.4, 1.76, 1.29])
         elif x[0] < 35:
             source = np.array([29.91, 1.873, 1.31])
@@ -155,7 +157,7 @@ for m, p, n, g, mask, j in query:
         inc /= length[:, None] + 0.0001
         dots = np.maximum(0, (inc * n).sum(1))
         factor = 0.64 + 0.32 * dots + 0.085 * n[:, 1] + 0.041 * np.sin(z * 1.77)
-        if x[0] > 35:
+        if 35 < x[0] < 46:
             factor += 0.35 * dots + 0.1
         else:
             factor += 0.27 / (0.7 + length * 0.545)

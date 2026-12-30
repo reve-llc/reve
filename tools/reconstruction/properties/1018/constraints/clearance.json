@@ -1,0 +1,11 @@
+[
+  ["bedroom.nightstands.left", "bedroom.bed", "x", 0.005],
+  ["bedroom.bed", "bedroom.nightstands.right", "x", 0.005],
+  ["bedroom.nightstands.right", "bedroom.shelves", "x", 0.01],
+  ["bedroom.bed", "bedroom.storage-bench", "z", 0.70],
+  ["laundry.ladder", "laundry.washer", "x", 0.01],
+  ["laundry.washer", "laundry.sink", "x", 0.01],
+  ["living-room.bench", "living-room.mat", "z", 0.015],
+  ["living-room.mat", "living-room.console", "z", 0.015],
+  ["dining.table", "kitchen.island", "x", 0.80]
+]

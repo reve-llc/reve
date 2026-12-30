@@ -20,7 +20,7 @@ Open [the local studio](http://127.0.0.1:8087). If Vulkan is unavailable, set `S
 
 Select a numbered camera or thumbnail. Drag the split line or adjust the overlay. Use **Results** for the per-photo changes and stop reasons. **Walk in 3D** opens the accepted pose. A swipe or keyboard movement releases the matched camera. The day, afternoon and night modes use the same geometry. The separate bath, entrance and laundry spaces are accessible through their photographs.
 
-Click a photo polygon, rendered surface or footprint. P denotes a photo observation and R denotes a rendered match. Use the granularity control for individual components. Positions are XYZ metres, with Y up and the front of a zero-yaw camera facing −Z. Angles in JSON are radians. **Region** draws a rectangular flag. Feedback stays in this browser on this origin until exported. Use **Targets & export** to download a job. Multiple flags for one photograph remain in the job. The latest rectangle for each view supplies its numerical crop.
+Click a photo polygon, rendered surface or footprint. P denotes a photo observation and R denotes a rendered match. Use the granularity control for individual components. Positions are XYZ metres, with Y up and the front of a zero-yaw camera facing −Z. Camera angles and yaw adjustments are radians. Registry profiles show local axes and final yaw in degrees. **Region** draws a rectangular flag. Feedback stays in this browser on this origin until exported. Use **Targets & export** to download a job. Multiple flags for one photograph remain in the job. The latest rectangle for each view supplies its numerical crop.
 
 ## Local pipeline
 
@@ -35,9 +35,10 @@ Run `.venv/bin/python pipeline/cli.py COMMAND` from this directory.
 | calibrate | Start a new job and checkpoint after camera fitting. |
 | optimize | Start a job, optionally with `--config FILE` and `--stage geometry` to pause after a stage. |
 | resume | Continue the checkpoint with its original config. Changed inputs invalidate it. |
+| refit | Make one additional camera-only comparison per selected view using the validated objects. Repeating the command skips completed views. |
 | review | Print the last per-camera comparison, stop reasons and accepted edits. |
 
-New optimization jobs rotate the last checkpoint to `.work/previous.json`. The default Balanced preset starts from the imported scene. Exported review jobs start from the accepted model. The coordinator writes `.work/checkpoint.json` atomically and refreshes the studio after validation. To promote a reviewed result, retain its scene, progress, history and tokens in `properties/1018/revisions/accepted.json` and rebuild. Preserve the old revision in Git.
+New optimization jobs rotate the last checkpoint to `.work/previous.json`. The default Balanced preset starts from the prior fit in `revisions/balanced.json` on the corrected model. Camera 14 receives the same translation as its new bathroom inset. **Before** and **After** use identical source geometry so their difference isolates numerical fitting. Exported review jobs start from the accepted model. The coordinator writes `.work/checkpoint.json` atomically and refreshes the studio after validation. To promote a reviewed result, retain its scene, progress, history and tokens in `properties/1018/revisions/accepted.json` and rebuild. Preserve the old revision in Git.
 
 JSON and YAML jobs follow [the job schema](schemas/job.schema.json). An example that only tries the island width is below.
 
@@ -58,8 +59,18 @@ stop:
 
 - Target photos, rooms, categories, objects, components, parameters and regions. Coordinates use a 400 × 300 annotation grid scaled to the image. Strict scope requires exact parameter paths. Related scope includes linked objects and shared camera, material and lighting adjustments. Global scope considers the whole property. Locks always apply.
 - Object positions are metre offsets, yaw is relative and width, height and depth are multipliers about the base center. Camera fields are x, y, z, yaw, pitch, vfov and roll. Material paths use `materials.woven.gain` or `materials.oak.repeat`. Lighting supports exposure, sun and sky multipliers.
-- Omit a stop condition to disable it. All enabled similarity thresholds must pass for every targeted view and its annotated objects. A cycle cap, patience, token limit or exhausted numerical candidates can stop the search earlier. The Balanced job uses independent calibration limits for each camera and prioritizes high-area errors for the shared stages. Explicit object jobs track the selected components separately.
-- Protected trials reject new missing objects, view quality drops over 0.001 and annotated IoU drops over 0.035. Main-building edits conservatively include the courtyard and connected spaces. Detached rooms have their own camera groups. Lighting and material edits check every camera. Only improvements are committed. See `pipeline/metrics.py` for the objective and `revisions/review.json` for geometry and material review notes. Clear a review when a change needs renewed inspection.
+- Omit a stop condition to disable it. All enabled similarity thresholds must pass for every targeted view and its annotated objects. A cycle cap, patience, token limit or exhausted numerical candidates can stop the search earlier. The Balanced job applies independent calibration limits per camera and independent placement, geometry and finish limits per priority assembly. It also searches the remaining shared parameters. Explicit object jobs track the selected components separately.
+- Protected trials reject new missing objects, view quality drops over 0.001 and annotated IoU drops over 0.035. Main-building edits conservatively include the courtyard and connected spaces. Detached rooms have their own camera groups. Lighting and global material edits check every camera. Per-object edits first screen the annotated views and check all connected views before acceptance. Only improvements are committed. See `pipeline/metrics.py` for the objective and `revisions/review.json` for geometry and material review notes. Clear a review when a change needs renewed inspection.
+
+## Inspecting doors, furniture and finishes
+
+Run `optimize`, then `refit` to reproduce the detail pass. The second command back-projects visible object bounds at approximate assembly depth, then tests smaller steps towards a least-squares camera solution. It keeps the original job's locks, view protections and pose bounds. Both commands render the accepted state at full resolution.
+
+- [Priority profiles](properties/1018/annotations/priority.json) specify finish hypotheses, local axes, pivots and editable geometry. The importer measures assembly dimensions from vertices in those axes. Dimensions include visible hardware and decorations. The entrance and hall share a modeled 1.62 × 2.29 × 0.067 m door slab. The open leaf turns about its jamb. Window frames and fixed fittings retain their attachments.
+- [Clearances](properties/1018/constraints/clearance.json) specify ordered pairs, a separation axis and an assumed minimum gap in metres. Trials project rotated bounding boxes onto that axis. These constraints cover selected neighbours, including both sides of the bed. They are modeling assumptions. They do not establish building tolerances.
+- Click **Results → Measurements** on a photo and select an object to open the overlay. Green outlines the photo annotation and amber shows the projected bounding box. The registry reports visible extents on the diagnostic grid, centre offset, projected principal-axis error, estimated model yaw and RGB medians from overlapping pixels. Shadows, reflections and exposure affect these samples. The photos cannot establish paint codes or precise material composition.
+- The detail score weights silhouette IoU at 35%, centre alignment at 12%, width and height at 12% each, orientation at 9%, colour at 14% and local texture at 6%. The view objective combines the image metrics with both the mean and the weakest priority score. A protected trial also rejects individual priority score drops above 0.025, extra log-size errors above 0.13 per dimension, centre error increases above 3.5% of the diagonal, angle increases above 0.18 radians or sampled colour error increases above 0.065. These are per-trial limits. A nonzero score can coexist with disjoint masks, which Results flags separately.
+- Use parameters such as `bedroom.nightstands.left.red`, `living-room.door.yaw` or `dining.table.width`. The solver estimates bounded RGB multipliers for each assembly from the median of observed colour ratios across its views. The same vertex colours are used by every camera. Lock `materials` to freeze global and per-object adjustments.
 
 ## Specialist interface
 
@@ -70,7 +81,22 @@ For assisted runs, supply a trusted executable with `--agent /absolute/path --re
 ## Evidence limits and provenance
 
 - `engine/source/` contains the fixed legacy mesh, batch layout and licensed bundled renderer needed as inputs to the procedural generator. `engine/all.mjs` rebuilds the architecture, appliances, furniture and fixtures. `engine/bake.py` computes ambient occlusion and bounce lighting. The Three.js adapter preserves semantic vertex IDs through batching. [Asset credits and licenses](engine/assets/licenses.txt) cover Three.js, Poly Haven assets and fonts.
-- The registry uses welded mesh connectivity and property-specific spatial rules. Grouped parts and bounding dimensions are estimates. The plan is a schematic with line-of-sight clipping against mapped walls. The walking collision volumes are hand-authored. Large topology changes require revisiting the map and collision bounds.
+- The registry uses procedural part tags, with welded mesh connectivity and property-specific spatial rules as a fallback. Grouped parts and bounding dimensions are estimates. The plan is a schematic with line-of-sight clipping against mapped walls. The walking collision volumes are hand-authored. Large topology changes require revisiting the map and collision bounds.
 - Original observations are manually reviewed coarse polygons, including separate reflection regions. The ID pass estimates visible pixels on a 360-pixel-long-edge grid. It skips transparent shower screens and treats reflected content separately. Occlusion compares isolated and shared depth passes for substantial surfaces. Unannotated rendered objects are review candidates. Dark-region IoU and edges inside marked reflective areas approximate shadow and reflection alignment.
-- Calibration uses shared architectural landmarks in views 4, 7, 8 and 10, vanishing directions, bounded lens priors and image comparisons. Missing point observations are null. The lens equivalent uses the full-frame diagonal. Zero radial distortion is a prior. Detached insets, the third bathroom and two unobserved bedrooms remain unverified.
-- Full-size renders are measured on the diagnostic grid for consistency. The first Balanced pass improved mean SSIM from 0.416 to 0.427 and mean annotated silhouette IoU from 0.384 to 0.404. All views remain below the requested similarity thresholds. Open Results to inspect individual discrepancies.
+- Calibration uses manually estimated points in all 14 views, shared architectural landmarks in 4, 7, 8 and 10, vanishing directions, bounded lens priors and image comparisons. Landmark errors are relative to the fixed survey points used for calibration. The lens equivalent uses the full-frame diagonal. Zero radial distortion is a prior. The side-mounted toilet, window and continuous mirror in photo 14 conflict with the doorway and separate mirrors in 3. The model treats 14 as a provisional third bathroom. Connections to the detached insets, the relationship between 6 and 11 and the two unobserved bedrooms remain unverified.
+- Full-size renders are measured on the diagnostic grid for consistency. The first Balanced pass improved mean SSIM from 0.416 to 0.427. The follow-up revised both geometry and annotations, so silhouette scores from the first pass use a different reference set.
+
+## Detail pass results
+
+The corrected model includes 203 registry entries, 37 priority assemblies and 50 priority observations across 14 photos. The bounded fit accepted 248 changes. The camera-only pass accepted eight more. Nine initial camera searches reached convergence and five reached the cycle limit. All 14 views remain below the requested similarity thresholds.
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| Mean SSIM | 0.434 | 0.447 |
+| Mean photo silhouette IoU | 0.393 | 0.489 |
+| Mean priority observation IoU | 0.378 | 0.475 |
+| Mean priority centre error, fraction of diagonal | 0.038 | 0.025 |
+| Mean priority projected axis error | 13.6° | 11.5° |
+| Mean absolute median RGB error, sampled overlaps | 0.150 | 0.075 |
+
+Mean priority detail score improved in every photo. SSIM decreased in 2 and 6. Overall silhouette IoU decreased slightly in 6. The distant doors in 4 still miss their annotated outlines. The bench in 7 and left nightstand in 12 also have weak overlap. Use Results to inspect individual changes.

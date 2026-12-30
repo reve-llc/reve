@@ -142,6 +142,7 @@ const route = [
   [-2.6, 5.35, 0.56 - 2 * PI, -0.057],
 ];
 function room(a, b) {
+  if (a > 46) return "Window bathroom · provisional";
   if (a > 35) return "Front entrance";
   if (a > 25) return "Guest bathroom";
   if (a > 16) return "Laundry";
@@ -191,6 +192,7 @@ function interior(a, b) {
       (a >= 6.889 && a < 9.34 && b < -8.86) ||
       (a < 9.982 && b < -10.52) ||
       hypot(a - 7.815, b + 7.914) < 0.404 ||
+      (a > 8.21 && a < 9.52 && b > -7.92) ||
       (a < 6.92 && b > -7.76)
     )
       return null;
@@ -274,6 +276,15 @@ function resize() {
   fov = clamp(1.08 + 0.258 * (1.6 - ratio), 0.86, 1.45);
 }
 function floor(a, b) {
+  if (a > 46)
+    return a > 49.02 &&
+      a < 50.44 &&
+      b > -1.56 &&
+      b < 1.45 &&
+      !(a < 49.93 && b > 0.28) &&
+      !(a > 49.38 && Math.abs(b + 0.93) < 0.1)
+      ? 0
+      : null;
   if (a > 35)
     return a > 38.67 && a < 43.54 && b > -0.71 && b < 3.92
       ? a > 41.05

@@ -1,11 +1,12 @@
 // East is +X, south is +Z. Offset the unconnected survey spaces for display only.
-const inset = (x) => (x > 35 ? 3 : x > 26 ? 2 : x > 17.9 ? 1 : 0);
+const inset = (x) => (x > 46 ? 4 : x > 35 ? 3 : x > 26 ? 2 : x > 17.9 ? 1 : 0);
 const position = (x, z) =>
   [
     [x, z],
     [x - 3, -9 + z],
     [x - 9.4, -9 + z],
     [x - 23, 1 + z],
+    [x - 32, 6.55 + z],
   ][inset(x)];
 const rect = (x, z, w, d, attrs) =>
   `<rect x="${x}" y="${z}" width="${w}" height="${d}" ${attrs}/>`;
@@ -16,7 +17,7 @@ function cone(c, walls, active) {
   const origin = position(x, z),
     near = [],
     far = [];
-  const length = [8, 1.85, 1.45, 3.9][inset(x)];
+  const length = [8, 1.85, 1.45, 3.9, 3.15][inset(x)];
   for (let j = 0; j <= 80; j++) {
     const a = c.yaw + (j / 80 - 0.5) * c.horizontal;
     const dx = Math.sin(a),
@@ -64,6 +65,7 @@ export function drawMap(
           "En suite": "suite-bath",
           Living: "living-room",
           "Bath B": "guest-bath",
+          "Bath C?": "window-bath",
           Hall: "living-room.door",
         }[name] || name.toLowerCase();
       html += rect(
@@ -83,19 +85,34 @@ export function drawMap(
     for (const [x, z, d, a] of plan.doors)
       html += `<path transform="translate(${position(x, z)}) rotate(${a})" d="M0 0V${d} A${d} ${d} 0 0 0 ${d} 0" fill="none" stroke="#606d64" stroke-width=".045"/>`;
   }
-  if (layers.Furniture)
-    for (const k of plan.footprints) {
-      const {
-          center: [x, , z],
-          size: [w, , d],
-        } = registry[k],
-        [a, b] = position(x, z);
-      const active = selection === k || selection.startsWith(k + ".");
-      const attrs = `rx=".06" stroke="${active ? "#b96226" : "#887b67"}" fill="${active ? "#edb775" : "#ddd6c8"}" stroke-width=".05" data-key="${k}"`;
-      if (k === "living-room.sectional")
-        html += `<path d="M8 -3.37H10V.35H8.93V-2.25H8Z" ${attrs}/>`;
-      else html += rect(a - w / 2, b - d / 2, w, d, attrs);
-    }
+  const openings = Object.keys(registry).filter(
+    (k) => registry[k].profile && registry[k].category === "architecture",
+  );
+  for (const k of [
+    ...(layers.Furniture ? plan.footprints : []),
+    ...(layers.Architecture ? openings : []),
+  ]) {
+    const {
+        center: [x, , z],
+        profile,
+        size,
+      } = registry[k],
+      [a, b] = position(x, z),
+      [w, , d] = profile?.local_size ?? size;
+    const active = selection === k || selection.startsWith(k + ".");
+    const shade = openings.includes(k) ? "#6f9e9d" : "#ddd6c8";
+    const attrs = `transform="rotate(${-(profile?.yaw ?? 0)} ${a} ${b})" rx=".06" stroke="${active ? "#b96226" : "#887b67"}" fill="${active ? "#edb775" : shade}" stroke-width=".05" data-key="${k}"`;
+    if (k === "living-room.sectional")
+      html += `<path d="M${a - w / 2} ${b - d / 2}h${w}v${d}h${-w * 0.535}v${-d * 0.7}h${-w * 0.465}Z" ${attrs}/>`;
+    else
+      html += rect(
+        a - Math.max(0.14, w) / 2,
+        b - Math.max(0.14, d) / 2,
+        Math.max(0.14, w),
+        Math.max(0.14, d),
+        attrs,
+      );
+  }
   if (layers.Lighting)
     for (const [x, y] of state.lighting.lamps)
       html += `<circle cx="${x}" cy="${y}" r=".25" fill="#faca46" stroke="#b38d24" stroke-width=".04"/>`;
@@ -124,8 +141,7 @@ export function drawMap(
       html += cone(views[n].camera, plan.walls, n === shot);
     for (const n of sorted) {
       const [x, , z] = views[n].camera.position;
-      const offset =
-        n === 14 ? [1.08, -0.78] : n === 3 ? [-0.14, -0.08] : [0, 0];
+      const offset = n === 3 ? [-0.14, -0.08] : [0, 0];
       const [a, b] = position(x, z);
       const match = Object.keys(views[n].visible).some(
         (k) => k === selection || k.startsWith(selection + "."),

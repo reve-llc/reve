@@ -2,11 +2,37 @@
 
 import copy
 import math
+from statistics import median
+
+import numpy as np
 
 from geometry import PROP, read, save
-from metrics import calibrate, evidence, quality
-from scene import axes, baseline, digest, order, transform
+from metrics import calibrate, evidence, quality, priority
+from scene import state, axes, baseline, digest, order, transform, channels
 from specialists import dispatch, jobs
+from publish import adjusted
+from refit import target_fit
+
+clearances = read(PROP / "constraints/clearance.json")
+
+
+def fits_space(scene, reg):
+    # Project the transformed bounding boxes on the specified separation
+    # axis. A yaw change can bring a corner into a neighbouring assembly.
+    matrices = state(scene, reg)["transforms"]
+
+    def span(k, axis):
+        r = reg[k]
+        row = np.asarray(matrices.get(k, np.eye(4))).reshape(4, 4).T[axes.index(axis)]
+        mid = row[:3] @ r["center"] + row[3]
+        half = np.abs(row[:3]) @ r["size"] / 2
+        return mid - half, mid + half
+
+    return all(
+        span(right, a)[0] - span(left, a)[1] >= gap
+        for left, right, a, gap in clearances
+    )
+
 
 stages = [
     "evidence",
@@ -54,7 +80,21 @@ def stopped(stop, scores, cycles, stale, tokens, reserve=0):
 
 def allows(config, key):
     scope = config["scope"]
-    if any(contains(k, key) or contains(key, k) for k in scope.get("locked", [])):
+    name, field = key.rsplit(".", 1)
+    for k in scope.get("locked", []):
+        if (
+            contains(k, key)
+            or contains(key, k)
+            or contains(name, k)
+            and k.rsplit(".", 1)[0] != name
+            or (field in channels and k == "materials")
+        ):
+            return False
+    if (
+        name in priority
+        and field not in channels
+        and field not in priority[name]["fields"]
+    ):
         return False
     return scope["mode"] != "strict" or key in config["targets"].get("parameters", [])
 
@@ -71,9 +111,12 @@ def cameras(keys, reg, report):
         room = reg[name]["room"]
         # All main spaces communicate through doorways, windows or reflections.
         result.update(
-            {"entrance": [9], "laundry": [5], "guest-bath": [6, 11]}.get(
-                room, [1, 2, 3, 4, 7, 8, 10, 12, 13, 14]
-            )
+            {
+                "window-bath": [14],
+                "entrance": [9],
+                "laundry": [5],
+                "guest-bath": [6, 11],
+            }.get(room, [1, 2, 3, 4, 7, 8, 10, 12, 13])
         )
         for i, view in report.items():
             if any(
@@ -162,8 +205,12 @@ def stage_keys(stage, scene, reg, names, ids):
                 else transform[3:6]
             )
             for f in fields:
-                yield name + "." + f
+                if name not in priority or f in priority[name]["fields"]:
+                    yield name + "." + f
     if stage == "materials":
+        for name in sorted(names & priority.keys()):
+            for c in channels:
+                yield name + "." + c
         for m in scene["materials"]:
             if any(m in reg[k]["materials"] for k in names):
                 for attr in ("gain", "repeat"):
@@ -188,7 +235,7 @@ def candidates(key, scene, cycle):
         current = scene["lighting"][field]
         step = 0.13
     else:
-        scale = field in transform[3:6]
+        scale = field in transform[3:6] or field in channels
         current = scene["objects"].get(name, {}).get(field, 1 if scale else 0)
         step = 0.042 if scale else 0.032
     return [{key: current + sign * step / (1 + cycle // 4)} for sign in [1, -1]]
@@ -203,11 +250,14 @@ def within_bounds(scene, changes):
             p = scene["poses"][int(name.split(".")[1]) - 1]
             if (
                 abs(value - p[axes.index(field)])
-                > [0.45, 0.18, 0.5, 0.24, 0.18, 0.22, 0.06][axes.index(field)]
+                > [0.67, 0.18, 0.5, 0.24, 0.18, 0.22, 0.06][axes.index(field)]
             ):
                 return False
         elif name == "lighting" or name.startswith("materials."):
             if not 0.45 <= value <= 1.7:
+                return False
+        elif field in channels:
+            if not 0.55 <= value <= 1.8:
                 return False
         elif field in transform[3:6]:
             if not 0.85 <= value <= 1.15:
@@ -217,6 +267,29 @@ def within_bounds(scene, changes):
     return True
 
 
+def regression(prev, curr):
+    if prev["iou"] - curr["iou"] > 0.035:
+        return True
+    if prev["position"] is None:
+        return False
+    if curr["position"] is None or prev["score"] - curr["score"] > 0.025:
+        return True
+    for f, tolerance in (
+        ("width_error", 0.13),
+        ("height_error", 0.13),
+        ("position", 0.035),
+        ("orientation", 0.18),
+        ("finish_error", 0.065),
+    ):
+        if (
+            prev[f] is not None
+            and curr[f] is not None
+            and curr[f] - prev[f] > tolerance
+        ):
+            return True
+    return False
+
+
 def accept(old, new, protected):
     gains = [quality(new[i]) - quality(old[i]) for i in new]
     if protected:
@@ -224,7 +297,11 @@ def accept(old, new, protected):
             if gain < -0.001 or set(new[i]["missing"]) - set(old[i]["missing"]):
                 return 0
             if any(
-                o["iou"] - new[i]["objects"][k]["iou"] > 0.035
+                (
+                    regression(o, new[i]["objects"][k])
+                    if k in priority
+                    else o["iou"] - new[i]["objects"][k]["iou"] > 0.035
+                )
                 for k, o in old[i]["objects"].items()
             ):
                 return 0
@@ -246,6 +323,7 @@ class Coordinator:
         version = digest(
             [
                 e.version,
+                clearances,
                 config,
                 self.initial,
                 agent,
@@ -272,7 +350,7 @@ class Coordinator:
         self.stop = config["stop"]
         self.review = read(PROP / "revisions/review.json")
 
-    def trial(self, proposals):
+    def trial(self, proposals, focus=None):
         run = self.run
         gain = 0
         winner = None
@@ -283,12 +361,47 @@ class Coordinator:
                 continue
             affected = cameras(changes, self.e.reg, self.report)
             trial = apply(run["scene"], changes)
-            new = {str(i): self.e.evaluate(trial, i) for i in affected}
+            if any(
+                k.split(".")[-1] in transform and not k.startswith("camera.")
+                for k in changes
+            ) and not fits_space(trial, self.e.reg):
+                continue
+            # Screen on directly annotated views, then check all connected
+            # views before committing even a one-channel change.
+            new = {}
+            if focus:
+                new = {
+                    str(i): self.e.evaluate(trial, i)
+                    for i in affected
+                    if focus in evidence[str(i)][2]
+                }
+                local = [
+                    m["objects"][focus]["score"]
+                    - run["scores"][i]["objects"][focus]["score"]
+                    for i, m in new.items()
+                ]
+                if not local or sum(local) <= 0:
+                    continue
+                if not accept(
+                    run["scores"],
+                    new,
+                    self.config["scope"].get("protect_other_views", True),
+                ):
+                    continue
+            new.update(
+                {
+                    str(i): self.e.evaluate(trial, i)
+                    for i in affected
+                    if str(i) not in new
+                }
+            )
             delta = accept(
                 run["scores"],
                 new,
                 self.config["scope"].get("protect_other_views", True),
             )
+            if focus and delta:
+                delta += sum(local) / len(local)
             if delta > gain + 1e-6:
                 gain = delta
                 winner = (trial, new, changes, affected)
@@ -299,6 +412,45 @@ class Coordinator:
                 dict(stage=self.stage, changes=changes, affected=affected, gain=gain)
             )
         return gain
+
+    def refit(self):
+        """One optional camera-only pass after validating a geometry fit."""
+        run = self.run
+        if run["completed"] != stages:
+            raise ValueError("Refit requires a validated checkpoint")
+        self.stage = "refit"
+        model = adjusted(self.e.reg, run["scene"])
+        for i in self.ids:
+            name = f"refit/camera.{i:02}"
+            if name in run["progress"]:
+                continue
+            current = run["scores"][str(i)]
+            reason = stopped(self.stop, [current], 0, 0, run["tokens"])
+            keys = {
+                f"camera.{i:02}." + axis: j
+                for j, axis in enumerate(axes)
+                if allows(self.config, f"camera.{i:02}." + axis)
+            }
+            if not keys:
+                reason = reason or "no unlocked parameters"
+            if not reason:
+                pose = np.array(run["scene"]["poses"][i - 1])
+                fit = target_fit(i, pose, current, model)
+                gain = self.trial(
+                    [
+                        {
+                            key: float(pose[j] + a * (fit[j] - pose[j]))
+                            for key, j in keys.items()
+                        }
+                        for a in (1, 0.75, 0.5, 0.25, 0.125)
+                    ]
+                )
+                reason = "accepted" if gain else "no protected improvement"
+                cycles = 1
+            else:
+                cycles = 0
+            run["progress"][name] = dict(cycles=cycles, reason=reason)
+            save(self.path, run)
 
     def optimize(self, stage):
         self.stage = stage
@@ -354,43 +506,39 @@ class Coordinator:
                         fits[i],
                     )
             else:
-                # Rank by observed area and error, then search one coordinate at a time.
-                priority = {}
-                for i in self.ids:
-                    for k, m in run["scores"][str(i)]["objects"].items():
-                        area = (
-                            self.report[str(i)]["visible"].get(k, {}).get("pixels", 0)
-                        )
-                        priority[k] = max(
-                            priority.get(k, 0), (1 - m["iou"]) * math.sqrt(area + 100)
-                        )
-                explicit = self.config["targets"].get("parameters", [])
-                keys.sort(
-                    key=lambda k: (
-                        k not in explicit,
-                        -priority.get(k.rsplit(".", 1)[0], 0),
-                    )
+                # Each observed assembly gets independent convergence and
+                # cycle counters. Unannotated geometry remains a shared search.
+                groups = {}
+                shared = []
+                targeted = any(
+                    self.config["targets"].get(k)
+                    for k in ("objects", "components", "parameters")
                 )
-                # Resolve each explicitly selected component separately. Balanced searches
-                # the highest-impact coordinate across the property at each stage.
-                target = self.config["targets"]
-                chosen = set(target.get("objects", []) + target.get("components", []))
-                chosen.update(k.rsplit(".", 1)[0] for k in explicit)
-                if chosen and self.config["scope"]["mode"] != "global":
-                    groups = {k.rsplit(".", 1)[0] for k in keys}
-                    for obj in sorted(groups):
-                        self.iterate(
-                            stage + "/" + obj,
-                            self.ids,
-                            [k for k in keys if k.rsplit(".", 1)[0] == obj],
-                        )
-                else:
-                    self.iterate(stage, self.ids, keys)
+                for key in keys:
+                    obj = key.rsplit(".", 1)[0]
+                    if obj in priority or targeted:
+                        groups.setdefault(obj, []).append(key)
+                    elif not any(
+                        contains(obj, k) or contains(k, obj) for k in priority
+                    ):
+                        shared.append(key)
+                for obj, params in groups.items():
+                    direct = [i for i in self.ids if obj in evidence[str(i)][2]]
+                    self.iterate(
+                        stage + "/" + obj,
+                        direct or self.ids,
+                        params,
+                        focus=obj if direct and obj in priority else None,
+                    )
+                if shared:
+                    observed = {k for i in self.ids for k in evidence[str(i)][2]}
+                    shared.sort(key=lambda k: k.rsplit(".", 1)[0] not in observed)
+                    self.iterate(stage, self.ids, shared)
         run["completed"].append(stage)
         save(self.path, run)
         print(stage, len(run["history"]), "accepted", flush=True)
 
-    def iterate(self, name, ids, keys, fit=None):
+    def iterate(self, name, ids, keys, fit=None, focus=None):
         run = self.run
         progress = run["progress"].setdefault(name, dict(cycles=0, stale=0))
         while not progress.get("reason"):
@@ -410,7 +558,39 @@ class Coordinator:
                 progress["reason"] = reason or "no unlocked parameters"
                 break
             if fit is not None and cycle == 0:
-                proposals = [{k: fit[axes.index(k.split(".")[-1])] for k in keys}]
+                pose = run["scene"]["poses"][ids[0] - 1]
+                proposals = [
+                    {
+                        k: pose[j] + a * (fit[j] - pose[j])
+                        for k in keys
+                        for j in [axes.index(k.split(".")[-1])]
+                    }
+                    for a in (1, 0.75, 0.5, 0.25, 0.125)
+                ]
+            elif focus and self.stage == "materials":
+                objects = [run["scores"][str(i)]["objects"][focus] for i in ids]
+                values = run["scene"]["objects"].get(focus, {})
+                changes = {}
+                for key in keys:
+                    field = key.split(".")[-1]
+                    j = channels.index(field)
+                    ratios = [
+                        (m["reference_rgb"][j] + 12) / (m["render_rgb"][j] + 12)
+                        for m in objects
+                        if m["render_rgb"]
+                    ]
+                    if ratios:
+                        value = values.get(field, 1) * median(ratios) ** (
+                            1.5 / (1 + cycle)
+                        )
+                        changes[key] = max(0.55, min(1.8, value))
+                proposals = (
+                    [changes]
+                    if changes
+                    else candidates(keys[cycle % len(keys)], run["scene"], cycle)
+                )
+            elif focus:
+                proposals = candidates(keys[cycle % len(keys)], run["scene"], cycle)
             else:
                 fields = {
                     "calibration": ["vfov", "yaw", "pitch", "x", "z", "y", "roll"],
@@ -424,7 +604,7 @@ class Coordinator:
                 choices = [k for k in keys if k.endswith("." + preferred)] or keys
                 key = choices[(cycle // len(fields)) % len(choices)]
                 proposals = candidates(key, run["scene"], cycle)
-            gain = self.trial(proposals)
+            gain = self.trial(proposals, focus)
             progress["cycles"] += 1
             progress["stale"] = (
                 progress["stale"] + 1

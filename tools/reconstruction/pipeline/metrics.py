@@ -10,6 +10,7 @@ from scipy.spatial.transform import Rotation
 
 evidence = read(PROP / "annotations/evidence.json")
 landmarks = read(PROP / "annotations/landmarks.json")
+priority = read(PROP / "annotations/priority.json")
 cv.setNumThreads(1)
 
 
@@ -143,6 +144,48 @@ def family(reg, key):
     ]
 
 
+def measurements(ref, pred, original, image):
+    x, y, w, h = bbox(ref)
+    X, Y, W, H = bbox(pred)
+    common = ref & pred
+    # Sample the same interior pixels whenever possible. Avoid shaded
+    # background and anti-aliased edges of narrow metalwork.
+    interior = cv.erode(common.astype("uint8"), np.ones((3, 3), "uint8")).astype(bool)
+    sample = interior if interior.sum() >= 24 else common
+    rgb = lambda im: np.median(im[sample], axis=0)[::-1].tolist()
+    reference = rgb(original) if sample.sum() >= 12 else None
+    rendered = rgb(image) if reference else None
+    return dict(
+        reference_box=[x, y, w, h],
+        render_box=[X, Y, W, H],
+        width_error=abs(np.log(W / w)) if W else None,
+        height_error=abs(np.log(H / h)) if H else None,
+        reference_rgb=reference,
+        render_rgb=rendered,
+        finish_error=float(np.abs(np.subtract(reference, rendered)).mean() / 255)
+        if reference
+        else None,
+    )
+
+
+def object_score(m):
+    if m["position"] is None:
+        return 0.0
+    # Orientation from second moments is unstable for near-square objects.
+    w, h = m["reference_box"][2:]
+    angle_weight = min(1, 3 * abs(w - h) / (w + h))
+    return float(
+        0.35 * m["iou"]
+        + 0.12 * np.exp(-6 * m["position"])
+        + 0.12 * np.exp(-m["width_error"])
+        + 0.12 * np.exp(-m["height_error"])
+        + 0.09 * (1 - angle_weight * np.sin(m["orientation"]))
+        + 0.14
+        * (1 - (m["finish_error"] if m["finish_error"] is not None else m["color"]))
+        + 0.06 * m["texture"]
+    )
+
+
 def compare(reg, i, pose, image, mask, region=None):
     title, issue, objects, reflection = evidence[str(i)]
     h, w = mask.shape
@@ -184,6 +227,7 @@ def compare(reg, i, pose, image, mask, region=None):
         delta = angle(ref) - angle(pred)
         details[name] = dict(
             iou=float(iou(ref, pred)),
+            **measurements(ref, pred, original, image),
             position=float(
                 np.hypot(x + a / 2 - X - A / 2, y + b / 2 - Y - B / 2) / np.hypot(w, h)
             )
@@ -193,6 +237,10 @@ def compare(reg, i, pose, image, mask, region=None):
             orientation=float(abs(np.arcsin(np.sin(delta)))) if A else None,
             **appearance(original[y : y + b, x : x + a], image[y : y + b, x : x + a]),
         )
+        details[name]["score"] = object_score(details[name])
+    scores = [v["score"] for k, v in details.items() if k in priority]
+    full["detail"] = float(np.mean(scores)) if scores else full["ssim"]
+    full["worst_detail"] = min(scores, default=full["ssim"])
     full["missing"] = [k for k, v in details.items() if v["position"] is None]
     counts = np.bincount(mask.ravel(), minlength=len(reg) + 1)
     full["unexpected"] = [
@@ -207,13 +255,18 @@ def compare(reg, i, pose, image, mask, region=None):
 
 def quality(m):
     return (
-        0.22 * m["structural"]
-        + 0.23 * m["ssim"]
-        + 0.21 * m["silhouette_iou"]
-        + 0.12 * m["edge"]
-        + 0.12 * (1 - m["color"])
-        + 0.06 * m["texture"]
-        + 0.04 * m["shadow"]
-        - 0.00025 * (m["landmark_px"] or 0)
-        - 0.003 * m["line_error"]
+        0.27 * m["detail"]
+        + 0.08 * m["worst_detail"]
+        + 0.65
+        * (
+            0.22 * m["structural"]
+            + 0.23 * m["ssim"]
+            + 0.21 * m["silhouette_iou"]
+            + 0.12 * m["edge"]
+            + 0.12 * (1 - m["color"])
+            + 0.06 * m["texture"]
+            + 0.04 * m["shadow"]
+            - 0.00025 * (m["landmark_px"] or 0)
+            - 0.003 * m["line_error"]
+        )
     )

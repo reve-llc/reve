@@ -9,10 +9,8 @@ def classify(m, center, size):
     if x > 35:
         if y > 2.55:
             return "entrance.roof"
-        if x < 38.55 and abs(z - 0.67) < 1.2 and m != "porch":
-            return "entrance.door"
-        if z < -1.4 and y > 0.3 and m != "porch":
-            return "entrance.windows"
+        if m == "stone" or m == "doormat" or m == "utility":
+            return "entrance.paving"
         return "entrance." + (
             "walls" if m == "porch" else "paving" if y < 0.1 else "planting"
         )
@@ -46,6 +44,23 @@ def classify(m, center, size):
         if x < 18.85 and z < -0.95 and w < 0.7:
             return r + "ladder"
         return r + "shelves"
+    if m == "dayglass":
+        if x > 12.8:
+            return "suite-bath.shower-window"
+        if x > 11.5:
+            return "suite-bath.window"
+        if x < 6.2:
+            return "bedroom.window"
+    if 6.1 < x < 6.45 and -10.8 < z < -7.75:
+        return "bedroom.air-conditioner" if y > 2.8 else "bedroom.window"
+    if (
+        6.35 < x < 9.9
+        and z < -10.6
+        and (abs(x - 6.756) < 0.32 or abs(x - 9.472) < 0.32)
+        and h < 1.1
+        and w < 0.65
+    ):
+        return "bedroom.lamps." + ("left" if x < 8 else "right")
     if m == "grass":
         return "terrace.lawn"
     if -4.4 < x < 0.91 and -5.3 < z < 3.5 and y < 0.71 and h < 1:
@@ -99,18 +114,24 @@ def classify(m, center, size):
         return "suite-bath.trim"
     if z < -6.96:
         if x < 6.48:
-            return "bedroom.blinds"
+            return "bedroom.trim"
         if z > -8.75:
-            return "bedroom." + ("plant" if 7.4 < x < 8.4 else "shelves")
+            return "bedroom." + (
+                "plant" if 7.4 < x < 8.4 else "trim"
+            )
         if y > 1.31:
             return "bedroom.decor"
         if 7.02 < x < 9.21:
             return "bedroom.bed." + ("pillows" if y > 0.72 else "base")
-        return "bedroom.nightstands"
+        return "bedroom.trim"
     if z < -3.58:
         if x > 10.48:
             return "shell.partition"
-        return "office." + ("desk" if z < -5.21 else "shelves")
+        if 8.38 < x < 10.5 and -5.1 < z < -4.31 and y < 2.48 and d < 0.77:
+            return "office.shelves"
+        if z < -5.21 and 7.44 < x < 9.4 and y < 1.3:
+            return "office.desk"
+        return "office.trim"
     if z < 1.91:
         if m == "rug":
             return "living-room.rug"
@@ -131,7 +152,9 @@ def classify(m, center, size):
                 part = "cushion-%02d" % (1 if z < -1.5 else 2 if z < -0.83 else 3)
             return "living-room.sectional." + part
         if x > 12.65:
-            return "living-room.door"
+            return "living-room.jamb"
+        if x > 10.5 and z > 0.12:
+            return "living-room.lamp" if x > 12.22 else "living-room.trim"
         if x > 10.53:
             return "living-room." + ("bench" if z > 0.12 else "cabinet")
         if 8.82 < x < 10.1 and -3.45 < z < 0.31 and y < 0.4:
@@ -140,27 +163,29 @@ def classify(m, center, size):
             return "living-room.media"
         if x > 8.6 or y > 1.2 or z < -2.85:
             return "living-room.trim"
-        return "living-room." + ("coffee-table" if z < -1.24 else "chair")
+        return "living-room." + ("coffee-table" if z < -1.24 else "trim")
     if x > 10.68 and z < 3:
-        return "living-room.console"
+        return "living-room.trim"
     if x < 8.32:
         if x < 6.39:
             return "dining.prints"
         if z > 6:
-            return "dining.hutch"
+            return "dining.trim"
         return "dining." + ("chairs" if m in ("meshback", "charcoal") else "table")
     if 8.61 < x < 11.26 and 3.62 < z < 5.67 and y < 1.8:
         if (z < 4.38 or (z < 4.66 and m in ("meshback", "charcoal"))) and m not in (
             "milled",
             "lacquer",
         ):
-            return "kitchen.stools"
+            return "kitchen.oven"
         if z > 5.38 and w < 0.54 and y < 0.96:
             num = 1 + 3 * round((x - 9.21) / 0.506) + round((y - 0.378) / 0.244)
             return f"kitchen.island.drawer-{num:02}." + (
                 "handle" if m != "lacquer" else "front"
             )
-        return "kitchen.island." + ("countertop" if y >= 1 else "frame")
+        return "kitchen.island." + (
+            "hob" if y > 1.045 else "countertop" if y >= 1 else "frame"
+        )
     if x < 9.59 and z > 7.1:
         return "kitchen.refrigerator." + (
             "upper-door" if y > 1.54 else "lower-door" if z < 7.54 else "body"

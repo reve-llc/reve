@@ -58,9 +58,24 @@ def summary(before, after, run):
             .get("reason", "outside target"),
             before={
                 k: before[str(i)]["metrics"][k]
-                for k in ("ssim", "silhouette_iou", "structural")
+                for k in (
+                    "ssim",
+                    "silhouette_iou",
+                    "structural",
+                    "detail",
+                    "worst_detail",
+                )
             },
-            after={k: m[k] for k in ("ssim", "silhouette_iou", "structural")},
+            after={
+                k: m[k]
+                for k in (
+                    "ssim",
+                    "silhouette_iou",
+                    "structural",
+                    "detail",
+                    "worst_detail",
+                )
+            },
             issue=evidence[str(i)][1],
         )
     return dict(
@@ -103,6 +118,7 @@ def main():
             "optimize",
             "review",
             "resume",
+            "refit",
             "build",
         ],
     )
@@ -131,9 +147,9 @@ def main():
     cfg = job(args.config, reg)
     version = fingerprint()
     path = WORK / "checkpoint.json"
-    if action == "resume":
+    if action in ("resume", "refit"):
         if not path.exists():
-            raise ValueError("No interrupted run")
+            raise ValueError("No checkpoint available")
         cfg = read(path)["config"]
         if read(path).get("use_agent") and not args.agent:
             raise ValueError("Resume with the same local adapter")
@@ -141,9 +157,12 @@ def main():
         if path.exists():
             path.replace(WORK / "previous.json")
     accepted = read(PROP / "revisions/accepted.json")
-    initial = baseline()
+    initial = read(PROP / "revisions/balanced.json")["scene"]
+    # Preserve the previous optical pose in the provisional bath inset.
+    for axis, offset in enumerate((38.21, -0.112, 8.68)):
+        initial["poses"][13][axis] += offset
     if (
-        action in ("optimize", "calibrate", "resume")
+        action in ("optimize", "calibrate", "resume", "refit")
         and cfg.get("preset") != "Balanced"
     ):
         initial = accepted["scene"]
@@ -158,6 +177,8 @@ def main():
                 ev, cfg, before, path, initial, args.agent, args.reserve
             )
             run = coordinator.run
+            if action == "refit":
+                coordinator.refit()
             for stage in stages[:-1]:
                 coordinator.optimize(stage)
                 if stage == (

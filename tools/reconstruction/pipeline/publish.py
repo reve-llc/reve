@@ -10,7 +10,21 @@ from scene import info, order, state
 
 def adjusted(reg, scene):
     accepted = copy.deepcopy(reg)
-    for k, values in state(scene, reg)["transforms"].items():
+    params = state(scene, reg)
+    for key, r in accepted.items():
+        if "profile" not in r:
+            continue
+        profile = r["profile"]
+        axis = np.deg2rad(profile.get("axis", 0))
+        c, s = np.cos(axis), np.sin(axis)
+        transform = np.array(params["transforms"].get(key, np.eye(4))).reshape(4, 4).T
+        basis = transform[:3, :3] @ [[c, 0, s], [0, 1, 0], [-s, 0, c]]
+        profile["local_size"] = (
+            profile["local_size"] * np.linalg.norm(basis, axis=0)
+        ).tolist()
+        profile["yaw"] = float(np.rad2deg(np.arctan2(-basis[2, 0], basis[0, 0])))
+        profile["rgb_gain"] = params["tints"].get(key, [1, 1, 1])
+    for k, values in params["transforms"].items():
         m = np.array(values).reshape(4, 4).T
         r = accepted[k]
         r["center"] = (m @ np.r_[r["center"], 1])[:3].tolist()
@@ -45,6 +59,7 @@ def bundle(before, after, run, config, initial):
             before=before,
             after=after,
             base=adjusted(reg, initial),
+            base_materials=initial["materials"],
             config={k: config[k] for k in ("property", "targets", "scope", "stop")},
         ),
     )

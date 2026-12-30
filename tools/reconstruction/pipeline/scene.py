@@ -7,7 +7,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 from geometry import OUT, PROP, WORK, read, save
-from metrics import bbox, compare, optics, photo
+from metrics import bbox, compare, optics, photo, priority
 from scipy.spatial.transform import Rotation
 
 info = read(PROP / "property.json")
@@ -25,28 +25,47 @@ def baseline():
     )
 
 
+channels = ("red", "green", "blue")
+
+
 def state(scene, reg):
     matrices = {}
+    tints = {}
+    names = sorted(scene["objects"], key=len)
     for k, r in reg.items():
         t = np.eye(4)
-        for name in sorted(scene["objects"], key=len):
+        tint = np.ones(3)
+        for name in names:
             if k != name and not k.startswith(name + "."):
                 continue
             params = scene["objects"][name]
             pivot = np.array(reg[name]["center"])
             pivot[1] -= reg[name]["size"][1] / 2
+            profile = priority.get(name, {})
+            tint *= [params.get(c, 1) for c in channels]
+            if not set(params).intersection(transform):
+                continue
+            pivot = np.array(profile.get("pivot", pivot))
             m = np.eye(4)
-            m[:3, :3] = Rotation.from_euler(
-                "y", params.get("yaw", 0)
-            ).as_matrix() @ np.diag([params.get(a, 1) for a in transform[3:6]])
+            axis = np.deg2rad(profile.get("axis", 0))
+            m[:3, :3] = (
+                Rotation.from_euler("y", axis + params.get("yaw", 0)).as_matrix()
+                @ np.diag([params.get(a, 1) for a in transform[3:6]])
+                @ Rotation.from_euler("y", -axis).as_matrix()
+            )
             m[:3, 3] = (
                 pivot + [params.get(a, 0) for a in transform[:3]] - m[:3, :3] @ pivot
             )
             t = t @ m
+        if (tint != 1).any():
+            tints[k] = tint.tolist()
         if not np.array_equal(t, np.eye(4)):
             matrices[k] = t.T.ravel().tolist()
     return dict(
-        materials=scene["materials"], lighting=scene["lighting"], transforms=matrices
+        materials=scene["materials"],
+        lighting=scene["lighting"],
+        transforms=matrices,
+        tints=tints,
     )
 
 

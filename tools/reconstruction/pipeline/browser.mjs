@@ -59,7 +59,11 @@ try {
     await photo.scrollIntoViewIfNeeded();
     const { x, y, width: w, height: h } = await photo.boundingBox();
     await p.mouse.click(x + w * 0.36, y + h * 0.78);
-    assert.equal(await p.inputValue("#objects"), "dining.chairs");
+    assert.equal(await p.inputValue("#objects"), "dining.chairs.south");
+    assert.match(await p.innerText("#object"), /Local W × H × D/);
+    assert.match(await p.innerText("#object"), /Yaw/);
+    assert.ok(await p.locator('[data-key="bedroom.nightstands.left"]').count());
+    assert.ok(await p.locator('[data-key="window-bath.window"]').count());
     await p.locator('[data-key="kitchen.island"]').click();
     assert.equal(await p.inputValue("#objects"), "kitchen.island");
     assert.ok(await p.locator("#matches").count());
@@ -86,7 +90,13 @@ try {
     assert.equal(data.targets.regions[8].length, 4);
     await p.click("#results");
     assert.equal(await p.locator("#table article").count(), 14);
-    await p.click("#report .close");
+    const room = p.locator("#table article").first();
+    await room.locator("summary").click();
+    await room.locator('[data-observation="kitchen.island"]').click();
+    assert.equal(await p.inputValue("#objects"), "kitchen.island");
+    assert.equal(await p.locator("#regions polygon").count(), 2);
+    assert.equal(await p.locator("#object .sample").count(), 2);
+    await p.locator('[data-shot="8"]').click();
     await p.click("#walk");
     await p.waitForSelector("body:not(.loading) #tour", { timeout: 90000 });
     assert.match(p.url(), /shot=8/);

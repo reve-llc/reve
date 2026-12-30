@@ -1,4 +1,6 @@
 import { instrument } from "./adapter.mjs";
+import { windowBath } from "./window-bath.mjs";
+import { fixtures } from "./fixtures.mjs";
 import fs from "node:fs";
 import z from "node:zlib";
 import { execFileSync } from "node:child_process";
@@ -71,6 +73,18 @@ function frame(pos, angle, make) {
   make();
   origin = old;
 }
+// Store vertex ranges before batching so adjoining surfaces can have
+// independent identities even when they share a finish and welded seams.
+let assembly = null;
+function tag(id, build) {
+  const prev = assembly;
+  assembly = id;
+  try {
+    build();
+  } finally {
+    assembly = prev;
+  }
+}
 function add(m, g, at, rot = [], tint = 1, uvfn) {
   if (!g.index) {
     g.deleteAttribute("uv");
@@ -96,8 +110,9 @@ function add(m, g, at, rot = [], tint = 1, uvfn) {
     (at[1] > 3 ? 1 : 0) +
     ":" +
     Math.floor((center.z + 4) / 6);
-  let a = (group[key] ??= { m, wing, pos: [], index: [] });
+  let a = (group[key] ??= { m, wing, pos: [], index: [], ranges: [] });
   const off = a.pos.length;
+  if (assembly) a.ranges.push([off, p.count, assembly]);
   for (let i = 0; i < p.count; i++) {
     const xyz = [p.getX(i), p.getY(i), p.getZ(i)],
       nor = [no.getX(i), no.getY(i), no.getZ(i)];
@@ -277,7 +292,8 @@ function old() {
 function write() {
   old();
   let before = layout.length;
-  for (const { m, wing: delta, pos, index } of Object.values(group)) {
+  const labels = {};
+  for (const { m, wing: delta, pos, index, ranges } of Object.values(group)) {
     const n = pos.length,
       b = Buffer.alloc(n * 25);
     let start = 0;
@@ -293,10 +309,12 @@ function write() {
       }
       start += k * n;
     }
+    if (ranges.length) labels[layout.length] = ranges;
     save(m, b, n, index);
     if (delta) layout.at(-1).push(delta);
     extra += n;
   }
+  fs.writeFileSync("../.work/labels.json", JSON.stringify(labels));
   const base = "./source/";
   fs.writeFileSync("../.work/staging.bin", Buffer.concat(out));
   fs.writeFileSync("../.work/staging.json", JSON.stringify(layout));
@@ -673,6 +691,17 @@ function shellPart(p) {
   )
     return null;
   if (id === 242 || key === "62.25698") return null;
+  // Remove only the old stand carcasses. Keep the lamps and the bed.
+  if (
+    z < -7.04 &&
+    z > -7.74 &&
+    y < 0.675 &&
+    w < 0.68 &&
+    d < 0.65 &&
+    (abs(x - 6.756) < 0.32 || abs(x - 9.472) < 0.32) &&
+    !["wall", "white"].includes(name)
+  )
+    return null;
   if (
     x > 1.97 &&
     x < 4.45 &&
@@ -965,7 +994,9 @@ function joinery() {
     box("reveal", x, 0.563, 5.129, 0.003, 0.815, 0.002);
   box("reveal", 10.117, 0.985, 5.134, 2.456, 0.014, 0.019, 0.003);
   for (let i = 0; i < 3; i++)
-    stool(9.315 + 0.806 * i, 4.446, [0.037, -0.013, -0.044][i]);
+    tag("kitchen.stools.seat-" + (i + 1), () =>
+      stool(9.245 + 0.806 * i, 4.446, [0.037, -0.013, -0.044][i]),
+    );
 }
 function stool(x, z, a) {
   frame([x, 0.114, z], a, () => {
@@ -1849,8 +1880,8 @@ function service() {
       );
     box("chalk", 1.354, i, -1.562, 0.998, 0.043, 0.324, 0.004);
   }
-  box("paint", 0.13, 1.42, -1.45, 0.106, 2.84, 0.583, 0.003);
-  box("milled", 1.011, 0.904, -1.453, 1.96, 0.044, 0.574, 0.004, "fffbec");
+  box("paint", 0.13, 0.45, -1.45, 0.106, 0.9, 0.583, 0.003);
+  box("lacquer", 1.011, 0.904, -1.453, 1.96, 0.044, 0.574, 0.004, "fffbec");
   for (let s of [0, 1])
     box("chalk", 0.483 + s * 0.508, 0.8, -1.447, 0.47, 0.226, 0.415, 0.056);
   tube(
@@ -1885,8 +1916,8 @@ function service() {
       0.003,
       0.413,
     );
-  frame([-0.552, 0.006, -1.242], -0.03, () => {
-    box("aluminium", 0, 0.496, 0, 0.728, 0.977, 0.724, 0.027, 1.46);
+  frame([-0.552, 0.006, -1.242], -0.13, () => {
+    box("lacquer", 0, 0.496, 0, 0.728, 0.977, 0.724, 0.027, 1.46);
     box("lacquer", 0, 0.967, 0, 0.733, 0.083, 0.732, 0.014);
     box("paint", 0, 1.009, 0.045, 0.648, 0.019, 0.51, 0.009, 0.79);
     box("lacquer", 0, 1.072, -0.284, 0.717, 0.19, 0.158, 0.037);
@@ -2091,46 +2122,7 @@ function bathAnnex() {
   wing = 0;
 }
 mat("storm", "363943", 0.41, 0.14, 0.39);
-function entryDoor(x, y, z, a) {
-  frame([x, y, z], a, () => {
-    box("storm", 0, 1.157, 0, 1.587, 2.314, 0.08, 0.008);
-    for (let k of [-1, 1])
-      box("enamel", k * 0.805, 1.187, 0, 0.061, 2.378, 0.143);
-    box("enamel", 0, 2.346, 0, 1.58, 0.068, 0.143);
-    for (let j = 0; j < 5; j++) {
-      let side = j % 2 ? -1 : 1;
-      for (let i of [-1, 1]) {
-        let w = i === side ? 0.39 : 0.913;
-        box(
-          "enamel",
-          i * (0.688 - w / 2),
-          0.276 + 0.432 * j,
-          0.042,
-          w,
-          0.308,
-          0.014,
-          0.003,
-        );
-        box(
-          "storm",
-          i * (0.688 - w / 2),
-          0.276 + 0.432 * j,
-          0.052,
-          w - 0.034,
-          0.28,
-          0.013,
-          0.002,
-          0.92,
-        );
-      }
-    }
-    for (let k of [-1, 1])
-      cyl("bowl", -0.471, 1.167 + k * 0.426, 0.097, 0.022, 0.095, 1, Z);
-    cyl("aluminium", -0.471, 1.167, 0.151, 0.019, 1.021);
-    cyl("nickel", -0.738, 1.095, 0.051, 0.026, 0.029, 1, Z);
-    box("doormat", 0, 0.012, 0.444, 1.054, 0.021, 0.612, 0.004);
-  });
-}
+const detail = fixtures({ box, cyl, line, frame, mat, tag });
 function arrival() {
   wing = 40;
   box("porch", -1.884, 1.409, 0.614, 0.179, 2.818, 4.104);
@@ -2145,19 +2137,12 @@ function arrival() {
   box("doormat", 3.045, -0.236, -3.418, 4.86, 0.229, 4.233);
   box("porch", 3.371, 0.74, -5.451, 5.675, 1.976, 0.216);
   box("porch", 5.318, 0.741, -2.264, 0.18, 2.201, 6.244);
-  entryDoor(-1.744, 0, 0.667, PI / 2);
+  detail.front();
   for (let j = 0; j < 3; j++)
     plant(-1.382 + 0.179 * j, 0.001, -0.634 - j * 0.209, 1.31 - j * 0.123);
   box("charcoal", -1.712, 2.108, -0.702, 0.182, 0.184, 0.147, 0.014);
   for (let k of [-1, 1])
     box("porch", -1.615, 2.049 + k * 0.021, -0.702, 0.004, 0.009, 0.139);
-  for (let j = 0; j < 2; j++)
-    frame([0.69, 1.609, -2.337 - j * 1.676], PI / 2, () => {
-      box("chalk", 0, 0, 0, 1.306, 1.137, 0.066);
-      box("glass", 0, 0, 0.041, 1.246, 1.077, 0.031);
-      for (let i = -8; i <= 8; i++)
-        box("chalk", i * 0.075, 0, 0.088, 0.016, 1.108, 0.018);
-    });
   box("paint", -1.526, 2.729, 0.387, 1.224, 0.091, 4.57);
   box("paint", -0.912, 2.783, 0.384, 0.098, 0.157, 4.57);
   for (let i = 0; i < 11; i++)
@@ -2256,12 +2241,17 @@ changes.push((js) =>
       "let O=[L,A,U,N,D,cooler];",
       "let silver=Bs(.542,1.179," +
         JSON.stringify(mshader) +
-        ",t?320:640);silver.position.set(28.957,1.636,.451);silver.rotation.y=Math.PI/2;let O=[L,A,U,N,D,cooler,silver];",
+        ",t?320:640);silver.position.set(28.957,1.636,.451);silver.rotation.y=Math.PI/2;let wide=Bs(1.837,1.14," +
+        JSON.stringify(mshader) +
+        ",t?320:640);wide.position.set(51.177,1.605,.124);wide.rotation.y=-Math.PI/2;let O=[L,A,U,N,D,cooler,silver,wide];",
     )
-    .replace("Ze=new Map([[cooler", "Ze=new Map([[silver,[.01,.01]],[cooler")
+    .replace(
+      "Ze=new Map([[cooler",
+      "Ze=new Map([[wide,[.01,.01]],[silver,[.01,.01]],[cooler",
+    )
     .replace(
       "cooler.visible=W>5.6",
-      "silver.visible=W>28.96&&W<32,cooler.visible=W>5.6&&W<14",
+      "wide.visible=W>46,silver.visible=W>28.96&&W<32,cooler.visible=W>5.6&&W<14",
     )
     .replace("U.visible=W>2", "U.visible=W>2&&W<14")
     .replace("N.visible=W>9.61", "N.visible=W>9.61&&W<14")
@@ -2273,7 +2263,7 @@ changes.push((js) =>
     )
     .replace(
       "n.toneMappingExposure=(.96",
-      "n.toneMappingExposure=W>35.?1.42:W>15.?1.86:(.96",
+      "n.toneMappingExposure=W>46.?1.99:W>35.?1.42:W>15.?1.86:(.96",
     ),
 );
 mat("sage", "c5ccc0", 0.78, 0, 0, "", ["white_stucco", 0.23, 1.47]);
@@ -2386,59 +2376,47 @@ mat(
   ["rough_linen", 0.74, 2.7],
 );
 function mainDetail() {
-  frame([7.162, 0.114, 7.841], PI, () => {
-    for (let i of [-1, 1])
-      for (let k of [-1, 1])
-        box("chalk", 0.45 * i, 0.441, k * 0.213, 0.041, 0.88, 0.048, 0.004);
-    for (let y of [0.134, 0.466, 0.86])
-      box("milled", 0, y, 0, 1.032, 0.036, 0.544, 0.003);
-    box("chalk", 0, 0.748, 0, 0.902, 0.173, 0.403, 0.004);
-    cyl("nickel", 0, 0.747, 0.216, 0.019, 0.04, 1, Z);
-    box("lacquer", -0.035, 1.039, 0, 0.692, 0.322, 0.388, 0.015);
-    box("glass", 0.021, 1.039, 0.194, 0.519, 0.247, 0.012, 0.005);
-    box("chalk", -0.255, 1.043, 0.204, 0.019, 0.25, 0.023, 0.003);
-    for (let y of [0.992, 1.099])
-      cyl("chalk", -0.327, y, 0.205, 0.033, 0.026, 1, Z);
-    for (let i = 0; i < 6; i++) plate(0.081, 1.206 + 0.02 * i, 0, 0.137);
-    box("doormat", 0.184, 0.277, -0.02, 0.377, 0.236, 0.369, 0.022);
-    box("milled", 0, 1.715, -0.183, 1.344, 0.038, 0.293, 0.003);
-    for (let j = 0; j < 3; j++)
-      plant(-0.432 + j * 0.403, 1.735, -0.16, 0.674 + j * 0.098);
-  });
+  tag("dining.hutch", () =>
+    frame([7.162, 0.114, 7.841], PI, () => {
+      for (let i of [-1, 1])
+        for (let k of [-1, 1])
+          box("chalk", 0.45 * i, 0.441, k * 0.213, 0.041, 0.88, 0.048, 0.004);
+      for (let y of [0.134, 0.466, 0.86])
+        box("milled", 0, y, 0, 1.032, 0.036, 0.544, 0.003);
+      box("chalk", 0, 0.748, 0, 0.902, 0.173, 0.403, 0.004);
+      cyl("nickel", 0, 0.747, 0.216, 0.019, 0.04, 1, Z);
+      box("lacquer", -0.035, 1.039, 0, 0.692, 0.322, 0.388, 0.015);
+      box("glass", 0.021, 1.039, 0.194, 0.519, 0.247, 0.012, 0.005);
+      box("chalk", -0.255, 1.043, 0.204, 0.019, 0.25, 0.023, 0.003);
+      for (let y of [0.992, 1.099])
+        cyl("chalk", -0.327, y, 0.205, 0.033, 0.026, 1, Z);
+      for (let i = 0; i < 6; i++) plate(0.081, 1.206 + 0.02 * i, 0, 0.137);
+      box("doormat", 0.184, 0.277, -0.02, 0.377, 0.236, 0.369, 0.022);
+      box("milled", 0, 1.715, -0.183, 1.344, 0.038, 0.293, 0.003);
+      for (let j = 0; j < 3; j++)
+        plant(-0.432 + j * 0.403, 1.735, -0.16, 0.674 + j * 0.098);
+    }),
+  );
   // Plantation shade and air conditioner above the bedroom's garden opening
-  box("paint", 6.168, 0.47, -5.654, 0.095, 0.716, 2.918, 0.006);
-  box("chalk", 6.194, 0.833, -5.654, 0.171, 0.057, 2.908, 0.006);
-  for (let i = 0; i < 13; i++)
-    box(
-      "blind",
-      6.181,
-      0.921 + i * 0.133,
-      -5.65,
-      0.023,
-      0.096,
-      2.838,
-      0.004,
-      1,
-      [0, 0, 0.188],
-    );
-  box("chalk", 6.18, 2.564, -5.65, 0.143, 0.123, 2.846, 0.009);
-  box("lacquer", 6.254, 3.019, -5.65, 0.222, 0.29, 1.15, 0.032);
-  box("reveal", 6.368, 2.943, -5.65, 0.006, 0.044, 0.992);
-  box("chalk", 6.378, 2.946, -5.65, 0.026, 0.017, 1.004, 0.006);
+  box("lacquer", 6.254, 2.766, -5.65, 0.222, 0.29, 1.15, 0.032);
+  box("reveal", 6.368, 2.69, -5.65, 0.006, 0.044, 0.992);
+  box("chalk", 6.378, 2.693, -5.65, 0.026, 0.017, 1.004, 0.006);
   plant(7.51, 1.789, -7.678, 0.76, true);
-  // the opening beside the bedside table
-  box("paint", 10.269, 1.443, -7.17, 0.411, 2.623, 1.197, 0.004);
-  for (let i = 0; i < 6; i++)
-    box(
-      "milled",
-      10.237,
-      0.358 + i * 0.336,
-      -7.146,
-      0.446,
-      0.028,
-      0.676,
-      0.003,
-    );
+  tag("bedroom.shelves", () => {
+    // the opening beside the bedside table
+    box("paint", 10.434, 1.443, -7.17, 0.076, 2.623, 1.197, 0.004);
+    for (let i = 0; i < 6; i++)
+      box(
+        "milled",
+        10.237,
+        0.358 + i * 0.336,
+        -7.146,
+        0.446,
+        0.028,
+        0.676,
+        0.003,
+      );
+  });
   // shower screen, mixer, handheld hose and rectangular head
   box(
     "ash",
@@ -2486,26 +2464,28 @@ function mainDetail() {
     box("chalk", 12.891, 1.9, -6.674 + k * 0.416, 0.04, 1.489, 0.045);
     box("chalk", 11.928 + 0.387 * k, 1.785, -3.514, 0.057, 1.496, 0.057);
   }
-  frame([7.645, 0.123, -0.706], 0.19, () => {
-    for (let x of [-0.332, 0.332]) {
-      line("charcoal", [x, 0.01, -0.298], [x, 0.798, 0.299], 0.014);
-      line("charcoal", [x, 0.01, 0.244], [x, 0.354, -0.263], 0.014);
-      line("charcoal", [x, 0.329, -0.185], [x, 0.332, 0.302], 0.019);
-    }
-    box("meshback", 0, 0.348, 0.07, 0.651, 0.06, 0.529, 0.022, 0.36);
-    box(
-      "meshback",
-      0,
-      0.591,
-      0.264,
-      0.657,
-      0.491,
-      0.056,
-      0.023,
-      0.4,
-      [0.235, 0, 0],
-    );
-  });
+  tag("living-room.chair", () =>
+    frame([7.645, 0.123, -0.706], 0.19, () => {
+      for (let x of [-0.332, 0.332]) {
+        line("charcoal", [x, 0.01, -0.298], [x, 0.798, 0.299], 0.014);
+        line("charcoal", [x, 0.01, 0.244], [x, 0.354, -0.263], 0.014);
+        line("charcoal", [x, 0.329, -0.185], [x, 0.332, 0.302], 0.019);
+      }
+      box("meshback", 0, 0.348, 0.07, 0.651, 0.06, 0.529, 0.022, 0.36);
+      box(
+        "meshback",
+        0,
+        0.591,
+        0.264,
+        0.657,
+        0.491,
+        0.056,
+        0.023,
+        0.4,
+        [0.235, 0, 0],
+      );
+    }),
+  );
 }
 mainDetail();
 mat("sunDoor", "e3edf3", 0.72);
@@ -2514,35 +2494,8 @@ mat("plum", "a29890", 0.61);
 mat("matte", "777a72", 0.661);
 function touchups() {
   // small foyer, its open door and the first section of the sunlit landing
-  frame([12.921, 0.215, 0.456], -0.973, () => {
-    box("storm", 0.55, 1.107, 0, 1.1, 2.212, 0.058, 0.005);
-    for (let k of [-1, 1])
-      for (let j = 0; j < 5; j++) {
-        box(
-          "enamel",
-          0.552,
-          0.239 + j * 0.43,
-          k * 0.029,
-          0.923,
-          0.29,
-          0.018,
-          0.005,
-        );
-        box(
-          "storm",
-          0.552,
-          0.239 + j * 0.43,
-          k * 0.039,
-          0.887,
-          0.26,
-          0.014,
-          0.004,
-        );
-      }
-    cyl("chrome", 0.888, 1.082, -0.091, 0.014, 0.893);
-    for (let y of [0.727, 1.452])
-      cyl("nickel", 0.888, y, -0.065, 0.019, 0.078, 1, Z);
-  });
+  wing = 13;
+  detail.hall();
   wing = 15;
   box("sill", 0.651, 0.073, 1.202, 5.01, 0.098, 4.379);
   box("sunDoor", 2.6, 1.827, 1.048, 0.191, 3.817, 7.69);
@@ -2640,7 +2593,7 @@ changes.push((js) =>
 );
 
 box("matte", 10.623, 1.05, -4.247, 0.084, 0.061, 0.121, 0.004);
-box("blind", 6.161, 2.664, -5.632, 0.028, 0.174, 2.834, 0.004);
+
 for (let k = 0; k < 3; k++)
   stock(
     12.651,
@@ -2659,7 +2612,7 @@ for (let [x, z] of [
 changes.push((js) =>
   js
     .replace(
-      "let O=[L,A,U,N,D,cooler,silver];",
+      "let O=[L,A,U,N,D,cooler,silver,wide];",
       "let hall=Bs(.648,.648," +
         JSON.stringify(
           mshader.replace(
@@ -2667,9 +2620,9 @@ changes.push((js) =>
             "void main(){if(length(point.xy-vec2(11.877,1.552))>.312)discard;",
           ),
         ) +
-        ",t?220:448);hall.position.set(11.877,1.552,2.537);hall.rotation.y=Math.PI;let O=[L,A,U,N,D,cooler,silver,hall];",
+        ",t?220:448);hall.position.set(11.877,1.552,2.537);hall.rotation.y=Math.PI;let O=[L,A,U,N,D,cooler,silver,wide,hall];",
     )
-    .replace("Ze=new Map([[silver", "Ze=new Map([[hall,[.01,.01]],[silver")
+    .replace("Ze=new Map([[wide", "Ze=new Map([[hall,[.01,.01]],[wide")
     .replace(
       "silver.visible=W>",
       "hall.visible=W>5.6&&W<13.1&&ve<2.53&&ve>-6.86,silver.visible=W>",
@@ -2909,87 +2862,101 @@ function dining() {
     for (let [x, z, a] of [
       [0, -0.829, 0],
       [0, 0.826, PI],
-      [-0.457, -0.095, -PI / 2],
-      [0.455, 0.105, PI / 2],
+      [-0.49, -0.095, PI / 2 + 0.11],
+      [0.49, 0.105, -PI / 2 - 0.08],
     ])
-      frame([x, 0, z], a, () => {
-        for (let s of [-0.232, 0.232]) {
-          line("charcoal", [s, 0, 0.244], [s, 0.482, 0.178], 0.013);
-          tube(
-            "charcoal",
-            [
-              [s, 0, -0.303],
-              [s, 0.446, -0.18],
-              [s, 0.938, -0.264],
-            ],
-            0.014,
-          );
-          line("charcoal", [s, 0.466, -0.185], [s, 0.466, 0.196], 0.014);
-        }
-        box("meshback", 0, 0.473, 0.013, 0.456, 0.031, 0.384, 0.013);
-        curvedBack();
-        for (let y of [0.493, 0.906])
-          tube(
-            "charcoal",
-            [
-              [-0.236, y, -0.187 - (y - 0.48) * 0.177],
-              [0, y, -0.217 - (y - 0.48) * 0.177],
-              [0.236, y, -0.187 - (y - 0.48) * 0.177],
-            ],
-            0.014,
-          );
-      });
+      tag(
+        "dining.chairs." +
+          (x < 0 ? "west" : x > 0 ? "east" : z < 0 ? "north" : "south"),
+        () =>
+          frame([x, 0, z], a, () => {
+            for (let s of [-0.232, 0.232]) {
+              line("charcoal", [s, 0, 0.244], [s, 0.482, 0.178], 0.013);
+              tube(
+                "charcoal",
+                [
+                  [s, 0, -0.303],
+                  [s, 0.446, -0.18],
+                  [s, 0.938, -0.264],
+                ],
+                0.014,
+              );
+              line("charcoal", [s, 0.466, -0.185], [s, 0.466, 0.196], 0.014);
+            }
+            box("meshback", 0, 0.473, 0.013, 0.456, 0.031, 0.384, 0.013);
+            curvedBack();
+            for (let y of [0.493, 0.906])
+              tube(
+                "charcoal",
+                [
+                  [-0.236, y, -0.187 - (y - 0.48) * 0.177],
+                  [0, y, -0.217 - (y - 0.48) * 0.177],
+                  [0.236, y, -0.187 - (y - 0.48) * 0.177],
+                ],
+                0.014,
+              );
+          }),
+      );
   });
 }
 function hall() {
-  box("doormat", 11.853, 0.125, 1.277, 1.913, 0.016, 0.914, 0.005);
-  box("milled", 11.387, 0.536, 0.559, 1.626, 0.062, 0.434, 0.01);
+  tag("living-room.mat", () =>
+    box("doormat", 11.78, 0.125, 1.47, 2.32, 0.016, 1.018, 0.005, 1.7),
+  );
+  tag("living-room.bench.seat", () =>
+    box("maple", 11.387, 0.536, 0.559, 1.626, 0.062, 0.434, 0.01),
+  );
   for (let x of [10.781, 12.009])
-    box("milled", x, 0.325, 0.557, 0.091, 0.42, 0.376, 0.006);
-  frame([11.877, 0.122, 2.186], PI, () => {
-    ring("charcoal", 0, 1.43, -0.363, 0.322, 0.013, 1, Z, 64);
-    cyl("aluminium", 0, 1.43, -0.367, 0.32, 0.009, 0.62, Z, 64);
-    for (let i = 0; i <= 5; i++)
-      box(
-        "lacquer",
-        -0.85 + i * 0.34,
-        0.47,
-        -0.157,
-        0.021,
-        0.712,
-        0.334,
-        0.003,
-      );
-    for (let i = 0; i < 3; i++)
-      box("lacquer", 0, 0.115 + i * 0.355, -0.157, 1.72, 0.02, 0.345, 0.003);
-    for (let i = 0; i < 5; i++) {
-      box(
-        i === 2 ? "white" : "lacquer",
-        -0.68 + i * 0.34,
-        0.293,
-        -0.012,
-        0.329,
-        0.331,
-        0.026,
-        0.005,
-      );
-      if (i !== 1 && i !== 4)
+    tag("living-room.bench.legs", () =>
+      box("maple", x, 0.325, 0.557, 0.091, 0.42, 0.376, 0.006),
+    );
+  tag("living-room.console", () =>
+    frame([11.877, 0.122, 2.186], PI, () => {
+      ring("charcoal", 0, 1.43, -0.363, 0.322, 0.013, 1, Z, 64);
+      cyl("aluminium", 0, 1.43, -0.367, 0.32, 0.009, 0.62, Z, 64);
+      for (let i = 0; i <= 5; i++)
         box(
-          "charcoal",
-          -0.68 + i * 0.34,
-          0.646,
-          -0.162,
-          0.319,
-          0.318,
-          0.305,
-          0.008,
+          "lacquer",
+          -0.85 + i * 0.34,
+          0.47,
+          -0.157,
+          0.021,
+          0.712,
+          0.334,
+          0.003,
         );
-      cyl("nickel", -0.68 + i * 0.34, 0.374, 0.004, 0.011, 0.016, 1, Z, 12);
-    }
-    for (let x of [-0.789, 0.789])
-      for (let z of [-0.279, -0.056]) cyl("nickel", x, 0.055, z, 0.019, 0.114);
-    plant(0.671, 0.83, -0.178, 0.638);
-  });
+      for (let i = 0; i < 3; i++)
+        box("lacquer", 0, 0.115 + i * 0.355, -0.157, 1.72, 0.02, 0.345, 0.003);
+      for (let i = 0; i < 5; i++) {
+        box(
+          i === 2 ? "white" : "lacquer",
+          -0.68 + i * 0.34,
+          0.293,
+          -0.012,
+          0.329,
+          0.331,
+          0.026,
+          0.005,
+        );
+        if (i !== 1 && i !== 4)
+          box(
+            "charcoal",
+            -0.68 + i * 0.34,
+            0.646,
+            -0.162,
+            0.319,
+            0.318,
+            0.305,
+            0.008,
+          );
+        cyl("nickel", -0.68 + i * 0.34, 0.374, 0.004, 0.011, 0.016, 1, Z, 12);
+      }
+      for (let x of [-0.789, 0.789])
+        for (let z of [-0.279, -0.056])
+          cyl("nickel", x, 0.055, z, 0.019, 0.114);
+      plant(0.671, 0.83, -0.178, 0.638);
+    }),
+  );
 }
 function office() {
   box("milled", 8.376, 0.86, -6.386, 1.612, 0.054, 0.733, 0.008);
@@ -3091,19 +3058,23 @@ function detailsRoom() {
   cushion("facet", 9.224, 0.774, -2.451, 0.492, 0.472, -1.12, 0.189);
   cushion("linen", 9.244, 0.76, -0.461, 0.462, 0.453, -1.82, -0.076);
   cushion("facet", 9.19, 0.77, -0.739, 0.463, 0.479, -1.982, 0.187);
-  for (let i = 0; i < 4; i++)
-    cushion(
-      i % 2 ? "linen" : "frondPrint",
-      10.786 + 0.368 * i,
-      0.763,
-      0.477,
-      0.439,
-      0.416,
-      0.053 - i * 0.079,
-      0.104 * cos(i * 12.4),
-    );
-  for (let x of [11.18, 11.613])
-    box("blind", x, 0.321, 0.574, 0.413, 0.407, 0.343, 0.009);
+  tag("living-room.bench.cushions", () => {
+    for (let i = 0; i < 4; i++)
+      cushion(
+        i % 2 ? "linen" : "frondPrint",
+        10.786 + 0.368 * i,
+        0.763,
+        0.477,
+        0.439,
+        0.416,
+        0.053 - i * 0.079,
+        0.104 * cos(i * 12.4),
+      );
+  });
+  tag("living-room.bench.bins", () => {
+    for (let x of [11.18, 11.613])
+      box("blind", x, 0.321, 0.574, 0.413, 0.407, 0.343, 0.009);
+  });
   for (let i = 0; i < 3; i++)
     box("chalk", 10.598 + i * 0.106, 1.176, 0.354, 0.091, 0.091, 0.024, 0.006);
   for (let [x, z, s] of [
@@ -3148,11 +3119,13 @@ function detailsRoom() {
   for (let x of [8.923, 9.51])
     box("ash", x, 0.187, -4.735, 0.448, 0.107, 0.36, 0.009);
   // Reveals, an inset door and exposed timber over the entry
-  frame([10.47, 0.115, -1.617], -0.41, () => {
-    box("lacquer", 0.427, 1.106, 0, 0.855, 2.211, 0.053, 0.007);
-    cyl("nickel", 0.748, 1.011, 0.066, 0.021, 0.101, 1, Z);
-    cyl("nickel", 0.68, 1.011, 0.112, 0.014, 0.148, 1, X);
-  });
+  tag("living-room.side-door", () =>
+    frame([10.47, 0.115, -1.617], -0.68, () => {
+      box("lacquer", 0.427, 1.106, 0, 0.855, 2.211, 0.053, 0.007);
+      cyl("nickel", 0.748, 1.011, 0.066, 0.021, 0.101, 1, Z);
+      cyl("nickel", 0.68, 1.011, 0.112, 0.014, 0.148, 1, X);
+    }),
+  );
   beam("paint", 11.727, 2.988, 1.252, 2.547, 0.184, 0.122);
   for (let z of [0.52, 0.982, 1.45, 1.925])
     beam("paint", 11.694, 3.166, z, 2.69, 0.154, 0.065);
@@ -3284,12 +3257,34 @@ if (stage >= 3) {
   beam("wall", 11.214, 1.711, 3.633, 0.156, 3.201, 0.244);
   beam("wall", 11.482, 1.683, 3.743, 0.481, 3.14, 0.144);
   beam("chalk", 11.278, 0.178, 3.752, 0.343, 0.131, 0.049);
-  // recessed shelves at the bedside
-  for (let i = 0; i < 5; i++)
-    box("blind", 10.009, 0.374 + i * 0.336, -10.648, 0.26, 0.19, 0.3, 0.031);
+  // Baskets in the built-in beside the bed
+  tag("bedroom.shelves.baskets", () => {
+    for (let i = 0; i < 5; i++)
+      box(
+        i === 3 ? "charcoal" : "doormat",
+        10.204,
+        0.488 + i * 0.336,
+        -10.733,
+        0.315,
+        0.222,
+        0.376,
+        0.014,
+        0.75,
+      );
+    for (let s of [-1, 1])
+      box(
+        "chalk",
+        10.216,
+        1.097,
+        -10.731 + s * 0.355,
+        0.504,
+        1.92,
+        0.053,
+        0.003,
+      );
+    box("chalk", 10.212, 2.05, -10.731, 0.532, 0.12, 0.76, 0.002);
+  });
   beam("lacquer", 8.114, 0.293, -9.09, 2.017, 0.237, 0.073);
-  for (let x of [6.756, 9.472])
-    box("blind", x, 0.406, -10.721, 0.526, 0.414, 0.05, 0.004);
   // The slim glass table's polished edge catches the window
   for (let s of [-1, 1]) {
     box("mist", 7.987 + s * 0.345, 0.487, -1.933, 0.011, 0.031, 1.291, 0.004);
@@ -3325,22 +3320,26 @@ if (stage >= 3) {
     }
     plant(0, 0.962, 0, 0.782);
   });
-  for (let x of [6.251])
-    for (let i = 0; i < 16; i++)
-      box(
-        "blind",
-        x,
-        0.279 + i * 0.124,
-        -9.24,
-        0.034,
-        0.046,
-        2.79,
-        0.004,
-        1,
-        [0, 0, 0.29],
-      );
+  detail.bedroom();
 }
 if (stage >= 3) {
+  // Low white storage bench in the near corner of the bedroom.
+  tag("bedroom.storage-bench", () => {
+    box("lacquer", 8.865, 0.383, -7.465, 1.07, 0.46, 0.766, 0.009);
+    for (let j = 0; j < 4; j++)
+      box(
+        "drawCanvas",
+        8.52 + j * 0.224,
+        0.635 + j * 0.007,
+        -7.465,
+        0.27,
+        0.095,
+        0.63,
+        0.039,
+        1,
+        [j * 0.05, j * 0.02, 0.03],
+      );
+  });
   // Linen return at the bedroom, and the break in the veranda fascia
   box("wall", 6.656, 1.301, -7.276, 0.128, 2.37, 0.617, 0.004);
   box("chalk", 6.656, 0.185, -7.285, 0.161, 0.14, 0.642, 0.005);
@@ -3361,8 +3360,7 @@ if (stage >= 3) {
     );
   for (let i = 0; i < 3; i++)
     box("linen", 12.537, 0.417 + i * 0.058, -9.812, 0.233, 0.063, 0.163, 0.018);
-  for (let i = 0; i < 4; i++)
-    box("teak", 10.098, 1.39 + i * 0.284, -10.68, 0.322, 0.025, 0.772, 0.004);
+
   // Downturned lamp and shade
   cyl("blind", 12.491, 1.657, 0.44, 0.148, 0.278, 1, Y, 44, 0.209);
   plant(7.678, 1.784, -11.228, 0.872, true);
@@ -3552,4 +3550,7 @@ if (stage >= 4) {
       ),
   );
 }
+wing = 50;
+windowBath({ box, cyl, turn, tag, tube, plant, ceilingArea, grainFloor });
+wing = 0;
 write();

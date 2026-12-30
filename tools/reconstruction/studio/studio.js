@@ -143,7 +143,7 @@ function regions() {
     .filter(([id]) => id === selection || id.startsWith(selection + "."))
     .map(([, v]) => v.box);
   let projected = "";
-  if (boxes.length && mode === "Render") {
+  if (boxes.length && ["Render", "Overlay", "Difference"].includes(mode)) {
     const left = Math.min(...boxes.map((b) => b[0])),
       top = Math.min(...boxes.map((b) => b[1]));
     const right = Math.max(...boxes.map((b) => b[0] + b[2])),
@@ -155,7 +155,7 @@ function regions() {
         (right * 400) / w,
         (bottom * 300) / h,
       ],
-      "#82ffcf",
+      "#ffbd64",
     );
   }
   $("regions").innerHTML =
@@ -206,6 +206,11 @@ async function pick(n) {
     $("strip").clientWidth / 2;
   $("summary").innerHTML =
     `<div class="metrics"><div>Structure<b>${percent(m.structural)}</b></div><div>Silhouette IoU<b>${percent(m.silhouette_iou)}</b></div><div>SSIM<b>${percent(m.ssim)}</b></div></div><p>${data.evidence[n][1]}</p><small>CALIBRATION · ${data.run.progress["camera." + pad(n)]?.reason || "unchanged"} · ${fix(c.equivalent_mm)} mm</small>`;
+  const refinement = data.run.progress["refit/camera." + pad(n)];
+  if (refinement)
+    $("summary")
+      .querySelector("small")
+      .append(" · Refit " + refinement.reason);
   const degrees = (x) => fix((x * 180) / Math.PI) + "°";
   $("camera").innerHTML =
     `<p>XYZ ${list(c.position)} m · Height ${fix(c.height)} m</p><p>Yaw / pitch / roll &nbsp; ${[c.yaw, c.pitch, c.roll].map(degrees).join(" / ")}</p><p>Field ${degrees(c.horizontal)} × ${degrees(c.vertical)} · ${fix(c.equivalent_mm)} mm equivalent · ${c.confidence} confidence</p><p>Distortion ${c.distortion.status}. ${m.landmark_px ? fix(m.landmark_px) + " px RMS" : "No surveyed point correspondences"}.</p><p>${data.property.survey}</p>`;
@@ -234,7 +239,10 @@ async function pick(n) {
 function select(key, group = false) {
   if (group && $("granularity").value === "Room") key = registry[key].room;
   if (group && $("granularity").value === "Object")
-    key = key.split(".").slice(0, 2).join(".");
+    key =
+      Object.keys(registry).find(
+        (k) => registry[k].profile && (key === k || key.startsWith(k + ".")),
+      ) ?? key.split(".").slice(0, 2).join(".");
   selection = key;
   $("search").value = "";
   options();
@@ -246,7 +254,10 @@ function options() {
   $("objects").replaceChildren(
     ...Object.entries(registry)
       .filter(([id, v]) =>
-        [id, ...v.materials].join(" ").toLowerCase().includes(query),
+        [id, v.profile?.finish ?? "", ...v.materials]
+          .join(" ")
+          .toLowerCase()
+          .includes(query),
       )
       .map(([id]) => new Option(id, id, false, id === selection)),
   );
@@ -275,18 +286,45 @@ function inspect() {
   );
   const detail = view.metrics.objects[selection];
   const record = version === "after" ? r : data.base[selection];
+  const profile = record.profile;
+  const swatch = (rgb) =>
+    `<span class="sample" style="background:rgb(${rgb.join(",")})"></span>${rgb.map(Math.round).join(" ")}`;
+  const size = (box) => box.slice(-2).join(" × ");
+  const change =
+    detail?.position == null
+      ? ""
+      : ["Width", "height"]
+          .map((label, j) => {
+            const error =
+              detail.render_box[j + 2] / detail.reference_box[j + 2] - 1;
+            return label + " " + (error > 0 ? "+" : "") + percent(error);
+          })
+          .join(" · ");
+  const tune = Object.entries(data.run.progress).filter(
+    ([key]) => key.split("/")[1] === selection,
+  );
+  const palette = version === "after" ? state.materials : data.base_materials;
   $("object").innerHTML =
     `<h3>${selection}</h3><p>${r.category} · ${r.confidence} confidence</p>
- <p>W × H × D &nbsp; ${list(record.size)} m<br>Center &nbsp; ${list(record.center)} m</p>
+ <p>${profile ? "Local W × H × D" : "World X × Y × Z"} · ${list(profile?.local_size ?? record.size)} m<br>Center &nbsp; ${list(record.center)} m${profile ? `<br>Yaw ${fix(profile.yaw)}° · estimated` : ""}</p>
+ ${profile ? `<p>${profile.finish}</p><small>INFERRED FINISH · RGB GAIN ${list(profile.rgb_gain)}</small>` : ""}
+ ${
+   detail
+     ? `<p><b>Photo → render</b> · ${percent(detail.score)} detail score<br>${size(detail.reference_box)} → ${size(detail.render_box)} px on ${view.grid.join(" × ")} grid<br>${change}</p>
+ ${detail.reference_rgb ? `<p>Median RGB in overlap<br>${swatch(detail.reference_rgb)} → ${swatch(detail.render_rgb)}</p>` : "<p>Insufficient overlap for colour sampling</p>"}`
+     : ""
+ }
  <p>${r.materials.join(" · ")}</p>
  <p>${seen.reduce((a, [, b]) => a + b.pixels, 0)} visible ID pixels ${seen.length === 1 && seen[0][1].occluded != null ? " · " + percent(seen[0][1].occluded) + " occluded" : ""} ${detail ? " · " + percent(detail.iou) + " IoU" : ""}</p>
- ${detail ? `<p>Center error ${detail.position === null ? "unknown" : percent(detail.position) + " of diagonal"} · Area ratio error (log) ${fix(detail.size)} · Axis error ${detail.orientation === null ? "unknown" : fix((detail.orientation * 180) / Math.PI) + "°"}</p>` : ""}
+ ${detail ? `<p>Center error ${detail.position === null ? "unknown" : percent(detail.position) + " of diagonal"} · Area ratio error (log) ${fix(detail.size)} · Projected axis error ${detail.orientation === null ? "unknown" : fix((detail.orientation * 180) / Math.PI) + "°"}</p>` : ""}
  <small>PHOTO / RENDER MATCHES</small><div id="matches"></div>
  <details><summary>Evidence, constraints &amp; history</summary>
+ ${profile ? `<p>${profile.locked ?? ""} Editable geometry · ${profile.fields.join(", ") || "fixed to structure"}</p>` : ""}
+ ${tune.map(([key, v]) => `<p>${key.split("/")[0]} · ${v.cycles} cycles · ${v.reason}</p>`).join("")}
  <p>${r.source} · Related to ${r.related.join(", ") || r.parent || "survey"}</p>
- ${r.materials.map((m) => `<p>${m} · ${materials[m]?.[2] || "procedural"} · gain ${state.materials[m]?.gain || 1} · repeat ${state.materials[m]?.repeat || 1}</p>`).join("")}
+ ${r.materials.map((m) => `<p>${m} · ${materials[m]?.[2] || "procedural"} · gain ${palette[m]?.gain || 1} · repeat ${palette[m]?.repeat || 1}</p>`).join("")}
  ${matches.map(([n]) => `<p>${pad(n)} · ${data.evidence[n][1]}</p>`).join("")}
- <p>Imported survey → ${history.length} accepted changes</p>${history.map((h) => `<p>${h.stage} · ${JSON.stringify(h.changes)}</p>`).join("")}</details>`;
+ <p>Previous fit → ${history.length} accepted changes</p>${history.map((h) => `<p>${h.stage} · ${JSON.stringify(h.changes)}</p>`).join("")}</details>`;
   for (const [n, v] of matches) {
     const button = document.createElement("button");
     button.className = "chip";
@@ -528,23 +566,50 @@ for (const b of document.querySelectorAll(".close"))
 $("results").onclick = () => {
   $("table").innerHTML =
     `<p>Photo / before / after · ${data.run.history.length} accepted changes · ${data.run.tokens} agent tokens</p>
- <p>${Object.entries(data.run.progress)
+ <p>Before uses the previous fit on the corrected geometry. After shows this tuning run. In Overlay, green marks the photo and amber marks the rendered bounds.</p>
+ <details><summary>Object and stage stop reasons</summary>${Object.entries(
+   data.run.progress,
+ )
    .filter(([k]) => !k.startsWith("camera"))
-   .map(([k, v]) => k + " · " + v.reason)
-   .join(" / ")}</p>
- <p>Silhouettes use approximate annotated regions. Shadow and reflection scores are image proxies. Unannotated objects need confirmation.</p>`;
+   .map(([k, v]) => `<p>${k} · ${v.cycles} cycles · ${v.reason}</p>`)
+   .join("")}</details>
+ <p>Dimensions and finishes are estimates. Silhouettes use approximate annotated regions. Shadow and reflection scores are image proxies. Unannotated objects need confirmation.</p>`;
   for (const i of data.property.order) {
     const m = (key) =>
       [data.before[i].metrics[key], data.after[i].metrics[key]]
         .map(percent)
         .join(" → ");
     const a = data.after[i].metrics;
+    const disjoint = Object.entries(a.objects)
+      .filter(
+        ([k, v]) => registry[k].profile && v.position !== null && v.iou === 0,
+      )
+      .map(([k]) => k);
     const article = document.createElement("article");
-    article.innerHTML = `<button>${pad(i)} &nbsp; ${title(i)} ↗</button> &nbsp; ${data.run.progress["camera." + pad(i)]?.reason || "unchanged"}<p><img loading="lazy" src="${src(i)}" alt="Photo"><img loading="lazy" src="before/${i}.png" alt="Before"><img loading="lazy" src="after/${i}.png" alt="After"></p><p>SSIM ${m("ssim")} · IoU ${m("silhouette_iou")} · Structure ${m("structural")}</p><p>${data.evidence[i][1]}</p><details><summary>Measurements</summary>${["edge", "color", "luminance", "texture", "shadow"].map((k) => `<p>${k} ${m(k)}</p>`).join("")}<p>Reflection edges ${a.reflection == null ? "unmarked" : m("reflection")}</p><p>Missing · ${a.missing.join(", ") || "none detected"}<br>Unannotated · ${a.unexpected.join(", ") || "none"}</p></details>`;
+    article.innerHTML = `<button>${pad(i)} &nbsp; ${title(i)} ↗</button> &nbsp; ${data.run.progress["camera." + pad(i)]?.reason || "unchanged"}<p><img loading="lazy" src="${src(i)}" alt="Photo"><img loading="lazy" src="before/${i}.png" alt="Before"><img loading="lazy" src="after/${i}.png" alt="After"></p><p>SSIM ${m("ssim")} · IoU ${m("silhouette_iou")} · Structure ${m("structural")}</p><p>Priority details ${m("detail")} · Lowest score ${m("worst_detail")}</p><p>${data.evidence[i][1]}</p>${disjoint.length ? `<p><b>No silhouette overlap</b> · ${disjoint.join(", ")}</p>` : ""}<details><summary>Measurements</summary>${Object.entries(
+      a.objects,
+    )
+      .filter(([k]) => registry[k].profile)
+      .sort((a, b) => a[1].score - b[1].score)
+      .map(
+        ([k, v]) =>
+          `<button class="chip" data-observation="${k}">${k} · ${percent(data.before[i].metrics.objects[k].score)} → ${percent(v.score)}</button>`,
+      )
+      .join(
+        "",
+      )}${["edge", "color", "luminance", "texture", "shadow"].map((k) => `<p>${k} ${m(k)}</p>`).join("")}<p>Reflection edges ${a.reflection == null ? "unmarked" : m("reflection")}</p><p>Missing · ${a.missing.join(", ") || "none detected"}<br>Unannotated · ${a.unexpected.join(", ") || "none"}</p></details>`;
     article.querySelector("button").onclick = () => {
       $("report").close();
       pick(i);
     };
+    for (const button of article.querySelectorAll("[data-observation]"))
+      button.onclick = () => {
+        $("report").close();
+        version = "after";
+        mode = "Overlay";
+        pick(i);
+        select(button.dataset.observation);
+      };
     $("table").append(article);
   }
   $("report").showModal();
