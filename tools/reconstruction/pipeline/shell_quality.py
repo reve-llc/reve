@@ -222,6 +222,40 @@ def roof_surface(row):
     return footprint.astype("f"), elevation, h / abs(normal[1])
 
 
+def gable_piercings(objects):
+    """Detect a gable peak passing through both faces of a finite roof slab."""
+    peaks = {
+        k: (r[2], gable_rake(r)[:2])
+        for k, r in objects.items()
+        if r[0] == "gable" and not r[8]
+    }
+    issues = {}
+    for name, roof in objects.items():
+        if roof[0] != "roof":
+            continue
+        centre, axes = frame(roof)
+        _, elevation, thickness = roof_surface(roof)
+        half = np.array([roof[4], roof[6]]) / 2
+        for key, (base, corners) in peaks.items():
+            for x, y, z in corners:
+                mid = elevation(np.array([x, z]))
+                bottom, top = mid - thickness / 2, mid + thickness / 2
+                if bottom <= base or y <= top + EPS:
+                    continue
+                # A height projected beyond an eave or hip cut proves nothing.
+                points = np.array([[x, top, z], [x, bottom, z]])
+                local = (points - centre) @ axes.T
+                if np.all(np.abs(local[:, [0, 2]]) < half - EPS) and retained(
+                    roof, points, EPS
+                ):
+                    issues.setdefault(key, []).append(
+                        f"{key} extends {(y - top) * 1000:.1f} mm above {name} "
+                        f"at X={x:.3f}, Z={z:.3f} m"
+                    )
+                    break
+    return issues
+
+
 def roof_crossings(objects):
     """Find slabs that pass completely through each other inside a single view."""
     roofs = [

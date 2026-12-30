@@ -14,6 +14,7 @@ from scene import digest
 from shell_connectivity import connections, contact_flags, floor_coverage
 from shell_quality import (
     conflicting_edges,
+    gable_piercings,
     inspect_shell,
     miter_profiles,
     roof_crossings,
@@ -464,6 +465,7 @@ def check_stage(phase, views, cache):
                     print(
                         f"Photo {i} · {row['label']} · survey conflict {row['ranges']} · model {row['end']}"
                     )
+            piercings = gable_piercings(v["objects"])
             crossings = roof_crossings(v["objects"])
             bases = floor_coverage(v["objects"])
             packet["survey"] = {
@@ -472,6 +474,7 @@ def check_stage(phase, views, cache):
                 "miters": miter_profiles(v),
                 "partialBases": {k: f for k, f in bases.items() if f < 1},
                 "roofCrossings": crossings,
+                "gablePiercings": piercings,
                 "sightlines": ranges[i],
                 "conflicts": conflicts[i],
                 "edgeComparisons": conflicting_edges(v, views, conflicts[i]),
@@ -493,6 +496,9 @@ def check_stage(phase, views, cache):
                     context["beam_trace"] = trace
                 if (owner := job["owner"]) in bases:
                     context["base_coverage"] = bases[owner]
+            if coverage and (faults := piercings.get(job["owner"])):
+                job["flags"].extend(faults)
+                context["flags"][job["owner"]] = job["flags"]
             # Cross-view disagreements only affect this assignment. Include
             # them after hashing the local image, pose, geometry and jobs.
             if issues := conflicts.get(i, {}).get(job["owner"]):

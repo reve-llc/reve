@@ -15,6 +15,7 @@ from shell_quality import (
     camera_errors,
     conflicting_edges,
     floor_guides,
+    gable_piercings,
     holes,
     inspect_shell,
     render_shell,
@@ -1022,6 +1023,31 @@ class ShellQuality(unittest.TestCase):
         for a, b, plane in [([5, 50], [4, 51], 10), ([565, 300], [655, 332], 0)]:
             with self.assertRaises(ValueError):
                 wall_top_guides(v | {"wall_tops": [["rake", "x", plane, 2, a, b]]})
+
+    def test_hidden_dining_peak_cannot_pierce_the_hip(self):
+        v = activate(observations(4), {}, "shell")
+        o = v["objects"]
+        gable = o["entry.upper"]
+        cap = o["p04.officeCap"]
+        self.assertAlmostEqual(gable[3] - gable[4] / 2, cap[3] + cap[4] / 2)
+        self.assertFalse(gable_piercings(o))
+        gable[3:6] = [-1.6128645, 3.752129, 1.3532697]
+        self.assertFalse(inspect_shell(v)["profileErrors"])
+        self.assertIn("49.7 mm", gable_piercings(o)["entry.upper"][0])
+
+    def test_gable_must_cross_both_faces_inside_the_finished_roof(self):
+        gable = ["gable", 0, 1, 0, 2, 2.05, 0.1, 0, 0]
+        roof = ["roof", 0, 2.9, 0, 4, 0.1, 3, 0, 0]
+        objects = {"peak": gable, "slope": roof}
+        self.assertIn("50.0 mm", gable_piercings(objects)["peak"][0])
+        gable[5] = 1.95
+        self.assertFalse(gable_piercings(objects))
+        gable[5] = 2.05
+        roof[1] = 1.5
+        self.assertFalse(gable_piercings(objects))
+        roof[1] = 0
+        roof.extend([-1, 0, 0, 0])
+        self.assertFalse(gable_piercings(objects))
 
     def test_pool_lower_wing_silhouette_and_liner_fit(self):
         v = activate(observations(1), {}, "shell")

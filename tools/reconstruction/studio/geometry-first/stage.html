@@ -1252,6 +1252,7 @@
             ...(conflicts
               ? [conflicts + " conflicting structural positions across photos"]
               : []),
+            ...Object.values(v.survey.gablePiercings ?? {}).flat(),
             ...(c.profileErrors?.map((issue) => issue.label + " mismatch") ??
               []),
             ...(c.skyPixels
@@ -1264,6 +1265,7 @@
               c.wallGaps.length ||
               c.detached?.length ||
               crossings ||
+              Object.keys(v.survey.gablePiercings ?? {}).length ||
               cameraHold ||
               disjoint.length ||
               c.profileErrors?.length ||

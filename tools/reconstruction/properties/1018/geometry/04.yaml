@@ -31,7 +31,9 @@ evidence: >-
   the underside of the roof and abuts the rafter. Its thickness and
   the exact tie depth are inferred. The first valley rafter continues
   behind the shoulder from the ridge to the east corner.
-  The corner over the shelving projects near (560,300).
+  The corner over the shelving projects near (560,300). The rake
+  ends at the office cap at Z=-3.311929. Its front end and measured
+  slope stay fixed. The exact cut inside the hip remains inferred.
   Behind the office rake the east wall continues to Z=-6.95 as in
   the layout and Hall. Its height follows the local roof estimate. The earlier shell
   landmarks describe a different partition and are excluded from this fit.
@@ -197,7 +199,7 @@ objects:
   129: [p04.east7, beam, 11.825, 3.6975, 4.192, 2.445, 0.14, 0.075, 0, -14.2]
   130: [p04.east8, beam, 11.825, 3.6975, 4.566, 2.445, 0.14, 0.075, 0, -14.2]
   131: [entry.partition, panel, 10.5, 0.11, -2.4709645, 1.681929, 2.564, 0.13, 90, 0]
-  132: [entry.upper, gable, 10.5, 2.674, -1.6128645, 3.752129, 1.3532697, 0.13, -90, 0]
+  132: [entry.upper, gable, 10.5, 2.674, -1.5243645, 3.575129, 1.289431613, 0.13, -90, 0]
   133: [entry.header, panel, 10.5, 2.36, -1.155, 0.95, 0.314, 0.13, 90, 0]
   134: [p04.valley1, beam, 11.825, 3.6975, -0.675, 2.445, 0.14, 0.075, 0, -14.2]
   135: [p04.valley2, beam, 11.825, 3.6975, -1.31, 2.445, 0.14, 0.075, 0, -14.2]
