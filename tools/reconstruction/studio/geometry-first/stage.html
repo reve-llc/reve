@@ -226,6 +226,13 @@
           ></label
         >
       </div>
+      <div id="estimate" hidden>
+        <label
+          ><input type="checkbox" id="sharedDepth" /> Show provisional
+          landing</label
+        >
+        <span id="depthNote"></span>
+      </div>
       <p id="traceNote" aria-live="polite"></p>
       <section id="panes">
         <figure>
@@ -486,6 +493,15 @@
               "Camera ranges miss by " +
                 (100 * separation).toFixed(1) +
                 " cm on this plane",
+            );
+          }
+          if (check.error) {
+            ranges.push(
+              "Largest disagreement including model ends " +
+                (check.error.spread * 100).toFixed(1) +
+                " cm · 1% allowance " +
+                (check.error.allowance * 100).toFixed(1) +
+                " cm",
             );
           }
           const trial = s.calibration?.jointRanges?.[check.label];
@@ -813,6 +829,12 @@
             "%)";
         }
       }
+      $("#trace").addEventListener("change", () => {
+        if ($("#sharedDepth").checked) {
+          $("#sharedDepth").checked = false;
+          $("#sharedDepth").onchange();
+        }
+      });
       $("#trace").onchange = () => {
         const guide = guides[$("#trace").selectedIndex - 1];
         const job =
@@ -890,7 +912,7 @@
       }
       function display() {
         const record = jobs[$("#piece").selectedIndex];
-        $("#review").hidden = !record;
+        $("#review").hidden = !record || $("#sharedDepth").checked;
         $("#highlight").disabled = !record;
         const svgs = document.querySelectorAll("svg");
         svgs.forEach((svg) => svg.replaceChildren());
@@ -1029,6 +1051,9 @@
             (record.candidate?.length && !record.accepted
               ? " · Teal = rejected trial"
               : "");
+          if (mark.withinPixel)
+            $("#cameraNote").textContent +=
+              " · Within one pixel of the measurement band";
           if (mark.cornerMismatch?.length)
             $("#cameraNote").textContent +=
               " · Recheck the vertical leading to this point in photo " +
@@ -1089,7 +1114,52 @@
         };
         select.onchange();
       }
+      function sharedLanding(v) {
+        const choice = v.survey?.calibration?.compromise;
+        const toggle = $("#sharedDepth");
+        $("#estimate").hidden = !choice;
+        toggle.checked = false;
+        const render = $("#panes figure:last-child");
+        function restore() {
+          render.querySelector("svg").style.visibility = "";
+          $("#caption").textContent = names[stage];
+          $("#stats").hidden = false;
+          $("#traceNote").hidden = false;
+        }
+        restore();
+        if (!choice) return;
+        const row = choice.geometry[v.photo];
+        const depth = row[choice.coordinate === "x" ? 4 : 6];
+        const misses = Object.entries(choice.errors).map(
+          ([i, err]) => "Photo " + i.padStart(2, "0") + " · " + err + " px",
+        );
+        $("#depthNote").textContent =
+          " · " +
+          (100 * depth).toFixed(1) +
+          " cm deep · Worst edge error by view · " +
+          misses.join(" · ");
+        toggle.onchange = () => {
+          const active = toggle.checked;
+          restore();
+          render.querySelector("img").src =
+            (active ? "compromise-" : "independent-") + v.photo + ".webp";
+          if (active) {
+            const index = guides.findIndex(
+              (g) => g.name === "Entrance landing",
+            );
+            $("#trace").selectedIndex = index + 1;
+            $("#trace").onchange();
+            $("#caption").textContent = "Provisional landing";
+            render.querySelector("svg").style.visibility = "hidden";
+            $("#stats").hidden =
+              $("#review").hidden =
+              $("#traceNote").hidden =
+                true;
+          } else display();
+        };
+      }
       function show(v) {
+        sharedLanding(v);
         calibration(v);
         jobs = Object.entries(v.jobs);
         cameraHold = Boolean(
@@ -1107,6 +1177,7 @@
             Object.values(v.survey.roofCrossings ?? {}).flat().length / 2;
           $("#coverage").textContent = [
             c.pixels.toLocaleString() + " exposed pixels",
+            ...(c.isolatedPixels ? ["1 isolated pixel allowed"] : []),
             c.wallGaps.length + " wall gaps",
             ...c.wallGaps
               .filter((g) => g.offsetY)

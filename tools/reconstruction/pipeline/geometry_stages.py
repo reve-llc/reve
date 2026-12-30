@@ -317,6 +317,9 @@ def check_cameras(views, cache):
         if not failures:
             views.update(trial)
             ranges, conflicts = shared_evidence(views, measurements)
+    from shell_compromise import settle_disputes
+
+    settle_disputes(views, ranges, measurements, reports, cache)
     return reports, ranges, conflicts
 
 
@@ -345,6 +348,10 @@ def check_stage(phase, views, cache):
     dest = OUT / "geometry-stages" / phase
     dest.mkdir(exist_ok=True, parents=True)
     shutil.copy(STUDIO / "stage.html", dest / "index.html")
+    if phase == "shell":
+        from shell_compromise import render_compromise
+
+        render_compromise(batch, calibration, folder, dest)
     for filename in (
         "comparison.css",
         "marcellus-400-latin.woff2",

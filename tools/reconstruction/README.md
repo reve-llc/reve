@@ -52,6 +52,10 @@ In 08, select **Measured edge · Near dining rafter** and **Measured edge · Sec
 
 Use the **High end** and **Low end** links to inspect the supports of any sloping beam in 08. In photo 10, select **Hall tie at visible rafter 6** to check the same two contacts above the console. Both views check even the rafters hidden by walls. A connection to the roof along a beam’s length can still leave a free end.
 
+For disputed dimensions, the review allows 1% of the affected span. An isolated native pixel can pass. A real break in a support or a continuous crack still needs repair. The [stopping criteria](skills/geometry-first/SKILL.md#decide-when-to-stop) explain which errors remain blocking.
+
+In photos 04, 07 and 10, use **Show provisional landing** to see the same selected depth in all three views. The viewer shows the worst error from each measured view. Switch it off to return to the independent fit.
+
 For photos 07 and 10, select **Entrance landing** to compare the top and foot of the raised floor against both renders. **Entrance landing front** compares the depth ranges implied by the two views. An unresolved difference holds Stage 1 even when both sets of local measurements pass.
 
 In **04 / Dining**, select **Bench shoulder above office** to inspect the sloping edge, then **Bench wall facing the entrance** to follow the vertical to the skirting. The shell check also casts rays 12 cm above and below every interior camera. Open edges in either view count as wall gaps even if the source view is completely covered.

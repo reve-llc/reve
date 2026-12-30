@@ -10,6 +10,7 @@ from perspective import intersect, project, rays, rotation
 from scipy.optimize import least_squares
 from scipy.spatial.transform import Rotation
 from shell_quality import inspect_shell, render_shell
+from survey_tolerance import compare_intervals
 
 
 def rafter_contact(row, normal, level):
@@ -79,7 +80,7 @@ def sightline_ranges(views, measurements):
         ):
             raise ValueError(f"Invalid survey planes for {label}")
         normal = np.eye(3)["xyz".index(plane)]
-        ranges, ends = {}, {}
+        ranges, ends, spans = {}, {}, []
         index = "xyz".index(coordinate)
         for i, line in photos.items():
             pose = views[i]["pose"]
@@ -155,6 +156,7 @@ def sightline_ranges(views, measurements):
                 if row[7] % 180:
                     extent = extent[::-1]
                 centre = np.array(row[1:4]) + [0, row[5] / 2, 0]
+                spans.append(extent[index])
                 value = centre[index] + sign * extent[index] / 2
                 a, b = points
                 if abs(b[index] - a[index]) < 1e-9:
@@ -169,15 +171,7 @@ def sightline_ranges(views, measurements):
                     "missing": bool(np.any(abs(point - centre) > extent / 2 + 1e-6)),
                 }
         # A proposed joint must also fit the other cameras' bands.
-        lower = max(lo for lo, _ in ranges.values())
-        upper = min(hi for _, hi in ranges.values())
-        conflict = lower > upper + 1e-7 or any(
-            end["missing"]
-            or end.get("offColumn")
-            or end.get("occluded")
-            or not lower - 1e-7 <= end["value"] <= upper + 1e-7
-            for end in ends.values()
-        )
+        conflict, error = compare_intervals(ranges, ends, spans)
         for i in ranges:
             results[i].append(
                 {
@@ -188,6 +182,7 @@ def sightline_ranges(views, measurements):
                     "ranges": ranges,
                     "end": ends.get(i),
                     "conflict": conflict,
+                    **({"error": error} if error else {}),
                 }
             )
     return results

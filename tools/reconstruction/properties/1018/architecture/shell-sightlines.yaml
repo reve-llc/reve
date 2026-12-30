@@ -68,7 +68,14 @@
     10: [[741, 302], [741, 306]]
 - label: Entrance landing front
   # Both visible edges must give one depth along the entire riser.
-  floor_profile: {label: Entrance landing, foot: 0.11}
+  floor_profile:
+    label: Entrance landing
+    foot: 0.11
+    support: main.floor
+    hidden: {4: entry.landing}
+    adjacent:
+      7: [Landing at the door, Landing beside the console, Hall below the landing]
+      10: [Raised floor beneath the plant, Floor below the landing]
   plane: [y, 0.22]
   coordinate: x
   negative_end: {7: entry.landing, 10: entry.landing}

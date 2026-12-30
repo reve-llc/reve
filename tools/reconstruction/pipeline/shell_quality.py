@@ -21,6 +21,7 @@ from roof_joints import (
 from scipy.spatial.transform import Rotation
 from shell_connectivity import EPS, base_coverage, connections, contact
 from solid import Camera, triangles
+from survey_tolerance import PIXEL_ERROR, allowance, same_member
 
 
 def holes(camera, empty, exterior):
@@ -305,7 +306,7 @@ def shared_member_conflicts(views):
         for (i, k, a), (j, h, b) in combinations(rows, 2):
             # The shared stock can acquire different cuts from a moved
             # local support. Cut order does not affect the finished solid.
-            if a[:9] == b[:9] and sorted(map(tuple, cuts(a))) == sorted(
+            if same_member(a, b) and sorted(map(tuple, cuts(a))) == sorted(
                 map(tuple, cuts(b))
             ):
                 continue
@@ -345,7 +346,10 @@ def shared_roof_conflicts(views):
             y1, y2 = first(xz), second(xz)
             distance = np.abs(y1 - y2)
             n = distance.argmax()
-            if distance[n] <= (h + k) / 2 + 1e-6:
+            # Compare across the sloping run. A long ridge cannot excuse
+            # a large height discrepancy on a short slope.
+            run = allowance(views[i]["objects"][key][4], views[j]["objects"][key][4])
+            if distance[n] <= max((h + k) / 2, run) + 1e-6:
                 continue
             x, z = xz[n]
             for source, target, y, other in ((i, j, y1, y2), (j, i, y2, y1)):
@@ -392,6 +396,16 @@ def shared_wall_conflicts(views):
                 ),
                 None,
             )
+            # Only parallel faces can disagree by a small translation.
+            if (
+                axis is not None
+                and not a[3]
+                and not b[3]
+                and (a[2][0] - a[2][1]) * (b[2][0] - b[2][1]) > 0
+                and abs(a[1][axis] - b[1][axis])
+                <= allowance(max(a[2]), max(b[2])) + 1e-9
+            ):
+                continue
             if axis is None and a[3] and b[3] and abs(a[1][2] - b[1][2]) > EPS:
                 axis = 2  # Compare the finished surface, independent of slab thickness.
             if axis is None:
@@ -1266,6 +1280,13 @@ def render_shell(view):
     return camera, ids, missing
 
 
+def significant_gaps(mask):
+    """One native pixel is a sampling ambiguity. Keep cracks and repeated misses."""
+    if np.count_nonzero(mask) <= PIXEL_ERROR:
+        return np.zeros_like(mask)
+    return mask
+
+
 def hidden_gaps(camera, view):
     """Check indoor coverage from nearby heights without changing the survey."""
     if view.get("exterior"):
@@ -1276,7 +1297,7 @@ def hidden_gaps(camera, view):
     gaps = []
     for dy in (-0.12, 0.12):
         probe.origins[:, 1] = camera.origins[:, 1] + dy
-        missing = probe.render(view["objects"]) == 0
+        missing = significant_gaps(probe.render(view["objects"]) == 0)
         if missing.any():
             _, _, stats, _ = cv.connectedComponentsWithStats(missing.astype("uint8"))
             gaps.append(
@@ -1291,6 +1312,8 @@ def hidden_gaps(camera, view):
 
 def inspect_shell(view):
     camera, ids, missing = render_shell(view)
+    raw = int(missing.sum())
+    missing = significant_gaps(missing)
     _, _, stats, _ = cv.connectedComponentsWithStats(missing.astype("uint8"))
     beam_errors, measured = beam_profile(ids, view)
     floor_errors, landings = floor_edges(camera, view)
@@ -1306,7 +1329,8 @@ def inspect_shell(view):
         **({"cameraErrors": survey_errors} if survey_errors else {}),
         **({"detached": detached} if detached else {}),
         "pixels": int(missing.sum()),
-        "skyPixels": int(np.count_nonzero(ids == 0) - missing.sum()),
+        "skyPixels": int(np.count_nonzero(ids == 0) - raw),
+        **({"isolatedPixels": raw} if raw and not missing.any() else {}),
         "total": int(ids.size),
         "walls": len(view.get("wall_runs", [])),
         "regions": stats[1:].tolist(),

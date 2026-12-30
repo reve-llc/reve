@@ -283,6 +283,27 @@ try {
           assert.equal(await page.innerText("#connection"), "Ground slab");
           await page.uncheck("#highlight");
         }
+        if (calibration?.compromise) {
+          await page.check("#sharedDepth");
+          const img = page.locator('img[alt="Stage render"]');
+          await img.evaluate((el) => el.decode());
+          assert.equal(
+            await img.getAttribute("src"),
+            "compromise-" + i + ".webp",
+          );
+          assert.match(
+            await page.innerText("#depthNote"),
+            /81\.9 cm deep.*07 · 13 px.*10 · 13 px/,
+          );
+          assert.ok(await page.locator("#stats").isHidden());
+          await page.uncheck("#sharedDepth");
+          assert.equal(
+            await img.getAttribute("src"),
+            "independent-" + i + ".webp",
+          );
+          assert.ok(await page.locator("#stats").isVisible());
+          await page.selectOption("#trace", "");
+        }
         if (i === 4) {
           await page.selectOption("#trace", {
             label: "Bench shoulder above office",

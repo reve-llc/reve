@@ -18,6 +18,7 @@ from shell_quality import (
     shared_wall_conflicts,
 )
 from survey_camera import measurement_bands, sightline_ranges, survey_residuals
+from survey_tolerance import PIXEL_ERROR
 
 RETRY_AFTER = 3
 
@@ -99,6 +100,14 @@ def check_links(views, links):
     for link in links:
         marks = link["photos"]
         point, ok = triangulate(poses, marks, shapes)
+        marginal = False
+        if not ok:
+            # Allow one native pixel at a measured boundary, never a
+            # behind-camera or degenerate solution.
+            wider = {i: [x, y, t + PIXEL_ERROR] for i, (x, y, t) in marks.items()}
+            relaxed, marginal = triangulate(poses, wider, shapes)
+            if marginal:
+                point, ok = relaxed, True
         # An independently marked foot must continue the same vertical.
         # This is a check only. Do not use the foot to drive the line fit.
         mismatched = []
@@ -134,6 +143,7 @@ def check_links(views, links):
                     "projected": uv.round(2).tolist() if uv is not None else None,
                     "conflict": not ok or bool(mismatched),
                     **({"cornerMismatch": mismatched} if mismatched else {}),
+                    **({"withinPixel": True} if marginal and not mismatched else {}),
                 }
             )
     return checks
@@ -478,6 +488,7 @@ def solve_group(views, links, measurements, group, folder, checks, reports):
                 for module in (
                     "cross_calibration",
                     "survey_camera",
+                    "survey_tolerance",
                     "perspective",
                     "metrics",
                 )
@@ -486,8 +497,29 @@ def solve_group(views, links, measurements, group, folder, checks, reports):
         ]
     )
     path = folder / f"{key}.json"
-    if path.exists():
-        poses = read(path)["candidate"]
+    # A correction to the shell may fix a failed refit. An identical
+    # replay cannot. Keep the cheaper pose cache independent of the shell.
+    shell_key = digest(
+        [
+            subset,
+            [
+                Path(__file__).with_name(m + ".py").read_text()
+                for m in (
+                    "geometry_first",
+                    "geometry_stages",
+                    "object_agent",
+                    "shell_quality",
+                    "shell_connectivity",
+                    "geometry_quality",
+                    "roof_joints",
+                    "solid",
+                )
+            ],
+        ]
+    )
+    previous = read(path) if path.exists() else {}
+    if previous:
+        poses = previous["candidate"]
         proposal = (
             {i: v | {"pose": poses[str(i)]} for i, v in subset.items()}
             if poses
@@ -526,17 +558,25 @@ def solve_group(views, links, measurements, group, folder, checks, reports):
             issues.setdefault(i, []).append(
                 "Photographs do not support a camera change"
             )
-    save(
-        path,
-        {
-            "source": {i: v["pose"] for i, v in subset.items()},
-            "candidate": {i: v["pose"] for i, v in (proposal or {}).items()},
-            "before": {i: checks[i] for i in subset},
-            "after": after,
-            "cameraErrors": issues,
-            "status": "rejected" if issues else "refit required",
-        },
+    replay = (
+        previous.get("status") == "rolled back"
+        and previous.get("shellKey") == shell_key
     )
+    if replay:
+        issues = {int(i): labels for i, labels in previous["shellErrors"].items()}
+    else:
+        save(
+            path,
+            {
+                "shellKey": shell_key,
+                "source": {i: v["pose"] for i, v in subset.items()},
+                "candidate": {i: v["pose"] for i, v in (proposal or {}).items()},
+                "before": {i: checks[i] for i in subset},
+                "after": after,
+                "cameraErrors": issues,
+                "status": "rejected" if issues else "refit required",
+            },
+        )
     for i in subset:
         reports[i].update(
             checkpoint=key,

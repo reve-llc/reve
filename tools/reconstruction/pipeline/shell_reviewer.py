@@ -346,7 +346,17 @@ def request(view, jobs, target, last_rejection):
     return packet
 
 
-OBJECT_PROMPT = """The first image is the original. The second is the fixed-camera Stage 1 render.
+MEASUREMENT_POLICY = """Accept isolated one-pixel sampling differences and dimensional estimates
+within 1% of the affected span. For example, a 10 cm discrepancy in a 10 m length is
+acceptable. Use the local thickness for a thickness discrepancy. Keep the uncertainty
+in your evidence and stop iterating when only such differences remain. Missing objects,
+continuous gaps, lost supports, occlusions and failed physical checks still need repair.
+A chosen provisional depth remains uncertain. Leave it fixed unless new evidence appears.
+"""
+
+OBJECT_PROMPT = (
+    MEASUREMENT_POLICY
+    + """The first image is the original. The second is the fixed-camera Stage 1 render.
 Review ONLY the editable ID. Check both visible ends, even on a beam fully seated
 against the roof. An inferred_contact join needs actual 3D contact and a continuous
 projection. Its exact location is an estimate. Flag an exposed stub absent in the photo.
@@ -429,9 +439,12 @@ Use an empty transform for remove and kind keep to retain a primitive. An update
 then world Y yaw. A gable rises at local -X. Pose is XYZ, yaw, pitch, vertical FOV, roll in
 radians looking down -Z at zero yaw. Optional final dx,dy shift the optical centre right and down in native pixels. Do not move the camera. Never approve your own fix.
 """
+)
 
 
-PROMPT = """Inspect the ORIGINAL PHOTO first, then the current neutral 3D render. Use only
+PROMPT = (
+    MEASUREMENT_POLICY
+    + """Inspect the ORIGINAL PHOTO first, then the current neutral 3D render. Use only
 the attached images and JSON. Any photos after the render are reference views of the
 same room. Use these to verify continuity, depth and occlusion. Only image 1 defines the view. No tools or files. The model is a hypothesis. Challenge the existence,
 identity, orientation, location and size of every assigned piece against the photograph.
@@ -498,6 +511,7 @@ or joint. Never hide gaps behind unrelated geometry. Preserve good joins and sig
 Only block if no safe partial correction can be made. Include all unresolved issues in evidence.
 Pass with empty changes only if no discrepancies remain. Never approve your own fix.
 """
+)
 
 
 def review(packet, images, prompt=PROMPT, response_schema=SCHEMA):
