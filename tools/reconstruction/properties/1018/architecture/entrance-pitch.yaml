@@ -1,0 +1,13 @@
+# Native photo columns, rows and uncertainty at the roof / bench wall edge.
+# The beam hides the last few centimetres. Its seat bands in Hall are checks.
+edge: [[695, 267, 6], [720, 287, 6], [775, 335, 6]]
+extent_x: [10.4, 12.45]
+extent_z: [0.37, 1.17]
+# Estimated support envelope in metres. The tie top meets Dining's cross
+# rafters. Its bottom and far end are concealed in Hall.
+tie: [beam, 10.46, 3.55, 0.7335, 0.116, 0.41, 0.727, 0, 0]
+bearing: 0.001
+gable_overlap: 0.006
+braces:
+  4: [hall.brace0, hall.brace4]
+  7: [entry.rafter, hall.brace1, hall.brace2]

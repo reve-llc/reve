@@ -6,6 +6,7 @@ from copy import deepcopy
 import numpy as np
 from geometry_quality import rafter_fits
 from object_agent import activate, observations
+from roof_joints import frame
 from shell_quality import (
     beam_joins,
     beam_traces,
@@ -141,8 +142,10 @@ class EntrySoffit(unittest.TestCase):
         self.assertFalse(beam_joins(ids, v)[0])
         for key in ("entry.rafter", "hall.brace1", "hall.brace2"):
             self.assertTrue(rafter_bears_on(o[key], o["entry.beam"]))
-            o[key][1:3] = [11.4275, 3.0387]
-            o[key][4] = 2.378303
+            # Extend 2 cm past the seat without moving the upper end.
+            beam = o[key]
+            beam[1:4] = (beam[1:4] + 0.01 * frame(beam)[1][0]).tolist()
+            beam[4] += 0.02
             self.assertTrue(rafter_fits(o[key], o["entry.pitch"]))
             self.assertFalse(rafter_bears_on(o[key], o["entry.beam"]))
         _, old, _ = render_shell(v)

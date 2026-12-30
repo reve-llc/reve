@@ -311,8 +311,12 @@ def disagreements(views, ranges, conflicts):
     return faults, participants
 
 
-def propose(views, links, measurements):
-    """Joint bundle adjustment. Never derive camera controls from fitted objects."""
+def propose(views, links, measurements, *, structure=None):
+    """Joint bundle adjustment with optional surveyed structural profiles.
+
+    Structural marks are independent image measurements. Only the separate
+    validation pass may accept a pose, including the check-only controls.
+    """
     ids = sorted(views)
     shapes = {i: photo(i).shape for i in ids}
     poses = {i: v["pose"] for i, v in views.items()}
@@ -367,13 +371,14 @@ def propose(views, links, measurements):
     template = np.ravel(points)
     free = np.delete(np.arange(template.size), fixed)
     split = start.size + len(free)
+    profile = split + len(initial)
 
     def residual(params):
         cams = params[: start.size].reshape(start.shape)
         coords = template.copy()
         coords[free] = params[start.size : split]
         coords = coords.reshape(-1, 3)
-        edges = params[split:]
+        edges = params[split:profile]
         # Weak pose priors regularize directions that this set of images
         # cannot determine. They never enter the checks for acceptance.
         errors = list(
@@ -403,10 +408,17 @@ def propose(views, links, measurements):
                 normal = np.cross(base - p[:3], np.eye(3)[3 - a - b])
                 lo, hi = (rays(p, shape, bands) @ normal).T
                 errors.extend((lo + hi) / np.maximum(abs(hi - lo), 1e-9))
+        if structure is not None:
+            poses = dict(zip(ids, cams, strict=True))
+            errors.extend(structure.residual(poses, params[profile:]))
         return errors
 
     x = np.r_[start.ravel(), template[free], initial]
+    if structure is not None:
+        x = np.r_[x, np.mean(structure.bounds, axis=1)]
     bounds = np.tile([-np.inf, np.inf], (len(x), 1))
+    if structure is not None:
+        bounds[profile:] = structure.bounds
     for k, i in enumerate(ids):
         if box := views[i].get("camera_survey", {}).get("bounds"):
             # Keep a numerical margin inside the open survey bounds.
@@ -435,9 +447,12 @@ def propose(views, links, measurements):
     fitted = result.x[: start.size].reshape(start.shape)
     if any(not 0 < p[5] < np.pi for p in fitted):
         return None
-    return {
+    trial = {
         i: views[i] | {"pose": p.tolist()} for i, p in zip(ids, fitted, strict=True)
     }
+    if structure is not None:
+        return structure.rebuild(trial, x[profile:])
+    return trial
 
 
 def validate(views, links, measurements, *, cameras_only=False):

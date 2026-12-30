@@ -46,9 +46,10 @@ evidence: >-
   camera estimate by one wall thickness along Z. The shared fit is open.
   The shoulder rises from (665,312) toward (641,252). The cap meets
   the underside of the roof and abuts the rafter. Its thickness and
-  the exact tie depth are inferred. The tie descends to Y=3.60 to
-  carry both upper ends of the short braces at Y=3.604. The existing
-  transverse rafters locate the upper surface at Y=3.96.
+  the exact tie depth are inferred. The transverse rafters locate the
+  tie top at Y=3.96. Its inferred depth carries both braces here and
+  all three rafters in Hall. The two views share the roof above these
+  timbers. Living still disagrees on the height of this ceiling.
   The first valley rafter continues
   behind the shoulder from the ridge to the east corner.
   The corner over the shelving projects near (560,300). The rake
@@ -203,10 +204,10 @@ objects:
   108: [p07.hiprafter6, beam, 8.06, 2.97793275654, -6.10416844499, 1.87022722999, 0.07927125078, 0.075, -90, 28.14678121412]
   109: [p07.hiprafter7, beam, 7.57, 2.95631729081, -6.20724902091, 1.61960350562, 0.047845966, 0.075, -90, 28.14678121412]
   110: [entry.beam, beam, 12.529, 2.328801883025, 1.2735, 1.807396391896, 0.233, 0.176, 90.0, 1.2]
-  111: [hall.brace0, beam, 11.4625, 3.0255, 0.597666667, 2.3519696, 0.105, 0.064, 0, -29.104292766]
+  111: [hall.brace0, beam, 11.456140053996, 3.011082286999, 0.597666667, 2.360966338952, 0.105, 0.064, 0, -30.199405175882]
   112: [hall.brace1, beam, 11.57, 3.201, 1.053, 2.325443, 0.134, 0.082, 0, -37.697785]
-  113: [entry.tie, beam, 10.46, 3.60, 0.7115, 0.116, 0.36, 0.683, 0, 0]
-  114: [hall.brace4, beam, 11.4625, 3.0255, 0.825333333, 2.3519696, 0.105, 0.064, 0, -29.104292766]
+  113: [entry.tie, shared]
+  114: [hall.brace4, beam, 11.456140053996, 3.011082286999, 0.825333333, 2.360966338952, 0.105, 0.064, 0, -30.199405175882]
   115: [p07.hiprafter8, beam, 7.08, 2.90547662886, -6.31610646131, 1.36897978124, 0.04091282868, 0.075, -90, 28.14678121412]
   116: [p07.hiprafter9, beam, 6.59, 2.84110233481, -6.42763905768, 1.11835605686, 0.04532153866, 0.075, -90, 28.14678121412]
   117: [p04.west13, beam, 8.31649687569, 3.42845306985, -2.16893, 4.76594641535, 0.145, 0.075, 0, 13.56506]
@@ -247,7 +248,7 @@ objects:
   152: [hall.web6, beam, 12.129, 3.24223, 1.053, 0.659291, 0.069, 0.081, 0, 66.014996]
   153: [hall.web7, beam, 12.3735, 3.120851, 1.053, 0.773672, 0.069, 0.081, 0, 67.265041]
   154: [hall.web8, beam, 12.618, 2.999473, 1.053, 0.888326, 0.069, 0.081, 0, 68.192756]
-  155: [entry.pitch, roof, 11.4625, 3.139, 0.7115, 2.3519696, 0.07, 0.683, 0, -29.104292766]
+  155: [entry.pitch, shared]
   156: [p04.consoleShoulder, gable, 11.389, 3.33, 2.28, 0.41, 0.655, 0.206, 0, 180]
   157: [p04.consoleCap, gable, 11.389, 3.985, 2.28, 0.41, 0.094, 0.206, 0, 0]
   158: [p07.benchShoulder, panel, 10.5425, 0.11, 0.2815, 0.215, 3.99, 0.177, 0, 0]

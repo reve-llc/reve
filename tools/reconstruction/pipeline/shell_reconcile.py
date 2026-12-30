@@ -4,6 +4,8 @@ import argparse
 from functools import lru_cache
 from itertools import product
 
+import cross_calibration
+import entrance_fit
 import hip_fit
 import return_fit
 import yaml
@@ -304,6 +306,68 @@ def sightlines(views):
     ]
 
 
+def entrance_trial(all_views, folder, capture):
+    """Test a local repair without requiring the entire roof to move with it."""
+    profile = yaml.safe_load((PROP / "architecture/entrance-pitch.yaml").read_text())
+    # Include every linked camera, even Kitchen which has no entry.pitch.
+    links = cross_calibration.read_links(all_views)
+    photos = set(profile["braces"])
+    while True:
+        peers = photos.union(
+            *(r["photos"] for r in links if photos & r["photos"].keys())
+        )
+        if peers == photos:
+            break
+        photos = peers
+    views = {i: all_views[i] for i in sorted(photos)}
+    links = [r for r in links if r["photos"].keys() <= photos]
+    lines = sightlines(views)
+    fit = entrance_fit.Entrance(views, profile)
+    report = {"before": entrance_fit.gaps(views)}
+    try:
+        trial = cross_calibration.propose(views, links, lines, structure=fit)
+        if trial is None:
+            raise ValueError("Camera fit did not converge")
+        _, rejected, _ = cross_calibration.validate(
+            trial, links, lines, cameras_only=True
+        )
+        if not rejected:
+            _, rejected, _ = cross_calibration.validate(trial, links, lines)
+        report["proposedPoses"] = {i: v["pose"] for i, v in trial.items()}
+    except ValueError as exc:
+        rejected = {"fit": [str(exc)]}
+    report["cameraRejection"] = rejected
+    if rejected:
+        trial = fit.fixed(views)
+    report["mode"] = "fixed" if rejected else "joint"
+    report["after"] = entrance_fit.gaps(trial)
+    report["edgeErrorsPx"] = (fit.errors(trial) * fit.marks[:, 2]).tolist()
+    failures = {}
+    if max(abs(fit.errors(trial))) > 1:
+        failures[4] = ["Bench wall pitch outside observed edge bands"]
+    for pair, gap in report["after"].items():
+        if gap > report["before"].get(pair, 0) + 1e-7:
+            failures[pair] = ["Entrance roof disagreement increased"]
+    if "4-7" in report["after"]:
+        failures["4-7"] = ["Dining and Hall still disagree"]
+    for i, keys in profile["braces"].items():
+        old, new = views[i], trial[i]
+        members = ["entry.pitch", "entry.tie", *keys]
+        issues, dirty = inspect_trial(old, inventory(old), new)
+        for key in lost_joints(old["objects"], new["objects"], set(members)):
+            issues.append(f"Lost assembly contact with {key}")
+        if issues:
+            failures.setdefault(i, []).extend(issues)
+        report.setdefault("members", {})[i] = {k: new["objects"][k] for k in members}
+        report.setdefault("affected", {})[i] = dirty
+        if capture:
+            image = render_revision(new, folder / "render")
+            report.setdefault("renders", {})[i] = image.name
+    report["rejected"] = failures
+    report["locallySupported"] = not failures
+    return report
+
+
 def reconcile(name, group, all_views, stage, folder, *, visual=False, capture=False):
     views = {i: v for i, v in sorted(all_views.items()) if stock(v, group)}
     if len(views) < 2:
@@ -322,6 +386,19 @@ def reconcile(name, group, all_views, stage, folder, *, visual=False, capture=Fa
     before = {i: inventory(v) for i, v in views.items()}
     attempts = []
     report = {"photos": list(views), "trials": attempts, "status": "unresolved"}
+    if name == "entrance":
+        try:
+            pitch = entrance_trial(all_views, folder, capture)
+        except ValueError as exc:
+            pitch = {"locallySupported": False, "rejected": {"fit": [str(exc)]}}
+        report["entrancePitch"] = pitch
+        print(
+            "Entrance plane supported locally",
+            pitch["locallySupported"],
+            "· remaining gaps in metres",
+            pitch.get("after", {}),
+            flush=True,
+        )
     if samples:
         report["leaveOneOut"] = {
             i: return_fit.residuals(views, samples, a)
