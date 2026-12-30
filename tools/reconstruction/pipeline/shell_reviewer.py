@@ -100,14 +100,18 @@ def local_inventory(view, jobs, target):
     keys = {target, *view.get("occlusions", {}).get(target, [])}
     # Keep the required support in scope even after a move opens a gap.
     for edge in view.get("floor_edges", []):
-        if target in edge[1:3]:
-            keys.update(edge[1:3])
-    for bearing in view.get("rafter_bearings", []):
-        if target in bearing:
-            keys.update(bearing)
-    for run in view.get("eave_runs", []):
-        if target in run:
-            keys.update(run)
+        owners = edge[1:3] + edge[6:]
+        if target in owners:
+            keys.update(owners)
+    for slab, *walls in view.get("floor_bearings", []):
+        if target == slab:
+            keys.update(walls)
+        elif target in walls:
+            keys.add(slab)
+    for field in ("rafter_bearings", "eave_runs", "cap_bearings"):
+        for run in view.get(field, []):
+            if target in run:
+                keys.update(run)
     for join in view.get("beam_joins", []):
         if join[6:] and target in join[4:6]:
             keys.update(join[4:6])
@@ -358,12 +362,21 @@ def request(view, jobs, target, last_rejection):
         packet["measured_faces"] = measured
     if faces := [f for f in view.get("beam_faces", []) if not target or target in f[1]]:
         packet["beam_faces"] = faces
-    if runs := [r for r in view.get("eave_runs", []) if not target or target in r]:
-        packet["eave_runs"] = runs
+    for field in ("eave_runs", "cap_bearings"):
+        if runs := [r for r in view.get(field, []) if not target or target in r]:
+            packet[field] = runs
     if floors := [
-        row for row in view.get("floor_edges", []) if not target or target in row[1:3]
+        row
+        for row in view.get("floor_edges", [])
+        if not target or target in row[1:3] + row[6:]
     ]:
         packet["floor_edges"] = floors
+    if bases := [
+        r if not target or target == r[0] else [r[0], target]
+        for r in view.get("floor_bearings", [])
+        if not target or target in r
+    ]:
+        packet["floor_bearings"] = bases
     if stops := [
         s for s in view.get("beam_stops", []) if not target or target in s[:2]
     ]:
@@ -455,7 +468,7 @@ timber's larger offsets with the corresponding band. Use the tolerance for
 that sample only. A passing measurement does not certify the supports.
 Beam_trace samples [x,photoY,renderY] follow the assigned timber's lower edge.
 For axis "x" use [y,photoX,renderX] at the right edge. With edge "top" follow the
-first visible pixel from above. Null means missing or ambiguous.
+first visible pixel of the assigned timber or wall panel from above. Null means missing or ambiguous.
 Check the exposed run even if an end is concealed. Top_seats lists the
 roof faces that support the entire trimmed underside of an exterior cap.
 Eave_runs names a strip and the adjoining roof panels in the same pitched frame.
@@ -491,6 +504,10 @@ Check physical bearing separately as a foreground pier can hide the true support
 Check raised landings as separate floor slabs. Floor_edges gives [label,upper,lower,
 topTolerance,footTolerance,points]. Each native [x,yTop,yFoot] must show the upper floor,
 its vertical face and the lower floor in order. Verify full flush support.
+If a wall ID follows points, require that wall on the upper slab, its exposed vertical
+slab edge, then the adjoining lower deck. They meet side by side without overlap.
+Floor_bearings lists a slab followed by walls whose full bases must rest on that slab.
+Cap_bearings lists a cap followed by the pieces that must cover its full underside.
 Visible_floor_spans_xyz are minimum required floor spans in metres from pixel centres at
 the surveyed elevation (sixth profile field). They cannot establish a hidden outer edge.
 Fields seven and eight, if present, are the infill and slab IDs. Keep the infill visible.
@@ -527,6 +544,10 @@ Check the full area of every Beam_faces band for visible gaps behind the front r
 Check raised landings as separate floor slabs. Floor_edges gives [label,upper,lower,
 topTolerance,footTolerance,points]. Each native [x,yTop,yFoot] must show the upper floor,
 its vertical face and the lower floor in order. Verify full flush support.
+If a wall ID follows points, require that wall on the upper slab, its exposed vertical
+slab edge, then the adjoining lower deck. They meet side by side without overlap.
+Floor_bearings lists a slab followed by walls whose full bases must rest on that slab.
+Cap_bearings lists a cap followed by the pieces that must cover its full underside.
 Visible_floor_spans_xyz are minimum floor spans at the surveyed elevation, not outer limits.
 Stage 1 only. Preserve the fixed camera. Fill doors, windows and glass with continuous wall.
 Use their edges as landmarks. Ignore furniture, fixtures, finishes, stairs and reflections.

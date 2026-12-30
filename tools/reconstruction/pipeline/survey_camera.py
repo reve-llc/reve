@@ -39,7 +39,7 @@ def measurement_bands(view, observation, line):
     rows = [row for row in view["floor_edges"] if row[0] == profile["label"]]
     if axis != "y" or len(rows) != 1 or profile["foot"] >= level:
         raise ValueError(f"Invalid floor survey for {observation['label']}")
-    _, _, _, top, foot, samples = rows[0]
+    _, _, _, top, foot, samples = rows[0][:6]
     upper = [[[x, y - top], [x, y + top]] for x, y, _ in samples]
     lower = [[[x, y - foot], [x, y + foot]] for x, _, y in samples]
     if line not in upper:

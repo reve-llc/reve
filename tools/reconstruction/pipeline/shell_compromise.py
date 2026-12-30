@@ -34,9 +34,7 @@ def projected_loss(views, measurement):
     profile = measurement["floor_profile"]
     for i in measurement["photos"]:
         v = views[i]
-        _, _, _, _, _, marks = next(
-            row for row in v["floor_edges"] if row[0] == profile["label"]
-        )
+        marks = next(row[5] for row in v["floor_edges"] if row[0] == profile["label"])
         x, top, bottom = np.array(marks).T
         p = v["pose"]
         shape = photo(i).shape

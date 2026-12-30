@@ -42,6 +42,10 @@ Match one distinct visible beam per y at that column, in order.
 For floor_edges [label,upperID,lowerID,topTolerance,footTolerance,points], build a raised
 floor fully supported by the lower floor. Each [x,yTop,yFoot] traces the two transitions
 from the upper surface through its vertical face to the lower floor, in native pixels.
+If a wall ID follows points, require that wall on the upper slab, its exposed vertical
+slab edge, then the adjoining lower deck. They meet side by side without overlap.
+Floor_bearings lists a slab followed by walls whose full bases must rest on that slab.
+Cap_bearings lists a cap followed by the pieces that must cover its full underside.
 For beam_joins [label,y,x0,x1,leftID,rightID], require a direct visible transition
 between those IDs in the given band. A trailing inferred_contact also requires contact
 in 3D. For [label,x,y0,y1,rafter,support,inferred_seat], scan down the column.
@@ -64,10 +68,10 @@ The rightID must start on that edge, with no empty pixel immediately to its left
 For beam_faces [label,allowedIDs,[[x,top,bottom],...]], check the entire band
 between columns. Fit the face behind the front rafters. A mitered member can also
 have roof seats. Preserve its lower edge and trim its top against the finite roof.
-For beam_traces [owner,tolerance,points], use that exact timber ID. Its lower exposed
+For beam_traces [owner,tolerance,points], use that exact object ID. Its lower exposed
 edge must be visible at every [x,y] within the vertical tolerance. A fourth
 field "x" measures the right edge at those rows with a horizontal tolerance.
-The fourth field "top" measures the first visible row of the timber from above.
+The fourth field "top" measures the first visible row of a timber or wall panel from above.
 Each wall_tops guide gives visible image endpoints and their XYZ intersections with the
 surveyed wall face. Follow the full line between them with roof above and wall below.
 Shared_traces gives fixed correspondences from multiple cameras. A corner is a vertical edge at
@@ -127,6 +131,8 @@ def build(view, source, directory, mode, workers):
         "beam_miters": view.get("beam_miters", []),
         "beam_stops": view.get("beam_stops", []),
         "eave_runs": view.get("eave_runs", []),
+        "floor_bearings": view.get("floor_bearings", []),
+        "cap_bearings": view.get("cap_bearings", []),
         "beam_traces": view.get("beam_traces", []),
         "wall_profiles": view.get("wall_profiles", []),
         "shared_traces": view.get("shared_traces", []),
@@ -235,6 +241,8 @@ def build(view, source, directory, mode, workers):
         "beam_miters": view.get("beam_miters", []),
         "beam_stops": view.get("beam_stops", []),
         "eave_runs": view.get("eave_runs", []),
+        "floor_bearings": view.get("floor_bearings", []),
+        "cap_bearings": view.get("cap_bearings", []),
         "beam_traces": view.get("beam_traces", []),
         "wall_profiles": view.get("wall_profiles", []),
         "shared_traces": view.get("shared_traces", []),

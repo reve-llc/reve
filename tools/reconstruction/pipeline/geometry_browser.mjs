@@ -135,6 +135,20 @@ try {
         }
         if (i === 1) {
           await page.selectOption("#trace", {
+            label: "Upper edge · Garden wall behind pool",
+          });
+          assert.equal(await page.innerText("#agent"), "photo-01/yard.wall");
+          assert.match(
+            await page.innerText("#traceNote"),
+            /7 matched samples.*1 px/,
+          );
+          await page.selectOption("#trace", { label: "Terrace at facade" });
+          assert.equal(await page.innerText("#agent"), "photo-01/main.floor");
+          assert.match(
+            await page.innerText("#traceNote"),
+            /7 of 7 visible pairs.*top 1 px.*foot 2 px/,
+          );
+          await page.selectOption("#trace", {
             label: "Upper edge · Far roof rake",
           });
           assert.match(

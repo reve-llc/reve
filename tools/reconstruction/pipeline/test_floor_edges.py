@@ -8,11 +8,13 @@ from geometry_quality import physical_errors, rafter_fits
 from object_agent import activate, observations
 from shell_connectivity import base_coverage, contact, floor_coverage
 from shell_quality import (
+    bearing_errors,
     floor_edges,
     inspect_shell,
     render_shell,
     shared_wall_conflicts,
 )
+from shell_reviewer import request
 from survey_camera import sightline_ranges
 
 
@@ -76,6 +78,124 @@ class FloorEdges(unittest.TestCase):
         o["entry.landing"] = raised.copy()
         o["main.floor"][4] -= 0.25
         check()
+
+    def test_facade_needs_a_wall_exposed_slab_and_adjacent_deck(self):
+        view = shell(1)
+        camera, ids, _ = render_shell(view)
+        errors, measured = floor_edges(camera, view)
+        self.assertFalse(errors)
+        (edge,) = measured
+        self.assertEqual(edge["wall"], "terrace.pier")
+        self.assertEqual(len(edge["samples"]), 7)
+        for x, top, foot, y, z in edge["samples"]:
+            self.assertLessEqual(abs(y - top), 1)
+            self.assertLessEqual(abs(z - foot), 2)
+            self.assertEqual(len({ids[y - 1, x], ids[y, x], ids[z, x]}), 3)
+        # Occlude only the wall at one sample.
+        camera.hits[y - 1, x] = camera.hits[z, x]
+        errors, _ = floor_edges(camera, view)
+        self.assertEqual(errors[0]["samples"], [[x, top, foot, None, None]])
+
+    def test_unchanged_image_cannot_hide_a_gap_or_overlap_at_the_deck(self):
+        view = shell(1)
+        cam = render_shell(view)[0]
+        o = view["objects"]
+        for key, idx, delta in (
+            ("terrace.deck", 1, -0.001),
+            ("terrace.deck", 1, 0.001),
+            ("terrace.deck", 3, 12),
+            ("terrace.pier", 1, 0.001),
+            ("terrace.pier", 2, -0.055),
+        ):
+            with self.subTest(key=key, index=idx, delta=delta):
+                r = o[key].copy()
+                r[idx] += delta
+                errors, measured = floor_edges(cam, view | {"objects": o | {key: r}})
+                self.assertFalse(measured)
+                self.assertEqual(errors[0]["label"], "Terrace at facade")
+        for suffix in [[""], ["main.floor"], ["a", "b"]]:
+            with self.assertRaisesRegex(ValueError, "Invalid floor edge"):
+                floor_edges(
+                    cam, view | {"floor_edges": [view["floor_edges"][0][:6] + suffix]}
+                )
+
+    def test_hidden_wall_bases_require_full_named_bearing(self):
+        for i, key, delta in [
+            (1, "shell.terraceFar", 0.06),
+            (12, "p13.westSillWall", 0.015),
+            (13, "p13.westSillWall", 0.015),
+        ]:
+            view = shell(i)
+            self.assertFalse(bearing_errors(view))
+            o = view["objects"]
+            slab, *walls = view["floor_bearings"][0]
+            self.assertIn(key, walls)
+            self.assertEqual(len(walls), 8 if i == 1 else 1)
+            # Preserve the other connections and remove a strip under the exterior face.
+            o[slab][1] += delta / 2
+            o[slab][4] -= delta
+            self.assertAlmostEqual(
+                floor_coverage(o)[key],
+                1 - delta / o[key][6 if i != 1 else 4],
+                delta=0.0001,
+            )
+            self.assertIn(
+                f"Incomplete base of {key} on {slab}",
+                [e["label"] for e in inspect_shell(view)["profileErrors"]],
+            )
+            o[key][2] += 0.001
+            self.assertNotIn(key, floor_coverage(o))
+            self.assertTrue(bearing_errors(view))
+            o.pop(slab)
+            self.assertTrue(bearing_errors(view))
+
+    def test_coping_rejects_a_hidden_slot_at_either_end_of_the_liner(self):
+        for side in ("pool.tileW", "pool.tileE"):
+            view = shell(1)
+            self.assertFalse(bearing_errors(view))
+            o = view["objects"]
+            tile = o[side]
+            # Keep the north end fixed. The liner covers only the water width.
+            tile[3] -= 0.005
+            tile[6] -= 0.01
+            c = inspect_shell(view)
+            self.assertFalse(c.get("detached") or c["pixels"])
+            self.assertEqual(
+                [e["label"] for e in c["profileErrors"]],
+                ["Incomplete support under pool.lipS"],
+            )
+        for row in [["pool.lipS"], ["pool.lipS", "pool.face", "pool.face"]]:
+            with self.assertRaisesRegex(ValueError, "Invalid cap_bearings"):
+                bearing_errors(view | {"cap_bearings": [row]})
+
+    def test_exterior_slab_aligns_with_the_bedroom_and_dining(self):
+        for i in (1, 4, 8, 10, 12, 13):
+            o = shell(i)["objects"]
+            slab = o["bedroom.floor" if i in (12, 13) else "main.floor"]
+            self.assertAlmostEqual(slab[1] - slab[4] / 2, 5.94)
+            self.assertAlmostEqual(slab[2] + slab[5], 0.11)
+
+    def test_piece_reviews_keep_the_named_supports_after_a_move(self):
+        view = shell(1)
+        jobs = {
+            k: {"geometry": row, "visible": [], "flags": []}
+            for k, row in view["objects"].items()
+        }
+        # Place the slab and the opposite course outside the neighbourhood.
+        for key in ("main.floor", "pool.tileE"):
+            jobs[key]["geometry"][1] += 50
+        pier = request(view, jobs, "terrace.pier", None)
+        self.assertEqual(pier["floor_bearings"], [["main.floor", "terrace.pier"]])
+        self.assertEqual(pier["floor_edges"], view["floor_edges"])
+        self.assertTrue({"main.floor", "terrace.deck"} <= pier["inventory"].keys())
+        self.assertNotIn("cap_bearings", pier)
+        side = request(view, jobs, "pool.tileW", None)
+        self.assertIn("pool.tileE", side["inventory"])
+        self.assertEqual(side["editable"], ["pool.tileW"])
+        self.assertEqual(len(side["cap_bearings"]), 2)
+        scene = request(view, jobs, None, None)
+        for field in ("floor_bearings", "cap_bearings", "floor_edges"):
+            self.assertEqual(scene[field], view[field])
 
     def test_bad_landing_samples(self):
         view = shell(7)

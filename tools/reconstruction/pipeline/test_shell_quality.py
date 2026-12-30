@@ -1195,8 +1195,8 @@ class ShellQuality(unittest.TestCase):
         self.assertEqual(
             [base[j] for j in (1, 3, 4, 6)], [cap[j] for j in (1, 3, 4, 6)]
         )
-        # The previous flat edge passed the central facade probe.
-        base[5] = 6.96
+        # A flat roof through the midpoint passes the central facade probe.
+        base[5] += cap[5] / 2
         errors = {e["label"] for e in inspect_shell(v)["profileErrors"]}
         self.assertIn("Sky at rear facade left", errors)
         self.assertIn("Rear facade right", errors)
@@ -1212,13 +1212,25 @@ class ShellQuality(unittest.TestCase):
                 liner[1] + sign * liner[4] / 2, wall[1] - sign * wall[4] / 2
             )
         self.assertFalse(inspect_shell(v)["profileErrors"])
+        wing_height = o["yard.rearWing"][5]
         o["yard.rearWing"][5] = 5.7
         errors = {e["label"] for e in inspect_shell(v)["profileErrors"]}
         self.assertIn("Lower wing left end", errors)
         self.assertIn("Lower wing by tall facade", errors)
-        o["yard.rearWing"][5] = 6.4
+        o["yard.rearWing"][5] = wing_height + 0.18
         errors = {e["label"] for e in inspect_shell(v)["profileErrors"]}
         self.assertIn("Sky above lower wing", errors)
+
+    def test_garden_wall_cannot_borrow_the_facade_behind_it(self):
+        view = activate(observations(1), {}, "shell")
+
+        def samples():
+            return inspect_shell(view)["beamTraces"]["yard.wall"]["samples"]
+
+        self.assertEqual(len(samples()), 7)
+        self.assertLessEqual(max(abs(y - actual) for x, y, actual in samples()), 1)
+        view["objects"]["yard.wall"][5] = 2.1
+        self.assertTrue(all(actual is None for x, y, actual in samples()))
 
     def test_pool_waterline_preserves_tiles_along_both_sides(self):
         v = activate(observations(1), {}, "shell")

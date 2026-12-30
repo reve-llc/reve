@@ -668,6 +668,78 @@ def wall_profile(camera, view, ids):
     return issues
 
 
+def full_bearing(piece, supports):
+    """Test the union of flush supports, including seams hidden by the piece."""
+    return (
+        all(r and r[0] in ("panel", "box") and not r[8] for r in [piece, *supports])
+        and all(
+            abs(piece[2] - s[2] - s[5]) <= EPS and contact(tuple(piece), tuple(s))[0]
+            for s in supports
+        )
+        and base_coverage(tuple(piece), tuple(map(tuple, supports))) == 1
+    )
+
+
+def supported_wall(wall, slab):
+    """A side connection to another wall cannot replace the specified bearing."""
+    return (
+        full_bearing(wall, [slab])
+        and wall[5] > min(wall[4], wall[6])
+        and 0 < slab[5] < min(slab[4], slab[6])
+    )
+
+
+def bearing_errors(view):
+    objects = view["objects"]
+    errors = []
+    for field in ("floor_bearings", "cap_bearings"):
+        for first, *rest in view.get(field, []):
+            if not rest or len({first, *rest}) != 1 + len(rest):
+                raise ValueError(f"Invalid {field} at {first}")
+            if field == "cap_bearings":
+                if not full_bearing(objects.get(first), [objects.get(k) for k in rest]):
+                    errors.append(
+                        {"label": f"Incomplete support under {first}", "pixels": 1}
+                    )
+                continue
+            for wall in rest:
+                if not supported_wall(objects.get(wall), objects.get(first)):
+                    errors.append(
+                        {"label": f"Incomplete base of {wall} on {first}", "pixels": 1}
+                    )
+    return errors
+
+
+def facade_step(wall, upper, lower):
+    """Verify that the lower deck abuts the entire exposed slab edge at this wall."""
+    if (
+        not supported_wall(wall, upper)
+        or any(r[7] % 90 for r in (upper, lower, wall))
+        or not upper[2] < lower[2] + lower[5] < upper[2] + upper[5]
+    ):
+        return False
+
+    def bounds(row):
+        centre = np.array([row[1], row[3]])
+        size = np.array([row[4], row[6]])
+        if row[7] % 180:
+            size = size[::-1]
+        return np.array([centre - size / 2, centre + size / 2])
+
+    w, a, b = map(bounds, (wall, upper, lower))
+    axis = int(np.argmin(w[1] - w[0]))
+    along = 1 - axis
+    return (
+        b[0, along] <= w[0, along] + EPS
+        and b[1, along] >= w[1, along] - EPS
+        and any(
+            abs(w[i, axis] - a[i, axis]) <= EPS
+            and abs(b[1 - i, axis] - a[i, axis]) <= EPS
+            for i in (0, 1)
+        )
+    )
+
+
 def floor_edges(camera, view):
     """Check a raised floor's complete footprint and the visible top, face and foot."""
     errors, measured = [], []
@@ -683,9 +755,20 @@ def floor_edges(camera, view):
         start = camera.ends[key] - len(mesh)
         return start + np.flatnonzero(top), start + np.flatnonzero(vertical)
 
-    for label, upper, lower, top_tol, foot_tol, points in view.get("floor_edges", []):
+    for label, upper, lower, top_tol, foot_tol, points, *wall in view.get(
+        "floor_edges", []
+    ):
         if (
             upper == lower
+            or len(wall) > 1
+            or (
+                wall
+                and (
+                    not isinstance(wall[0], str)
+                    or not wall[0]
+                    or wall[0] in (upper, lower)
+                )
+            )
             or len(points) < 2
             or len({p[0] for p in points}) != len(points)
             or any(type(t) is not int or t < 0 for t in (top_tol, foot_tol))
@@ -696,26 +779,29 @@ def floor_edges(camera, view):
         ):
             raise ValueError(f"Invalid floor edge {label}")
         a, b = objects.get(upper), objects.get(lower)
-        if (
-            not all(
-                r
-                and r[0] in ("panel", "box")
-                and r[8] == 0
-                and 0 < r[5] < min(r[4], r[6])
-                for r in (a, b)
-            )
-            or abs(a[2] - b[2] - b[5]) > EPS
-            or base_coverage(tuple(a), (tuple(b),)) < 1
+        if not all(
+            r and r[0] in ("panel", "box") and r[8] == 0 and 0 < r[5] < min(r[4], r[6])
+            for r in (a, b)
+        ) or not (
+            facade_step(objects.get(wall[0]), a, b)
+            if wall
+            else abs(a[2] - b[2] - b[5]) <= EPS
+            and base_coverage(tuple(a), (tuple(b),)) == 1
         ):
             errors.append(
                 {
                     "label": label,
                     "pixels": len(points),
-                    "expected": f"{upper} fully supported on {lower}",
+                    "expected": f"{wall[0]} on {upper} abutting {lower}"
+                    if wall
+                    else f"{upper} fully supported on {lower}",
                 }
             )
             continue
         upper_top, face = faces(upper)
+        if wall:
+            # At the facade the visible sequence starts on the vertical wall.
+            _, upper_top = faces(wall[0])
         lower_top, _ = faces(lower)
         samples, misses = [], []
         for x, top, foot in points:
@@ -744,6 +830,7 @@ def floor_edges(camera, view):
                 "samples": samples,
                 "topTolerance": top_tol,
                 "footTolerance": foot_tol,
+                **({"wall": wall[0]} if wall else {}),
             }
         )
     return errors, measured
@@ -989,12 +1076,8 @@ def beam_faces(ids, view):
 
 
 def beam_traces(ids, view):
-    """Follow one timber's lower, upper or right edge through an overlap."""
-    numbers = {
-        key: n
-        for n, (key, row) in enumerate(view["objects"].items(), 1)
-        if row[0] == "beam"
-    }
+    """Follow the exposed edge of one timber or the top of a wall."""
+    numbers = {key: n for n, key in enumerate(view["objects"], 1)}
     errors, measured = [], {}
     for key, tolerance, points, *axis in view.get("beam_traces", []):
         horizontal = axis == ["x"]
@@ -1010,6 +1093,9 @@ def beam_traces(ids, view):
             or len({y if horizontal else x for x, y in points}) != len(points)
         ):
             raise ValueError(f"Invalid beam trace for {key}")
+        kind = view["objects"][key][0] if key in numbers else None
+        eligible = kind == "beam" or (upper and kind == "panel")
+        owner = numbers[key] if eligible else -1
         samples = []
         for x, y in points:
             fixed, expected = (y, x) if horizontal else (x, y)
@@ -1022,7 +1108,7 @@ def beam_traces(ids, view):
                 )
             ):
                 raise ValueError(f"Invalid beam trace pixel for {key}")
-            mask = scan[:, fixed] == numbers.get(key, -1)
+            mask = scan[:, fixed] == owner
             ends = (
                 np.flatnonzero(~mask[:-1] & mask[1:]) + 1
                 if upper
@@ -1454,6 +1540,7 @@ def inspect_shell(view):
         "regions": stats[1:].tolist(),
         "profileErrors": wall_profile(camera, view, ids)
         + eave_errors(view)
+        + bearing_errors(view)
         + beam_errors
         + boundary_errors
         + face_errors
