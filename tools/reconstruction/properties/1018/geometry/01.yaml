@@ -20,7 +20,9 @@ evidence: >-
   hidden ridge construction and overhang remain estimates. Behind the garden
   wall, the concealed paving is assumed to support the return all the way
   to the rear building at Z=-13.35. The rear building
-  steps up near (340,227). Foliage hides the lower wing and fence tops.
+  steps up near (340,227). The lower wing follows the visible
+  ends near (246,226) and (333,246). The raised strip behind it and
+  concealed base remain estimates. Foliage hides the fence tops.
   The west fence sits on the capped white base visible near row 415.
   The pool face continues behind the foreground steps, excluded at this stage.
 objects:
@@ -59,7 +61,7 @@ objects:
   33: [pool.tileE, box, 0.5475, 0, -1.105, 0.295, 0.399, 6.55, 0]
   34: [pool.tileW, box, -2.86, 0, -1.105, 0.68, 0.399, 6.55, 0]
   35: [pool.tileN, box, -1.2525, 0, -4.69, 3.895, 0.399, 0.62, 0]
-  36: [pool.tileS, panel, -1.2525, 0, 2.175, 3.895, 0.399, 0.01, 0]
+  36: [pool.tileS, panel, -1.06, 0, 2.175, 2.92, 0.399, 0.01, 0]
   37: [pool.step1, cylinder, -3.38, 0, 2.39, 2.98, 0.17, 1.59, 0]
   38: [pool.step2, cylinder, -3.38, 0.17, 2.39, 2.67, 0.17, 1.03, 0]
   39: [pool.step3, cylinder, -3.38, 0.34, 2.39, 2.21, 0.17, 0.53, 0]
@@ -93,7 +95,7 @@ objects:
   67: [yard.return, panel, 3.485, 0.055, -10.7075, 0.13, 2.045, 5.285, 0]
   68: [yard.paving, box, -1.2525, 0, -6.4675, 3.895, 0.055, 2.935, 0]
   69: [yard.endPaving, box, 3.3475, -0.045, -12.425, 5.305, 0.1, 1.85, 0]
-  70: [yard.rearWing, box, 0.875, 0, -15.425, 2.35, 5.7, 4.15, 0]
+  70: [yard.rearWing, box, 0.875, 0, -15.425, 2.35, 6.22, 4.15, 0]
   71: [yard.fence, panel, -3.245, 0.893, 0.0325, 0.09, 1.4, 15.935, 0]
   72: [yard.cap, panel, -3.27, 0.853, 0.0325, 0.196, 0.04, 15.935, 0]
   73: [terrace.rake, gable, 6, 3.044761586, -2.425, 21.05, 0.520507649, 0.12, -90]
@@ -189,6 +191,9 @@ stages:
     - [West plinth, 438, 0, 40, x]
     - [Fence over plinth, 385, 0, 37, x]
     - [Stepped rear facade, 281, 345, 510, z]
+    - [Sky above lower wing, 220, 243, 249, sky]
+    - [Lower wing left end, 230, 243, 249, z]
+    - [Lower wing by tall facade, 250, 330, 336, z]
     - [Lower wing, 274, 245, 290, z]
     - [Garden boundary, 410, 318, 455, z]
     - [Bedroom eave, 342, 537, 565, overhead]

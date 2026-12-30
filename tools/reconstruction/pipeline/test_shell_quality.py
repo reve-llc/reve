@@ -1023,6 +1023,24 @@ class ShellQuality(unittest.TestCase):
             with self.assertRaises(ValueError):
                 wall_top_guides(v | {"wall_tops": [["rake", "x", plane, 2, a, b]]})
 
+    def test_pool_lower_wing_silhouette_and_liner_fit(self):
+        v = activate(observations(1), {}, "shell")
+        o = v["objects"]
+        liner = o["pool.tileS"]
+        for side, sign in (("pool.tileW", -1), ("pool.tileE", 1)):
+            wall = o[side]
+            self.assertAlmostEqual(
+                liner[1] + sign * liner[4] / 2, wall[1] - sign * wall[4] / 2
+            )
+        self.assertFalse(inspect_shell(v)["profileErrors"])
+        o["yard.rearWing"][5] = 5.7
+        errors = {e["label"] for e in inspect_shell(v)["profileErrors"]}
+        self.assertIn("Lower wing left end", errors)
+        self.assertIn("Lower wing by tall facade", errors)
+        o["yard.rearWing"][5] = 6.4
+        errors = {e["label"] for e in inspect_shell(v)["profileErrors"]}
+        self.assertIn("Sky above lower wing", errors)
+
     def test_pool_waterline_preserves_tiles_along_both_sides(self):
         v = activate(observations(1), {}, "shell")
         self.assertFalse(inspect_shell(v)["profileErrors"])
