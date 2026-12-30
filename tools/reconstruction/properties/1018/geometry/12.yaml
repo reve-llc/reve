@@ -5,6 +5,10 @@ evidence: >-
   The short west rafter crosses the upper left from (80,116) to
   (144,93). Its oblique angle also fits the exposed edge from (246,259)
   to (275,227) in photo 13. The return obscures the exact bearing.
+  The rear hip descends to the window wall. In photo 12 its lower
+  edge crosses the first rafter. In photo 13 its right edge is nearly
+  vertical. Both traces constrain the same timber. The exact depth
+  of the cut above the window remains uncertain.
   The opposing rafters meet on a vertical cut at Z=-9.225. The two
   diagonal hip beams meet on that same plane. At the bath return the
   last 43 mm of wall stops beneath the fourth rafter and the rest
@@ -198,6 +202,8 @@ stages:
     - [Right return end, 845, 541, 594, x]
     - [Right return face, 845, 610, 620, z]
     - [Floor beside right return, 845, 455, 523, floor]
+  beam_traces:
+    - [bedroom.westHipRear, 5, [[92, 157], [104, 147], [116, 136], [128, 125], [134, 119], [140, 113], [146, 108], [152, 103], [154, 101], [156, 98], [158, 98], [168, 87], [170, 84], [172, 83], [182, 74], [188, 67], [206, 52], [212, 44], [230, 27], [242, 18], [248, 11], [254, 5]]]
   beam_edges:
     # Trace the diagonal into the hip in both bedroom views.
     - [80, 3, [116]]
@@ -209,6 +215,14 @@ stages:
     - [128, 3, [99]]
     - [136, 3, [97]]
     - [144, 3, [93]]
+    - [148, 3, [107]]
+    - [152, 3, [103]]
+    - [154, 3, [101]]
+    - [156, 3, [98]]
+    - [158, 3, [98]]
+    - [168, 3, [87]]
+    - [170, 3, [84]]
+    - [172, 3, [83]]
     - [162, 4, [202]]
     - [252, 4, [218]]
     - [330, 4, [231]]

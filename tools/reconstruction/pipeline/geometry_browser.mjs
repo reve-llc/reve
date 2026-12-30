@@ -144,7 +144,36 @@ try {
             /High end seated.*Low end seated.*step at miter in model 0 mm/,
           );
           await page.uncheck("#highlight");
+          await page.selectOption("#trace", {
+            label: "Measured edge · West hip rear",
+          });
+          assert.equal(
+            await page.innerText("#agent"),
+            "photo-" + i + "/bedroom.westHipRear",
+          );
+          assert.match(
+            await page.innerText("#traceNote"),
+            i === 12
+              ? /Within tolerance.*22 matched samples.*vertical difference 5 px.*±5 px/
+              : /Within tolerance.*15 matched samples.*horizontal difference 4 px.*±4 px/,
+          );
+          const ticks = await page
+            .locator("svg line")
+            .evaluateAll((lines) =>
+              lines.map(
+                (line) => line.getAttribute("x1") === line.getAttribute("x2"),
+              ),
+            );
+          assert.equal(ticks.length, i === 12 ? 44 : 30);
+          assert.ok(ticks.every((vertical) => vertical === (i === 13)));
           if (i === 12) {
+            await page.selectOption("#trace", {
+              label: "Sampled columns · West hip rear",
+            });
+            assert.match(
+              await page.innerText("#traceNote"),
+              /8 matched samples.*vertical difference 1 px/,
+            );
             await page.selectOption("#trace", { label: "Rafters at x = 400" });
             assert.match(
               await page.innerText("#traceNote"),

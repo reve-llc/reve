@@ -989,36 +989,40 @@ def beam_faces(ids, view):
 
 
 def beam_traces(ids, view):
-    """A particular timber must provide every lower edge through an overlap."""
+    """Follow one timber's lower or right edge through an overlap."""
     numbers = {
         key: n
         for n, (key, row) in enumerate(view["objects"].items(), 1)
         if row[0] == "beam"
     }
-    height, width = ids.shape
     errors, measured = [], {}
-    for key, tolerance, points in view.get("beam_traces", []):
+    for key, tolerance, points, *axis in view.get("beam_traces", []):
+        horizontal = axis == ["x"]
+        scan = ids.T if horizontal else ids
+        height, width = scan.shape
         if (
             key in measured
+            or (axis and not horizontal)
             or type(tolerance) is not int
             or tolerance < 0
             or len(points) < 2
-            or len({x for x, _ in points}) != len(points)
+            or len({y if horizontal else x for x, y in points}) != len(points)
         ):
             raise ValueError(f"Invalid beam trace for {key}")
         samples = []
         for x, y in points:
+            fixed, expected = (y, x) if horizontal else (x, y)
             if (
                 type(x) is not int
                 or type(y) is not int
-                or not (0 <= x < width and 0 <= y < height - 1)
+                or not (0 <= fixed < width and 0 <= expected < height - 1)
             ):
                 raise ValueError(f"Invalid beam trace pixel for {key}")
-            mask = ids[:, x] == numbers.get(key, -1)
+            mask = scan[:, fixed] == numbers.get(key, -1)
             ends = np.flatnonzero(mask[:-1] & ~mask[1:])
-            hits = ends[np.abs(ends - y) <= tolerance]
+            hits = ends[np.abs(ends - expected) <= tolerance]
             actual = int(hits[0]) if len(hits) == 1 else None
-            samples.append([x, y, actual])
+            samples.append([fixed, expected, actual])
             if actual is None:
                 errors.append(
                     {
@@ -1029,6 +1033,8 @@ def beam_traces(ids, view):
                     }
                 )
         measured[key] = {"tolerance": tolerance, "samples": samples}
+        if horizontal:
+            measured[key]["axis"] = "x"
     return errors, measured
 
 

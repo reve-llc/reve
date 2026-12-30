@@ -435,8 +435,9 @@ Beam_edges lists [x,tolerancePx,photoYs]. Measured_beams lists
 [x,photoY,renderY,owner] in native pixels. Edge_residuals compares the assigned
 timber's larger offsets with the corresponding band. Use the tolerance for
 that sample only. A passing measurement does not certify the supports.
-Beam_trace samples [x,photoY,renderY] follow the assigned timber only. Null means its
-lower edge is missing or ambiguous. Check the exposed run even if an end is concealed.
+Beam_trace samples [x,photoY,renderY] follow the assigned timber's lower edge.
+For axis "x" use [y,photoX,renderX] at the right edge instead. Null means
+missing or ambiguous. Check the exposed run even if an end is concealed.
 Panel_bearings [panel,support] records a panel cut to the finite underside of a roof or beam.
 The panel stock above that plane has been removed. Check the adjoining wall too.
 Underside_ends [highOrLow,support,XYZ,inSupport] gives the finished underside
@@ -543,7 +544,8 @@ that infill foremost and the slab top behind it across all measured pixels. Each
 Match one distinct visible beam per y at that column, in order. Measured_beams lists
 [x,photoY,renderY,owner] in native pixels for matches within uncertainty. Use the actual
 signed residuals before proposing an edit. Beam_traces maps owners to their own lower edge
-samples [x,photoY,renderY]. Null means a missing or ambiguous edge. Do not detach beams to chase measurement noise.
+samples [x,photoY,renderY]. For axis "x" compare [y,photoX,renderX] at the right edge.
+Null means a missing or ambiguous edge. Do not detach beams to chase measurement noise.
 A wall_runs row ending in "gable" requires a full-width triangular cap seated in a roof slab.
 A row ending in "beam" needs an inverted gable under the panel with its full rake on a beam.
 For shared_traces preserve the common vertical corner at xz or floor strip from xz to end_z

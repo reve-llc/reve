@@ -111,6 +111,59 @@ class ShellQuality(unittest.TestCase):
             ]
         self.assertTrue(inspect_shell(b)["profileErrors"])
 
+    def test_hip_at_first_rafter_must_match_both_views_along_its_length(self):
+        hip = "bedroom.westHipRear"
+        for i, count in ((12, 22), (13, 15)):
+            v = activate(observations(i), {}, "shell")
+            c = inspect_shell(v)
+            trace = c["beamTraces"][hip]
+            self.assertEqual(trace.get("axis", "y"), "y" if i == 12 else "x")
+            self.assertEqual(len(trace["samples"]), count)
+            self.assertTrue(
+                all(
+                    abs(pos - hit) <= trace["tolerance"]
+                    for _, pos, hit in trace["samples"]
+                )
+            )
+            end = c["rafterEnds"][hip]["low"]
+            self.assertTrue(end["bearing"])
+            self.assertEqual(end["support"], "p13.westAbove")
+            if i == 12:
+                near = [
+                    (y, hit)
+                    for x, y, hit, owner in c["measuredBeams"]
+                    if owner == hip and 148 <= x <= 172
+                ]
+                self.assertEqual(len(near), 8)
+                self.assertLessEqual(max(abs(y - hit) for y, hit in near), 1)
+            # Identical visible coverage by a different timber must fail.
+            _, ids, _ = render_shell(v)
+            keys = list(v["objects"])
+            ids[ids == keys.index(hip) + 1] = keys.index("bedroom.rafter1") + 1
+            errors, _ = beam_traces(ids, v)
+            self.assertEqual(len(errors), count)
+
+    def test_right_edge_trace_uses_unique_rows_and_rejects_ambiguous_hits(self):
+        ids = np.zeros((4, 12), dtype=int)
+        ids[:, 5:9] = 1
+        points = [[8, 0], [8, 3]]
+        trace = ["hip", 1, points, "x"]
+        v = {"objects": {"hip": ["beam"]}, "beam_traces": [trace]}
+        self.assertFalse(beam_traces(ids, v)[0])
+        ids[3, 8:10] = [0, 1]
+        errors, measured = beam_traces(ids, v)
+        self.assertEqual(errors[0]["observed"], [7, 9])
+        self.assertEqual(measured["hip"]["samples"], [[0, 8, 8], [3, 8, None]])
+        for samples, axis in [
+            (points, "z"),
+            ([[8, 0], [6, 0]], "x"),
+            ([[8, 0], [11, 1]], "x"),
+            ([[8, 0], [8, 4]], "x"),
+        ]:
+            v["beam_traces"] = [["hip", 1, samples, axis]]
+            with self.assertRaisesRegex(ValueError, "Invalid beam trace"):
+                beam_traces(ids, v)
+
     def test_return_outline_includes_both_cuts_with_separate_reviewers(self):
         view = activate(observations(13), {}, "shell")
         jobs = inspect_pieces(view)
@@ -1075,6 +1128,23 @@ class ShellQuality(unittest.TestCase):
         roof[1] = 0
         roof.extend([-1, 0, 0, 0])
         self.assertFalse(gable_piercings(objects))
+
+    def test_pool_rear_silhouette_needs_both_ends_at_different_heights(self):
+        v = activate(observations(1), {}, "shell")
+        o = v["objects"]
+        self.assertFalse(inspect_shell(v)["profileErrors"])
+        base = o["yard.rearBuilding"]
+        cap = o.pop("yard.rearCap")
+        self.assertAlmostEqual(base[2] + base[5], cap[2])
+        self.assertEqual(
+            [base[j] for j in (1, 3, 4, 6)], [cap[j] for j in (1, 3, 4, 6)]
+        )
+        # The previous flat edge passed the central facade probe.
+        base[5] = 6.96
+        errors = {e["label"] for e in inspect_shell(v)["profileErrors"]}
+        self.assertIn("Sky at rear facade left", errors)
+        self.assertIn("Rear facade right", errors)
+        self.assertNotIn("Stepped rear facade", errors)
 
     def test_pool_lower_wing_silhouette_and_liner_fit(self):
         v = activate(observations(1), {}, "shell")

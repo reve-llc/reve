@@ -677,29 +677,47 @@
           if (!edges.has(id)) edges.set(id, []);
           edges.get(id).push([x, y, rendered]);
         }
-        for (const [id, trace] of Object.entries(v.coverage.beamTraces ?? {})) {
-          edges.set(id, trace.samples);
-        }
-        for (const [id, rows] of edges) {
-          if (rows.length < 2) continue;
+        function addEdge(id, rows, trace, label = "Measured edge") {
+          const horizontal = trace?.axis === "x";
+          const mark = horizontal
+            ? (y, x) => [
+                [x, y - 5],
+                [x, y + 5],
+              ]
+            : tick;
           const piece = Object.values(v.jobs).find((j) => j.owner === id);
           const hits = rows.filter(([, , actual]) => actual !== null);
           const error = Math.max(
-            ...hits.map(([, y, actual]) => Math.abs(y - actual)),
+            ...hits.map(([, expected, actual]) => Math.abs(expected - actual)),
           );
           add(
-            "Measured edge · " + (piece?.name ?? id),
-            rows.map(([x, y]) => tick(x, y)),
+            label + " · " + (piece?.name ?? id),
+            rows.map(([fixed, expected]) => mark(fixed, expected)),
             hits.length +
               " matched samples" +
               (hits.length < rows.length ? " of " + rows.length : "") +
               (hits.length
-                ? " · Largest vertical difference " + error + " px"
-                : ""),
+                ? " · Largest " +
+                  (horizontal ? "horizontal" : "vertical") +
+                  " difference " +
+                  error +
+                  " px"
+                : "") +
+              (trace ? " · ±" + trace.tolerance + " px" : ""),
             hits.length !== rows.length,
-            hits.map(([x, , actual]) => tick(x, actual)),
+            hits.map(([fixed, , actual]) => mark(fixed, actual)),
           );
           guides.at(-1).owner = id;
+        }
+        const traces = v.coverage.beamTraces ?? {};
+        for (const id of new Set([...edges.keys(), ...Object.keys(traces)])) {
+          const trace = traces[id];
+          const columns = edges.get(id) ?? [];
+          if (trace) addEdge(id, trace.samples, trace);
+          if (columns.length < 2) continue;
+          if (!trace) addEdge(id, columns);
+          else if (trace.axis === "x" || columns.length < trace.samples.length)
+            addEdge(id, columns, null, "Sampled columns");
         }
         for (const [x, tol, ys] of s.beamEdges) {
           const hits = measured.filter(

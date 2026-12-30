@@ -2,6 +2,10 @@ room: Bedroom
 camera: [9.5836664, 1.2351567, -7.1199312, 6.2708769, 0.4129869, -12.0544487, 104.1586063]
 camera_roll_deg: 1.59024469
 evidence: >-
+  The rear hip descends to the window wall. In photo 12 its lower
+  edge crosses the first rafter. In photo 13 its right edge is nearly
+  vertical. Both traces constrain the same timber. The exact depth
+  of the cut above the window remains uncertain.
   The opposing rafters meet on a vertical cut at Z=-9.225. The two
   diagonal hip beams meet on that same plane. At the bath return the
   last 43 mm of wall stops beneath the fourth rafter and the rest
@@ -190,6 +194,8 @@ stages:
     - [Return beside floor, 700, 617, 638, z]
     - [Rear roof over headwall, 225, 352, 382, overhead]
     - [Headwall below roof, 251, 359, 391, z]
+  beam_traces:
+    - [bedroom.westHipRear, 4, [[313, 110], [311, 122], [310, 134], [309, 146], [307, 158], [305, 170], [304, 182], [302, 194], [301, 206], [299, 218], [297, 230], [296, 242], [294, 254], [293, 266], [291, 278]], x]
   beam_edges:
     - [85, 4, [200]]
     - [100, 4, [180]]

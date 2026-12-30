@@ -62,7 +62,8 @@ For beam_faces [label,allowedIDs,[[x,top,bottom],...]], check the entire band
 between columns. Fit the face behind the front rafters. A mitered member can also
 have roof seats. Preserve its lower edge and trim its top against the finite roof.
 For beam_traces [owner,tolerance,points], use that exact timber ID. Its lower exposed
-edge must be visible at every [x,y] within the vertical tolerance.
+edge must be visible at every [x,y] within the vertical tolerance. A fourth
+field "x" measures the right edge at those rows with a horizontal tolerance.
 Each wall_tops guide gives visible image endpoints and their XYZ intersections with the
 surveyed wall face. Follow the full line between them with roof above and wall below.
 Shared_traces gives fixed correspondences from multiple cameras. A corner is a vertical edge at

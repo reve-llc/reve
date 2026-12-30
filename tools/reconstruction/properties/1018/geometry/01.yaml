@@ -20,7 +20,11 @@ evidence: >-
   hidden ridge construction and overhang remain estimates. Behind the garden
   wall, the concealed paving is assumed to support the return all the way
   to the rear building at Z=-13.35. The rear building
-  steps up near (340,227). The lower wing follows the visible
+  steps up near (340,227). The upper silhouette passes through
+  (352,229), (400,240), (456,252) and (512,264). At the fixed rear
+  footprint a taper from Y=6.825 to 7.18 fits that edge. The depth
+  and continuation of this slope behind the facade are inferred.
+  The lower wing follows the visible
   ends near (246,226) and (333,246). The raised strip behind it and
   concealed base remain estimates. Foliage hides the fence tops.
   The west fence sits on the capped white base visible near row 415.
@@ -53,7 +57,7 @@ objects:
   25: [yard.window, window, -2.08, 1.08, -7.95, 0.72, 1.02, 0.10, 0]
   26: [yard.banana, plant, -2.96, 0.06, -6.28, 2.84, 5.31, 2.51, 0]
   27: [yard.tree, plant, 8.63, 0, -9.45, 3.66, 7.71, 3.68, 0]
-  28: [yard.rearBuilding, box, 5, 0, -15.425, 5.9, 6.96, 4.15, 0]
+  28: [yard.rearBuilding, box, 5, 0, -15.425, 5.9, 6.825, 4.15, 0]
   29: [pool.lipN, panel, -1.2525, 0.399, -4.69, 3.895, 0.035, 0.62, 0]
   30: [pool.lipS, panel, -1.2525, 0.399, 2.295, 3.895, 0.035, 0.25, 0]
   31: [pool.lipW, panel, -2.86, 0.399, -1.105, 0.68, 0.035, 6.55, 0]
@@ -104,6 +108,7 @@ objects:
   76: [pool.mainRidgeCap, roof, 10.495251845, 5.347914703, -1.743134814, 10.754717686, 0.065, 0.15, -86.5, -1.998218281]
   77: [pool.farRidgeSeat, gable, 9.978689628, 5.161414703, -10.188852411, 6.174822131, 0.375, 0.09, 93.5]
   78: [pool.farRidgeCap, roof, 9.978689628, 5.347914703, -10.188852411, 6.186198619, 0.065, 0.15, -86.5, 3.475332637]
+  79: [yard.rearCap, gable, 5, 6.825, -15.425, 5.9, 0.355, 4.15, 180, 0]
 extras:
   29: [Far pool lip, [16, 160, 125, 159, 125, 161, 37, 162]]
   30: [Near pool lip, [69, 196, 254, 173, 277, 172, 135, 203, 0, 222, 0, 171]]
@@ -155,7 +160,9 @@ extras:
   76: [Main ridge cap, []]
   77: [Tapered far ridge support, []]
   78: [Far ridge cap, []]
+  79: [Sloping top of rear facade, []]
 include:
+  28: [yard.rearWing, yard.rearCap]
   58: [yard.cap, yard.fence]
 parents:
   terrace.pot: terrace.table
@@ -190,6 +197,14 @@ stages:
     - [Roof at column 1276, 208, 1274, 1278, overhead]
     - [West plinth, 438, 0, 40, x]
     - [Fence over plinth, 385, 0, 37, x]
+    - [Sky at rear facade left, 227, 351, 353, sky]
+    - [Rear facade left, 231, 351, 353, z]
+    - [Sky at rear facade mid-left, 238, 399, 401, sky]
+    - [Rear facade mid-left, 242, 399, 401, z]
+    - [Sky at rear facade mid-right, 250, 455, 457, sky]
+    - [Rear facade mid-right, 254, 455, 457, z]
+    - [Sky at rear facade right, 262, 511, 513, sky]
+    - [Rear facade right, 267, 511, 513, z]
     - [Stepped rear facade, 281, 345, 510, z]
     - [Sky above lower wing, 220, 243, 249, sky]
     - [Lower wing left end, 230, 243, 249, z]
@@ -220,9 +235,9 @@ stages:
     - [Terrace riser, 619, 1238, 1272, x]
     - [Lawn below deck, 635, 917, 1278, floor]
   exterior: true
-  shell: [pool.water, pool.face, terrace.lawn, terrace.pier, yard.rearBuilding, pool.lipN, pool.lipS, pool.lipW, pool.lipE, pool.tileE, pool.tileW, pool.tileN, pool.tileS, terrace.deck, main.roof1, bedroom.westRoof, pool.eave, terrace.pierN, terrace.pierM, terrace.header, dining.wall, yard.wall, yard.pier, yard.westWall, shell.terraceFar, shell.terraceMiddle, shell.terraceNear, shell.terraceEnd, shell.yardLeft, shell.yardRight, yard.return, yard.paving, yard.endPaving, yard.rearWing, yard.fence, yard.cap, terrace.rake, pool.upperSlope, pool.mainRidgeSeat, pool.mainRidgeCap, pool.farRidgeSeat, pool.farRidgeCap]
+  shell: [pool.water, pool.face, terrace.lawn, terrace.pier, yard.rearBuilding, yard.rearCap, pool.lipN, pool.lipS, pool.lipW, pool.lipE, pool.tileE, pool.tileW, pool.tileN, pool.tileS, terrace.deck, main.roof1, bedroom.westRoof, pool.eave, terrace.pierN, terrace.pierM, terrace.header, dining.wall, yard.wall, yard.pier, yard.westWall, shell.terraceFar, shell.terraceMiddle, shell.terraceNear, shell.terraceEnd, shell.yardLeft, shell.yardRight, yard.return, yard.paving, yard.endPaving, yard.rearWing, yard.fence, yard.cap, terrace.rake, pool.upperSlope, pool.mainRidgeSeat, pool.mainRidgeCap, pool.farRidgeSeat, pool.farRidgeCap]
   openings: [terrace.farSlider, terrace.midSlider, terrace.nearSlider, yard.door, yard.window, pool.step1, pool.step2, pool.step3, terrace.drain, yard.sill]
   furniture: [terrace.table, terrace.lounger1, terrace.back1, terrace.lounger2, terrace.back2]
   details: [terrace.lightR, terrace.nearDrapeL, terrace.nearDrapeR, terrace.chair1, terrace.chair2, terrace.chair3, terrace.chair4, terrace.pot, yard.banana, yard.tree, terrace.lightL, terrace.switch, terrace.midDrape, terrace.farDrape]
   shell_landmarks: [0, 1]
-  fixed: [pool.water, pool.face, terrace.lawn, terrace.pier, yard.rearBuilding, pool.lipN, pool.lipS, pool.lipW, pool.lipE, pool.tileE, pool.tileW, pool.tileN, pool.tileS, terrace.deck, main.roof1, bedroom.westRoof, pool.eave, terrace.pierN, terrace.pierM, terrace.header, dining.wall, yard.wall, yard.pier, yard.westWall, yard.return, yard.paving, yard.endPaving, yard.rearWing, yard.fence, yard.cap, terrace.rake, pool.upperSlope, pool.mainRidgeSeat, pool.mainRidgeCap, pool.farRidgeSeat, pool.farRidgeCap]
+  fixed: [pool.water, pool.face, terrace.lawn, terrace.pier, yard.rearBuilding, yard.rearCap, pool.lipN, pool.lipS, pool.lipW, pool.lipE, pool.tileE, pool.tileW, pool.tileN, pool.tileS, terrace.deck, main.roof1, bedroom.westRoof, pool.eave, terrace.pierN, terrace.pierM, terrace.header, dining.wall, yard.wall, yard.pier, yard.westWall, yard.return, yard.paving, yard.endPaving, yard.rearWing, yard.fence, yard.cap, terrace.rake, pool.upperSlope, pool.mainRidgeSeat, pool.mainRidgeCap, pool.farRidgeSeat, pool.farRidgeCap]
