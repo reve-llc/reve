@@ -44,6 +44,9 @@ evidence: >-
   Both estimates of the floor contact behind the passage admit Z=11.24 m
   at Y=0.11 m. Infill hides the slab. Its depth remains an estimate.
   The curtain edges indicate the exposed dining wall between the windows.
+  The rear slope meets both main slopes along the hips above the kitchen.
+  The western seam follows the diagonal timber. The opposite seam is
+  largely hidden. The outer overhangs and ridge end are estimates.
 objects:
   1: [kitchen.island, box, 9.96, 0.11, 5.03, 2.12, 0.9, 0.79, 0]
   2: [kitchen.top, panel, 9.96, 1.01, 4.89, 2.2, 0.04, 1.1, 0]
@@ -91,8 +94,8 @@ objects:
   44: [main.floor, box, 9.5, 0, 0.575, 7, 0.11, 15.05, 0]
   45: [dining.skirting, panel, 6.07, 0.11, 4.12, 2.24, 0.11, 0.03, 90]
   46: [dining.curtain.north, curtain, 6.13, 0.11, 6.02, 1.56, 2.68, 0.16, 90]
-  47: [main.roof1, roof, 8.275, 3.7265461, 0.575, 4.949587, 0.1, 15.05, 0, 23.1806091]
-  48: [main.roof2, roof, 11.775, 4.5460317, 0.575, 2.4684586, 0.1, 15.05, 0, -7.0112386]
+  47: [main.roof1, roof, 8.283273417, 3.730088777, 0.575, 4.967587, 0.1, 15.05, 0, 23.1806091]
+  48: [main.roof2, roof, 11.764082255, 4.547374404, 0.575, 2.4904586, 0.1, 15.05, 0, -7.0112386]
   49: [kitchen.rafter1, beam, 8.275, 3.5906223, 3.3122776, 4.949587, 0.126, 0.077, 0, 23.1806091]
   50: [kitchen.rafter2, beam, 8.275, 3.5906223, 3.7241836, 4.949587, 0.126, 0.077, 0, 23.1806091]
   51: [kitchen.rafter3, beam, 8.275, 3.5906223, 4.6643152, 4.949587, 0.126, 0.077, 0, 23.1806091]
@@ -270,6 +273,10 @@ include:
   12: [kitchen.ovenface]
   14: [kitchen.return]
 stages:
+  roof_hips:
+    - [main.roof1, main.roof2]
+    - [main.roof1, p08.hip]
+    - [main.roof2, p08.hip]
   behind: {kitchen.passage.floor: shell.passage}
   reference_photos: [4, 10]
   photo_constraints:

@@ -93,6 +93,33 @@ try {
           );
           await page.uncheck("#highlight");
         }
+        if (i === 11 || i === 4) {
+          const full = i === 11;
+          await page.selectOption(
+            "#piece",
+            full ? "photo-11/p11.marblewall" : "photo-04/kitchen.east",
+          );
+          assert.match(
+            await page.innerText("#connection"),
+            full ? /100% of base/ : /50.0% of base/,
+          );
+          await page.uncheck("#highlight");
+        }
+        if (i === 7) {
+          await page.selectOption("#piece", "photo-07/main.roof1");
+          assert.match(
+            await page.innerText("#shape"),
+            /Before trimming.*2 cuts/,
+          );
+          await page.uncheck("#highlight");
+          for (const [x, expected] of [
+            [4, "81 → 78"],
+            [240, "7 → 11"],
+          ]) {
+            await page.selectOption("#trace", { label: "Rafters at x = " + x });
+            assert.ok((await page.innerText("#traceNote")).includes(expected));
+          }
+        }
         if (i === 9) {
           await page.selectOption("#piece", "photo-09/porch.oppositeEave");
           const path = page.locator("#connection button");
@@ -126,6 +153,13 @@ try {
             i === 4 ? /Photo 04 .*Photo 07/ : /Photo 08 .*Photo 10/,
           );
           assert.match(await page.innerText("#traceNote"), /Projected end/);
+          if (i === 4) {
+            assert.match(await page.innerText("#traceNote"), /miss by 39.0 cm/);
+            assert.match(
+              await page.innerText("#traceNote"),
+              /24.7 px outside the photo band/,
+            );
+          }
           assert.match(
             await page.innerText("#agent"),
             i === 4 ? /entry.benchwall/ : /kitchen.passage.floor/,
@@ -141,6 +175,13 @@ try {
             label: await rafter.innerText(),
           });
           assert.match(await page.innerText("#traceNote"), /Projected end/);
+          if (i === 4) {
+            assert.match(await page.innerText("#traceNote"), /miss by 39.0 cm/);
+            assert.match(
+              await page.innerText("#traceNote"),
+              /24.7 px outside the photo band/,
+            );
+          }
           assert.match(
             await page.innerText("#agent"),
             i === 8 ? /p08\.hipRafter6/ : /p10\.hipRafter1/,

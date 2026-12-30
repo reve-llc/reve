@@ -2,6 +2,7 @@
 
 import numpy as np
 from metrics import landmarks, optics, photo, principal_point, residual
+from roof_joints import section
 from scipy.optimize import least_squares
 from scipy.spatial.transform import Rotation
 
@@ -94,6 +95,22 @@ def fit_camera(i, start, anchors=(), *, shell=None):
     ).x.tolist() + list(offset)
 
 
+def widest_chord(points, levels, direction):
+    """Longest parallel span of an ordered convex polygon."""
+    spans = []
+    for level in levels:
+        edge = []
+        for j, b in enumerate(levels - level):
+            a = levels[j - 1] - level
+            if abs(b) < 1e-9:
+                edge.append(points[j])
+            elif a * b < 0:
+                edge.append(points[j - 1] + (points[j] - points[j - 1]) * a / (a - b))
+        coords = edge @ direction
+        spans.append((np.ptp(coords), edge[coords.argmin()], edge[coords.argmax()]))
+    return max(spans, key=lambda item: item[0])[1:]
+
+
 def survey(i, pose, plan, room, objects, evidence):
     _, x, z, w, d = next(r for r in plan["rooms"] if r[0] == room)
     factor = 0.10 if len(landmarks[str(i)]["points"]) >= 5 else 0.22
@@ -118,7 +135,8 @@ def survey(i, pose, plan, room, objects, evidence):
         measure("Floor width", w, [x, y, z], [x + w, y, z], room + " · plan estimate"),
         measure("Floor depth", d, [x, y, z], [x, y, z + d], room + " · plan estimate"),
     ]
-    for key, (kind, cx, base, cz, width, height, depth, yaw, roll) in objects.items():
+    for key, row in objects.items():
+        kind, cx, base, cz, width, height, depth, yaw, roll = row[:9]
         if not (
             kind in ("beam", "roof", "door", "window", "frame")
             or any(
@@ -129,6 +147,38 @@ def survey(i, pose, plan, room, objects, evidence):
             continue
         mid = np.array([cx, base + height / 2, cz])
         axis = Rotation.from_euler("YZ", [yaw, roll], degrees=True).as_matrix()
+        if kind == "roof" and len(row) > 9:
+            # The centre of the original rectangle can lie outside a hip.
+            # All dimensions and clearances must refer to the retained solid.
+            underside = section(row, -height / 2)
+            along, across = (underside @ axis)[:, [0, 2]].T
+            slope = widest_chord(underside, across, axis[:, 0])
+            ridge = widest_chord(underside, along, axis[:, 2])
+            for label, (a, b) in ((" slope span", slope), (" ridge span", ridge)):
+                # Measure parallel to the chosen local axis at the widest
+                # section. A convex polygon's width varies linearly between
+                # successive vertex levels in the transverse direction.
+                rows.append(measure(key + label, np.linalg.norm(b - a), a, b, evidence))
+            centre = underside.mean(0)
+            rows.append(
+                measure(
+                    key + " thickness",
+                    height,
+                    centre,
+                    centre + height * axis[:, 1],
+                    evidence,
+                )
+            )
+            rows.append(measure(key + " pitch", roll, *slope, evidence, "°"))
+            for label, idx in (
+                (" low clearance", underside[:, 1].argmin()),
+                (" high clearance", underside[:, 1].argmax()),
+            ):
+                end = underside[idx]
+                rows.append(
+                    measure(key + label, end[1] - y, [end[0], y, end[2]], end, evidence)
+                )
+            continue
         length = max(width, depth)
         delta = axis[:, 0 if width >= depth else 2] * length / 2
         a, b = (mid - delta).tolist(), (mid + delta).tolist()

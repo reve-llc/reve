@@ -255,6 +255,17 @@
               hi.toFixed(2) +
               " m",
           );
+          const bands = Object.values(check.ranges);
+          const separation =
+            Math.max(...bands.map(([lo]) => lo)) -
+            Math.min(...bands.map(([, hi]) => hi));
+          if (separation > 1e-7) {
+            ranges.push(
+              "Camera ranges miss by " +
+                (100 * separation).toFixed(1) +
+                " cm on this plane",
+            );
+          }
           const rendered = [];
           const end = check.end;
           if (end?.missing)
@@ -265,6 +276,25 @@
               ranges.push("Rafter hidden inside the measured area");
             if (end.offColumn) ranges.push("Outside the measured rafter width");
             const horizontal = check.line[0][1] === check.line[1][1];
+            // Compare against the entire observed band, including reversed endpoints.
+            const [[x1, y1], [x2, y2]] = check.line;
+            const t = Math.max(
+              0,
+              Math.min(
+                1,
+                ((x - x1) * (x2 - x1) + (y - y1) * (y2 - y1)) /
+                  ((x2 - x1) ** 2 + (y2 - y1) ** 2),
+              ),
+            );
+            const miss = Math.hypot(
+              x - x1 - t * (x2 - x1),
+              y - y1 - t * (y2 - y1),
+            );
+            if (miss >= 0.05 && !Object.hasOwn(end, "offColumn")) {
+              ranges.push(
+                "Model end " + miss.toFixed(1) + " px outside the photo band",
+              );
+            }
             const dx = horizontal ? 0 : 8,
               dy = horizontal ? 8 : 0;
             rendered.push([
@@ -512,6 +542,13 @@
           row.textContent = "Ground slab";
           return;
         }
+        if (j.baseCoverage !== undefined) {
+          const percent =
+            j.baseCoverage === 1
+              ? "100"
+              : Math.min(99.9, 100 * j.baseCoverage).toFixed(1);
+          row.append(percent + "% of base on floor · ");
+        }
         row.append("3D contact path");
         for (const owner of j.connection.slice(1)) {
           const [agent, piece] = jobs.find(([, obj]) => obj.owner === owner);
@@ -570,13 +607,16 @@
                   h.decision,
               )
               .join("   /   ");
+        const cuts = j.geometry[0] === "roof" ? (j.geometry.length - 9) / 4 : 0;
         $("#shape").textContent =
+          (cuts ? "Before trimming · " : "") +
           "Width × height × depth   " +
           j.geometry
             .slice(4, 7)
             .map((n) => n.toFixed(2))
             .join(" × ") +
-          " m";
+          " m" +
+          (cuts ? " · " + cuts + (cuts === 1 ? " cut" : " cuts") : "");
         function polygon(svg, pts, color) {
           if (!pts.length) return;
           const p = document.createElementNS(
@@ -619,6 +659,12 @@
             c.wallGaps.length + " wall gaps",
             (c.detached ?? []).reduce((n, g) => n + g.members.length, 0) +
               " disconnected pieces",
+            ...(Object.keys(v.survey.partialBases ?? {}).length
+              ? [
+                  Object.keys(v.survey.partialBases).length +
+                    " partially supported bases",
+                ]
+              : []),
             ...(disjoint.length > 1
               ? [disjoint.length + " survey conflicts"]
               : disjoint.map((r) => r.label + " · survey conflict")),

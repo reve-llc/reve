@@ -137,6 +137,11 @@ class Assignments(unittest.TestCase):
         packet["inventory"]["low"][0][3] += 0.13
         self.assertFalse(truss_bearings(packet))
 
+    def test_base_fraction_is_bound_to_the_individual_review(self):
+        half = piece_token("photo", {"base_coverage": 0.5})
+        self.assertNotEqual(half, piece_token("photo", {}))
+        self.assertNotEqual(half, piece_token("photo", {"base_coverage": 0.75}))
+
     def test_computed_joint_evidence_is_local_and_invalidates_the_verdict(self):
         from object_agent import activate, observations
 

@@ -19,7 +19,8 @@ objects:
   bedroom.nearRafter4: [beam, 9.67287946, 3.53964, -8.0875, 2.3868671, 0.17, 0.076, -90, -16.8]
   bedroom.eastRearGable: [gable, 10.45, 3.37, -10.3625, 2.275, 0.6869, 0.1, 90, 0]
   bedroom.eastNearGable: [gable, 10.45, 3.37, -8.0875, 2.275, 0.6869, 0.1, -90, 0]
-  bedroom.westRoof: [roof, 7.1033, 3.71642, -9.225, 2.15835, 0.1, 4.55, 0, 19.3445]
+  # Span the full side-slab eaves and seat the outer edge of hipRafter3.
+  bedroom.westRoof: [roof, 7.1033, 3.71642, -9.225, 2.25, 0.1, 4.6089, 0, 19.3445]
   bedroom.westHipRear: [beam, 7.1033, 3.53964, -10.3625, 3.0782, 0.17, 0.095, -49.30447, 12.89341]
   bedroom.westHipNear: [beam, 7.1033, 3.53964, -8.0875, 3.0782, 0.17, 0.095, 49.30447, 12.89341]
   bedroom.hipRafter1: [beam, 6.607352, 3.370553, -10.480376, 1.05478, 0.164, 0.056, -9.93563, 19.075485]
@@ -39,6 +40,10 @@ objects:
   bedroom.leftJamb: [panel, 6.63735032, 0.11, -7.45577863, 0.81155725, 3.305, 0.1, 90, 0]
   bedroom.jambCap: [gable, 7.93, 3.41, -7.15505051, 0.21010102, 0.0634295, 0.1, -90, 0]
   bedroom.returnCap: [gable, 6.51712688, 3.42, -7.90155725, 0.78425375, 0.261, 0.08, 180, 0]
+roof_hips:
+  - [bedroom.roof, p13.nearroof]
+  - [bedroom.westRoof, bedroom.roof]
+  - [bedroom.westRoof, p13.nearroof]
 wall_runs:
   - [z, -7, 6.125, 10.4, 0.11, 3.41]
   - [z, -11.45, 6.125, 10.4, 0.11, 3.41]

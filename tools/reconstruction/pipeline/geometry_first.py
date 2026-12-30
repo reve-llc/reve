@@ -35,6 +35,7 @@ def signature(v):
         "geometry_stages",
         "shell_quality",
         "shell_connectivity",
+        "roof_joints",
         "geometry_quality",
         "metrics",
     ]

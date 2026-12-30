@@ -164,6 +164,8 @@ parents:
   terrace.switch: terrace.pierM
 stages:
   reference_photos: [13, 12, 4, 8]
+  photo_constraints:
+    - "The far waterline rises toward the right from (180,476) through (260,473) to (380,469). Along the side it falls through (500,482) and (650,500). Reflections obscure the exact line. Use the paired tile and water spans."
   wall_runs:
     - [x, 6, -12.95, 8.1, 0.055, 2.85]
     - [z, -8, -3.2, 3.55, 0, 2.10]
@@ -195,6 +197,16 @@ stages:
     - [Facade below fascia, 388, 508, 1260, x]
     - [Far tile band, 466, 160, 390, z]
     - [Water below tiles, 484, 162, 440, floor]
+    - [Far tile at x180, 473, 177, 183, z]
+    - [Water at x180, 479, 177, 183, floor]
+    - [Far tile at x260, 470, 257, 263, z]
+    - [Water at x260, 476, 257, 263, floor]
+    - [Far tile at x380, 466, 377, 383, z]
+    - [Water at x380, 472, 377, 383, floor]
+    - [Side tile at x500, 478, 497, 503, x]
+    - [Water at x500, 486, 497, 503, floor]
+    - [Side tile at x650, 496, 647, 653, x]
+    - [Water at x650, 504, 647, 653, floor]
     - [Raised pool front, 535, 707, 875, z]
     - [Pool face over lawn, 646, 607, 649, z]
     - [Lawn below front, 675, 655, 785, floor]

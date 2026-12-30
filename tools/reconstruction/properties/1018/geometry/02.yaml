@@ -7,12 +7,19 @@ evidence: >-
   (248,83) projects to x=11.83 m on the rear face, east of the glass.
   Three beam ends and the faint seam above the shower constrain the rear
   eave. The diagonal hip joins two rafters to the east slope seen in photo 3.
-  Its hidden length and the west corner behind the cistern remain estimates.
+  The two undersides meet above the east end of the rear tile header.
+  The shower roof extends slightly past each end of the hip to cover
+  the full joint. This overhang and the west corner behind the cistern
+  remain estimates.
   The WC enclosure rises from the floor to the ledge beneath the plant.
   Its right edge and exposed foot constrain the front face. The depth assumes
   the enclosure meets the rear wall. The brush hides its lower west corner.
+  Neither view shows the top of the west wall. Its estimated 80 mm
+  thickness keeps the inner face at x=10.60 m and the outer edge under
+  the east roof. The rear gable follows the shower roof up to the hip
+  at the outer edge, where the wall levels off toward the door.
 objects:
-  1: [suite.shower.wall, panel, 12.345, 0.11, -11.42, 1.03, 2.695, 0.12, 0]
+  1: [suite.shower.wall, shared]
   2: [suite.shower.head, panel, 12.197, 2.446, -10.935, 0.32, 0.018, 0.30, 0]
   3: [suite.shower.hand, box, 12.326, 1.446, -11.243, 0.049, 0.286, 0.046, 0]
   4: [group, suite.hose.left, suite.hose.right, suite.hose.base]
@@ -21,38 +28,43 @@ objects:
   7: [suite.shower.screen, glass, 11.598, 0.11, -10.815, 1.09, 2.77, 0.011, 90]
   8: [suite.window, frame, 12.92, 1.04, -10.16, 0.72, 1.59, 0.115, -90]
   9: [group, suite.shower.return, suite.shower.sillwall, suite.eastwall]
-  10: [suite.backwall, panel, 11.215, 0.11, -11.42, 1.23, 2.695, 0.12, 0]
-  11: [suite.cistern, box, 11.03, 0.11, -11.272, 0.86, 1.54, 0.176, 0]
+  10: [suite.backwall, shared]
+  11: [suite.cistern, shared]
   12: [suite.cistern.flush, panel, 11.118, 1.275, -11.114, 0.235, 0.197, 0.016, 0]
   13: [suite.cistern.plant, plant, 11.135, 1.59, -11.227, 0.159, 0.181, 0.137, 0]
   14: [suite.toilet, toilet, 11.083, 0.335, -10.856, 0.422, 0.425, 0.532, 0]
   15: [suite.brush, cylinder, 10.75, 0.11, -11.013, 0.154, 0.316, 0.154, 0]
-  16: [suite.floor, box, 11.75, 0, -9.225, 2.5, 0.11, 4.55, 0]
-  17: [suite.divider, panel, 11.598, 0.11, -9.23, 0.025, 0.004, 4.3, 0]
+  16: [suite.floor, shared]
+  17: [suite.divider, shared]
   18: [suite.basket, cylinder, 12.581, 0.11, -9.566, 0.42, 0.324, 0.42, 0]
   19: [suite.counter, panel, 12.575, 0.872, -8.59, 1.92, 0.048, 0.57, -90]
   20: [suite.vanity, drawers, 12.608, 0.227, -8.59, 1.82, 0.645, 0.504, -90]
   21: [suite.ladder, ladder, 10.765, 0.11, -9.682, 0.526, 1.04, 0.062, 35]
-  22: [suite.shower.beam, beam, 11.736016, 3.346954, -10.171897, 3.527908, 0.204, 0.1, 46.588528, -14.04338]
-  23: [suite.shower.return, panel, 12.92, 0.11, -10.7, 0.12, 2.635, 1.32, 0]
-  24: [suite.shower.sillwall, panel, 12.92, 0.11, -9.575, 0.12, 0.93, 0.93, 0]
-  25: [suite.eastwall, panel, 12.92, 0.11, -8.03, 0.12, 2.635, 2.16, 0]
+  22: [suite.shower.beam, shared]
+  23: [suite.shower.return, shared]
+  24: [suite.shower.sillwall, shared]
+  25: [suite.eastwall, shared]
   26: [suite.hose.left, cylinder, 12.279, 0.631, -11.251, 0.012, 0.81, 0.012, 0, -1]
   27: [suite.hose.right, cylinder, 12.33, 0.631, -11.251, 0.012, 0.82, 0.012, 0, 1]
   28: [suite.hose.base, cylinder, 12.304, 0.629, -11.251, 0.012, 0.071, 0.012, 0, 90]
   29: [suite.shower.arm, cylinder, 12.197, 2.464, -10.935, 0.036, 0.39, 0.036, 0]
   30: [suite.brush.handle, cylinder, 10.75, 0.426, -11.013, 0.015, 0.18, 0.015, 0]
   31: [suite.screen.edge, beam, 11.598, 0.11, -10.27, 0.015, 2.77, 0.014, 0]
-  32: [suite.shower.cap, panel, 11.73, 2.805, -11.42, 2.26, 0.355, 0.12, 0]
-  33: [suite.shower.ceiling, roof, 11.75, 3.564287, -10.15, 2.749814, 0.092, 2.5, 90, -19]
-  34: [suite.shower.middlebeam, beam, 11.94, 3.104397, -10.901259, 1.086687, 0.193, 0.08, 90, -19]
-  35: [suite.shower.leftbeam, beam, 11.195, 3.239976, -10.507509, 1.919563, 0.193, 0.08, 90, -19]
+  32: [suite.shower.cap, shared]
+  33: [suite.shower.ceiling, shared]
+  34: [suite.shower.middlebeam, shared]
+  35: [suite.shower.leftbeam, shared]
   36: [suite.shower.dial, cylinder, 12.214, 1.296, -11.276, 0.039, 0.068, 0.039, 90, 90]
   37: [suite.shower.glazing, glass, 12.942, 1.093, -10.16, 0.681, 1.48, 0.009, -90]
-  38: [suite.westwall, panel, 10.54, 0.11, -9.225, 0.12, 3.905, 4.55, 0]
-  39: [shell.suiteEast, panel, 12.92, 1.04, -9.575, 0.12, 1.705, 0.93, 0]
-  40: [suite.eastcap, panel, 12.92, 2.745, -9.155, 0.12, 0.415, 4.41, 0]
-  41: [suite.eastRoof, roof, 11.75, 3.55222, -9.225, 2.66044, 0.1, 4.55, 0, -20]
+  38: [suite.westwall, shared]
+  39: [shell.suiteEast, shared]
+  40: [suite.eastcap, shared]
+  41: [suite.eastRoof, shared]
+  42: [suite.westRear, shared]
+  43: [suite.westGable, shared]
+  44: [suite.farwall, shared]
+  45: [suite.eastRafter, shared]
+  46: [suite.farGable, shared]
 extras:
   23: [Window return, [265, 32, 345, 0, 339, 135, 254, 170]]
   24: [Lower window wall, [339, 135, 400, 144, 400, 165, 359, 169, 348, 207, 254, 170]]
@@ -73,6 +85,11 @@ extras:
   39: [Continuous east wall above sill, [373, 5, 400, 3, 400, 142, 340, 134]]
   40: [East wall above tiles, [270, 24, 288, 0, 342, 0, 265, 32]]
   41: [East roof plane beside hip, [263, 0, 284, 0, 271, 8]]
+  42: [West wall beside the cistern, []]
+  43: [West gable under the shower roof, []]
+  44: [Entry wall behind camera, []]
+  45: [Vanity rafter behind camera, []]
+  46: [Gable above entry wall, []]
 parents:
   suite.counter: suite.vanity
   suite.cistern.flush: suite.cistern
@@ -92,6 +109,7 @@ parents:
 include:
   20: [suite.bottomShelf, suite.nearPanel, suite.farPanel, suite.middlePanel, suite.binNear, suite.binFar, suite.shelfBasket, suite.fold1, suite.fold2, suite.fold3, suite.fold4, suite.fold5, suite.fold6]
 stages:
+  shared_shell: suite
   reference_photos: [3]
   photo_constraints:
     - "Photo 3 shows the strip reaching the opposite skirting. In photo 2 its centre runs from (341,959) through (262,682) to the glass at (225,556). Keep it on the floor."
@@ -122,13 +140,8 @@ stages:
     - [425, 5, [78]]
   wall_tops:
     - [Rear eave beside hip, z, -11.36, 3, [310, 15], [370, 24]]
-  wall_runs:
-    - [z, -11.42, 10.6, 12.86, 0.11, 3.16]
-    - [z, -11.184, 10.6, 11.46, 0.11, 1.65]
-    - [x, 10.54, -11.48, -6.95, 0.11, 4.015]
-    - [x, 12.92, -11.36, -6.95, 0.11, 3.16]
-  shell: [suite.shower.wall, suite.backwall, suite.cistern, suite.floor, suite.divider, suite.shower.beam, suite.shower.return, suite.shower.sillwall, suite.eastwall, suite.shower.cap, suite.shower.ceiling, suite.shower.middlebeam, suite.shower.leftbeam, suite.westwall, shell.suiteEast, suite.eastcap, suite.eastRoof]
-  fixed: [suite.shower.wall, suite.backwall, suite.cistern, suite.floor, suite.divider, suite.shower.beam, suite.shower.return, suite.shower.sillwall, suite.eastwall, suite.shower.cap, suite.shower.ceiling, suite.shower.middlebeam, suite.shower.leftbeam, suite.westwall, shell.suiteEast, suite.eastcap, suite.eastRoof]
+  shell: [suite.shower.wall, suite.backwall, suite.cistern, suite.floor, suite.divider, suite.shower.beam, suite.shower.return, suite.shower.sillwall, suite.eastwall, suite.shower.cap, suite.shower.ceiling, suite.shower.middlebeam, suite.shower.leftbeam, suite.westwall, shell.suiteEast, suite.eastcap, suite.eastRoof, suite.westRear, suite.westGable, suite.farwall, suite.eastRafter, suite.farGable]
+  fixed: [suite.shower.wall, suite.backwall, suite.cistern, suite.floor, suite.divider, suite.shower.beam, suite.shower.return, suite.shower.sillwall, suite.eastwall, suite.shower.cap, suite.shower.ceiling, suite.shower.middlebeam, suite.shower.leftbeam, suite.westwall, shell.suiteEast, suite.eastcap, suite.eastRoof, suite.westRear, suite.westGable, suite.farwall, suite.eastRafter, suite.farGable]
   openings: [suite.shower.screen, suite.window, suite.screen.edge, suite.shower.glazing]
   furniture: [suite.toilet, suite.counter, suite.vanity, suite.ladder]
   details: [suite.shower.head, suite.shower.hand, suite.shower.mixer, suite.shower.fitting, suite.cistern.flush, suite.cistern.plant, suite.brush, suite.basket, suite.hose.left, suite.hose.right, suite.hose.base, suite.shower.arm, suite.brush.handle, suite.shower.dial]

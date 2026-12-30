@@ -1,0 +1,168 @@
+"""The visible and concealed edges of a Stage 1 roof must meet in 3D."""
+
+import unittest
+from collections import Counter
+from typing import ClassVar
+
+import numpy as np
+from geometry_quality import rafter_fits
+from object_agent import activate, observations
+from perspective import widest_chord
+from reconcile import blend, translated
+from roof_joints import clipped_solid, cuts, full_depth_joint, section
+from shell_connectivity import contact, solid, trim_roofs
+from shell_loop import apply_changes
+from shell_quality import gable_roofs, roof_crossings
+from solid import triangles
+
+
+class RoofJoints(unittest.TestCase):
+    slabs: ClassVar = {
+        "left": ("roof", 0, 3, 0, 4, 0.1, 4, 0, 20),
+        "right": ("roof", 0, 3, 0, 4, 0.2, 4, 0, -30),
+    }
+    pair: ClassVar = [["left", "right"]]
+
+    def test_both_skins_join_and_each_mesh_is_closed(self):
+        result = trim_roofs(self.slabs, self.pair)
+        left, right = map(tuple, result.values())
+        self.assertTrue(contact(left, right)[0])
+        self.assertTrue(full_depth_joint(left, right))
+        np.testing.assert_allclose(cuts(left), -cuts(right))
+        for level in (-0.5, 0.5):
+            ends = []
+            for row in (left, right):
+                profile = section(row, level * row[5])
+                plane = cuts(row)[0]
+                edge = profile[np.abs(profile @ plane[:3] + plane[3]) < 1e-8]
+                self.assertEqual(len(edge), 2)
+                ends.append(edge[edge[:, 2].argsort()])
+            np.testing.assert_allclose(*ends, atol=1e-8)
+        for row in (left, right):
+            points, _, _, mesh = clipped_solid(row)
+            np.testing.assert_array_equal(points, solid(row)[0])
+            np.testing.assert_array_equal(mesh.astype("f"), triangles(row))
+            edges = Counter()
+            for a, b, c in mesh:
+                self.assertGreater(np.cross(b - a, c - a) @ (a - points.mean(0)), 0)
+                for u, v in ((a, b), (b, c), (c, a)):
+                    edges[tuple(u), tuple(v)] += 1
+            for (u, v), count in edges.items():
+                self.assertEqual(count, 1)
+                self.assertEqual(edges[v, u], 1)
+
+    def test_partial_contact_cannot_hide_gap_at_top(self):
+        slopes = {
+            "left": ("roof", -1, 3, 0, 2 / np.cos(np.deg2rad(20)), 0.1, 4, 0, 20),
+            "right": ("roof", 1, 3, 0, 2 / np.cos(np.deg2rad(20)), 0.1, 4, 0, -20),
+        }
+        self.assertTrue(contact(*slopes.values())[0])
+        with self.assertRaisesRegex(ValueError, "Incomplete roof joint"):
+            trim_roofs(slopes, self.pair)
+
+    def test_missing_parallel_duplicate_or_edge_only_rejected(self):
+        with self.assertRaisesRegex(ValueError, "Parallel"):
+            trim_roofs(self.slabs | {"right": self.slabs["left"]}, self.pair)
+        with self.assertRaisesRegex(ValueError, "Invalid roof hip"):
+            trim_roofs(self.slabs, self.pair + [["right", "left"]])
+        with self.assertRaisesRegex(ValueError, "Missing wall"):
+            trim_roofs(self.slabs, [], [["left", "wall", "x", 1]])
+        moved = translated(self.slabs["right"], [0, 0, 4])
+        with self.assertRaisesRegex(ValueError, "No common"):
+            trim_roofs(self.slabs | {"right": moved}, self.pair)
+
+    def test_changes_regenerate_both_sides_and_registration_moves_planes(self):
+        original = trim_roofs(self.slabs, self.pair)
+        view = {"objects": original, "roof_hips": self.pair}
+        edit = {
+            "action": "update",
+            "owner": "left",
+            "kind": "keep",
+            "transform": [*original["left"][1:8], 25],
+        }
+        changed = apply_changes(view, [edit])["objects"]
+        self.assertNotEqual(changed["right"], original["right"])
+        np.testing.assert_allclose(cuts(changed["left"]), -cuts(changed["right"]))
+        with self.assertRaisesRegex(ValueError, "Invalid roof hip"):
+            apply_changes(view, [edit | {"action": "remove"}])
+        delta = [1, -2, 3]
+        row = changed["right"]
+        np.testing.assert_allclose(
+            section(translated(row, delta)), section(row) + delta
+        )
+        self.assertEqual(blend([(2, 1, row), (1, 2, row[:9])]), row)
+
+    def test_replay_all_fifteen_crossings(self):
+        for i, count in [
+            (2, 1),
+            (3, 1),
+            (4, 1),
+            (7, 1),
+            (8, 2),
+            (10, 4),
+            (11, 1),
+            (12, 2),
+            (13, 2),
+        ]:
+            with self.subTest(photo=i):
+                objects = activate(observations(i), {}, "shell")["objects"]
+                before = {k: row[:9] for k, row in objects.items()}
+                if i == 10:
+                    before["p10.officeHip"] = [
+                        "roof",
+                        10.39,
+                        3.5776946,
+                        -0.41,
+                        3.3930589,
+                        0.1,
+                        2.62,
+                        -139.9113964,
+                        60.3217789,
+                    ]
+                self.assertEqual(
+                    sum(map(len, roof_crossings(before).values())), count * 2
+                )
+                self.assertFalse(roof_crossings(objects))
+
+    def test_gable_across_a_hip_needs_both_slopes(self):
+        for i in (2, 3, 12, 13):
+            objects = activate(observations(i), {}, "shell")["objects"]
+            gable = objects["suite.westGable" if i < 4 else "bedroom.returnCap"]
+            roofs = gable_roofs(gable, objects)
+            self.assertEqual(len(roofs), 2)
+            for k in roofs:
+                self.assertFalse(gable_roofs(gable, {k: objects[k]}))
+
+    def test_entrance_rafters_end_at_the_diagonal(self):
+        objects = activate(observations(7), {}, "shell")["objects"]
+        for j in range(1, 7):
+            for key, roof in [
+                (f"p07.westrafter{j}", "main.roof1"),
+                (f"p07.hiprafter{j + 1}", "p07.officehip"),
+            ]:
+                beam = objects[key]
+                self.assertTrue(rafter_fits(beam, objects[roof]), key)
+                self.assertTrue(
+                    contact(tuple(beam), tuple(objects["p07.hipbeam"]))[0], key
+                )
+
+    def test_span_is_the_widest_continuous_chord_of_a_cut_slab(self):
+        points = np.array([[0, 0, 0], [3, 0, 1], [4, 0, 3], [1, 0, 3]])
+        a, b = widest_chord(points, points[:, 2], np.array([1, 0, 0]))
+        np.testing.assert_allclose(a, [1, 0, 3])
+        np.testing.assert_allclose(b, [4, 0, 3])
+
+    def test_rafter_cannot_rest_on_discarded_part_of_slab(self):
+        slab = ("roof", 0, 3, 0, 6, 0.1, 4, 0, 0)
+        rafter = ("beam", 0, 2.9, 0, 5, 0.1, 0.1, 0, 0)
+        self.assertTrue(rafter_fits(rafter, slab))
+        self.assertFalse(rafter_fits(rafter, (*slab, 1, 0, 0, -2)))
+
+    def test_office_ceiling_stops_at_both_walls(self):
+        objects = activate(observations(10), {}, "shell")["objects"]
+        row = tuple(objects["p10.officeHip"])
+        self.assertEqual(len(cuts(row)), 2)
+        for key in ("entry.upper", "p04.benchCap"):
+            self.assertTrue(contact(row, tuple(objects[key]))[0])
+        vertices = solid(row)[0]
+        np.testing.assert_allclose(vertices[:, [0, 2]].max(0), [10.435, 0.193])

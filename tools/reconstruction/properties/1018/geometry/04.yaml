@@ -29,6 +29,9 @@ evidence: >-
   The table landmark called near appears on the far edge,
   so its depth is uncertain. The partition hides the rear door jamb,
   the island obscures the stool feet and the curtains conceal window widths.
+  The diagonal timber over the shelving follows the joint between
+  the office hip and the long west slope. The edges above the wall and
+  near the ridge are inferred from the two intersecting planes.
 objects:
   1: [dining.table, table, 7.085, 0.11, 4.31, 0.87, 0.75, 1.47, 0]
   2: [group, dining.south, dining.west, dining.north, dining.east]
@@ -80,7 +83,7 @@ objects:
   48: [dining.curtain.front, curtain, 6.09, 0.11, 3.14, 0.74, 2.69, 0.125, 90]
   49: [living.drape, curtain, 6.09, 0.11, -0.16, 0.67, 2.69, 0.125, 90]
   50: [living.chaise, sofa, 8.122, 0.11, -1.185, 1.315, 0.57, 0.94, 0]
-  51: [main.roof1, roof, 8.325, 3.57902, 0.575, 4.78344, 0.1, 15.05, 0, 13.56506]
+  51: [main.roof1, roof, 8.333748938, 3.581130944, 0.575, 4.80144, 0.1, 15.05, 0, 13.56506]
   52: [main.roof2, roof, 11.825, 3.8447, 0.575, 2.445, 0.1, 15.05, 0, -14.2]
   53: [kitchen.east, panel, 13, 0.11, 5.13, 5.94, 3.47, 0.1, -90, 0]
   54: [group, view10.consolewall, p04.returnGable, p04.consoleShoulder, p04.consoleCap]
@@ -130,7 +133,7 @@ objects:
   98: [shell.officeReturn, panel, 10.5, 0.11, -1.155, 0.95, 2.25, 0.13, 90, 0]
   99: [shell.entryEast, panel, 13, 0.11, 1.225, 1.87, 3.47, 0.1, -90, 0]
   100: [shell.entryCorner, panel, 13, 0.11, -0.245, 1.07, 3.47, 0.1, -90, 0]
-  101: [p07.officehip, roof, 8.295, 3.447498, -4.81, 4.498512, 0.1, 4.71, -90, 17.931437]
+  101: [p07.officehip, roof, 8.305, 3.45211618, -4.79572862, 4.528512, 0.1, 4.73, -90, 17.931437]
   102: [p07.hipbeam, beam, 8.325, 3.319, -4.403563, 5.907812, 0.255, 0.13, -36.70889, 10.947529]
   103: [p07.hiprafter1, beam, 10.2509835, 3.1175418, -4.9693721, 4.0867694, 0.269, 0.075, -94.1875782, 17.8866199]
   104: [p07.hiprafter2, beam, 9.86784, 3.1280668, -5.1271669, 3.7777481, 0.20895, 0.075, -95.0113164, 17.8672591]
@@ -343,6 +346,9 @@ include:
 components:
   38: front-right-leg
 stages:
+  roof_hips:
+    - [main.roof1, main.roof2]
+    - [main.roof1, p07.officehip]
   # Native photo spans away from uncertain corner edges. Each row names
   # the wall face, image row, inclusive x interval and world normal axis.
   # The top of the green partition is visible between the shelf and side door.

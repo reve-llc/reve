@@ -32,6 +32,10 @@ evidence: >-
   caps follow the steeper hall pitch and the shallower kitchen pitch.
   The depth of this junction and the ridge location remain estimates.
   The upper pitches still disagree with other views. This pose supersedes the early furniture estimates.
+  The two rear hip seams meet over the end of the ridge. The lower
+  left office ceiling terminates at the partition and the bench return.
+  Its hidden extent is inferred from those wall faces, both joist tips
+  and the outermost visible ceiling points at the image crop.
 objects:
   1: [living.sofa, sofa, 9.31, 0.11, -0.96, 3.15, 0.85, 0.96, -90]
   2: [living.chaise, pillow, 8.15, 0.11, -2.00, 1.07, 0.465, 1.36, -90]
@@ -164,7 +168,7 @@ objects:
   129: [p10.east15, beam, 12.9022962, 4.4761906, 6.831912, 0.2029231, 0.135, 0.075, 0.0, -15.642246]
   130: [p10.returnEnd, panel, 10.67, 3.69971, 3.292, 0.24, 1.38821, 0.184, 0, 0]
   131: [p10.returnTop, gable, 10.67, 5.08792, 3.292, 0.24, 0.11731, 0.184, 180, 0]
-  132: [p10.officeHip, roof, 10.39, 3.5776946, -0.41, 3.3930589, 0.1, 2.62, -139.9113964, 60.3217789]
+  132: [p10.officeHip, roof, 10.27957595, 3.39524245, -0.70264781, 1.82, 0.1, 1.65, -139.9113964, 60.3217789]
   133: [p10.kitchenRoof, roof, 11.895, 4.897752, 5.713, 2.294997, 0.1, 4.774, 0.0, -15.642246]
   134: [p10.kitchenTransition, gable, 11.87, 4.60043, 3.355, 2.16, 0.6048, 0.058, 0, 0]
   135: [p10.kitchenHead, panel, 13.0, 3.704859, 5.713, 4.774, 0.92157, 0.1, 90.0, 0.0]
@@ -339,6 +343,12 @@ include:
   19: [shell.office, entry.return, entry.upper, entry.header, p04.benchShoulder, p04.benchCap]
   62: [p10.kitchenEnd, kitchen.gableBase]
 stages:
+  roof_hips:
+    - [main.roof1, p10.rearHip]
+    - [p10.kitchenRoof, p10.rearHip]
+  roof_stops:
+    - [p10.officeHip, entry.upper, x, 1]
+    - [p10.officeHip, p04.benchCap, z, 1]
   behind: {kitchen.passage.floor: shell.passage}
   reference_photos: [4, 7, 8]
   photo_constraints:

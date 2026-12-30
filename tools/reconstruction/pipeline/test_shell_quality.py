@@ -525,10 +525,24 @@ class ShellQuality(unittest.TestCase):
             with self.assertRaises(ValueError):
                 wall_top_guides(v | {"wall_tops": [["rake", "x", plane, 2, a, b]]})
 
+    def test_pool_waterline_preserves_tiles_along_both_sides(self):
+        v = activate(observations(1), {}, "shell")
+        self.assertFalse(inspect_shell(v)["profileErrors"])
+        v["objects"]["pool.water"][2] += 0.055
+        errors = {e["label"] for e in inspect_shell(v)["profileErrors"]}
+        self.assertIn("Far tile at x180", errors)
+        self.assertIn("Side tile at x650", errors)
+
     def test_entrance_rafters_have_opposite_signed_offsets(self):
         v = activate(observations(7), {}, "shell")
         rows = inspect_shell(v)["measuredBeams"]
-        self.assertEqual(len(rows), 14)
+        self.assertEqual(len(rows), 28)
+        hip = [
+            (x, abs(actual - y)) for x, y, actual, key in rows if key == "p07.hipbeam"
+        ]
+        self.assertEqual(len(hip), 14)
+        self.assertEqual((min(x for x, _ in hip), max(x for x, _ in hip)), (4, 240))
+        self.assertLessEqual(max(error for _, error in hip), 4)
         by_owner = {key: actual - y for _, y, actual, key in rows}
         self.assertGreater(by_owner["entry.short2"], 0)
         self.assertLess(by_owner["entry.short6"], 0)

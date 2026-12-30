@@ -11,7 +11,7 @@ from jsonschema import validate
 from metrics import bbox, photo, polygon
 from object_agent import measure
 from scene import digest
-from shell_connectivity import disconnected, floor_contacts
+from shell_connectivity import disconnected, floor_contacts, lost_support, trim_roofs
 from shell_quality import camera_errors, inspect_shell, render_shell, roof_crossings
 from shell_reviewer import CHECKS, SCHEMA, dispatch, scene_schema
 from solid import Camera, triangles
@@ -98,7 +98,7 @@ def apply_changes(view, changes):
         old = objects.get(key)
         kind = old[0] if edit["kind"] == "keep" else edit["kind"]
         row = [kind, *edit["transform"]]
-        if row == old:
+        if old and row == old[:9]:
             raise ValueError(f"{key} unchanged")
         objects[key] = row
     if not objects:
@@ -108,6 +108,7 @@ def apply_changes(view, changes):
         for k, v in view.get("parents", {}).items()
         if k in objects and v in objects
     }
+    objects = trim_roofs(objects, view.get("roof_hips", []), view.get("roof_stops", []))
     return view | {"objects": objects, "parents": parents}
 
 
@@ -141,10 +142,12 @@ def check_geometry(before, after):
     for key in sorted(seated_beams(before) - seated_beams(after)):
         if key in after and after[key]["geometry"][0] == "beam":
             reasons.append(f"{key} detached from roof")
-    old_contacts, new_contacts = (
-        floor_contacts({k: job["geometry"] for k, job in jobs.items()})
-        for jobs in (before, after)
+    old, new = (
+        {k: job["geometry"] for k, job in jobs.items()} for jobs in (before, after)
     )
+    old_contacts, new_contacts = floor_contacts(old), floor_contacts(new)
+    for wall in sorted(lost_support(old, new)):
+        reasons.append(f"{wall} lost full support at its base")
     for wall, slab in sorted(old_contacts - new_contacts):
         if wall in after and slab in after:
             reasons.append(

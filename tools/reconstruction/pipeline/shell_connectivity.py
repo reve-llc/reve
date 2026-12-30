@@ -4,6 +4,15 @@ from collections import deque
 from functools import lru_cache
 
 import numpy as np
+from roof_joints import (
+    clip,
+    clipped_solid,
+    frame,
+    full_depth_joint,
+    hip_plane,
+    section,
+    wall_plane,
+)
 from scipy.spatial.transform import Rotation
 
 # Metres. Source dimensions are rounded to six or seven decimal places.
@@ -13,6 +22,8 @@ EPS = 1e-5
 @lru_cache(maxsize=4096)
 def solid(row):
     """Vertices, face normals and edge directions in the renderer's YZ frame."""
+    if row[0] == "roof" and len(row) > 9:
+        return clipped_solid(row)[:3]
     kind, x, base, z, w, h, depth, yaw, roll = row
     axes = Rotation.from_euler("YZ", [yaw, roll], degrees=True).as_matrix().T
     corners = [(-1, -1), (1, -1), (-1, 1)]
@@ -63,11 +74,48 @@ def contact(first, second):
     return True, 0.0
 
 
+def trim_roofs(objects, hips, stops=()):
+    """Generate cuts from the current planes and verify finite face contacts."""
+    result = objects.copy()
+    joined = set()
+
+    def add_cut(key, plane):
+        if key not in objects or objects[key][0] != "roof":
+            raise ValueError(f"Missing roof {key}")
+        if result[key] is objects[key]:
+            result[key] = list(objects[key][:9])
+        result[key].extend(plane)
+
+    for a, b in hips:
+        if (
+            a == b
+            or a not in objects
+            or b not in objects
+            or frozenset((a, b)) in joined
+        ):
+            raise ValueError(f"Invalid roof hip {a}, {b}")
+        joined.add(frozenset((a, b)))
+        plane = hip_plane(objects[a], objects[b])
+        add_cut(a, plane.tolist())
+        add_cut(b, (-plane).tolist())
+    for roof, wall, axis, side in stops:
+        if wall not in objects:
+            raise ValueError(f"Missing wall {wall}")
+        add_cut(roof, wall_plane(objects[wall], axis, side))
+    for a, b, *_ in [*hips, *stops]:
+        if not contact(tuple(result[a]), tuple(result[b]))[0]:
+            raise ValueError(f"No common roof face at {a}, {b}")
+    for a, b in hips:
+        if not full_depth_joint(result[a], result[b]):
+            raise ValueError(f"Incomplete roof joint at {a}, {b}")
+    return result
+
+
 def floor_contacts(objects):
     """Track flush wall and post bases on slabs regardless of naming or horizontal yaw."""
     slabs, walls = {}, {}
     for key, record in objects.items():
-        kind, _, _, _, w, h, d, _, roll = record
+        kind, _, _, _, w, h, d, _, roll = record[:9]
         if roll:
             continue
         if kind == "beam" and h > max(w, d):
@@ -83,6 +131,55 @@ def floor_contacts(objects):
         for wall, upright in walls.items()
         for slab, base in slabs.items()
         if abs(upright[2] - base[2] - base[5]) < 1e-6 and contact(upright, base)[0]
+    }
+
+
+@lru_cache(maxsize=4096)
+def base_coverage(wall, slabs):
+    """Subtract every flush slab footprint from the wall's bottom rectangle."""
+    remaining = [list(section(wall, -wall[5] / 2))]
+    for slab in slabs:
+        centre, axes = frame(slab)
+        outside = []
+        for polygon in remaining:
+            for axis in (0, 2):
+                for sign in (-1, 1):
+                    n = axes[axis] * sign
+                    plane = np.r_[n, -n @ centre - slab[4 + axis] / 2 - EPS / 2]
+                    # Retain only the area outside this slab. Disjoint fragments
+                    # may still bear on another flush slab across a seam.
+                    if len(part := clip(polygon, -plane)) >= 3:
+                        outside.append(part)
+                    polygon = clip(polygon, plane)
+        remaining = outside
+        if not remaining:
+            return 1.0
+    area = 0.0
+    for fragment in remaining:
+        # Fan triangulation in XZ avoids cancellation far from the origin.
+        x, z = (np.asarray(fragment) - fragment[0])[:, [0, 2]].T
+        area += abs(x[:-1] @ z[1:] - z[:-1] @ x[1:]) / 2
+    return max(0.0, 1 - area / (wall[4] * wall[6]))
+
+
+def floor_coverage(objects):
+    """Fraction of each contacting wall or post base covered by flush slabs."""
+    contacts = {}
+    for wall, slab in sorted(floor_contacts(objects)):
+        contacts.setdefault(wall, []).append(tuple(objects[slab]))
+    return {
+        wall: base_coverage(tuple(objects[wall]), tuple(slabs))
+        for wall, slabs in contacts.items()
+    }
+
+
+def lost_support(before, after):
+    """A remaining strip of contact can hide loss of a fully supported base."""
+    current = floor_coverage(after)
+    return {
+        wall
+        for wall, fraction in floor_coverage(before).items()
+        if fraction == 1 and wall in after and current.get(wall, 0) < 1
     }
 
 
@@ -108,7 +205,7 @@ def connections(objects):
             links[b].append(a)
     floors = [
         k
-        for k, (kind, x, base, z, w, h, d, yaw, roll) in rows.items()
+        for k, (kind, x, base, z, w, h, d, yaw, roll, *_) in rows.items()
         if kind in ("panel", "box")
         and not roll
         and h < min(w, d)

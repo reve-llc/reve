@@ -10,7 +10,7 @@ from geometry_quality import failures, physical_errors
 from metrics import photo, polygon
 from object_agent import PHASES, masks_for, measure
 from scene import digest
-from shell_connectivity import connections, contact_flags
+from shell_connectivity import connections, contact_flags, floor_coverage
 from shell_quality import (
     conflicting_edges,
     inspect_shell,
@@ -364,7 +364,9 @@ def check_stage(phase, views, cache):
                         f"Photo {i} · {row['label']} · survey conflict {row['ranges']} · model {row['end']}"
                     )
             crossings = roof_crossings(v["objects"])
+            bases = floor_coverage(v["objects"])
             packet["survey"] = {
+                "partialBases": {k: f for k, f in bases.items() if f < 1},
                 "roofCrossings": crossings,
                 "sightlines": ranges[i],
                 "conflicts": conflicts[i],
@@ -383,6 +385,8 @@ def check_stage(phase, views, cache):
             context = contexts.get(agent, {})
             if context:
                 add_joint_evidence(context, ranges[i])
+                if (owner := job["owner"]) in packet["survey"]["partialBases"]:
+                    context["base_coverage"] = bases[owner]
             if job["owner"] in conflicts.get(i, {}):
                 add_disputed_view(context, i, views, inventories, surveys, folder)
             tokens[agent] = piece_token(token, context)
@@ -434,6 +438,7 @@ def check_stage(phase, views, cache):
                     | {
                         "reference_photos": v.get("reference_photos", []),
                         "roof_crossings": crossings,
+                        "partial_bases": packet["survey"]["partialBases"],
                         "conflicts": conflicts[i],
                     },
                     "requiredEvidence": list(CHECKS),
@@ -470,6 +475,8 @@ def check_stage(phase, views, cache):
             paths, _ = connections(v["objects"])
             for job in jobs.values():
                 job["connection"] = paths.get(job["owner"], [])
+                if job["owner"] in bases:
+                    job["baseCoverage"] = bases[job["owner"]]
         report[i] = packet | {"blocked": blocked}
         print(
             f"{phase} {i} · {len(jobs)} agents · {blocked} unresolved · {work}",

@@ -11,6 +11,8 @@ from shell_connectivity import (
     contact_flags,
     disconnected,
     floor_contacts,
+    floor_coverage,
+    lost_support,
     solid,
 )
 from shell_loop import check_coverage, coverage_faults
@@ -215,6 +217,38 @@ class ShellConnectivity(unittest.TestCase):
         objects["porch.ground"][6] = 3.12
         self.assertFalse(disconnected(objects))
         self.assertNotIn(("porch.sillwall", "porch.ground"), floor_contacts(objects))
+
+    def test_base_across_two_slabs_needs_the_middle_as_well_as_the_ends(self):
+        objects = {
+            "wall": ["panel", 0, 0, 0, 0.12, 3, 3, 90, 0],
+            "left": ["box", -1, -0.1, 0, 2, 0.1, 4, 0, 0],
+            "right": ["box", 1, -0.1, 0, 2, 0.1, 4, 0, 0],
+        }
+        self.assertEqual(floor_coverage(objects), {"wall": 1})
+        gap = objects | {"right": ["box", 1.3, -0.1, 0, 2, 0.1, 4, 0, 0]}
+        self.assertEqual(floor_contacts(objects), floor_contacts(gap))
+        self.assertAlmostEqual(floor_coverage(gap)["wall"], 0.9, places=5)
+        self.assertEqual(lost_support(objects, gap), {"wall"})
+        self.assertFalse(disconnected(gap))
+        duplicate = gap | {"extra": objects["left"]}
+        self.assertEqual(floor_coverage(duplicate), floor_coverage(gap))
+
+    def test_bathroom_wall_bases_fit_even_past_the_crop(self):
+        for i in (2, 3, 6, 11, 14):
+            objects = activate(observations(i), {}, "shell")["objects"]
+            self.assertEqual(set(floor_coverage(objects).values()), {1}, i)
+        old = objects | {"bathC.floor": ["box", 49.3, -0.11, 0, 3.8, 0.11, 3.38, 0, 0]}
+        self.assertEqual(lost_support(objects, old), {"bathC.eastWall"})
+
+    def test_opposite_en_suite_views_include_both_end_walls(self):
+        a, b = [activate(observations(i), {}, "shell") for i in (2, 3)]
+        self.assertEqual(a["objects"], b["objects"])
+        self.assertEqual(a["wall_runs"], b["wall_runs"])
+        for view, key in ((a, "suite.farwall"), (b, "suite.backwall")):
+            before = render_shell(view)[1]
+            del view["objects"][key]
+            np.testing.assert_array_equal(before, render_shell(view)[1])
+            self.assertTrue(inspect_shell(view)["wallGaps"])
 
     def test_two_crops_of_same_slab_can_have_different_aspects(self):
         views = {i: activate(observations(i), {}, "shell") for i in (6, 11)}

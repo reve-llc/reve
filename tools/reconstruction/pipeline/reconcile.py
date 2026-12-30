@@ -12,7 +12,12 @@ LEAF = ("entry.door", "entry.pull", "entry.lock")
 
 
 def translated(row, delta):
-    return [row[0], *np.add(row[1:4], delta).tolist(), *row[4:]]
+    moved_row = [row[0], *np.add(row[1:4], delta).tolist(), *row[4:]]
+    # Cut planes use world coordinates and must travel with the slab.
+    if row[0] == "roof":
+        for j in range(9, len(row), 4):
+            moved_row[j + 3] -= float(np.dot(row[j : j + 3], delta))
+    return moved_row
 
 
 def estimates(views):
@@ -44,6 +49,7 @@ def blend(rows):
     ref = records[0]
     if any(
         r[0] != ref[0]
+        or len(r) > 9  # An averaged slab would invalidate its world-space cuts.
         or abs((r[7] - ref[7] + 180) % 360 - 180) > 35
         or np.linalg.norm(np.subtract(r[1:4], ref[1:4])) > 0.65
         for r in records

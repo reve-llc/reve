@@ -7,6 +7,7 @@ import cv2 as cv
 import numpy as np
 from metrics import photo, principal_point
 from perspective import focal, intersect, project, rays, rotation
+from roof_joints import clip, cuts, retained, section
 from scipy.spatial.transform import Rotation
 from shell_connectivity import EPS, connections
 from solid import Camera, triangles
@@ -24,8 +25,8 @@ def holes(camera, empty, exterior):
 
 
 def gable_seated(objects, axis, plane, start, end, top):
-    """The declared span must carry a full gable into one finite roof slab."""
-    for kind, x, y, z, w, h, d, yaw, roll in objects.values():
+    """The declared span must carry a full gable into the finite roof."""
+    for kind, x, y, z, w, h, d, yaw, roll, *_ in objects.values():
         if kind != "gable" or roll or yaw % 180 != (90 if axis == "x" else 0):
             continue
         along, across = (z, x) if axis == "x" else (x, z)
@@ -43,8 +44,8 @@ def gable_seated(objects, axis, plane, start, end, top):
 
 
 def gable_roofs(row, objects):
-    """Roofs containing all four corners of the sloping face of a gable."""
-    kind, x, y, z, w, h, d, yaw, roll = row
+    """Verify the full gable rake inside a slab or across a mitered hip."""
+    kind, x, y, z, w, h, d, yaw, roll = row[:9]
     if kind != "gable" or roll:
         return []
     # Both prisms are convex. Testing all four corners covers the entire rake.
@@ -54,16 +55,37 @@ def gable_roofs(row, objects):
         for depth in (-1, 1)
     ]
     rake = Rotation.from_euler("Y", yaw, degrees=True).apply(local) + [x, y, z]
-    roofs = []
-    for key, record in objects.items():
-        roof, rx, ry, rz, width, height, depth, azimuth, pitch = record
-        if roof != "roof":
-            continue
+
+    def contains(record, points):
+        _, rx, ry, rz, width, height, depth, azimuth, pitch = record[:9]
         frame = Rotation.from_euler("YZ", [azimuth, pitch], degrees=True)
-        offsets = frame.inv().apply(rake - [rx, ry + height / 2, rz])
-        if np.all(np.abs(offsets) <= np.array([width, height, depth]) / 2 + 1e-7):
-            roofs.append(key)
-    return roofs
+        offsets = frame.inv().apply(np.asarray(points) - [rx, ry + height / 2, rz])
+        return retained(record, points, 1e-7) and np.all(
+            np.abs(offsets) <= np.array([width, height, depth]) / 2 + 1e-7
+        )
+
+    roofs = {k: r for k, r in objects.items() if r[0] == "roof"}
+    whole = [k for k, r in roofs.items() if contains(r, rake)]
+    if whole:
+        return whole
+    # Only complementary cuts can share a rake. Split exactly at the seam
+    # and check both fragments, including their new vertices on the seam.
+    polygon = list(rake[[0, 1, 3, 2]])
+    for (a, first), (b, second) in combinations(roofs.items(), 2):
+        for plane in cuts(first):
+            if not any(
+                np.allclose(other, -plane, rtol=0, atol=1e-9) for other in cuts(second)
+            ):
+                continue
+            left, right = clip(polygon, plane), clip(polygon, -plane)
+            if (
+                len(left) >= 3
+                and len(right) >= 3
+                and contains(first, left)
+                and contains(second, right)
+            ):
+                return [a, b]
+    return []
 
 
 def wall_gaps(objects, runs):
@@ -80,7 +102,7 @@ def wall_gaps(objects, runs):
         if cap and not gable_seated(objects, axis, plane, start, end, top):
             gaps.append([axis, plane, start, end, top, "gable"])
         rectangles = []
-        for kind, x, y, z, w, h, d, yaw, roll in objects.values():
+        for kind, x, y, z, w, h, d, yaw, roll, *_ in objects.values():
             if kind not in ("panel", "box") or roll or yaw % 90:
                 continue
             if yaw % 180:
@@ -116,13 +138,12 @@ def wall_gaps(objects, runs):
 
 def roof_surface(row):
     """Projected mid-plane and vertical extent of a finite, pitched slab."""
-    _, x, base, z, w, h, d, yaw, roll = row
+    _, x, base, z, _, h, _, yaw, roll = row[:9]
     frame = Rotation.from_euler("YZ", [yaw, roll], degrees=True)
     normal = frame.apply([0, 1, 0])
     if abs(normal[1]) < 1e-7:
         raise ValueError("Vertical roof plane")
-    corners = np.array([[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1]])
-    footprint = frame.apply(corners * [w / 2, 0, d / 2])[:, [0, 2]] + [x, z]
+    footprint = section(row)[:, [0, 2]]
     slope = -normal[[0, 2]] / normal[1]
 
     def elevation(xz):
@@ -195,7 +216,7 @@ def shared_wall_conflicts(views):
     }
     for i, view in views.items():
         for key, row in view["objects"].items():
-            kind, x, base, z, width, height, depth, yaw, roll = row
+            kind, x, base, z, width, height, depth, yaw, roll = row[:9]
             if (
                 key in panel_ids
                 and kind in ("box", "panel", "gable")
@@ -506,7 +527,7 @@ def trace_projection(pose, shape, trace, y):
 
 def wall_ends(g, pose):
     """Vertical ends of the face nearest this camera, independent of yaw reversal."""
-    kind, x, y, z, width, height, depth, yaw, roll = g
+    kind, x, y, z, width, height, depth, yaw, roll = g[:9]
     if kind != "panel" or yaw % 90 or roll:
         return {}
     if yaw % 180:
@@ -594,7 +615,7 @@ def shared_profiles(ids, view):
         x, z = trace["xz"]
         strip = trace["kind"] == "strip"
         eligible = {}
-        for n, (kind, cx, base, cz, w, h, d, yaw, roll) in enumerate(
+        for n, (kind, cx, base, cz, w, h, d, yaw, roll, *_) in enumerate(
             view["objects"].values(), 1
         ):
             if kind not in ("panel", "box") or yaw % 90 or roll:

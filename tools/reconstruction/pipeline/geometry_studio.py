@@ -17,7 +17,7 @@ from perspective import project
 from playwright.sync_api import sync_playwright
 from reconcile import scene, verify
 from scene import digest
-from solid import Camera
+from solid import Camera, triangles
 
 STUDIO = Path("studio/geometry-first")
 DEST = OUT / "geometry-first"
@@ -166,6 +166,17 @@ def preview_geometry(views, folder):
 
 
 def render(data, folder, preview=False, *, cache=None):
+    # Export the exact world triangles used by the first-hit and joint tests.
+    data["roofMeshes"] = {
+        i: {
+            key: triangles(tuple(row)).ravel().tolist()
+            for key, row in v["objects"].items()
+            if row[0] == "roof" and len(row) > 9
+        }
+        for i, v in (
+            data["views"] | ({"lock": data["lock"]} if "lock" in data else {})
+        ).items()
+    }
     cache = cache or WORK / "geometry-first" / "captures"
     cache.mkdir(parents=True, exist_ok=True)
     version = digest(

@@ -9,6 +9,7 @@ from construction import parts
 from embreex.mesh_construction import TriangleMesh
 from embreex.rtcore_scene import EmbreeScene
 from perspective import rays
+from roof_joints import clipped_solid
 from scipy.spatial.transform import Rotation
 
 
@@ -39,6 +40,8 @@ def model(kind, recipe=None):
 
 @lru_cache(2048)
 def triangles(record, recipe=None):
+    if record[0] == "roof" and len(record) > 9:
+        return clipped_solid(record)[3].astype("f")
     kind, x, y, z, w, h, d, yaw, roll = record
     r = Rotation.from_euler("YZ", [yaw, roll], degrees=True)
     return (

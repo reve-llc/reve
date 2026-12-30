@@ -117,6 +117,19 @@ class ShellLoop(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "lost flush contact"):
                 check_geometry(before, jobs(base))
 
+    def test_cannot_leave_a_strip_of_wall_hanging_over_a_slab(self):
+        def jobs(width):
+            return {
+                key: {"geometry": row, "flags": []}
+                for key, row in {
+                    "floor": ["box", 0, -0.1, 0, width, 0.1, 2, 0, 0],
+                    "wall": ["panel", 0, 0, 0, 2, 3, 0.1, 0, 0],
+                }.items()
+            }
+
+        with self.assertRaisesRegex(ValueError, "wall lost full support"):
+            check_geometry(jobs(2), jobs(1.9))
+
     def test_survey_beam_must_stay_seated_at_both_ends(self):
         def jobs(yaw):
             return {

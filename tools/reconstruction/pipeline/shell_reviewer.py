@@ -147,6 +147,7 @@ def piece_token(token, context):
     for field in (
         "truss_bearings",
         "gable_roofs",
+        "base_coverage",
         "joint_survey",
         "roof_crossings",
         "disputed_view",
@@ -277,10 +278,13 @@ their height. Seated_beams lists [beam,roof] pairs whose top edges meet the unde
 both ends within 3 cm. Truss_bearings gives each end centre in XYZ metres, the member
 that contains it and the distance inside its nearest face in metres. These are actual
 3D contacts, not apparent gaps inferred from a projection. Check their location in the photo.
+Extra roof fields after roll are miter cuts [nx,ny,nz,c] in world coordinates.
+Each retains nx*X+ny*Y+nz*Z+c <= 0. Check the retained solid and hip, including
+hidden extents and rafter contacts. Return only the eight blank transform numbers.
 Roof_crossings lists slabs passing completely through this roof. Check the hidden
 extent and actual hip or ridge. Block unresolved shared cuts. Never assume a crossing is a joint.
-Gable_roofs lists finite roof slabs containing all four corners of the entire sloping
-face, checked in each roof's own frame. Joint_survey gives the photographed segment,
+Gable_roofs lists the finite roof slabs covering the entire gable rake, checked in
+each roof's own frame and split at any shared miter. Joint_survey gives the photographed segment,
 the shared coordinate ranges and the finite model end on the stated plane. These checks
 constrain the measured joint only. Check other contacts and any concealed extents.
 Measured_beams lists [x,photoY,renderY,owner] in native pixels.
@@ -290,6 +294,8 @@ Positive renderY minus photoY means the render is lower. Respect measurement unc
 A wall_runs row ending in "gable" requires a full-width triangular cap seated in a roof slab.
 Shared_traces names fixed corners at xz and strips from xz to end_z. Samples are [x,y,tolerance]
 in native pixels. Retain these shared coordinates across photos.
+Base_coverage is the fraction of this base over flush floor slabs when less than one.
+Check whether the missing area continues over a neighbouring floor, or is unsupported.
 Every piece needs a physical connection back to the floor or ground. Check hidden joints
 in 3D. An edge or corner alone cannot support a piece. Never invent a connector.
 A survey observation, failed profile or gap may concern a different object. Do not repair those.
@@ -316,7 +322,7 @@ missing: which photo surfaces or boundaries are absent? Follow each partition BE
 invented: which rendered walls, projections, posts or beams lack photo support? A thin exposed
 edge does not establish a broad wall sticking out onto the floor. Check the sightline behind it.
 relationships: compare corner positions, front/back ordering, relative widths, joins, roof
-slopes and floor contacts. Check for floating assemblies, including unseen supports.
+slopes and floor contacts. Check for floating assemblies, including unseen supports. Partial_bases gives the fraction of each wall or post base on flush floor slabs when less than one.
 Every piece needs a chain of face contacts back to the ground. Require photo or plan
 evidence for every added support. Check every repeated member and actual projected edge. Give pixel
 locations in the original images. Fix the clearest independently repairable defect first.

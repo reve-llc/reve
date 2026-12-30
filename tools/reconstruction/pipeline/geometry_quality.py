@@ -4,6 +4,7 @@ import math
 from itertools import combinations
 
 import numpy as np
+from roof_joints import retained
 from scipy.spatial.transform import Rotation
 
 PILLOWS = (
@@ -161,6 +162,16 @@ def rafter_fits(beam, roof):
         run = u + offset * math.cos(relative)
         across = v - offset * math.sin(relative)
         normal = h * math.cos(slope) - x * math.sin(slope)
+        if len(roof) > 9:
+            edge = offset - beam[5] / 2 * math.sin(angle)
+            azimuth = math.radians(beam[7])
+            point = [
+                beam[1] + edge * math.cos(azimuth),
+                y,
+                beam[3] - edge * math.sin(azimuth),
+            ]
+            if not retained(roof, point, 0.03):
+                return False
         if (
             abs(across) > roof[6] / 2 + 0.03
             or abs(run) > roof[4] / 2 * abs(math.cos(slope)) + 0.03
@@ -186,7 +197,10 @@ def wall_meets_ceiling(wall, roof, tolerance=0.01):
         run = along * math.cos(pitch) + y * math.sin(pitch)
         normal = y * math.cos(pitch) - along * math.sin(pitch)
         if (
-            abs(normal + roof[5] / 2) > tolerance
+            not retained(
+                roof, [x + roof[1], y + roof[2] + roof[5] / 2, z + roof[3]], tolerance
+            )
+            or abs(normal + roof[5] / 2) > tolerance
             or abs(run) > roof[4] / 2 + tolerance
             or abs(across) > roof[6] / 2 + tolerance
         ):
@@ -201,7 +215,7 @@ def beam_bearings(row, supports):
         return np.array([g[1], g[2] + g[5] / 2, g[3]])
 
     def rotation(g):
-        return Rotation.from_euler("YZ", g[7:], degrees=True)
+        return Rotation.from_euler("YZ", g[7:9], degrees=True)
 
     joins = []
     for sign in (-1, 1):
@@ -209,7 +223,7 @@ def beam_bearings(row, supports):
         for name, other in supports.items():
             local = rotation(other).inv().apply(end - centre(other))
             margin = np.array(other[4:7]) / 2 - abs(local)
-            if min(margin) >= 0:
+            if min(margin) >= 0 and retained(other, end):
                 joins.append(
                     {
                         "point": end.round(5).tolist(),

@@ -1,0 +1,147 @@
+"""Finite hip joints shared by numeric contact tests and the two renderers."""
+
+from functools import lru_cache
+from itertools import combinations
+
+import numpy as np
+from scipy.spatial.transform import Rotation
+
+TOL = 1e-8
+
+
+def frame(row):
+    _, x, base, z, _, h, _, yaw, pitch = row[:9]
+    axes = Rotation.from_euler("YZ", [yaw, pitch], degrees=True).as_matrix().T
+    return np.array([x, base + h / 2, z]), axes
+
+
+def depth_plane(row):
+    """Signed distance from the centre plane, measured in slab thicknesses."""
+    centre, axes = frame(row)
+    up = axes[1]
+    if row[0] != "roof" or up[1] <= TOL:
+        raise ValueError("Hip requires two upward facing roof slopes")
+    return np.r_[up, -up @ centre] / row[5]
+
+
+def hip_plane(a, b):
+    # Equal fractional depth joins both undersides (-1/2) and both top
+    # faces (+1/2), even if the slopes and thicknesses are different.
+    plane = depth_plane(b) - depth_plane(a)
+    if np.linalg.norm(np.cross(frame(a)[1][1], frame(b)[1][1])) < TOL:
+        raise ValueError("Parallel roof slopes cannot form a hip")
+    return plane / np.linalg.norm(plane[:3])
+
+
+def full_depth_joint(a, b):
+    """Require a common segment at both the underside and the top of a joint."""
+    plane = hip_plane(a, b)
+    direction = np.cross(frame(a)[1][1], frame(b)[1][1])
+    direction /= np.linalg.norm(direction)
+    for level in (-0.5, 0.5):
+        starts, ends = [], []
+        for slab in (a, b):
+            polygon = section(slab, level * slab[5])
+            on_joint = np.abs(polygon @ plane[:3] + plane[3]) <= TOL
+            points = polygon[on_joint] @ direction
+            if len(points) < 2:
+                return False
+            starts.append(points.min())
+            ends.append(points.max())
+        if min(ends) - max(starts) <= TOL:
+            return False
+    return True
+
+
+def wall_plane(wall, axis, side):
+    """Retain the side of a surveyed wall facing the incoming roof."""
+    kind, x, _, z, w, _, d, yaw, roll = wall
+    if (
+        kind != "panel"
+        or yaw % 90
+        or roll
+        or axis not in ("x", "z")
+        or side not in (-1, 1)
+    ):
+        raise ValueError("Invalid roof stop")
+    if yaw % 180:
+        w, d = d, w
+    if axis == "x":
+        return [side, 0, 0, w / 2 - side * x]
+    return [0, 0, side, d / 2 - side * z]
+
+
+def cuts(row):
+    return np.asarray(row[9:], dtype=float).reshape(-1, 4)
+
+
+def retained(row, points, tolerance=TOL):
+    """Whether all queried world points remain after the finite cuts."""
+    if len(row) == 9:
+        return True
+    planes = cuts(row)
+    return bool(
+        np.all(np.asarray(points) @ planes[:, :3].T + planes[:, 3] <= tolerance)
+    )
+
+
+def clip(points, plane):
+    """Clip an ordered convex polygon to one retained half-space."""
+    output = []
+    for p, q in zip(points, points[1:] + points[:1], strict=True):
+        a = plane[:3] @ p + plane[3]
+        b = plane[:3] @ q + plane[3]
+        if a <= TOL:
+            output.append(p)
+        if (a < -TOL and b > TOL) or (a > TOL and b < -TOL):
+            output.append(p + a / (a - b) * (q - p))
+    return output
+
+
+def section(row, height=0.0):
+    """Ordered plan polygon at a chosen local height inside the cut slab."""
+    centre, axes = frame(row)
+    points = [
+        centre + height * axes[1] + u * row[4] * axes[0] / 2 + v * row[6] * axes[2] / 2
+        for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))
+    ]
+    for plane in cuts(row):
+        points = clip(points, plane)
+    if len(points) < 3:
+        raise ValueError("Hip cut removes roof section")
+    return np.array(points)
+
+
+@lru_cache(maxsize=1024)
+def clipped_solid(row):
+    """Intersect half-spaces and triangulate the closed convex polyhedron."""
+    centre, axes = frame(row)
+    normals = np.vstack((axes, -axes))
+    limits = normals @ centre + np.tile(row[4:7], 2) / 2
+    planes = cuts(row)
+    normals = np.vstack((normals, planes[:, :3]))
+    limits = np.r_[limits, -planes[:, 3]]
+    # Each corner lies at the intersection of at least three independent faces.
+    indices = np.array(list(combinations(range(len(normals)), 3)))
+    indices = indices[np.abs(np.linalg.det(normals[indices])) > 1e-10]
+    points = np.linalg.solve(normals[indices], limits[indices, None])[:, :, 0]
+    points = points[(points @ normals.T <= limits + TOL).all(axis=1)]
+    _, ids = np.unique(points.round(9), axis=0, return_index=True)
+    points = points[ids]
+    if len(points) < 4 or np.linalg.matrix_rank(points - points[0], tol=TOL) < 3:
+        raise ValueError("Hip cut removes roof")
+    mesh, faces, edges = [], [], []
+    for normal, limit in zip(normals, limits, strict=True):
+        face = points[np.abs(points @ normal - limit) <= TOL]
+        if len(face) < 3:
+            continue
+        relative = face - face.mean(0)
+        u = relative[0]
+        v = np.cross(normal, u)
+        face = face[np.argsort(np.arctan2(relative @ v, relative @ u))]
+        faces.append(normal)
+        edges.extend(np.roll(face, -1, axis=0) - face)
+        mesh.extend([face[0], face[j - 1], face[j]] for j in range(2, len(face)))
+    if len(mesh) != 2 * len(points) - 4:
+        raise ValueError("Open or degenerate roof cut")
+    return points, np.array(faces), np.array(edges), np.array(mesh)

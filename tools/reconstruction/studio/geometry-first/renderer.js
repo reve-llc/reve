@@ -166,6 +166,7 @@ export class Viewer {
       for (const o of this.scene.children) {
         if (o.isInstancedMesh) {
           o.dispose();
+          if (o.userData.clipped) o.geometry.dispose();
           o.material.aoMap?.dispose();
           o.material.dispose();
         }
@@ -208,6 +209,7 @@ export class Viewer {
     const objects = single
       ? view.objects
       : { ...data.lock.objects, ...(view.photo === 7 ? data.lock.open : {}) };
+    const roofMeshes = data.roofMeshes?.[single ? view.photo : "lock"] ?? {};
     const groups = new Map(),
       casters = [];
     for (const [key, [kind, a, b, c, w, h, d, angle, slope]] of Object.entries(
@@ -234,6 +236,24 @@ export class Viewer {
           : final && kind === "mirror"
             ? "mirror"
             : file || "plain";
+      if (kind === "roof" && objects[key].length > 9) {
+        if (!roofMeshes[key])
+          throw new Error("Missing cut roof mesh for " + key);
+        const geometry = new T.BufferGeometry();
+        geometry.setAttribute(
+          "position",
+          new T.Float32BufferAttribute(roofMeshes[key], 3),
+        );
+        geometry.computeVertexNormals();
+        groups.set("hip:" + key, {
+          geometry,
+          surface,
+          file,
+          casts,
+          rows: [[new T.Matrix4(), new T.Color(rgb), key]],
+        });
+        continue;
+      }
       for (const [shape, u, v, t, W, H, D, Y, R, tone] of data.parts[kind]) {
         const part = base.clone().multiply(matrix(u, v, t, W, H, D, Y, R));
         if (casts && b < 1.2) casters.push(part);
@@ -264,6 +284,7 @@ export class Viewer {
     const reflecting = [];
     for (const {
       shape,
+      geometry,
       surface,
       file,
       rows,
@@ -287,7 +308,12 @@ export class Viewer {
           .setRGB(1 / r, 1 / g, 1 / b)
           .multiplyScalar(file === "wood_floor" ? 0.53 : 0.7);
       }
-      const mesh = new T.InstancedMesh(shapes[shape], material, rows.length);
+      const mesh = new T.InstancedMesh(
+        geometry ?? shapes[shape],
+        material,
+        rows.length,
+      );
+      mesh.userData.clipped = Boolean(geometry);
       mesh.userData.keys = rows.map((r) => r[2]);
       mesh.castShadow = casts;
       mesh.receiveShadow = !glass;

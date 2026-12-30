@@ -11,7 +11,7 @@ from geometry_quality import physical_errors
 from metrics import angle, bbox, iou, photo, polygon
 from perspective import initial, intersect, rays, rotation
 from photo_reviews import validate_polygon
-from shell_connectivity import disconnected, floor_contacts
+from shell_connectivity import disconnected, floor_contacts, lost_support, trim_roofs
 from shell_quality import holes, roof_crossings, wall_gaps
 from solid import Camera
 
@@ -47,6 +47,8 @@ def observations(i):
         if not set(shared_objects) == set(phases["shell"]) <= set(phases["fixed"]):
             raise ValueError(f"Photo {i} must lock the complete {name} shell")
         phases["wall_runs"] = shared["wall_runs"]
+        for field in ("roof_hips", "roof_stops"):
+            phases[field] = shared.get(field, [])
     objects = {}
     parents = spec.get("parents") or {}
     for j, m in enumerate(marks, 1):
@@ -86,6 +88,11 @@ def observations(i):
         )
     if any(k.startswith("shell.") and phase != "shell" for k, phase in assignments):
         raise ValueError("Temporary wall sections belong to the shell")
+    hips = phases.get("roof_hips", [])
+    stops = phases.get("roof_stops", [])
+    if not all(a in fixed and b in fixed for a, b, *_ in [*hips, *stops]):
+        raise ValueError(f"Fitted roof joints must lock both pieces in photo {i}")
+    objects = trim_roofs(objects, hips, stops)
     behind = phases.get("behind", {})
     for key, wall in behind.items():
         if (
@@ -147,6 +154,8 @@ def observations(i):
         "reference_photos": phases.get("reference_photos", []),
         "photo_constraints": phases.get("photo_constraints", []),
         "wall_runs": phases.get("wall_runs", []),
+        "roof_hips": hips,
+        "roof_stops": stops,
         "exterior": phases.get("exterior", False),
         "shell_landmarks": phases["shell_landmarks"],
         "pose": pose,
@@ -340,7 +349,7 @@ class ObjectAgent:
 
     def propose(self, view, pred, round_number):
         obj = view["objects"][self.key]
-        kind, x, y, z, w, h, d, yaw, roll = obj
+        kind, x, y, z, w, h, d, yaw, roll = obj[:9]
         if self.phase in ("shell", "openings"):
             yield from self.structure(view, obj, round_number)
             return
@@ -487,6 +496,7 @@ class Coordinator:
                     or wall_gaps(candidate, v["wall_runs"])
                     or disconnected(candidate) - disconnected(current)
                     or floor_contacts(current) - floor_contacts(candidate)
+                    or lost_support(current, candidate)
                 ):
                     continue
                 if (

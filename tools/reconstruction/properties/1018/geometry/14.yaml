@@ -8,6 +8,9 @@ evidence: >-
   The 2.4 m inset ends at a return behind the built-in WC enclosure. Visible
   flooring at the right crop continues beyond this return. The slab, ceiling
   and rear wall extend to cover those rays. The outer boundary is unseen.
+  Both horizontal slabs span the full width of the east wall to X=51.24 m.
+  The west limit at X=47.4 m follows the modelled rear wall and includes
+  the narrow floor beyond the WC. It is an estimate.
   The counter nearly aligns with the window
   jamb in the image, but straight perspective cannot line up both its front and
   rear at this scale. The screen, rearward extent and roof pitch are uncertain.
@@ -36,7 +39,7 @@ objects:
   20: [group, bathC.diffuser, bathC.reed1, bathC.reed2, bathC.reed3]
   21: [group, bathC.perfume, bathC.bottle, bathC.spray]
   22: [bathC.bin, cylinder, 50.30, 0, 1.075, 0.212, 0.308, 0.212, 0]
-  23: [bathC.floor, box, 49.3, -0.11, 0, 3.8, 0.11, 3.38, 0]
+  23: [bathC.floor, box, 49.32, -0.11, 0, 3.84, 0.11, 3.38, 0]
   24: [bathC.tileW, panel, 48.4475, 0, 1.665, 2.095, 2.61, 0.05, 180]
   25: [bathC.tileE, panel, 50.7325, 0, 1.665, 0.935, 2.61, 0.05, 180]
   26: [bathC.tileBase, panel, 49.88, 0, 1.665, 0.77, 0.88, 0.05, 180]
@@ -47,7 +50,7 @@ objects:
   31: [bathC.rearWall, panel, 49.3, 2.61, 1.665, 3.8, 0.57, 0.05, 180]
   32: [bathC.eastWall, panel, 51.2, 0, 0, 3.38, 3.18, 0.08, -90]
   33: [bathC.westWall, panel, 48.8, 0, 0.99, 1.30, 3.18, 0.08, 90]
-  34: [bathC.ceiling, roof, 49.3, 3.18, 0, 3.8, 0.11, 3.38, 0]
+  34: [bathC.ceiling, roof, 49.32, 3.18, 0, 3.84, 0.11, 3.38, 0]
   35: [bathC.beamE, beam, 50.79, 3.03, 0, 0.072, 0.15, 3.38, 0]
   36: [bathC.beamW, beam, 49.925, 3.045, 0, 0.072, 0.135, 3.38, 0]
   37: [bathC.cistern, box, 49.0125, 0.09, 0.71, 0.98, 1.115, 0.345, 90]
@@ -129,6 +132,7 @@ parents:
   bathC.jar: bathC.counter
 stages:
   photo_constraints:
+    - "The two slabs bound the entire east wall at X=51.16–51.24 m. The unseen west edge follows the tile wall at X=47.4 m. Its location beyond the visible floor is uncertain."
     - "The tile line meets the side walls at (135,132) and (505,155). The rear floor line is visible beside the bin at (270,542) and (360,541). Keep the window filled."
     - "The window surround runs from (282,154) to about (403,160) under the blind, with sill corners at (282,425) and (392,425). All four cuts and the solid infill share the tile face at z=1.64."
     - "The WC partition stands on a base from (515,668) to (595,664). Its end face rises to the ledge near (570,374). The ledge, flush plate, bowl and cabinet conceal parts of the structure."
