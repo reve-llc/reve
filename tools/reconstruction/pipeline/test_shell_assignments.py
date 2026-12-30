@@ -10,7 +10,7 @@ from geometry import read, save
 from geometry_stages import add_disputed_view, add_reverse_view
 from scene import digest
 from shell_assignments import process
-from shell_reviewer import CHECKS, piece_token, truss_bearings
+from shell_reviewer import CHECKS, add_joint_evidence, piece_token, truss_bearings
 from visual_review import fingerprint
 
 
@@ -136,6 +136,38 @@ class Assignments(unittest.TestCase):
         )
         packet["inventory"]["low"][0][3] += 0.13
         self.assertFalse(truss_bearings(packet))
+
+    def test_computed_joint_evidence_is_local_and_invalidates_the_verdict(self):
+        from object_agent import activate, observations
+
+        view = activate(observations(10), {}, "shell")
+        key = "kitchen.gable"
+        inventory = {k: [row, []] for k, row in view["objects"].items()}
+        packet = {"editable": [key], "inventory": inventory}
+        survey = [
+            {
+                "end": {"owner": "kitchen.passage.floor"},
+                "ranges": {8: [11, 12], 10: [10, 12]},
+            },
+            {"end": None},
+        ]
+        add_joint_evidence(packet, survey)
+        self.assertEqual(packet["gable_roofs"], ["p10.rearHip"])
+        self.assertNotIn("joint_survey", packet)
+        self.assertNotEqual(piece_token("current", packet), "current")
+        del inventory["p10.rearHip"]
+        packet = {"editable": [key], "inventory": inventory}
+        add_joint_evidence(packet, survey)
+        self.assertNotIn("gable_roofs", packet)
+        packet["editable"] = ["kitchen.passage.floor"]
+        add_joint_evidence(packet, survey)
+        self.assertEqual(len(packet["joint_survey"]), 1)
+        path = self.work / "joint.json"
+        save(path, packet)
+        self.assertEqual(
+            piece_token("current", packet), piece_token("current", read(path))
+        )
+        self.assertNotEqual(piece_token("current", packet), "current")
 
     def test_hidden_piece_only_gets_a_visible_identical_reverse_view(self):
         path = self.work / "piece-0.json"

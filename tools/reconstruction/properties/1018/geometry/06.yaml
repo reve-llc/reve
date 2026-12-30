@@ -8,7 +8,10 @@ evidence: >-
   height of Y=2.36 m. No ceiling junction is visible. At the back right,
   the top of the image corresponds to Y=3.51 m. The flat slab at Y=3.55 m
   is an estimate. The counter height is a prior. Its near end and the
-  relation of the basin to photo 11 are uncertain.
+  relation of the basin to photo 11 are uncertain. The visible floor seam
+  fixes the joint between slabs at Z=-0.465 m. Both slabs extend under the
+  side walls and the shower slab also supports the back wall. These hidden
+  edges are inferred from the wall thicknesses.
 objects:
   1: [group, p06.upperBack, p06.upperLeft, p06.upperRight]
   2: [p06.tiles, panel, 29.975, 0.014, -1.556, 1.91, 2.346, 0.082, 0]
@@ -22,8 +25,8 @@ objects:
   10: [p06.arm, beam, 30.74, 2.236, -1.06, 0.38, 0.025, 0.025, 0]
   11: [group, p06.mixer, p06.handset, p06.valve]
   12: [p06.hose, cylinder, 30.84, 0.24, -1.09, 0.016, 0.62, 0.016, 0]
-  13: [p06.showerFloor, panel, 29.975, -0.066, -0.99, 1.91, 0.08, 1.05, 0]
-  14: [bathB.floor, panel, 29.975, -0.066, 0.53, 1.91, 0.08, 1.99, 0]
+  13: [p06.showerFloor, panel, 29.975, -0.066, -1.031, 2.07, 0.08, 1.132, 0]
+  14: [bathB.floor, panel, 29.975, -0.066, 0.53, 2.07, 0.08, 1.99, 0]
   15: [p06.counter, panel, 30.59, 0.815, 0.35, 1.4, 0.035, 0.68, -90]
   16: [p06.basin, basin, 30.565, 0.85, 0.26, 0.52, 0.135, 0.43, -90]
   17: [p06.tap, tap, 30.851, 0.85, -0.19, 0.083, 0.345, 0.158, -90]

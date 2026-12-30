@@ -4,13 +4,19 @@ camera_roll_deg: -0.236966
 evidence: >-
   Both exposed floor edges, the rear corner, the post and the roof lines
   constrain the pose. The joist undersides converge above the floor horizon.
+  The hidden slab edges are inferred from the outer wall faces, 0.10 m
+  under the left wall and 0.11 m under the rear and sink walls.
   The boards rise 0.497 m toward the rear wall over the 3.6 m room depth.
   The fan hides the second joist end. The narrow right beam runs slightly
   obliquely from the crop to the wall. Its hidden length and angle are estimates.
+  The white corner post meets the first joist above the ladder. Its visible
+  edges constrain the width. The 18 mm depth and continuation to the slab
+  behind the ladder are inferred. The square top reaches the joist underside
+  at the rear wall, with 2.5 mm of bearing into the slope at the front.
   Floor contacts set the rack and ladder depth. The jamb and the right ends
   of the shelves and counter are cropped. The plumbing and fan tilt are partly obscured.
 objects:
-  1: [laundry.floor, box, 20, -0.09, 0, 4, 0.09, 3.6, 0]
+  1: [laundry.floor, box, 19.95, -0.09, -0.055, 4.1, 0.09, 3.71, 0]
   2: [laundry.jamb, beam, 19.52, 0, 0.91, 0.1, 2.28, 0.085, 0]
   3: [laundry.sinkwall, panel, 21.04, 0, -1.855, 1.92, 2.742, 0.11, 0]
   4: [laundry.post, beam, 20.031, 0, -1.755, 0.092, 2.5986827, 0.09, 0]
@@ -60,6 +66,7 @@ objects:
   48: [laundry.bracket6, panel, 18.59, 1.09, -1.69, 0.03, 0.29, 0.22, 0]
   49: [laundry.bracket7, panel, 19.81, 1.09, -1.69, 0.03, 0.29, 0.22, 0]
   50: [laundry.leftgable, gable, 17.95, 2.2452, 0, 3.6, 0.4968, 0.1, -90]
+  51: [laundry.cornerpost, beam, 18.07, 0, -1.791, 0.14, 2.6309476, 0.018, 0, 0]
 extras:
   26: [Left wall, [16, 60, 132, 87]]
   27: [Rear wall, [173, 71, 257, 94]]
@@ -86,6 +93,7 @@ extras:
   48: [Lower bracket above ladder, [163, 127, 177, 141]]
   49: [Lower bracket by sink, [255, 126, 265, 143]]
   50: [Sloping cap above left wall, []]
+  51: [White corner post above ladder, [146, 61, 153, 97]]
 parents:
   laundry.lid: laundry.washer
   laundry.controls: laundry.washer
@@ -109,6 +117,7 @@ parents:
 stages:
   photo_constraints:
     - "The first joist follows the left wall from (0,144) to the corner near (342,196). The second disappears behind the fan. The third carries the fan and ends near (555,148)."
+    - "The corner post is visible from the joist at (341,195) to the ladder near (359,311). Its left edge is near x=341 and its right edge near x=359 at y=240."
     - "The fourth joist rests on the post above the sink near (650,112). The narrow right beam runs from about (735,0) to (786,69) and meets the wall just below the board edge."
     - "The left floor junction runs from (21,711) to (178,663). The right junction below the baseboard runs from (698,691) to (936,748)."
   wall_tops:
@@ -118,7 +127,10 @@ stages:
   wall_profiles:
     - [Boards above post, 65, 566, 665, overhead]
     - [Wall left of corner, 240, 0, 337, x]
-    - [Rear wall beside corner, 240, 351, 629, z]
+    - [Corner post below first joist, 210, 342, 357, overhead]
+    - [Corner post above ladder, 240, 341, 358, overhead]
+    - [Rear wall beside corner, 240, 359, 629, z]
+    - [Corner post near ladder cap, 300, 344, 358, overhead]
     - [Post above sink, 240, 642, 656, overhead]
     - [Wall above sink, 240, 670, 935, z]
     - [Left wall at floor, 675, 22, 123, x]
@@ -132,6 +144,7 @@ stages:
     - [220, 4, [46, 124, 176]]
     - [280, 4, [65, 138, 185]]
     - [310, 4, [75, 145, 190]]
+    - [341, 4, [195]]
     - [425, 4, [10, 109]]
     - [460, 4, [26, 120]]
     - [540, 4, [63, 144]]
@@ -145,8 +158,8 @@ stages:
   wall_runs:
     - [z, -1.855, 18, 22, 0, 2.742]
     - [x, 17.95, -1.8, 1.8, 0, 2.2452, gable]
-  fixed: [laundry.floor, laundry.sinkwall, laundry.post, laundry.leftwall, laundry.rearwall, laundry.ceiling, laundry.joist1, laundry.joist2, laundry.joist3, laundry.joist4, laundry.joist5, laundry.leftgable]
-  shell: [laundry.floor, laundry.sinkwall, laundry.post, laundry.leftwall, laundry.rearwall, laundry.ceiling, laundry.joist1, laundry.joist2, laundry.joist3, laundry.joist4, laundry.joist5, laundry.leftgable]
+  fixed: [laundry.floor, laundry.sinkwall, laundry.post, laundry.leftwall, laundry.rearwall, laundry.ceiling, laundry.joist1, laundry.joist2, laundry.joist3, laundry.joist4, laundry.joist5, laundry.leftgable, laundry.cornerpost]
+  shell: [laundry.floor, laundry.sinkwall, laundry.post, laundry.leftwall, laundry.rearwall, laundry.ceiling, laundry.joist1, laundry.joist2, laundry.joist3, laundry.joist4, laundry.joist5, laundry.leftgable, laundry.cornerpost]
   openings: [laundry.jamb, laundry.baseboard]
   furniture: [laundry.leftupper, laundry.leftlower, laundry.rearupper, laundry.rearlower, laundry.rightupper, laundry.rightlower, laundry.rack, laundry.ladder, laundry.washer, laundry.sink, laundry.support]
   details: [laundry.bulb, laundry.fan, laundry.lid, laundry.controls, laundry.fitting, laundry.faucet, laundry.basin1, laundry.basin2, laundry.drain1, laundry.drain2, laundry.trap, laundry.pipe, laundry.dial1, laundry.dial2, laundry.dial3, laundry.bracket1, laundry.bracket2, laundry.bracket3, laundry.bracket4, laundry.bracket5, laundry.bracket6, laundry.bracket7]

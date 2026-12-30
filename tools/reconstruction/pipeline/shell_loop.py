@@ -3,7 +3,6 @@
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 
-import cv2 as cv
 import numpy as np
 from construction import parts
 from geometry import save
@@ -12,7 +11,8 @@ from jsonschema import validate
 from metrics import bbox, photo, polygon
 from object_agent import measure
 from scene import digest
-from shell_quality import camera_errors, inspect_shell, render_shell
+from shell_connectivity import disconnected, floor_contacts
+from shell_quality import camera_errors, inspect_shell, render_shell, roof_crossings
 from shell_reviewer import CHECKS, SCHEMA, dispatch, scene_schema
 from solid import Camera, triangles
 from visual_review import fingerprint
@@ -26,6 +26,14 @@ def inventory(view):
     marks = {m["id"]: m for m in view.get("marks", []) if m.get("id")}
     objects = view["objects"]
     physics = physical_errors(objects)
+    for key, peers in roof_crossings(objects).items():
+        physics.setdefault(key, []).extend(
+            f"Roof passes through {peer}" for peer in peers
+        )
+    # Keep the per-piece flag stable during partial repairs. The changing
+    # nearest gap is reported in the whole-shell coverage diagnostics.
+    for key in disconnected(objects):
+        physics.setdefault(key, []).append("No connection to the ground slab")
     ids = Camera(view["pose"], (300, 400), photo(view["photo"]).shape).render(objects)
     numbers = {k: n for n, k in enumerate(objects, 1)}
     jobs = {}
@@ -103,29 +111,6 @@ def apply_changes(view, changes):
     return view | {"objects": objects, "parents": parents}
 
 
-def floor_contacts(jobs):
-    """Track flush wall bases on horizontal slabs, including unlabelled builds."""
-    slabs, walls = {}, {}
-    for key, job in jobs.items():
-        kind, x, base, z, w, h, d, yaw, roll = job["geometry"]
-        if kind not in ("panel", "box") or roll:
-            continue
-        # World yaw rotates +X toward -Z. OpenCV measures from +X toward +Z.
-        footprint = ((x, z), (w, d), -yaw)
-        if h < min(w, d) and min(w, d) > 1:
-            slabs[key] = (base + h, footprint)
-        elif h > 1:
-            walls[key] = (base, footprint)
-    contacts = set()
-    for wall, (bottom, wall_rect) in walls.items():
-        for slab, (top, slab_rect) in slabs.items():
-            if abs(bottom - top) < 1e-6:
-                _, overlap = cv.rotatedRectangleIntersection(wall_rect, slab_rect)
-                if overlap is not None and cv.contourArea(overlap) > 0:
-                    contacts.add((wall, slab))
-    return contacts
-
-
 def seated_beams(jobs):
     """Use geometry for survey-built pieces, which have arbitrary names."""
     objects = {k: job["geometry"] for k, job in jobs.items()}
@@ -156,7 +141,11 @@ def check_geometry(before, after):
     for key in sorted(seated_beams(before) - seated_beams(after)):
         if key in after and after[key]["geometry"][0] == "beam":
             reasons.append(f"{key} detached from roof")
-    for wall, slab in sorted(floor_contacts(before) - floor_contacts(after)):
+    old_contacts, new_contacts = (
+        floor_contacts({k: job["geometry"] for k, job in jobs.items()})
+        for jobs in (before, after)
+    )
+    for wall, slab in sorted(old_contacts - new_contacts):
         if wall in after and slab in after:
             reasons.append(
                 f"{wall} lost flush contact with {slab} at baseY + slab height"
@@ -218,16 +207,27 @@ def affected(before, after, parents):
 
 
 def coverage_faults(result):
+    problems = []
+    if result.get("detached"):
+        problems.append(f"Disconnected structural groups {result['detached']}")
     if result["pixels"] or result["wallGaps"]:
-        return (
+        problems.append(
             f"{result['pixels']} exposed pixels in {result.get('regions', [])[:8]} "
             f"(x, y, width, height, area), wall gaps {result['wallGaps'][:8]} "
             "(axis, plane, start, end, first uncovered height)"
         )
+    return "\n".join(problems) or None
 
 
 def check_coverage(view, before, candidate, after):
     """Partial repairs may leave old holes. Never introduce a new one."""
+    previous_detached = {k for g in before.get("detached", []) for k in g["members"]}
+    if any(
+        k not in previous_detached
+        for g in after.get("detached", [])
+        for k in g["members"]
+    ):
+        raise ValueError(coverage_faults(after))
     if any(gap not in before["wallGaps"] for gap in after["wallGaps"]):
         raise ValueError(coverage_faults(after))
     if after["pixels"] and (

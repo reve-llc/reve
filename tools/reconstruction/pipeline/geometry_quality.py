@@ -350,6 +350,7 @@ def physical_errors(objects):
     if "p10.kitchenTie" in objects or "p10.kitchenHead" in objects:
         bearings["kitchen.crossbeam"] = ("p10.kitchenTie", "p10.kitchenHead")
         bearings["p10.kitchenTie"] = ("p10.hipRafter2", "kitchen.crossbeam")
+        bearings["p10.hipBrace"] = ("kitchen.crossbeam", "p10.hipRafter4")
     elif "p08.hip" in objects or "p08.hipBrace" in objects:
         bearings["kitchen.crossbeam"] = ("kitchen.rafter7", "kitchen.east")
         bearings["p08.hipBrace"] = ("kitchen.crossbeam", "p08.hipRafter3")
@@ -388,6 +389,10 @@ def physical_errors(objects):
             "p08.hip" not in objects or not rafter_fits(r, objects["p08.hip"])
         ):
             flag(key, "Short rafter detached from kitchen hip")
+        if key.startswith(("p10.hipRafter", "p10.officeRafter")):
+            support = "p10.rearHip" if key.startswith("p10.hip") else "p10.officeHip"
+            if support not in objects or not rafter_fits(r, objects[support]):
+                flag(key, f"Rafter detached from {support}")
         if key in bearings:
             names = bearings[key]
             contacts = beam_bearings(r, {k: objects[k] for k in names if k in objects})

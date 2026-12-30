@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 const browser = await chromium.launch({
   executablePath: ["/usr/bin/google-chrome", "/usr/bin/chromium"].find(
     existsSync,
@@ -28,6 +28,9 @@ try {
     const stageAvailable = existsSync("dist/geometry-stages/shell/stages.json");
     if (process.env.SHELL_ONLY) assert.ok(stageAvailable);
     if (stageAvailable) {
+      const stages = JSON.parse(
+        readFileSync("dist/geometry-stages/shell/stages.json", "utf8"),
+      );
       await page.route("http://stages.localhost/**", (route) =>
         route.fulfill({
           path:
@@ -58,7 +61,7 @@ try {
         );
         assert.match(
           await page.innerText("#coverage"),
-          /^0 exposed pixels · 0 wall gaps/,
+          /^0 exposed pixels · 0 wall gaps · 0 disconnected pieces/,
         );
         if (
           (await page.innerText("#coverage")).includes("Camera survey required")
@@ -76,6 +79,36 @@ try {
           }
         } else {
           assert.match(await page.innerText("#history"), /Round 1.*Round 2/);
+        }
+        const [crossing] = Object.keys(stages[i].survey.roofCrossings);
+        if (crossing) {
+          assert.match(await page.innerText("#coverage"), /roof crossing/);
+          const [agent] = Object.entries(stages[i].jobs).find(
+            ([, j]) => j.owner === crossing,
+          );
+          await page.selectOption("#piece", agent);
+          assert.match(
+            await page.innerText("#evidence"),
+            /Roof passes through/,
+          );
+          await page.uncheck("#highlight");
+        }
+        if (i === 9) {
+          await page.selectOption("#piece", "photo-09/porch.oppositeEave");
+          const path = page.locator("#connection button");
+          assert.equal(await path.count(), 2);
+          assert.equal(
+            await path.first().getAttribute("title"),
+            "photo-09/porch.oppositePier",
+          );
+          await path.first().click();
+          assert.equal(
+            await page.innerText("#agent"),
+            "photo-09/porch.oppositePier",
+          );
+          await path.first().click();
+          assert.equal(await page.innerText("#connection"), "Ground slab");
+          await page.uncheck("#highlight");
         }
         if (i === 4 || i === 8) {
           const title =
@@ -115,7 +148,7 @@ try {
           assert.equal(await page.locator("svg line").count(), 2);
           await page.selectOption("#trace", "");
           // Verify the actual WebGL capture, independently of projected SVG
-          // guides. The second image must reset the first camera's offset.
+          // guides. Each photo uses its own camera offset.
           const edges = await page
             .locator("figure img:first-child")
             .evaluateAll(

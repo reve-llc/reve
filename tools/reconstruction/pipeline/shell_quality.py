@@ -8,6 +8,7 @@ import numpy as np
 from metrics import photo, principal_point
 from perspective import focal, intersect, project, rays, rotation
 from scipy.spatial.transform import Rotation
+from shell_connectivity import EPS, connections
 from solid import Camera, triangles
 
 
@@ -35,21 +36,34 @@ def gable_seated(objects, axis, plane, start, end, top):
             or abs(along + w / 2 - end) > 1e-7
         ):
             continue
-        # Both prisms are convex. Testing all four corners covers the entire rake.
-        local = [
-            [side * w / 2, h if side < 0 else 0, depth * d / 2]
-            for side in (-1, 1)
-            for depth in (-1, 1)
-        ]
-        rake = Rotation.from_euler("Y", yaw, degrees=True).apply(local) + [x, y, z]
-        for roof, rx, ry, rz, width, height, depth, azimuth, pitch in objects.values():
-            if roof != "roof":
-                continue
-            frame = Rotation.from_euler("YZ", [azimuth, pitch], degrees=True)
-            offsets = frame.inv().apply(rake - [rx, ry + height / 2, rz])
-            if np.all(np.abs(offsets) <= np.array([width, height, depth]) / 2 + 1e-7):
-                return True
+        row = (kind, x, y, z, w, h, d, yaw, roll)
+        if gable_roofs(row, objects):
+            return True
     return False
+
+
+def gable_roofs(row, objects):
+    """Roofs containing all four corners of the sloping face of a gable."""
+    kind, x, y, z, w, h, d, yaw, roll = row
+    if kind != "gable" or roll:
+        return []
+    # Both prisms are convex. Testing all four corners covers the entire rake.
+    local = [
+        [side * w / 2, h if side < 0 else 0, depth * d / 2]
+        for side in (-1, 1)
+        for depth in (-1, 1)
+    ]
+    rake = Rotation.from_euler("Y", yaw, degrees=True).apply(local) + [x, y, z]
+    roofs = []
+    for key, record in objects.items():
+        roof, rx, ry, rz, width, height, depth, azimuth, pitch = record
+        if roof != "roof":
+            continue
+        frame = Rotation.from_euler("YZ", [azimuth, pitch], degrees=True)
+        offsets = frame.inv().apply(rake - [rx, ry + height / 2, rz])
+        if np.all(np.abs(offsets) <= np.array([width, height, depth]) / 2 + 1e-7):
+            roofs.append(key)
+    return roofs
 
 
 def wall_gaps(objects, runs):
@@ -117,6 +131,27 @@ def roof_surface(row):
     return footprint.astype("f"), elevation, h / abs(normal[1])
 
 
+def roof_crossings(objects):
+    """Find slabs that pass completely through each other inside a single view."""
+    roofs = [
+        (key, *roof_surface(row)) for key, row in objects.items() if row[0] == "roof"
+    ]
+    crossed = defaultdict(list)
+    for (i, a, first, h), (j, b, second, k) in combinations(roofs, 2):
+        area, polygon = cv.intersectConvexConvex(a, b)
+        if area <= 0 or polygon is None:
+            continue
+        # A ridge can overlap locally. A through crossing reverses the
+        # vertical order of two *disjoint* intervals within the footprint.
+        xz = polygon.reshape(-1, 2)
+        delta = first(xz) - second(xz)
+        clearance = (h + k) / 2 + EPS
+        if delta.min() < -clearance and delta.max() > clearance:
+            crossed[i].append(j)
+            crossed[j].append(i)
+    return dict(crossed)
+
+
 def shared_roof_conflicts(views):
     """The same roof cannot occupy disjoint height intervals at a shared XZ."""
     roofs = defaultdict(list)
@@ -148,26 +183,31 @@ def shared_roof_conflicts(views):
 
 
 def shared_wall_conflicts(views):
-    """An axis-aligned panel must occupy overlapping wall planes across photos."""
+    """Compare axis-aligned walls and horizontal slabs across photos."""
     panels = defaultdict(list)
     conflicts = {i: {} for i in views}
-    wall_ids = {
+    panel_ids = {
         key
         for view in views.values()
         for key, row in view["objects"].items()
         if row[0] in ("panel", "gable")
+        or (row[0] == "box" and row[5] < min(row[4], row[6]))
     }
     for i, view in views.items():
-        for key, (kind, x, _, z, width, _, depth, yaw, roll) in view["objects"].items():
+        for key, row in view["objects"].items():
+            kind, x, base, z, width, height, depth, yaw, roll = row
             if (
-                key in wall_ids
+                key in panel_ids
                 and kind in ("box", "panel", "gable")
                 and not roll % 180
                 and not yaw % 90
             ):
                 # A quarter turn and exchanged dimensions describe the same wall.
                 dx, dz = (depth, width) if yaw % 180 else (width, depth)
-                panels[key].append((i, (x, z), (dx, dz)))
+                # A cropped floor can be wider than deep in just one view.
+                # Its normal stays vertical regardless of the cropped aspect.
+                slab = kind != "gable" and height < min(dx, dz)
+                panels[key].append((i, (x, z, base + height), (dx, dz), slab))
     for key, observations in panels.items():
         for a, b in combinations(sorted(observations), 2):
             axis = next(
@@ -178,14 +218,18 @@ def shared_wall_conflicts(views):
                 ),
                 None,
             )
+            if axis is None and a[3] and b[3] and abs(a[1][2] - b[1][2]) > EPS:
+                axis = 2  # Compare the finished surface, independent of slab thickness.
             if axis is None:
-                if (a[2][0] - a[2][1]) * (b[2][0] - b[2][1]) >= 0:
+                if a[3] == b[3] and (
+                    a[3] or (a[2][0] - a[2][1]) * (b[2][0] - b[2][1]) >= 0
+                ):
                     continue
                 reason = "has a different orientation from"
             else:
                 reason = "conflicts with"
-            for (i, pos, _), (j, other, _) in ((a, b), (b, a)):
-                p = "xz"[axis] if axis is not None else None
+            for (i, pos, _, _), (j, other, _, _) in ((a, b), (b, a)):
+                p = "xzy"[axis] if axis is not None else None
                 detail = f" at {p}={pos[axis]:g} m" if p else ""
                 reference = f" at {p}={other[axis]:g} m" if p else ""
                 conflicts[i].setdefault(key, []).append(
@@ -616,8 +660,10 @@ def inspect_shell(view):
     beam_errors, measured = beam_profile(ids, view)
     trace_errors, traces = shared_profiles(ids, view)
     survey_errors = camera_errors(view)
+    _, detached = connections(view["objects"])
     return {
         **({"cameraErrors": survey_errors} if survey_errors else {}),
+        **({"detached": detached} if detached else {}),
         "pixels": int(missing.sum()),
         "skyPixels": int(np.count_nonzero(ids == 0) - missing.sum()),
         "total": int(ids.size),

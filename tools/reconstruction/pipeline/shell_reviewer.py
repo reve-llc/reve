@@ -12,7 +12,7 @@ from geometry import OUT, PROP, read, save
 from geometry_quality import beam_bearings, rafter_fits
 from metrics import photo
 from scene import digest
-from shell_quality import floor_guides, wall_top_guides
+from shell_quality import floor_guides, gable_roofs, roof_crossings, wall_top_guides
 from solid import triangles
 
 CHECKS = ("missing", "invented", "relationships")
@@ -120,11 +120,39 @@ def truss_bearings(context):
     )
 
 
+def add_joint_evidence(context, sightlines=()):
+    """Send numeric evidence only to the reviewer of the corresponding joint."""
+    (key,) = context["editable"]
+    if bearings := truss_bearings(context):
+        context["truss_bearings"] = bearings
+    members = context["inventory"]
+    row = members[key][0]
+    if row[0] == "gable" and not row[8]:
+        roofs = gable_roofs(row, {k: g for k, (g, _) in members.items()})
+        if roofs:
+            context["gable_roofs"] = roofs
+    if row[0] == "roof":
+        crossed = roof_crossings({k: g for k, (g, _) in members.items()})
+        if key in crossed:
+            context["roof_crossings"] = crossed[key]
+    for check in sightlines:
+        if check.get("end") and check["end"]["owner"] == key:
+            # JSON object keys are strings. Preserve the same sorted order
+            # before and after saving an assignment (e.g. photos 8 and 10).
+            ranges = {str(i): band for i, band in check["ranges"].items()}
+            context.setdefault("joint_survey", []).append(check | {"ranges": ranges})
+
+
 def piece_token(token, context):
-    if bearings := context.get("truss_bearings"):
-        token = digest([token, bearings])
-    if alternative := context.get("disputed_view"):
-        return digest([token, alternative])
+    for field in (
+        "truss_bearings",
+        "gable_roofs",
+        "joint_survey",
+        "roof_crossings",
+        "disputed_view",
+    ):
+        if evidence := context.get(field):
+            token = digest([token, evidence])
     return token
 
 
@@ -249,6 +277,12 @@ their height. Seated_beams lists [beam,roof] pairs whose top edges meet the unde
 both ends within 3 cm. Truss_bearings gives each end centre in XYZ metres, the member
 that contains it and the distance inside its nearest face in metres. These are actual
 3D contacts, not apparent gaps inferred from a projection. Check their location in the photo.
+Roof_crossings lists slabs passing completely through this roof. Check the hidden
+extent and actual hip or ridge. Block unresolved shared cuts. Never assume a crossing is a joint.
+Gable_roofs lists finite roof slabs containing all four corners of the entire sloping
+face, checked in each roof's own frame. Joint_survey gives the photographed segment,
+the shared coordinate ranges and the finite model end on the stated plane. These checks
+constrain the measured joint only. Check other contacts and any concealed extents.
 Measured_beams lists [x,photoY,renderY,owner] in native pixels.
 Visible_floor_spans_xyz are minimum required floor spans in metres from pixel centres at
 the surveyed elevation (sixth profile field). They cannot establish a hidden outer edge.
@@ -256,6 +290,8 @@ Positive renderY minus photoY means the render is lower. Respect measurement unc
 A wall_runs row ending in "gable" requires a full-width triangular cap seated in a roof slab.
 Shared_traces names fixed corners at xz and strips from xz to end_z. Samples are [x,y,tolerance]
 in native pixels. Retain these shared coordinates across photos.
+Every piece needs a physical connection back to the floor or ground. Check hidden joints
+in 3D. An edge or corner alone cannot support a piece. Never invent a connector.
 A survey observation, failed profile or gap may concern a different object. Do not repair those.
 Pass only when supported. Block uncertain or shared repairs with a specific reason. Fix an
 independent error yourself with one update or remove, never both. Only remove an invented piece.
@@ -280,7 +316,9 @@ missing: which photo surfaces or boundaries are absent? Follow each partition BE
 invented: which rendered walls, projections, posts or beams lack photo support? A thin exposed
 edge does not establish a broad wall sticking out onto the floor. Check the sightline behind it.
 relationships: compare corner positions, front/back ordering, relative widths, joins, roof
-slopes and floor contacts. Check every repeated member and actual projected edge. Give pixel
+slopes and floor contacts. Check for floating assemblies, including unseen supports.
+Every piece needs a chain of face contacts back to the ground. Require photo or plan
+evidence for every added support. Check every repeated member and actual projected edge. Give pixel
 locations in the original images. Fix the clearest independently repairable defect first.
 Do not require a solution to the entire room in one turn. When a change is supported,
 return fix for that one area yourself even if other issues remain. A fresh full image
@@ -366,8 +404,8 @@ def dispatch(view, jobs, target, rejection, images, directory, iteration):
     from visual_review import fingerprint
 
     packet = request(view, jobs, target, rejection)
-    if target and (contacts := truss_bearings(packet)):
-        packet["truss_bearings"] = contacts
+    if target:
+        add_joint_evidence(packet)
     if not target:
         references = view.get("reference_photos", [])
         packet["reference_photos"] = references

@@ -39,9 +39,10 @@ evidence: >-
   The two concealed rafters on either side of the return follow its
   plane as in photos 4 and 7. Their exact stations are inferred.
   The passage is filled across the same endpoints as in photo 10.
-  Behind the infill, the floor edge near (665,591) suggests Z=11.35 m
-  at floor level. In photo 10 the same assumption near (846,546)
-  gives Z=9.40 m. The concealed end at Z=9.94 m remains provisional.
+  The six rear rafter tips share contact points with photo 10. Their
+  upper ends still depend on the independently estimated roof planes.
+  Both estimates of the floor contact behind the passage admit Z=11.24 m
+  at Y=0.11 m. Infill hides the slab. Its depth remains an estimate.
   The curtain edges indicate the exposed dining wall between the windows.
 objects:
   1: [kitchen.island, box, 9.96, 0.11, 5.03, 2.12, 0.9, 0.79, 0]
@@ -123,7 +124,7 @@ objects:
   77: [kitchen.island.left, panel, 11.04, 0.11, 4.89, 0.04, 0.90, 1.10, 0]
   78: [dining.basket, basin, 7.26, 1.31, 7.79, 0.25, 0.13, 0.24, 0]
   79: [dining.switch, panel, 7.53, 1.16, 8.0, 0.10, 0.065, 0.04, 180]
-  80: [kitchen.passage.floor, box, 8.22, 0, 9.02, 1.05, 0.11, 1.84, 0]
+  80: [kitchen.passage.floor, box, 8.22, 0, 9.67, 1.05, 0.11, 3.14, 0, 0]
   81: [kitchen.gable, gable, 11.1529341, 4.1635727, 8.08, 3.6941318, 0.2031773, 0.12, 180]
   82: [dining.gable, gable, 6.91, 2.748, 8.08, 1.82, 0.779324, 0.12, 180]
   83: [kitchen.gableBase, panel, 10.8475, 3.04, 8.08, 4.305, 0.861999, 0.12, 180]
@@ -151,9 +152,9 @@ objects:
   105: [p08.hipRafter1, beam, 12.4027565, 4.28977, 7.706807, 0.7033408, 0.118, 0.072, -71.8405095, -11.9094194]
   106: [p08.hipRafter2, beam, 11.7545071, 4.314672, 7.4581282, 1.2085668, 0.117, 0.072, -77.3196165, -12.5206693]
   107: [p08.hipRafter3, beam, 11.04, 4.3138329, 7.2419638, 1.6314599, 0.13, 0.072, -90, -13.4957333]
-  108: [p08.hipRafter4, beam, 10.57, 4.3298091, 7.0676881, 1.989909, 0.13, 0.072, -90, -13.4957333]
-  109: [p08.hipRafter5, beam, 10.13, 4.2290169, 7.3868221, 1.3335162, 0.13, 0.072, -90, -13.4957333]
-  110: [p08.hipRafter6, beam, 9.66, 4.0794779, 7.7542891, 0.5861124, 0.165, 0.072, -90, -13.4957333]
+  108: [p08.hipRafter4, beam, 10.57, 4.3339217, 7.0674552, 1.98943, 0.126, 0.072, -90.0, -13.4957333]
+  109: [p08.hipRafter5, beam, 10.13, 4.2341578, 7.3865309, 1.3329173, 0.125, 0.072, -90.0, -13.4957333]
+  110: [p08.hipRafter6, beam, 9.66, 4.1041546, 7.7528894, 0.5832335, 0.141, 0.072, -90.0, -13.4957333]
   111: [p08.hipBrace, beam, 11.063, 4.0905, 7.15, 1.7436757, 0.114, 0.084, -89.8024291, 3.7156929]
   112: [p08.hipBeam2, beam, 9.9279341, 4.2319414, 7.0526875, 2.3610267, 0.196, 0.108, -122.7445366, -13.0403956]
   113: [p08.hipBase, panel, 11.1529341, 3.901999, 8.08, 3.6941318, 0.2615737, 0.12, 180]

@@ -5,6 +5,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import yaml
+from geometry import PROP
 from geometry_quality import physical_errors
 from geometry_stages import assess, inspect_pieces
 from object_agent import ROOT, activate, observations
@@ -15,6 +16,7 @@ from shell_quality import (
     floor_guides,
     holes,
     inspect_shell,
+    render_shell,
     shared_roof_conflicts,
     shared_wall_conflicts,
     wall_gaps,
@@ -628,6 +630,67 @@ class ShellQuality(unittest.TestCase):
         del check["rafter"][8]
         with self.assertRaisesRegex(ValueError, "Invalid rafter"):
             result()
+
+    def test_joint_inside_local_band_must_also_fit_other_photo(self):
+        pose = initial([0, 1, 0, 0, 1, -1, 90])
+        views = {i: {"pose": pose, "objects": {}} for i in (8, 10)}
+        views[8]["objects"]["wall"] = ["panel", -0.54, 0, -4, 1, 3, 0.1, 0, 0]
+        check = {
+            "label": "Edge",
+            "plane": ["z", -4],
+            "coordinate": "x",
+            "photos": {8: [[630, 400], [650, 400]], 10: [[640, 405], [645, 405]]},
+            "positive_end": {8: "wall"},
+        }
+        row = sightline_ranges(views, [check])[8][0]
+        self.assertFalse(row["end"]["missing"])
+        self.assertLess(row["ranges"][8][0], row["end"]["value"])
+        self.assertLess(row["end"]["value"], row["ranges"][10][0])
+        self.assertTrue(row["conflict"])
+
+    def test_kitchen_rafters_and_passage_joint_in_both_views(self):
+        views = {i: activate(observations(i), {}, "shell") for i in (8, 10)}
+        checks = [
+            c
+            for c in yaml.safe_load(
+                (PROP / "architecture/shell-sightlines.yaml").read_text()
+            )
+            if set(c["photos"]) == set(views)
+        ]
+        self.assertEqual(sum("rafter" in c for c in checks), 6)
+        ranges = sightline_ranges(views, checks)
+        for a, b in zip(ranges[8], ranges[10], strict=True):
+            self.assertFalse(a["conflict"] or b["conflict"], a["label"])
+            self.assertAlmostEqual(a["end"]["value"], b["end"]["value"], delta=0.001)
+        for i, view in views.items():
+            ids = render_shell(view)[1]
+            for c in checks:
+                if "rafter" not in c:
+                    self.assertEqual(c["label"], "Floor behind the passage")
+                    continue
+                (x, y), (_, bottom) = c["photos"][i]
+                dx = c["column_tolerance"]
+                n = list(view["objects"]).index(c["rafter"][i]) + 1
+                self.assertTrue(np.any(ids[y : bottom + 1, x - dx : x + dx + 1] == n))
+        rows = inspect_shell(views[10])["measuredBeams"]
+        offsets = [
+            abs(y - b) for _, y, b, k in rows if k.startswith("p10.officeRafter")
+        ]
+        self.assertEqual(len(offsets), 15)
+        self.assertLessEqual(max(offsets), 1)
+        # Keep the model endpoints fixed but conceal them from the camera.
+        views[8]["objects"]["screen"] = ["panel", 10, 0, 7, 20, 8, 0.1, 0, 0]
+        blocked = sightline_ranges(views, checks)
+        self.assertTrue(
+            all(
+                r["end"].get("occluded") and r["conflict"]
+                for r in blocked[8]
+                if "rafter" in r["label"]
+            )
+        )
+        self.assertTrue(
+            all(r["conflict"] for r in blocked[10] if "rafter" in r["label"])
+        )
 
     def test_rear_passage_checks_both_edges_before_dispatch(self):
         labels = {

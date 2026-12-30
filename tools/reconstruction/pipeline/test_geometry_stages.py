@@ -95,6 +95,12 @@ class Stages(unittest.TestCase):
             )
             with self.assertRaises(ValueError):
                 independent(4, 3, folder, view)
+            view["objects"]["main.floor"][1] += 0.15
+            self.assertIn("main.floor", physical_errors(view["objects"]))
+
+            # Use a shell without through-crossing roof planes to isolate the
+            # verdict and seal checks from the remaining Dining hip dispute.
+            view = independent(5, 2, folder)
             jobs = {m["agent"]: {"flags": []} for m in view["marks"] if m.get("id")}
             answer = {
                 "decision": "pass",
@@ -125,11 +131,10 @@ class Stages(unittest.TestCase):
             )
             self.assertNotIn("shell", view["accepted"])
             self.assertEqual(assess(view, jobs, "current", packet), 0)
-            require_previous(view, "openings", 4)
-            view["objects"]["main.floor"][1] += 0.15
-            self.assertIn("main.floor", physical_errors(view["objects"]))
+            require_previous(view, "openings", 5)
+            view["objects"]["laundry.floor"][1] += 0.15
             with self.assertRaises(ValueError):
-                independent(4, 3, folder, view)
+                independent(5, 3, folder, view)
 
     def test_order_and_early_stop(self):
         with (

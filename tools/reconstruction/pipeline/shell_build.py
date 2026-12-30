@@ -42,6 +42,8 @@ surveyed wall face. Follow the full line between them with roof above and wall b
 Shared_traces gives fixed correspondences from multiple cameras. A corner is a vertical edge at
 xz. A strip runs from xz to end_z at the given top and width. Samples are [x,y,tolerance] in
 photo pixels. Keep these shared coordinates exact, including the far side of each wall.
+Every solid needs face contact with a continuous chain back to the floor or ground.
+Check hidden ends. Never invent a support or close a visible gap to connect a floating piece.
 Where a wall turns, connect both faces at the same corner. The floor surface is baseY + height.
 Check the roof meets the wall tops and close gables. Use a unique short owner ID per object.
 """

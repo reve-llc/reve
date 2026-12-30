@@ -34,6 +34,7 @@ def signature(v):
         "object_agent",
         "geometry_stages",
         "shell_quality",
+        "shell_connectivity",
         "geometry_quality",
         "metrics",
     ]

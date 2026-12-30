@@ -5,11 +5,21 @@ evidence: >-
   Fitting only the projecting corner put the left wall base 70 pixels
   too high and the far corner 42 pixels too far left. The jambs, floor
   edges, return corners and converging eaves constrain the locked pose.
+  Gravel meets the boundary wall at its visible base. The hidden ground
+  is inferred to continue at gravel level from the boundary beneath the
+  wing to the return at z=-1.678, supporting the full 7.122 m sill.
+  Paving meets the jambs and the projecting corner at the drain.
+  The concealed slab is inferred to extend under the door wall to
+  x=38.0495 and under the return to the ground joint at z=-1.678.
+  Its cropped end follows the left jamb to z=2.707.
   The entry is the same as photo 7 with the door closed. The jambs and
   window piers bound temporary solid panels. Six exposed rafter tails
   run along the entrance and ten along the wing. The last tails overlap
   in projection. Their hidden ends, the roof pitches and the boundary
-  depth are estimates. Only the corner of the opposite eave is visible.
+  depth are estimates. Trees separate the cropped eave from the wing.
+  Photo 7 shows a white pier across the paving at x=1105 to 1127.
+  Aligning the door centres places it under the opposite eave, outside
+  the right edge of photo 9. Its depth and the concealed joint are inferred.
 objects:
   1: [group, entry.door, porch.trim, entry.pull, entry.lock]
   2: [porch.trim, frame, 38.205, -0.15, 0.75, 1.89, 2.61, 0.15, 90]
@@ -33,10 +43,10 @@ objects:
   20: [porch.whiteplant, plant, 38.856, 0.004, -0.764, 0.276, 0.412, 0.276, 0]
   21: [porch.planter, cylinder, 38.699, 0.004, -1.172, 0.325, 0.299, 0.325, 0]
   22: [porch.darkplant, plant, 39.109, 0.004, -1.108, 0.349, 0.473, 0.349, 0]
-  23: [porch.floor, box, 39.315, -0.075, 0.566, 2.18, 0.075, 4.172, 0]
+  23: [porch.floor, box, 39.22725, -0.075, 0.5145, 2.3555, 0.075, 4.385, 0]
   24: [porch.drain, panel, 40.571, 0.002, 0.626, 0.085, 0.005, 4.052, 0]
   25: [porch.approach, box, 42.895, -0.065, -0.009, 4.98, 0.065, 5.322, 0]
-  26: [porch.gravel, box, 42.895, -0.105, -7.215, 4.98, 0.096, 9.09, 0]
+  26: [porch.gravel, box, 42.8975, -0.105, -7.295, 4.985, 0.096, 9.25, 0]
   27: [porch.boundarywall, panel, 41.49, -0.009, -11.84, 7.8, 2.53, 0.16, 0]
   28: [group, porch.tree1, porch.tree2]
   29: [porch.leftwall, panel, 38.15, 0, 2.201, 1.012, 2.86, 0.201, 90]
@@ -72,7 +82,7 @@ objects:
   59: [shell.porchFar, panel, 40.33, 1.07, -6.215, 2.17, 1.17, 0.15, 90]
   60: [shell.porchHeader, panel, 40.33, 2.24, -5.239, 7.122, 0.54, 0.15, 90]
   61: [porch.gable, gable, 38.785, 2.535, -1.599, 1.15, 0.35, 0.158, 0]
-  62: [porch.ground, box, 39.7975, -0.105, -10.28, 1.215, 0.096, 2.96, 0]
+  62: [porch.ground, box, 38.9975, -0.105, -6.799, 2.815, 0.096, 10.242, 0]
   63: [porch.roof, roof, 40.225, 2.526, -1.507, 1.77, 0.1, 0.414, 0]
   64: [porch.entryRafter1, beam, 38.76, 2.554722, 1.326, 1.081911, 0.147, 0.045, 0, -16]
   65: [porch.entryRafter2, beam, 38.76, 2.554722, 0.813, 1.081911, 0.147, 0.045, 0, -16]
@@ -95,6 +105,7 @@ objects:
   82: [porch.ridge, beam, 38.83202, 3.07542, -1.789, 0.66508, 0.1, 0.226, 0, -1.61055]
   83: [porch.soffit, roof, 38.785, 2.559954, 0.812, 0.967478, 0.018, 3.896, 0, -16]
   84: [porch.oppositeEave, roof, 42.335, 2.55, -0.29, 1.578, 0.13, 2.18, 0]
+  85: [porch.oppositePier, box, 42.07, 0, -1.255, 0.15, 2.55, 0.15, 0]
 extras:
   29: [Left jamb wall, [1, 26, 25, 251]]
   30: [Wall behind sconce, [151, 62, 195, 189]]
@@ -129,7 +140,7 @@ extras:
   59: [Far side wall, []]
   60: [Side wall top, []]
   61: [Return wall top, []]
-  62: [Gravel behind side wall, []]
+  62: [Ground behind and beneath side wing, []]
   63: [Flat soffit below the hip, []]
   64: [Entrance rafter 1, []]
   65: [Entrance rafter 2, []]
@@ -152,6 +163,7 @@ extras:
   82: [Ridge above the porch, []]
   83: [Entrance soffit, []]
   84: [Cropped opposite eave, []]
+  85: [Opposite eave pier inferred from photo 7, []]
 parents:
   entry.pull: entry.door
   entry.lock: entry.door
@@ -169,8 +181,10 @@ parents:
   porch.f5: porch.fartrim
   porch.f6: porch.fartrim
 stages:
+  reference_photos: [7]
   photo_constraints:
     - "The entrance fascia meets the return at (750,173). The outer eave turns at (1090,104) and ends near (1205,322). A separate roof corner enters the top right crop at (1187,0) and ends at (1207,101)."
+    - "Photo 7 shows a white pier through the door at x=1105 to 1127 near row 315. Its inferred position under the opposite eave is beyond the right crop of photo 9. The gap between the roofs is open."
     - "The inside corner is at x=628. The projecting corner at (937,635) meets the drain. The far corner at (1124,510) meets the gravel. The pots conceal the inside corner at floor level."
     - "The door spans x=90 to 477. The two openings span x=987 to 1047 and x=1069 to 1106. Solid infill continues across each opening."
   wall_tops:
@@ -204,7 +218,10 @@ stages:
     - [Rear eave over boundary, 325, 1128, 1151, overhead]
     - [Boundary below rear eave, 328, 1128, 1160, z]
     - [Far eave end, 315, 1145, 1198, overhead]
+    - [Sky beside opposite eave, 8, 1167, 1185, sky]
+    - [Opposite eave at top, 8, 1194, 1224, overhead]
     - [Opposite roof at crop, 77, 1211, 1279, overhead]
+    - [Lower corner of opposite eave, 96, 1210, 1219, overhead]
   beam_edges:
     - [314, 4, [72]]
     - [444, 4, [113]]
@@ -233,8 +250,8 @@ stages:
     - [z, -1.599, 38.21, 39.36, 0, 2.535, gable]
     - [z, -1.599, 39.36, 40.405, 0, 2.535]
   exterior: true
-  fixed: [porch.returnwall, porch.roof, porch.floor, porch.approach, porch.gravel, porch.boundarywall, porch.leftwall, porch.rightwall, porch.sillwall, porch.pier1, porch.pier2, porch.pier3, porch.fascia, porch.sidefascia, porch.frontfascia, porch.frontroof, porch.gable, porch.ground, porch.hip, porch.entryRafter1, porch.entryRafter2, porch.entryRafter3, porch.entryRafter4, porch.entryRafter5, porch.entryRafter6, porch.slope, porch.sideRafter1, porch.sideRafter2, porch.sideRafter3, porch.sideRafter4, porch.sideRafter5, porch.sideRafter6, porch.sideRafter7, porch.sideRafter8, porch.sideRafter9, porch.sideRafter10, porch.rearEave, porch.ridge, porch.soffit, porch.oppositeEave]
-  shell: [porch.returnwall, porch.roof, porch.floor, porch.approach, porch.gravel, porch.boundarywall, porch.leftwall, porch.rightwall, porch.sillwall, porch.pier1, porch.pier2, porch.pier3, porch.fascia, porch.sidefascia, porch.frontfascia, porch.frontroof, shell.porchFront, shell.porchNear, shell.porchFar, shell.porchHeader, porch.gable, porch.ground, porch.hip, porch.entryRafter1, porch.entryRafter2, porch.entryRafter3, porch.entryRafter4, porch.entryRafter5, porch.entryRafter6, porch.slope, porch.sideRafter1, porch.sideRafter2, porch.sideRafter3, porch.sideRafter4, porch.sideRafter5, porch.sideRafter6, porch.sideRafter7, porch.sideRafter8, porch.sideRafter9, porch.sideRafter10, porch.rearEave, porch.ridge, porch.soffit, porch.oppositeEave]
+  fixed: [porch.returnwall, porch.roof, porch.floor, porch.approach, porch.gravel, porch.boundarywall, porch.leftwall, porch.rightwall, porch.sillwall, porch.pier1, porch.pier2, porch.pier3, porch.fascia, porch.sidefascia, porch.frontfascia, porch.frontroof, porch.gable, porch.ground, porch.hip, porch.entryRafter1, porch.entryRafter2, porch.entryRafter3, porch.entryRafter4, porch.entryRafter5, porch.entryRafter6, porch.slope, porch.sideRafter1, porch.sideRafter2, porch.sideRafter3, porch.sideRafter4, porch.sideRafter5, porch.sideRafter6, porch.sideRafter7, porch.sideRafter8, porch.sideRafter9, porch.sideRafter10, porch.rearEave, porch.ridge, porch.soffit, porch.oppositeEave, porch.oppositePier]
+  shell: [porch.returnwall, porch.roof, porch.floor, porch.approach, porch.gravel, porch.boundarywall, porch.leftwall, porch.rightwall, porch.sillwall, porch.pier1, porch.pier2, porch.pier3, porch.fascia, porch.sidefascia, porch.frontfascia, porch.frontroof, shell.porchFront, shell.porchNear, shell.porchFar, shell.porchHeader, porch.gable, porch.ground, porch.hip, porch.entryRafter1, porch.entryRafter2, porch.entryRafter3, porch.entryRafter4, porch.entryRafter5, porch.entryRafter6, porch.slope, porch.sideRafter1, porch.sideRafter2, porch.sideRafter3, porch.sideRafter4, porch.sideRafter5, porch.sideRafter6, porch.sideRafter7, porch.sideRafter8, porch.sideRafter9, porch.sideRafter10, porch.rearEave, porch.ridge, porch.soffit, porch.oppositeEave, porch.oppositePier]
   openings: [porch.trim, entry.door, porch.near, porch.neartrim, porch.far, porch.fartrim, porch.skirting, porch.drain, porch.lintel, porch.windowheader, porch.security, porch.baseboard, porch.n1, porch.n2, porch.n3, porch.n4, porch.n5, porch.n6, porch.f1, porch.f2, porch.f3, porch.f4, porch.f5, porch.f6]
   furniture: []
   details: [entry.pull, entry.lock, porch.mat, porch.sconce, porch.whiteplant, porch.planter, porch.darkplant, porch.tree1, porch.tree2]

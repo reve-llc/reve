@@ -9,7 +9,7 @@ from object_agent import ROOT, activate, observations
 from perspective import intersect, project, rays, rotation
 from scipy.optimize import least_squares
 from scipy.spatial.transform import Rotation
-from shell_quality import inspect_shell
+from shell_quality import inspect_shell, render_shell
 
 
 def rafter_contact(row, normal, level):
@@ -32,6 +32,7 @@ def rafter_contact(row, normal, level):
 def sightline_ranges(views, measurements):
     """Compare independent camera rays, including edges hidden by shell infill."""
     results = {i: [] for i in views}
+    visible_ids = {}
     for observation in measurements:
         label = observation["label"]
         plane, level = observation["plane"]
@@ -88,6 +89,22 @@ def sightline_ranges(views, measurements):
                     "missing": False,
                     "offColumn": bool(abs(pixel[0] - line[0][0]) > tolerance),
                 }
+                # Camera-only surveys can be evaluated without a fitted scene.
+                # In a shell the measured rafter must actually be the first hit
+                # somewhere inside its native photo band.
+                if views[i].get("phase") == "shell":
+                    if i not in visible_ids:
+                        visible_ids[i] = render_shell(views[i])[1]
+                    x = line[0][0]
+                    lo, hi = sorted(y for _, y in line)
+                    left = max(0, int(np.ceil(x - tolerance)))
+                    right = int(np.floor(x + tolerance)) + 1
+                    band = visible_ids[i][
+                        int(np.ceil(lo)) : int(np.floor(hi)) + 1, left:right
+                    ]
+                    number = list(views[i]["objects"]).index(key) + 1
+                    if not np.any(band == number):
+                        ends[i]["occluded"] = True
             elif key := observation.get("positive_end", {}).get(i):
                 # Project the actual finite end onto this same scanline, even
                 # when Stage 1 infill deliberately obscures it in the render.
@@ -112,14 +129,15 @@ def sightline_ranges(views, measurements):
                     "pixel": project(pose, shape, point).round(2).tolist(),
                     "missing": bool(np.any(abs(point - centre) > extent / 2 + 1e-6)),
                 }
-        gap = max(lo for lo, _ in ranges.values()) - min(
-            hi for _, hi in ranges.values()
-        )
-        conflict = gap > 1e-7 or any(
+        # A proposed joint must also fit the other cameras' bands.
+        lower = max(lo for lo, _ in ranges.values())
+        upper = min(hi for _, hi in ranges.values())
+        conflict = lower > upper + 1e-7 or any(
             end["missing"]
             or end.get("offColumn")
-            or not ranges[i][0] - 1e-7 <= end["value"] <= ranges[i][1] + 1e-7
-            for i, end in ends.items()
+            or end.get("occluded")
+            or not lower - 1e-7 <= end["value"] <= upper + 1e-7
+            for end in ends.values()
         )
         for i in ranges:
             results[i].append(

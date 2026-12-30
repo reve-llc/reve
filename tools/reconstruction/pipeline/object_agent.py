@@ -11,7 +11,8 @@ from geometry_quality import physical_errors
 from metrics import angle, bbox, iou, photo, polygon
 from perspective import initial, intersect, rays, rotation
 from photo_reviews import validate_polygon
-from shell_quality import holes, wall_gaps
+from shell_connectivity import disconnected, floor_contacts
+from shell_quality import holes, roof_crossings, wall_gaps
 from solid import Camera
 
 ROOT = PROP / "geometry"
@@ -482,7 +483,17 @@ class Coordinator:
                     continue
                 gaps = self.uncovered()
                 if gaps is not None and (
-                    (gaps & ~self.gaps).any() or wall_gaps(candidate, v["wall_runs"])
+                    (gaps & ~self.gaps).any()
+                    or wall_gaps(candidate, v["wall_runs"])
+                    or disconnected(candidate) - disconnected(current)
+                    or floor_contacts(current) - floor_contacts(candidate)
+                ):
+                    continue
+                if (
+                    gaps is not None
+                    and proposal[0] == "roof"
+                    and set(roof_crossings(candidate).get(agent.key, []))
+                    - set(roof_crossings(current).get(agent.key, []))
                 ):
                     continue
                 # Reject a change hiding another observed object or harming its fit.

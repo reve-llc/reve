@@ -11,9 +11,9 @@
 - label: Floor behind the passage
   plane: [y, 0.11]
   coordinate: z
-  positive_end: {8: kitchen.passage.floor}
+  positive_end: {8: kitchen.passage.floor, 10: kitchen.passage.floor}
   photos:
-    # Bottom of the rear wall near X=8.36 m, behind Stage 1 infill.
+    # Bottom of the rear wall across the exposed passage, behind Stage 1 infill.
     8: [[658, 588], [658, 594]]
     10: [[836, 542], [836, 548]]
 # Numbered from left to right in the photos. The two surveys have

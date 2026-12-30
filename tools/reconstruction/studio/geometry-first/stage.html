@@ -77,6 +77,24 @@
         max-width: 100%;
         flex: 1 1 260px;
       }
+      #connection {
+        margin: 8px 0;
+        font-size: 14px;
+        overflow-wrap: anywhere;
+      }
+      #connection button {
+        border: 0;
+        background: transparent;
+        padding: 4px 2px;
+        color: #005b56;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        white-space: normal;
+      }
+      #connection[data-detached="true"] {
+        color: #992b12;
+        font-weight: 600;
+      }
       #piece {
         max-width: 100%;
       }
@@ -163,6 +181,7 @@
       <div id="review">
         <small>Assigned agent</small>
         <div id="agent"></div>
+        <div id="connection" hidden></div>
         <p id="evidence"></p>
         <p id="history"></p>
         <p id="shape"></p>
@@ -242,6 +261,8 @@
             ranges.push("Model end missing at this measurement");
           else if (end) {
             const [x, y] = end.pixel;
+            if (end.occluded)
+              ranges.push("Rafter hidden inside the measured area");
             if (end.offColumn) ranges.push("Outside the measured rafter width");
             const horizontal = check.line[0][1] === check.line[1][1];
             const dx = horizontal ? 0 : 8,
@@ -257,7 +278,9 @@
                 x +
                 ", " +
                 y +
-                ") · may be hidden",
+                (end.occluded || Object.hasOwn(end, "offColumn")
+                  ? ")"
+                  : ") · may be hidden"),
             );
           }
           add(
@@ -475,6 +498,34 @@
         j.flags.length > 0 ||
         j.surveyIssues?.length > 0 ||
         j.decision === "revise";
+      function showConnection(j) {
+        const row = $("#connection");
+        row.hidden = !j.connection;
+        row.replaceChildren();
+        if (row.hidden) return;
+        row.dataset.detached = String(!j.connection.length);
+        if (!j.connection.length) {
+          row.textContent = "Disconnected from the ground slab";
+          return;
+        }
+        if (j.connection.length === 1) {
+          row.textContent = "Ground slab";
+          return;
+        }
+        row.append("3D contact path");
+        for (const owner of j.connection.slice(1)) {
+          const [agent, piece] = jobs.find(([, obj]) => obj.owner === owner);
+          const button = document.createElement("button");
+          button.textContent = piece.name;
+          button.title = agent;
+          button.onclick = () => {
+            $("#piece").value = agent;
+            $("#piece").onchange();
+            $("#piece").focus({ preventScroll: true });
+          };
+          row.append(" → ", button);
+        }
+      }
       function display() {
         const record = jobs[$("#piece").selectedIndex];
         $("#review").hidden = !record;
@@ -485,6 +536,7 @@
         if (!record) return;
         const [id, j] = record;
         $("#agent").textContent = id;
+        showConnection(j);
         $("#evidence").textContent = [
           ...(j.surveyIssues ?? []).map(
             (label) => "Survey conflict · " + label,
@@ -560,13 +612,23 @@
           const c = v.coverage;
           const disjoint = v.survey.sightlines?.filter((r) => r.conflict) ?? [];
           const conflicts = Object.keys(v.survey?.conflicts ?? {}).length;
+          const crossings =
+            Object.values(v.survey.roofCrossings ?? {}).flat().length / 2;
           $("#coverage").textContent = [
             c.pixels.toLocaleString() + " exposed pixels",
             c.wallGaps.length + " wall gaps",
+            (c.detached ?? []).reduce((n, g) => n + g.members.length, 0) +
+              " disconnected pieces",
             ...(disjoint.length > 1
               ? [disjoint.length + " survey conflicts"]
               : disjoint.map((r) => r.label + " · survey conflict")),
             ...(cameraHold ? ["Camera survey required"] : []),
+            ...(crossings
+              ? [
+                  crossings +
+                    (crossings === 1 ? " roof crossing" : " roof crossings"),
+                ]
+              : []),
             ...(conflicts
               ? [
                   conflicts +
@@ -583,6 +645,8 @@
             Boolean(
               c.pixels ||
               c.wallGaps.length ||
+              c.detached?.length ||
+              crossings ||
               cameraHold ||
               disjoint.length ||
               c.profileErrors?.length ||

@@ -10,14 +10,22 @@ from geometry_quality import failures, physical_errors
 from metrics import photo, polygon
 from object_agent import PHASES, masks_for, measure
 from scene import digest
+from shell_connectivity import connections, contact_flags
 from shell_quality import (
     conflicting_edges,
     inspect_shell,
+    roof_crossings,
     shared_roof_conflicts,
     shared_wall_conflicts,
     wall_top_guides,
 )
-from shell_reviewer import CHECKS, native_bounds, piece_token, request, truss_bearings
+from shell_reviewer import (
+    CHECKS,
+    add_joint_evidence,
+    native_bounds,
+    piece_token,
+    request,
+)
 from solid import Camera
 from survey_camera import sightline_ranges
 from visual_review import fingerprint, verdict
@@ -62,6 +70,9 @@ def inspect_pieces(view):
     camera = Camera(view["pose"], shape, photo(view["photo"]).shape)
     objects = view["objects"]
     physics = physical_errors(objects)
+    if phase == "shell":
+        for key, flags in contact_flags(objects).items():
+            physics.setdefault(key, []).extend(flags)
     jobs = {}
     for m, mask in zip(view["marks"], masks_for(view, objects, camera), strict=True):
         if m["phase"] != phase or "id" not in m:
@@ -125,6 +136,7 @@ def assess(view, jobs, token, answers, coverage=None, *, sightlines=()):
         or not isinstance(answers.get("jobs"), dict)
     ):
         answers = {"jobs": {}}
+    crossings = roof_crossings(view["objects"]) if phase == "shell" else {}
     blocked = 0
     for agent, job in jobs.items():
         answer = answers["jobs"].get(agent)
@@ -134,6 +146,8 @@ def assess(view, jobs, token, answers, coverage=None, *, sightlines=()):
         # Report cross-camera problems separately. The local reviewer cannot
         # repair a disagreement between the underlying camera surveys.
         job.pop("surveyIssues", None)
+        for other in crossings.get(job.get("owner"), []):
+            job.setdefault("surveyIssues", []).append(f"Roof passes through {other}")
         for row in sightlines:
             if (
                 row["conflict"]
@@ -150,6 +164,8 @@ def assess(view, jobs, token, answers, coverage=None, *, sightlines=()):
         if (
             coverage["pixels"]
             or any(row["conflict"] for row in sightlines)
+            or crossings
+            or coverage.get("detached")
             or coverage.get("cameraErrors")
             or coverage.get("profileErrors")
             or coverage["wallGaps"]
@@ -293,6 +309,8 @@ def check_stage(phase, views, cache):
             print(
                 f"Photo {i} · {coverage['pixels']} exposed pixels · wall gaps {coverage['wallGaps']}"
             )
+        if coverage and coverage.get("detached"):
+            print(f"Photo {i} · disconnected structural groups {coverage['detached']}")
         if coverage and coverage["profileErrors"]:
             print(f"Photo {i} · photo profile errors {coverage['profileErrors']}")
         references = {}
@@ -343,9 +361,11 @@ def check_stage(phase, views, cache):
             for row in ranges[i]:
                 if row["conflict"]:
                     print(
-                        f"Photo {i} · {row['label']} · incompatible survey ranges {row['ranges']}"
+                        f"Photo {i} · {row['label']} · survey conflict {row['ranges']} · model {row['end']}"
                     )
+            crossings = roof_crossings(v["objects"])
             packet["survey"] = {
+                "roofCrossings": crossings,
                 "sightlines": ranges[i],
                 "conflicts": conflicts[i],
                 "edgeComparisons": conflicting_edges(v, views, conflicts[i]),
@@ -361,8 +381,8 @@ def check_stage(phase, views, cache):
         tokens = {}
         for agent, job in jobs.items():
             context = contexts.get(agent, {})
-            if context and (contacts := truss_bearings(context)):
-                context["truss_bearings"] = contacts
+            if context:
+                add_joint_evidence(context, ranges[i])
             if job["owner"] in conflicts.get(i, {}):
                 add_disputed_view(context, i, views, inventories, surveys, folder)
             tokens[agent] = piece_token(token, context)
@@ -413,6 +433,7 @@ def check_stage(phase, views, cache):
                     "context": request(snapshot, by_owner, None, None)
                     | {
                         "reference_photos": v.get("reference_photos", []),
+                        "roof_crossings": crossings,
                         "conflicts": conflicts[i],
                     },
                     "requiredEvidence": list(CHECKS),
@@ -445,6 +466,10 @@ def check_stage(phase, views, cache):
             sightlines=ranges[i] if coverage else (),
         )
         count += blocked
+        if coverage:
+            paths, _ = connections(v["objects"])
+            for job in jobs.values():
+                job["connection"] = paths.get(job["owner"], [])
         report[i] = packet | {"blocked": blocked}
         print(
             f"{phase} {i} · {len(jobs)} agents · {blocked} unresolved · {work}",
