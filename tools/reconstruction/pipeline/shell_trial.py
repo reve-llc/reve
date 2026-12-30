@@ -52,6 +52,12 @@ def experiment(view, source, start, folder, mode, workers):
         view, [source, path / "first.webp"], path, mode, workers=workers
     )
     shutil.copyfile(output, path / "final.webp")
+    if result["calibrationReturn"]:
+        # Quarantine the trial geometry. The next production checkpoint
+        # rechecks cameras against originals, never a trial's fitted pose.
+        from cross_calibration import return_to_survey
+
+        return_to_survey(CACHE, view, result["calibrationReturn"])
     if not result["verified"]:
         print(f"Photo {view['photo']} · {mode} remains blocked", flush=True)
         scene = result["scene"]

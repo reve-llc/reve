@@ -25,6 +25,63 @@
           grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
         }
       }
+      #calibration {
+        margin: 0 0 16px;
+        font-size: 14px;
+      }
+      #calibration summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      #calibration select {
+        max-width: 100%;
+        margin: 10px 0;
+      }
+      #cameraNote {
+        margin-bottom: 8px;
+      }
+      #matches {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+        gap: 12px;
+      }
+      .detail {
+        position: relative;
+        overflow: hidden;
+        border-radius: 8px;
+        margin-bottom: 4px;
+        aspect-ratio: 2;
+        background-repeat: no-repeat;
+        background-color: #e8e5dd;
+      }
+      .detail span {
+        position: absolute;
+        color: white;
+        background: #203330;
+        padding: 4px 7px;
+        border-radius: 0 0 6px;
+      }
+      .detail i {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        aspect-ratio: 1;
+        border: 2px solid #20282c;
+        box-shadow: 0 0 0 1px white;
+      }
+      .detail .source {
+        width: 5%;
+        border-color: #172827;
+      }
+      .detail .current,
+      .detail .trial {
+        border-radius: 50%;
+        width: 9px;
+        background: #cb4500;
+        border: 0;
+      }
+      .detail .trial {
+        background: #007472;
+      }
       #phase {
         background: #eceade;
         border-radius: 8px;
@@ -144,6 +201,13 @@
           ><label><input id="highlight" type="checkbox" /> Show piece</label>
         </div>
       </div>
+      <details id="calibration" hidden>
+        <summary></summary>
+        <select id="landmark" aria-label="Cross-camera landmark"></select>
+        <div id="cameraNote"></div>
+        <div id="matches"></div>
+        <p id="returnReason"></p>
+      </details>
       <div id="guideBar" class="bar" hidden>
         <div class="tools">
           <select id="trace" aria-label="Measured edge"></select>
@@ -418,6 +482,23 @@
               "Camera ranges miss by " +
                 (100 * separation).toFixed(1) +
                 " cm on this plane",
+            );
+          }
+          const trial = s.calibration?.jointRanges?.[check.label];
+          if (trial && !s.calibration.accepted && separation > 1e-7) {
+            const estimates = Object.values(trial);
+            const lo = Math.max(...estimates.map(([x]) => x));
+            const hi = Math.min(...estimates.map(([, x]) => x));
+            ranges.push(
+              lo <= hi
+                ? "Rejected camera trial · common range " +
+                    lo.toFixed(2) +
+                    "–" +
+                    hi.toFixed(2) +
+                    " m"
+                : "Rejected camera trial · ranges still miss by " +
+                    ((lo - hi) * 100).toFixed(1) +
+                    " cm",
             );
           }
           const rendered = [];
@@ -817,7 +898,7 @@
               : "Inferred · no individual outline",
         ].join(" · ");
         $("#history").textContent = cameraHold
-          ? "Camera survey required before fitting"
+          ? "Camera survey required before fitting resumes. Prior findings are provisional."
           : j.history
               .map(
                 (h) =>
@@ -864,9 +945,128 @@
         polygon(svgs[0], reference, "#068662");
         for (const pts of j.visible) polygon(svgs[1], pts, "#dd640f");
       }
+      function calibration(v) {
+        const record = v.survey?.calibration;
+        const panel = $("#calibration");
+        panel.hidden = !record?.checks.length && !record?.stalled.length;
+        if (panel.hidden) return;
+        const failed = record.checks.filter((c) => c.conflict).length;
+        $("#calibration summary").textContent =
+          "Cross-calibration · " +
+          (record.checks.length
+            ? failed + " of " + record.checks.length + " outside tolerance"
+            : "No matching landmarks") +
+          (record.hold ? " · Review paused" : "");
+        const select = $("#landmark");
+        select.hidden = !record.checks.length;
+        select.replaceChildren(
+          ...record.checks.map(
+            (c) => new Option((c.conflict ? "! " : "") + c.label, c.label),
+          ),
+        );
+        select.value =
+          (record.checks.find((c) => c.conflict) ?? record.checks[0])?.label ??
+          "";
+        $("#returnReason").textContent = [
+          ...(record.hold && !record.checkpoint && !record.stalled.length
+            ? [
+                "Remeasure this landmark before changing a camera. Only one feature disagrees.",
+              ]
+            : []),
+          ...record.stalled.map(
+            (name) => "Three unsuccessful corrections · " + name,
+          ),
+          ...(record.accepted === false
+            ? [
+                "Previous cameras retained. " +
+                  (record.rejected.length
+                    ? record.rejected.length === 1
+                      ? "The trial missed one check here (" +
+                        record.rejected[0] +
+                        ")."
+                      : "Trial failed " +
+                        record.rejected.length +
+                        " checks here, including " +
+                        record.rejected.slice(0, 3).join(", ") +
+                        "."
+                    : "Other views failed validation."),
+              ]
+            : []),
+          ...(record.accepted ? ["Joint camera fit passed."] : []),
+        ].join(" ");
+        select.onchange = () => {
+          const mark = record.checks.find((c) => c.label === select.value);
+          $("#matches").replaceChildren();
+          $("#cameraNote").textContent = "";
+          if (!mark) return;
+          $("#cameraNote").textContent =
+            (mark.checkOnly ? "Held out of the fit" : "Used for fitting") +
+            " · Square = measured ±" +
+            mark.sample[2] +
+            " px · Orange = current projection" +
+            (record.candidate?.length && !record.accepted
+              ? " · Teal = rejected trial"
+              : "");
+          for (const i of [v.photo, ...mark.peers]) {
+            const {
+              size: [w, h],
+              calibration: other,
+            } = data[i].survey;
+            const c = other.checks.find((q) => q.label === mark.label);
+            const test = other.candidate?.find((q) => q.label === mark.label);
+            const [x, y, t] = c.sample;
+            const tile = document.createElement("div");
+            const crop = document.createElement("div");
+            crop.className = "detail";
+            const width = Math.min(w, 2 * h, 220);
+            const left = Math.max(0, Math.min(w - width, x - width / 2));
+            const top = Math.max(0, Math.min(h - width / 2, y - width / 4));
+            crop.style.backgroundImage = "url(photo-" + i + ".webp)";
+            crop.style.backgroundSize = (w / width) * 100 + "% auto";
+            crop.style.backgroundPosition =
+              (100 * left) / (w - width || 1) +
+              "% " +
+              (100 * top) / (h - width / 2 || 1) +
+              "%";
+            function dot(uv, name) {
+              if (!uv) return;
+              const el = document.createElement("i");
+              el.className = name;
+              if (name === "source") el.style.width = (200 * t) / width + "%";
+              el.style.left = (100 * (uv[0] - left)) / width + "%";
+              el.style.top = (200 * (uv[1] - top)) / width + "%";
+              crop.append(el);
+            }
+            dot(c.sample, "source");
+            dot(c.projected, "current");
+            if (!record.accepted) dot(test?.projected, "trial");
+            const tag = document.createElement("span");
+            tag.textContent = String(i).padStart(2, "0") + " / " + data[i].room;
+            crop.append(tag);
+            const delta = (point) =>
+              point
+                ? Math.max(
+                    Math.abs(point[0] - x),
+                    Math.abs(point[1] - y),
+                  ).toFixed(1) + " px"
+                : "No forward point";
+            tile.append(
+              crop,
+              "Largest axis error · " +
+                delta(c.projected) +
+                (test && !record.accepted ? " → " + delta(test.projected) : ""),
+            );
+            $("#matches").append(tile);
+          }
+        };
+        select.onchange();
+      }
       function show(v) {
+        calibration(v);
         jobs = Object.entries(v.jobs);
-        cameraHold = Boolean(v.coverage?.cameraErrors);
+        cameraHold = Boolean(
+          v.coverage?.cameraErrors || v.survey?.calibration?.hold,
+        );
         rafterEnds = v.coverage?.rafterEnds ?? {};
         measurements(v);
         $("#heading").textContent =
@@ -891,7 +1091,10 @@
             ...(disjoint.length > 1
               ? [disjoint.length + " survey conflicts"]
               : disjoint.map((r) => r.label + " · survey conflict")),
-            ...(cameraHold ? ["Camera survey required"] : []),
+            ...(v.survey?.calibration?.hold
+              ? ["Cross-calibration required"]
+              : []),
+            ...(v.coverage?.cameraErrors ? ["Camera survey required"] : []),
             ...(crossings
               ? [
                   crossings +

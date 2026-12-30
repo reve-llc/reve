@@ -5,6 +5,7 @@ import shutil
 import cv2 as cv
 import yaml
 from construction import parts
+from cross_calibration import calibration_checkpoint, read_links, validate
 from geometry import OUT, PROP, read, save
 from geometry_quality import failures, physical_errors
 from metrics import photo, polygon
@@ -129,7 +130,9 @@ def inspect_pieces(view):
     return jobs
 
 
-def assess(view, jobs, token, answers, coverage=None, *, sightlines=()):
+def assess(
+    view, jobs, token, answers, coverage=None, *, sightlines=(), camera_hold=False
+):
     phase = view["phase"]
     view.setdefault("accepted", {}).pop(phase, None)
     if (
@@ -164,7 +167,8 @@ def assess(view, jobs, token, answers, coverage=None, *, sightlines=()):
         coverage = coverage or inspect_shell(view)
         scene = answers.get("scene")
         if (
-            coverage["pixels"]
+            camera_hold
+            or coverage["pixels"]
             or any(row["conflict"] for row in sightlines)
             or crossings
             or coverage.get("detached")
@@ -263,9 +267,66 @@ def add_disputed_view(packet, i, views, inventories, surveys, folder):
         ) | {"geometry": views[ref]["objects"][key]}
 
 
+def shared_evidence(views, measurements):
+    ranges = sightline_ranges(views, measurements)
+    walls = shared_wall_conflicts(views)
+    roofs = shared_roof_conflicts(views)
+    conflicts = {i: walls[i] | roofs[i] for i in views}
+    for i, issues in shared_member_conflicts(views).items():
+        for key, flags in issues.items():
+            conflicts[i].setdefault(key, []).extend(flags)
+    return ranges, conflicts
+
+
+def check_cameras(views, cache):
+    """Finish survey and calibration before rendering or issuing any reviews."""
+    from geometry_first import independent
+
+    measurements = yaml.safe_load(
+        (PROP / "architecture/shell-sightlines.yaml").read_text()
+    )
+    ranges, conflicts = shared_evidence(views, measurements)
+    reports, proposals = calibration_checkpoint(
+        views, ranges, conflicts, measurements, cache
+    )
+    for proposal in proposals or []:
+        # Discard all old trials for a changed pose. Keep the original fit
+        # available until the refitted set passes together.
+        trial = {
+            i: independent(i, 2, cache, camera_pose=v["pose"])
+            for i, v in proposal.items()
+        }
+        links = [l for l in read_links(views) if l["photos"].keys() <= trial.keys()]
+        controls = [m for m in measurements if m["photos"].keys() <= trial.keys()]
+        checks, failures, _ = validate(trial, links, controls)
+        key = reports[next(iter(trial))]["checkpoint"]
+        path = cache / "calibration" / f"{key}.json"
+        save(
+            path,
+            read(path)
+            | {
+                "status": "rolled back" if failures else "accepted",
+                "shellErrors": failures,
+            },
+        )
+        for i in trial:
+            if failures:
+                reports[i].update(accepted=False, rejected=failures.get(i, []))
+            else:
+                reports[i].update(accepted=True, hold=False, checks=checks[i])
+        if not failures:
+            views.update(trial)
+            ranges, conflicts = shared_evidence(views, measurements)
+    return reports, ranges, conflicts
+
+
 def check_stage(phase, views, cache):
     from geometry_studio import STUDIO, prepare, render
 
+    if phase == "shell":
+        calibration, ranges, conflicts = check_cameras(views, cache)
+    else:
+        calibration, conflicts = {}, {}
     folder = cache / "stages" / phase
     prepare(folder, {})
     batch = {}
@@ -292,7 +353,6 @@ def check_stage(phase, views, cache):
         shutil.copy(folder / filename, dest / filename)
     count = 0
     report = {}
-    conflicts = {}
     assignments = {i: inspect_pieces(v) for i, v in views.items()}
     if phase == "shell":
         surveys = {i: inspect_shell(v) for i, v in views.items()}
@@ -300,20 +360,9 @@ def check_stage(phase, views, cache):
             i: {job["owner"]: job for job in jobs.values()}
             for i, jobs in assignments.items()
         }
-        # This checks the joint survey independently of local visual verdicts.
-        # Recompute it even if every local assignment was already reviewed.
-        ranges = sightline_ranges(
-            views,
-            yaml.safe_load((PROP / "architecture/shell-sightlines.yaml").read_text()),
-        )
-        walls = shared_wall_conflicts(views)
-        roofs = shared_roof_conflicts(views)
-        conflicts = {i: walls[i] | roofs[i] for i in views}
-        for i, issues in shared_member_conflicts(views).items():
-            for key, flags in issues.items():
-                conflicts[i].setdefault(key, []).extend(flags)
     for i, v in views.items():
         jobs = assignments[i]
+        held = calibration.get(i, {}).get("hold", False)
         images = {}
         for mode in ("photo", "independent"):
             name = f"{mode}-{i}.webp"
@@ -386,6 +435,7 @@ def check_stage(phase, views, cache):
             crossings = roof_crossings(v["objects"])
             bases = floor_coverage(v["objects"])
             packet["survey"] = {
+                "calibration": calibration[i],
                 "beamJoins": v.get("beam_joins", []),
                 "miters": miter_profiles(v),
                 "partialBases": {k: f for k, f in bases.items() if f < 1},
@@ -426,7 +476,7 @@ def check_stage(phase, views, cache):
         # A reviewer can claim one job and submit one result without
         # overwriting the verdicts of concurrent reviewers.
         for agent, job in jobs.items():
-            if coverage and coverage.get("cameraErrors"):
+            if held or (coverage and coverage.get("cameraErrors")):
                 continue
             save(
                 work / f"piece-{job['number']}.json",
@@ -452,6 +502,7 @@ def check_stage(phase, views, cache):
         decisions = {"token": token, "jobs": answers}
         if (
             phase == "shell"
+            and not held
             and not coverage.get("cameraErrors")
             and all(verdict(answers.get(a)) == "pass" for a in jobs)
         ):
@@ -502,6 +553,7 @@ def check_stage(phase, views, cache):
             decisions,
             coverage,
             sightlines=ranges[i] if coverage else (),
+            camera_hold=held,
         )
         count += blocked
         if coverage:

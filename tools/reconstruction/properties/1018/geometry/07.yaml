@@ -1,6 +1,16 @@
 room: Hall
 camera: [8.2051462, 1.1614283, 4.2013436, 11.5162424, 0.6874257, -0.7798172, 48.6555708]
 camera_roll_deg: -0.5097572
+camera_survey:
+  # Interior survey limits in X, Y and Z. The lens must clear the walls.
+  bounds: [[6.06, 12.95], [0.11, 4.4], [-6.89, 8.02]]
+  offset_sigma_px: 60
+  verticals: []
+  feet:
+    - [10.435, 0.11, 0.37, 576, 3]
+    - [10.435, 0.11, 0.193, 567, 3]
+    - [10.55, 0.11, 3.2, 795, 4]
+  floor_lines: []
 evidence: >-
   The bench corner meets the floor near (588,576). Both vertical edges
   establish the small camera roll and the shared wall thickness of 0.177 m.

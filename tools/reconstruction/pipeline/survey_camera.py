@@ -29,6 +29,23 @@ def rafter_contact(row, normal, level):
     return start + t * (b - a)
 
 
+def measurement_bands(view, observation, line):
+    """Return all survey bands constraining the same edge coordinate."""
+    axis, level = observation["plane"]
+    profile = observation.get("floor_profile")
+    if not profile:
+        return [(level, [line])]
+    rows = [row for row in view["floor_edges"] if row[0] == profile["label"]]
+    if axis != "y" or len(rows) != 1 or profile["foot"] >= level:
+        raise ValueError(f"Invalid floor survey for {observation['label']}")
+    _, _, _, top, foot, samples = rows[0]
+    upper = [[[x, y - top], [x, y + top]] for x, y, _ in samples]
+    lower = [[[x, y - foot], [x, y + foot]] for x, _, y in samples]
+    if line not in upper:
+        upper.append(line)
+    return [(level, upper), (profile["foot"], lower)]
+
+
 def sightline_ranges(views, measurements):
     """Compare independent camera rays, including edges hidden by shell infill."""
     results = {i: [] for i in views}
@@ -77,6 +94,23 @@ def sightline_ranges(views, measurements):
             if any(p is None for p in points):
                 raise ValueError(f"Camera {i} cannot see survey plane for {label}")
             ranges[i] = sorted(float(p[index]) for p in points)
+            if observation.get("floor_profile"):
+                for elevation, bands in measurement_bands(views[i], observation, line):
+                    dirs = rays(pose, shape, bands)
+                    vertical = dirs[:, :, 1]
+                    if np.any(abs(vertical) < 1e-7) or np.any(
+                        (elevation - pose[1]) * vertical <= 0
+                    ):
+                        raise ValueError(f"Camera {i} cannot see {label}")
+                    coords = (
+                        pose[index]
+                        + (elevation - pose[1]) * dirs[:, :, index] / vertical
+                    )
+                    lo, hi = ranges[i]
+                    ranges[i] = [
+                        max(lo, float(coords.min(axis=1).max())),
+                        min(hi, float(coords.max(axis=1).min())),
+                    ]
             if key := rafters.get(i):
                 if coordinate != "y" or line[0][0] != line[1][0]:
                     raise ValueError(
@@ -159,11 +193,11 @@ def sightline_ranges(views, measurements):
     return results
 
 
-def fit_survey(view, controls, *, shifted):
-    """Fit verticals and floor contacts. Reserve beam profiles for verification."""
+def survey_residuals(view, controls, *, shifted=False, corner_weight=2):
+    """Compile native survey measurements for one camera or a joint solve."""
     shape = photo(view["photo"]).shape
     corners = [
-        (*trace["xz"], u, y, tolerance / 2)
+        (*trace["xz"], u, y, tolerance / corner_weight)
         for trace in view["shared_traces"]
         if trace["kind"] == "corner"
         for u, y, tolerance in trace["samples"]
@@ -200,8 +234,13 @@ def fit_survey(view, controls, *, shifted):
             errors.extend(pose[7:] / controls["offset_sigma_px"])
         return errors
 
+    return residual, points, len(corners) + len(feet) + len(lines)
+
+
+def fit_survey(view, controls, *, shifted):
+    """Fit verticals and floor contacts. Reserve beam profiles for verification."""
+    residual, points, count = survey_residuals(view, controls, shifted=shifted)
     start = [*view["pose"][:7], *([0, 0] if shifted else [])]
-    count = len(corners) + len(feet) + len(lines)
     if count < len(start):
         raise ValueError("Too few independent controls")
     result = least_squares(residual, start, x_scale="jac")

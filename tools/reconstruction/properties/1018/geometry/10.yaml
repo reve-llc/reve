@@ -2,6 +2,15 @@ room: Living
 camera: [6.622000995, 1.312919454, -2.995153901, 8.867922339, 1.490387129, 2.565812071, 60.206870146]
 camera_roll_deg: 0.91974265
 principal_offset_px: [12.82723018, 30.19442448]
+camera_survey:
+  # Interior survey limits in X, Y and Z. The lens must clear the walls.
+  bounds: [[6.06, 12.95], [0.11, 4.4], [-6.89, 8.02]]
+  offset_sigma_px: 60
+  verticals:
+    - [12.95, 8.02, 556, 300, 4]
+    - [12.95, 8.02, 553, 409, 4]
+  feet: []
+  floor_lines: []
 evidence: >-
   The optical centre is inferred from the wall corners, the sloping
   rafter edges and six rear rafter tips registered against photo 8.

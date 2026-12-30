@@ -95,6 +95,9 @@ def process(folder, photo, token, pool, pieces=()):
     if (queue["photo"], queue["phase"], queue["token"]) != (photo, "shell", token):
         raise ValueError("Assignment is not from the selected shell")
     checked_images(folder, queue["images"])
+    if queue.get("survey", {}).get("calibration", {}).get("hold"):
+        print(f"Photo {photo} · review held for cross-calibration")
+        return
     if errors := queue.get("coverage", {}).get("cameraErrors"):
         print(f"Photo {photo} · review held for camera survey · {errors}")
         return

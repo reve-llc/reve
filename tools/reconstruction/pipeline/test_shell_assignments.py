@@ -125,6 +125,12 @@ class Assignments(unittest.TestCase):
                 process_photos(self.folder, manifest, [2], self.pool)
             self.assertEqual(blocked.call_count, 2)
 
+    def test_cross_calibration_hold_prevents_dispatch_even_for_one_piece(self):
+        path = self.work / "queue.json"
+        save(path, read(path) | {"survey": {"calibration": {"hold": True}}})
+        self.run_queue("wall")
+        self.review.assert_not_called()
+
     def test_camera_hold_stops_all_visual_calls(self):
         path = self.work / "queue.json"
         save(path, read(path) | {"coverage": {"cameraErrors": {"rear": "tilt"}}})

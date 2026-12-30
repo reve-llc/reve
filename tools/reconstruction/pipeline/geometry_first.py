@@ -94,7 +94,7 @@ def refine(view, objects, start):
     return fit_camera(i, start, anchors)
 
 
-def independent(i, until, folder, previous=None):
+def independent(i, until, folder, previous=None, *, camera_pose=None):
     """Fit one layer. Validate the preceding review before consulting the cache."""
     from geometry_stages import require_previous
 
@@ -107,6 +107,11 @@ def independent(i, until, folder, previous=None):
     else:
         view = activate(observations(i), previous, phase)
         rounds = PHASES[phase]
+    if camera_pose is not None:
+        if phase != "shell":
+            raise ValueError("Only the shell can reopen calibration")
+        view["pose"] = camera_pose
+        view["shell_landmarks"] = []
     version = signature(view)
     folder = folder / f"{i:02}" / version
     folder.mkdir(exist_ok=True, parents=True)

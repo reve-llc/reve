@@ -273,6 +273,35 @@ class ShellLoop(unittest.TestCase):
 
         self.assertFalse(self.trial(review)["verified"])
 
+    def test_repeated_photo_disagreement_returns_to_calibration_after_three_edits(self):
+        self.coverage["profileErrors"] = [
+            {"label": "Floor beneath landing", "pixels": 3}
+        ]
+
+        def review(v, jobs, key, rejection, images, directory, n):
+            return reply(key, n, [("wall", [0.1 * (n + 1), 0, 0, 1, 1, 1, 0, 0])])
+
+        result = self.trial(review, "whole")
+        self.assertEqual(len(result["history"]), 3)
+        self.assertEqual(result["calibrationReturn"], ["Floor beneath landing"])
+        self.assertFalse(result["verified"])
+
+    def test_distinct_owners_and_replayed_edits_do_not_accumulate_retries(self):
+        self.coverage["profileErrors"] = [
+            {"label": "Floor beneath landing", "pixels": 3}
+        ]
+
+        def review(v, jobs, key, rejection, images, directory, n):
+            if n == 5:
+                return reply(key, n, decision="blocked")
+            owner = ["wall", "post", "far", "wall", "wall"][n]
+            x = [0.1, 1.1, 10.1, 0.1, 0.2][n]
+            return reply(key, n, [(owner, [x, 0, 0, 1, 1, 1, 0, 0])])
+
+        result = self.trial(review, "whole")
+        self.assertEqual(len(result["history"]), 6)
+        self.assertEqual(result["calibrationReturn"], [])
+
     def test_scene_transaction_rolls_back_and_stops_after_five(self):
         def review(v, jobs, key, rejection, images, directory, n):
             self.assertEqual(bool(rejection), n > 0)

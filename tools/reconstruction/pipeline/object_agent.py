@@ -178,6 +178,7 @@ def observations(i):
     return {
         "photo": i,
         "shared_traces": shared,
+        "camera_survey": spec.get("camera_survey", {}),
         "shared_members": member_ids,
         "wall_tops": phases.get("wall_tops", []),
         "beam_edges": phases.get("beam_edges", []),

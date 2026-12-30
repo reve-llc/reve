@@ -4,6 +4,8 @@ camera_roll_deg: 0.4285645
 principal_offset_px: [22.6304892, 66.7088062]
 # Native photo controls for survey_camera.py. Shared corner bands are in shell-traces.yaml.
 camera_survey:
+  # Interior survey limits in X, Y and Z. The lens must clear the walls.
+  bounds: [[6.06, 12.95], [0.11, 4.4], [-6.89, 8.02]]
   offset_sigma_px: 60
   verticals:
     - [12.95, 8.02, 233, 230, 3]

@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 from construction import parts
+from cross_calibration import RETRY_AFTER
 from geometry import save
 from geometry_quality import physical_errors, rafter_fits
 from jsonschema import validate
@@ -302,6 +303,10 @@ def run_loop(
     unresolved = set()
     occlusions = {}
     scene = None
+    # An unchanged measurement after three different corrections is a
+    # survey problem. Keep the five-attempt limit for ordinary edits.
+    persistent = {}
+    recalibrate = set()
     while True:
         pending = [k for k in jobs if k not in reviews] if split else []
         targets = pending or [None]
@@ -370,6 +375,7 @@ def run_loop(
                 scene = reply
         history.append(wave)
         if changes:
+            starting_errors = {e["label"] for e in coverage["profileErrors"]}
             # All proposed edits share this exact snapshot. Validate independent
             # patches one at a time and scene-wide edits as one transaction.
             edits = (
@@ -427,6 +433,22 @@ def run_loop(
                 unresolved.difference_update(wave["edited"])
                 current = capture(view, directory / "preview")
                 scene = None
+            current_errors = {e["label"] for e in coverage["profileErrors"]}
+            persistent = {k: v for k, v in persistent.items() if k[0] in current_errors}
+            for issue in current_errors & starting_errors:
+                for change in changes:
+                    owner = change["owner"]
+                    seen = persistent.setdefault((issue, owner), set())
+                    seen.add(digest(change))
+                    if len(seen) >= RETRY_AFTER:
+                        recalibrate.add(issue)
+            if recalibrate:
+                scene = {
+                    "decision": "blocked",
+                    "evidence": "Return to camera survey",
+                    **dict.fromkeys(CHECKS, "Held for cross-calibration"),
+                }
+                break
             continue
         if not pending:
             break
@@ -443,6 +465,7 @@ def run_loop(
     )
     result = {
         "coverage": coverage,
+        "calibrationReturn": sorted(recalibrate),
         "occlusions": occlusions,
         "initial": initial,
         "mode": mode,

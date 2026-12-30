@@ -63,12 +63,42 @@ try {
           await page.innerText("#coverage"),
           /^0 exposed pixels · 0 wall gaps · 0 disconnected pieces/,
         );
+        const calibration = stages[i].survey?.calibration;
+        if (calibration?.checks.length) {
+          assert.equal(
+            await page.locator("#landmark option").count(),
+            calibration.checks.length,
+          );
+          await page.locator("#calibration summary").click();
+          const mark =
+            calibration.checks.find((c) => c.checkOnly) ??
+            calibration.checks[0];
+          await page.selectOption("#landmark", mark.label);
+          assert.equal(
+            await page.locator("#matches .detail").count(),
+            1 + mark.peers.length,
+          );
+          if (mark.checkOnly)
+            assert.match(await page.innerText("#cameraNote"), /Held out/);
+          if (calibration.accepted === false)
+            assert.match(await page.innerText("#returnReason"), /retained/);
+          assert.ok(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth,
+            ),
+          );
+          await page.locator("#calibration summary").click();
+        }
         if (
+          calibration?.hold ||
           (await page.innerText("#coverage")).includes("Camera survey required")
         ) {
           assert.match(await page.innerText("#history"), /before fitting/);
           assert.match(await page.innerText("#counts"), /pieces on hold/);
-          if (i === 8) {
+          if (
+            i === 8 &&
+            stages[i].coverage.cameraErrors?.["Rear passage facing the kitchen"]
+          ) {
             await page.selectOption("#trace", {
               label: "! Rear passage facing the kitchen",
             });

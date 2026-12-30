@@ -1,5 +1,14 @@
 room: Dining
 camera: [6.24, 1.34, 6.614, 8.58298, 1.11685, 2.19694, 74.622]
+camera_survey:
+  # Interior survey limits in X, Y and Z. The lens must clear the walls.
+  bounds: [[6.06, 12.95], [0.11, 4.4], [-6.89, 8.02]]
+  offset_sigma_px: 60
+  verticals: []
+  feet:
+    - [10.435, 0.11, 0.37, 556, 3]
+    - [10.435, 0.11, 0.193, 552, 3]
+  floor_lines: []
 evidence: >-
   The wall faces at z=0.193 and 0.37 agree with photos 7 and 10.
   The bench corner fixes the survey camera. The appliance wall at X=12.95

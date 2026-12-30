@@ -1,0 +1,66 @@
+# Image-only correspondences [x, y, uncertainty in native pixels].
+# Fixed details can identify a point without putting that object in the shell.
+# Repeated marks on one fixture count as one source of evidence.
+- label: Office corner above shelving
+  group: office
+  photos: {4: [560, 301, 4], 7: [308, 5, 4]}
+- label: Entrance beam at bench wall
+  group: entrance
+  photos: {4: [804, 374, 4], 7: [862, 148, 4]}
+- label: Dimmer centre
+  group: switches
+  photos: {4: [683, 478, 3], 7: [609, 394, 3]}
+- label: Last switch centre
+  group: switches
+  check_only: true
+  photos: {4: [701, 478, 3], 7: [649, 392, 3]}
+- label: Bench wall foot by skirting
+  group: skirting
+  check_only: true
+  photos: {4: [673, 556, 3], 7: [587, 576, 3]}
+- label: Oven tower upper right
+  group: oven
+  photos: {4: [1151, 403, 4], 8: [157, 395, 4]}
+- label: Oven control strip left
+  group: oven
+  photos: {4: [1057, 480, 3], 8: [77, 490, 3]}
+- label: Oven door lower right
+  group: oven
+  check_only: true
+  photos: {4: [1145, 565, 3], 8: [144, 584, 3]}
+- label: Island corner beside stools
+  group: island
+  photos: {4: [754, 539, 5], 8: [591, 572, 5], 10: [752, 501, 5]}
+- label: Island foot beside stools
+  group: island
+  check_only: true
+  photos: {4: [752, 708, 5], 8: [588, 754, 5], 10: [752, 594, 5]}
+- label: Dining eave at rear wall
+  group: eave
+  check_only: true
+  photos: {8: [864, 364, 5], 10: [990, 373, 5]}
+# Corresponding rafter feet, ordered from the window toward the bath.
+- label: Bedroom rafter 1 at headwall
+  group: headwall
+  photos: {12: [162, 202, 4], 13: [341, 269, 4]}
+- label: Bedroom rafter 2 at headwall
+  group: headwall
+  photos: {12: [252, 218, 4], 13: [413, 250, 5]}
+- label: Bedroom rafter 3 at headwall
+  group: headwall
+  photos: {12: [330, 231, 4], 13: [502, 230, 9]}
+- label: Bedroom rafter 4 at headwall
+  group: headwall
+  check_only: true
+  photos: {12: [400, 245, 4], 13: [612, 204, 4]}
+- label: Left end of wall shelf
+  group: shelf
+  photos: {12: [242, 338, 4], 13: [384, 372, 4]}
+- label: Right end of wall shelf
+  group: shelf
+  check_only: true
+  photos: {12: [328, 344, 4], 13: [476, 369, 4]}
+- label: Ceiling fan hub
+  group: fan
+  check_only: true
+  photos: {12: [367, 46, 5], 13: [329, 83, 5]}

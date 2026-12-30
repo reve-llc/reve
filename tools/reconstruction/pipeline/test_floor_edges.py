@@ -114,6 +114,15 @@ class FloorEdges(unittest.TestCase):
             self.assertAlmostEqual(row["end"]["value"], a[1] - a[4] / 2)
             lo, hi = row["ranges"][i]
             self.assertTrue(lo <= row["end"]["value"] <= hi)
+        # A short sample can match while the foot at the far end misses.
+        centre_only = check.copy()
+        del centre_only["floor_profile"]
+        single = sightline_ranges(views, [centre_only])[7][0]["ranges"]
+        self.assertLess(ranges[7][0]["ranges"][7][1], single[7][1])
+        views[7]["floor_edges"][0][-1][0][-1] += 25
+        low, high = sightline_ranges(views, [check])[7][0]["ranges"][7]
+        self.assertGreater(low, high)
+        self.assertEqual(sightline_ranges(views, [centre_only])[7][0]["ranges"], single)
         with self.assertRaisesRegex(ValueError, "Conflicting end"):
             sightline_ranges(views, [check | {"positive_end": check["negative_end"]}])
 
