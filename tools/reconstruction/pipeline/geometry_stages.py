@@ -9,8 +9,8 @@ from geometry_quality import failures, physical_errors
 from metrics import photo, polygon
 from object_agent import PHASES, masks_for, measure
 from scene import digest
-from shell_quality import inspect_shell
-from shell_reviewer import CHECKS
+from shell_quality import inspect_shell, shared_wall_conflicts, wall_top_guides
+from shell_reviewer import CHECKS, request
 from solid import Camera
 from visual_review import fingerprint, verdict
 
@@ -177,8 +177,11 @@ def check_stage(phase, views, cache):
         shutil.copy(folder / filename, dest / filename)
     count = 0
     report = {}
+    conflicts = shared_wall_conflicts(views) if phase == "shell" else {}
     for i, v in views.items():
         jobs = inspect_pieces(v)
+        for job in jobs.values():
+            job["flags"].extend(conflicts.get(i, {}).get(job["owner"], []))
         images = {}
         for mode in ("photo", "independent"):
             name = f"{mode}-{i}.webp"
@@ -197,6 +200,17 @@ def check_stage(phase, views, cache):
                 name = f"photo-{ref}.webp"
                 shutil.copy(OUT / f"photos/1018-{ref:02}.webp", folder / name)
                 references[name] = fingerprint(folder / name)
+        contexts = {}
+        if phase == "shell":
+            by_owner = {job["owner"]: job for job in jobs.values()}
+            snapshot = v | {
+                "profile_errors": coverage["profileErrors"],
+                "measured_beams": coverage["measuredBeams"],
+            }
+            contexts = {
+                agent: request(snapshot, by_owner, job["owner"], None)
+                for agent, job in jobs.items()
+            }
         token = digest(
             [
                 seal(v, phase),
@@ -207,6 +221,8 @@ def check_stage(phase, views, cache):
                 v.get("photo_constraints"),
                 v.get("wall_profiles"),
                 v.get("beam_edges"),
+                v.get("wall_tops"),
+                contexts,
             ]
         )
         work = folder / token
@@ -220,13 +236,29 @@ def check_stage(phase, views, cache):
             "images": images,
             "jobs": jobs,
         }
+        if coverage:
+            packet["survey"] = {
+                "conflicts": conflicts[i],
+                "size": [batch[str(i)]["width"], batch[str(i)]["height"]],
+                "wallTops": wall_top_guides(v),
+                "wallProfiles": v.get("wall_profiles", []),
+                "beamEdges": v.get("beam_edges", []),
+                "observations": v.get("photo_constraints", []),
+                "evidence": v["evidence"],
+            }
         save(work / "queue.json", packet)
         # A reviewer can claim one job and submit one result without
         # overwriting the verdicts of concurrent reviewers.
         for agent, job in jobs.items():
             save(
                 work / f"piece-{job['number']}.json",
-                {"token": token, "agent": agent, "images": images, "job": job},
+                {
+                    "token": token,
+                    "agent": agent,
+                    "images": images,
+                    "job": job,
+                    **({"context": contexts[agent]} if agent in contexts else {}),
+                },
             )
         answers = {}
         for agent, job in jobs.items():
@@ -254,6 +286,9 @@ def check_stage(phase, views, cache):
                     "instructions": "Use the source photo to check for missing pieces, invented pieces and incorrect relationships. Challenge every object. Revise the source inventory if needed.",
                     "requiredEvidence": list(CHECKS),
                     "referenceImages": references,
+                    "measuredBeams": coverage["measuredBeams"],
+                    "conflicts": conflicts[i],
+                    "wallTops": wall_top_guides(v),
                     "beamEdges": v.get("beam_edges", []),
                     "wallProfiles": v.get("wall_profiles", []),
                     "photoConstraints": v.get("photo_constraints", []),

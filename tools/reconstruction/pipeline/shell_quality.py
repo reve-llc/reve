@@ -1,10 +1,12 @@
 """Stage 1 must close the building even where the photo looks through glass."""
 
-from itertools import pairwise
+from collections import defaultdict
+from itertools import combinations, pairwise
 
 import cv2 as cv
 import numpy as np
 from metrics import photo
+from perspective import intersect, rays
 from solid import Camera, triangles
 
 
@@ -54,10 +56,137 @@ def wall_gaps(objects, runs):
     return gaps
 
 
+def shared_wall_conflicts(views):
+    """An axis-aligned panel must occupy overlapping wall planes across photos."""
+    panels = defaultdict(list)
+    conflicts = {i: {} for i in views}
+    wall_ids = {
+        key
+        for view in views.values()
+        for key, row in view["objects"].items()
+        if row[0] in ("panel", "gable")
+    }
+    for i, view in views.items():
+        for key, (kind, x, _, z, width, _, depth, yaw, roll) in view["objects"].items():
+            if (
+                key in wall_ids
+                and kind in ("box", "panel", "gable")
+                and not roll % 180
+                and not yaw % 90
+            ):
+                # A quarter turn and exchanged dimensions describe the same wall.
+                dx, dz = (depth, width) if yaw % 180 else (width, depth)
+                panels[key].append((i, (x, z), (dx, dz)))
+    for key, observations in panels.items():
+        for a, b in combinations(sorted(observations), 2):
+            axis = next(
+                (
+                    d
+                    for d in (0, 1)
+                    if abs(a[1][d] - b[1][d]) >= (a[2][d] + b[2][d]) / 2
+                ),
+                None,
+            )
+            if axis is None:
+                if (a[2][0] - a[2][1]) * (b[2][0] - b[2][1]) >= 0:
+                    continue
+                reason = "has a different orientation from"
+            else:
+                reason = "conflicts with"
+            for (i, pos, _), (j, other, _) in ((a, b), (b, a)):
+                p = "xz"[axis] if axis is not None else None
+                detail = f" at {p}={pos[axis]:g} m" if p else ""
+                reference = f" at {p}={other[axis]:g} m" if p else ""
+                conflicts[i].setdefault(key, []).append(
+                    f"{key}{detail} {reason} photo {j:02}{reference}"
+                )
+    return conflicts
+
+
+def wall_top_guides(view):
+    """Intersect each photographed edge with its surveyed visible wall plane."""
+    guides = []
+    for label, axis, plane, tolerance, a, b in view.get("wall_tops", []):
+        height, width = photo(view["photo"]).shape[:2]
+        if not (
+            axis in ("x", "z")
+            and 0 <= a[0] < b[0] < width
+            and all(0 < p[1] < height for p in (a, b))
+            and np.isfinite(plane)
+            and all(type(n) is int for n in (*a, *b, tolerance))
+            and 0 <= tolerance < height
+        ):
+            raise ValueError(f"Invalid wall top {label}")
+        normal = np.eye(3)["xyz".index(axis)]
+        pose = view["pose"]
+        world = []
+        for ray in rays(pose, (height, width), [a, b]):
+            xyz = intersect(pose[:3], ray, plane * normal, normal)
+            if xyz is None:
+                raise ValueError(f"Wall top {label} does not meet the visible plane")
+            world.append(xyz.round(5).tolist())
+        guides.append(
+            {
+                "label": label,
+                "axis": axis,
+                "line": [a, b],
+                "tolerance": tolerance,
+                "world": world,
+            }
+        )
+    return guides
+
+
+def wall_top_errors(camera, view, axes):
+    """Test the visible roof-to-wall transition in every measured column."""
+    errors = []
+    keys = list(view["objects"])
+    for guide in wall_top_guides(view):
+        (x0, y0), (x1, y1) = guide["line"]
+        cols = np.arange(x0, x1 + 1)
+        rows = np.interp(cols, [x0, x1], [y0, y1])
+        hits = camera.hits[:, cols]
+        faces = np.where(hits < 0, -1, axes[hits])
+        wall = "xyz".index(guide["axis"])
+        # A sloping wall cap can be visible for a few pixels before the
+        # upright face. Follow only that cap and only within the edge band.
+        boundary = np.rint(rows)
+        distance = np.abs(np.arange(1, len(faces))[:, None] - boundary)
+        below = np.where(faces[1:] == wall, distance, np.inf)
+        for _ in range(2 * guide["tolerance"]):
+            below[:-1] = np.where(faces[1:-1] == 1, below[1:], below[:-1])
+        distance = np.where(faces[:-1] == 3, np.maximum(distance, below), np.inf)
+        nearest = distance.argmin(axis=0)
+        misses = np.flatnonzero(distance.min(axis=0) > guide["tolerance"])
+        if not misses.size:
+            continue
+        samples = []
+        for i in np.unique([misses[0], misses[len(misses) // 2], misses[-1]]):
+            edge = nearest[i] + 1 if np.isfinite(distance[:, i]).any() else None
+            surface = hits[round(rows[i]), i]
+            hit = (
+                keys[np.searchsorted(list(camera.ends.values()), surface, side="right")]
+                if surface >= 0
+                else None
+            )
+            samples.append(
+                {
+                    "x": int(cols[i]),
+                    "expectedY": round(rows[i], 1),
+                    "renderY": int(edge) if edge else None,
+                    "atTarget": hit,
+                }
+            )
+        errors.append(
+            {"label": guide["label"], "pixels": int(misses.size), "samples": samples}
+        )
+    return errors
+
+
 def wall_profile(camera, view):
     """Check photographed wall faces using first-hit normals, independent of object IDs."""
     probes = view.get("wall_profiles", [])
-    if not probes:
+    if not probes and not view.get("wall_tops"):
         return []
     # Camera.hits indexes triangles in object insertion order. Coplanar panel
     # seams are harmless. A post in front of a wall is not a substitute for it.
@@ -76,9 +205,10 @@ def wall_profile(camera, view):
         surfaces.append(axes)
     axes = np.concatenate(surfaces)
     height, width = camera.shape
-    issues = []
+    issues = wall_top_errors(camera, view, axes)
     expected = {"x": 0, "z": 2, "overhead": 3, "floor": 4}
-    if len({row[0] for row in probes}) != len(probes):
+    labels = [row[0] for row in [*probes, *view.get("wall_tops", [])]]
+    if len(set(labels)) != len(labels):
         raise ValueError("Duplicate wall profile label")
     for label, y, left, right, axis in probes:
         if not (0 <= left <= right < width and 0 <= y < height and axis in expected):
@@ -103,7 +233,9 @@ def beam_profile(ids, view):
     """Match distinct visible lower beam edges at measured photo columns."""
     probes = view.get("beam_edges", [])
     if not probes:
-        return []
+        return [], []
+    measured = []
+    keys = list(view["objects"])
     is_beam = np.array([False, *(r[0] == "beam" for r in view["objects"].values())])
     issues = []
     height, width = ids.shape
@@ -122,7 +254,10 @@ def beam_profile(ids, view):
         for y in rows:
             candidates = ends[np.abs(ends - y) <= tolerance]
             if len(candidates) == 1 and column[candidates[0]] not in seen:
-                seen.add(column[candidates[0]])
+                end = int(candidates[0])
+                beam = int(column[end])
+                measured.append([x, y, end, keys[beam - 1]])
+                seen.add(beam)
             else:
                 issues.append(
                     {
@@ -132,7 +267,7 @@ def beam_profile(ids, view):
                         "pixels": 1,
                     }
                 )
-    return issues
+    return issues, measured
 
 
 def render_shell(view):
@@ -147,12 +282,14 @@ def render_shell(view):
 def inspect_shell(view):
     camera, ids, missing = render_shell(view)
     _, _, stats, _ = cv.connectedComponentsWithStats(missing.astype("uint8"))
+    beam_errors, measured = beam_profile(ids, view)
     return {
         "pixels": int(missing.sum()),
         "skyPixels": int(np.count_nonzero(ids == 0) - missing.sum()),
         "total": int(ids.size),
         "walls": len(view.get("wall_runs", [])),
         "regions": stats[1:].tolist(),
-        "profileErrors": wall_profile(camera, view) + beam_profile(ids, view),
+        "profileErrors": wall_profile(camera, view) + beam_errors,
+        "measuredBeams": measured,
         "wallGaps": wall_gaps(view["objects"], view.get("wall_runs", [])),
     }

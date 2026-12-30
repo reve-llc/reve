@@ -40,6 +40,8 @@ Use `npm run geometry-first -- --rounds 2` for Stage 1 alone. Walls span doors a
 
 After the independent stages and reconciliation, open [the comparison](http://127.0.0.1:8087/geometry-first/). The self-contained export lives in `dist/geometry-first/`. Select two stages, change the comparison mode and click a marked region. Repeated clicks cycle overlapping marks. Enable Outlines to see the original mark in green and the visible projected surface in orange. Next issue advances through flagged observations. Gold shows projected independent measurements. Walk in 3D loads the same reconciled model as the final capture. Drag to look around and use WASD or the direction buttons. Change photos to jump to another room. Movement is free and can pass through walls.
 
+In the [Stage 1 viewer](http://127.0.0.1:8087/geometry-stages/shell/), use **Photo overlay** to compare the render with the original. Select a measured edge to zoom both views. The notes include conflicts between wall positions in different photographs. A continuous image can still have the wrong wall depth. Resolve the conflicts before advancing.
+
 ### Compare Stage 1 workflows
 
 The optional comparison uses an authenticated Codex CLI. Each new assignment sends the selected images and geometry to a fresh agent. Whole-image reviews also include any reference photographs declared for the view. The command can use many model calls. Use it only for the requested photos. See the [shell review procedure](skills/geometry-first/SKILL.md#compare-shell-workflows).

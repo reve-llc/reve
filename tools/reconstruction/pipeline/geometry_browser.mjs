@@ -59,6 +59,17 @@ try {
         assert.match(await page.innerText("#history"), /Round 1.*Round 2/);
       }
       await page.locator('#film button[value="4"]').click();
+      await page.selectOption("#trace", { label: "Office partition rake" });
+      await page.check("#zoom");
+      assert.equal(await page.locator("svg line").count(), 2);
+      assert.match(await page.innerText("#traceNote"), /Estimated elevation/);
+      await page.fill("#blend", "45");
+      assert.equal(
+        await page.locator("#overlay").evaluate((img) => img.style.opacity),
+        "0.45",
+      );
+      await page.fill("#blend", "0");
+      await page.selectOption("#trace", "");
       await page.check("#walls");
       for (const svg of await page.locator("svg").all()) {
         assert.ok((await svg.locator("polygon").count()) > 0);

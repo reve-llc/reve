@@ -13,7 +13,7 @@ from metrics import bbox, photo, polygon
 from object_agent import measure
 from scene import digest
 from shell_quality import inspect_shell, render_shell
-from shell_reviewer import CHECKS, SCENE_SCHEMA, SCHEMA, dispatch
+from shell_reviewer import CHECKS, SCHEMA, dispatch, scene_schema
 from solid import Camera, triangles
 from visual_review import fingerprint
 
@@ -48,10 +48,10 @@ def inventory(view):
     return jobs
 
 
-def check_reply(reply, allowed, *, scene=False):
+def check_reply(reply, allowed, *, scene=False, occlusions=None):
     validate(
         {k: v for k, v in reply.items() if k not in ("reviewer", "seconds", "tokens")},
-        SCENE_SCHEMA if scene else SCHEMA,
+        scene_schema(occlusions) if scene else SCHEMA,
     )
     if scene and not all(reply[k].strip() for k in CHECKS):
         raise ValueError("Missing independent photo checks")
@@ -147,7 +147,11 @@ def check_geometry(before, after):
             f"{key} {flag}"
             for flag in sorted(set(job["flags"]) - set(previous.get("flags", [])))
         )
-        if previous.get("visible") and not job["visible"]:
+        if (
+            previous.get("visible")
+            and not job["visible"]
+            and previous["geometry"] != job["geometry"]
+        ):
             reasons.append(f"{key} disappeared")
     for key in sorted(seated_beams(before) - seated_beams(after)):
         if key in after and after[key]["geometry"][0] == "beam":
@@ -159,6 +163,35 @@ def check_geometry(before, after):
             )
     if reasons:
         raise ValueError(", ".join(dict.fromkeys(reasons)))
+
+
+def newly_hidden(before, after, jobs, updated, tracked=()):
+    """Identify foreground objects hiding an unchanged piece in this revision."""
+    hidden = [
+        key
+        for key in jobs.keys() & updated.keys()
+        if (jobs[key]["visible"] or key in tracked) and not updated[key]["visible"]
+    ]
+    if not hidden:
+        return {}
+    # Use the exact grid used to assign visibility, including thin timbers.
+    camera = Camera(before["pose"], (300, 400), photo(before["photo"]).shape)
+    old = camera.render(before["objects"])
+    new = camera.render(after["objects"])
+    names = list(after["objects"])
+    result = {}
+    for key in sorted(hidden):
+        if key in tracked:
+            # The old image no longer exposes this part. A later patch may
+            # replace the occluder or move the hidden geometry entirely.
+            mask = camera.render({key: after["objects"][key]}) != 0
+        else:
+            mask = old == list(before["objects"]).index(key) + 1
+        foreground = np.unique(new[mask])
+        if not foreground.size or 0 in foreground:
+            raise ValueError(f"{key} disappeared without a covering surface")
+        result[key] = [names[n - 1] for n in foreground]
+    return result
 
 
 def affected(before, after, parents):
@@ -255,6 +288,7 @@ def run_loop(
     history = []
     rejections = {}
     unresolved = set()
+    occlusions = {}
     scene = None
     while True:
         pending = [k for k in jobs if k not in reviews] if split else []
@@ -265,6 +299,8 @@ def run_loop(
                 view
                 | {
                     "profile_errors": coverage["profileErrors"],
+                    "measured_beams": coverage.get("measuredBeams", []),
+                    "occlusions": occlusions.copy(),
                     "coverage_faults": coverage_faults(coverage),
                 },
                 jobs,
@@ -280,7 +316,9 @@ def run_loop(
         changes = []
         wave = {"image": fingerprint(current), "reviews": []}
         for key, reply in zip(targets, replies, strict=True):
-            check_reply(reply, [key] if key else jobs, scene=key is None)
+            check_reply(
+                reply, [key] if key else jobs, scene=key is None, occlusions=occlusions
+            )
             if reply["reviewer"] in reviewers:
                 raise ValueError("A fresh reviewer is required")
             reviewers.add(reply["reviewer"])
@@ -296,6 +334,15 @@ def run_loop(
                     "decision": "blocked",
                     "evidence": "Correction limit reached. " + reply["evidence"],
                     "changes": [],
+                }
+            if (
+                not key
+                and reply["decision"] == "pass"
+                and any(not reply["occlusion_evidence"][k].strip() for k in occlusions)
+            ):
+                reply = reply | {
+                    "decision": "blocked",
+                    "evidence": "Missing justification for newly hidden pieces.",
                 }
             if key in unresolved and reply["decision"] == "pass":
                 reply = reply | {
@@ -315,6 +362,7 @@ def run_loop(
                 [(e["owner"], [e]) for e in changes] if pending else [(None, changes)]
             )
             original = jobs
+            previous_occlusions = occlusions.copy()
             parents = view.get("parents", {})
             for owner, patch in edits:
                 try:
@@ -335,12 +383,17 @@ def run_loop(
                     check_geometry(jobs, updated)
                     next_coverage = inspect_shell(candidate)
                     check_coverage(view, coverage, candidate, next_coverage)
+                    hidden = newly_hidden(view, candidate, jobs, updated, occlusions)
                 except ValueError as error:
                     rejections[owner] = str(error)
                     unresolved.add(owner)
                     wave.setdefault("rejected", []).append([owner, str(error)])
                 else:
                     transitions.add(transition)
+                    occlusions.update(hidden)
+                    for k in list(occlusions):
+                        if k not in updated or updated[k]["visible"]:
+                            del occlusions[k]
                     coverage = next_coverage
                     view, jobs = candidate, updated
                     rejections.pop(owner, None)
@@ -348,6 +401,11 @@ def run_loop(
                     wave.setdefault("edited", []).extend(e["owner"] for e in patch)
             if "edited" in wave:
                 dirty = affected(original, jobs, parents)
+                dirty.update(
+                    k
+                    for k, covers in occlusions.items()
+                    if previous_occlusions.get(k) != covers
+                )
                 wave["recheck"] = sorted(dirty) if split else []
                 for k in dirty | (original.keys() - jobs.keys()):
                     reviews.pop(k, None)
@@ -371,6 +429,7 @@ def run_loop(
     )
     result = {
         "coverage": coverage,
+        "occlusions": occlusions,
         "initial": initial,
         "mode": mode,
         "objects": view["objects"],

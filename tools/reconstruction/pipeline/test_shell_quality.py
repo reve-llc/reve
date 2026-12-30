@@ -7,10 +7,50 @@ import numpy as np
 from geometry_quality import physical_errors
 from geometry_stages import assess, inspect_pieces
 from object_agent import activate, observations
-from shell_quality import holes, inspect_shell, wall_gaps
+from perspective import project
+from shell_quality import (
+    holes,
+    inspect_shell,
+    shared_wall_conflicts,
+    wall_gaps,
+    wall_top_guides,
+)
 
 
 class ShellQuality(unittest.TestCase):
+    def test_disjoint_wall_planes_in_reverse_view_flag_both_assignments(self):
+        def wall(z, yaw):
+            return {"objects": {"w": ["panel", 10, 0, z, 2, 3, 0.16, yaw, 0]}}
+
+        views = {4: wall(0.29, 0), 7: wall(0.29, 180)}
+        self.assertEqual(shared_wall_conflicts(views), {4: {}, 7: {}})
+        views[7]["objects"]["w"] = ["panel", 10, 0, 0.29, 0.16, 3, 2, 90, 0]
+        self.assertEqual(shared_wall_conflicts(views), {4: {}, 7: {}})
+        views[10] = wall(-1.4075, 180)
+        problems = shared_wall_conflicts(views)
+        self.assertIn("photo 10", problems[4]["w"][0])
+        self.assertEqual(len(problems[10]["w"]), 2)
+        views[10] = wall(0.29, 90)
+        self.assertIn("w", shared_wall_conflicts(views)[7])
+
+    def test_hall_requires_two_sections_above_side_door(self):
+        v = activate(observations(7), {}, "shell")
+        self.assertFalse(inspect_shell(v)["profileErrors"])
+        v["objects"]["entry.upper"] = [
+            "gable",
+            10.5,
+            2.51,
+            -2.195,
+            4.81,
+            1.83,
+            0.13,
+            -90,
+            0,
+        ]
+        del v["objects"]["p07.upperBase"], v["objects"]["p07.upperWest"]
+        issues = inspect_shell(v)["profileErrors"]
+        self.assertIn("Above the side door", [e["label"] for e in issues])
+
     def test_only_connected_exterior_sky_is_exempt(self):
         mask = np.zeros((5, 6), bool)
         mask[:, 0] = True
@@ -96,6 +136,36 @@ class ShellQuality(unittest.TestCase):
         self.assertIn(
             "Over office corner", [e["label"] for e in report["profileErrors"]]
         )
+
+    def test_wall_tops_backproject_both_ends_and_check_the_whole_slope(self):
+        v = activate(observations(4), {}, "shell")
+        guides = wall_top_guides(v)
+        self.assertEqual(len(guides), 2)
+        for guide in guides:
+            projected = project(v["pose"], (960, 1198), guide["world"])
+            np.testing.assert_allclose(projected, guide["line"], atol=0.001)
+        self.assertFalse(inspect_shell(v)["profileErrors"])
+        v["objects"]["entry.upper"][5] += 0.20
+        result = inspect_shell(v)
+        self.assertEqual(result["pixels"], 0)
+        fault = next(
+            e for e in result["profileErrors"] if e["label"] == "Office partition rake"
+        )
+        self.assertGreater(fault["pixels"], 0)
+        self.assertIn("entry.upper", [s["atTarget"] for s in fault["samples"]])
+
+    def test_wall_top_rejects_inverse_and_behind_camera_endpoints(self):
+        v = activate(observations(4), {}, "shell")
+        for a, b, plane in [([5, 50], [4, 51], 10), ([565, 300], [655, 332], 0)]:
+            with self.assertRaises(ValueError):
+                wall_top_guides(v | {"wall_tops": [["rake", "x", plane, 2, a, b]]})
+
+    def test_entrance_rafters_have_opposite_signed_offsets(self):
+        v = activate(observations(7), {}, "shell")
+        rows = inspect_shell(v)["measuredBeams"]
+        self.assertEqual(len(rows), 14)
+        self.assertIn([995, 185, 188, "entry.short2"], rows)
+        self.assertIn([1239, 148, 144, "entry.short6"], rows)
 
     def test_missing_rafter_fails_with_roof_still_in_place(self):
         view = activate(observations(4), {}, "shell")

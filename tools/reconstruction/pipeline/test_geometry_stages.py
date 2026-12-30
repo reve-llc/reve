@@ -74,7 +74,10 @@ class Stages(unittest.TestCase):
             view = independent(4, 2, Path(path))
             fit.assert_not_called()
             self.assertEqual(view["pose"], observations(4)["pose"])
-            independent(7, 2, Path(path))
+            # Exercise the calibration path even after every room is surveyed.
+            seed = observations(4) | {"shell_landmarks": [0, 1, 2]}
+            with patch("geometry_first.observations", return_value=seed):
+                independent(4, 2, Path(path))
             fit.assert_called_once()
 
     def test_shell_gate_precedes_cache_and_review_is_piece_specific(self):

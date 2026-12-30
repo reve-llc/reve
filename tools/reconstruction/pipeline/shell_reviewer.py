@@ -7,9 +7,13 @@ import tempfile
 import time
 from pathlib import Path
 
-from geometry import OUT, read, save
+import numpy as np
+from geometry import OUT, PROP, read, save
+from geometry_quality import rafter_fits
 from metrics import photo
 from scene import digest
+from shell_quality import wall_top_guides
+from solid import triangles
 
 CHECKS = ("missing", "invented", "relationships")
 KINDS = ["box", "beam", "panel", "roof", "gable"]
@@ -45,8 +49,66 @@ SCENE_SCHEMA = SCHEMA | {
 }
 
 
+def scene_schema(occlusions):
+    if not occlusions:
+        return SCENE_SCHEMA
+    evidence = {
+        "type": "object",
+        "properties": {k: {"type": "string"} for k in occlusions},
+        "required": list(occlusions),
+        "additionalProperties": False,
+    }
+    return SCENE_SCHEMA | {
+        "required": [*SCENE_SCHEMA["required"], "occlusion_evidence"],
+        "properties": SCENE_SCHEMA["properties"] | {"occlusion_evidence": evidence},
+    }
+
+
+PLAN_WALLS = read(PROP / "architecture/plan.json")["walls"]
+
+
+def plan_walls(row):
+    """Only expose surveyed wall segments intersecting the local footprint."""
+    footprint = triangles(tuple(row)).reshape(-1, 3)[:, [0, 2]]
+    low, high = footprint.min(axis=0), footprint.max(axis=0)
+    return [
+        line
+        for line in PLAN_WALLS
+        if all(
+            min(a, b) <= hi and max(a, b) >= lo
+            for a, b, lo, hi in zip(line[:2], line[2:], low, high, strict=True)
+        )
+    ]
+
+
+def local_inventory(view, jobs, target):
+    """Limit an object review to its own geometry, contacts and nearest peers."""
+
+    def bounds(key):
+        xyz = triangles(tuple(jobs[key]["geometry"])).reshape(-1, 3)
+        return xyz.min(axis=0), xyz.max(axis=0)
+
+    low, high = bounds(target)
+    kind = jobs[target]["geometry"][0]
+    keys = {target, *view.get("occlusions", {}).get(target, [])}
+    peers = []
+    for key, job in jobs.items():
+        if key == target:
+            continue
+        a, b = bounds(key)
+        if np.all(low <= b + 0.001) and np.all(a <= high + 0.001):
+            keys.add(key)
+        if job["geometry"][0] == kind:
+            peers.append((np.linalg.norm((low + high) - (a + b)), key))
+    # Adjacent repeated rafters can be separated by open space.
+    keys.update(key for _, key in sorted(peers)[:2])
+    return {k: job for k, job in jobs.items() if k in keys}
+
+
 def request(view, jobs, target, last_rejection):
     h, w = photo(view["photo"]).shape[:2]
+    if target:
+        jobs = local_inventory(view, jobs, target)
     editable = [target] if target else list(jobs)
     # Give the reviewer landmarks for finding its piece without sending
     # contours, previous verdicts or fitting histories for the whole frame.
@@ -57,17 +119,29 @@ def request(view, jobs, target, last_rejection):
         if points:
             x, y = points[::2], points[1::2]
             bounds = [min(x), min(y), max(x), max(y)]
+            if target:
+                bounds = [
+                    int(min(x) * w / 400),
+                    int(min(y) * h / 300),
+                    int((max(x) + 1) * w / 400) - 1,
+                    int((max(y) + 1) * h / 300) - 1,
+                ]
         inventory[key] = [job["geometry"], bounds]
-    return {
+    packet = {
         "photo": view["photo"],
         "room": view["room"],
         "size": [w, h],
         "scope": "object" if target else "scene",
         "editable": editable,
+        "occlusions": view.get("occlusions", {}),
         "inventory": inventory,
         "pose": view["pose"],
+        "wall_tops": wall_top_guides(view),
         "wall_runs": view["wall_runs"],
         "beam_edges": view.get("beam_edges", []),
+        "measured_beams": [
+            m for m in view.get("measured_beams", []) if not target or m[3] in jobs
+        ],
         "wall_profiles": view.get("wall_profiles", []),
         "profile_errors": view.get("profile_errors", []),
         "slab_top_y": {
@@ -83,6 +157,63 @@ def request(view, jobs, target, last_rejection):
         "flags": {k: jobs[k]["flags"] for k in editable if jobs[k]["flags"]},
         "last_rejection": last_rejection,
     }
+
+    if target:
+        row = jobs[target]["geometry"]
+        if row[0] in ("panel", "gable", "box"):
+            packet["plan_walls"] = plan_walls(row)
+        if row[0] in ("beam", "roof"):
+            packet["seated_beams"] = [
+                [beam, roof]
+                for beam, (b, _) in inventory.items()
+                if b[0] == "beam"
+                for roof, (r, _) in inventory.items()
+                if r[0] == "roof" and target in (beam, roof) and rafter_fits(b, r)
+            ]
+        packet["occlusions"] = {
+            k: v for k, v in packet["occlusions"].items() if k == target
+        }
+        # Filter measured spans by the target projection. A hidden object
+        # retains the survey so its expected location can still be checked.
+        if bounds := inventory[target][1]:
+            left, top, right, bottom = bounds
+            packet["wall_profiles"] = [
+                p
+                for p in packet["wall_profiles"]
+                if top <= p[1] <= bottom and left <= p[3] and right >= p[2]
+            ]
+            packet["beam_edges"] = [
+                [x, tol, ys]
+                for x, tol, rows in packet["beam_edges"]
+                if left <= x <= right
+                and (ys := [y for y in rows if top - tol <= y <= bottom + tol])
+            ]
+            packet["wall_tops"] = [
+                p
+                for p in packet["wall_tops"]
+                if p["line"][0][0] <= right and p["line"][1][0] >= left
+            ]
+    return packet
+
+
+OBJECT_PROMPT = """The first image is the original. The second is the fixed-camera Stage 1 render.
+Review ONLY the editable ID. Inventory gives [geometry, approximate visible bounds x1,y1,x2,y2
+in original pixels] for this piece, its possible contacts and two nearby examples. An empty
+box means hidden. No tools. Doors and windows are filled with wall by design. Ignore furniture,
+fixtures, colour and lighting. Check location, extent, overlap and support. For each concealed
+part, check the actual foreground and supporting geometry. Plan_walls are nearby plan
+segments [x1,z1,x2,z2] in metres. They constrain concealed continuations but do not prove
+their height. Seated_beams lists [beam,roof] pairs whose top edges meet the underside at
+both ends within 3 cm. Measured_beams lists [x,photoY,renderY,owner] in native pixels.
+Positive renderY minus photoY means the render is lower. Respect measurement uncertainty. Report localized visual evidence.
+A survey observation, failed profile or gap may concern a different object. Do not repair those.
+Pass only when supported. Block uncertain or shared repairs with a specific reason. Fix an
+independent error yourself with one update or remove, never both. Only remove an invented piece.
+Use an empty transform for remove and kind keep to retain a primitive. An update gives absolute
+[x,baseY,z,width,height,depth,yaw,roll] in metres and degrees about the centre, local Z roll
+then world Y yaw. A gable rises at local -X. Pose is XYZ, yaw, pitch, vertical FOV, roll in
+radians looking down -Z at zero yaw. Do not move the camera. Never approve your own fix.
+"""
 
 
 PROMPT = """Inspect the ORIGINAL PHOTO first, then the current neutral 3D render. Use only
@@ -104,6 +235,9 @@ Do not require a solution to the entire room in one turn. When a change is suppo
 return fix for that one area yourself even if other issues remain. A fresh full image
 inspection follows each repair. Prioritize wall layout over rafters and small details.
 A continuous shell, matching annotation or plausible support alone cannot justify a pass.
+Occlusions names unchanged parts newly hidden by edits and the foreground pieces responsible.
+Check the original at each location. A scene pass must explain why each occlusion is supported
+in occlusion_evidence. If the object must be visible, fix the obstruction. If uncertain, block.
 Scene fixes may add missing pieces, remove invented ones and change kind or dimensions freely.
 Split or merge by removing obsolete pieces and adding replacements together in one transaction.
 Keep IDs on retained parts. Use a fresh short ID for each addition. Actions: update with kind
@@ -116,7 +250,14 @@ x1,y1,x2,y2 on 400x300 grid], empty for hidden parts. Wall runs [normal axis,pla
 bottom,top] must stay covered. Wall profiles are native photo [label,y,xStart,xEnd,normal
 axis] spans. A wall with normal Z spans X. Overhead means a roof or beam. Floor means the
 upper face of a floor slab. Each beam_edges row gives [pixel x, tolerance, lower edge pixel ys].
-Match one distinct visible beam per y at that column, in order.
+Match one distinct visible beam per y at that column, in order. Measured_beams lists
+[x,photoY,renderY,owner] in native pixels for matches within uncertainty. Use the actual
+signed residuals before proposing an edit. Do not detach beams to chase measurement noise.
+For each wall_tops line the world endpoints are XYZ on the visible wall face. Match the
+whole boundary with roof or beam immediately above and wall below. Use both endpoint heights
+and the projected slope. Inspect adjacent pieces that could obstruct the view. For a failed
+line, renderY is the nearest visible roof-to-wall transition and atTarget names the piece
+covering the required pixel. Fix these measured mismatches before cosmetic adjustments.
 A gable is a triangular prism with the high end at local -X and low end at +X.
 Preserve every passing span. Use slab_top_y for floor contact. First close exposed roof
 and wall gaps at the locations supplied in coverage_faults. Correct the responsible plane
@@ -174,9 +315,10 @@ def dispatch(view, jobs, target, rejection, images, directory, iteration):
         references = view.get("reference_photos", [])
         packet["reference_photos"] = references
         images = [*images, *[OUT / f"photos/1018-{i:02}.webp" for i in references]]
-    schema = SCHEMA if target else SCENE_SCHEMA
+    schema = SCHEMA if target else scene_schema(packet["occlusions"])
+    prompt = OBJECT_PROMPT if target else PROMPT
     identity = digest(
-        [PROMPT, schema, packet, iteration, [fingerprint(p) for p in images]]
+        [prompt, schema, packet, iteration, [fingerprint(p) for p in images]]
     )
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / f"{identity}.json"
@@ -185,7 +327,7 @@ def dispatch(view, jobs, target, rejection, images, directory, iteration):
         if cached["identity"] != identity:
             raise ValueError("Review input mismatch")
         return cached["answer"]
-    answer = review(packet, images, PROMPT, schema)
+    answer = review(packet, images, prompt, schema)
     save(path, {"identity": identity, "answer": answer})
     print(
         f"Photo {view['photo']} · {target or 'scene'} · {answer['decision']} · {answer['seconds']} s",

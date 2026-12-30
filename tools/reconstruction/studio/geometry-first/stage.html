@@ -12,6 +12,41 @@
         border-radius: 8px;
         padding: 10px 14px;
       }
+      #guideBar {
+        margin: 0 0 10px;
+        padding-top: 10px;
+        border-top: 1px solid var(--line);
+      }
+      #guideBar[hidden],
+      #notes[hidden] {
+        display: none;
+      }
+      #guideBar label {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      #guideBar output {
+        min-width: 4ch;
+      }
+      #guideBar select {
+        font-size: 14px;
+        padding: 7px 9px;
+      }
+      #blend {
+        max-width: 32vw;
+      }
+      #overlay {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #traceNote {
+        font-size: 14px;
+      }
+      #notes {
+        border-bottom: 1px solid var(--line);
+        padding: 5px 0 12px;
+      }
       #stats {
         border-bottom: 1px solid var(--line);
         padding-bottom: 12px;
@@ -68,6 +103,21 @@
           ><label><input id="highlight" type="checkbox" /> Show piece</label>
         </div>
       </div>
+      <div id="guideBar" class="bar" hidden>
+        <div class="tools">
+          <select id="trace" aria-label="Measured edge"></select>
+          <label><input id="zoom" type="checkbox" />Zoom to measurement</label>
+        </div>
+        <label
+          >Photo overlay
+          <input id="blend" type="range" min="0" max="100" value="0" /><output
+            for="blend"
+            id="opacity"
+            >0%</output
+          ></label
+        >
+      </div>
+      <p id="traceNote" aria-live="polite"></p>
       <section id="panes">
         <figure>
           <img alt="Source photograph" /><svg
@@ -77,13 +127,17 @@
           <figcaption>Original</figcaption>
         </figure>
         <figure>
-          <img alt="Stage render" /><svg
+          <img alt="Stage render" /><img id="overlay" alt="" /><svg
             viewBox="0 0 400 300"
             preserveAspectRatio="none"
           ></svg>
           <figcaption id="caption"></figcaption>
         </figure>
       </section>
+      <details id="notes" hidden>
+        <summary>Survey evidence and uncertainties</summary>
+        <div></div>
+      </details>
       <div class="bar" id="stats">
         <select id="piece" aria-label="Piece agent"></select
         ><button id="next">Next issue →</button>
@@ -112,7 +166,161 @@
           : " · Verified");
       $("#caption").textContent = names[stage];
       $("#wallTool").hidden = stage !== "shell";
-      let jobs;
+      let jobs, guides, size;
+      function measurements(v) {
+        const s = v.survey;
+        $("#guideBar").hidden = $("#notes").hidden = !s;
+        if (!s) return;
+        size = s.size;
+        guides = [];
+        const failing = new Set(v.coverage.profileErrors.map((e) => e.label));
+        function add(name, lines, note, failed = failing.has(name)) {
+          guides.push({ name, lines, note, failed });
+        }
+        for (const g of s.wallTops) {
+          const heights = g.world
+            .map((p) => p[1].toFixed(2) + " m")
+            .join(" to ");
+          add(
+            g.label,
+            [g.line],
+            "Estimated elevation " + heights + " · ±" + g.tolerance + " px",
+          );
+        }
+        for (const [name, y, x1, x2, face] of s.wallProfiles) {
+          add(
+            name,
+            [
+              [
+                [x1, y],
+                [x2, y],
+              ],
+            ],
+            "Row " +
+              y +
+              " · x " +
+              x1 +
+              "–" +
+              x2 +
+              " · " +
+              {
+                x: "Wall facing X",
+                z: "Wall facing Z",
+                floor: "Floor",
+                overhead: "Roof or beam",
+              }[face],
+          );
+        }
+        for (const [x, tol, ys] of s.beamEdges) {
+          const offsets = (v.coverage.measuredBeams ?? [])
+            .filter(([col]) => col === x)
+            .map(([, y, actual]) => y + " → " + actual);
+          add(
+            "Rafters at x = " + x,
+            ys.map((y) => [
+              [x - 5, y],
+              [x + 5, y],
+            ]),
+            ys.length +
+              " lower beam edges · ±" +
+              tol +
+              " px" +
+              (offsets.length
+                ? " · Photo → render (px)  " + offsets.join(", ")
+                : ""),
+            ys.some((y) => failing.has("Beam edge at (" + x + ", " + y + ")")),
+          );
+        }
+        $("#trace").replaceChildren(
+          new Option("Full view", ""),
+          ...guides.map(
+            (g, i) => new Option((g.failed ? "! " : "") + g.name, i),
+          ),
+        );
+        $("#trace").disabled = !guides.length;
+        $("#notes div").replaceChildren(
+          ...[
+            ...Object.values(s.conflicts ?? {}).flat(),
+            s.evidence,
+            ...s.observations,
+          ].map((t) => {
+            const p = document.createElement("p");
+            p.textContent = t;
+            return p;
+          }),
+        );
+        $("#zoom").checked = false;
+        $("#overlay").src = "photo-" + v.photo + ".webp";
+      }
+      function drawGuide(svgs) {
+        if ($("#guideBar").hidden) return;
+        const g = guides[$("#trace").selectedIndex - 1];
+        $("#zoom").disabled = !g;
+        const [w, h] = size;
+        let left = 0,
+          top = 0,
+          scale = 1;
+        $("#traceNote").textContent = "";
+        if (g) {
+          $("#traceNote").textContent =
+            (g.failed ? "Mismatch" : "Within tolerance") + " · " + g.note;
+          for (const svg of svgs) {
+            for (const [[x, y], [u, v]] of g.lines) {
+              const line = document.createElementNS(svg.namespaceURI, "line");
+              for (const [k, a] of Object.entries({
+                x1: (x * 400) / w,
+                y1: (y * 300) / h,
+                x2: (u * 400) / w,
+                y2: (v * 300) / h,
+                stroke: g.failed ? "#c52e00" : "#00736b",
+                "stroke-width": 2,
+                "vector-effect": "non-scaling-stroke",
+                "stroke-linecap": "round",
+              }))
+                line.setAttribute(k, a);
+              svg.append(line);
+            }
+          }
+          if ($("#zoom").checked) {
+            const xs = g.lines.flat().map((p) => p[0] / w),
+              ys = g.lines.flat().map((p) => p[1] / h);
+            const width = Math.max(...xs) - Math.min(...xs);
+            const height = Math.max(...ys) - Math.min(...ys);
+            scale = Math.min(6, 0.72 / Math.max(width, height));
+            scale = Math.max(1, scale);
+            const origin = (a) =>
+              Math.max(
+                0,
+                Math.min(
+                  1 - 1 / scale,
+                  (Math.max(...a) + Math.min(...a) - 1 / scale) / 2,
+                ),
+              );
+            left = origin(xs);
+            top = origin(ys);
+          }
+        }
+        for (const el of document.querySelectorAll("figure img,figure svg")) {
+          el.style.transformOrigin = "0 0";
+          el.style.transform =
+            "scale(" +
+            scale +
+            ") translate(" +
+            -left * 100 +
+            "%," +
+            -top * 100 +
+            "%)";
+        }
+      }
+      $("#trace").onchange = () => {
+        $("#zoom").checked = $("#trace").selectedIndex > 0;
+        display();
+      };
+      $("#zoom").onchange = display;
+      $("#blend").oninput = () => {
+        $("#overlay").style.opacity = $("#blend").value / 100;
+        $("#opacity").value = $("#blend").value + "%";
+      };
       const unresolved = (j) => j.decision !== "pass" || j.flags.length;
       const flagged = (j) => j.flags.length > 0 || j.decision === "revise";
       function display() {
@@ -121,6 +329,7 @@
         $("#highlight").disabled = !record;
         const svgs = document.querySelectorAll("svg");
         svgs.forEach((svg) => svg.replaceChildren());
+        drawGuide(svgs);
         if (!record) return;
         const [id, j] = record;
         $("#agent").textContent = id;
@@ -184,13 +393,18 @@
       }
       function show(v) {
         jobs = Object.entries(v.jobs);
+        measurements(v);
         $("#heading").textContent =
           String(v.photo).padStart(2, "0") + " / " + v.room;
         if (v.coverage) {
           const c = v.coverage;
+          const conflicts = Object.keys(v.survey?.conflicts ?? {}).length;
           $("#coverage").textContent = [
             c.pixels.toLocaleString() + " exposed pixels",
             c.wallGaps.length + " wall gaps",
+            ...(conflicts
+              ? [conflicts + " conflicting wall positions across photos"]
+              : []),
             ...(c.profileErrors?.map((issue) => issue.label + " mismatch") ??
               []),
             ...(c.skyPixels
@@ -198,7 +412,12 @@
               : []),
           ].join(" · ");
           $("#coverage").dataset.gaps = String(
-            Boolean(c.pixels || c.wallGaps.length || c.profileErrors?.length),
+            Boolean(
+              c.pixels ||
+              c.wallGaps.length ||
+              c.profileErrors?.length ||
+              conflicts,
+            ),
           );
           $("#walls").disabled = !jobs.some(
             ([, j]) => j.owner.startsWith("shell.") && j.visible.length,
@@ -214,14 +433,20 @@
         document
           .querySelectorAll("#film button")
           .forEach((b) => b.setAttribute("aria-pressed", b.value == v.photo));
-        document.querySelectorAll("figure img").forEach((img, n) => {
-          img.onload = () => {
-            const ratio = img.naturalWidth / img.naturalHeight;
-            img.parentElement.style.cssText =
-              "aspect-ratio:" + ratio + ";width:min(100%," + 61 * ratio + "vh)";
-          };
-          img.src = (n ? "independent" : "photo") + "-" + v.photo + ".webp";
-        });
+        document
+          .querySelectorAll("figure img:first-child")
+          .forEach((img, n) => {
+            img.onload = () => {
+              const ratio = img.naturalWidth / img.naturalHeight;
+              img.parentElement.style.cssText =
+                "aspect-ratio:" +
+                ratio +
+                ";width:min(100%," +
+                61 * ratio +
+                "vh)";
+            };
+            img.src = (n ? "independent" : "photo") + "-" + v.photo + ".webp";
+          });
         $("#piece").replaceChildren(
           ...jobs.map(
             ([id, j]) =>
@@ -244,6 +469,8 @@
         $("#film").append(b);
       }
       $("#piece").onchange = () => {
+        $("#trace").selectedIndex = 0;
+        $("#zoom").checked = false;
         $("#highlight").checked = true;
         display();
       };

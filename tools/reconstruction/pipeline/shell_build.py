@@ -7,7 +7,8 @@ from geometry import read, save
 from metrics import photo
 from perspective import project
 from scene import digest
-from shell_reviewer import KINDS, review
+from shell_quality import wall_top_guides
+from shell_reviewer import KINDS, plan_walls, review
 from visual_review import fingerprint
 
 PROMPT = """Stage 1 ONLY. Build the visible structural shell in the attached photo. No tools or files.
@@ -23,6 +24,8 @@ metres and DEGREES with box centered at x,baseY+height/2,z. Rotate around local 
 Use kind panel for walls, roof for ceiling, beam for structural timber, gable for a triangular wall end, box otherwise.
 A gable is a right triangular prism with its high end at local -X and low end at +X.
 Fit both ends to the adjoining roof. Avoid hidden gaps between rafters.
+Plan_walls lists floor plan segments [x1,z1,x2,z2] in metres. Check their location against
+visible landmarks. Keep the openings between them filled in Stage 1.
 Projected wall run ends are pixel coordinates [left/start bottom, end bottom] in run order.
 Treat runs as minimum coverage, not the full layout. Include internal dividing walls between
 doors. Trace each change of wall direction, including wall ends near the camera. Distinguish
@@ -31,6 +34,8 @@ Respect the measured image spans in wall_profiles [label, pixel y, first x, last
 normal axis or floor or overhead]. Keep the indicated surface foremost across the entire span.
 Each beam_edges row gives [pixel x, tolerance, lower edge pixel ys].
 Match one distinct visible beam per y at that column, in order.
+Each wall_tops guide gives visible image endpoints and their XYZ intersections with the
+surveyed wall face. Follow the full line between them with roof above and wall below.
 Where a wall turns, connect both faces at the same corner. The floor surface is baseY + height.
 Check the roof meets the wall tops and close gables. Use a unique short owner ID per object.
 """
@@ -65,6 +70,8 @@ def build(view, source, directory, mode, workers):
     if yaw % 180 == 90:
         w, d = d, w
     survey = {
+        "wall_tops": wall_top_guides(view),
+        "plan_walls": plan_walls(floor),
         "room": view["room"],
         "size": photo(view["photo"]).shape[1::-1],
         "bounds": [x - w / 2, x + w / 2, z - d / 2, z + d / 2],
@@ -163,6 +170,7 @@ def build(view, source, directory, mode, workers):
         k: view[k]
         for k in ("photo", "room", "pose", "wall_runs", "exterior", "phase", "round")
     } | {
+        "wall_tops": view.get("wall_tops", []),
         "reference_photos": view.get("reference_photos", []),
         "photo_constraints": view.get("photo_constraints", []),
         "beam_edges": view.get("beam_edges", []),

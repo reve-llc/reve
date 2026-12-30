@@ -7,8 +7,8 @@ from unittest.mock import patch
 
 import numpy as np
 from shell_build import build
-from shell_loop import check_geometry, check_reply, run_loop
-from shell_reviewer import CHECKS
+from shell_loop import check_geometry, check_reply, newly_hidden, run_loop
+from shell_reviewer import CHECKS, request
 from shell_trial import compare
 
 
@@ -112,6 +112,100 @@ class ShellLoop(unittest.TestCase):
         check_geometry(jobs(0), jobs(2.5))
         with self.assertRaisesRegex(ValueError, "L15 detached"):
             check_geometry(jobs(0), jobs(45))
+
+    def test_covering_a_stationary_piece_needs_fresh_visual_evidence(self):
+        def inventory(v):
+            return {
+                k: {
+                    "geometry": row,
+                    "flags": [],
+                    "scores": None,
+                    "visible": []
+                    if k == "post" and v["objects"]["wall"][1]
+                    else [[1, 1]],
+                }
+                for k, row in v["objects"].items()
+            }
+
+        def review(v, jobs, key, rejection, images, directory, n):
+            if not n:
+                return reply(key, n, [("wall", [0.25, 0, 0, 1, 1, 1, 0, 0])])
+            self.assertEqual(v["occlusions"], {"post": ["wall"]})
+            return reply(key, n) | {"occlusion_evidence": {"post": reason}}
+
+        with (
+            patch("shell_loop.inventory", side_effect=inventory),
+            patch("shell_loop.newly_hidden", return_value={"post": ["wall"]}),
+        ):
+            for reason in [" ", "The post sits entirely behind the repaired wall."]:
+                result = self.trial(review, "whole")
+                self.assertEqual(result["verified"], bool(reason.strip()))
+                self.assertIn("post", result["occlusions"])
+        before = inventory(self.view)
+        after = inventory(self.view)
+        after["post"] = after["post"] | {
+            "visible": [],
+            "geometry": ["box", 99, 0, 0, 1, 1, 1, 0, 0],
+        }
+        with self.assertRaisesRegex(ValueError, "disappeared"):
+            check_geometry(before, after)
+
+    def test_occlusion_identifies_the_actual_covering_piece(self):
+        v = {
+            "photo": 4,
+            "pose": [0, 1, 2, 0, 0, 1, 0],
+            "objects": {
+                "post": ["panel", 0, 0.5, -2, 0.5, 1, 0.2, 0, 0],
+                "partition": ["panel", 2, 0, 0, 1, 2, 0.2, 0, 0],
+            },
+        }
+        candidate = v | {
+            "objects": v["objects"] | {"partition": ["panel", 0, 0, 0, 1, 2, 0.2, 0, 0]}
+        }
+        before = {"post": {"visible": [[1, 1]]}}
+        after = {"post": {"visible": []}}
+        self.assertEqual(
+            newly_hidden(v, candidate, before, after), {"post": ["partition"]}
+        )
+
+        replaced = candidate | {
+            "objects": {
+                "post": v["objects"]["post"],
+                "new": candidate["objects"]["partition"],
+            }
+        }
+        self.assertEqual(
+            newly_hidden(candidate, replaced, after, after, {"post": ["partition"]}),
+            {"post": ["new"]},
+        )
+
+    def test_piece_packet_limits_context_and_uses_native_coordinates(self):
+        view = self.view | {"room": "Dining", "photo": 4, "wall_runs": []}
+        jobs = {
+            k: {"geometry": row, "visible": [[0, 0, 399, 299]], "flags": []}
+            for k, row in view["objects"].items()
+        }
+        jobs["far"]["geometry"] = ["roof", 30, 0, 0, 2, 0.12, 1, 0, 0]
+        data = request(view, jobs, "wall", None)
+        self.assertEqual(set(data["inventory"]), {"wall", "post"})
+        self.assertEqual(data["inventory"]["wall"][1], [0, 0, 1197, 959])
+        self.assertEqual(data["editable"], ["wall"])
+        self.assertIn("far", request(view, jobs, None, None)["inventory"])
+
+    def test_concealed_corner_gets_local_plan_and_hip_gets_verified_supports(self):
+        from object_agent import activate, observations
+
+        view = activate(observations(4), {}, "shell")
+        jobs = {
+            k: {"geometry": row, "visible": [], "flags": []}
+            for k, row in view["objects"].items()
+        }
+        corner = request(view, jobs, "shell.entryCorner", None)
+        self.assertIn([13, 0.32, 13, -11.5], corner["plan_walls"])
+        self.assertNotIn([6, -11.5, 6, -10.67], corner["plan_walls"])
+        hip = request(view, jobs, "p07.officehip", None)
+        self.assertEqual(len(hip["seated_beams"]), 10)  # Hip beam and nine rafters.
+        self.assertIn(["p07.hiprafter3", "p07.officehip"], hip["seated_beams"])
 
     def test_change_returns_to_affected_objects_then_scene(self):
         def review(v, jobs, key, rejection, images, directory, n):
