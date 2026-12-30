@@ -1,0 +1,89 @@
+room: Bath B
+camera: [29.878, 1.434, 1.132, 30.193, 1.165, -0.824, 87.48]
+evidence: >-
+  The back grout courses and two tile corners constrain wall width, pitch
+  and the direction of the screen. Joint fitting to the shower arm and screen
+  foot suggests a tiled recess about 1.91 m wide and 1.05 m deep, inside
+  the 2.2 m schematic room. Tile returns meet the screen at about 2.31 m.
+  The counter height is a prior. Its near end, the ceiling and the relation
+  of the basin to photo 11 are uncertain.
+objects:
+  1: [group, p06.upperBack, p06.upperLeft, p06.upperRight]
+  2: [p06.tiles, panel, 29.975, 0.014, -1.556, 1.91, 2.296, 0.082, 0]
+  3: [p06.leftwall, panel, 28.98, 0.014, -0.99, 1.05, 2.296, 0.08, 90]
+  4: [group, p06.highHook, p06.lowHook]
+  5: [p06.woodRight, panel, 30.97, 0.014, -0.99, 1.05, 2.296, 0.08, -90]
+  6: [p06.vanityWall, panel, 30.97, 0.014, 0.53, 1.99, 2.296, 0.08, -90]
+  7: [p06.screen, glass, 30.48, 0.029, -0.465, 0.9, 2.315, 0.012, 0]
+  8: [p06.screenRail, beam, 30.48, 0.014, -0.465, 0.9, 0.015, 0.024, 0]
+  9: [p06.rainHead, panel, 30.55, 2.201, -1.06, 0.31, 0.018, 0.31, 0]
+  10: [p06.arm, beam, 30.74, 2.236, -1.06, 0.38, 0.025, 0.025, 0]
+  11: [group, p06.mixer, p06.handset, p06.valve]
+  12: [p06.hose, cylinder, 30.84, 0.24, -1.09, 0.016, 0.62, 0.016, 0]
+  13: [p06.showerFloor, panel, 29.975, -0.066, -0.99, 1.91, 0.08, 1.05, 0]
+  14: [bathB.floor, panel, 29.975, -0.066, 0.53, 1.91, 0.08, 1.99, 0]
+  15: [p06.counter, panel, 30.59, 0.815, 0.35, 1.4, 0.035, 0.68, -90]
+  16: [p06.basin, basin, 30.565, 0.85, 0.26, 0.52, 0.135, 0.43, -90]
+  17: [p06.tap, tap, 30.851, 0.85, -0.19, 0.083, 0.345, 0.158, -90]
+  18: [p06.mirror, mirror, 30.905, 0.95, 0.4, 1.15, 0.9, 0.032, -90]
+  19: [p06.handTowel, panel, 30.909, 1.214, -0.39, 0.107, 0.183, 0.032, -90]
+  20: [p06.soap, cylinder, 30.795, 0.85, -0.304, 0.055, 0.117, 0.055, 0]
+  21: [group, p06.shelf, p06.endPanel, p06.divider]
+  22: [p06.basket, box, 30.583, 0.334, -0.088, 0.39, 0.399, 0.448, -90]
+  23: [group, p06.towelTop, p06.towelBottom]
+  24: [p06.upperBack, panel, 29.975, 2.31, -1.556, 1.91, 0.78, 0.082, 0]
+  25: [p06.upperLeft, panel, 28.98, 2.31, 0, 3.03, 0.78, 0.08, 90]
+  26: [p06.upperRight, panel, 30.97, 2.31, 0, 3.03, 0.78, 0.08, -90]
+  27: [p06.highHook, cylinder, 29.049, 2.001, -0.914, 0.019, 0.058, 0.019, 0, 90]
+  28: [p06.lowHook, cylinder, 29.049, 1.79, -0.914, 0.019, 0.058, 0.019, 0, 90]
+  29: [p06.mixer, cylinder, 30.871, 0.819, -1.1, 0.039, 0.143, 0.039, 0, 90]
+  30: [p06.handset, cylinder, 30.827, 0.88, -1.085, 0.03, 0.225, 0.03, 0]
+  31: [p06.valve, cylinder, 30.87, 1.045, -1.08, 0.037, 0.119, 0.037, 0, 90]
+  32: [p06.shelf, panel, 30.601, 0.3, 0.35, 1.364, 0.034, 0.614, -90]
+  33: [p06.endPanel, panel, 30.601, 0.334, -0.315, 0.034, 0.481, 0.614, -90]
+  34: [p06.divider, panel, 30.601, 0.334, 0.575, 0.034, 0.481, 0.614, -90]
+  35: [p06.towelTop, pillow, 30.568, 0.53, 0.335, 0.409, 0.202, 0.45, -90]
+  36: [p06.towelBottom, pillow, 30.568, 0.334, 0.335, 0.409, 0.196, 0.45, -90]
+  37: [p06.wallChannel, beam, 30.918, 0.014, -0.465, 0.024, 2.33, 0.031, 0]
+  38: [p06.pump, cylinder, 30.795, 0.967, -0.304, 0.015, 0.041, 0.015, 0]
+  39: [p06.armPlate, cylinder, 30.919, 2.237, -1.06, 0.079, 0.022, 0.079, 0, 90]
+  40: [p06.drain, cylinder, 30.565, 0.956, 0.26, 0.043, 0.005, 0.043, 0]
+  41: [p06.armElbow, cylinder, 30.55, 2.219, -1.06, 0.027, 0.035, 0.027, 0]
+extras:
+  24: [Paint over marble, [35, 0, 278, 0, 278, 77, 36, 63]]
+  25: [Paint over left shower wall, [0, 0, 35, 0, 36, 63, 0, 43]]
+  26: [Paint over right wall, [278, 0, 400, 0, 400, 34, 278, 77]]
+  27: [Upper hook, [9, 77, 18, 82]]
+  28: [Lower hook, [10, 95, 21, 99]]
+  29: [Mixer body, [279, 165, 294, 172]]
+  30: [Hand shower, [283, 147, 294, 167]]
+  31: [Hand shower mount, [286, 147, 306, 151]]
+  32: [Shelf base, [225, 229, 243, 224, 313, 291, 303, 300, 279, 300]]
+  33: [Shelf back end, [228, 198, 244, 209, 243, 229, 225, 229]]
+  34: [Shelf intermediate divider, [303, 262, 314, 272, 303, 300, 288, 300]]
+  35: [Dark towel, [268, 235, 303, 262, 295, 265, 283, 263, 267, 252]]
+  36: [Light towel, [267, 252, 295, 265, 292, 275, 282, 276, 259, 265]]
+  37: [Screen wall channel, [356, 46, 363, 47, 327, 188, 324, 188]]
+  38: [Dispenser pump, [319, 178, 328, 184]]
+  39: [Shower arm escutcheon, [305, 69, 313, 77]]
+  40: [Basin drain, [333, 211, 351, 217]]
+  41: [Rain head connector, [247, 67, 253, 71]]
+parents:
+  p06.highHook: p06.leftwall
+  p06.lowHook: p06.leftwall
+  p06.screenRail: p06.screen
+  p06.wallChannel: p06.screen
+  p06.armPlate: p06.arm
+  p06.armElbow: p06.arm
+  p06.rainHead: p06.arm
+  p06.hose: p06.mixer
+  p06.basin: p06.counter
+  p06.tap: p06.counter
+  p06.drain: p06.basin
+  p06.soap: p06.counter
+  p06.pump: p06.soap
+  p06.endPanel: p06.shelf
+  p06.divider: p06.shelf
+  p06.basket: p06.shelf
+  p06.towelTop: p06.towelBottom
+  p06.towelBottom: p06.shelf

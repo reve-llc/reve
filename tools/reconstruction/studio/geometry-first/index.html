@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Villa Jambo · Geometry studio</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="comparison.css" />
+  </head>
+  <body>
+    <header>
+      <div>
+        <small>Inspection studio &nbsp; / &nbsp; 1018</small>
+        <h1>Villa Jambo</h1>
+      </div>
+      <nav>
+        <button id="results">Results</button
+        ><button id="walk">Walk in 3D ↗</button>
+      </nav>
+    </header>
+    <main>
+      <p id="loading" role="status">Loading survey…</p>
+      <section id="content" hidden>
+        <div id="film" aria-label="Photographs"></div>
+        <div class="bar">
+          <h2 id="heading"></h2>
+          <div class="tools">
+            <select aria-label="Comparison mode" id="mode">
+              <option>Side by side</option>
+              <option>Split</option>
+              <option>Overlay</option>
+              <option>Difference</option>
+            </select>
+            <input
+              id="amount"
+              type="range"
+              aria-label="Split or opacity"
+              hidden
+            />
+            <label
+              ><input type="checkbox" id="dims" checked /> Dimensions</label
+            >
+            <label><input type="checkbox" id="marks" checked /> Outline</label>
+          </div>
+        </div>
+        <div id="stages"></div>
+        <div id="panes"></div>
+        <section id="tour" hidden>
+          <canvas></canvas>
+          <div class="bar">
+            <span>Drag to look · WASD to move · Tap an object to inspect</span>
+            <div>
+              <button data-step="-1,0">←</button
+              ><button data-step="0,-1">↑</button
+              ><button data-step="0,1">↓</button
+              ><button data-step="1,0">→</button>
+            </div>
+          </div>
+        </section>
+        <div id="details">
+          <article>
+            <small>Object inspection</small
+            ><select id="objects" aria-label="Object"></select>
+            <div id="object"></div>
+          </article>
+          <article>
+            <small>Field measurements</small
+            ><select id="measure" aria-label="Dimension"></select>
+            <div id="survey"></div>
+          </article>
+          <article>
+            <small>Camera and evidence</small>
+            <div id="camera"></div>
+          </article>
+        </div>
+      </section>
+    </main>
+    <dialog>
+      <button id="close">Close</button><small>Geometry first · 10 rounds</small>
+      <h2>Workflow comparison</h2>
+      <div id="scores"></div>
+    </dialog>
+    <script type="module" src="comparison.js"></script>
+  </body>
+</html>

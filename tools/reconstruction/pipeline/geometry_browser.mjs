@@ -1,0 +1,128 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { existsSync } from "node:fs";
+const browser = await chromium.launch({
+  executablePath: ["/usr/bin/google-chrome", "/usr/bin/chromium"].find(
+    existsSync,
+  ),
+  args: [
+    "--enable-unsafe-swiftshader",
+    "--use-angle=swiftshader",
+    "--disable-dev-shm-usage",
+  ],
+});
+try {
+  for (const [width, height] of [
+    [1440, 960],
+    [390, 844],
+  ]) {
+    const page = await browser.newPage({
+      viewport: { width, height },
+      hasTouch: width === 390,
+    });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => {
+      if (m.type() === "error") errors.push(m.text().slice(0, 100));
+    });
+    await page.route("http://localhost/**", (route) =>
+      route.fulfill({
+        path: "dist/geometry-first" + new URL(route.request().url()).pathname,
+      }),
+    );
+    await page.goto("http://localhost/index.html");
+    await page.waitForSelector("#content");
+    if (process.env.PREVIEW)
+      await page.screenshot({ path: "/tmp/villa-" + width + ".png" });
+    for (let i = 1; i <= 14; i++) {
+      await page
+        .locator("#film button")
+        .nth(i - 1)
+        .click();
+      assert.equal(await page.locator("figure").count(), 2);
+      assert.ok((await page.locator("#objects option").count()) >= 22);
+      await page.evaluate(async () =>
+        Promise.all([...document.images].map((img) => img.decode())),
+      );
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+    }
+    for (const mode of ["Split", "Overlay", "Difference", "Side by side"]) {
+      await page.selectOption("#mode", mode);
+      assert.equal(
+        await page.locator("figure").count(),
+        mode === "Side by side" ? 2 : 1,
+      );
+    }
+    for (const key of ["existing", "independent", "reconciled", "final"]) {
+      await page.selectOption("#stages select:last-child", key);
+      await page.evaluate(() => document.images[1].decode());
+    }
+    await page.selectOption("#objects", "4");
+    await page.selectOption("#measure", "1");
+    await page.click("#results");
+    assert.equal(
+      await page
+        .locator("dialog table:last-of-type")
+        .last()
+        .locator("tr")
+        .count(),
+      15,
+    );
+    await page.click("#close");
+    await page.click("#walk");
+    await page.waitForSelector("#tour canvas", { timeout: 60000 });
+    const before = await page.locator("canvas").evaluate((c) => c.toDataURL());
+    assert.ok(before.length > 30000);
+    await page.keyboard.press("w");
+    assert.notEqual(
+      await page.locator("canvas").evaluate((c) => c.toDataURL()),
+      before,
+    );
+    await page.click("#walk");
+    assert.ok(await page.isVisible("#panes"));
+    if (width === 1440) {
+      // Verify every walkthrough entry reproduces the final capture, including the movable leaf.
+      const differences = await page.evaluate(async () => {
+        const { Viewer } = await import("./renderer.js");
+        const data = await (await fetch("comparison.json")).json();
+        const canvas = document.createElement("canvas"),
+          viewer = new Viewer(canvas);
+        const grid = document.createElement("canvas");
+        grid.width = 80;
+        grid.height = 60;
+        const ctx = grid.getContext("2d", { willReadFrequently: true });
+        const sample = (image) => {
+          ctx.drawImage(image, 0, 0, 80, 60);
+          return ctx.getImageData(0, 0, 80, 60).data;
+        };
+        const errors = [];
+        for (const v of Object.values(data.views)) {
+          const image = new Image();
+          image.src = "final-" + v.photo + ".webp";
+          await image.decode();
+          await viewer.load(data, v, "final");
+          const a = sample(image),
+            b = sample(canvas);
+          errors.push(
+            a.reduce((sum, n, j) => sum + Math.abs(n - b[j]), 0) / a.length,
+          );
+        }
+        viewer.renderer.dispose();
+        return errors;
+      });
+      assert.ok(
+        differences.every((d) => d < 5),
+        JSON.stringify(differences),
+      );
+    }
+    assert.deepEqual(errors, []);
+    await page.close();
+    console.log("Checked", width, height);
+  }
+} finally {
+  await browser.close();
+}

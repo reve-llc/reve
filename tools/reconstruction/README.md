@@ -24,6 +24,28 @@ Use **Inspect in studio** for an overlay, or open **Studio** to use the floor ma
 
 Click a photo polygon, rendered surface or footprint. P denotes a photo observation and R denotes a rendered match. Use the granularity control for individual components. Positions are XYZ metres, with Y up and the front of a zero-yaw camera facing −Z. Camera angles and yaw adjustments are radians. Registry profiles show local axes and final yaw in degrees. **Region** draws a rectangular flag. Feedback stays in this browser on this origin until exported. Use **Targets & export** to download a job. Multiple flags for one photograph remain in the job. The latest rectangle for each view supplies its numerical crop.
 
+## Geometry-first comparison
+
+Use the [geometry-first skill](skills/geometry-first/SKILL.md) for the second workflow. Build the accepted control as described above. Keep `dist/after` and the review stamps intact. The comparison checks source, pose, capture, ID and review fingerprints before presenting revision `8001003`. A mismatched graphics stack may require the original accepted build.
+
+```sh
+npm run geometry-first
+npm run test:geometry-first
+npm run studio
+```
+
+Open [the comparison](http://127.0.0.1:8087/geometry-first/). The self-contained export lives in `dist/geometry-first/`. Select two stages, change the comparison mode and click a marked region. Repeated clicks cycle overlapping marks. Green shows the original outline and gold shows the projected independent measurements. Walk in 3D loads the same reconciled model as the final capture. Drag to look around and use WASD or the direction buttons. Change photos to jump to another room. Movement is free and can pass through walls.
+
+### Revisions and assumptions
+
+The command `.venv/bin/python pipeline/cli.py geometry-first --rounds N` stops at a **total** of N rounds. The default is ten. Repeating the command reuses matching checkpoints and regenerates the inspection export. Independent revisions and six-object wave checkpoints live under `.work/geometry-first/NN/<input digest>/`. The shared directory contains the round 8 lock, round 9 finishes and round 10 scores. The old optimizer's resume command and checkpoint are separate.
+
+- The [14 input scenes](properties/1018/geometry/) contain independent camera priors, architectural estimates and assignments for all 421 existing marks, plus inferred geometry and additional observations. Local numerical agents fit one editable construction each, with attached parts attributed to their parent. The solver uses original photo landmarks and lines, calibrated rays, support constraints and Embree visibility against the same primitives as Three.js. The diagnostic masks use the native photo aspect ratio. Completed waves are resumable without another model provider.
+- Rounds 1–2 fit camera and architecture. Rounds 3–4 fit larger furniture, 5–6 fit details, 7 rechecks all independent views. In round 8 the coordinator compares the strongest observed geometry and a visibility-weighted consensus with camera refinement. It scores both full scenes using all views and gives extra weight to the weakest view. A seal guards the selected geometry and cameras during appearance tuning. Round 9 samples marked surfaces. Round 10 estimates exposure, renders shadows and approximate reflections, and measures all cameras.
+- The nominal room rectangles total 149.54 m² excluding entrance, terrace and pool. That is a consistency check against the listing's 150 m². The plan has uncertain connections and overlapping areas. Architectural ranges are heuristic margins of 10% or 22% depending on landmark coverage, with a minimum of 0.05 in the stated units. The calibration points also contribute to evaluation. These estimates cannot establish survey accuracy.
+- The entrance inset registers against the hall door. The two door states share slab dimensions. The laundry is shifted clear of the porch. Baths and laundry remain provisional insets. Photos 6 and 11 suggest opposing vanity locations. The reflected door in 11 and turquoise area in 14 remain unresolved. Roof intersections, small fittings and truncated furniture can still disagree across views.
+- **Paired depth IoU** compares original annotations grouped by registry link against visible surfaces from each workflow. **Silhouette IoU** includes all original marks, using the frozen manual render outlines for the control and visible geometry for the new workflow. Missing includes transparent screens skipped by the depth pass. Possible occlusion means less than 35% of the expected area. Projected errors use the 400 × 300 grid except for native landmark pixels. Architecture measures the fraction of annotated line pixels within three grid pixels of a render edge. Texture, shadow, RGB and luminance are image proxies. Results use per-photo means. Added observations do not enter the paired score.
+
 ## Local pipeline
 
 Run `.venv/bin/python pipeline/cli.py COMMAND` from this directory.

@@ -1,0 +1,132 @@
+room: Living
+camera: [6.992, 1.711, -5.373, 9.149, 1.817, 1.286, 53.28]
+evidence: >-
+  Rear passage jambs, the dining eave and the two fan hubs constrain the long
+  view. A near-level lens and 1.6 m eye height above the floor put the sofa's
+  near corner at about (9.8, -2.8). The kitchen ridge is less certain than the
+  jambs. The chair feet and rug give the coffee table its floor plane. The TV
+  is nearly edge-on. Its width, the cropped chest and the hidden ends of the
+  dining chairs have weak depth constraints. The distant passage is untraced.
+objects:
+  1: [living.sofa, sofa, 9.31, 0.11, -0.96, 3.15, 0.85, 0.96, -90]
+  2: [living.chaise, pillow, 8.15, 0.11, -2.00, 1.07, 0.465, 1.36, -90]
+  3: [living.arm, pillow, 9.29, 0.11, -2.47, 0.21, 0.745, 1.02, -90]
+  4: [living.pillow1, pillow, 9.03, 0.57, 0.03, 0.445, 0.38, 0.17, -105]
+  5: [living.chair, chair, 7.59, 0.11, 0.53, 0.69, 0.88, 0.76, 177]
+  6: [living.rug, rug, 8.16, 0.11, -0.77, 1.72, 0.016, 2.07, 0]
+  7: [living.coffee, table, 7.89, 0.126, -0.83, 1.25, 0.381, 0.61, 90]
+  8: [living.tableplant, plant, 7.855, 0.507, -0.68, 0.28, 0.256, 0.28, 0]
+  9: [living.tv, tv, 6.238, 0.65, -1.44, 1.64, 1.075, 0.062, 90]
+  10: [living.media, shelf, 6.27, 0.11, -1.60, 1.93, 0.54, 0.445, 90]
+  11: [living.mediaplant, plant, 6.41, 0.65, -1.85, 0.12, 0.202, 0.12, 0]
+  12: [living.chest, drawers, 10.82, 0.11, -2.84, 0.865, 1.035, 0.45, 180]
+  13: [living.orchidstand, table, 10.197, 0.11, -2.23, 0.42, 0.55, 0.42, 0]
+  14: [living.orchid, plant, 10.197, 0.66, -2.23, 0.54, 0.595, 0.31, 0]
+  15: [living.light, cylinder, 10.372, 2.294, -2.102, 0.132, 0.209, 0.132, 0]
+  16: [entry.console, shelf, 11.997, 0.11, 2.35, 1.57, 0.969, 0.36, 180]
+  17: [entry.mirror, mirror, 11.877, 1.169, 2.54, 0.761, 0.766, 0.033, 180]
+  18: [entry.consolelamp, lamp, 11.362, 1.079, 2.331, 0.278, 0.49, 0.278, 180]
+  19: [entry.partition, box, 10.5, 0.11, -2.055, 0.85, 4.037, 0.14, -90]
+  20: [kitchen.passage, frame, 8.243, 0.11, 8.041, 0.93, 3.37, 0.14, 180]
+  21: [kitchen.island, drawers, 9.965, 0.11, 4.914, 2.13, 0.89, 1.018, 0]
+  22: [group, kitchen.stool1, kitchen.stool2, kitchen.stool3]
+  23: [kitchen.fridge, box, 9.528, 0.11, 7.619, 0.86, 2.03, 0.695, 180]
+  24: [kitchen.shelf, panel, 11.395, 1.567, 7.845, 2.805, 0.068, 0.291, 180]
+  25: [kitchen.counter, drawers, 11.48, 0.11, 7.65, 2.95, 0.916, 0.696, 180]
+  26: [kitchen.tap, tap, 10.909, 1.026, 7.721, 0.106, 0.34, 0.229, 180]
+  27: [dining.table, table, 7.046, 0.11, 4.27, 0.802, 0.751, 1.561, 0]
+  28: [group, dining.north, dining.south, dining.east, dining.west]
+  29: [dining.hutch, drawers, 7.154, 0.11, 7.672, 1.044, 0.882, 0.545, 180]
+  30: [dining.microwave, box, 7.154, 0.992, 7.632, 0.674, 0.342, 0.433, 180]
+  31: [dining.plants, panel, 7.019, 1.544, 7.819, 1.451, 0.05, 0.272, 180]
+  32: [living.fan, fan, 8.439, 2.86, -1.542, 1.328, 0.653, 1.328, 23]
+  33: [kitchen.fan, fan, 8.303, 2.803, 4.993, 1.31, 0.701, 1.31, 8]
+  34: [group, main.roof1, view10.rafter1, view10.rafter2, view10.rafter3, view10.rafter4, view10.rafter5, view10.rafter6, view10.rafter7]
+  35: [view10.drape, curtain, 6.18, 0.11, -2.69, 0.761, 2.776, 0.14, 90]
+  36: [view10.curtain, curtain, 6.129, 0.11, 1.551, 0.824, 2.73, 0.178, 90]
+  37: [main.floor, box, 9.5, 0, 0.575, 7, 0.11, 15.05, 0]
+  38: [kitchen.stool1, stool, 9.284, 0.11, 3.954, 0.51, 0.951, 0.473, 0]
+  39: [kitchen.stool2, stool, 9.98, 0.11, 3.954, 0.51, 0.951, 0.473, 0]
+  40: [kitchen.stool3, stool, 10.676, 0.11, 3.954, 0.51, 0.951, 0.473, 0]
+  41: [dining.north, chair, 7.045, 0.11, 3.157, 0.548, 0.937, 0.51, 0]
+  42: [dining.south, chair, 7.045, 0.11, 5.372, 0.548, 0.937, 0.51, 180]
+  43: [dining.east, chair, 7.715, 0.11, 4.27, 0.505, 0.914, 0.479, -90]
+  44: [dining.west, chair, 6.382, 0.11, 4.27, 0.505, 0.914, 0.479, 90]
+  45: [kitchen.top, panel, 9.965, 1.00, 4.914, 2.17, 0.047, 1.052, 0]
+  46: [living.pillow2, pillow, 9.124, 0.56, 0.308, 0.444, 0.454, 0.166, -107]
+  47: [view10.photo, panel, 12.286, 1.079, 2.335, 0.184, 0.175, 0.026, 180]
+  48: [view10.vase, cylinder, 12.521, 1.079, 2.331, 0.105, 0.198, 0.105, 0]
+  49: [view10.chestplant, plant, 10.581, 1.145, -2.896, 0.292, 0.281, 0.271, 0]
+  50: [view10.plant, plant, 11.701, 0.23, 0.897, 0.409, 0.653, 0.438, 0]
+  51: [view10.switch, panel, 10.423, 1.219, -1.796, 0.135, 0.091, 0.017, -90]
+  52: [view10.outlet, panel, 10.423, 0.338, -1.788, 0.135, 0.081, 0.017, -90]
+  53: [main.roof1, roof, 8.325, 3.55, 0.575, 4.86, 0.1, 15.05, 0, 16.8]
+  54: [main.roof2, roof, 11.825, 3.55, 0.575, 2.74, 0.1, 15.05, 0, -30.8]
+  55: [view10.rafter1, beam, 8.325, 3.41, -1.51, 4.86, 0.141, 0.077, 0, 16.8]
+  56: [view10.rafter2, beam, 8.325, 3.41, -0.64, 4.86, 0.141, 0.077, 0, 16.8]
+  57: [view10.rafter3, beam, 8.325, 3.41, 0.23, 4.86, 0.141, 0.077, 0, 16.8]
+  58: [view10.rafter4, beam, 8.325, 3.41, 1.1, 4.86, 0.141, 0.077, 0, 16.8]
+  59: [view10.rafter5, beam, 8.325, 3.41, 1.97, 4.86, 0.141, 0.077, 0, 16.8]
+  60: [view10.rafter6, beam, 8.325, 3.41, 2.84, 4.86, 0.141, 0.077, 0, 16.8]
+  61: [view10.rafter7, beam, 8.325, 3.41, 3.71, 4.86, 0.141, 0.077, 0, 16.8]
+  62: [kitchen.rear, box, 10.85, 0.11, 8.085, 4.3, 3.47, 0.14, 180]
+  63: [dining.rear, box, 6.9, 0.11, 8.085, 1.8, 2.875, 0.14, 180]
+  64: [kitchen.pier, box, 11.29, 0.11, 3.104, 0.99, 3.795, 0.14, -90]
+  65: [view10.consolewall, box, 12.14, 0.11, 2.622, 1.72, 3.269, 0.129, 180]
+  66: [view10.shelfplant, plant, 11.714, 1.635, 7.831, 0.304, 0.24, 0.28, 0]
+  67: [view10.diningplant, plant, 6.627, 1.594, 7.827, 0.255, 0.249, 0.235, 0]
+  68: [view10.fridgeline, panel, 9.528, 1.422, 7.268, 0.84, 0.044, 0.017, 180]
+extras:
+  38: [Rightmost stool, [215, 171, 232, 208]]
+  39: [Centre stool, [198, 170, 213, 206]]
+  40: [Leftmost stool, [181, 168, 196, 205]]
+  41: [Near dining chair, [278, 181, 298, 221]]
+  42: [Far dining chair back, [282, 178, 297, 183]]
+  43: [Left dining chair, [268, 178, 278, 211]]
+  44: [Right dining chair, [301, 181, 311, 219]]
+  45: [Island slab, [176, 171, 242, 176]]
+  46: [Far cream cushion, [166, 194, 182, 216]]
+  47: [Framed photograph on console, [118, 167, 124, 172]]
+  48: [Small vase on console, [113, 165, 117, 172]]
+  49: [Plant on chest, [0, 176, 13, 195]]
+  50: [Plant by threshold, [89, 176, 104, 202]]
+  51: [Light switch, [69, 176, 75, 182]]
+  52: [Low socket, [68, 211, 74, 217]]
+  53: [Long roof plane, []]
+  54: [Short roof plane, []]
+  55: [Rafter one, []]
+  56: [Rafter two, []]
+  57: [Rafter three, []]
+  58: [Rafter four, []]
+  59: [Rafter five, []]
+  60: [Rafter six, []]
+  61: [Rafter seven, []]
+  62: [Wall behind refrigerator, [176, 108, 249, 144]]
+  63: [Dining end wall, [271, 131, 305, 152]]
+  64: [Kitchen return, []]
+  65: [Console wall, []]
+  66: [Plant on kitchen shelf, [186, 149, 195, 156]]
+  67: [Plant on dining shelf, [300, 151, 305, 160]]
+  68: [Fridge door separation, [226, 163, 243, 165]]
+parents:
+  living.arm: living.sofa
+  living.chaise: living.sofa
+  living.pillow1: living.sofa
+  living.pillow2: living.sofa
+  living.tableplant: living.coffee
+  living.orchid: living.orchidstand
+  living.tv: living.media
+  living.mediaplant: living.media
+  living.light: entry.partition
+  entry.consolelamp: entry.console
+  view10.vase: entry.console
+  view10.photo: entry.console
+  view10.switch: entry.partition
+  view10.outlet: entry.partition
+  view10.chestplant: living.chest
+  view10.fridgeline: kitchen.fridge
+  view10.diningplant: dining.plants
+  view10.shelfplant: kitchen.shelf
+  kitchen.top: kitchen.island
+  kitchen.tap: kitchen.counter
+  dining.microwave: dining.hutch

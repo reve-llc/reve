@@ -1,0 +1,131 @@
+room: Dining
+camera: [6.48, 1.49, 7.14, 8.79, 1.29, 2.71, 77.9]
+evidence: >-
+  The island worktop and drawer edges give two vanishing directions.
+  The table corners back-project to roughly 0.9 by 1.4 m at a top height
+  of 0.86 m on the layout datum. The fan drops and office return constrain
+  roof height. The table landmark called near appears on the far edge,
+  so its depth is uncertain. The partition hides the rear door jamb,
+  the island obscures the stool feet and the curtains conceal window widths.
+objects:
+  1: [dining.table, table, 7.085, 0.11, 4.31, 0.87, 0.75, 1.47, 0]
+  2: [group, dining.south, dining.west, dining.north, dining.east]
+  3: [dining.south, chair, 7.095, 0.11, 5.16, 0.55, 0.88, 0.54, 180]
+  4: [dining.west, chair, 6.49, 0.11, 4.5, 0.5, 0.9, 0.52, 98]
+  5: [dining.north, chair, 7.09, 0.11, 3.42, 0.5, 0.89, 0.51, 0]
+  6: [dining.east, chair, 7.68, 0.11, 4.29, 0.5, 0.9, 0.55, -93]
+  7: [dining.bowl, basin, 7.09, 0.86, 4.34, 0.53, 0.12, 0.5, 0]
+  8: [kitchen.island, drawers, 9.965, 0.11, 4.909, 2.15, 0.892, 1.022, 0]
+  9: [kitchen.top, panel, 9.965, 1.002, 4.914, 2.17, 0.045, 1.06, 0]
+  10: [kitchen.drawers, drawers, 9.965, 0.195, 5.43, 2.1, 0.804, 0.02, 0]
+  11: [kitchen.hob, box, 10.16, 1.047, 4.98, 0.91, 0.065, 0.49, 0]
+  12: [kitchen.stool1, stool, 9.18, 0.11, 4.15, 0.48, 1.01, 0.48, 0]
+  13: [kitchen.oven, box, 12.62, 0.11, 4.765, 0.625, 1.92, 0.64, -90]
+  14: [kitchen.ovenface, tv, 12.287, 0.72, 4.765, 0.599, 0.64, 0.027, -90]
+  15: [kitchen.tall, box, 12.62, 0.11, 4.28, 0.345, 1.84, 0.64, -90]
+  16: [kitchen.siderack, panel, 12.78, 1.815, 6.17, 2.17, 0.05, 0.33, -90]
+  17: [kitchen.sidemixer, cylinder, 12.6, 0.99, 5.36, 0.29, 0.31, 0.28, -90]
+  18: [entry.door, door, 12.945, 0.21, 1.235, 1.73, 2.235, 0.069, -90]
+  19: [entry.pull, cylinder, 12.872, 1.01, 1.59, 0.033, 0.64, 0.033, 0]
+  20: [entry.side, door, 10.48, 0.11, -1.17, 0.92, 2.18, 0.055, -83]
+  21: [group, entry.bench, entry.leg1, entry.leg2]
+  22: [entry.lamp, lamp, 12.43, 0.11, 0.65, 0.41, 1.63, 0.41, 0]
+  23: [living.sofa, sofa, 9.27, 0.11, -0.19, 2.99, 0.84, 0.98, -90]
+  24: [office.shelves, shelf, 9.45, 0.11, -4.72, 1.84, 1.95, 0.38, 0]
+  25: [group, office.broadleaf, office.topiary, office.palm]
+  26: [office.desk, table, 6.93, 0.11, -4.06, 1.58, 0.73, 0.68, 0]
+  27: [office.chair, chair, 6.91, 0.11, -4.65, 0.62, 1.15, 0.61, 0]
+  28: [office.guitar, basin, 8.38, 0.11, -5.7, 0.35, 0.49, 0.14, 0]
+  29: [office.window, window, 6.99, 1, -6.95, 0.76, 1.38, 0.08, 0]
+  30: [group, dining.curtain.north, dining.curtain.front, living.drape]
+  31: [kitchen.fan, fan, 8.303, 2.815, 4.993, 1.28, 0.62, 1.28, -32]
+  32: [living.fan, fan, 8.439, 2.91, -1.542, 1.27, 0.58, 1.27, 8]
+  33: [p04.frontbeam, beam, 8.325, 3.394, 5.03, 4.86, 0.15, 0.1, 0, 16.8]
+  34: [p04.rafter, beam, 11.825, 3.39, 4.31, 2.74, 0.15, 0.099, 0, -30.8]
+  35: [main.floor, box, 9.5, 0, 0.575, 7, 0.11, 15.05, 0]
+  36: [kitchen.stool2, stool, 9.965, 0.11, 4.15, 0.48, 1.01, 0.48, 0]
+  37: [kitchen.stool3, stool, 10.75, 0.11, 4.15, 0.48, 1.01, 0.48, 0]
+  38: [group, dining.table]
+  39: [kitchen.drawerfront, panel, 9.269, 0.78, 5.444, 0.678, 0.211, 0.008, 0]
+  40: [entry.benchwall, panel, 11.73, 0.11, 0.29, 2.58, 2.72, 0.13, 0]
+  41: [office.fan, fan, 8.25, 2.836, -5.49, 1.04, 0.58, 1.04, 6]
+  42: [office.musicstand, panel, 7.98, 0.812, -5.19, 0.57, 0.226, 0.037, 0]
+  43: [office.guitarneck, box, 8.385, 0.6, -5.7, 0.07, 0.59, 0.059, 0]
+  44: [office.broadleaf, plant, 8.716, 2.06, -4.72, 0.59, 0.59, 0.41, 0]
+  45: [office.topiary, plant, 9.453, 2.06, -4.72, 0.27, 0.43, 0.28, 0]
+  46: [office.palm, plant, 10.056, 2.06, -4.72, 0.47, 0.51, 0.45, 0]
+  47: [dining.curtain.north, curtain, 6.09, 0.11, 5.89, 1.15, 2.69, 0.104, 90]
+  48: [dining.curtain.front, curtain, 6.09, 0.11, 3.14, 0.74, 2.69, 0.125, 90]
+  49: [living.drape, curtain, 6.09, 0.11, -0.16, 0.67, 2.69, 0.125, 90]
+  50: [living.chaise, sofa, 8.122, 0.11, -1.185, 1.315, 0.57, 0.94, 0]
+  51: [main.roof1, roof, 8.325, 3.55, 0.575, 4.86, 0.1, 15.05, 0, 16.8]
+  52: [main.roof2, roof, 11.825, 3.55, 0.575, 2.74, 0.1, 15.05, 0, -30.8]
+  53: [kitchen.east, panel, 13, 0.11, 5.13, 5.94, 2.74, 0.1, -90]
+  54: [kitchen.pier, panel, 11.28, 0.11, 3.12, 1.02, 3.58, 0.1, -90]
+  55: [p04.officeback, panel, 8.936, 0.11, -6.95, 3.132, 2.81, 0.12, 0]
+  56: [p04.officereturn, panel, 10.5, 0.11, -4.29, 5.32, 3.97, 0.13, 90]
+  57: [kitchen.return, drawers, 12.62, 0.11, 6.17, 2.17, 0.88, 0.64, -90]
+  58: [office.musicpole, cylinder, 7.98, 0.11, -5.19, 0.041, 0.702, 0.041, 0]
+  59: [entry.bench, box, 11.43, 0.535, 0.575, 1.46, 0.055, 0.44, 0]
+  60: [entry.leg1, box, 10.865, 0.11, 0.575, 0.06, 0.425, 0.415, 0]
+  61: [entry.leg2, box, 11.995, 0.11, 0.575, 0.06, 0.425, 0.415, 0]
+  62: [kitchen.rafter2, beam, 8.325, 3.40, 4.12, 4.86, 0.14, 0.085, 0, 16.8]
+  63: [kitchen.rafter1, beam, 8.325, 3.40, 3.21, 4.86, 0.14, 0.085, 0, 16.8]
+  64: [view10.rafter5, beam, 8.325, 3.40, 2.3, 4.86, 0.14, 0.085, 0, 16.8]
+  65: [view10.rafter4, beam, 8.325, 3.40, 1.39, 4.86, 0.14, 0.085, 0, 16.8]
+  66: [view10.rafter3, beam, 8.325, 3.40, 0.48, 4.86, 0.14, 0.085, 0, 16.8]
+  67: [view10.rafter2, beam, 8.325, 3.40, -0.43, 4.86, 0.14, 0.085, 0, 16.8]
+  68: [view10.rafter1, beam, 8.325, 3.40, -1.34, 4.86, 0.14, 0.085, 0, 16.8]
+  69: [office.rafter1, beam, 8.325, 3.40, -2.25, 4.86, 0.14, 0.085, 0, 16.8]
+  70: [office.rafter2, beam, 8.325, 3.40, -3.16, 4.86, 0.14, 0.085, 0, 16.8]
+  71: [office.rafter3, beam, 8.325, 3.40, -4.07, 4.86, 0.14, 0.085, 0, 16.8]
+  72: [office.rafter4, beam, 8.325, 3.40, -4.98, 4.86, 0.14, 0.085, 0, 16.8]
+  73: [office.rafter5, beam, 8.325, 3.40, -5.89, 4.86, 0.14, 0.085, 0, 16.8]
+extras:
+  42: [Music stand, [122, 148, 131, 152]]
+  43: [Guitar neck, [132, 145, 134, 154]]
+  44: [Broad-leaf divider plant, [150, 123, 164, 133]]
+  45: [Middle divider plant, [167, 126, 173, 133]]
+  46: [Right divider plant, [175, 124, 188, 133]]
+  47: [Nearest drape, [0, 0, 39, 300]]
+  48: [Dining drape, [45, 59, 83, 239]]
+  49: [Living drape, [69, 98, 78, 167]]
+  50: [Sofa chaise, [119, 164, 157, 171]]
+  51: [West roof, []]
+  52: [East roof, []]
+  53: [Kitchen appliance wall, [335, 80, 400, 125]]
+  54: [Kitchen return, [295, 65, 323, 145]]
+  55: [Office end wall, [107, 120, 148, 141]]
+  56: [Office return, [188, 111, 217, 128]]
+  57: [Counter under mixer, [393, 165, 400, 200]]
+  58: [Music stand pole, [125, 152, 127, 161]]
+  59: [Bench seat, [229, 164, 251, 166]]
+  60: [Bench left leg, [235, 166, 237, 174]]
+  61: [Bench right leg, [249, 166, 251, 173]]
+  62: [West rafter 1, []]
+  63: [West rafter 2, []]
+  64: [West rafter 3, []]
+  65: [West rafter 4, []]
+  66: [West rafter 5, []]
+  67: [West rafter 6, []]
+  68: [West rafter 7, []]
+  69: [West rafter 8, []]
+  70: [West rafter 9, []]
+  71: [West rafter 10, []]
+  72: [West rafter 11, []]
+  73: [West rafter 12, []]
+parents:
+  dining.bowl: dining.table
+  kitchen.drawers: kitchen.island
+  kitchen.drawerfront: kitchen.drawers
+  kitchen.top: kitchen.island
+  kitchen.hob: kitchen.top
+  kitchen.ovenface: kitchen.oven
+  kitchen.sidemixer: kitchen.return
+  entry.pull: entry.door
+  office.broadleaf: office.shelves
+  office.topiary: office.shelves
+  office.palm: office.shelves
+  office.guitarneck: office.guitar
+  office.musicstand: office.musicpole
+  living.chaise: living.sofa

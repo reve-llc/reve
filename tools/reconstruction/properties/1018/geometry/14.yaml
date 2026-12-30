@@ -1,0 +1,122 @@
+room: Bath C?
+camera: [50.39, 1.56, -0.93, 50.14, 0.254, 1.76, 109]
+evidence: >-
+  The rear wall corners, sill, tile line, counter edge and flush plate constrain
+  a 2.4 m wide inset. A 0.80 m counter and the floor contacts of bin, partition
+  and screen set the estimated depth. The counter nearly aligns with the window
+  jamb in the image, but straight perspective cannot line up both its front and
+  rear at this scale. The screen, rearward extent and roof pitch are uncertain.
+  The high circular fitting could be a light above the mirror.
+  The continuous mirror, window and side-mounted WC suggest a separate bathroom.
+objects:
+  1: [group, bathC.tileW, bathC.tileE, bathC.tileBase, bathC.tileHead]
+  2: [group, bathC.window, bathC.sill, bathC.pane]
+  3: [bathC.blind, panel, 50.14, 2.36, 1.56, 0.81, 0.215, 0.08, 180]
+  4: [bathC.mirror, mirror, 51.145, 0.88, 0.52, 1.84, 1.22, 0.035, -90]
+  5: [bathC.vanity, box, 50.84, 0.295, 0.50, 1.95, 0.46, 0.64, -90]
+  6: [bathC.counter, panel, 50.82, 0.755, 0.50, 2, 0.045, 0.68, -90]
+  7: [bathC.basinNear, basin, 50.741, 0.80, -0.005, 0.55, 0.168, 0.51, -90]
+  8: [bathC.basinFar, basin, 50.782, 0.80, 0.92, 0.55, 0.168, 0.51, -90]
+  9: [bathC.tapNear, tap, 50.993, 0.80, -0.005, 0.05, 0.435, 0.28, -90]
+  10: [bathC.tapFar, tap, 50.993, 0.80, 0.94, 0.05, 0.435, 0.28, -90]
+  11: [group, bathC.soap, bathC.lotion, bathC.jar]
+  12: [bathC.screen, glass, 50.515, 0.018, -0.715, 1.25, 2.38, 0.01, 0]
+  13: [bathC.rail, panel, 50.515, 0, -0.715, 1.257, 0.018, 0.018, 0]
+  14: [bathC.showerHead, cylinder, 50.906, 2.30, 0.394, 0.135, 0.043, 0.135, 0]
+  15: [bathC.toilet, toilet, 49.455, 0.11, 0.865, 0.385, 0.355, 0.54, 90]
+  16: [group, bathC.cistern, bathC.cap, bathC.plinth]
+  17: [bathC.flush, panel, 49.197, 0.995, 0.865, 0.22, 0.154, 0.022, 90]
+  18: [bathC.cubbies, shelf, 49.045, 0.64, 1.39, 0.38, 0.565, 0.28, 90]
+  19: [bathC.plant, plant, 49.062, 1.235, 0.917, 0.26, 0.26, 0.26, 0]
+  20: [group, bathC.diffuser, bathC.reed1, bathC.reed2, bathC.reed3]
+  21: [group, bathC.perfume, bathC.bottle, bathC.spray]
+  22: [bathC.bin, cylinder, 50.30, 0, 1.075, 0.212, 0.308, 0.212, 0]
+  23: [bathC.floor, box, 50, -0.11, 0, 2.4, 0.11, 3.38, 0]
+  24: [bathC.tileW, panel, 49.27, 0, 1.665, 0.94, 2.455, 0.05, 180]
+  25: [bathC.tileE, panel, 50.87, 0, 1.665, 0.66, 2.455, 0.05, 180]
+  26: [bathC.tileBase, panel, 50.14, 0, 1.665, 0.8, 0.91, 0.05, 180]
+  27: [bathC.tileHead, panel, 50.14, 2.415, 1.665, 0.8, 0.04, 0.05, 180]
+  28: [bathC.window, frame, 50.14, 0.91, 1.65, 0.8, 1.505, 0.1, 180]
+  29: [bathC.pane, glass, 50.14, 0.994, 1.664, 0.708, 1.33, 0.008, 180]
+  30: [bathC.sill, panel, 50.14, 0.886, 1.60, 0.828, 0.03, 0.155, 180]
+  31: [bathC.rearWall, panel, 50, 2.455, 1.69, 2.4, 0.545, 0.08, 180]
+  32: [bathC.eastWall, panel, 51.2, 0, 0, 3.38, 3, 0.08, -90]
+  33: [bathC.westWall, panel, 48.8, 0, 0.81, 1.76, 3, 0.08, 90]
+  34: [bathC.ceiling, roof, 50, 3, 0, 2.4, 0.11, 3.38, 0]
+  35: [bathC.beamE, beam, 50.78, 2.855, 0, 0.072, 0.145, 3.38, 0]
+  36: [bathC.beamW, beam, 49.99, 2.855, 0, 0.072, 0.145, 3.38, 0]
+  37: [bathC.cistern, box, 49.0125, 0.09, 0.697, 1.006, 1.115, 0.345, 90]
+  38: [bathC.cap, panel, 49.023, 1.205, 0.885, 1.42, 0.03, 0.363, 90]
+  39: [bathC.plinth, box, 49.0175, 0, 0.69, 1.02, 0.09, 0.355, 90]
+  40: [bathC.switch, panel, 49.197, 0.95, 0.403, 0.095, 0.1, 0.018, 90]
+  41: [bathC.diffuser, cylinder, 49.093, 1.235, 1.305, 0.115, 0.084, 0.115, 0]
+  42: [bathC.reed1, beam, 49.132, 1.30, 1.305, 0.005, 0.156, 0.005, 0, -24]
+  43: [bathC.reed2, beam, 49.093, 1.30, 1.305, 0.005, 0.181, 0.005, 0, 0]
+  44: [bathC.reed3, beam, 49.054, 1.30, 1.305, 0.005, 0.161, 0.005, 0, 24]
+  45: [bathC.perfume, cylinder, 49.077, 1.235, 0.619, 0.058, 0.134, 0.058, 0]
+  46: [bathC.bottle, cylinder, 49.075, 1.235, 0.497, 0.065, 0.18, 0.065, 0]
+  47: [bathC.spray, cylinder, 49.094, 1.235, 0.406, 0.074, 0.102, 0.074, 0]
+  48: [bathC.soap, cylinder, 50.721, 0.80, -0.37, 0.089, 0.195, 0.089, 0]
+  49: [bathC.lotion, cylinder, 50.84, 0.80, -0.372, 0.081, 0.226, 0.081, 0]
+  50: [bathC.jar, cylinder, 50.948, 0.80, -0.369, 0.085, 0.093, 0.085, 0]
+  51: [bathC.arm, beam, 51.033, 2.343, 0.394, 0.254, 0.025, 0.025, 0]
+  52: [unresolved, "The narrow green strip may be a drawer or towel beyond the partition. No visible support."]
+extras:
+  24: [West tile strip, [253, 49, 315, 49, 308, 99, 281, 112, 273, 152, 246, 152]]
+  25: [East tile strip, [85, 41, 176, 45, 176, 133, 103, 132]]
+  26: [Tiles below sill, [176, 134, 245, 155]]
+  27: [Concealed lintel strip, []]
+  28: [Painted frame, [177, 48, 253, 49, 245, 133, 176, 133]]
+  29: [Translucent pane, [191, 57, 235, 117]]
+  30: [Window sill, [176, 130, 246, 134]]
+  31: [Upper rear wall, [83, 13, 316, 14, 315, 48, 253, 47, 253, 36, 176, 34, 176, 44, 84, 41]]
+  32: [Mirror wall, [0, 0, 71, 0, 85, 41, 94, 129, 80, 69, 38, 52, 0, 36]]
+  33: [Side wall above toilet, [315, 48, 347, 0, 400, 0, 400, 103, 393, 116, 312, 111]]
+  34: [White ceiling, [72, 0, 345, 0, 331, 13, 78, 6]]
+  35: [Left ceiling joist, [105, 0, 121, 16]]
+  36: [Right ceiling joist, [210, 0, 224, 18]]
+  37: [Cistern front, [291, 118, 354, 119, 324, 202, 299, 182, 303, 164, 284, 155]]
+  38: [Shelf cap, [280, 112, 395, 116, 393, 118, 280, 116]]
+  39: [Painted toe kick, [289, 182, 323, 202, 374, 201, 374, 207, 322, 209]]
+  40: [Wall control, [330, 128, 342, 137]]
+  41: [Reed vessel, [290, 107, 306, 112]]
+  42: [Left reed, [286, 99, 287, 99, 296, 107, 295, 107]]
+  43: [Centre reed, [295, 98, 296, 107]]
+  44: [Right reed, [296, 107, 305, 99, 306, 99, 297, 107]]
+  45: [Dark bottle, [339, 107, 347, 114]]
+  46: [Clear bottle, [351, 102, 358, 114]]
+  47: [Red bottle, [354, 109, 364, 115]]
+  48: [Woven soap pump, [23, 154, 52, 186]]
+  49: [Second bottle, [8, 154, 25, 182]]
+  50: [Printed jar, [0, 168, 9, 186]]
+  51: [Shower mount, [7, 0, 33, 7]]
+  52: [Turquoise surface beyond partition, [393, 146, 400, 146, 400, 173, 385, 173]]
+parents:
+  bathC.blind: bathC.window
+  bathC.pane: bathC.window
+  bathC.sill: bathC.window
+  bathC.mirror: bathC.eastWall
+  bathC.counter: bathC.vanity
+  bathC.basinNear: bathC.counter
+  bathC.basinFar: bathC.counter
+  bathC.tapNear: bathC.counter
+  bathC.tapFar: bathC.counter
+  bathC.rail: bathC.screen
+  bathC.arm: bathC.showerHead
+  bathC.toilet: bathC.cistern
+  bathC.flush: bathC.cistern
+  bathC.cap: bathC.cistern
+  bathC.plinth: bathC.cistern
+  bathC.cubbies: bathC.cistern
+  bathC.switch: bathC.cistern
+  bathC.plant: bathC.cap
+  bathC.diffuser: bathC.cap
+  bathC.reed1: bathC.diffuser
+  bathC.reed2: bathC.diffuser
+  bathC.reed3: bathC.diffuser
+  bathC.perfume: bathC.cap
+  bathC.bottle: bathC.cap
+  bathC.spray: bathC.cap
+  bathC.soap: bathC.counter
+  bathC.lotion: bathC.counter
+  bathC.jar: bathC.counter

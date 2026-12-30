@@ -123,6 +123,7 @@ def main():
             "refit",
             "build",
             "fine-tune",
+            "geometry-first",
             "photos",
         ],
     )
@@ -135,6 +136,11 @@ def main():
     parser.add_argument("--record", nargs="+", type=int, choices=order)
     args = parser.parse_args()
     action = args.command
+    if action == "geometry-first":
+        from geometry_first import run as geometry_run
+
+        geometry_run(args.rounds)
+        return
     if action == "review":
         print((WORK / "review.json").read_text())
         return

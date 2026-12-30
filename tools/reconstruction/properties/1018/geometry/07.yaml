@@ -1,0 +1,128 @@
+room: Hall
+camera: [8.378, 1.168, 4.153, 10.546, 0.978, 0.797, 51.25]
+evidence: >-
+  Portal uprights, bench seat, mat corners and shelf posts give a first-pass
+  perspective fit. The floor-to-threshold rise is about 0.12 m. The door
+  appears nearly perpendicular to the opening. Its swing direction, the
+  partially visible sofa extension and the exterior steps are uncertain.
+  The high grille and the roof intersections are clipped at the image edge.
+objects:
+  1: [entry.door, door, 13.89, 0.23, 0.35, 1.7, 2.22, 0.06, 0]
+  2: [group, entry.door]
+  3: [group, entry.door]
+  4: [entry.pull, cylinder, 13.31, 0.85, 0.445, 0.027, 0.98, 0.027, 0]
+  5: [entry.lock, box, 13.14, 1.27, 0.39, 0.067, 0.09, 0.02, 0]
+  6: [entry.side, door, 10.49, 0.11, -1.155, 0.94, 2.25, 0.044, -90]
+  7: [entry.lever, box, 10.412, 1.1, -1.47, 0.16, 0.035, 0.056, -90]
+  8: [group, entry.bench, entry.leg1, entry.leg2, entry.bin1, entry.bin2, entry.pad1, entry.pad2, entry.pad3, entry.pad4]
+  9: [entry.bench, table, 11.29, 0.11, 0.59, 1.52, 0.457, 0.46, 0]
+  10: [entry.leg1, box, 10.735, 0.11, 0.59, 0.06, 0.402, 0.42, 0]
+  11: [entry.leg2, box, 11.845, 0.11, 0.59, 0.06, 0.402, 0.42, 0]
+  12: [group, entry.bin1, entry.bin2]
+  13: [group, entry.pad1, entry.pad2, entry.pad3, entry.pad4]
+  14: [entry.switches, panel, 10.82, 1.118, 0.382, 0.36, 0.094, 0.024, 0]
+  15: [group, living.sofa, living.chaise]
+  16: [living.southarm, box, 9.32, 0.45, 1.057, 0.83, 0.4, 0.19, 0]
+  17: [living.northprint, pillow, 8.78, 0.547, -1.11, 0.47, 0.39, 0.2, -38]
+  18: [living.northcream, pillow, 8.52, 0.547, -1.175, 0.46, 0.395, 0.18, -17]
+  19: [office.shelves, shelf, 9.45, 0.11, -4.72, 1.84, 1.95, 0.36, 0]
+  20: [office.broadleaf, plant, 8.76, 2.06, -4.72, 0.67, 0.56, 0.42, 0]
+  21: [office.lamp, lamp, 8.12, 0.11, -5.2, 0.31, 1.48, 0.31, 0]
+  22: [entry.chest, drawers, 10.174, 0.11, -0.235, 0.75, 1.014, 0.455, -90]
+  23: [entry.chestlamp, lamp, 10.17, 1.124, -0.081, 0.225, 0.315, 0.225, 0]
+  24: [living.coffee, table, 7.64, 0.125, 0.43, 1.15, 0.37, 0.62, 90]
+  25: [living.rug, rug, 7.78, 0.11, 0.32, 1.9, 0.015, 2.22, 0]
+  26: [entry.mat, rug, 11.46, 0.11, 1.66, 1.05, 0.016, 1.78, 0]
+  27: [entry.lamp, lamp, 12.35, 0.23, 0.577, 0.397, 1.52, 0.397, 0]
+  28: [group, entry.plant1, entry.plant2, entry.plant3]
+  29: [entry.console, shelf, 11.91, 0.11, 2.34, 1.18, 0.82, 0.391, 180]
+  30: [entry.consolelamp, lamp, 11.673, 0.93, 2.3, 0.228, 0.52, 0.228, 0]
+  31: [entry.threshold, box, 12.563, 0.11, 1.45, 0.974, 0.12, 2.16, 0]
+  32: [group, entry.step1, entry.step2, entry.step3]
+  33: [main.floor, box, 9.5, 0, 0.575, 7, 0.11, 15.05, 0]
+  34: [entry.benchwall, panel, 11.75, 0.11, 0.29, 2.5, 2.78, 0.16, 0]
+  35: [group, entry.partition, entry.header, entry.return]
+  36: [entry.beam, beam, 12.39, 2.803, 1.46, 2.28, 0.194, 0.14, 90]
+  37: [entry.grille, window, 12.39, 2.997, 1.46, 1.45, 0.37, 0.063, 90]
+  38: [entry.rafter, beam, 11.825, 3.395, 0.635, 2.74, 0.164, 0.098, 0, -30.8]
+  39: [living.fan, fan, 8.439, 2.904, -1.542, 1.35, 0.57, 1.35, 0]
+  40: [entry.bin1, box, 11.033, 0.11, 0.611, 0.494, 0.396, 0.385, 0]
+  41: [entry.bin2, box, 11.547, 0.11, 0.611, 0.494, 0.396, 0.385, 0]
+  42: [entry.pad1, pillow, 10.74, 0.567, 0.483, 0.39, 0.36, 0.18, -9]
+  43: [entry.pad2, pillow, 11.113, 0.567, 0.492, 0.37, 0.345, 0.189, 9]
+  44: [entry.pad3, pillow, 11.466, 0.567, 0.486, 0.362, 0.34, 0.179, -6]
+  45: [entry.pad4, pillow, 11.785, 0.567, 0.488, 0.282, 0.309, 0.186, 8]
+  46: [entry.plant1, plant, 12.038, 0.11, 0.996, 0.26, 0.447, 0.26, 0]
+  47: [entry.plant2, plant, 12.39, 0.23, 0.859, 0.351, 0.435, 0.35, 0]
+  48: [entry.plant3, plant, 12.712, 0.23, 0.783, 0.226, 0.223, 0.229, 0]
+  49: [entry.step1, box, 15.05, 0.23, 1.86, 0.35, 0.094, 1.82, 0]
+  50: [entry.step2, box, 15.4, 0.23, 1.86, 0.35, 0.188, 1.82, 0]
+  51: [entry.step3, box, 15.75, 0.23, 1.86, 0.35, 0.282, 1.82, 0]
+  52: [entry.partition, box, 10.5, 0.11, -2.055, 0.85, 3.985, 0.172, -90]
+  53: [entry.header, panel, 10.5, 2.36, -1.155, 0.95, 1.735, 0.172, -90]
+  54: [entry.return, panel, 10.5, 0.11, -0.195, 0.97, 3.985, 0.172, -90]
+  55: [living.sofa, sofa, 9.281, 0.11, -0.249, 2.98, 0.851, 0.935, -90]
+  56: [living.chaise, sofa, 7.987, 0.11, -1.252, 1.647, 0.816, 0.957, 0]
+  57: [main.roof1, roof, 8.325, 3.55, 0.575, 4.86, 0.1, 15.05, 0, 16.8]
+  58: [main.roof2, roof, 11.825, 3.55, 0.575, 2.74, 0.1, 15.05, 0, -30.8]
+  59: [office.topiary, plant, 9.46, 2.06, -4.72, 0.29, 0.451, 0.29, 0]
+  60: [office.palm, plant, 10.103, 2.06, -4.71, 0.596, 0.551, 0.43, 0]
+  61: [entry.rack, shelf, 12.758, 0.23, 0.545, 0.504, 1.68, 0.31, 0]
+  62: [entry.lintel, panel, 13, 2.46, 1.249, 1.843, 0.392, 0.162, 90]
+  63: [entry.porch, box, 13.9625, 0.115, 1.405, 1.825, 0.115, 2.15, 0]
+  64: [kitchen.pier, panel, 11.283, 0.11, 3.12, 1.02, 3.658, 0.15, -90]
+  65: [entry.gable, panel, 11.207, 2.89, 0.29, 1.414, 0.675, 0.16, 0]
+  66: [entry.socket, panel, 12.189, 0.6, 0.374, 0.116, 0.08, 0.018, 0]
+  67: [entry.chestplant, plant, 10.043, 1.124, 0.049, 0.117, 0.185, 0.138, 0]
+extras:
+  40: [Left bin, [220, 180, 236, 200]]
+  41: [Right bin, [236, 177, 248, 198]]
+  42: [Left floral cushion, [190, 154, 210, 179]]
+  43: [Light cushion, [207, 154, 224, 176]]
+  44: [Right floral cushion, [222, 155, 237, 173]]
+  45: [Small cushion, [236, 156, 249, 170]]
+  46: [Near threshold plant, [260, 167, 273, 194]]
+  47: [Back threshold plant, [267, 160, 284, 185]]
+  48: [Small threshold plant, [283, 174, 292, 188]]
+  49: [Lower step, [333, 162, 356, 167]]
+  50: [Middle step, [340, 157, 362, 162]]
+  51: [Upper step, [355, 152, 377, 157]]
+  52: [Office partition, [97, 2, 145, 90]]
+  53: [Partition header, [145, 27, 162, 89]]
+  54: [Return by chest, [163, 85, 175, 117]]
+  55: [Long sofa section, [70, 155, 165, 237]]
+  56: [Chaise section, [0, 159, 48, 211]]
+  57: [West roof, [0, 0, 87, 74]]
+  58: [East roof, [260, 0, 302, 34]]
+  59: [Round shelf plant, [59, 79, 71, 100]]
+  60: [Shelf palm, [77, 76, 102, 100]]
+  61: [Narrow rack behind lamp, [270, 90, 293, 165]]
+  62: [Door lintel, [297, 62, 395, 73]]
+  63: [Porch beyond threshold, [334, 168, 353, 181]]
+  64: [Cropped hallway pier, [394, 109, 400, 283]]
+  65: [Upper bench wall, []]
+  66: [Outlet behind lamp, [266, 155, 271, 159]]
+  67: [Plant on drawer chest, [171, 132, 176, 141]]
+parents:
+  entry.pull: entry.door
+  entry.lock: entry.door
+  entry.lever: entry.side
+  entry.leg1: entry.bench
+  entry.leg2: entry.bench
+  entry.bin1: entry.bench
+  entry.bin2: entry.bench
+  entry.pad1: entry.bench
+  entry.pad2: entry.bench
+  entry.pad3: entry.bench
+  entry.pad4: entry.bench
+  entry.socket: entry.benchwall
+  entry.switches: entry.benchwall
+  living.southarm: living.sofa
+  living.northprint: living.sofa
+  living.northcream: living.chaise
+  office.broadleaf: office.shelves
+  office.topiary: office.shelves
+  office.palm: office.shelves
+  entry.chestlamp: entry.chest
+  entry.chestplant: entry.chest
+  entry.consolelamp: entry.console

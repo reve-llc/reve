@@ -1,0 +1,98 @@
+room: Bedroom
+camera: [6.76, 1.19, -7.06, 7.91, 0.56, -9.76, 93.7]
+evidence: >-
+  The footboard corners, headboard centre and two rail directions set scale and
+  vanishing lines. The left return meets the floor about 1.2 m inside the plan
+  doorway. The right return and the depth of the foreground pot are less certain.
+  The hat and shelf project onto the back wall. The roof rises towards the camera
+  along the rafters, but the ridge is outside the frame. The en suite opening
+  follows the schematic. The right stand is mostly hidden behind the bed.
+objects:
+  1: [group, bedroom.left, bedroom.left.bin]
+  2: [bedroom.left, table, 6.73, 0.11, -11.08, 0.59, 0.52, 0.47, 0]
+  3: [bedroom.left.bin, box, 6.73, 0.12, -11.06, 0.46, 0.34, 0.40, 0]
+  4: [bedroom.right, table, 9.47, 0.11, -11.08, 0.59, 0.52, 0.47, 0]
+  5: [bedroom.lampL, lamp, 6.73, 0.63, -11.07, 0.27, 0.51, 0.27, 0]
+  6: [bedroom.lampR, lamp, 9.47, 0.63, -11.07, 0.27, 0.51, 0.27, 0]
+  7: [bedroom.bed, bed, 8.11, 0.11, -10.18, 2.02, 0.54, 2.18, 0]
+  8: [bedroom.rail, panel, 7.088, 0.17, -10.18, 0.028, 0.24, 2.18, 0]
+  9: [bedroom.footboard, panel, 8.11, 0.17, -9.07, 2.07, 0.24, 0.04, 0]
+  10: [group, bedroom.pillows, bedroom.rightPillow, bedroom.centrePillow, bedroom.accent]
+  11: [bedroom.cubby, shelf, 10.30, 0.11, -10.64, 0.83, 2.09, 0.36, -90]
+  12: [group, bedroom.cubby.top, bedroom.cubby.bag, bedroom.cubby.bin, bedroom.cubby.blue, bedroom.cubby.bottom]
+  13: [bedroom.shelf, panel, 8.19, 1.59, -11.31, 0.84, 0.025, 0.18, 0]
+  14: [bedroom.hat, pillow, 8.17, 1.94, -11.345, 0.50, 0.49, 0.11, 0]
+  15: [bedroom.plant, plant, 7.00, 1.11, -11.22, 0.38, 1.08, 0.31, 0]
+  16: [bedroom.hanging, cylinder, 7.32, 1.56, -11.28, 0.20, 0.15, 0.20, 0]
+  17: [bedroom.sprig, plant, 8.01, 1.615, -11.30, 0.16, 0.21, 0.12, 0]
+  18: [bedroom.headwall, panel, 8.25, 0.11, -11.45, 4.5, 2.74, 0.10, 0]
+  19: [bedroom.bathOpening, frame, 10.44, 0.11, -8.765, 0.93, 2.27, 0.15, -90]
+  20: [bedroom.controls, panel, 10.39, 1.04, -9.82, 0.15, 0.09, 0.02, -90]
+  21: [bedroom.plate, panel, 10.39, 0.40, -9.82, 0.15, 0.09, 0.02, -90]
+  22: [bedroom.leftReturn, panel, 6.34, 0.11, -8.28, 0.68, 3.24, 0.10, 0]
+  23: [bedroom.rightReturn, panel, 9.08, 0.11, -7.72, 2.84, 3.24, 0.10, 0]
+  24: [bedroom.leftTrim, panel, 6.35, 0.11, -8.215, 0.70, 0.095, 0.03, 0]
+  25: [bedroom.roof, roof, 8.25, 3.53, -9.225, 4.76, 0.10, 4.50, -90, 16.8]
+  26: [bedroom.rafter3, beam, 8.89, 3.39, -9.225, 4.76, 0.14, 0.07, -90, 16.8]
+  27: [bedroom.fan, fan, 8.02, 2.72, -9.18, 1.24, 0.73, 1.24, 0]
+  28: [bedroom.foliage, plant, 7.12, 0.12, -7.69, 0.47, 0.84, 0.44, 0]
+  29: [bedroom.roundMat, cylinder, 7.17, 0.11, -7.68, 0.77, 0.01, 0.77, 0]
+  30: [bedroom.woven, box, 7.49, 0.12, -7.69, 0.23, 0.29, 0.22, 12]
+  31: [bedroom.floor, box, 8.25, 0, -9.225, 4.50, 0.11, 4.55, 0]
+  32: [bedroom.rafter1, beam, 7.22, 3.39, -9.225, 4.76, 0.14, 0.07, -90, 16.8]
+  33: [bedroom.rafter2, beam, 8.05, 3.39, -9.225, 4.76, 0.14, 0.07, -90, 16.8]
+  34: [bedroom.rafter4, beam, 9.74, 3.39, -9.225, 4.76, 0.14, 0.07, -90, 16.8]
+  35: [bedroom.pillows, pillow, 7.55, 0.65, -11.05, 0.88, 0.45, 0.23, 0]
+  36: [bedroom.rightPillow, pillow, 8.71, 0.65, -11.05, 0.81, 0.45, 0.23, 0]
+  37: [bedroom.centrePillow, pillow, 8.13, 0.65, -10.93, 0.80, 0.49, 0.20, 0]
+  38: [bedroom.accent, pillow, 8.17, 0.65, -10.77, 0.59, 0.29, 0.17, 0]
+  39: [bedroom.cubby.top, box, 10.26, 1.78, -10.80, 0.26, 0.19, 0.24, -90]
+  40: [bedroom.cubby.bag, cylinder, 10.26, 1.37, -10.78, 0.26, 0.24, 0.26, 0]
+  41: [bedroom.cubby.bin, box, 10.26, 0.96, -10.76, 0.38, 0.27, 0.26, -90]
+  42: [bedroom.cubby.blue, box, 10.26, 0.55, -10.80, 0.29, 0.22, 0.26, -90]
+  43: [bedroom.cubby.bottom, box, 10.26, 0.14, -10.67, 0.32, 0.24, 0.26, -90]
+  44: [bedroom.rightPot, plant, 9.66, 0.63, -10.99, 0.12, 0.13, 0.12, 0]
+  45: [bedroom.leftPot, plant, 6.58, 0.63, -10.94, 0.10, 0.12, 0.10, 0]
+  46: [bedroom.eastWall, panel, 10.45, 0.11, -10.365, 2.27, 2.74, 0.10, -90]
+  47: [bedroom.bathLintel, panel, 10.45, 2.38, -8.765, 0.93, 0.80, 0.10, -90]
+  48: [bedroom.rightTrim, panel, 10.38, 0.11, -9.73, 1.00, 0.09, 0.04, -90]
+extras:
+  32: [Left rafter, [98, 28, 104, 64]]
+  33: [Rafter above hat, [153, 0, 183, 68]]
+  34: [Right rafter, [249, 0, 322, 78]]
+  35: [Left white pillow, [109, 123, 159, 138]]
+  36: [Right white pillow, [198, 124, 239, 137]]
+  37: [Middle white pillow, [149, 121, 199, 138]]
+  38: [Textured front cushion, [173, 125, 216, 138]]
+  39: [Red basket, [291, 96, 303, 101]]
+  40: [Small woven bag, [290, 105, 299, 111]]
+  41: [Tall storage basket, [288, 114, 302, 121]]
+  42: [Blue bag, [286, 126, 297, 131]]
+  43: [Low basket, [285, 135, 303, 141]]
+  44: [Right bedside pot, [260, 133, 267, 137]]
+  45: [Left bedside pot, [71, 135, 78, 140]]
+  46: [En suite dividing wall, [319, 89, 346, 146]]
+  47: [En suite lintel, [377, 52, 391, 68]]
+  48: [Right skirting, [334, 152, 350, 158]]
+parents:
+  bedroom.left.bin: bedroom.left
+  bedroom.lampL: bedroom.left
+  bedroom.lampR: bedroom.right
+  bedroom.leftPot: bedroom.left
+  bedroom.rightPot: bedroom.right
+  bedroom.rail: bedroom.bed
+  bedroom.footboard: bedroom.bed
+  bedroom.pillows: bedroom.bed
+  bedroom.rightPillow: bedroom.bed
+  bedroom.centrePillow: bedroom.bed
+  bedroom.accent: bedroom.bed
+  bedroom.sprig: bedroom.shelf
+  bedroom.cubby.top: bedroom.cubby
+  bedroom.cubby.bag: bedroom.cubby
+  bedroom.cubby.bin: bedroom.cubby
+  bedroom.cubby.blue: bedroom.cubby
+  bedroom.cubby.bottom: bedroom.cubby
+  bedroom.leftTrim: bedroom.leftReturn
+  bedroom.controls: bedroom.eastWall
+  bedroom.plate: bedroom.eastWall
+  bedroom.rightTrim: bedroom.eastWall

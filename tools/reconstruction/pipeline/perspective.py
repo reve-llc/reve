@@ -1,0 +1,142 @@
+"""Layout-frame camera and contact geometry. Metres, Y up, pinhole looking down -Z."""
+
+import numpy as np
+from metrics import landmarks, optics, photo, residual
+from scipy.optimize import least_squares
+from scipy.spatial.transform import Rotation
+
+
+def initial(camera):
+    x, y, z, u, v, w, fov = camera
+    return [
+        x,
+        y,
+        z,
+        np.arctan2(u - x, z - w),
+        np.arctan2(v - y, np.hypot(u - x, w - z)),
+        np.deg2rad(fov),
+        0,
+    ]
+
+
+def rotation(pose):
+    return Rotation.from_euler("YXZ", [-pose[3], pose[4], pose[6]]).as_matrix()
+
+
+def focal(pose, height):
+    return height / (2 * np.tan(pose[5] / 2))
+
+
+def project(pose, shape, world):
+    h, w = shape[:2]
+    xyz = (np.asarray(world) - pose[:3]) @ rotation(pose)
+    return [w / 2, h / 2] + xyz[..., :2] * [1, -1] * focal(pose, h) / np.maximum(
+        0.001, -xyz[..., 2:]
+    )
+
+
+def rays(pose, shape, uv):
+    h, w = shape[:2]
+    xy = (np.asarray(uv) - [w / 2, h / 2]) * [1, -1] / focal(pose, h)
+    return np.concatenate([xy, -np.ones_like(xy[..., 0:1])], axis=-1) @ rotation(pose).T
+
+
+def intersect(origin, direction, point, normal):
+    cosine = np.dot(direction, normal)
+    if abs(cosine) < 1e-7:
+        return None
+    t = np.dot(np.subtract(point, origin), normal) / cosine
+    return np.asarray(origin) + t * direction if t > 0 else None
+
+
+def fit_camera(i, start, anchors=()):
+    # Scale and roll priors regularize views with only two surveyed points.
+    def error(p):
+        out = residual(i, p)
+        out.extend((p - start) / [0.65, 0.22, 0.65, 0.28, 0.10, 0.21, 0.021])
+        out.append((optics(i, p)["equivalent_mm"] - 19) / 6)
+        for point, target, sigma in anchors:
+            out.extend((project(p, photo(i).shape, point) - target) / sigma)
+        return out
+
+    return least_squares(error, start, loss="soft_l1", max_nfev=45).x.tolist()
+
+
+def survey(i, pose, plan, room, objects, evidence):
+    _, x, z, w, d = next(r for r in plan["rooms"] if r[0] == room)
+    factor = 0.10 if len(landmarks[str(i)]["points"]) >= 5 else 0.22
+
+    def measure(label, value, a, b, source, unit="m"):
+        margin = max(0.05, abs(value) * factor)
+        return {
+            "label": label,
+            "value": round(value, 3),
+            "unit": unit,
+            "range": [round(value - margin, 2), round(value + margin, 2)],
+            "confidence": "medium" if factor < 0.2 else "low",
+            "source": source,
+            "points": [a, b],
+        }
+
+    floor = next(
+        (v for k, v in objects.items() if "floor" in k and v[4] > 1 and v[6] > 1), None
+    )
+    y = floor[2] + floor[5] if floor else 0
+    rows = [
+        measure("Floor width", w, [x, y, z], [x + w, y, z], room + " · plan estimate"),
+        measure("Floor depth", d, [x, y, z], [x, y, z + d], room + " · plan estimate"),
+    ]
+    for key, (kind, cx, base, cz, width, height, depth, yaw, roll) in objects.items():
+        if not (
+            kind in ("beam", "roof", "door", "window", "frame")
+            or any(
+                t in key.lower()
+                for t in ["wall", "ceiling", "floor", "step", "partition", "threshold"]
+            )
+        ):
+            continue
+        mid = np.array([cx, base + height / 2, cz])
+        axis = Rotation.from_euler("YZ", [yaw, roll], degrees=True).as_matrix()
+        length = max(width, depth)
+        delta = axis[:, 0 if width >= depth else 2] * length / 2
+        a, b = (mid - delta).tolist(), (mid + delta).tolist()
+        rows.append(measure(key + " span", length, a, b, evidence))
+        rows.append(
+            measure(
+                key + " height",
+                height,
+                [cx, base, cz],
+                [cx, base + height, cz],
+                evidence,
+            )
+        )
+        if kind == "roof" or "ceiling" in key:
+            # The slope runs along local X even when the ridge is longer.
+            bottom = mid - axis[:, 1] * height / 2
+            ends = sorted(
+                [bottom + sign * axis[:, 0] * width / 2 for sign in (-1, 1)],
+                key=lambda point: point[1],
+            )
+            rows.append(measure(key + " pitch", roll, *ends, evidence, "°"))
+            for label, end in zip((" low clearance", " high clearance"), ends):
+                rows.append(
+                    measure(key + label, end[1] - y, [end[0], y, end[2]], end, evidence)
+                )
+    for row in rows:
+        xyz = np.array(row.pop("points"))
+        # Clip the reference segment at the camera near plane.
+        depth = -((xyz - pose[:3]) @ rotation(pose))[:, 2]
+        if max(depth) < 0.05:
+            continue
+        j = int(depth.argmin())
+        if depth[j] < 0.05:
+            xyz = xyz.astype(float)
+            xyz[j] += (
+                (xyz[1 - j] - xyz[j]) * (0.05 - depth[j]) / (depth[1 - j] - depth[j])
+            )
+        row["line"] = (
+            (project(pose, photo(i).shape, xyz) / photo(i).shape[:2][::-1])
+            .round(5)
+            .tolist()
+        )
+    return rows

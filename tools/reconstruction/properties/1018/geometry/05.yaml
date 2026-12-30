@@ -1,0 +1,103 @@
+room: Laundry
+camera: [20.915, 1.196, 1.45, 19.371, 1.015, -1.116, 73.39]
+evidence: >-
+  The shelf lines follow two perpendicular walls. The rear corner, the washer
+  seam and the counter edge constrain the pose. Floor contacts set the rack
+  and ladder depth. Estimates assume a level floor, a 2.9 m boarded ceiling
+  and a rectangular room. The jamb and the right ends of the shelves and
+  counter are cropped. The plumbing and fan tilt are partly obscured.
+objects:
+  1: [laundry.floor, box, 20, -0.09, 0, 4, 0.09, 3.6, 0]
+  2: [laundry.jamb, beam, 19.52, 0, 0.91, 0.1, 2.28, 0.085, 0]
+  3: [laundry.sinkwall, panel, 21.04, 0, -1.855, 1.92, 2.9, 0.11, 0]
+  4: [laundry.post, beam, 20.02, 0, -1.745, 0.12, 2.9, 0.11, 0]
+  5: [laundry.baseboard, panel, 21.07, 0, -1.785, 1.86, 0.105, 0.03, 0]
+  6: [group, laundry.ceiling, laundry.joist1, laundry.joist2, laundry.joist3, laundry.joist4, laundry.joist5]
+  7: [laundry.bulb, cylinder, 19.63, 2.68, -1.05, 0.069, 0.12, 0.069, 0]
+  8: [laundry.fan, fan, 18.99, 2.33, -1.1, 0.65, 0.47, 0.65, 0]
+  9: [laundry.leftupper, panel, 18.14, 1.768, -0.39, 2.09, 0.045, 0.28, 90]
+  10: [laundry.leftlower, panel, 18.14, 1.354, -0.39, 2.09, 0.045, 0.28, 90]
+  11: [laundry.rearupper, panel, 19.12, 1.82, -1.66, 1.68, 0.045, 0.28, 0]
+  12: [laundry.rearlower, panel, 19.12, 1.38, -1.66, 1.68, 0.045, 0.28, 0]
+  13: [laundry.rightupper, panel, 21.47, 1.78, -1.67, 1.06, 0.045, 0.26, 0]
+  14: [laundry.rightlower, panel, 21.47, 1.47, -1.67, 1.06, 0.045, 0.26, 0]
+  15: [laundry.rack, shelf, 18.145, 0, -0.83, 0.6, 0.72, 0.29, 90]
+  16: [laundry.ladder, ladder, 18.29, 0, -1.596, 0.41, 2, 0.15, -30]
+  17: [laundry.washer, box, 19.395, 0, -1.205, 0.615, 0.923, 0.68, 0]
+  18: [laundry.lid, panel, 19.395, 0.923, -1.205, 0.625, 0.04, 0.69, 0]
+  19: [laundry.controls, panel, 19.395, 0.963, -1.475, 0.61, 0.145, 0.14, 0]
+  20: [laundry.fitting, cylinder, 18.975, 0.795, -1.574, 0.135, 0.31, 0.135, 0]
+  21: [laundry.sink, panel, 21.05, 0.855, -1.465, 1.9, 0.04, 0.67, 0]
+  22: [laundry.support, panel, 20.155, 0, -1.465, 0.11, 0.855, 0.67, 0]
+  23: [group, laundry.basin1, laundry.basin2]
+  24: [laundry.faucet, tap, 20.618, 0.895, -1.66, 0.07, 0.295, 0.245, 0]
+  25: [group, laundry.drain1, laundry.drain2, laundry.trap, laundry.pipe]
+  26: [laundry.leftwall, panel, 17.95, 0, 0, 3.6, 2.9, 0.1, 90]
+  27: [laundry.rearwall, panel, 19.04, 0, -1.855, 2.08, 2.9, 0.11, 0]
+  28: [laundry.ceiling, roof, 20, 2.9, 0, 4, 0.095, 3.6, 0, 0]
+  29: [laundry.joist1, beam, 18.065, 2.74, 0, 0.13, 0.16, 3.6, 0]
+  30: [laundry.joist2, beam, 18.49, 2.74, 0, 0.1, 0.16, 3.6, 0]
+  31: [laundry.joist3, beam, 18.995, 2.74, 0, 0.1, 0.16, 3.6, 0]
+  32: [laundry.joist4, beam, 19.645, 2.74, 0, 0.1, 0.16, 3.6, 0]
+  33: [laundry.joist5, beam, 20.745, 2.8, 0, 0.06, 0.1, 3.6, 0]
+  34: [laundry.basin1, basin, 20.395, 0.682, -1.423, 0.41, 0.219, 0.45, 0]
+  35: [laundry.basin2, basin, 20.84, 0.682, -1.423, 0.45, 0.219, 0.45, 0]
+  36: [laundry.drain1, cylinder, 20.431, 0.561, -1.423, 0.063, 0.121, 0.063, 0]
+  37: [laundry.drain2, cylinder, 20.712, 0.561, -1.423, 0.063, 0.121, 0.063, 0]
+  38: [laundry.trap, cylinder, 20.69, 0.505, -1.423, 0.048, 0.08, 0.048, 0]
+  39: [laundry.pipe, beam, 20.572, 0.55, -1.423, 0.32, 0.035, 0.04, 0]
+  40: [laundry.dial1, cylinder, 19.265, 1.002, -1.398, 0.074, 0.067, 0.065, 0]
+  41: [laundry.dial2, cylinder, 19.43, 1.002, -1.398, 0.074, 0.067, 0.065, 0]
+  42: [laundry.dial3, cylinder, 19.6, 1.002, -1.398, 0.074, 0.067, 0.065, 0]
+  43: [laundry.bracket1, panel, 18.112, 1.427, -0.14, 0.03, 0.341, 0.224, 90]
+  44: [laundry.bracket2, panel, 18.112, 1.054, -0.34, 0.03, 0.3, 0.224, 90]
+  45: [laundry.bracket3, panel, 18.112, 1.054, -1.08, 0.03, 0.3, 0.224, 90]
+  46: [laundry.bracket4, panel, 18.68, 1.48, -1.69, 0.03, 0.34, 0.22, 0]
+  47: [laundry.bracket5, panel, 19.67, 1.48, -1.69, 0.03, 0.34, 0.22, 0]
+  48: [laundry.bracket6, panel, 18.59, 1.09, -1.69, 0.03, 0.29, 0.22, 0]
+  49: [laundry.bracket7, panel, 19.81, 1.09, -1.69, 0.03, 0.29, 0.22, 0]
+extras:
+  26: [Left wall, [16, 60, 132, 87]]
+  27: [Rear wall, [173, 71, 257, 94]]
+  28: [Overhead boards, []]
+  29: [Left edge joist, []]
+  30: [Left intermediate joist, []]
+  31: [Joist above fan, []]
+  32: [Joist above bulb, []]
+  33: [Right edge beam, []]
+  34: [Left laundry basin, [278, 161, 319, 178]]
+  35: [Right laundry basin, [321, 163, 371, 185]]
+  36: [Drain under left basin, [304, 179, 310, 186]]
+  37: [Drain under right basin, [335, 183, 341, 189]]
+  38: [Drain trap, [332, 187, 336, 192]]
+  39: [Connecting drain tube, [307, 183, 337, 189]]
+  40: [Left washer knob, [201, 145, 209, 152]]
+  41: [Middle washer knob, [213, 145, 221, 152]]
+  42: [Right washer knob, [225, 145, 234, 152]]
+  43: [Upper shelf support on left wall, [36, 96, 48, 118]]
+  44: [First lower left bracket, [55, 127, 67, 144]]
+  45: [Second lower left bracket, [109, 127, 119, 142]]
+  46: [Left support above ladder, [169, 105, 186, 122]]
+  47: [Upper bracket above washer, [238, 101, 252, 120]]
+  48: [Lower bracket above ladder, [163, 127, 177, 141]]
+  49: [Lower bracket by sink, [255, 126, 265, 143]]
+parents:
+  laundry.lid: laundry.washer
+  laundry.controls: laundry.washer
+  laundry.dial1: laundry.controls
+  laundry.dial2: laundry.controls
+  laundry.dial3: laundry.controls
+  laundry.basin1: laundry.sink
+  laundry.basin2: laundry.sink
+  laundry.faucet: laundry.sink
+  laundry.drain1: laundry.basin1
+  laundry.drain2: laundry.basin2
+  laundry.trap: laundry.sink
+  laundry.pipe: laundry.sink
+  laundry.bracket1: laundry.leftupper
+  laundry.bracket2: laundry.leftlower
+  laundry.bracket3: laundry.leftlower
+  laundry.bracket4: laundry.rearupper
+  laundry.bracket5: laundry.rearupper
+  laundry.bracket6: laundry.rearlower
+  laundry.bracket7: laundry.rearlower

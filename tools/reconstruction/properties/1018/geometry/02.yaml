@@ -1,0 +1,79 @@
+room: En suite
+camera: [11.24, 1.34, -8.67, 12.2, 0.63, -11.35, 88]
+evidence: >-
+  The tile header, shower corners and mixer fix the rear plane. Back-projecting the
+  timber panel against this plane suggests a width near 1.0 m, below the 1.28 m
+  landmark spacing. The window sill and floor strip constrain the right return
+  and screen. The cropped towel rack, wall behind the camera, ceiling pitch and
+  hidden cabinet depth have low confidence. The wall-mounted toilet leaves
+  a gap above the plank floor.
+objects:
+  1: [suite.shower.wall, panel, 12.31, 0.11, -11.42, 1.1, 2.55, 0.12, 0]
+  2: [suite.shower.head, panel, 12.197, 2.446, -10.935, 0.32, 0.018, 0.30, 0]
+  3: [suite.shower.hand, box, 12.326, 1.446, -11.243, 0.049, 0.286, 0.046, 0]
+  4: [group, suite.hose.left, suite.hose.right, suite.hose.base]
+  5: [suite.shower.mixer, panel, 12.22, 1.26, -11.334, 0.145, 0.22, 0.052, 0]
+  6: [suite.shower.fitting, panel, 12.22, 1.066, -11.323, 0.106, 0.107, 0.074, 0]
+  7: [suite.shower.screen, glass, 11.598, 0.11, -10.815, 1.09, 2.77, 0.011, 90]
+  8: [suite.window, frame, 12.92, 1.04, -10.16, 0.72, 1.59, 0.115, -90]
+  9: [group, suite.shower.return, suite.shower.sillwall, suite.eastwall]
+  10: [suite.backwall, panel, 11.18, 0.11, -11.42, 1.16, 2.55, 0.12, 0]
+  11: [suite.cistern, box, 11.036, 0.11, -11.241, 0.872, 1.48, 0.238, 0]
+  12: [suite.cistern.flush, panel, 11.118, 1.275, -11.114, 0.235, 0.197, 0.016, 0]
+  13: [suite.cistern.plant, plant, 11.135, 1.59, -11.227, 0.159, 0.181, 0.137, 0]
+  14: [suite.toilet, toilet, 11.083, 0.335, -10.856, 0.422, 0.425, 0.532, 0]
+  15: [suite.brush, cylinder, 10.75, 0.11, -11.013, 0.154, 0.316, 0.154, 0]
+  16: [suite.floor, box, 11.75, 0, -9.225, 2.5, 0.11, 4.55, 0]
+  17: [suite.divider, panel, 11.598, 0.11, -8.61, 0.019, 0.003, 3.32, 0]
+  18: [suite.basket, cylinder, 12.581, 0.11, -9.566, 0.42, 0.324, 0.42, 0]
+  19: [suite.counter, panel, 12.575, 0.872, -8.59, 1.92, 0.048, 0.57, -90]
+  20: [suite.vanity, drawers, 12.608, 0.227, -8.59, 1.82, 0.645, 0.504, -90]
+  21: [suite.ladder, ladder, 10.765, 0.11, -9.682, 0.526, 1.04, 0.062, 35]
+  22: [suite.shower.beam, beam, 12.753, 2.692, -9.225, 4.58, 0.151, 0.097, 90]
+  23: [suite.shower.return, panel, 12.92, 0.11, -10.94, 0.12, 2.55, 0.84, 0]
+  24: [suite.shower.sillwall, panel, 12.92, 0.11, -10.16, 0.12, 0.93, 0.72, 0]
+  25: [suite.eastwall, panel, 12.92, 0.11, -8.375, 0.12, 2.55, 2.85, 0]
+  26: [suite.hose.left, cylinder, 12.279, 0.631, -11.251, 0.012, 0.81, 0.012, 0, -1]
+  27: [suite.hose.right, cylinder, 12.33, 0.631, -11.251, 0.012, 0.82, 0.012, 0, 1]
+  28: [suite.hose.base, cylinder, 12.304, 0.629, -11.251, 0.012, 0.071, 0.012, 0, 90]
+  29: [suite.shower.arm, cylinder, 12.197, 2.464, -10.935, 0.036, 0.39, 0.036, 0]
+  30: [suite.brush.handle, cylinder, 10.75, 0.426, -11.013, 0.015, 0.18, 0.015, 0]
+  31: [suite.screen.edge, beam, 11.598, 0.11, -10.27, 0.015, 2.77, 0.014, 0]
+  32: [suite.shower.cap, panel, 11.73, 2.66, -11.42, 2.26, 0.49, 0.12, 0]
+  33: [suite.shower.ceiling, roof, 11.75, 2.85, -9.225, 2.524, 0.092, 4.55, 0, -7]
+  34: [suite.shower.middlebeam, beam, 11.916, 2.751, -9.225, 4.58, 0.159, 0.081, 90]
+  35: [suite.shower.leftbeam, beam, 11.291, 2.797, -9.225, 4.58, 0.159, 0.081, 90]
+  36: [suite.shower.dial, cylinder, 12.214, 1.296, -11.276, 0.039, 0.068, 0.039, 90, 90]
+  37: [suite.shower.glazing, glass, 12.942, 1.093, -10.16, 0.681, 1.48, 0.009, -90]
+extras:
+  23: [Window return, [265, 32, 345, 0, 339, 135, 254, 170]]
+  24: [Lower window wall, [339, 135, 400, 144, 400, 165, 359, 169, 348, 207, 254, 170]]
+  25: [Vanity wall outside crop, []]
+  26: [Left hose length, [210, 106, 213, 148]]
+  27: [Right hose length, [215, 106, 220, 148]]
+  28: [Bottom hose loop, [211, 147, 218, 151]]
+  29: [Shower head mount, [214, 23, 221, 26]]
+  30: [Toilet brush handle, [27, 156, 30, 166]]
+  31: [Exposed screen edge, [153, 0, 155, 0, 165, 213, 162, 213]]
+  32: [Wall above tiles, [0, 0, 243, 0, 264, 32, 0, 17]]
+  33: [Upper roof plane, []]
+  34: [Middle rafter, [158, 0, 176, 0, 172, 17]]
+  35: [Left rafter, [67, 0, 80, 0, 79, 11]]
+  36: [Mixer control, [196, 110, 202, 116]]
+  37: [Window glazing, [373, 5, 400, 3, 400, 142, 340, 134]]
+parents:
+  suite.counter: suite.vanity
+  suite.cistern.flush: suite.cistern
+  suite.cistern.plant: suite.cistern
+  suite.toilet: suite.cistern
+  suite.brush.handle: suite.brush
+  suite.screen.edge: suite.shower.screen
+  suite.shower.glazing: suite.window
+  suite.shower.arm: suite.shower.head
+  suite.shower.mixer: suite.shower.wall
+  suite.shower.fitting: suite.shower.wall
+  suite.shower.hand: suite.shower.wall
+  suite.shower.dial: suite.shower.mixer
+  suite.hose.left: suite.shower.hand
+  suite.hose.right: suite.shower.hand
+  suite.hose.base: suite.shower.hand

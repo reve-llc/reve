@@ -1,0 +1,111 @@
+room: Entrance
+camera: [41.83, 1.21, 2.26, 39.14, 1.14, -0.7, 62.8]
+evidence: >-
+  The closed leaf spans about 1.7 m between its jambs. The two long door
+  edges converge along the facade and vertical jambs constrain roll.
+  Projected window corners and the return corner refine the oblique view.
+  The mat, pots and drain meet the porch datum. Far wall depth and roof
+  pitch are weak estimates as the eaves hide their junction. This entrance
+  inset represents the same entry as photo 7 in a different door state.
+objects:
+  1: [group, entry.door, porch.trim, entry.pull, entry.lock]
+  2: [porch.trim, frame, 38.205, -0.15, 0.75, 1.89, 2.61, 0.15, 90]
+  3: [entry.door, door, 38.224, 0.012, 0.75, 1.71, 2.324, 0.07, 90]
+  4: [group, entry.door]
+  5: [entry.pull, cylinder, 38.336, 0.657, 1.32, 0.036, 0.985, 0.036, 0]
+  6: [entry.lock, box, 38.289, 1.168, 1.571, 0.05, 0.068, 0.019, 90]
+  7: [porch.mat, rug, 38.75, 0.002, 0.73, 1.09, 0.013, 0.65, 90]
+  8: [porch.sconce, box, 38.343, 2.29, -0.755, 0.145, 0.27, 0.16, 90]
+  9: [group, porch.near, porch.far, porch.neartrim, porch.fartrim]
+  10: [porch.near, panel, 40.65, 1.04, -2.375, 1.12, 1.05, 0.013, 90]
+  11: [porch.neartrim, window, 40.656, 1.015, -2.375, 1.18, 1.12, 0.085, 90]
+  12: [group, porch.n1, porch.n2, porch.n3, porch.n4, porch.n5, porch.n6]
+  13: [porch.far, panel, 40.65, 1.04, -4.10, 1.18, 1.05, 0.013, 90]
+  14: [porch.fartrim, window, 40.656, 1.015, -4.10, 1.23, 1.12, 0.085, 90]
+  15: [group, porch.f1, porch.f2, porch.f3, porch.f4, porch.f5, porch.f6]
+  16: [porch.returnwall, panel, 39.41, 0, -1.479, 2.4, 2.68, 0.158, 0]
+  17: [porch.skirting, panel, 39.41, 0, -1.386, 2.4, 0.104, 0.034, 0]
+  18: [porch.roof, roof, 39.31, 2.941, -3.326, 3.8, 0.115, 4.972, 0, -12]
+  19: [group, porch.fascia, porch.sidefascia, porch.frontfascia]
+  20: [porch.whiteplant, plant, 38.856, 0.004, -0.764, 0.276, 0.412, 0.276, 0]
+  21: [porch.planter, cylinder, 38.699, 0.004, -1.172, 0.325, 0.299, 0.325, 0]
+  22: [porch.darkplant, plant, 39.109, 0.004, -1.108, 0.349, 0.473, 0.349, 0]
+  23: [porch.floor, box, 39.421, -0.075, 0.626, 2.392, 0.075, 4.052, 0]
+  24: [porch.drain, panel, 40.571, 0.002, 0.626, 0.085, 0.005, 4.052, 0]
+  25: [porch.approach, box, 43, -0.065, 0.407, 4.766, 0.065, 4.49, 0]
+  26: [porch.gravel, box, 43, -0.105, -5.34, 4.78, 0.096, 6.996, 0]
+  27: [porch.boundarywall, panel, 41.493, -0.01, -8.822, 7.8, 2.289, 0.16, 0]
+  28: [group, porch.tree1, porch.tree2]
+  29: [porch.leftwall, panel, 38.15, 0, 2.201, 1.012, 2.82, 0.201, 90]
+  30: [porch.rightwall, panel, 38.15, 0, -0.7975, 1.205, 2.82, 0.201, 90]
+  31: [porch.lintel, box, 38.15, 2.46, 0.75, 1.89, 0.36, 0.201, 90]
+  32: [porch.sillwall, panel, 40.535, 0, -3.469, 3.98, 1.015, 0.15, 90]
+  33: [porch.windowheader, panel, 40.535, 2.135, -3.469, 3.98, 0.54, 0.15, 90]
+  34: [porch.pier1, box, 40.535, 1.015, -1.632, 0.306, 1.12, 0.15, 90]
+  35: [porch.pier2, box, 40.535, 1.015, -3.225, 0.52, 1.12, 0.15, 90]
+  36: [porch.pier3, box, 40.535, 1.015, -5.087, 0.743, 1.12, 0.15, 90]
+  37: [porch.fascia, beam, 38.778, 2.704, 0.951, 3.85, 0.161, 0.095, 90]
+  38: [porch.sidefascia, beam, 41.143, 2.456, -3.31, 4.94, 0.177, 0.1, 90]
+  39: [porch.frontfascia, beam, 39.943, 2.578, -0.90, 2.464, 0.173, 0.102, 0, -6]
+  40: [porch.tree1, plant, 40.99, 0, -9.7, 3.5, 6.802, 3.5, 0]
+  41: [porch.tree2, plant, 43.232, 0, -9.83, 2.7, 6.52, 2.7, 0]
+  42: [porch.security, box, 40.723, 2.223, -2.014, 0.086, 0.082, 0.089, 90]
+  43: [porch.frontroof, roof, 37.684, 2.884, 0.951, 2.28, 0.114, 3.85, 0, -10]
+  44: [porch.baseboard, panel, 38.27, 0, -0.7975, 1.205, 0.105, 0.039, 90]
+  45: [porch.n1, beam, 40.695, 1.08, -1.957, 0.014, 0.99, 0.012, 90]
+  46: [porch.n2, beam, 40.695, 1.08, -2.104, 0.014, 0.99, 0.012, 90]
+  47: [porch.n3, beam, 40.695, 1.08, -2.251, 0.014, 0.99, 0.012, 90]
+  48: [porch.n4, beam, 40.695, 1.08, -2.499, 0.014, 0.99, 0.012, 90]
+  49: [porch.n5, beam, 40.695, 1.08, -2.646, 0.014, 0.99, 0.012, 90]
+  50: [porch.n6, beam, 40.695, 1.08, -2.793, 0.014, 0.99, 0.012, 90]
+  51: [porch.f1, beam, 40.695, 1.08, -3.674, 0.014, 0.99, 0.012, 90]
+  52: [porch.f2, beam, 40.695, 1.08, -3.831, 0.014, 0.99, 0.012, 90]
+  53: [porch.f3, beam, 40.695, 1.08, -3.988, 0.014, 0.99, 0.012, 90]
+  54: [porch.f4, beam, 40.695, 1.08, -4.212, 0.014, 0.99, 0.012, 90]
+  55: [porch.f5, beam, 40.695, 1.08, -4.369, 0.014, 0.99, 0.012, 90]
+  56: [porch.f6, beam, 40.695, 1.08, -4.526, 0.014, 0.99, 0.012, 90]
+extras:
+  29: [Left jamb wall, [1, 26, 25, 251]]
+  30: [Wall behind sconce, [151, 62, 195, 189]]
+  31: [Door header, [38, 18, 124, 43]]
+  32: [Window sill wall, [304, 159, 338, 188]]
+  33: [Window header, [300, 76, 318, 88]]
+  34: [Window end pier, []]
+  35: [Between windows, []]
+  36: [Far corner, []]
+  37: [Fascia over door, []]
+  38: [Fascia over windows, []]
+  39: [Fascia over return, []]
+  40: [Left tree, []]
+  41: [Right tree, []]
+  42: [Security fixture, [313, 80, 317, 85]]
+  43: [Porch roof, []]
+  44: [Side baseboard, [148, 211, 165, 214]]
+  45: [First near bar, []]
+  46: [Second near bar, []]
+  47: [Third near bar, []]
+  48: [Fourth near bar, []]
+  49: [Fifth near bar, []]
+  50: [Sixth near bar, []]
+  51: [First far bar, []]
+  52: [Second far bar, []]
+  53: [Third far bar, []]
+  54: [Fourth far bar, []]
+  55: [Fifth far bar, []]
+  56: [Sixth far bar, []]
+parents:
+  entry.pull: entry.door
+  entry.lock: entry.door
+  porch.sconce: porch.rightwall
+  porch.n1: porch.neartrim
+  porch.n2: porch.neartrim
+  porch.n3: porch.neartrim
+  porch.n4: porch.neartrim
+  porch.n5: porch.neartrim
+  porch.n6: porch.neartrim
+  porch.f1: porch.fartrim
+  porch.f2: porch.fartrim
+  porch.f3: porch.fartrim
+  porch.f4: porch.fartrim
+  porch.f5: porch.fartrim
+  porch.f6: porch.fartrim

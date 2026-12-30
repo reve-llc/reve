@@ -1,0 +1,77 @@
+room: Bath B
+camera: [30.72, 1.22, -0.18, 29.96, 1.18, 0.365, 100]
+evidence: >-
+  The vanity front sets the receding direction. The mirror head and left
+  counter corner set the camera scale. The shelf below the window projects
+  beyond the glazing over a concealed cistern. Its depth, the cropped
+  toilet, the roof pitch and the mirror's reflected doorway are uncertain.
+  The alignment of the vanity with photo 6 is a hypothesis.
+objects:
+  1: [group, p11.rafter1, p11.rafter2, p11.rafter3, p11.ceiling]
+  2: [bathB.window, window, 29.855, 1.375, 1.52, 0.99, 1.13, 0.07, 180]
+  3: [p11.blind, panel, 29.865, 1.43, 1.467, 1.025, 0.94, 0.015, 180]
+  4: [p11.sill, panel, 30, 1.313, 1.334, 2.12, 0.026, 0.39, 180]
+  5: [p11.plant, plant, 29.365, 1.339, 1.245, 0.165, 0.219, 0.154, 0]
+  6: [p11.lantern1, cylinder, 29.286, 1.855, 1.02, 0.154, 0.22, 0.154, 0]
+  7: [p11.lantern2, cylinder, 29.409, 1.49, 1.02, 0.165, 0.231, 0.165, 0]
+  8: [p11.marblewall, panel, 28.89, 0.014, 0.502, 2.056, 2.75, 0.1, 90]
+  9: [p11.switch, panel, 29.18, 1.184, 1.139, 0.086, 0.086, 0.012, 180]
+  10: [bathB.mirror, mirror, 28.957, 1.003, 0.3, 0.334, 1.227, 0.027, 90]
+  11: [unresolved, "The door appears only in the mirror. The room beyond the camera has no verified plan connection."]
+  12: [p11.towel, curtain, 29.016, 1.21, 0.004, 0.185, 0.248, 0.101, 90]
+  13: [bathB.counter, box, 29.225, 0.802, 0.4075, 1.475, 0.073, 0.57, 90]
+  14: [p11.basket, cylinder, 29.156, 0.875, 1.00, 0.255, 0.095, 0.244, 0]
+  15: [bathB.basin, basin, 29.26, 0.875, 0.293, 0.615, 0.159, 0.363, 90]
+  16: [bathB.tap, tap, 29.066, 0.875, 0.264, 0.071, 0.323, 0.172, 90]
+  17: [p11.flush, panel, 30.047, 0.989, 1.138, 0.213, 0.132, 0.014, 180]
+  18: [group, p11.roll, p11.holder]
+  19: [bathB.toilet, toilet, 30.021, 0.16, 0.902, 0.365, 0.363, 0.486, 180]
+  20: [bathB.floor, box, 30, -0.086, 0, 2.2, 0.1, 3.06, 0]
+  21: [p11.mat, rug, 29.454, 0.014, 0.301, 0.881, 0.013, 0.51, 90]
+  22: [bathB.leftwall, box, 30, 0.014, 1.3375, 2.12, 1.299, 0.385, 180]
+  23: [p11.rafter1, beam, 30, 2.692, 1.245, 2.2, 0.117, 0.069, 0, 3]
+  24: [p11.rafter2, beam, 30, 2.692, 1.021, 2.2, 0.117, 0.069, 0, 3]
+  25: [p11.rafter3, beam, 30, 2.692, 0.69, 2.2, 0.117, 0.069, 0, 3]
+  26: [p11.ceiling, roof, 30, 2.808, 0.5, 2.2, 0.1, 2.06, 0, 3]
+  27: [p11.roll, cylinder, 29.724, 0.63, 1.062, 0.123, 0.109, 0.123, 0, 90]
+  28: [p11.holder, cylinder, 29.724, 0.724, 1.112, 0.015, 0.168, 0.015, 0]
+  29: [p11.cord1, cylinder, 29.286, 2.075, 1.02, 0.007, 0.719, 0.007, 0]
+  30: [p11.cord2, cylinder, 29.409, 1.721, 1.02, 0.007, 1.069, 0.007, 0]
+  31: [p11.towel1, pillow, 29.16, 0.968, 1.065, 0.091, 0.075, 0.113, 25]
+  32: [p11.towel2, pillow, 29.183, 0.97, 0.963, 0.125, 0.073, 0.09, 14]
+  33: [p11.hem, panel, 29.865, 1.412, 1.452, 1.025, 0.018, 0.018, 0]
+  34: [p11.reveal, panel, 29.15, 1.339, 1.53, 0.42, 1.425, 0.086, 180]
+  35: [p11.header, panel, 29.855, 2.505, 1.53, 0.99, 0.259, 0.086, 180]
+  36: [p11.waste, cylinder, 29.26, 0.718, 0.293, 0.045, 0.084, 0.045, 0]
+extras:
+  23: [Rafter by window, [92, 0, 145, 36]]
+  24: [Rafter above lanterns, [142, 0, 161, 40]]
+  25: [Rafter above vanity, [208, 0, 239, 24]]
+  26: [Ceiling boards, []]
+  27: [Toilet paper, [90, 202, 116, 222]]
+  28: [Roll hanger, [88, 184, 102, 203]]
+  29: [Upper pendant cord, [169, 21, 174, 75]]
+  30: [Lower pendant cord, [146, 25, 155, 99]]
+  31: [Basket towel at left, [164, 162, 187, 170]]
+  32: [Basket towel at right, [182, 159, 206, 167]]
+  33: [Blind bottom rail, [22, 129, 116, 132]]
+  34: [Window reveal, [106, 43, 145, 125]]
+  35: [Window lintel, [1, 22, 100, 44]]
+  36: [Basin waste below slab, [298, 204, 304, 209]]
+parents:
+  bathB.tap: bathB.counter
+  bathB.basin: bathB.counter
+  p11.basket: bathB.counter
+  p11.towel1: p11.basket
+  p11.towel2: p11.basket
+  p11.waste: bathB.counter
+  p11.hem: p11.blind
+  p11.blind: bathB.window
+  p11.plant: p11.sill
+  p11.sill: bathB.leftwall
+  p11.flush: bathB.leftwall
+  p11.holder: bathB.leftwall
+  p11.roll: p11.holder
+  p11.switch: bathB.leftwall
+  p11.cord1: p11.lantern1
+  p11.cord2: p11.lantern2
