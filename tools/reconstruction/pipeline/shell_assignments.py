@@ -6,7 +6,14 @@ from concurrent.futures import ThreadPoolExecutor
 from geometry import OUT, WORK, read, save
 from scene import digest
 from shell_loop import check_reply
-from shell_reviewer import OBJECT_PROMPT, PROMPT, SCENE_SCHEMA, SCHEMA, review
+from shell_reviewer import (
+    OBJECT_PROMPT,
+    PROMPT,
+    SCENE_SCHEMA,
+    SCHEMA,
+    piece_token,
+    review,
+)
 from visual_review import fingerprint, verdict
 
 STAGE = WORK / "geometry-first/stages/shell"
@@ -23,8 +30,8 @@ def inspect_assignment(folder, assignment, path, *, scene=False):
     token, agent = assignment["token"], assignment["agent"]
     files = assignment["images"] | assignment.get("referenceImages", {})
     packet = assignment["context"]
-    if reverse := packet.get("reverse_view"):
-        files |= reverse["images"]
+    if peer := packet.get("reverse_view") or packet.get("disputed_view"):
+        files |= peer["images"]
     images = checked_images(folder, files)
     if path.exists():
         previous = read(path)
@@ -68,7 +75,7 @@ def process(folder, photo, token, pool, pieces=()):
         assignment = read(work / f"piece-{number}.json")
         if (
             assignment["agent"] != agent
-            or assignment["token"] != token
+            or assignment["token"] != piece_token(token, assignment["context"])
             or assignment["images"] != queue["images"]
             or assignment["job"] != job
             or assignment["context"]["editable"] != [job["owner"]]

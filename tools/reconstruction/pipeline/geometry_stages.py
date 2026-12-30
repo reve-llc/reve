@@ -16,7 +16,7 @@ from shell_quality import (
     shared_wall_conflicts,
     wall_top_guides,
 )
-from shell_reviewer import CHECKS, native_bounds, request
+from shell_reviewer import CHECKS, native_bounds, piece_token, request
 from solid import Camera
 from visual_review import fingerprint, verdict
 
@@ -165,22 +165,48 @@ def add_reverse_view(packet, view, views, inventories, surveys, folder):
         peer = inventories[ref][key]
         if not peer["visible"]:
             continue
-        h, w = photo(ref).shape[:2]
-        bounds = native_bounds(peer, w, h)
-        packet["reverse_view"] = {
-            "photo": ref,
-            "size": [w, h],
-            "bounds": bounds,
-            "pose": views[ref]["pose"],
-            "measured_beams": [
-                row for row in surveys[ref]["measuredBeams"] if row[3] == key
-            ],
-            "images": {
-                name: fingerprint(folder / name)
-                for name in (f"photo-{ref}.webp", f"independent-{ref}.webp")
-            },
-        }
+        packet["reverse_view"] = peer_view(
+            ref, key, views, inventories, surveys, folder
+        )
         return
+
+
+def peer_view(ref, key, views, inventories, surveys, folder):
+    h, w = photo(ref).shape[:2]
+    return {
+        "photo": ref,
+        "size": [w, h],
+        "bounds": native_bounds(inventories[ref][key], w, h),
+        "pose": views[ref]["pose"],
+        "measured_beams": [
+            row for row in surveys[ref]["measuredBeams"] if row[3] == key
+        ],
+        "images": {
+            name: fingerprint(folder / name)
+            for name in (f"photo-{ref}.webp", f"independent-{ref}.webp")
+        },
+    }
+
+
+def add_disputed_view(packet, i, views, inventories, surveys, folder):
+    """Only compare incompatible placements. A third view may agree with ours."""
+    (key,) = packet["editable"]
+    if "reverse_view" in packet:
+        return
+    candidates = {}
+    for ref in views:
+        if ref == i or not inventories[ref].get(key, {}).get("visible"):
+            continue
+        pair = {j: {"objects": {key: views[j]["objects"][key]}} for j in (i, ref)}
+        if not (shared_wall_conflicts(pair)[i] or shared_roof_conflicts(pair)[i]):
+            continue
+        x, y, u, v = native_bounds(inventories[ref][key], 400, 300)
+        candidates[ref] = (u - x + 1) * (v - y + 1)
+    if candidates:
+        ref = max(candidates, key=candidates.get)
+        packet["disputed_view"] = peer_view(
+            ref, key, views, inventories, surveys, folder
+        ) | {"geometry": views[ref]["objects"][key]}
 
 
 def check_stage(phase, views, cache):
@@ -294,6 +320,14 @@ def check_stage(phase, views, cache):
                 "observations": v.get("photo_constraints", []),
                 "evidence": v["evidence"],
             }
+        # A changing alternative affects only the disputed piece. Changes to
+        # the local shell or images still invalidate every review for this photo.
+        tokens = {}
+        for agent, job in jobs.items():
+            context = contexts.get(agent, {})
+            if job["owner"] in conflicts.get(i, {}):
+                add_disputed_view(context, i, views, inventories, surveys, folder)
+            tokens[agent] = piece_token(token, context)
         save(work / "queue.json", packet)
         # A reviewer can claim one job and submit one result without
         # overwriting the verdicts of concurrent reviewers.
@@ -301,7 +335,7 @@ def check_stage(phase, views, cache):
             save(
                 work / f"piece-{job['number']}.json",
                 {
-                    "token": token,
+                    "token": tokens[agent],
                     "agent": agent,
                     "images": images,
                     "job": job,
@@ -315,7 +349,7 @@ def check_stage(phase, views, cache):
                 row = read(path)
                 if (
                     isinstance(row, dict)
-                    and row.get("token") == token
+                    and row.get("token") == tokens[agent]
                     and row.get("agent") == agent
                 ):
                     answers[agent] = row

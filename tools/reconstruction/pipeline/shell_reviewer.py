@@ -105,6 +105,12 @@ def local_inventory(view, jobs, target):
     return {k: job for k, job in jobs.items() if k in keys}
 
 
+def piece_token(token, context):
+    if alternative := context.get("disputed_view"):
+        return digest([token, alternative])
+    return token
+
+
 def native_bounds(job, w, h):
     points = [v for contour in job["visible"] for v in contour]
     if not points:
@@ -214,7 +220,11 @@ Review ONLY the editable ID. Inventory gives [geometry, approximate visible boun
 in original pixels] for this piece, its possible contacts and two nearby examples. An empty
 box means hidden. If reverse_view is present, images 3 and 4 are the other camera's
 original and render of the identical shell. Use its native bounds and measurements to
-check the same hidden piece, including its extent and contacts. No tools. Doors and windows are filled with wall by design. Ignore furniture,
+check the same hidden piece, including its extent and contacts.
+If disputed_view is present, images 3 and 4 are a second original and an independent
+render with a conflicting estimate of this ID. Compare both originals using the supplied
+bounds, geometry and poses. Identify what each view actually shows and what is concealed.
+Do not treat either estimate as ground truth. Block unresolved joint changes. No tools. Doors and windows are filled with wall by design. Ignore furniture,
 fixtures, colour and lighting. Check location, extent, overlap and support. For each concealed
 part, check the actual foreground and supporting geometry. Plan_walls are nearby plan
 segments [x1,z1,x2,z2] in metres. They constrain concealed continuations but do not prove

@@ -7,10 +7,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 from geometry import read, save
-from geometry_stages import add_reverse_view
+from geometry_stages import add_disputed_view, add_reverse_view
 from scene import digest
 from shell_assignments import process
-from shell_reviewer import CHECKS
+from shell_reviewer import CHECKS, piece_token
 from visual_review import fingerprint
 
 
@@ -124,6 +124,50 @@ class Assignments(unittest.TestCase):
         self.run_queue("wall")
         self.assertEqual(self.review.call_args.args[1][-2:], paths)
         paths[1].write_text("changed")
+        with self.assertRaisesRegex(ValueError, "changed"):
+            self.run_queue("wall")
+
+    def test_conflicting_placement_gets_one_visible_alternative_and_fresh_review(self):
+        path = self.work / "piece-0.json"
+        assignment = read(path)
+        packet = assignment["context"]
+        views = {
+            i: {
+                "objects": {"wall": ["panel", 0, 0, z, 3, 2, 0.1, 0, 0]},
+                "pose": [0] * 7,
+            }
+            for i, z in [(2, 0), (3, 1), (4, 0), (7, 2)]
+        }
+        # The larger view 4 agrees with 2, and the disagreement in 7 is hidden.
+        jobs = {
+            i: {"wall": {"visible": shape}}
+            for i, shape in [(3, [[0, 20, 39, 29]]), (4, [[0, 0, 399, 299]]), (7, [])]
+        }
+        paths = [self.folder / name for name in ("photo-3.webp", "independent-3.webp")]
+        for image in paths:
+            image.write_text(image.name)
+        self.review.side_effect = [
+            self.reply("before"),
+            self.reply("after"),
+            self.reply("moved"),
+        ]
+        self.run_queue("wall")
+        add_disputed_view(
+            packet, 2, views, jobs, {3: {"measuredBeams": []}}, self.folder
+        )
+        peer = packet["disputed_view"]
+        self.assertEqual(peer["photo"], 3)
+        self.assertEqual(peer["geometry"], views[3]["objects"]["wall"])
+        self.assertNotIn("reverse_view", packet)
+        for value in [1, 1.2]:
+            peer["geometry"][3] = value
+            assignment["token"] = piece_token("current", packet)
+            save(path, assignment)
+            self.run_queue("wall")
+            self.run_queue("wall")
+            self.assertEqual(self.review.call_args.args[1][-2:], paths)
+        self.assertEqual(self.review.call_count, 3)
+        paths[0].write_text("changed")
         with self.assertRaisesRegex(ValueError, "changed"):
             self.run_queue("wall")
 
