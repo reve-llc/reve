@@ -100,6 +100,53 @@ def wall_gaps(objects, runs):
     return gaps
 
 
+def roof_surface(row):
+    """Projected mid-plane and vertical extent of a finite, pitched slab."""
+    _, x, base, z, w, h, d, yaw, roll = row
+    frame = Rotation.from_euler("YZ", [yaw, roll], degrees=True)
+    normal = frame.apply([0, 1, 0])
+    if abs(normal[1]) < 1e-7:
+        raise ValueError("Vertical roof plane")
+    corners = np.array([[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1]])
+    footprint = frame.apply(corners * [w / 2, 0, d / 2])[:, [0, 2]] + [x, z]
+    slope = -normal[[0, 2]] / normal[1]
+
+    def elevation(xz):
+        return base + h / 2 + (xz - [x, z]) @ slope
+
+    return footprint.astype("f"), elevation, h / abs(normal[1])
+
+
+def shared_roof_conflicts(views):
+    """The same roof cannot occupy disjoint height intervals at a shared XZ."""
+    roofs = defaultdict(list)
+    conflicts = {i: {} for i in views}
+    for i, view in views.items():
+        for key, row in view["objects"].items():
+            if row[0] == "roof":
+                roofs[key].append((i, *roof_surface(row)))
+    for key, observations in roofs.items():
+        for (i, a, first, h), (j, b, second, k) in combinations(observations, 2):
+            area, polygon = cv.intersectConvexConvex(a, b)
+            if area <= 0 or polygon is None:
+                continue
+            # The difference of two planes is affine. Its extrema on their
+            # common footprint must occur at vertices of this polygon.
+            xz = polygon.reshape(-1, 2)
+            y1, y2 = first(xz), second(xz)
+            distance = np.abs(y1 - y2)
+            n = distance.argmax()
+            if distance[n] <= (h + k) / 2 + 1e-6:
+                continue
+            x, z = xz[n]
+            for source, target, y, other in ((i, j, y1, y2), (j, i, y2, y1)):
+                conflicts[source].setdefault(key, []).append(
+                    f"{key} at X={x:.2f}, Z={z:.2f} m has centre height {y[n]:.2f} m "
+                    f"against {other[n]:.2f} m in photo {target:02}"
+                )
+    return conflicts
+
+
 def shared_wall_conflicts(views):
     """An axis-aligned panel must occupy overlapping wall planes across photos."""
     panels = defaultdict(list)
@@ -227,6 +274,26 @@ def wall_top_errors(camera, view, axes):
     return errors
 
 
+def floor_guides(view, profiles):
+    """Minimum visible footprint from native pixel centres at a surveyed elevation."""
+    guides = []
+    for label, y, left, right, axis, *levels in profiles:
+        if not levels:
+            continue
+        if axis != "floor" or len(levels) != 1 or not np.isfinite(levels[0]):
+            raise ValueError(f"Invalid floor elevation for {label}")
+        pose = view["pose"]
+        pixels = np.array([[left, y], [right, y]]) + 0.5
+        endpoints = []
+        for direction in rays(pose, photo(view["photo"]).shape, pixels):
+            hit = intersect(pose[:3], direction, [0, levels[0], 0], [0, 1, 0])
+            if hit is None or direction[1] >= 0:
+                raise ValueError(f"Floor profile above horizon for {label}")
+            endpoints.append(hit.round(5).tolist())
+        guides.append({"label": label, "world": endpoints})
+    return guides
+
+
 def wall_profile(camera, view):
     """Check photographed wall faces using first-hit normals, independent of object IDs."""
     probes = view.get("wall_profiles", [])
@@ -235,6 +302,7 @@ def wall_profile(camera, view):
     # Camera.hits indexes triangles in object insertion order. Coplanar panel
     # seams are harmless. A post in front of a wall is not a substitute for it.
     surfaces = []
+    elevations = []
     for row in view["objects"].values():
         mesh = triangles(tuple(row))
         axes = np.full(len(mesh), 3 if row[0] in ("roof", "beam") else -1)
@@ -247,18 +315,30 @@ def wall_profile(camera, view):
                 top = np.isclose(mesh[:, :, 1], base + h, atol=1e-6).all(axis=1)
                 axes[top] = 4
         surfaces.append(axes)
+        elevations.append(mesh[:, 0, 1])
     axes = np.concatenate(surfaces)
+    levels = np.concatenate(elevations)
+    floor_guides(view, probes)
     height, width = camera.shape
     issues = wall_top_errors(camera, view, axes)
     expected = {"x": 0, "z": 2, "overhead": 3, "floor": 4}
+    if view.get("exterior"):
+        expected["sky"] = None
     labels = [row[0] for row in [*probes, *view.get("wall_tops", [])]]
     if len(set(labels)) != len(labels):
         raise ValueError("Duplicate wall profile label")
-    for label, y, left, right, axis in probes:
+    for label, y, left, right, axis, *level in probes:
         if not (0 <= left <= right < width and 0 <= y < height and axis in expected):
             raise ValueError(f"Invalid wall profile {label}")
         hits = camera.hits[y, left : right + 1]
-        wrong = np.flatnonzero((hits < 0) | (axes[hits] != expected[axis]))
+        if axis == "sky":
+            # The coverage gate separately rejects enclosed or below-horizon holes.
+            mismatch = hits >= 0
+        else:
+            mismatch = (hits < 0) | (axes[hits] != expected[axis])
+        if level:
+            mismatch |= ~np.isclose(levels[hits], level[0], atol=1e-5, rtol=0)
+        wrong = np.flatnonzero(mismatch)
         if wrong.size:
             issues.append(
                 {
@@ -327,6 +407,85 @@ def trace_projection(pose, shape, trace, y):
     if (point - pose[:3]) @ rotation(pose)[:, 2] >= 0:
         return None
     return float(project(pose, shape, point)[0]), point[1]
+
+
+def wall_ends(g, pose):
+    """Vertical ends of the face nearest this camera, independent of yaw reversal."""
+    kind, x, y, z, width, height, depth, yaw, roll = g
+    if kind != "panel" or yaw % 90 or roll:
+        return {}
+    if yaw % 180:
+        width, depth = depth, width
+    along = 0 if width >= depth else 2
+    normal = 2 - along
+    centre = np.array([x, y, z], dtype=float)
+    size = [width, height, depth]
+    centre[normal] += np.sign(pose[normal] - centre[normal]) * size[normal] / 2
+    ends = {}
+    for sign in (-1, 1):
+        foot = centre.copy()
+        foot[along] += sign * size[along] / 2
+        ends[along, sign] = np.array([foot, foot + [0, height, 0]])
+    return ends
+
+
+def projected_gap(pose, shape, a, b):
+    """Compare the same two scanlines within both projected heights."""
+    h, w = shape[:2]
+    points = np.vstack([a, b])
+    if np.any((points - pose[:3]) @ rotation(pose)[:, 2] >= 0):
+        return None
+    lines = project(pose, shape, points).reshape(2, 2, 2)
+    start = max(0, lines[:, :, 1].min(axis=1).max())
+    stop = min(h - 1, lines[:, :, 1].max(axis=1).min())
+    if stop <= start:
+        return None
+    clipped = []
+    for (x, y), (u, v) in lines:
+        xs = x + (u - x) * (np.array([start, stop]) - y) / (v - y)
+        if np.any((xs < 0) | (xs >= w)):
+            return None
+        clipped.append(np.column_stack([xs, [start, stop]]))
+    delta = abs(clipped[0][:, 0].mean() - clipped[1][:, 0].mean())
+    return float(delta), np.round(clipped, 1).tolist()
+
+
+def conflicting_edges(view, views, conflicts):
+    """Project disputed wall ends into this view, including concealed edges."""
+    pose = view["pose"]
+    shape = photo(view["photo"]).shape
+    guides = []
+    for key in conflicts:
+        own = wall_ends(view["objects"][key], pose)
+        if not own:
+            continue
+        for ref, other in views.items():
+            if key not in other["objects"] or other is view:
+                continue
+            peer = wall_ends(other["objects"][key], pose)
+            candidates = []
+            for side in sorted(own.keys() & peer.keys()):
+                axis, _ = side
+                a, b = own[side], peer[side]
+                # A split inside the wall does not correspond to a common end.
+                if (
+                    abs(a[0, axis] - b[0, axis]) > 1e-6
+                    or abs(a[0, 2 - axis] - b[0, 2 - axis]) < 1e-6
+                ):
+                    continue
+                if gap := projected_gap(pose, shape, a, b):
+                    candidates.append(gap)
+            if candidates:
+                delta, lines = max(candidates)
+                guides.append(
+                    {
+                        "key": key,
+                        "photo": ref,
+                        "pixels": round(delta, 1),
+                        "lines": lines,
+                    }
+                )
+    return guides
 
 
 def shared_profiles(ids, view):

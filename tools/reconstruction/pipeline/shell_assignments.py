@@ -21,6 +21,11 @@ def checked_images(folder, files):
 
 def inspect_assignment(folder, assignment, path, *, scene=False):
     token, agent = assignment["token"], assignment["agent"]
+    files = assignment["images"] | assignment.get("referenceImages", {})
+    packet = assignment["context"]
+    if reverse := packet.get("reverse_view"):
+        files |= reverse["images"]
+    images = checked_images(folder, files)
     if path.exists():
         previous = read(path)
         if (
@@ -29,9 +34,6 @@ def inspect_assignment(folder, assignment, path, *, scene=False):
             and verdict(previous) != "pending"
         ):
             return previous
-    files = assignment["images"] | assignment.get("referenceImages", {})
-    images = checked_images(folder, files)
-    packet = assignment["context"]
     result = review(
         packet,
         images,

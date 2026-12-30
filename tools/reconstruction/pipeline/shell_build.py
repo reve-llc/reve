@@ -7,7 +7,7 @@ from geometry import read, save
 from metrics import photo
 from perspective import project
 from scene import digest
-from shell_quality import wall_top_guides
+from shell_quality import floor_guides, wall_top_guides
 from shell_reviewer import KINDS, plan_walls, review
 from visual_review import fingerprint
 
@@ -32,7 +32,9 @@ Treat runs as minimum coverage, not the full layout. Include internal dividing w
 doors. Trace each change of wall direction, including wall ends near the camera. Distinguish
 a narrow exposed edge from a freestanding wall. Respect open floor space and sightlines.
 Respect the measured image spans in wall_profiles [label, pixel y, first x, last x, visible
-normal axis or floor or overhead]. Keep the indicated surface foremost across the entire span.
+normal axis, floor, overhead or open sky on exteriors]. Keep the indicated surface foremost across the entire span.
+A floor row may end with a surveyed elevation. Visible_floor_spans_xyz gives the minimum
+required coverage at this elevation in metres. The concealed extent remains uncertain.
 Each beam_edges row gives [pixel x, tolerance, lower edge pixel ys].
 Match one distinct visible beam per y at that column, in order.
 Each wall_tops guide gives visible image endpoints and their XYZ intersections with the
@@ -87,6 +89,8 @@ def build(view, source, directory, mode, workers):
         "photo_constraints": view.get("photo_constraints", []),
         "pose": view["pose"],
     }
+    if guides := floor_guides(view, survey["wall_profiles"]):
+        survey["visible_floor_spans_xyz"] = guides
     survey["projected_run_ends"] = [
         project(
             view["pose"],

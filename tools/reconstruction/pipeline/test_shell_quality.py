@@ -9,8 +9,11 @@ from geometry_stages import assess, inspect_pieces
 from object_agent import activate, observations
 from perspective import initial, project
 from shell_quality import (
+    conflicting_edges,
+    floor_guides,
     holes,
     inspect_shell,
+    shared_roof_conflicts,
     shared_wall_conflicts,
     wall_gaps,
     wall_top_guides,
@@ -32,6 +35,98 @@ class ShellQuality(unittest.TestCase):
         self.assertEqual(len(problems[10]["w"]), 2)
         views[10] = wall(0.29, 90)
         self.assertIn("w", shared_wall_conflicts(views)[7])
+
+    def test_wall_alternatives_use_the_current_camera_and_common_end(self):
+        # Replay the original dispute even after the shared fit changes.
+        views = {
+            i: {
+                "photo": i,
+                "pose": initial([6.24, 1.34, 6.614, 8.58298, 1.11685, 2.19694, 74.622]),
+            }
+            for i in (4, 7)
+        }
+        views[4]["objects"] = {
+            "view10.consolewall": ["panel", 12.17, 0.11, 2.61, 1.56, 3.47, 0.17, 180, 0]
+        }
+        views[7]["objects"] = {
+            "view10.consolewall": [
+                "panel",
+                11.825,
+                0.11,
+                3.292,
+                2.25,
+                3.63,
+                0.184,
+                180,
+                0,
+            ]
+        }
+        conflicts = shared_wall_conflicts(views)
+        v = views[4]
+        guides = conflicting_edges(v, views, conflicts[4])
+        self.assertEqual(len(guides), 1)
+        g = guides[0]
+        self.assertEqual((g["key"], g["photo"]), ("view10.consolewall", 7))
+        self.assertAlmostEqual(g["pixels"], 74, delta=1)
+        first, second = g["lines"]
+        self.assertEqual([p[1] for p in first], [p[1] for p in second])
+        # Projection uses the Dining camera even if the other camera moves.
+        views[7]["pose"][0] += 1
+        self.assertEqual(conflicting_edges(v, views, conflicts[4]), guides)
+        views[7]["objects"]["view10.consolewall"][1] += 0.1
+        self.assertFalse(conflicting_edges(v, views, conflicts[4]))
+
+    def test_both_bedroom_cameras_render_the_complete_same_structure(self):
+        a, b = [activate(observations(i), {}, "shell") for i in (12, 13)]
+        self.assertNotEqual(a["pose"], b["pose"])
+        self.assertEqual(a["objects"], b["objects"])
+        self.assertEqual(a["wall_runs"], b["wall_runs"])
+        for v in (a, b):
+            self.assertFalse(inspect_shell(v)["profileErrors"])
+        # A return that fits the doorway view can obscure the reverse view.
+        for v in (a, b):
+            v["objects"]["bedroom.rightReturn"] = [
+                "panel",
+                8.922,
+                0.11,
+                -7.37,
+                3.156,
+                3.1484,
+                0.1,
+                0,
+                0,
+            ]
+        self.assertTrue(inspect_shell(b)["profileErrors"])
+
+    def test_exterior_sky_probe_detects_raised_silhouette(self):
+        v = activate(observations(1), {}, "shell")
+        self.assertFalse(inspect_shell(v)["profileErrors"])
+        v["objects"]["pool.mainRidgeCap"][2] += 0.1
+        self.assertTrue(
+            any(e.get("expected") == "sky" for e in inspect_shell(v)["profileErrors"])
+        )
+
+    def test_same_ridge_height_can_hide_a_conflicting_eave(self):
+        def roof(x, y, yaw, pitch):
+            return {"objects": {"r": ["roof", x, y, 0, 4, 0.1, 6, yaw, pitch]}}
+
+        views = {1: roof(0, 3, 0, 20), 2: roof(0, 3, 180, -20)}
+        self.assertEqual(shared_roof_conflicts(views), {1: {}, 2: {}})
+        views[2] = roof(0, 3, 0, 10)
+        issues = shared_roof_conflicts(views)
+        self.assertIn("photo 02", issues[1]["r"][0])
+        self.assertIn("photo 01", issues[2]["r"][0])
+        views[2] = roof(0, 3.3, 0, 20)
+        self.assertIn("r", shared_roof_conflicts(views)[2])
+        views[2] = roof(6, 2, 0, 20)
+        self.assertEqual(shared_roof_conflicts(views), {1: {}, 2: {}})
+
+    def test_office_and_bench_caps_must_follow_their_own_slopes(self):
+        v = activate(observations(7), {}, "shell")
+        for key in ("p07.officegable", "p07.benchCap", "entry.gable"):
+            objects = v["objects"].copy()
+            del objects[key]
+            self.assertTrue(wall_gaps(objects, v["wall_runs"]), key)
 
     def test_hall_requires_two_sections_above_side_door(self):
         v = activate(observations(7), {}, "shell")
@@ -78,6 +173,21 @@ class ShellQuality(unittest.TestCase):
                     )
                 )
 
+    def test_floor_must_reach_beyond_wc_inset_at_the_surveyed_level(self):
+        v = activate(observations(14), {}, "shell")
+        spans = floor_guides(v, v["wall_profiles"])
+        label = "Visible floor under cabinet"
+        span = next(s for s in spans if s["label"] == label)
+        self.assertLess(span["world"][1][0], 48.8)
+        self.assertFalse(inspect_shell(v)["profileErrors"])
+        v["objects"]["bathC.floor"][2] += 0.02
+        self.assertIn(label, [e["label"] for e in inspect_shell(v)["profileErrors"]])
+        v["objects"]["bathC.floor"] = ["box", 50, -0.11, 0, 2.4, 0.11, 3.38, 0, 0]
+        self.assertIn(label, [e["label"] for e in inspect_shell(v)["profileErrors"]])
+        for row in [["wall", 300, 10, 11, "x", 0], ["sky", 0, 10, 11, "floor", 0]]:
+            with self.assertRaises(ValueError):
+                floor_guides(v, [row])
+
     def test_bathroom_reverse_view_preserves_floor_below_ladder(self):
         v = activate(observations(3), {}, "shell")
         self.assertFalse(inspect_shell(v)["profileErrors"])
@@ -88,6 +198,19 @@ class ShellQuality(unittest.TestCase):
             "Floor beneath the ladder",
             [e["label"] for e in inspect_shell(v)["profileErrors"]],
         )
+
+    def test_rear_wall_contacts_the_finite_pitched_ceiling_at_both_ends(self):
+        roof = ["roof", 0, 2.9, 0, 5, 0.1, 4, 90, 30]
+        wall = ["panel", 0, 0, -1.85, 4, 2.9, 0.1, 0, 0]
+        pieces = {"laundry.rearwall": wall, "laundry.ceiling": roof}
+        self.assertIn("laundry.rearwall", physical_errors(pieces))
+        wall[5] = 2.95 + (1.8 * 0.5 - 0.05) / np.cos(np.pi / 6)
+        self.assertFalse(physical_errors(pieces))
+        roof[1] += 0.06
+        self.assertIn("laundry.rearwall", physical_errors(pieces))
+        roof[1] = 0
+        roof[4] = 3
+        self.assertIn("laundry.rearwall", physical_errors(pieces))
 
     def test_hidden_far_wall_must_stop_inside_its_roof(self):
         v = activate(observations(3), {}, "shell")
@@ -207,9 +330,12 @@ class ShellQuality(unittest.TestCase):
                 v = activate(observations(i), {}, "shell")
                 result = inspect_shell(v)
                 self.assertFalse(result["profileErrors"])
-                self.assertEqual(len(result["sharedTraces"]), 2)
                 self.assertEqual(
-                    {tuple(t["xz"]) for t in v["shared_traces"]},
+                    {
+                        tuple(t["xz"])
+                        for t in result["sharedTraces"]
+                        if t["label"].startswith("Bench wall")
+                    },
                     {(10.435, 0.193), (10.435, 0.37)},
                 )
         # A wrong survey can still produce a continuous frame.
@@ -220,6 +346,29 @@ class ShellQuality(unittest.TestCase):
             "Bench wall facing the office",
             [e["label"] for e in result["profileErrors"]],
         )
+
+    def test_kitchen_return_projects_from_the_same_short_end_in_three_views(self):
+        for i in [7, 8, 10]:
+            with self.subTest(photo=i):
+                v = activate(observations(i), {}, "shell")
+                result = inspect_shell(v)
+                self.assertFalse(result["profileErrors"])
+                corners = {
+                    tuple(t["xz"])
+                    for t in result["sharedTraces"]
+                    if t["label"].startswith("Kitchen return")
+                }
+                expected = {(10.55, 3.2)}
+                if i != 7:
+                    expected.add((10.55, 3.384))
+                self.assertEqual(corners, expected)
+                # Lengthening the return can cover the hall beam without opening a hole.
+                v["objects"]["kitchen.pier"][4] += 0.4
+                revised = inspect_shell(v)
+                self.assertIn(
+                    "Kitchen return facing the entrance",
+                    [e["label"] for e in revised["profileErrors"]],
+                )
 
     def test_shared_floor_strip_requires_position_and_visibility(self):
         for i in [2, 3]:

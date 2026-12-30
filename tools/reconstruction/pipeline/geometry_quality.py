@@ -168,6 +168,30 @@ def rafter_fits(beam, roof):
     return True
 
 
+def wall_meets_ceiling(wall, roof, tolerance=0.01):
+    """Test both upper corners of the room-facing (+local Z) wall edge."""
+    yaw, pitch = map(math.radians, roof[7:9])
+    angle = math.radians(wall[7])
+    if wall[8]:
+        return False
+    for sign in (-1, 1):
+        u, v = sign * wall[4] / 2, wall[6] / 2
+        x = wall[1] - roof[1] + u * math.cos(angle) + v * math.sin(angle)
+        z = wall[3] - roof[3] - u * math.sin(angle) + v * math.cos(angle)
+        along = x * math.cos(yaw) - z * math.sin(yaw)
+        across = x * math.sin(yaw) + z * math.cos(yaw)
+        y = wall[2] + wall[5] - roof[2] - roof[5] / 2
+        run = along * math.cos(pitch) + y * math.sin(pitch)
+        normal = y * math.cos(pitch) - along * math.sin(pitch)
+        if (
+            abs(normal + roof[5] / 2) > tolerance
+            or abs(run) > roof[4] / 2 + tolerance
+            or abs(across) > roof[6] / 2 + tolerance
+        ):
+            return False
+    return True
+
+
 def physical_errors(objects):
     """Check measured supports, solid intersections and rafter endpoints."""
     issues = {}
@@ -245,7 +269,7 @@ def physical_errors(objects):
             flag(child, "Rigid runner overhang")
     if "laundry.rearwall" in objects and "laundry.ceiling" in objects:
         rear = objects["laundry.rearwall"]
-        if abs(rear[2] + rear[5] - objects["laundry.ceiling"][2]) > 0.01:
+        if not wall_meets_ceiling(rear, objects["laundry.ceiling"]):
             flag("laundry.rearwall", "Gap at ceiling")
     if "entry.rack" in objects and "entry.door" in objects:
         rack, door = objects["entry.rack"], objects["entry.door"]

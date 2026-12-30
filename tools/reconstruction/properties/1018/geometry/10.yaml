@@ -5,8 +5,8 @@ evidence: >-
   the jambs of the rear passage and the slope of the west rafters.
   The bench edge near x=262 agrees with the corner measured in photos
   4 and 7. The sofa hides its floor contact. The console wall uses
-  the Hall return at z=3.286. Its thickness is inferred. This differs
-  from the plan and kitchen survey and still requires reconciliation.
+  the hall and kitchen footprint at z=3.292 m. Its end face spans
+  0.184 m in depth. The connection in the dining view remains uncertain.
   A lower pitch over the hall follows the diagonal above the mirror.
   Its ends meet the bench and console walls. The thin seam above the
   exposed rafter ends does not establish a separate beam. The height
@@ -78,8 +78,8 @@ objects:
   61: [view10.rafter7, beam, 8.395, 3.891943, 3.754853, 5.331587, 0.135, 0.075, 0.0, 26.048957]
   62: [kitchen.rear, panel, 10.825, 0.11, 8.08, 4.35, 3.139379, 0.12, 180.0, 0.0]
   63: [dining.rear, panel, 6.875, 0.11, 8.08, 1.85, 2.753921, 0.12, 180.0, 0.0]
-  64: [kitchen.pier, panel, 10.625, 0.11, 3.286, 0.19, 3.554859, 0.15, 90.0, 0.0]
-  65: [view10.consolewall, panel, 11.825, 0.11, 3.286, 2.25, 3.554859, 0.19, 180.0, 0.0]
+  64: [kitchen.pier, panel, 10.625, 0.11, 3.292, 0.184, 3.554859, 0.15, 90.0, 0.0]
+  65: [view10.consolewall, panel, 11.825, 0.11, 3.292, 2.25, 3.554859, 0.184, 180.0, 0.0]
   66: [view10.shelfplant, plant, 11.714, 1.635, 7.831, 0.304, 0.24, 0.28, 0]
   67: [view10.diningplant, plant, 6.627, 1.594, 7.827, 0.255, 0.249, 0.235, 0]
   68: [view10.fridgeline, panel, 9.528, 1.422, 7.268, 0.84, 0.044, 0.017, 180]
@@ -122,7 +122,7 @@ objects:
   105: [p10.east, panel, 13.0, 0.11, -1.185, 3.01, 3.554859, 0.1, 90.0, 0.0]
   106: [p10.upperEntry, panel, 13.0, 2.46, 1.24, 1.84, 1.244859, 0.1, 90.0, 0.0]
   107: [shell.entry, panel, 13, 0.11, 1.24, 1.84, 2.35, 0.1, 90]
-  108: [p04.returnGable, gable, 11.75, 3.664859, 3.286, 2.4, 1.54037, 0.19, 0.0, 0.0]
+  108: [p04.returnGable, gable, 11.75, 3.664859, 3.292, 2.4, 1.54037, 0.184, 0.0, 0.0]
   109: [roof.east-10, beam, 11.895, 4.285266, -0.8975, 2.693852, 0.135, 0.075, 0.0, -34.876497]
   110: [roof.east-9, beam, 11.895, 4.285266, -0.382206, 2.693852, 0.135, 0.075, 0.0, -34.876497]
   111: [entry.rafter, beam, 11.895, 4.285266, 0.133088, 2.693852, 0.135, 0.075, 0.0, -34.876497]
@@ -133,8 +133,8 @@ objects:
   116: [entry.upper, panel, 10.5, 3.47, -1.2135, 2.813, 1.561708, 0.13, 90.0, 0.0]
   117: [p04.benchShoulder, gable, 10.195, 3.47, 0.2815, 0.48, 0.5, 0.177, 0.0, 180.0]
   118: [p04.benchCap, panel, 10.195, 3.97, 0.2815, 0.48, 0.827089, 0.177, 180.0, 0.0]
-  119: [p04.consoleShoulder, gable, 10.335, 3.45, 3.286, 0.43, 0.78, 0.19, 0.0, 180.0]
-  120: [p04.consoleCap, panel, 10.335, 4.23, 3.286, 0.43, 0.647739, 0.19, 180.0, 0.0]
+  119: [p04.consoleShoulder, gable, 10.335, 3.45, 3.292, 0.43, 0.78, 0.184, 0.0, 180.0]
+  120: [p04.consoleCap, panel, 10.335, 4.23, 3.292, 0.43, 0.647739, 0.184, 180.0, 0.0]
   121: [office.rafter4, beam, 8.395, 3.891943, -1.1875, 5.331587, 0.135, 0.075, 0.0, 26.048957]
   122: [office.rafter3, beam, 8.395, 3.891943, -0.6475, 5.331587, 0.135, 0.075, 0.0, 26.048957]
   123: [office.rafter2, beam, 8.395, 3.891943, -0.125552, 5.331587, 0.135, 0.075, 0.0, 26.048957]
@@ -166,10 +166,10 @@ objects:
   149: [p10.benchEnd, panel, 10.6125, 0.11, 0.2815, 0.355, 4.921708, 0.177, 180.0, 0.0]
   150: [p10.benchTop, gable, 10.6125, 5.031708, 0.2815, 0.355, 0.173521, 0.177, 180.0, 0.0]
   151: [p04.benchCapPitch, gable, 10.195, 4.797089, 0.2815, 0.48, 0.23462, 0.177, 180.0, 0.0]
-  152: [p04.consoleCapPitch, gable, 10.335, 4.877739, 3.286, 0.43, 0.21018, 0.19, 180.0, 0.0]
+  152: [p04.consoleCapPitch, gable, 10.335, 4.877739, 3.292, 0.43, 0.21018, 0.184, 180.0, 0.0]
   153: [p10.officeRafter1, beam, 9.95653, 3.20812, -1.40052, 0.68069, 0.08, 0.07, -95.95621, 47.04956]
   154: [p10.officeRafter2, beam, 10.20885, 3.34942, -0.89057, 1.57179, 0.08, 0.07, -94.88277, 46.42048]
-  155: [entry.pitch, roof, 11.76, 3.8163302, 1.7805, 2.5856602, 0.1, 2.821, 0, -16.4360592]
+  155: [entry.pitch, roof, 11.76, 3.8163302, 1.785, 2.5856602, 0.1, 2.83, 0, -16.4360592]
 extras:
   38: [Rightmost stool, [215, 171, 232, 208]]
   39: [Centre stool, [198, 170, 213, 206]]
@@ -319,13 +319,13 @@ include:
   19: [shell.office, entry.return, entry.upper, entry.header, p04.benchShoulder, p04.benchCap]
   62: [p10.kitchenEnd, kitchen.gableBase, kitchen.gableWest]
 stages:
-  reference_photos: [4, 7]
+  reference_photos: [4, 7, 8]
   photo_constraints:
     - "The near corner turns at (269,132). Its sloping shoulder reaches (335,32). The thin bright end face continues past the switch to the sofa. Photo 7 shows the other side of this wall."
     - "The console wall ends near (523,264). Its narrow white return leaves the darker rear kitchen wall visible from x=556. Photo 4 shows the island side of the return without a deep pier."
     - "The near and far roof slopes meet over the hall. The curtain hides the terrace header. Keep the passage filled between x=802 and x=864."
   wall_tops:
-    - [Console eave, z, 3.191, 5, [348, 287], [488, 223]]
+    - [Console eave, z, 3.2, 5, [348, 287], [488, 223]]
   wall_profiles:
     - [Office ceiling above the partition, 65, 72, 138, overhead]
     - [Partition below the office pitch, 149, 71, 159, x]
@@ -363,7 +363,7 @@ stages:
     - [x, 13, 3.326, 8.1, 0.11, 4.586429]
     - [x, 10.5, -2.62, 0.193, 0.11, 3.47]
     - [z, 0.2815, 10.435, 12.95, 0.11, 3.664859]
-    - [z, 3.286, 10.55, 12.95, 0.11, 3.664859]
+    - [z, 3.292, 10.55, 12.95, 0.11, 3.664859]
     - [x, 13, -2.62, 0.32, 0.11, 3.24]
   shell: [entry.pitch, entry.partition, main.floor, main.roof1, main.roof2, view10.rafter1, view10.rafter2, view10.rafter3, view10.rafter4, view10.rafter5, view10.rafter6, view10.rafter7, kitchen.rear, dining.rear, kitchen.pier, view10.consolewall, kitchen.east, dining.wall, kitchen.gable, dining.gable, kitchen.gableBase, kitchen.gableWest, shell.passage, shell.passageGable, dining.corner, terrace.header, shell.terraceN, shell.terraceM, terrace.pier, roof.ridge, kitchen.crossbeam, roof.east-2, kitchen.rafter2, roof.east-1, kitchen.rafter3, p04.rafter, kitchen.rafter4, roof.east1, kitchen.rafter5, roof.east2, kitchen.rafter6, roof.east3, kitchen.rafter7, roof.east4, shell.terraceS, terrace.pierM, p10.officewall, p10.officeGable, entry.benchwall, entry.gable, entry.return, shell.office, p10.east, p10.upperEntry, shell.entry, p04.returnGable, roof.east-10, roof.east-9, entry.rafter, roof.east-6, roof.east-5, roof.east-4, entry.header, entry.upper, p04.benchShoulder, p04.benchCap, p04.consoleShoulder, p04.consoleCap, office.rafter4, office.rafter3, office.rafter2, office.rafter1, p10.west17, p10.west18, p10.east13, p10.east14, p10.east15, p10.east16, p10.east17, p10.officeHip, p10.kitchenRoof, p10.kitchenTransition, p10.kitchenHead, p10.kitchenEnd, p10.rearHip, p10.hipRafter1, p10.hipRafter2, p10.hipRafter3, p10.hipRafter4, p10.hipRafter5, p10.hipRafter6, p10.hipRafter7, p10.hipRafter8, p10.kitchenTie, p10.officeEnd, p10.officeTop, p10.benchEnd, p10.benchTop, p04.benchCapPitch, p04.consoleCapPitch, p10.officeRafter1, p10.officeRafter2]
   fixed: [entry.pitch, entry.partition, main.floor, main.roof1, main.roof2, view10.rafter1, view10.rafter2, view10.rafter3, view10.rafter4, view10.rafter5, view10.rafter6, view10.rafter7, kitchen.rear, dining.rear, kitchen.pier, view10.consolewall, kitchen.east, dining.wall, kitchen.gable, dining.gable, kitchen.gableBase, kitchen.gableWest, dining.corner, terrace.header, terrace.pier, roof.ridge, kitchen.crossbeam, roof.east-2, kitchen.rafter2, roof.east-1, kitchen.rafter3, p04.rafter, kitchen.rafter4, roof.east1, kitchen.rafter5, roof.east2, kitchen.rafter6, roof.east3, kitchen.rafter7, roof.east4, terrace.pierM, p10.officewall, p10.officeGable, entry.benchwall, entry.gable, entry.return, p10.east, p10.upperEntry, p04.returnGable, roof.east-10, roof.east-9, entry.rafter, roof.east-6, roof.east-5, roof.east-4, entry.header, entry.upper, p04.benchShoulder, p04.benchCap, p04.consoleShoulder, p04.consoleCap, office.rafter4, office.rafter3, office.rafter2, office.rafter1, p10.west17, p10.west18, p10.east13, p10.east14, p10.east15, p10.east16, p10.east17, p10.officeHip, p10.kitchenRoof, p10.kitchenTransition, p10.kitchenHead, p10.kitchenEnd, p10.rearHip, p10.hipRafter1, p10.hipRafter2, p10.hipRafter3, p10.hipRafter4, p10.hipRafter5, p10.hipRafter6, p10.hipRafter7, p10.hipRafter8, p10.kitchenTie, p10.officeEnd, p10.officeTop, p10.benchEnd, p10.benchTop, p04.benchCapPitch, p04.consoleCapPitch, p10.officeRafter1, p10.officeRafter2]

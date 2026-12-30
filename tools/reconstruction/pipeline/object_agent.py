@@ -36,12 +36,26 @@ def observations(i):
         )
     if set(spec["objects"]) != set(range(1, len(marks) + 1)):
         raise ValueError(f"Observation coverage for photo {i}")
+    phases = spec["stages"]
+    shared_objects = {}
+    if name := phases.get("shared_shell"):
+        if not name.isidentifier() or "wall_runs" in phases:
+            raise ValueError(f"Invalid shared shell in photo {i}")
+        shared = yaml.safe_load((ROOT / "shared" / f"{name}.yaml").read_text())
+        shared_objects = shared["objects"]
+        if not set(shared_objects) == set(phases["shell"]) <= set(phases["fixed"]):
+            raise ValueError(f"Photo {i} must lock the complete {name} shell")
+        phases["wall_runs"] = shared["wall_runs"]
     objects = {}
     parents = spec.get("parents") or {}
     for j, m in enumerate(marks, 1):
         if m["outline"]:
             validate_polygon(m["outline"])
         key, *args = spec["objects"][j]
+        if key in shared_objects:
+            if args != ["shared"]:
+                raise ValueError(f"Local override of shared piece {key} in photo {i}")
+            args = shared_objects[key].copy()
         m.update(number=j, keys=[], history=[], original=j <= len(raw))
         m["include"] = spec.get("include", {}).get(j, [])
         m["component"] = spec.get("components", {}).get(j)
@@ -60,7 +74,6 @@ def observations(i):
             objects[key] = args if len(args) == 9 else [*args, 0]
             m["keys"] = [key]
             m["id"] = key
-    phases = spec["stages"]
     assignments = [(k, phase) for phase in PHASES for k in phases[phase]]
     owners = dict(assignments)
     if len(owners) != len(assignments) or objects.keys() != owners.keys():

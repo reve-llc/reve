@@ -9,8 +9,14 @@ from geometry_quality import failures, physical_errors
 from metrics import photo, polygon
 from object_agent import PHASES, masks_for, measure
 from scene import digest
-from shell_quality import inspect_shell, shared_wall_conflicts, wall_top_guides
-from shell_reviewer import CHECKS, request
+from shell_quality import (
+    conflicting_edges,
+    inspect_shell,
+    shared_roof_conflicts,
+    shared_wall_conflicts,
+    wall_top_guides,
+)
+from shell_reviewer import CHECKS, native_bounds, request
 from solid import Camera
 from visual_review import fingerprint, verdict
 
@@ -148,6 +154,35 @@ def assess(view, jobs, token, answers, coverage=None):
     return blocked
 
 
+def add_reverse_view(packet, view, views, inventories, surveys, folder):
+    """Give a hidden piece one visible reverse view of the identical shell."""
+    (key,) = packet["editable"]
+    if packet["inventory"][key][1]:
+        return
+    for ref in view.get("reference_photos", []):
+        if ref not in views or views[ref]["objects"] != view["objects"]:
+            continue
+        peer = inventories[ref][key]
+        if not peer["visible"]:
+            continue
+        h, w = photo(ref).shape[:2]
+        bounds = native_bounds(peer, w, h)
+        packet["reverse_view"] = {
+            "photo": ref,
+            "size": [w, h],
+            "bounds": bounds,
+            "pose": views[ref]["pose"],
+            "measured_beams": [
+                row for row in surveys[ref]["measuredBeams"] if row[3] == key
+            ],
+            "images": {
+                name: fingerprint(folder / name)
+                for name in (f"photo-{ref}.webp", f"independent-{ref}.webp")
+            },
+        }
+        return
+
+
 def check_stage(phase, views, cache):
     from geometry_studio import STUDIO, prepare, render
 
@@ -177,9 +212,19 @@ def check_stage(phase, views, cache):
         shutil.copy(folder / filename, dest / filename)
     count = 0
     report = {}
-    conflicts = shared_wall_conflicts(views) if phase == "shell" else {}
+    conflicts = {}
+    assignments = {i: inspect_pieces(v) for i, v in views.items()}
+    if phase == "shell":
+        surveys = {i: inspect_shell(v) for i, v in views.items()}
+        inventories = {
+            i: {job["owner"]: job for job in jobs.values()}
+            for i, jobs in assignments.items()
+        }
+        walls = shared_wall_conflicts(views)
+        roofs = shared_roof_conflicts(views)
+        conflicts = {i: walls[i] | roofs[i] for i in views}
     for i, v in views.items():
-        jobs = inspect_pieces(v)
+        jobs = assignments[i]
         for job in jobs.values():
             job["flags"].extend(conflicts.get(i, {}).get(job["owner"], []))
         images = {}
@@ -187,7 +232,7 @@ def check_stage(phase, views, cache):
             name = f"{mode}-{i}.webp"
             images[name] = fingerprint(folder / name)
             shutil.copy(folder / name, dest / name)
-        coverage = inspect_shell(v) if phase == "shell" else None
+        coverage = surveys[i] if phase == "shell" else None
         if coverage and (coverage["pixels"] or coverage["wallGaps"]):
             print(
                 f"Photo {i} · {coverage['pixels']} exposed pixels · wall gaps {coverage['wallGaps']}"
@@ -202,7 +247,7 @@ def check_stage(phase, views, cache):
                 references[name] = fingerprint(folder / name)
         contexts = {}
         if phase == "shell":
-            by_owner = {job["owner"]: job for job in jobs.values()}
+            by_owner = inventories[i]
             snapshot = v | {
                 "profile_errors": coverage["profileErrors"],
                 "measured_beams": coverage["measuredBeams"],
@@ -211,6 +256,8 @@ def check_stage(phase, views, cache):
                 agent: request(snapshot, by_owner, job["owner"], None)
                 for agent, job in jobs.items()
             }
+            for context in contexts.values():
+                add_reverse_view(context, v, views, inventories, surveys, folder)
         token = digest(
             [
                 seal(v, phase),
@@ -239,6 +286,7 @@ def check_stage(phase, views, cache):
         if coverage:
             packet["survey"] = {
                 "conflicts": conflicts[i],
+                "edgeComparisons": conflicting_edges(v, views, conflicts[i]),
                 "size": [batch[str(i)]["width"], batch[str(i)]["height"]],
                 "wallTops": wall_top_guides(v),
                 "wallProfiles": v.get("wall_profiles", []),

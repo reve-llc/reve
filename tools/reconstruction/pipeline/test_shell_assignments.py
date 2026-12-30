@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from geometry import read, save
+from geometry_stages import add_reverse_view
 from scene import digest
 from shell_assignments import process
 from shell_reviewer import CHECKS
@@ -89,6 +90,42 @@ class Assignments(unittest.TestCase):
             self.review.call_args.args[1], [self.folder / k for k in self.images]
         )
         self.assertEqual(read(self.work / "verdict-scene.json")["reviewer"], "scene")
+
+    def test_hidden_piece_only_gets_a_visible_identical_reverse_view(self):
+        path = self.work / "piece-0.json"
+        assignment = read(path)
+        packet = assignment["context"]
+        packet["inventory"] = {"wall": [[], []]}
+        view = {"objects": {"wall": [1]}, "reference_photos": [3]}
+        peer = {"objects": {"wall": [2]}, "pose": [0] * 7}
+        job = {"visible": [[0, 20, 39, 29]]}
+        surveys = {3: {"measuredBeams": [[1, 2, 3, "other"]]}}
+        paths = [self.folder / name for name in ("photo-3.webp", "independent-3.webp")]
+        for image in paths:
+            image.write_text(image.name)
+
+        def attach():
+            add_reverse_view(
+                packet, view, {3: peer}, {3: {"wall": job}}, surveys, self.folder
+            )
+
+        attach()
+        self.assertNotIn("reverse_view", packet)
+        peer["objects"] = view["objects"]
+        packet["inventory"]["wall"][1] = [10, 20, 30, 40]
+        attach()
+        self.assertNotIn("reverse_view", packet)
+        packet["inventory"]["wall"][1] = []
+        attach()
+        self.assertEqual(packet["reverse_view"]["measured_beams"], [])
+        self.assertEqual(packet["reverse_view"]["bounds"], [0, 64, 63, 95])
+        save(path, assignment)
+        self.review.return_value = self.reply("wall")
+        self.run_queue("wall")
+        self.assertEqual(self.review.call_args.args[1][-2:], paths)
+        paths[1].write_text("changed")
+        with self.assertRaisesRegex(ValueError, "changed"):
+            self.run_queue("wall")
 
     def test_repair_is_saved_as_revision_and_resumed_without_reapproval(self):
         change = {"owner": "wall", "action": "remove", "transform": [], "kind": "keep"}

@@ -183,6 +183,23 @@
         ) {
           guides.push({ name, lines, note, failed, rendered });
         }
+        for (const comparison of s.edgeComparisons ?? []) {
+          const ref = String(comparison.photo).padStart(2, "0");
+          const piece = Object.values(v.jobs).find(
+            (j) => j.owner === comparison.key,
+          );
+          add(
+            (piece?.name ?? comparison.key) + " · photo " + ref,
+            comparison.lines,
+            "Projected wall end · solid line from this view · dashed line from " +
+              ref +
+              " · " +
+              comparison.pixels +
+              " px apart at mid-height · may be hidden",
+            true,
+          );
+          guides.at(-1).comparison = true;
+        }
         for (const trace of v.coverage.sharedTraces ?? []) {
           function marks(render) {
             const points = trace.samples.flatMap(([x, y, tol, u, seen]) =>
@@ -228,7 +245,7 @@
             "Estimated elevation " + heights + " · ±" + g.tolerance + " px",
           );
         }
-        for (const [name, y, x1, x2, face] of s.wallProfiles) {
+        for (const [name, y, x1, x2, face, level] of s.wallProfiles) {
           add(
             name,
             [
@@ -248,8 +265,10 @@
                 x: "Wall facing X",
                 z: "Wall facing Z",
                 floor: "Floor",
+                sky: "Open sky",
                 overhead: "Roof or beam",
-              }[face],
+              }[face] +
+              (level === undefined ? "" : " at Y = " + level + " m"),
           );
         }
         for (const [x, tol, ys] of s.beamEdges) {
@@ -319,6 +338,10 @@
                 "stroke-linecap": "round",
               }))
                 line.setAttribute(k, a);
+              if (g.comparison && svg.childElementCount === 1) {
+                line.setAttribute("stroke-dasharray", "6 5");
+                line.setAttribute("stroke", "#4f36bd");
+              }
               svg.append(line);
             }
           }
@@ -445,7 +468,10 @@
             c.pixels.toLocaleString() + " exposed pixels",
             c.wallGaps.length + " wall gaps",
             ...(conflicts
-              ? [conflicts + " conflicting wall positions across photos"]
+              ? [
+                  conflicts +
+                    " conflicting wall or roof positions across photos",
+                ]
               : []),
             ...(c.profileErrors?.map((issue) => issue.label + " mismatch") ??
               []),

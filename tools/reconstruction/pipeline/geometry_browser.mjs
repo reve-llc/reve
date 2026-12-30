@@ -95,6 +95,22 @@ try {
         );
       assert.notDeepEqual(ticks[0], ticks[1]);
       await page.locator('#film button[value="4"]').click();
+      const conflict = page
+        .locator("#trace option")
+        .filter({ hasText: "! Kitchen return wall · photo 07" });
+      if (await conflict.count()) {
+        await page.selectOption("#trace", {
+          label: await conflict.innerText(),
+        });
+        assert.match(
+          await page.innerText("#traceNote"),
+          /px apart at mid-height/,
+        );
+        assert.equal(
+          await page.locator("svg line[stroke-dasharray]").count(),
+          2,
+        );
+      }
       await page.selectOption("#trace", { label: "Office partition rake" });
       await page.check("#zoom");
       assert.equal(await page.locator("svg line").count(), 2);

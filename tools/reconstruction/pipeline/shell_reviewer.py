@@ -12,7 +12,7 @@ from geometry import OUT, PROP, read, save
 from geometry_quality import rafter_fits
 from metrics import photo
 from scene import digest
-from shell_quality import wall_top_guides
+from shell_quality import floor_guides, wall_top_guides
 from solid import triangles
 
 CHECKS = ("missing", "invented", "relationships")
@@ -105,6 +105,19 @@ def local_inventory(view, jobs, target):
     return {k: job for k, job in jobs.items() if k in keys}
 
 
+def native_bounds(job, w, h):
+    points = [v for contour in job["visible"] for v in contour]
+    if not points:
+        return []
+    x, y = points[::2], points[1::2]
+    return [
+        int(min(x) * w / 400),
+        int(min(y) * h / 300),
+        int((max(x) + 1) * w / 400) - 1,
+        int((max(y) + 1) * h / 300) - 1,
+    ]
+
+
 def request(view, jobs, target, last_rejection):
     h, w = photo(view["photo"]).shape[:2]
     if target:
@@ -114,18 +127,7 @@ def request(view, jobs, target, last_rejection):
     # contours, previous verdicts or fitting histories for the whole frame.
     inventory = {}
     for key, job in jobs.items():
-        points = [v for contour in job["visible"] for v in contour]
-        bounds = []
-        if points:
-            x, y = points[::2], points[1::2]
-            bounds = [min(x), min(y), max(x), max(y)]
-            if target:
-                bounds = [
-                    int(min(x) * w / 400),
-                    int(min(y) * h / 300),
-                    int((max(x) + 1) * w / 400) - 1,
-                    int((max(y) + 1) * h / 300) - 1,
-                ]
+        bounds = native_bounds(job, w, h) if target else native_bounds(job, 400, 300)
         inventory[key] = [job["geometry"], bounds]
     packet = {
         "photo": view["photo"],
@@ -202,18 +204,24 @@ def request(view, jobs, target, last_rejection):
                 for p in packet["wall_tops"]
                 if p["line"][0][0] <= right and p["line"][1][0] >= left
             ]
+    if guides := floor_guides(view, packet["wall_profiles"]):
+        packet["visible_floor_spans_xyz"] = guides
     return packet
 
 
 OBJECT_PROMPT = """The first image is the original. The second is the fixed-camera Stage 1 render.
 Review ONLY the editable ID. Inventory gives [geometry, approximate visible bounds x1,y1,x2,y2
 in original pixels] for this piece, its possible contacts and two nearby examples. An empty
-box means hidden. No tools. Doors and windows are filled with wall by design. Ignore furniture,
+box means hidden. If reverse_view is present, images 3 and 4 are the other camera's
+original and render of the identical shell. Use its native bounds and measurements to
+check the same hidden piece, including its extent and contacts. No tools. Doors and windows are filled with wall by design. Ignore furniture,
 fixtures, colour and lighting. Check location, extent, overlap and support. For each concealed
 part, check the actual foreground and supporting geometry. Plan_walls are nearby plan
 segments [x1,z1,x2,z2] in metres. They constrain concealed continuations but do not prove
 their height. Seated_beams lists [beam,roof] pairs whose top edges meet the underside at
 both ends within 3 cm. Measured_beams lists [x,photoY,renderY,owner] in native pixels.
+Visible_floor_spans_xyz are minimum required floor spans in metres from pixel centres at
+the surveyed elevation (sixth profile field). They cannot establish a hidden outer edge.
 Positive renderY minus photoY means the render is lower. Respect measurement uncertainty. Report localized visual evidence.
 A wall_runs row ending in "gable" requires a full-width triangular cap seated in a roof slab.
 Shared_traces names fixed corners at xz and strips from xz to end_z. Samples are [x,y,tolerance]
@@ -232,6 +240,7 @@ PROMPT = """Inspect the ORIGINAL PHOTO first, then the current neutral 3D render
 the attached images and JSON. Any photos after the render are reference views of the
 same room. Use these to verify continuity, depth and occlusion. Only image 1 defines the view. No tools or files. The model is a hypothesis. Challenge the existence,
 identity, orientation, location and size of every assigned piece against the photograph.
+Visible_floor_spans_xyz are minimum floor spans at the surveyed elevation, not outer limits.
 Stage 1 only. Preserve the fixed camera. Fill doors, windows and glass with continuous wall.
 Use their edges as landmarks. Ignore furniture, fixtures, finishes, stairs and reflections.
 Object scope: edit or remove only your assigned piece. Flag necessary joint changes as blocked.
