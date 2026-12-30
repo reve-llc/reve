@@ -106,8 +106,22 @@ def observations(i):
         m["reference"] = parents.get(
             m.get("id"), spec["room"] + " · layout and photo rays"
         )
+    pose = initial(spec["camera"])
+    pose[6] = math.radians(spec.get("camera_roll_deg", 0))
+    traces = yaml.safe_load((PROP / "architecture/shell-traces.yaml").read_text())
+    shared = []
+    for trace in traces:
+        photos = trace.pop("photos")
+        if len(photos) < 2 or not photos.keys() <= set(range(1, 15)):
+            raise ValueError(f"Invalid shared survey for {trace['label']}")
+        if i in photos:
+            shared.append(
+                trace
+                | {"samples": photos[i], "references": sorted(photos.keys() - {i})}
+            )
     return {
         "photo": i,
+        "shared_traces": shared,
         "wall_tops": phases.get("wall_tops", []),
         "beam_edges": phases.get("beam_edges", []),
         "wall_profiles": phases.get("wall_profiles", []),
@@ -116,7 +130,7 @@ def observations(i):
         "wall_runs": phases.get("wall_runs", []),
         "exterior": phases.get("exterior", False),
         "shell_landmarks": phases["shell_landmarks"],
-        "pose": initial(spec["camera"]),
+        "pose": pose,
         "marks": marks,
         "objects": objects,
         "parents": parents,

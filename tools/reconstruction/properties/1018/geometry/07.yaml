@@ -1,16 +1,17 @@
 room: Hall
-camera: [8.19, 1.12, 4.27, 10.375, 0.863, 0.92, 48.63]
+camera: [8.2146791, 1.1310952, 4.2707672, 11.4871344, 0.7339495, -0.7582522, 48.5450806]
+camera_roll_deg: -0.6729732
 evidence: >-
-  The surveyed bench corner meets the floor at (588,576) and the entry
-  wall turns above the door at x=943. The plan and photos 4 and 10 locate
-  the bench wall at z=0.29. The office wall slopes from the hip above
-  the shelving down toward the side door. Five rafters lean toward the
-  hip beam. The last foot is partly concealed by the plant. Its precise depth and the
+  The bench corner meets the floor near (588,576). Both vertical edges
+  establish the small camera roll and the shared wall thickness of 0.177 m.
+  The plan places its centre near z=0.29, consistent with photos 4 and 10.
+  The office wall slopes from the hip over the shelving to the side door.
+  Five rafters lean toward the hip beam. The plant partly hides the last
+  foot. The precise depth of the wall and the
   cropped return beside the console are uncertain. The open door hides
   the jamb and part of the porch. Solid infill covers the exterior opening,
   side door, high grille and office glazing during shell review.
-  The beam follows the slight apparent fall toward the console side. Its
-  inclination may reflect camera roll. The grille framing is cropped.
+  The crossbeam slopes toward the console. The grille framing is cropped.
   The threshold rise is about 0.12 m. The door appears nearly perpendicular
   to the opening. The swing direction, sofa extension and steps are uncertain.
 objects:
@@ -47,9 +48,9 @@ objects:
   31: [entry.threshold, box, 12.563, 0.11, 1.45, 0.974, 0.12, 2.16, 0]
   32: [group, entry.step1, entry.step2, entry.step3]
   33: [main.floor, box, 9.5, 0, 0.575, 7, 0.11, 15.05, 0]
-  34: [entry.benchwall, panel, 11.6925, 0.11, 0.29, 2.515, 3.63, 0.16, 0]
+  34: [entry.benchwall, panel, 11.6925, 0.11, 0.2815, 2.515, 3.63, 0.177, 0, 0]
   35: [group, entry.partition, entry.header, entry.return]
-  36: [entry.beam, beam, 12.307, 2.341, 1.455, 2.17, 0.18, 0.104, 90, 1.8]
+  36: [entry.beam, beam, 12.307, 2.307, 1.455, 2.17, 0.18, 0.104, 90, 1.8]
   37: [entry.grille, window, 12.39, 2.997, 1.46, 1.45, 0.37, 0.063, 90]
   38: [entry.rafter, beam, 11.4275, 3.0387, 0.41, 2.378303, 0.115, 0.057, 0, -33.422801]
   39: [living.fan, fan, 8.439, 2.904, -1.542, 1.35, 0.57, 1.35, 0]
@@ -67,7 +68,7 @@ objects:
   51: [entry.step3, box, 15.75, 0.23, 1.86, 0.35, 0.282, 1.82, 0]
   52: [entry.partition, panel, 10.5, 0.11, -3.115, 2.97, 2.4, 0.13, -90]
   53: [entry.header, panel, 10.5, 2.36, -1.155, 0.95, 1.735, 0.172, -90]
-  54: [entry.return, panel, 10.5, 0.11, -0.235, 0.89, 2.25, 0.13, -90]
+  54: [entry.return, panel, 10.5, 0.11, -0.2435, 0.873, 2.25, 0.13, -90, 0]
   55: [living.sofa, sofa, 9.281, 0.11, -0.249, 2.98, 0.851, 0.935, -90]
   56: [living.chaise, sofa, 7.987, 0.11, -1.252, 1.647, 0.816, 0.957, 0]
   57: [main.roof1, roof, 8.325, 3.73, 0.575, 4.937418, 0.1, 15.05, 0, 19.646018]
@@ -78,13 +79,13 @@ objects:
   62: [entry.lintel, panel, 13, 2.46, 1.249, 1.843, 0.392, 0.162, 90]
   63: [entry.porch, box, 14.33, 0, 1.72, 2.66, 0.23, 2.84, 0]
   64: [kitchen.pier, panel, 10.625, 0.11, 3.526, 0.62, 4.16, 0.15, -90]
-  65: [entry.gable, gable, 11.6925, 3.74, 0.29, 2.515, 0.87, 0.16, 0]
+  65: [entry.gable, gable, 11.6925, 3.74, 0.2815, 2.515, 0.87, 0.177, 0, 0]
   66: [entry.socket, panel, 12.189, 0.6, 0.374, 0.116, 0.08, 0.018, 0]
   67: [entry.chestplant, plant, 10.043, 1.124, 0.049, 0.117, 0.185, 0.138, 0]
   68: [shell.officeback, panel, 8.25, 0.11, -6.95, 4.5, 2.55, 0.12, 0]
   69: [p07.officegable, gable, 8.25, 2.66, -6.95, 4.5, 1.65, 0.12, 180]
   70: [p07.officecorner, panel, 10.5, 0.11, -5.745, 2.29, 4.23, 0.13, -90]
-  71: [shell.officehead, panel, 10.5, 2.36, -0.71, 1.84, 0.15, 0.13, -90]
+  71: [shell.officehead, panel, 10.5, 2.36, -0.7185, 1.823, 0.15, 0.13, -90, 0]
   72: [shell.officeentry, panel, 10.5, 0.11, -1.155, 0.95, 2.25, 0.13, -90]
   73: [shell.entryeast, panel, 13, 0.11, 1.74, 3.06, 3.63, 0.1, 90]
   74: [view10.consolewall, panel, 11.825, 0.11, 3.286, 2.25, 3.63, 0.14, 180]
@@ -98,13 +99,13 @@ objects:
   82: [roof.east-6, beam, 11.825, 4.002904, 1.225, 2.488956, 0.14, 0.075, 0, -19.235727]
   83: [p07.officehip, roof, 8.325, 3.61, -5.615, 3.277026, 0.1, 4.65, -90, 35.436054]
   84: [p07.hipbeam, beam, 8.325, 3.558, -5.446368, 5.460747, 0.16, 0.14, -26.641265, 17.697272]
-  85: [p07.upperWest, gable, 10.5, 3.494, -3.442, 2.316, 0.846, 0.13, -90]
-  86: [p07.hiprafter2, beam, 10.06791, 3.38194, -5.71614, 3.04992, 0.13, 0.066, -81.749, 35.156]
-  87: [p07.hiprafter3, beam, 9.6252, 3.29991, -5.83137, 2.76508, 0.13, 0.066, -81.749, 35.156]
-  88: [p07.hiprafter4, beam, 9.18249, 3.21789, -5.94661, 2.48022, 0.13, 0.066, -81.749, 35.156]
-  89: [p07.hiprafter5, beam, 8.73978, 3.13589, -6.06184, 2.1954, 0.13, 0.066, -81.749, 35.156]
-  90: [p07.hiprafter6, beam, 8.29708, 3.05388, -6.17708, 1.91055, 0.13, 0.066, -81.749, 35.156]
-  91: [p07.hiprafter7, beam, 7.85437, 2.97186, -6.29232, 1.6257, 0.13, 0.066, -81.749, 35.156]
+  85: [p07.upperWest, gable, 10.5, 3.46, -3.37, 2.46, 0.915, 0.13, -90, 0]
+  86: [p07.hiprafter2, beam, 10.10291, 3.43094, -5.71614, 3.04992, 0.086, 0.066, -81.749, 35.156]
+  87: [p07.hiprafter3, beam, 9.6602, 3.34891, -5.83137, 2.76508, 0.086, 0.066, -81.749, 35.156]
+  88: [p07.hiprafter4, beam, 9.21749, 3.26689, -5.94661, 2.48022, 0.086, 0.066, -81.749, 35.156]
+  89: [p07.hiprafter5, beam, 8.77478, 3.18489, -6.06184, 2.1954, 0.086, 0.066, -81.749, 35.156]
+  90: [p07.hiprafter6, beam, 8.33208, 3.10288, -6.17708, 1.91055, 0.086, 0.066, -81.749, 35.156]
+  91: [p07.hiprafter7, beam, 7.88937, 3.02086, -6.29232, 1.6257, 0.086, 0.066, -81.749, 35.156]
   92: [p07.westrafter1, beam, 8.295099, 3.571909, -4.31, 4.873921, 0.14, 0.075, 0, 19.646018]
   93: [p07.westrafter2, beam, 7.856559, 3.415354, -4.75, 3.942627, 0.14, 0.075, 0, 19.646018]
   94: [p07.eastSupport1, beam, 11.825, 4.002904, 0.59, 2.488956, 0.14, 0.075, 0, -19.235727]
@@ -116,19 +117,19 @@ objects:
   100: [p07.eastSupport7, beam, 11.825, 4.002904, -3.22, 2.488956, 0.14, 0.075, 0, -19.235727]
   101: [p07.eastSupport8, beam, 11.825, 4.002904, -3.855, 2.488956, 0.14, 0.075, 0, -19.235727]
   102: [p07.eastSupport9, beam, 11.825, 4.002904, -4.49, 2.488956, 0.14, 0.075, 0, -19.235727]
-  103: [entry.upper, gable, 10.5, 2.51, -1.077, 2.414, 0.984, 0.13, -90]
+  103: [entry.upper, gable, 10.5, 2.51, -1.004, 2.272, 0.95, 0.13, -90, 0]
   104: [p07.valleyWall, panel, 13, 0.11, -3.37, 7.16, 3.63, 0.1, 90]
   105: [entry.pitch, roof, 11.4275, 3.175, 0.79, 2.378303, 0.1, 0.85, 0, -33.422801]
   106: [hall.brace1, beam, 11.4275, 3.0387, 0.735, 2.378303, 0.115, 0.057, 0, -33.422801]
   107: [hall.brace2, beam, 11.4275, 3.0387, 1.067, 2.378303, 0.115, 0.057, 0, -33.422801]
-  108: [entry.soffit, roof, 12.66, 2.3745, 1.455, 0.738085, 0.1, 2.17, 0, -22.882606]
-  109: [entry.short1, beam, 12.66, 2.269086, 0.413, 0.738085, 0.097, 0.054, 0, -22.882606]
-  110: [entry.short2, beam, 12.66, 2.269086, 0.735, 0.738085, 0.097, 0.054, 0, -22.882606]
-  111: [entry.short3, beam, 12.66, 2.269086, 1.068, 0.738085, 0.097, 0.054, 0, -22.882606]
-  112: [entry.short4, beam, 12.66, 2.269086, 1.392, 0.738085, 0.097, 0.054, 0, -22.882606]
-  113: [entry.short5, beam, 12.66, 2.269086, 1.755, 0.738085, 0.097, 0.054, 0, -22.882606]
-  114: [entry.short6, beam, 12.66, 2.269086, 2.059, 0.738085, 0.097, 0.054, 0, -22.882606]
-  115: [entry.short7, beam, 12.66, 2.269086, 2.39, 0.738085, 0.097, 0.054, 0, -22.882606]
+  108: [entry.soffit, roof, 12.66, 2.3455, 1.455, 0.738085, 0.1, 2.17, 0, -22.882606]
+  109: [entry.short1, beam, 12.66, 2.240086, 0.436, 0.738085, 0.097, 0.054, 0, -22.882606]
+  110: [entry.short2, beam, 12.66, 2.240086, 0.758, 0.738085, 0.097, 0.054, 0, -22.882606]
+  111: [entry.short3, beam, 12.66, 2.240086, 1.091, 0.738085, 0.097, 0.054, 0, -22.882606]
+  112: [entry.short4, beam, 12.66, 2.240086, 1.415, 0.738085, 0.097, 0.054, 0, -22.882606]
+  113: [entry.short5, beam, 12.66, 2.240086, 1.778, 0.738085, 0.097, 0.054, 0, -22.882606]
+  114: [entry.short6, beam, 12.66, 2.240086, 2.082, 0.738085, 0.097, 0.054, 0, -22.882606]
+  115: [entry.short7, beam, 12.66, 2.240086, 2.413, 0.738085, 0.097, 0.054, 0, -22.882606]
   116: [shell.grille, panel, 12.307, 2.48, 1.853, 1.374, 1.49, 0.09, 90]
   117: [p07.grillebrace, beam, 12.25, 3.2265, 1.47, 1.6598, 0.072, 0.062, -90, 61.97]
   118: [p07.westrafter3, beam, 7.418018, 3.2588, -5.19, 3.011333, 0.14, 0.075, 0, 19.646018]
@@ -137,7 +138,7 @@ objects:
   121: [p07.westrafter6, beam, 6.102396, 2.789137, -6.51, 0.21745, 0.14, 0.075, 0, 19.646018]
   122: [p07.westrafter7, beam, 8.325, 3.582583, -3.87, 4.937418, 0.14, 0.075, 0, 19.646018]
   123: [p07.westrafter8, beam, 8.325, 3.582583, -3.43, 4.937418, 0.14, 0.075, 0, 19.646018]
-  124: [p07.upperBase, panel, 10.5, 2.51, -3.442, 2.316, 0.984, 0.13, -90]
+  124: [p07.upperBase, panel, 10.5, 2.51, -3.37, 2.46, 0.95, 0.13, -90, 0]
 extras:
   40: [Left bin, [220, 180, 236, 200]]
   41: [Right bin, [236, 177, 248, 198]]
@@ -290,8 +291,8 @@ stages:
     - [1239, 7, [70, 148]]
   wall_runs:
     - [x, 10.5, -6.89, -4.6, 0.11, 4.34]
-    - [x, 10.5, -4.6, 0.21, 0.11, 2.51]
-    - [z, 0.29, 10.435, 12.95, 0.11, 3.74]
+    - [x, 10.5, -4.6, 0.193, 0.11, 2.51]
+    - [z, 0.2815, 10.435, 12.95, 0.11, 3.74]
     - [x, 13, -6.95, 3.27, 0.11, 3.74]
     - [z, -6.95, 6, 10.5, 0.11, 2.66]
     - [z, 3.286, 10.55, 12.95, 0.11, 3.74]

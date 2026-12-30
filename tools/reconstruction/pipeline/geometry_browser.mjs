@@ -57,7 +57,43 @@ try {
           /^0 exposed pixels · 0 wall gaps/,
         );
         assert.match(await page.innerText("#history"), /Round 1.*Round 2/);
+        if (i === 2 || i === 4) {
+          // The low WC wall stands out against the parallel wall behind it.
+          // The filled office window in Dining stays flush with the wall.
+          const contrast = await page
+            .locator('img[alt="Stage render"]')
+            .evaluate(
+              (img, rect) => {
+                const canvas = document.createElement("canvas");
+                const [, , w, h] = rect;
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext("2d");
+                ctx.drawImage(img, ...rect, 0, 0, w, h);
+                const red = ctx
+                  .getImageData(0, 0, w, h)
+                  .data.filter((_, j) => j % 4 === 0);
+                return Math.max(...red) - Math.min(...red);
+              },
+              i === 2 ? [60, 298, 90, 14] : [270, 402, 80, 96],
+            );
+          assert.ok(i === 2 ? contrast > 18 : contrast < 12);
+        }
       }
+      await page.locator('#film button[value="3"]').click();
+      await page.selectOption("#trace", { label: "En suite floor strip" });
+      assert.match(await page.innerText("#traceNote"), /Shared with 02/);
+      assert.equal(await page.locator("svg line").count(), 18);
+      const ticks = await page
+        .locator("svg")
+        .evaluateAll((svgs) =>
+          svgs.map((svg) =>
+            [...svg.querySelectorAll("line")].map((line) =>
+              line.getAttribute("x1"),
+            ),
+          ),
+        );
+      assert.notDeepEqual(ticks[0], ticks[1]);
       await page.locator('#film button[value="4"]').click();
       await page.selectOption("#trace", { label: "Office partition rake" });
       await page.check("#zoom");

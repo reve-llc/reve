@@ -284,9 +284,15 @@ def check_stage(phase, views, cache):
                     "images": images,
                     "objects": v["objects"],
                     "instructions": "Use the source photo to check for missing pieces, invented pieces and incorrect relationships. Challenge every object. Revise the source inventory if needed.",
+                    "context": request(snapshot, by_owner, None, None)
+                    | {
+                        "reference_photos": v.get("reference_photos", []),
+                        "conflicts": conflicts[i],
+                    },
                     "requiredEvidence": list(CHECKS),
                     "referenceImages": references,
                     "measuredBeams": coverage["measuredBeams"],
+                    "sharedTraces": coverage["sharedTraces"],
                     "conflicts": conflicts[i],
                     "wallTops": wall_top_guides(v),
                     "beamEdges": v.get("beam_edges", []),

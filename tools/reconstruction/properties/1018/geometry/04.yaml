@@ -1,7 +1,8 @@
 room: Dining
 camera: [6.24, 1.34, 6.614, 8.58298, 1.11685, 2.19694, 74.622]
 evidence: >-
-  Survey camera locked to the plan at the bench wall (z=0.29 m) and
+  The wall faces at z=0.193 and 0.37 agree with photos 7 and 10.
+  Survey camera locked to the plan at the bench wall and
   kitchen return (z=2.61 m). The wall foot projects near (664,555),
   and the corner over the shelving near (560,300). The earlier shell
   landmarks describe a different partition and are excluded from this fit.
@@ -57,7 +58,7 @@ objects:
   37: [kitchen.stool3, meshstool, 10.75, 0.11, 4.15, 0.48, 1.01, 0.48, 0]
   38: [group, dining.table]
   39: [kitchen.drawerfront, panel, 9.269, 0.78, 5.444, 0.678, 0.211, 0.008, 0]
-  40: [entry.benchwall, panel, 11.6925, 0.11, 0.29, 2.515, 3.47, 0.16, 0, 0]
+  40: [entry.benchwall, panel, 11.6925, 0.11, 0.2815, 2.515, 3.47, 0.177, 0, 0]
   41: [office.fan, fan, 8.25, 2.836, -5.49, 1.04, 0.58, 1.04, 6]
   42: [office.musicstand, panel, 7.98, 0.812, -5.19, 0.57, 0.226, 0.037, 0]
   43: [office.guitarneck, box, 8.385, 0.6, -5.7, 0.07, 0.59, 0.059, 0]
@@ -91,12 +92,12 @@ objects:
   71: [office.rafter3, beam, 8.325, 3.42952, -0.68207, 4.78344, 0.145, 0.075, 0, 13.56506]
   72: [office.rafter4, beam, 8.325, 3.42952, -1.11869, 4.78344, 0.145, 0.075, 0, 13.56506]
   73: [office.rafter5, beam, 8.325, 3.42952, -1.55531, 4.78344, 0.145, 0.075, 0, 13.56506]
-  74: [entry.gable, gable, 11.6925, 3.58, 0.29, 2.515, 0.63, 0.16, 0, 0]
+  74: [entry.gable, gable, 11.6925, 3.58, 0.2815, 2.515, 0.63, 0.177, 0, 0]
   75: [p04.westFront, beam, 8.325, 3.42952, 4.12075, 4.78344, 0.145, 0.075, 0, 13.56506]
   76: [p04.officeleft, panel, 6.305, 0.11, -6.95, 0.61, 2.74, 0.12, 0, 0]
   77: [p04.officebase, panel, 6.99, 0.11, -6.95, 0.76, 0.89, 0.12, 0]
   78: [p04.officehead, panel, 6.99, 2.38, -6.95, 0.76, 0.47, 0.12, 0, 0]
-  79: [entry.return, panel, 10.5, 0.11, -0.235, 0.89, 2.635, 0.13, -90, 0]
+  79: [entry.return, panel, 10.5, 0.11, -0.2435, 0.873, 2.635, 0.13, -90, 0]
   80: [dining.wall, panel, 6, 0.055, 4.46, 1.56, 2.455, 0.12, -90, 0]
   81: [terrace.pier, panel, 6, 0.055, 0.49, 2.44, 2.455, 0.12, -90, 0]
   82: [terrace.pierM, panel, 6, 0.055, -5.56, 2.78, 2.455, 0.12, -90, 0]
@@ -144,8 +145,8 @@ objects:
   124: [p04.west20, beam, 6.730169, 3.044719, -5.04827, 1.502245, 0.145, 0.075, 0, 13.56506]
   125: [p04.west21, beam, 6.437379, 2.974075, -5.48489, 0.89986, 0.145, 0.075, 0, 13.56506]
   126: [p04.west22, beam, 6.144588, 2.90343, -5.92151, 0.297475, 0.145, 0.075, 0, 13.56506]
-  127: [p04.benchCap, gable, 10.326, 3.72, 0.29, 0.218, 0.13, 0.16, 180, 0]
-  128: [p04.benchShoulder, gable, 10.326, 2.99, 0.29, 0.218, 0.73, 0.16, 0, 180]
+  127: [p04.benchCap, gable, 10.326, 3.72, 0.2815, 0.218, 0.13, 0.177, 180, 0]
+  128: [p04.benchShoulder, gable, 10.326, 2.99, 0.2815, 0.218, 0.73, 0.177, 0, 180]
   129: [p04.east7, beam, 11.825, 3.6975, 4.369, 2.445, 0.14, 0.075, 0, -14.2]
   130: [p04.east8, beam, 11.825, 3.6975, 4.743, 2.445, 0.14, 0.075, 0, -14.2]
   131: [entry.partition, panel, 10.5, 0.11, -2.125, 0.99, 2.635, 0.13, 90, 0]
@@ -370,8 +371,8 @@ stages:
     - [z, -6.95, 6, 10.5, 0.11, 2.85]
     - [x, 10.5, -6.95, -2.62, 0.11, 3.76]
     # The wall under the office hip ends on a slope above the filled side door.
-    - [x, 10.5, -2.62, 0.21, 0.11, 2.745]
-    - [z, 0.29, 10.435, 12.95, 0.11, 3.33]
+    - [x, 10.5, -2.62, 0.193, 0.11, 2.745]
+    - [z, 0.2815, 10.435, 12.95, 0.11, 3.33]
     - [z, 2.61, 11.39, 12.95, 0.11, 3.33]
     - [x, 13, -0.78, 8.1, 0.11, 3.43]
   fixed: [main.floor, main.roof1, main.roof2, p04.officeleft, p04.officebase, p04.officehead, p04.officeback, p04.officereturn, entry.return, entry.benchwall, entry.gable, kitchen.east, terrace.header, dining.wall, terrace.pier, terrace.pierM, view10.consolewall, p04.returnGable, roof.ridge, p07.officehip, p07.hipbeam, p07.hiprafter1, p07.hiprafter2, p07.hiprafter3, p07.hiprafter4, p07.hiprafter5, p07.hiprafter6, p07.hiprafter7, entry.beam, hall.brace0, hall.brace1, entry.tie, p07.hiprafter8, p07.hiprafter9, p04.west13, p04.west14, p04.west15, p04.west16, p04.west17, p04.west18, p04.west19, p04.west20, p04.west21, p04.west22, p04.frontbeam, p04.rafter, kitchen.rafter2, kitchen.rafter1, view10.rafter5, view10.rafter4, view10.rafter3, view10.rafter2, view10.rafter1, office.rafter1, office.rafter2, office.rafter3, office.rafter4, office.rafter5, roof.east-1, roof.east-2, roof.east-3, roof.east-4, roof.east-5, roof.east-6, entry.rafter, p04.east7, p04.east8, entry.partition, entry.upper, entry.header, p04.valley1, p04.valley2, p04.valley3, p04.valley4, p04.valley5, entry.soffit, entry.short1, entry.short2, entry.short3, entry.short4, entry.short5, entry.short6, entry.short7, hall.web1, hall.web2, hall.web3, hall.web4, hall.web5, hall.web6, hall.web7, hall.web8, entry.pitch, p04.consoleShoulder, p04.consoleCap, p04.benchShoulder, p04.benchCap, p04.westFront, hall.brace4]

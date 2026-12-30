@@ -174,8 +174,49 @@
         size = s.size;
         guides = [];
         const failing = new Set(v.coverage.profileErrors.map((e) => e.label));
-        function add(name, lines, note, failed = failing.has(name)) {
-          guides.push({ name, lines, note, failed });
+        function add(
+          name,
+          lines,
+          note,
+          failed = failing.has(name),
+          rendered = lines,
+        ) {
+          guides.push({ name, lines, note, failed, rendered });
+        }
+        for (const trace of v.coverage.sharedTraces ?? []) {
+          function marks(render) {
+            const points = trace.samples.flatMap(([x, y, tol, u, seen]) =>
+              render && !seen ? [] : [[render ? u : x, y, tol]],
+            );
+            const ticks = points.map(([x, y, tol]) => [
+              [x - tol, y],
+              [x + tol, y],
+            ]);
+            if (points.length > 1 && points.length === trace.samples.length)
+              ticks.push([points[0].slice(0, 2), points.at(-1).slice(0, 2)]);
+            return ticks;
+          }
+          const errors = trace.samples.map(([x, , , u, seen]) =>
+            u == null ? "outside view" : !seen ? "missing" : (u - x).toFixed(1),
+          );
+          const views = trace.references
+            .map((i) => String(i).padStart(2, "0"))
+            .join(", ");
+          add(
+            trace.label,
+            marks(false),
+            "Shared with " +
+              views +
+              " · X " +
+              trace.xz[0] +
+              " m · Z " +
+              trace.xz[1] +
+              (trace.kind === "strip" ? " to " + trace.end_z : "") +
+              " m · Horizontal error (px)  " +
+              errors.join(", "),
+            failing.has(trace.label),
+            marks(true),
+          );
         }
         for (const g of s.wallTops) {
           const heights = g.world
@@ -264,8 +305,8 @@
         if (g) {
           $("#traceNote").textContent =
             (g.failed ? "Mismatch" : "Within tolerance") + " · " + g.note;
-          for (const svg of svgs) {
-            for (const [[x, y], [u, v]] of g.lines) {
+          for (const [index, svg] of svgs.entries()) {
+            for (const [[x, y], [u, v]] of index ? g.rendered : g.lines) {
               const line = document.createElementNS(svg.namespaceURI, "line");
               for (const [k, a] of Object.entries({
                 x1: (x * 400) / w,
@@ -282,8 +323,9 @@
             }
           }
           if ($("#zoom").checked) {
-            const xs = g.lines.flat().map((p) => p[0] / w),
-              ys = g.lines.flat().map((p) => p[1] / h);
+            const points = [...g.lines, ...g.rendered].flat(),
+              xs = points.map((p) => p[0] / w),
+              ys = points.map((p) => p[1] / h);
             const width = Math.max(...xs) - Math.min(...xs);
             const height = Math.max(...ys) - Math.min(...ys);
             scale = Math.min(6, 0.72 / Math.max(width, height));

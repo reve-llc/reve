@@ -1,0 +1,117 @@
+"""Production Stage 1 assignments are independent of experimental trials."""
+
+import tempfile
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from unittest.mock import patch
+
+from geometry import read, save
+from scene import digest
+from shell_assignments import process
+from shell_reviewer import CHECKS
+from visual_review import fingerprint
+
+
+class Assignments(unittest.TestCase):
+    def setUp(self):
+        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.pool = self.enterContext(ThreadPoolExecutor(max_workers=1))
+        self.review = self.enterContext(patch("shell_assignments.review"))
+        self.enterContext(patch("builtins.print"))
+        self.work = self.folder / "current"
+        self.work.mkdir()
+        self.images = {}
+        for name in ("photo.webp", "render.webp", "reference.webp"):
+            path = self.folder / name
+            path.write_text(name)
+            self.images[name] = fingerprint(path)
+        self.base = {
+            "images": {k: v for k, v in self.images.items() if k != "reference.webp"},
+            "token": "current",
+        }
+        jobs = {}
+        for n, owner in enumerate(["wall", "roof"]):
+            agent = f"photo-02/{owner}"
+            jobs[agent] = {"number": n, "owner": owner}
+            save(
+                self.work / f"piece-{n}.json",
+                self.base
+                | {
+                    "agent": agent,
+                    "job": jobs[agent],
+                    "context": {"editable": [owner]},
+                },
+            )
+        save(
+            self.work / "queue.json",
+            self.base | {"jobs": jobs, "phase": "shell", "photo": 2},
+        )
+
+    def run_queue(self, *pieces):
+        process(self.folder, 2, "current", self.pool, pieces)
+
+    def reply(self, owner):
+        return {
+            "decision": "pass",
+            "evidence": "Test only",
+            "changes": [],
+            "reviewer": owner,
+        }
+
+    def test_fresh_scene_requires_all_current_piece_answers(self):
+        self.review.side_effect = [
+            self.reply("wall"),
+            self.reply("roof"),
+            self.reply("scene") | dict.fromkeys(CHECKS, "Checked"),
+        ]
+        self.run_queue("wall")
+        self.run_queue()
+        self.assertEqual(self.review.call_count, 2)
+        answers = {
+            r["agent"]: r
+            for r in (read(self.work / f"verdict-{i}.json") for i in range(2))
+        }
+        assignment = self.base | {
+            "agent": "photo-02/scene",
+            "token": "stale",
+            "referenceImages": {"reference.webp": self.images["reference.webp"]},
+            "context": {"editable": ["wall", "roof"]},
+        }
+        save(self.work / "scene.json", assignment)
+        self.run_queue()
+        self.assertEqual(self.review.call_count, 2)
+        assignment["token"] = digest({"token": "current", "jobs": answers})
+        save(self.work / "scene.json", assignment)
+        self.run_queue()
+        self.assertEqual(self.review.call_count, 3)
+        self.assertEqual(
+            self.review.call_args.args[1], [self.folder / k for k in self.images]
+        )
+        self.assertEqual(read(self.work / "verdict-scene.json")["reviewer"], "scene")
+
+    def test_repair_is_saved_as_revision_and_resumed_without_reapproval(self):
+        change = {"owner": "wall", "action": "remove", "transform": [], "kind": "keep"}
+        self.review.return_value = self.reply("independent") | {
+            "decision": "fix",
+            "changes": [change],
+        }
+        self.run_queue("wall")
+        self.run_queue("wall")
+        self.review.assert_called_once()
+        result = read(self.work / "verdict-0.json")
+        self.assertEqual(result["decision"], "revise")
+        self.assertEqual(result["changes"], [change])
+
+    def test_changed_photo_and_out_of_scope_edit_never_create_verdict(self):
+        change = {"owner": "roof", "action": "remove", "transform": [], "kind": "keep"}
+        self.review.return_value = self.reply("wall") | {
+            "decision": "fix",
+            "changes": [change],
+        }
+        with self.assertRaisesRegex(ValueError, "scope"):
+            self.run_queue("wall")
+        (self.folder / "photo.webp").write_text("new")
+        with self.assertRaisesRegex(ValueError, "changed"):
+            self.run_queue("wall")
+        self.assertFalse((self.work / "verdict-0.json").exists())

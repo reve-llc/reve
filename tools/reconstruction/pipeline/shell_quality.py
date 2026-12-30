@@ -6,7 +6,8 @@ from itertools import combinations, pairwise
 import cv2 as cv
 import numpy as np
 from metrics import photo
-from perspective import intersect, rays
+from perspective import intersect, project, rays, rotation
+from scipy.spatial.transform import Rotation
 from solid import Camera, triangles
 
 
@@ -21,12 +22,49 @@ def holes(camera, empty, exterior):
     return empty & ~np.isin(labels, sky[sky != 0])
 
 
+def gable_seated(objects, axis, plane, start, end, top):
+    """The declared span must carry a full gable into one finite roof slab."""
+    for kind, x, y, z, w, h, d, yaw, roll in objects.values():
+        if kind != "gable" or roll or yaw % 180 != (90 if axis == "x" else 0):
+            continue
+        along, across = (z, x) if axis == "x" else (x, z)
+        if (
+            abs(across - plane) > d / 2 + 1e-7
+            or abs(y - top) > 1e-7
+            or abs(along - w / 2 - start) > 1e-7
+            or abs(along + w / 2 - end) > 1e-7
+        ):
+            continue
+        # Both prisms are convex. Testing all four corners covers the entire rake.
+        local = [
+            [side * w / 2, h if side < 0 else 0, depth * d / 2]
+            for side in (-1, 1)
+            for depth in (-1, 1)
+        ]
+        rake = Rotation.from_euler("Y", yaw, degrees=True).apply(local) + [x, y, z]
+        for roof, rx, ry, rz, width, height, depth, azimuth, pitch in objects.values():
+            if roof != "roof":
+                continue
+            frame = Rotation.from_euler("YZ", [azimuth, pitch], degrees=True)
+            offsets = frame.inv().apply(rake - [rx, ry + height / 2, rz])
+            if np.all(np.abs(offsets) <= np.array([width, height, depth]) / 2 + 1e-7):
+                return True
+    return False
+
+
 def wall_gaps(objects, runs):
     """Check wall sections even behind occluders. Split at every panel edge."""
     gaps = []
-    for axis, plane, start, end, bottom, top in runs:
-        if axis not in ("x", "z") or start >= end or bottom >= top:
+    for axis, plane, start, end, bottom, top, *cap in runs:
+        if (
+            axis not in ("x", "z")
+            or start >= end
+            or bottom >= top
+            or cap not in ([], ["gable"])
+        ):
             raise ValueError("Invalid wall section")
+        if cap and not gable_seated(objects, axis, plane, start, end, top):
+            gaps.append([axis, plane, start, end, top, "gable"])
         rectangles = []
         for kind, x, y, z, w, h, d, yaw, roll in objects.values():
             if kind not in ("panel", "box") or roll or yaw % 90:
@@ -37,6 +75,12 @@ def wall_gaps(objects, runs):
                 x, z, w, d = z, x, d, w
             if abs(z - plane) > d / 2 + 1e-7 or x + w / 2 <= start or x - w / 2 >= end:
                 continue
+            if (
+                cap
+                and min(x + w / 2, end) - max(x - w / 2, start) > 1e-7
+                and y + h > top + 1e-7
+            ):
+                gaps.append([axis, plane, start, end, y + h, "above gable base"])
             rectangles.append((max(start, x - w / 2), min(end, x + w / 2), y, y + h))
         edges = sorted({start, end, *(u for r in rectangles for u in r[:2])})
         for a, b in pairwise(edges):
@@ -270,6 +314,83 @@ def beam_profile(ids, view):
     return issues, measured
 
 
+def trace_projection(pose, shape, trace, y):
+    """Intersect a 3D survey line with the plane of a photographed scanline."""
+    x, z = trace["xz"]
+    strip = trace["kind"] == "strip"
+    start = np.array([x, trace.get("top", 0), z])
+    direction = np.array([0, 0, 1] if strip else [0, 1, 0])
+    left, right = rays(pose, shape, [[0, y], [shape[1], y]])
+    point = intersect(start, direction, pose[:3], np.cross(left, right))
+    if point is None or (strip and point[2] > trace["end_z"]):
+        return None
+    if (point - pose[:3]) @ rotation(pose)[:, 2] >= 0:
+        return None
+    return float(project(pose, shape, point)[0]), point[1]
+
+
+def shared_profiles(ids, view):
+    """Check a common 3D edge and the actual visible object at each photo sample."""
+    issues, results = [], []
+    height, width = ids.shape
+    for trace in view.get("shared_traces", []):
+        name = trace["label"]
+        if trace["kind"] not in ("corner", "strip") or not trace["samples"]:
+            raise ValueError(f"Invalid survey trace {name}")
+        x, z = trace["xz"]
+        strip = trace["kind"] == "strip"
+        eligible = {}
+        for n, (kind, cx, base, cz, w, h, d, yaw, roll) in enumerate(
+            view["objects"].values(), 1
+        ):
+            if kind not in ("panel", "box") or yaw % 90 or roll:
+                continue
+            if yaw % 180:
+                w, d = d, w
+            # The same physical line can be built from different panel splits.
+            if strip:
+                error = max(
+                    abs(cx - x),
+                    abs(base + h - trace["top"]),
+                    abs(w - trace["width"]),
+                    abs(cz - d / 2 - z),
+                    abs(cz + d / 2 - trace["end_z"]),
+                )
+            else:
+                error = max(abs(abs(cx - x) - w / 2), abs(abs(cz - z) - d / 2))
+            if error < 1e-6:
+                eligible[n] = (base, base + h)
+        samples, misses = [], []
+        for expected, y, tol in trace["samples"]:
+            if not (
+                0 <= expected < width
+                and type(y) is int
+                and 0 <= y < height
+                and 0 <= tol < width
+            ):
+                raise ValueError(f"Invalid sample in {name}")
+            u, level = trace_projection(view["pose"], ids.shape, trace, y) or (
+                None,
+                None,
+            )
+            seen = False
+            if u is not None and 0 <= u < width:
+                column = round(u)
+                seen = any(
+                    n in eligible
+                    and eligible[n][0] - 1e-7 <= level <= eligible[n][1] + 1e-7
+                    for n in ids[y, max(0, column - 1) : column + 1]
+                )
+            sample = [expected, y, tol, round(u, 2) if u is not None else None, seen]
+            if not seen or abs(u - expected) > tol:
+                misses.append(sample)
+            samples.append(sample)
+        if misses:
+            issues.append({"label": name, "pixels": len(misses), "samples": misses})
+        results.append(trace | {"samples": samples})
+    return issues, results
+
+
 def render_shell(view):
     shape = photo(view["photo"]).shape[:2]
     camera = Camera(view["pose"], shape, shape)
@@ -283,13 +404,15 @@ def inspect_shell(view):
     camera, ids, missing = render_shell(view)
     _, _, stats, _ = cv.connectedComponentsWithStats(missing.astype("uint8"))
     beam_errors, measured = beam_profile(ids, view)
+    trace_errors, traces = shared_profiles(ids, view)
     return {
         "pixels": int(missing.sum()),
         "skyPixels": int(np.count_nonzero(ids == 0) - missing.sum()),
         "total": int(ids.size),
         "walls": len(view.get("wall_runs", [])),
         "regions": stats[1:].tolist(),
-        "profileErrors": wall_profile(camera, view) + beam_errors,
+        "profileErrors": wall_profile(camera, view) + beam_errors + trace_errors,
+        "sharedTraces": traces,
         "measuredBeams": measured,
         "wallGaps": wall_gaps(view["objects"], view.get("wall_runs", [])),
     }

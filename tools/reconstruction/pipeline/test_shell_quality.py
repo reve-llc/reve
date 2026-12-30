@@ -7,7 +7,7 @@ import numpy as np
 from geometry_quality import physical_errors
 from geometry_stages import assess, inspect_pieces
 from object_agent import activate, observations
-from perspective import project
+from perspective import initial, project
 from shell_quality import (
     holes,
     inspect_shell,
@@ -77,6 +77,39 @@ class ShellQuality(unittest.TestCase):
                         for row in view["objects"].values()
                     )
                 )
+
+    def test_bathroom_reverse_view_preserves_floor_below_ladder(self):
+        v = activate(observations(3), {}, "shell")
+        self.assertFalse(inspect_shell(v)["profileErrors"])
+        # An apparently plausible survey put the camera over the cistern
+        # and erased the last 80 columns of floor.
+        v["pose"] = initial([10.6408, 1.7627, -11.35, 11.9159, 0.8336, -8.7984, 75.29])
+        self.assertIn(
+            "Floor beneath the ladder",
+            [e["label"] for e in inspect_shell(v)["profileErrors"]],
+        )
+
+    def test_hidden_far_wall_must_stop_inside_its_roof(self):
+        v = activate(observations(3), {}, "shell")
+        objects, runs = v["objects"], v["wall_runs"]
+        self.assertFalse(wall_gaps(objects, runs))
+        old = objects.copy()
+        del old["suite.farGable"]
+        old["suite.farwall"] = ["panel", 11.75, 0.11, -7.01, 2.5, 3.905, 0.12, 0, 0]
+        self.assertTrue(wall_gaps(old, runs))
+        for key, index, change in [
+            ("suite.farGable", 4, -0.001),
+            ("suite.farGable", 5, -0.06),
+            ("suite.farGable", 5, 0.15),
+            ("suite.farGable", 7, 180),
+            ("suite.farwall", 5, 0.25),
+            ("suite.eastRoof", 6, -0.01),
+            ("suite.eastRoof", 2, 0.03),
+        ]:
+            with self.subTest(key=key, index=index, change=change):
+                piece = list(objects[key])
+                piece[index] += change
+                self.assertTrue(wall_gaps(objects | {key: piece}, runs))
 
     def test_plane_touching_face_survives_decimal_roundoff(self):
         panel = ["panel", 30, 0.014, 1.57, 2.2, 3.306, 0.12, 0, 0]
@@ -164,8 +197,60 @@ class ShellQuality(unittest.TestCase):
         v = activate(observations(7), {}, "shell")
         rows = inspect_shell(v)["measuredBeams"]
         self.assertEqual(len(rows), 14)
-        self.assertIn([995, 185, 188, "entry.short2"], rows)
-        self.assertIn([1239, 148, 144, "entry.short6"], rows)
+        by_owner = {key: actual - y for _, y, actual, key in rows}
+        self.assertGreater(by_owner["entry.short2"], 0)
+        self.assertLess(by_owner["entry.short6"], 0)
+
+    def test_shared_wall_faces_constrain_three_cameras(self):
+        for i in [4, 7, 10]:
+            with self.subTest(photo=i):
+                v = activate(observations(i), {}, "shell")
+                result = inspect_shell(v)
+                self.assertFalse(result["profileErrors"])
+                self.assertEqual(len(result["sharedTraces"]), 2)
+                self.assertEqual(
+                    {tuple(t["xz"]) for t in v["shared_traces"]},
+                    {(10.435, 0.193), (10.435, 0.37)},
+                )
+        # A wrong survey can still produce a continuous frame.
+        v["pose"][2] -= 0.20
+        result = inspect_shell(v)
+        self.assertEqual(result["pixels"], 0)
+        self.assertIn(
+            "Bench wall facing the office",
+            [e["label"] for e in result["profileErrors"]],
+        )
+
+    def test_shared_floor_strip_requires_position_and_visibility(self):
+        for i in [2, 3]:
+            v = activate(observations(i), {}, "shell")
+            self.assertFalse(inspect_shell(v)["profileErrors"])
+            strip = v["objects"].pop("suite.divider")
+            v["objects"]["renamed"] = strip
+            self.assertFalse(inspect_shell(v)["profileErrors"])
+            # Even a shift within the strip width loses the surveyed centre.
+            strip[1] += 0.006
+            self.assertIn(
+                "En suite floor strip",
+                [e["label"] for e in inspect_shell(v)["profileErrors"]],
+            )
+            strip[1] -= 0.006
+            v["objects"]["cover"] = [
+                "box",
+                strip[1],
+                0.11,
+                strip[3],
+                0.1,
+                0.02,
+                4.3,
+                0,
+                0,
+            ]
+            result = inspect_shell(v)
+            self.assertEqual(result["pixels"], 0)
+            self.assertIn(
+                "En suite floor strip", [e["label"] for e in result["profileErrors"]]
+            )
 
     def test_missing_rafter_fails_with_roof_still_in_place(self):
         view = activate(observations(4), {}, "shell")

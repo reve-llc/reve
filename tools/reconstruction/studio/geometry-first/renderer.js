@@ -85,6 +85,69 @@ function floorOcclusion(floor, casters) {
   return new T.CanvasTexture(surface);
 }
 
+// A projecting wall can have exactly the same normal and brightness as the
+// wall behind it. Shade real depth steps in the shell preview. Object IDs
+// would also outline flush joints, including the temporary window infill.
+function shellEdges(camera, width, height) {
+  // Supersample colour without resolving different depths across a silhouette.
+  const target = new T.WebGLRenderTarget(2 * width, 2 * height, {
+    depthTexture: new T.DepthTexture(2 * width, 2 * height),
+  });
+  const screen = new T.Mesh(
+    new T.PlaneGeometry(2, 2),
+    new T.ShaderMaterial({
+      uniforms: {
+        surface: { value: target.texture },
+        depths: { value: target.depthTexture },
+        pixel: { value: new T.Vector2(1 / width, 1 / height) },
+        clip: { value: new T.Vector2(camera.near, camera.far) },
+      },
+      vertexShader: `
+        void main() { gl_Position = vec4(position.xy, 0., 1.); }
+      `,
+      fragmentShader: `
+        #include <packing>
+        uniform sampler2D surface, depths;
+        uniform vec2 pixel, clip;
+        float depthStep(vec2 uv, vec2 axis) {
+          // Window depth is affine on each projected plane. Reject one-pixel
+          // cracks at shared vertices by checking the next sample too.
+          float a = texture2D(depths, uv + pixel * .25 - axis).x;
+          float b = texture2D(depths, uv + pixel * .25).x;
+          float c = texture2D(depths, uv + pixel * .25 + axis).x;
+          float d = texture2D(depths, uv + pixel * .25 + 2. * axis).x;
+          float z = perspectiveDepthToViewZ(b, clip.x, clip.y);
+          float jump = abs(c - b) - max(abs(b - a), abs(d - c));
+          return jump * z * z * (1. / clip.x - 1. / clip.y);
+        }
+        void main() {
+          vec2 uv = gl_FragCoord.xy * pixel;
+          vec2 dx = vec2(pixel.x, 0.), dy = vec2(0., pixel.y);
+          float horizontal = max(depthStep(uv, dx), depthStep(uv, -dx));
+          float vertical = max(depthStep(uv, dy), depthStep(uv, -dy));
+          float edge = smoothstep(.015, .10, max(horizontal, vertical));
+          gl_FragColor = vec4(texture2D(surface, uv).rgb * (1. - .38 * edge), 1.);
+          #include <colorspace_fragment>
+        }
+      `,
+    }),
+  );
+  screen.frustumCulled = false;
+  return {
+    draw(renderer, scene) {
+      renderer.setRenderTarget(target);
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(null);
+      renderer.render(screen, camera);
+    },
+    dispose() {
+      target.dispose();
+      screen.geometry.dispose();
+      screen.material.dispose();
+    },
+  };
+}
+
 export class Viewer {
   constructor(canvas) {
     this.renderer = new T.WebGLRenderer({
@@ -122,6 +185,11 @@ export class Viewer {
     camera.far = 90;
     camera.updateProjectionMatrix();
     renderer.setSize(view.width, view.height, false);
+    this.edges?.dispose();
+    this.edges =
+      single && view.phase === "shell"
+        ? shellEdges(camera, view.width, view.height)
+        : null;
     renderer.toneMapping = final ? T.NeutralToneMapping : T.NoToneMapping;
     renderer.shadowMap.enabled = final;
     renderer.shadowMap.autoUpdate = false;
@@ -300,7 +368,8 @@ export class Viewer {
     this.draw();
   }
   draw() {
-    this.renderer.render(this.scene, this.camera);
+    if (this.edges) this.edges.draw(this.renderer, this.scene);
+    else this.renderer.render(this.scene, this.camera);
   }
   pick(x, y) {
     const ray = new T.Raycaster();

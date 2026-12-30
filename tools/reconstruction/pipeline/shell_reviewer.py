@@ -143,6 +143,7 @@ def request(view, jobs, target, last_rejection):
             m for m in view.get("measured_beams", []) if not target or m[3] in jobs
         ],
         "wall_profiles": view.get("wall_profiles", []),
+        "shared_traces": view.get("shared_traces", []),
         "profile_errors": view.get("profile_errors", []),
         "slab_top_y": {
             k: round(g[2] + g[5], 6)
@@ -182,6 +183,14 @@ def request(view, jobs, target, last_rejection):
                 for p in packet["wall_profiles"]
                 if top <= p[1] <= bottom and left <= p[3] and right >= p[2]
             ]
+            packet["shared_traces"] = [
+                t
+                for t in packet["shared_traces"]
+                if any(
+                    left - tol <= x <= right + tol and top <= y <= bottom
+                    for x, y, tol in t["samples"]
+                )
+            ]
             packet["beam_edges"] = [
                 [x, tol, ys]
                 for x, tol, rows in packet["beam_edges"]
@@ -206,6 +215,9 @@ segments [x1,z1,x2,z2] in metres. They constrain concealed continuations but do 
 their height. Seated_beams lists [beam,roof] pairs whose top edges meet the underside at
 both ends within 3 cm. Measured_beams lists [x,photoY,renderY,owner] in native pixels.
 Positive renderY minus photoY means the render is lower. Respect measurement uncertainty. Report localized visual evidence.
+A wall_runs row ending in "gable" requires a full-width triangular cap seated in a roof slab.
+Shared_traces names fixed corners at xz and strips from xz to end_z. Samples are [x,y,tolerance]
+in native pixels. Retain these shared coordinates across photos.
 A survey observation, failed profile or gap may concern a different object. Do not repair those.
 Pass only when supported. Block uncertain or shared repairs with a specific reason. Fix an
 independent error yourself with one update or remove, never both. Only remove an invented piece.
@@ -253,6 +265,10 @@ upper face of a floor slab. Each beam_edges row gives [pixel x, tolerance, lower
 Match one distinct visible beam per y at that column, in order. Measured_beams lists
 [x,photoY,renderY,owner] in native pixels for matches within uncertainty. Use the actual
 signed residuals before proposing an edit. Do not detach beams to chase measurement noise.
+A wall_runs row ending in "gable" requires a full-width triangular cap seated in a roof slab.
+For shared_traces preserve the common vertical corner at xz or floor strip from xz to end_z
+at the specified top and width. Samples are [x,y,tolerance] in native pixels. A failed trace
+also gives the projected x and whether a matching physical piece is visible at the sample.
 For each wall_tops line the world endpoints are XYZ on the visible wall face. Match the
 whole boundary with roof or beam immediately above and wall below. Use both endpoint heights
 and the projected slope. Inspect adjacent pieces that could obstruct the view. For a failed

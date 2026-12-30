@@ -18,7 +18,8 @@ Exclude furniture, mirrors, fixtures, glass, reflections, stairs and trim. Door 
 solid wall. Use separate stable simple names. Fit all joins without cracks. Include enough length
 beyond the crop. Use metre units, +Y up. Bounds are [xmin, xmax, zmin, zmax] at the floor.
 The wall runs MUST be fully covered. Each is [normal axis, plane, start, end along the other
-axis, bottom, top]. Pose [x,y,z,yaw,pitch,vertical FOV,roll] uses radians, looking down -Z at
+axis, bottom, top]. A final "gable" requires an additional triangular end spanning the
+entire run from top into a single roof slab. Pose [x,y,z,yaw,pitch,vertical FOV,roll] uses radians, looking down -Z at
 zero yaw and toward +X at positive yaw. Transform [x,baseY,z,width,height,depth,yaw,roll] uses
 metres and DEGREES with box centered at x,baseY+height/2,z. Rotate around local Z then world Y.
 Use kind panel for walls, roof for ceiling, beam for structural timber, gable for a triangular wall end, box otherwise.
@@ -36,6 +37,9 @@ Each beam_edges row gives [pixel x, tolerance, lower edge pixel ys].
 Match one distinct visible beam per y at that column, in order.
 Each wall_tops guide gives visible image endpoints and their XYZ intersections with the
 surveyed wall face. Follow the full line between them with roof above and wall below.
+Shared_traces gives fixed correspondences from multiple cameras. A corner is a vertical edge at
+xz. A strip runs from xz to end_z at the given top and width. Samples are [x,y,tolerance] in
+photo pixels. Keep these shared coordinates exact, including the far side of each wall.
 Where a wall turns, connect both faces at the same corner. The floor surface is baseY + height.
 Check the roof meets the wall tops and close gables. Use a unique short owner ID per object.
 """
@@ -79,6 +83,7 @@ def build(view, source, directory, mode, workers):
         "wall_runs": view["wall_runs"],
         "beam_edges": view.get("beam_edges", []),
         "wall_profiles": view.get("wall_profiles", []),
+        "shared_traces": view.get("shared_traces", []),
         "photo_constraints": view.get("photo_constraints", []),
         "pose": view["pose"],
     }
@@ -94,7 +99,7 @@ def build(view, source, directory, mode, workers):
         .round()
         .astype(int)
         .tolist()
-        for axis, plane, start, end, bottom, _ in view["wall_runs"]
+        for axis, plane, start, end, bottom, *_ in view["wall_runs"]
     ]
     text = {"type": "string"}
 
@@ -175,6 +180,7 @@ def build(view, source, directory, mode, workers):
         "photo_constraints": view.get("photo_constraints", []),
         "beam_edges": view.get("beam_edges", []),
         "wall_profiles": view.get("wall_profiles", []),
+        "shared_traces": view.get("shared_traces", []),
         "objects": objects,
         "parents": {},
         "marks": [],
