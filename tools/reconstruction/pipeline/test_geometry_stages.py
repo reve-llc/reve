@@ -119,6 +119,11 @@ class Stages(unittest.TestCase):
                 invented="Checked roof",
                 relationships="Checked junctions",
             )
+            self.assertEqual(
+                assess(view, jobs, "current", packet, sightlines=[{"conflict": True}]),
+                1,
+            )
+            self.assertNotIn("shell", view["accepted"])
             self.assertEqual(assess(view, jobs, "current", packet), 0)
             require_previous(view, "openings", 4)
             view["objects"]["main.floor"][1] += 0.15

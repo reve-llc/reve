@@ -77,6 +77,24 @@ class ShellLoop(unittest.TestCase):
             workers=1,
         )[0]
 
+    def test_camera_hold_precedes_construction_and_review_in_either_mode(self):
+        self.view.update(
+            photo=8,
+            pose=[0, 1, 0, 0, 0, 1, 0],
+            shared_traces=[
+                {
+                    "label": "rear",
+                    "kind": "corner",
+                    "samples": [[30, 100, 1], [100, 600, 1]],
+                }
+            ],
+        )
+        for mode in ("whole", "split"):
+            with self.assertRaisesRegex(ValueError, "Check camera"):
+                build(self.view, self.source, self.folder, mode, 1)
+            with self.assertRaisesRegex(ValueError, "Check camera"):
+                self.trial(lambda *args: self.fail(), mode)
+
     def test_preserve_wall_at_slab_top_even_if_pixels_do_not_change(self):
         def jobs(base):
             return {

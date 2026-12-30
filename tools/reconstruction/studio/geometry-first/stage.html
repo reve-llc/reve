@@ -184,14 +184,18 @@
           : " · Verified");
       $("#caption").textContent = names[stage];
       $("#wallTool").hidden = stage !== "shell";
-      let jobs, guides, size;
+      let jobs, guides, size, cameraHold;
       function measurements(v) {
         const s = v.survey;
         $("#guideBar").hidden = $("#notes").hidden = !s;
         if (!s) return;
         size = s.size;
         guides = [];
-        const failing = new Set(v.coverage.profileErrors.map((e) => e.label));
+        const cameraErrors = v.coverage.cameraErrors ?? {};
+        const failing = new Set([
+          ...v.coverage.profileErrors.map((e) => e.label),
+          ...Object.keys(cameraErrors),
+        ]);
         function add(
           name,
           lines,
@@ -217,6 +221,58 @@
             true,
           );
           guides.at(-1).comparison = true;
+        }
+        for (const check of s.sightlines ?? []) {
+          const [axis, level] = check.plane;
+          const ranges = Object.entries(check.ranges).map(
+            ([photo, [lo, hi]]) =>
+              "Photo " +
+              photo.padStart(2, "0") +
+              " · " +
+              check.coordinate.toUpperCase() +
+              " " +
+              lo.toFixed(2) +
+              "–" +
+              hi.toFixed(2) +
+              " m",
+          );
+          const rendered = [];
+          const end = check.end;
+          if (end?.missing)
+            ranges.push("Model end missing at this measurement");
+          else if (end) {
+            const [x, y] = end.pixel;
+            if (end.offColumn) ranges.push("Outside the measured rafter width");
+            const horizontal = check.line[0][1] === check.line[1][1];
+            const dx = horizontal ? 0 : 8,
+              dy = horizontal ? 8 : 0;
+            rendered.push([
+              [x - dx, y - dy],
+              [x + dx, y + dy],
+            ]);
+            ranges.push(
+              "Projected end · " +
+                end.value.toFixed(2) +
+                " m at (" +
+                x +
+                ", " +
+                y +
+                ") · may be hidden",
+            );
+          }
+          add(
+            check.label,
+            [check.line],
+            "Source measurements on " +
+              axis.toUpperCase() +
+              " = " +
+              level +
+              " m · " +
+              ranges.join(" · "),
+            check.conflict,
+            rendered,
+          );
+          guides.at(-1).owner = end?.owner;
         }
         for (const trace of v.coverage.sharedTraces ?? []) {
           function marks(render) {
@@ -248,7 +304,10 @@
               trace.xz[1] +
               (trace.kind === "strip" ? " to " + trace.end_z : "") +
               " m · Horizontal error (px)  " +
-              errors.join(", "),
+              errors.join(", ") +
+              (cameraErrors[trace.label]
+                ? " · " + cameraErrors[trace.label]
+                : ""),
             failing.has(trace.label),
             marks(true),
           );
@@ -342,27 +401,6 @@
         if (g) {
           $("#traceNote").textContent =
             (g.failed ? "Mismatch" : "Within tolerance") + " · " + g.note;
-          for (const [index, svg] of svgs.entries()) {
-            for (const [[x, y], [u, v]] of index ? g.rendered : g.lines) {
-              const line = document.createElementNS(svg.namespaceURI, "line");
-              for (const [k, a] of Object.entries({
-                x1: (x * 400) / w,
-                y1: (y * 300) / h,
-                x2: (u * 400) / w,
-                y2: (v * 300) / h,
-                stroke: g.failed ? "#c52e00" : "#00736b",
-                "stroke-width": 2,
-                "vector-effect": "non-scaling-stroke",
-                "stroke-linecap": "round",
-              }))
-                line.setAttribute(k, a);
-              if (g.comparison && svg.childElementCount === 1) {
-                line.setAttribute("stroke-dasharray", "6 5");
-                line.setAttribute("stroke", "#4f36bd");
-              }
-              svg.append(line);
-            }
-          }
           if ($("#zoom").checked) {
             const points = [...g.lines, ...g.rendered].flat(),
               xs = points.map((p) => p[0] / w),
@@ -382,6 +420,30 @@
             left = origin(xs);
             top = origin(ys);
           }
+          for (const [index, svg] of svgs.entries()) {
+            for (const [[x, y], [u, v]] of index ? g.rendered : g.lines) {
+              const line = document.createElementNS(svg.namespaceURI, "line");
+              for (const [k, a] of Object.entries({
+                x1: (x * 400) / w,
+                y1: (y * 300) / h,
+                x2: (u * 400) / w,
+                y2: (v * 300) / h,
+                stroke: g.failed ? "#c52e00" : "#00736b",
+                "stroke-width": 2 / scale,
+                "vector-effect": "non-scaling-stroke",
+                "stroke-linecap": "round",
+              }))
+                line.setAttribute(k, a);
+              if (g.comparison && svg.childElementCount === 1) {
+                line.setAttribute(
+                  "stroke-dasharray",
+                  [6 / scale, 5 / scale].join(" "),
+                );
+                line.setAttribute("stroke", "#4f36bd");
+              }
+              svg.append(line);
+            }
+          }
         }
         for (const el of document.querySelectorAll("figure img,figure svg")) {
           el.style.transformOrigin = "0 0";
@@ -396,6 +458,10 @@
         }
       }
       $("#trace").onchange = () => {
+        const guide = guides[$("#trace").selectedIndex - 1];
+        const job =
+          guide?.owner && jobs.find(([, item]) => item.owner === guide.owner);
+        if (job) $("#piece").value = job[0];
         $("#zoom").checked = $("#trace").selectedIndex > 0;
         display();
       };
@@ -404,8 +470,11 @@
         $("#overlay").style.opacity = $("#blend").value / 100;
         $("#opacity").value = $("#blend").value + "%";
       };
-      const unresolved = (j) => j.decision !== "pass" || j.flags.length;
-      const flagged = (j) => j.flags.length > 0 || j.decision === "revise";
+      const unresolved = (j) => j.decision !== "pass" || flagged(j);
+      const flagged = (j) =>
+        j.flags.length > 0 ||
+        j.surveyIssues?.length > 0 ||
+        j.decision === "revise";
       function display() {
         const record = jobs[$("#piece").selectedIndex];
         $("#review").hidden = !record;
@@ -417,7 +486,12 @@
         const [id, j] = record;
         $("#agent").textContent = id;
         $("#evidence").textContent = [
-          ...j.flags,
+          ...(j.surveyIssues ?? []).map(
+            (label) => "Survey conflict · " + label,
+          ),
+          ...j.flags.filter(
+            (f) => !cameraHold || f !== "Incomplete fitting history",
+          ),
           ...(j.decision === "pending"
             ? []
             : [j.decision === "pass" ? "Reviewed" : "Needs revision"]),
@@ -431,17 +505,19 @@
                 j.scores.iou
               : "Inferred · no individual outline",
         ].join(" · ");
-        $("#history").textContent = j.history
-          .map(
-            (h) =>
-              "Round " +
-              h.round +
-              " · " +
-              h.trials +
-              " proposals · " +
-              h.decision,
-          )
-          .join("   /   ");
+        $("#history").textContent = cameraHold
+          ? "Camera survey required before fitting"
+          : j.history
+              .map(
+                (h) =>
+                  "Round " +
+                  h.round +
+                  " · " +
+                  h.trials +
+                  " proposals · " +
+                  h.decision,
+              )
+              .join("   /   ");
         $("#shape").textContent =
           "Width × height × depth   " +
           j.geometry
@@ -476,15 +552,21 @@
       }
       function show(v) {
         jobs = Object.entries(v.jobs);
+        cameraHold = Boolean(v.coverage?.cameraErrors);
         measurements(v);
         $("#heading").textContent =
           String(v.photo).padStart(2, "0") + " / " + v.room;
         if (v.coverage) {
           const c = v.coverage;
+          const disjoint = v.survey.sightlines?.filter((r) => r.conflict) ?? [];
           const conflicts = Object.keys(v.survey?.conflicts ?? {}).length;
           $("#coverage").textContent = [
             c.pixels.toLocaleString() + " exposed pixels",
             c.wallGaps.length + " wall gaps",
+            ...(disjoint.length > 1
+              ? [disjoint.length + " survey conflicts"]
+              : disjoint.map((r) => r.label + " · survey conflict")),
+            ...(cameraHold ? ["Camera survey required"] : []),
             ...(conflicts
               ? [
                   conflicts +
@@ -501,6 +583,8 @@
             Boolean(
               c.pixels ||
               c.wallGaps.length ||
+              cameraHold ||
+              disjoint.length ||
               c.profileErrors?.length ||
               conflicts,
             ),
@@ -509,13 +593,14 @@
             ([, j]) => j.owner.startsWith("shell.") && j.visible.length,
           );
         }
-        $("#counts").textContent =
-          jobs.length +
-          " agents · " +
-          jobs.filter(([, j]) => flagged(j)).length +
-          " flagged · " +
-          jobs.filter(([, j]) => j.decision === "pending").length +
-          " pending";
+        $("#counts").textContent = cameraHold
+          ? jobs.length + " pieces on hold"
+          : jobs.length +
+            " agents · " +
+            jobs.filter(([, j]) => flagged(j)).length +
+            " flagged · " +
+            jobs.filter(([, j]) => j.decision === "pending").length +
+            " pending";
         document
           .querySelectorAll("#film button")
           .forEach((b) => b.setAttribute("aria-pressed", b.value == v.photo));
@@ -572,6 +657,13 @@
           ];
         $("#piece").value = next[0];
         $("#piece").onchange();
+        const trace = guides?.findIndex(
+          (g) => g.failed && g.owner === next[1].owner,
+        );
+        if (trace >= 0) {
+          $("#trace").selectedIndex = trace + 1;
+          $("#trace").onchange();
+        }
       };
       show(data[4]);
     </script>

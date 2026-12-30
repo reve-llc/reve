@@ -60,6 +60,14 @@ class Assignments(unittest.TestCase):
             "reviewer": owner,
         }
 
+    def test_camera_hold_stops_all_visual_calls(self):
+        path = self.work / "queue.json"
+        save(path, read(path) | {"coverage": {"cameraErrors": {"rear": "tilt"}}})
+        self.run_queue()
+        self.run_queue("wall")
+        self.review.assert_not_called()
+        self.assertFalse(list(self.work.glob("verdict-*.json")))
+
     def test_fresh_scene_requires_all_current_piece_answers(self):
         self.review.side_effect = [
             self.reply("wall"),

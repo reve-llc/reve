@@ -12,7 +12,7 @@ from jsonschema import validate
 from metrics import bbox, photo, polygon
 from object_agent import measure
 from scene import digest
-from shell_quality import inspect_shell, render_shell
+from shell_quality import camera_errors, inspect_shell, render_shell
 from shell_reviewer import CHECKS, SCHEMA, dispatch, scene_schema
 from solid import Camera, triangles
 from visual_review import fingerprint
@@ -273,6 +273,8 @@ def run_loop(
     if mode not in ("split", "whole") or view["phase"] != "shell" or view["round"] != 2:
         raise ValueError("Only a completed Stage 1 fit is eligible")
     split = mode == "split"
+    if errors := camera_errors(view):
+        raise ValueError(f"Check camera and measurements before review: {errors}")
     directory.mkdir(parents=True, exist_ok=True)
     jobs = inventory(view)
     baseline = jobs

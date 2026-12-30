@@ -1,7 +1,7 @@
 """Layout-frame camera and contact geometry. Metres, Y up, pinhole looking down -Z."""
 
 import numpy as np
-from metrics import landmarks, optics, photo, residual
+from metrics import landmarks, optics, photo, principal_point, residual
 from scipy.optimize import least_squares
 from scipy.spatial.transform import Rotation
 
@@ -28,16 +28,16 @@ def focal(pose, height):
 
 
 def project(pose, shape, world):
-    h, w = shape[:2]
+    h = shape[0]
     xyz = (np.asarray(world) - pose[:3]) @ rotation(pose)
-    return [w / 2, h / 2] + xyz[..., :2] * [1, -1] * focal(pose, h) / np.maximum(
-        0.001, -xyz[..., 2:]
-    )
+    return principal_point(pose, shape) + xyz[..., :2] * [1, -1] * focal(
+        pose, h
+    ) / np.maximum(0.001, -xyz[..., 2:])
 
 
 def rays(pose, shape, uv):
-    h, w = shape[:2]
-    xy = (np.asarray(uv) - [w / 2, h / 2]) * [1, -1] / focal(pose, h)
+    h = shape[0]
+    xy = (np.asarray(uv) - principal_point(pose, shape)) * [1, -1] / focal(pose, h)
     return np.concatenate([xy, -np.ones_like(xy[..., 0:1])], axis=-1) @ rotation(pose).T
 
 
@@ -51,7 +51,11 @@ def intersect(origin, direction, point, normal):
 
 def fit_camera(i, start, anchors=(), *, shell=None):
     # Scale and roll priors regularize views with only two surveyed points.
-    def error(p):
+    offset = start[7:]
+    start = np.asarray(start[:7])
+
+    def error(parameters):
+        p = np.concatenate((parameters, offset))
         if shell is None:
             out = residual(i, p)
         else:
@@ -75,7 +79,7 @@ def fit_camera(i, start, anchors=(), *, shell=None):
                     out[2 * j : 2 * j + 2] = (
                         project(p, photo(i).shape, corner) - uv
                     ) / sigma
-        out.extend((p - start) / [0.65, 0.22, 0.65, 0.28, 0.10, 0.21, 0.021])
+        out.extend((parameters - start) / [0.65, 0.22, 0.65, 0.28, 0.10, 0.21, 0.021])
         out.append((optics(i, p)["equivalent_mm"] - 19) / 6)
         for point, target, sigma in anchors:
             out.extend((project(p, photo(i).shape, point) - target) / sigma)
@@ -87,7 +91,7 @@ def fit_camera(i, start, anchors=(), *, shell=None):
         limits = (start - radius, start + radius)
     return least_squares(
         error, start, bounds=limits, loss="soft_l1", max_nfev=45
-    ).x.tolist()
+    ).x.tolist() + list(offset)
 
 
 def survey(i, pose, plan, room, objects, evidence):

@@ -345,6 +345,27 @@ def physical_errors(objects):
             if min(high, top) - max(low, bottom) > 1e-7:
                 flag(a, f"Overlapping panel {b}")
                 flag(b, f"Overlapping panel {a}")
+    # Independent kitchen and living-room surveys have different supports.
+    bearings = {}
+    if "p10.kitchenTie" in objects or "p10.kitchenHead" in objects:
+        bearings["kitchen.crossbeam"] = ("p10.kitchenTie", "p10.kitchenHead")
+        bearings["p10.kitchenTie"] = ("p10.hipRafter2", "kitchen.crossbeam")
+    elif "p08.hip" in objects or "p08.hipBrace" in objects:
+        bearings["kitchen.crossbeam"] = ("kitchen.rafter7", "kitchen.east")
+        bearings["p08.hipBrace"] = ("kitchen.crossbeam", "p08.hipRafter3")
+    if "p08.hip" in objects and "p04.returnGable" in objects:
+        # The two concealed rafters flank this gable. Check the entire
+        # rotated beam, including its square-cut ends, against the wall faces.
+        gable = objects["p04.returnGable"]
+        for key, side in (("roof.east-2", -1), ("roof.east-1", 1)):
+            if key not in objects:
+                continue
+            beam = objects[key]
+            axis = Rotation.from_euler("YZ", beam[7:], degrees=True).as_matrix()[2]
+            span = np.abs(axis) @ beam[4:7]
+            if side * (beam[3] - gable[3]) < (span + gable[6]) / 2 - 1e-7:
+                flag(key, "Rafter crosses kitchen return")
+                flag("p04.returnGable", f"Rafter {key} crosses return")
     for key, r in objects.items():
         if r[0] == "beam" and r[8]:
             for name, wall in panels:
@@ -363,18 +384,15 @@ def physical_errors(objects):
             and r[3] + r[6] / 2 > body[3] - body[6] / 2 + 0.01
         ):
             flag(key, "Seat intersects island")
-        if key == "kitchen.crossbeam" and (
-            "p10.kitchenTie" in objects or "p10.kitchenHead" in objects
+        if key.startswith("p08.hipRafter") and (
+            "p08.hip" not in objects or not rafter_fits(r, objects["p08.hip"])
         ):
-            # This transverse beam spans from the tie to the wall below the roof.
-            supports = {
-                k: objects[k]
-                for k in ("p10.kitchenTie", "p10.kitchenHead")
-                if k in objects
-            }
-            contacts = beam_bearings(r, supports)
-            if {c["inside"] for c in contacts} != {"p10.kitchenTie", "p10.kitchenHead"}:
-                flag(key, "Crossbeam detached from tie or kitchen wall")
+            flag(key, "Short rafter detached from kitchen hip")
+        if key in bearings:
+            names = bearings[key]
+            contacts = beam_bearings(r, {k: objects[k] for k in names if k in objects})
+            if {c["inside"] for c in contacts} != set(names):
+                flag(key, "Kitchen beam missing an end bearing")
             continue
         if (
             r[0] == "beam"

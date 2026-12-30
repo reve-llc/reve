@@ -1,0 +1,68 @@
+# Each segment spans the uncertainty in the original photo. Project it onto
+# the stated plane to compare one coordinate of the same edge in each view.
+- label: Bench wall turn above the entrance
+  plane: [z, 0.37]
+  coordinate: x
+  positive_end: {4: entry.benchwall, 7: entry.benchwall}
+  photos:
+    # The leaf obscures the corner below the short rafters. Stay above it.
+    4: [[843, 400], [854, 400]]
+    7: [[940, 210], [949, 210]]
+- label: Floor behind the passage
+  plane: [y, 0.11]
+  coordinate: z
+  positive_end: {8: kitchen.passage.floor}
+  photos:
+    # Bottom of the rear wall near X=8.36 m, behind Stage 1 infill.
+    8: [[658, 588], [658, 594]]
+    10: [[836, 542], [836, 548]]
+# Numbered from left to right in the photos. The two surveys have
+# different inventories. Use the visible tips at the face of the rear wall.
+- label: Rear rafter 1 at kitchen wall
+  plane: [z, 8.02]
+  coordinate: y
+  rafter: {8: p08.hipRafter1, 10: p10.hipRafter7}
+  column_tolerance: 4
+  photos:
+    8: [[270, 239], [270, 245]]
+    10: [[580, 304], [580, 308]]
+- label: Rear rafter 2 at kitchen wall
+  plane: [z, 8.02]
+  coordinate: y
+  rafter: {8: p08.hipRafter2, 10: p10.hipRafter6}
+  column_tolerance: 4
+  photos:
+    8: [[325, 241], [325, 247]]
+    10: [[613, 304], [613, 308]]
+- label: Rear rafter 3 at kitchen wall
+  plane: [z, 8.02]
+  coordinate: y
+  rafter: {8: p08.hipRafter3, 10: p10.hipRafter4}
+  column_tolerance: 4
+  photos:
+    8: [[401, 246], [401, 252]]
+    10: [[660, 304], [660, 308]]
+- label: Rear rafter 4 at kitchen wall
+  plane: [z, 8.02]
+  coordinate: y
+  rafter: {8: p08.hipRafter4, 10: p10.hipRafter3}
+  column_tolerance: 4
+  photos:
+    8: [[444, 247], [444, 253]]
+    10: [[687, 303], [687, 307]]
+- label: Rear rafter 5 at kitchen wall
+  plane: [z, 8.02]
+  coordinate: y
+  rafter: {8: p08.hipRafter5, 10: p10.hipRafter2}
+  column_tolerance: 4
+  photos:
+    8: [[485, 249], [485, 255]]
+    10: [[712, 302], [712, 306]]
+- label: Rear rafter 6 at kitchen wall
+  plane: [z, 8.02]
+  coordinate: y
+  rafter: {8: p08.hipRafter6, 10: p10.hipRafter1}
+  column_tolerance: 4
+  photos:
+    8: [[529, 253], [529, 259]]
+    10: [[741, 302], [741, 306]]

@@ -60,7 +60,103 @@ try {
           await page.innerText("#coverage"),
           /^0 exposed pixels · 0 wall gaps/,
         );
-        assert.match(await page.innerText("#history"), /Round 1.*Round 2/);
+        if (
+          (await page.innerText("#coverage")).includes("Camera survey required")
+        ) {
+          assert.match(await page.innerText("#history"), /before fitting/);
+          assert.match(await page.innerText("#counts"), /pieces on hold/);
+          if (i === 8) {
+            await page.selectOption("#trace", {
+              label: "! Rear passage facing the kitchen",
+            });
+            assert.match(
+              await page.innerText("#traceNote"),
+              /incompatible verticals/,
+            );
+          }
+        } else {
+          assert.match(await page.innerText("#history"), /Round 1.*Round 2/);
+        }
+        if (i === 4 || i === 8) {
+          const title =
+            i === 4
+              ? "Bench wall turn above the entrance"
+              : "Floor behind the passage";
+          const option = page
+            .locator("#trace option")
+            .filter({ hasText: title });
+          await page.selectOption("#trace", {
+            label: await option.innerText(),
+          });
+          assert.match(
+            await page.innerText("#traceNote"),
+            i === 4 ? /Photo 04 .*Photo 07/ : /Photo 08 .*Photo 10/,
+          );
+          assert.match(await page.innerText("#traceNote"), /Projected end/);
+          assert.match(
+            await page.innerText("#agent"),
+            i === 4 ? /entry.benchwall/ : /kitchen.passage.floor/,
+          );
+          assert.equal(await page.locator("svg line").count(), 2);
+          await page.selectOption("#trace", "");
+        }
+        if (i === 8 || i === 10) {
+          const rafter = page
+            .locator("#trace option")
+            .filter({ hasText: "Rear rafter 6 at kitchen wall" });
+          await page.selectOption("#trace", {
+            label: await rafter.innerText(),
+          });
+          assert.match(await page.innerText("#traceNote"), /Projected end/);
+          assert.match(
+            await page.innerText("#agent"),
+            i === 8 ? /p08\.hipRafter6/ : /p10\.hipRafter1/,
+          );
+          assert.equal(await page.locator("svg line").count(), 2);
+          await page.selectOption("#trace", "");
+          // Verify the actual WebGL capture, independently of projected SVG
+          // guides. The second image must reset the first camera's offset.
+          const edges = await page
+            .locator("figure img:first-child")
+            .evaluateAll(
+              (images, [x, y]) =>
+                images.map((image) => {
+                  const canvas = document.createElement("canvas");
+                  canvas.width = 25;
+                  canvas.height = 11;
+                  const ctx = canvas.getContext("2d");
+                  ctx.drawImage(image, x - 12, y - 5, 25, 11, 0, 0, 25, 11);
+                  const pixels = ctx.getImageData(0, 0, 25, 11).data;
+                  let peak = 0,
+                    edge = null;
+                  for (let u = 1; u < 24; u++) {
+                    let gradient = 0;
+                    for (let v = 0; v < 11; v++) {
+                      const index = 4 * (v * 25 + u) + 2;
+                      gradient += pixels[index + 4] - pixels[index - 4];
+                    }
+                    if (Math.abs(gradient) > peak) {
+                      peak = Math.abs(gradient);
+                      edge = x + u - 12;
+                    }
+                  }
+                  return edge;
+                }),
+              i === 8 ? [230, 305] : [531, 345],
+            );
+          assert.equal(edges.length, 2);
+          assert.ok(
+            edges.every(Number.isInteger) && Math.abs(edges[0] - edges[1]) <= 3,
+            `Photo ${i} wall edge moved from ${edges[0]} to ${edges[1]}`,
+          );
+        }
+        if (i === 10) {
+          await page.selectOption("#trace", {
+            label: "Rear passage facing the kitchen",
+          });
+          assert.match(await page.innerText("#traceNote"), /Shared with 08/);
+          assert.equal(await page.locator("svg line").count(), 16);
+        }
         if (i === 2 || i === 4) {
           // The low WC wall stands out against the parallel wall behind it.
           // The filled office window in Dining stays flush with the wall.

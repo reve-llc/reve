@@ -19,8 +19,15 @@ def photo(i):
     return cv.imread(str(OUT / f"photos/1018-{i:02}.webp"))
 
 
+def principal_point(pose, shape):
+    """Optical centre in native pixels. Offsets are positive right and down."""
+    h, w = shape[:2]
+    dx, dy = pose[7:] if len(pose) > 7 else (0, 0)
+    return w / 2 + dx, h / 2 + dy
+
+
 def optics(i, p):
-    x, y, z, yaw, pitch, v, roll = p
+    x, y, z, yaw, pitch, v, roll = p[:7]
     h, w = photo(i).shape[:2]
     f = h / 2 / np.tan(v / 2)
     return dict(
@@ -42,21 +49,19 @@ def optics(i, p):
 def residual(i, p, raw=False):
     h, w = photo(i).shape[:2]
     f = h / 2 / np.tan(p[5] / 2)
+    cx, cy = principal_point(p, (h, w))
     R = Rotation.from_euler("YXZ", [-p[3], p[4], p[6]]).as_matrix().T
     data = landmarks[str(i)]
     values = []
     for name, xyz, uv, err in data["points"]:
         x, y, z = R @ (np.array(xyz) - p[:3])
-        delta = (
-            np.array([w / 2 + x * f / max(0.03, -z), h / 2 - y * f / max(0.03, -z)])
-            - uv
-        )
+        delta = np.array([cx + x * f / max(0.03, -z), cy - y * f / max(0.03, -z)]) - uv
         values.extend(delta if raw else delta / err)
     if not raw:
         for a, b, axis, *scale in data["lines"]:
             x, y, z = R[:, 0 if axis == "x" else 2]
             dx, dy = np.subtract(b, a)
-            u, v = x * f - z * (w / 2 - a[0]), -y * f - z * (h / 2 - a[1])
+            u, v = x * f - z * (cx - a[0]), -y * f - z * (cy - a[1])
             values.append(
                 (dx * v - dy * u)
                 / max(0.001, np.hypot(dx, dy) * np.hypot(u, v))

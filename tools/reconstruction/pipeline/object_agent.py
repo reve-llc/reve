@@ -121,6 +121,11 @@ def observations(i):
         )
     pose = initial(spec["camera"])
     pose[6] = math.radians(spec.get("camera_roll_deg", 0))
+    if "principal_offset_px" in spec:
+        offset = spec["principal_offset_px"]
+        if len(offset) != 2 or not all(math.isfinite(v) for v in offset):
+            raise ValueError(f"Invalid camera offset in photo {i}")
+        pose.extend(offset)
     traces = yaml.safe_load((PROP / "architecture/shell-traces.yaml").read_text())
     shared = []
     for trace in traces:

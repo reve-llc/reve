@@ -8,6 +8,7 @@ from geometry_first import CACHE, independent
 from scene import digest, order
 from shell_build import build, record
 from shell_loop import render_revision, run_loop
+from shell_quality import camera_errors
 from shell_reviewer import review
 from visual_review import fingerprint
 
@@ -87,6 +88,8 @@ def main():
     modes = ("split", "whole") if args.workflow == "compare" else (args.workflow,)
     for i in dict.fromkeys(args.photos):
         view = independent(i, 2, CACHE)
+        if camera_errors(view):
+            continue
         source = OUT / f"photos/1018-{i:02}.webp"
         folder = (
             CACHE

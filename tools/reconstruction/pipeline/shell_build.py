@@ -7,7 +7,7 @@ from geometry import read, save
 from metrics import photo
 from perspective import project
 from scene import digest
-from shell_quality import floor_guides, wall_top_guides
+from shell_quality import camera_errors, floor_guides, wall_top_guides
 from shell_reviewer import KINDS, plan_walls, review
 from visual_review import fingerprint
 
@@ -20,7 +20,7 @@ beyond the crop. Use metre units, +Y up. Bounds are [xmin, xmax, zmin, zmax] at 
 The wall runs MUST be fully covered. Each is [normal axis, plane, start, end along the other
 axis, bottom, top]. A final "gable" requires an additional triangular end spanning the
 entire run from top into a single roof slab. Pose [x,y,z,yaw,pitch,vertical FOV,roll] uses radians, looking down -Z at
-zero yaw and toward +X at positive yaw. Transform [x,baseY,z,width,height,depth,yaw,roll] uses
+zero yaw and toward +X at positive yaw. Optional final dx,dy shift the optical centre right and down in native pixels. Transform [x,baseY,z,width,height,depth,yaw,roll] uses
 metres and DEGREES with box centered at x,baseY+height/2,z. Rotate around local Z then world Y.
 Use kind panel for walls, roof for ceiling, beam for structural timber, gable for a triangular wall end, box otherwise.
 A gable is a right triangular prism with its high end at local -X and low end at +X.
@@ -59,7 +59,9 @@ def record(fields):
 def build(view, source, directory, mode, workers):
     if mode not in ("whole", "split"):
         raise ValueError(mode)
-    directory.mkdir(exist_ok=True, parents=True)
+    if errors := camera_errors(view):
+        raise ValueError(f"Check camera and measurements before review: {errors}")
+    directory.mkdir(parents=True, exist_ok=True)
     # Use the main floor or deck, including thin panel floors and split levels.
     _, floor = max(
         (

@@ -5,8 +5,8 @@ from itertools import combinations, pairwise
 
 import cv2 as cv
 import numpy as np
-from metrics import photo
-from perspective import intersect, project, rays, rotation
+from metrics import photo, principal_point
+from perspective import focal, intersect, project, rays, rotation
 from scipy.spatial.transform import Rotation
 from solid import Camera, triangles
 
@@ -394,6 +394,57 @@ def beam_profile(ids, view):
     return issues, measured
 
 
+def camera_errors(view):
+    """Can *any* upright line meet each corner's measured horizontal intervals?"""
+    traces = [t for t in view.get("shared_traces", []) if t["kind"] == "corner"]
+    if not traces:
+        return {}
+    h, w = photo(view["photo"]).shape[:2]
+    pose = view["pose"]
+    f = focal(pose, h)
+    cx, cy = principal_point(pose, (h, w))
+    # Homogeneous vanishing point of world +Y relative to the optical centre.
+    # Keeping vz avoids a division by zero for a level camera.
+    vx, vy, vz = rotation(pose)[1] * [f, -f, -1]
+    issues = {}
+    for trace in traces:
+        name = trace["label"]
+        samples = trace["samples"]
+        if not samples or any(
+            not (0 <= x < w and type(y) is int and 0 <= y < h and 0 <= tol < w)
+            for x, y, tol in samples
+        ):
+            raise ValueError(f"Invalid sample in {name}")
+        if len(samples) < 2:
+            continue
+        # Project each band onto the first measured row. Only a common
+        # intersection admits one vertical edge through every band.
+        ref = samples[0][1] - cy
+        lower, upper = -np.inf, np.inf
+        for x, y, tol in samples:
+            row = y - cy
+            denom = vy - row * vz
+            if denom * (vy - ref * vz) <= 0:
+                issues[name] = (
+                    "Measured edge reaches or crosses the vertical vanishing point"
+                )
+                break
+            scale = (vy - ref * vz) / denom
+            centre = (x - cx) * scale + vx * (ref - row) / denom
+            if centre - tol * scale > lower:
+                lower, low_row = centre - tol * scale, y
+            if centre + tol * scale < upper:
+                upper, high_row = centre + tol * scale, y
+        else:
+            if lower > upper + 1e-7:
+                issues[name] = (
+                    f"Rows {min(low_row, high_row)} and {max(low_row, high_row)} "
+                    f"require incompatible verticals. The allowed bands miss by "
+                    f"{lower - upper:.2f} px at row {samples[0][1]}."
+                )
+    return issues
+
+
 def trace_projection(pose, shape, trace, y):
     """Intersect a 3D survey line with the plane of a photographed scanline."""
     x, z = trace["xz"]
@@ -564,7 +615,9 @@ def inspect_shell(view):
     _, _, stats, _ = cv.connectedComponentsWithStats(missing.astype("uint8"))
     beam_errors, measured = beam_profile(ids, view)
     trace_errors, traces = shared_profiles(ids, view)
+    survey_errors = camera_errors(view)
     return {
+        **({"cameraErrors": survey_errors} if survey_errors else {}),
         "pixels": int(missing.sum()),
         "skyPixels": int(np.count_nonzero(ids == 0) - missing.sum()),
         "total": int(ids.size),

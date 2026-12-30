@@ -43,7 +43,22 @@ Store each shared line once in `properties/1018/architecture/shell-traces.yaml`.
 - A `corner` has an `xz` position on the vertical edge of a wall.
 - A `strip` runs in positive Z from `xz` to `end_z`. Give its centreline X, top elevation `top` and full `width`.
 
+Before fitting pieces, Stage 1 checks whether a single upright line could cross all the measured bands of each corner at the current camera angle. This check uses the vertical vanishing point and works independently of the wall location. If the bands miss, the photo stays at round zero. The preview shows the source geometry and `coverage.cameraErrors` lists the conflicting rows. Review the original measurements and the camera once for that photo. Object and scene reviewers wait until the conflict clears. Keep the original as evidence for other photos and exclude the uncalibrated render.
+
+Start with a centred lens. When several independent verticals, floor contacts and corners support an off-centre projection, estimate `principal_offset_px: [dx, dy]` next to `camera`. Use native pixels relative to the image centre, positive right and down. The saved pose appends those two values after roll. Keep them fixed during fitting. Check the resulting poses against other roof lines and edges that were withheld from calibration. Record the uncertainty in the photo evidence. An offset inferred from the image does not establish how the photo was taken or cropped.
+
+Run `.venv/bin/python pipeline/survey_camera.py 8` to compare a centred camera and a shifted one before locking the survey. Both start from the same pose and zero offset. The command prints candidates and checks the current shell without changing the source. Use `camera_survey` in the photo YAML for the extra controls. All uncertainties are in native pixels.
+
+- `verticals` rows give [world X, world Z, pixel x, pixel y, sigma].
+- `feet` rows give [world X, world Y, world Z, pixel y, sigma].
+- `floor_lines` rows give [start XYZ, end XYZ, pixel x, pixel y, sigma].
+- `offset_sigma_px` sets the scale of the penalty for moving the optical centre. Use photo evidence to check the result. The solver weights shared corners at half the recorded tolerance. The acceptance checks still use the original tolerances.
+
 Stage 1 projects the common line at each sample row. A panel or box must match the surveyed edge, reach that elevation and be visible at the projected column. Piece names can vary across views. Use the measured edge selector to compare photo samples with projections and inspect signed horizontal errors. A positive value means the projected line is to the right. Resolve failures against the original and the other views. Keep the survey fixed during repairs. Rebuild and repeat affected reviews after any survey correction. Passing these samples checks only the specified edges. Compare the rest of each piece separately.
+
+For an edge whose location is still disputed, record a short segment spanning its measurement uncertainty in each original in `architecture/shell-sightlines.yaml`. Declare the plane containing the edge and the coordinate being compared. For example, measure a floor contact on a known Y plane and compare its Z range. To compare an axis-aligned panel or slab, list its ID under `positive_end` for each photo that models it. The viewer marks the measured interval on the original and the projection of the model’s high-coordinate end on the render. Infill can hide the actual contact. A missing end or a projection outside the measured band blocks the survey. Disjoint ranges block the joint survey even when the local visual reviews pass. Recheck the assumed plane, edge identity and camera poses together. Overlapping ranges alone cannot confirm the hidden geometry.
+
+For repeated rafters match the visible tips in order across both originals. Check the identity of each member against its neighbours and the roof junction. A matching number in two inventories can identify different beams. For each correspondence, use `rafter` to map photo numbers to beam IDs. Give the rear wall plane, a vertical pixel band at each tip, `coordinate: y` and a horizontal `column_tolerance` in pixels. The survey intersects the actual lower centreline of the finite beam with the wall. A detached rafter, a misplaced tip or incompatible heights keep both views open. Recheck the cameras and the assumed wall plane as a group before changing individual rafters.
 
 ### Check the photo independently
 

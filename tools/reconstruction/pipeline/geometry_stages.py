@@ -3,8 +3,9 @@
 import shutil
 
 import cv2 as cv
+import yaml
 from construction import parts
-from geometry import OUT, read, save
+from geometry import OUT, PROP, read, save
 from geometry_quality import failures, physical_errors
 from metrics import photo, polygon
 from object_agent import PHASES, masks_for, measure
@@ -18,6 +19,7 @@ from shell_quality import (
 )
 from shell_reviewer import CHECKS, native_bounds, piece_token, request, truss_bearings
 from solid import Camera
+from survey_camera import sightline_ranges
 from visual_review import fingerprint, verdict
 
 
@@ -114,7 +116,7 @@ def inspect_pieces(view):
     return jobs
 
 
-def assess(view, jobs, token, answers, coverage=None):
+def assess(view, jobs, token, answers, coverage=None, *, sightlines=()):
     phase = view["phase"]
     view.setdefault("accepted", {}).pop(phase, None)
     if (
@@ -129,12 +131,26 @@ def assess(view, jobs, token, answers, coverage=None):
         job["decision"] = verdict(answer)
         if job["decision"] != "pending":
             job["evidence"] = answer["evidence"]
-        blocked += bool(job["flags"] or job["decision"] != "pass")
+        # Report cross-camera problems separately. The local reviewer cannot
+        # repair a disagreement between the underlying camera surveys.
+        job.pop("surveyIssues", None)
+        for row in sightlines:
+            if (
+                row["conflict"]
+                and row.get("end")
+                and row["end"]["owner"] == job["owner"]
+            ):
+                job.setdefault("surveyIssues", []).append(row["label"])
+        blocked += bool(
+            job["flags"] or job.get("surveyIssues") or job["decision"] != "pass"
+        )
     if phase == "shell":
         coverage = coverage or inspect_shell(view)
         scene = answers.get("scene")
         if (
             coverage["pixels"]
+            or any(row["conflict"] for row in sightlines)
+            or coverage.get("cameraErrors")
             or coverage.get("profileErrors")
             or coverage["wallGaps"]
             or verdict(scene) != "pass"
@@ -160,7 +176,11 @@ def add_reverse_view(packet, view, views, inventories, surveys, folder):
     if packet["inventory"][key][1]:
         return
     for ref in view.get("reference_photos", []):
-        if ref not in views or views[ref]["objects"] != view["objects"]:
+        if (
+            ref not in views
+            or surveys.get(ref, {}).get("cameraErrors")
+            or views[ref]["objects"] != view["objects"]
+        ):
             continue
         peer = inventories[ref][key]
         if not peer["visible"]:
@@ -195,7 +215,11 @@ def add_disputed_view(packet, i, views, inventories, surveys, folder):
         return
     candidates = {}
     for ref in views:
-        if ref == i or not inventories[ref].get(key, {}).get("visible"):
+        if (
+            ref == i
+            or surveys.get(ref, {}).get("cameraErrors")
+            or not inventories[ref].get(key, {}).get("visible")
+        ):
             continue
         pair = {j: {"objects": {key: views[j]["objects"][key]}} for j in (i, ref)}
         if not (shared_wall_conflicts(pair)[i] or shared_roof_conflicts(pair)[i]):
@@ -246,6 +270,12 @@ def check_stage(phase, views, cache):
             i: {job["owner"]: job for job in jobs.values()}
             for i, jobs in assignments.items()
         }
+        # This checks the joint survey independently of local visual verdicts.
+        # Recompute it even if every local assignment was already reviewed.
+        ranges = sightline_ranges(
+            views,
+            yaml.safe_load((PROP / "architecture/shell-sightlines.yaml").read_text()),
+        )
         walls = shared_wall_conflicts(views)
         roofs = shared_roof_conflicts(views)
         conflicts = {i: walls[i] | roofs[i] for i in views}
@@ -310,7 +340,13 @@ def check_stage(phase, views, cache):
             "jobs": jobs,
         }
         if coverage:
+            for row in ranges[i]:
+                if row["conflict"]:
+                    print(
+                        f"Photo {i} · {row['label']} · incompatible survey ranges {row['ranges']}"
+                    )
             packet["survey"] = {
+                "sightlines": ranges[i],
                 "conflicts": conflicts[i],
                 "edgeComparisons": conflicting_edges(v, views, conflicts[i]),
                 "size": [batch[str(i)]["width"], batch[str(i)]["height"]],
@@ -334,6 +370,8 @@ def check_stage(phase, views, cache):
         # A reviewer can claim one job and submit one result without
         # overwriting the verdicts of concurrent reviewers.
         for agent, job in jobs.items():
+            if coverage and coverage.get("cameraErrors"):
+                continue
             save(
                 work / f"piece-{job['number']}.json",
                 {
@@ -356,7 +394,11 @@ def check_stage(phase, views, cache):
                 ):
                     answers[agent] = row
         decisions = {"token": token, "jobs": answers}
-        if phase == "shell" and all(verdict(answers.get(a)) == "pass" for a in jobs):
+        if (
+            phase == "shell"
+            and not coverage.get("cameraErrors")
+            and all(verdict(answers.get(a)) == "pass" for a in jobs)
+        ):
             # A new piece verdict invalidates the downstream whole-image review.
             scene_token = digest(decisions)
             agent = f"photo-{i:02}/scene"
@@ -394,7 +436,14 @@ def check_stage(phase, views, cache):
             ):
                 decisions["scene"] = row
             packet["scene"] = verdict(decisions.get("scene"))
-        blocked = assess(v, jobs, token, decisions, coverage)
+        blocked = assess(
+            v,
+            jobs,
+            token,
+            decisions,
+            coverage,
+            sightlines=ranges[i] if coverage else (),
+        )
         count += blocked
         report[i] = packet | {"blocked": blocked}
         print(

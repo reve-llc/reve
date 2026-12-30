@@ -17,6 +17,7 @@ from object_agent import (
 )
 from perspective import fit_camera, project, survey
 from scene import digest, order
+from shell_quality import camera_errors
 from solid import Camera
 
 CACHE = WORK / "geometry-first"
@@ -126,7 +127,16 @@ def independent(i, until, folder, previous=None):
             def objective(p, view=view):
                 return score(evaluate(view, view["objects"], p))
 
-            view["pose"] = max([start, candidate], key=objective)
+            valid = [
+                p for p in (start, candidate) if not camera_errors(view | {"pose": p})
+            ]
+            if valid:
+                view["pose"] = max(valid, key=objective)
+        if phase == "shell" and r == rounds[0] and (errors := camera_errors(view)):
+            # Render the source inventory for diagnosis without fitting against
+            # a camera that no vertical wall can satisfy.
+            print(f"Photo {i} · check camera and measurements · {errors}", flush=True)
+            return view
         jobs = []
         if r != 7:
             c = Coordinator(view)

@@ -9,7 +9,7 @@ import numpy as np
 from geometry_first import independent, run
 from geometry_studio import finish
 from object_agent import Coordinator, moved, observations
-from perspective import initial, intersect, project, rays, survey
+from perspective import fit_camera, initial, intersect, project, rays, survey
 from reconcile import reconcile, scene, verify
 from scene import digest
 from solid import Camera
@@ -25,6 +25,18 @@ class Perspective(unittest.TestCase):
                 point = intersect(pose[:3], rays(pose, shape, uv), [0, 0, 0], [0, 1, 0])
                 np.testing.assert_allclose(point, world, atol=1e-9)
         self.assertIsNone(intersect([0, 1, 0], [1, 0, 0], [0, 0, 0], [0, 1, 0]))
+
+    def test_off_centre_survey_keeps_physical_rays_and_offset(self):
+        pose = observations(8)["pose"]
+        self.assertEqual(len(pose), 9)
+        shape = (853, 1280)
+        point = [10.55, 0.11, 3.2]
+        pixel = project(pose, shape, point)
+        np.testing.assert_allclose(pixel - project(pose[:7], shape, point), pose[7:])
+        hit = intersect(pose[:3], rays(pose, shape, pixel), [0, 0.11, 0], [0, 1, 0])
+        np.testing.assert_allclose(hit, point)
+        self.assertEqual(fit_camera(8, pose, shell=[])[7:], pose[7:])
+        self.assertEqual(fit_camera(8, pose)[7:], pose[7:])
 
     def test_portrait_geometry_and_occlusion(self):
         pose = initial([0, 1, 0, 0, 1, -1, 90])
@@ -87,6 +99,18 @@ class Workflow(unittest.TestCase):
             c.accept(a, a.stage)
         self.assertEqual(view["objects"], saved)
         self.assertEqual(a.mark["history"][-1]["decision"], "retained")
+
+    def test_invalid_camera_holds_numerical_agents_before_round_one(self):
+        v = observations(8)
+        v["shared_traces"][0]["samples"] = [[30, 20, 1], [790, 600, 1]]
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch("geometry_first.observations", return_value=v),
+            patch("geometry_first.Coordinator", side_effect=AssertionError),
+        ):
+            result = independent(8, 2, Path(folder))
+            self.assertEqual(result["round"], 0)
+            self.assertTrue(all(not m["history"] for m in result["marks"]))
 
     def test_resume_interrupted_wave(self):
         with tempfile.TemporaryDirectory() as folder:

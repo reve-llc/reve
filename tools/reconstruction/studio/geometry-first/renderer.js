@@ -176,14 +176,25 @@ export class Viewer {
     const scene = (this.scene = new T.Scene());
     scene.background = new T.Color(final ? 0xe6eef4 : 0xcdd4da);
     const pose = single ? view.pose : data.lock.cameras[view.photo];
-    const [x, y, z, yaw, pitch, fov, roll] = pose;
+    const [x, y, z, yaw, pitch, fov, roll, dx = 0, dy = 0] = pose;
     camera.position.set(x, y, z);
     camera.rotation.set(pitch, -yaw, roll, "YXZ");
     camera.fov = fov / rad;
     camera.aspect = view.width / view.height;
     camera.near = 0.025;
     camera.far = 90;
-    camera.updateProjectionMatrix();
+    if (dx || dy) {
+      camera.setViewOffset(
+        view.width,
+        view.height,
+        -dx,
+        -dy,
+        view.width,
+        view.height,
+      );
+    } else {
+      camera.clearViewOffset();
+    }
     renderer.setSize(view.width, view.height, false);
     this.edges?.dispose();
     this.edges =

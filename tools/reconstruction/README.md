@@ -42,6 +42,8 @@ After the independent stages and reconciliation, open [the comparison](http://12
 
 In the [Stage 1 viewer](http://127.0.0.1:8087/geometry-stages/shell/), use **Photo overlay** to compare the render with the original. Select a measured edge to zoom both views. The notes include conflicts between wall positions in different photographs. The [shared edge survey](skills/geometry-first/SKILL.md#register-shared-edges-before-piece-reviews) compares photo measurements with visible 3D corners and floor strips across views. Select a shared edge to see the photo samples on the left and projections on the right. A continuous image can still have the wrong wall depth. Resolve the conflicts before advancing.
 
+If the viewer shows **Camera survey required**, select a flagged vertical edge. Its note identifies the measured rows that the current camera cannot fit at any wall location. Recheck the camera and source measurements together before fitting that photo. Other photos can still run.
+
 Run `npm run review:assignments -- --photos 2 3 --workers 2` to send the current shell assignments to isolated visual reviewers. The [layer review instructions](skills/geometry-first/SKILL.md#review-each-layer) cover resuming a partial run, inspecting proposed edits and issuing whole-image reviews. Each reviewer uses the local Codex CLI and its configured model access. A fresh review is required after a repair.
 
 ### Compare Stage 1 workflows

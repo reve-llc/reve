@@ -4,11 +4,13 @@ import unittest
 from types import SimpleNamespace
 
 import numpy as np
+import yaml
 from geometry_quality import physical_errors
 from geometry_stages import assess, inspect_pieces
-from object_agent import activate, observations
+from object_agent import ROOT, activate, observations
 from perspective import initial, project
 from shell_quality import (
+    camera_errors,
     conflicting_edges,
     floor_guides,
     holes,
@@ -18,6 +20,7 @@ from shell_quality import (
     wall_gaps,
     wall_top_guides,
 )
+from survey_camera import fit_survey, sightline_ranges
 
 
 class ShellQuality(unittest.TestCase):
@@ -182,6 +185,65 @@ class ShellQuality(unittest.TestCase):
             self.assertIn(key, physical_errors(partial))
         o[key][2:] = [4.05, 6.16, 2.22, 0.215, 0.1, 0, 0]
         self.assertTrue(inspect_shell(v)["profileErrors"])
+
+    def test_kitchen_brace_crossbeam_and_short_rafters_need_support(self):
+        o = activate(observations(8), {}, "shell")["objects"]
+        self.assertFalse(physical_errors(o))
+        for beam, support in [
+            ("kitchen.crossbeam", "kitchen.rafter7"),
+            ("kitchen.crossbeam", "kitchen.east"),
+            ("p08.hipBrace", "p08.hipRafter3"),
+            ("p08.hipBrace", "kitchen.crossbeam"),
+            ("p08.hipRafter1", "p08.hip"),
+        ]:
+            partial = o.copy()
+            del partial[support]
+            self.assertIn(beam, physical_errors(partial))
+        o["p08.hipRafter1"][2] += 0.2
+        self.assertIn("p08.hipRafter1", physical_errors(o))
+
+    def test_tie_needs_a_second_bearing_and_a_matching_lower_edge(self):
+        v = activate(observations(10), {}, "shell")
+        key = "p10.kitchenTie"
+        rows = inspect_shell(v)["measuredBeams"]
+        offsets = [abs(y - b) for _, y, b, k in rows if k == key]
+        self.assertEqual(len(offsets), 5)
+        self.assertLessEqual(max(offsets), 1)
+        # The previous tie reached the crossbeam but stopped between rafters.
+        v["objects"][key][1:] = [9.567, 3.778, 6.16, 2.54, 0.215, 0.1, 0, 13.36]
+        self.assertEqual(set(physical_errors(v["objects"])), {key})
+        self.assertTrue(inspect_shell(v)["profileErrors"])
+
+    def test_living_return_caps_meet_both_pitches_at_their_own_depth(self):
+        v = activate(observations(10), {}, "shell")
+        objects = v["objects"]
+        self.assertFalse(wall_gaps(objects, v["wall_runs"]))
+        for k in (
+            "p10.kitchenTransition",
+            "p04.returnGable",
+            "p10.returnTop",
+            "p10.kitchenRise",
+            "entry.gable",
+            "p10.officeGable",
+        ):
+            partial = objects.copy()
+            del partial[k]
+            self.assertTrue(wall_gaps(partial, v["wall_runs"]), k)
+        objects["p10.kitchenTransition"][8] = 180
+        self.assertTrue(wall_gaps(objects, v["wall_runs"]))
+
+    def test_hidden_rafters_must_stay_on_their_side_of_the_return(self):
+        v = activate(observations(8), {}, "shell")
+        baseline = inspect_shell(v)
+        for key in ("roof.east-2", "roof.east-1"):
+            beam = v["objects"][key]
+            original = beam.copy()
+            beam[4], beam[7], beam[8] = 2.5929532, -17.9523243, -6.6730407
+            self.assertEqual(inspect_shell(v), baseline)
+            self.assertEqual(
+                set(physical_errors(v["objects"])), {key, "p04.returnGable"}
+            )
+            beam[:] = original
 
     def test_short_kitchen_rafters_follow_their_full_visible_edges(self):
         v = activate(observations(8), {}, "shell")
@@ -468,6 +530,161 @@ class ShellQuality(unittest.TestCase):
         by_owner = {key: actual - y for _, y, actual, key in rows}
         self.assertGreater(by_owner["entry.short2"], 0)
         self.assertLess(by_owner["entry.short6"], 0)
+
+    def test_only_incompatible_vertical_bands_require_new_camera_survey(self):
+        view = activate(observations(8), {}, "shell")
+        trace = view["shared_traces"][0]
+        view["shared_traces"] = [trace]
+        view["pose"] = initial([0, 1, 0, 0, 1, -1, 60])
+        # Level camera, touching intervals. Survey location is irrelevant.
+        trace["samples"] = [[40, 40, 3], [46, 690, 3]]
+        self.assertFalse(camera_errors(view))
+        trace["xz"] = [30, 100]
+        trace["samples"].insert(1, [47, 280, 3])
+        self.assertIn("40 and 280", camera_errors(view)[trace["label"]])
+        trace["samples"] = [[40, 40, 0], [40, 610, 0]]
+        view["pose"][6] = 0.01
+        self.assertTrue(camera_errors(view))
+        view["pose"][4] = np.pi / 2
+        self.assertIn("vanishing point", camera_errors(view)[trace["label"]])
+        trace["kind"] = "strip"
+        self.assertFalse(camera_errors(view))
+
+    def test_survey_intersects_pixel_bands_on_common_plane(self):
+        pose = initial([0, 1, 0, 0, 1, -1, 90])
+        views = {i: {"pose": pose} for i in (8, 10)}
+        check = {
+            "label": "Corner",
+            "plane": ["z", -4],
+            "coordinate": "x",
+            "photos": {8: [[630, 400], [640, 400]], 10: [[650, 420], [640, 420]]},
+        }
+        result = sightline_ranges(views, [check])
+        self.assertFalse(result[8][0]["conflict"])
+        self.assertAlmostEqual(result[8][0]["ranges"][10][0], 0)
+        views[10] = {"pose": [0.01, *pose[1:]]}
+        result = sightline_ranges(views, [check])
+        self.assertTrue(result[8][0]["conflict"])
+        self.assertEqual(result[8][0]["ranges"], result[10][0]["ranges"])
+        check["plane"] = ["z", 4]
+        with self.assertRaisesRegex(ValueError, "cannot see"):
+            sightline_ranges(views, [check])
+
+    def test_sightline_follows_the_actual_end_even_behind_infill(self):
+        pose = initial([0, 1, 0, 0, 1, -1, 90])
+        views = {i: {"pose": pose, "objects": {}} for i in (8, 10)}
+        check = {
+            "label": "End",
+            "plane": ["z", -4],
+            "coordinate": "x",
+            "photos": {8: [[630, 400], [650, 400]], 10: [[640, 405], [645, 405]]},
+            "positive_end": {8: "panel"},
+        }
+
+        def result():
+            return sightline_ranges(views, [check])[8][0]
+
+        self.assertTrue(result()["end"]["missing"])
+        panel = ["panel", -1, 0, -4.05, 0.1, 3, 2, 90, 0]
+        views[8]["objects"]["panel"] = panel
+        self.assertFalse(result()["conflict"])
+        self.assertEqual(result()["end"]["pixel"], [640.0, 400.0])
+        panel[1] += 0.2
+        self.assertTrue(result()["conflict"])
+        panel[2] += 2
+        self.assertTrue(result()["end"]["missing"])
+
+    def test_rafter_survey_checks_the_finite_underside_at_the_wall(self):
+        pose = initial([0, 1, 0, 0, 1, -1, 90])
+        row = ["beam", 0, 1, -4, 2, 0.2, 0.08, 90, 0]
+        views = {i: {"pose": pose, "objects": {"r": row.copy()}} for i in (8, 10)}
+        check = {
+            "label": "Rafter",
+            "plane": ["z", -4],
+            "coordinate": "y",
+            "photos": {8: [[640, 424], [640, 429]], 10: [[640, 424], [640, 429]]},
+            "column_tolerance": 4,
+            "rafter": {8: "r", 10: "r"},
+        }
+
+        def result():
+            return sightline_ranges(views, [check])[10][0]
+
+        self.assertFalse(result()["conflict"])
+        self.assertAlmostEqual(result()["end"]["value"], 1)
+        beam = views[10]["objects"]["r"]
+        beam[8] = 14
+        beam[1] += 0.2
+        self.assertTrue(result()["end"]["offColumn"])
+        self.assertTrue(result()["conflict"])
+        beam[1] -= 0.2
+        beam[3] -= 0.5
+        self.assertTrue(result()["conflict"])
+        self.assertFalse(result()["end"]["missing"])
+        beam[3] -= 1
+        self.assertTrue(result()["end"]["missing"])
+        beam[7] = 0
+        self.assertTrue(result()["end"]["missing"])
+        del check["rafter"][8]
+        with self.assertRaisesRegex(ValueError, "Invalid rafter"):
+            result()
+
+    def test_rear_passage_checks_both_edges_before_dispatch(self):
+        labels = {
+            "Rear passage facing the kitchen",
+            "Rear passage facing the dining room",
+        }
+        for i in (8, 10):
+            v = activate(observations(i), {}, "shell")
+            coverage = inspect_shell(v)
+            traces = [t for t in coverage["sharedTraces"] if t["label"] in labels]
+            self.assertEqual(
+                {tuple(t["xz"]) for t in traces}, {(7.82, 8.02), (8.695, 8.02)}
+            )
+            self.assertEqual(
+                sum(len(t["samples"]) for t in traces), 13 if i == 8 else 14
+            )
+            self.assertTrue(all(row[4] for t in traces for row in t["samples"]))
+            self.assertFalse(coverage["pixels"] or coverage["wallGaps"])
+            self.assertFalse(coverage.get("cameraErrors") or coverage["profileErrors"])
+            if i == 10:
+                v["objects"]["shell.passage"][4] -= 0.025
+                v["objects"]["kitchen.rear"][1] -= 0.045
+                self.assertIn(
+                    "Rear passage facing the kitchen",
+                    [e["label"] for e in inspect_shell(v)["profileErrors"]],
+                )
+            # Replay the old Kitchen tilt even after a future recalibration.
+            else:
+                v["pose"] = initial(
+                    [
+                        7.478378,
+                        1.3582629,
+                        0.0546942,
+                        8.1831638,
+                        1.8863623,
+                        5.9897079,
+                        56.4267439,
+                    ]
+                )
+                v["pose"][6] = np.deg2rad(-2.2184485)
+                self.assertEqual(set(camera_errors(v)), labels)
+                self.assertIn(
+                    "7.91 px", camera_errors(v)["Rear passage facing the kitchen"]
+                )
+                self.assert_blocked(v)
+                controls = yaml.safe_load((ROOT / "08.yaml").read_text())[
+                    "camera_survey"
+                ]
+                centred = fit_survey(v, controls, shifted=False)
+                self.assertTrue(camera_errors(v | {"pose": centred}))
+                shifted = fit_survey(v, controls, shifted=True)
+                np.testing.assert_allclose(shifted, observations(8)["pose"], atol=0.001)
+                restored = inspect_shell(v | {"pose": shifted})
+                self.assertFalse(
+                    restored.get("cameraErrors") or restored["profileErrors"]
+                )
+                self.assertEqual(len(v["pose"]), 7)
 
     def test_shared_wall_faces_constrain_three_cameras(self):
         for i in [4, 7, 10]:

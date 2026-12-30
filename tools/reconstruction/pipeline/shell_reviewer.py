@@ -262,7 +262,7 @@ independent error yourself with one update or remove, never both. Only remove an
 Use an empty transform for remove and kind keep to retain a primitive. An update gives absolute
 [x,baseY,z,width,height,depth,yaw,roll] in metres and degrees about the centre, local Z roll
 then world Y yaw. A gable rises at local -X. Pose is XYZ, yaw, pitch, vertical FOV, roll in
-radians looking down -Z at zero yaw. Do not move the camera. Never approve your own fix.
+radians looking down -Z at zero yaw. Optional final dx,dy shift the optical centre right and down in native pixels. Do not move the camera. Never approve your own fix.
 """
 
 
@@ -296,7 +296,7 @@ keep or a new kind, add with explicit kind, remove with kind keep and an empty t
 For every update or addition give an absolute [x,baseY,z,width,height,depth,yaw,roll] in
 metres and degrees. Rotate about local Z then world Y around (x,baseY+height/2,z). Slab top
 is baseY+height. Pose is XYZ,yaw,pitch,vertical FOV,roll in radians, +Y up, looking toward -Z
-at zero yaw and +X at positive yaw. Inventory is [geometry including kind, projected box
+at zero yaw and +X at positive yaw. Optional final dx,dy shift the optical centre right and down in native pixels. Inventory is [geometry including kind, projected box
 x1,y1,x2,y2 on 400x300 grid], empty for hidden parts. Wall runs [normal axis,plane,start,end,
 bottom,top] must stay covered. Wall profiles are native photo [label,y,xStart,xEnd,normal
 axis] spans. A wall with normal Z spans X. Overhead means a roof or beam. Floor means the

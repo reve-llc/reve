@@ -1,9 +1,28 @@
 room: Kitchen
-camera: [7.478378, 1.3582629, 0.0546942, 8.1831638, 1.8863623, 5.9897079, 56.4267439]
-camera_roll_deg: -2.2184485
+camera: [7.9217073, 1.3171869, 0.4533589, 8.1337215, 1.4727746, 6.447593, 61.754579]
+camera_roll_deg: 0.4285645
+principal_offset_px: [22.6304892, 66.7088062]
+# Native photo controls for survey_camera.py. Shared corner bands are in shell-traces.yaml.
+camera_survey:
+  offset_sigma_px: 60
+  verticals:
+    - [12.95, 8.02, 233, 230, 3]
+    - [12.95, 8.02, 225, 409, 3]
+    - [6.06, 8.02, 865, 364, 6]
+  feet:
+    - [10.55, 0.11, 3.2, 816, 4]
+    - [10.55, 0.11, 3.384, 795, 4]
+    - [8.695, 0.11, 8.02, 629, 4]
+    - [7.82, 0.11, 8.02, 624, 4]
+  floor_lines:
+    - [[6.06, 0.11, 8], [6.06, 0.11, 2], 1052, 749, 5]
+    - [[6.06, 0.11, 8], [6.06, 0.11, 2], 1138, 807, 5]
 evidence: >-
   The two pier edges, passage jambs and dining wall foot constrain the camera
-  and roll. The island partly hides the kitchen jamb. At the floor the pier
+  and roll. A centred lens could not reproduce the inclinations of both
+  the foreground pier and the distant passage together with the floor.
+  The inferred optical centre is (662.63, 493.21) in native pixels.
+  The island partly hides the kitchen jamb. At the floor the pier
   turns near (22, 816) and ends near (59, 795). Photos 4 and 10 place the
   console wall behind it. Its visible end spans the same 184 mm thickness.
   The gable above the return is inferred from the east roof slope.
@@ -12,15 +31,17 @@ evidence: >-
   short rafters. The diagonal at (310, 185) appears to join the crossbeam
   to the third short rafter at the rear wall near (401, 248). The concealed
   upper ends of the short rafters and the hip depth are inferred.
-  The first two rafters turn slightly toward the crossbeam. The first
-  disappears behind the foreground framing near y=200. Its photographed
-  edge appears to continue up to y=192, so the junction remains uncertain.
-  The rear hip slopes toward the dining wall as well as toward the rear.
-  The upper rear panel and gable follow that compound slope. The east
-  rafter angles are estimated from their visible diagonals. The ridge
-  projects about 15 pixels left at the top edge. The crossbeam may extend
-  too far into the dining slope. The passage jambs drift by up to 11 pixels
-  near the floor. Passage depth beyond the mapped wall is unknown.
+  The two leftmost rear rafters turn toward the crossbeam. Their upper
+  ends follow the intersection of the east and rear roof planes.
+  The crossbeam connects the east wall to the seventh west rafter.
+  Its end may project too far into the dining slope. The ridge and the
+  depth of the east rafters still need verification from the other views.
+  The two concealed rafters on either side of the return follow its
+  plane as in photos 4 and 7. Their exact stations are inferred.
+  The passage is filled across the same endpoints as in photo 10.
+  Behind the infill, the floor edge near (665,591) suggests Z=11.35 m
+  at floor level. In photo 10 the same assumption near (846,546)
+  gives Z=9.40 m. The concealed end at Z=9.94 m remains provisional.
   The curtain edges indicate the exposed dining wall between the windows.
 objects:
   1: [kitchen.island, box, 9.96, 0.11, 5.03, 2.12, 0.9, 0.79, 0]
@@ -57,27 +78,27 @@ objects:
   32: [dining.print3, panel, 6.07, 1.40, 3.59, 0.32, 0.44, 0.03, 90]
   33: [group, main.roof1, main.roof2, p08.hip]
   34: [group, p08.westNear, kitchen.rafter1, kitchen.rafter2, p04.frontbeam, kitchen.rafter3, kitchen.rafter4, kitchen.rafter5, kitchen.rafter6, kitchen.rafter7, p08.westBack, p08.westEnd]
-  35: [kitchen.crossbeam, beam, 10.955, 3.981, 5.916, 4.0925695, 0.095, 0.105, 0, 2.0304181]
+  35: [kitchen.crossbeam, beam, 11.302, 4.021, 6.2589812, 3.4173508, 0.095, 0.105, 5.0812104, -3.9095435]
   36: [kitchen.fan, fan, 8.30, 2.80, 4.99, 1.58, 0.59, 1.58, 0]
   37: [kitchen.rear, panel, 10.8475, 0.11, 8.08, 4.305, 2.93, 0.12, 180]
   38: [kitchen.passage, panel, 8.22, 0.11, 9.92, 1.05, 3.26, 0.12, 180]
   39: [kitchen.passage.edge, beam, 7.83, 0.11, 8.39, 0.065, 2.21, 0.62, 0]
   40: [dining.curtain.south, curtain, 6.13, 0.11, 7.30, 1.00, 2.68, 0.16, 90]
   41: [dining.curtain.front, curtain, 6.14, 0.11, 2.68, 0.74, 2.68, 0.19, 90]
-  42: [dining.wall, panel, 6, 0.11, 4.235, 2.01, 2.235, 0.12, 90]
-  43: [kitchen.pier, panel, 10.625, 0.11, 3.292, 0.184, 4.3841437, 0.15, 90]
+  42: [dining.wall, panel, 6, 0.11, 4.235, 2.01, 2.4, 0.12, 90]
+  43: [kitchen.pier, panel, 10.625, 0.11, 3.292, 0.184, 4.2911492, 0.15, 90]
   44: [main.floor, box, 9.5, 0, 0.575, 7, 0.11, 15.05, 0]
   45: [dining.skirting, panel, 6.07, 0.11, 4.12, 2.24, 0.11, 0.03, 90]
   46: [dining.curtain.north, curtain, 6.13, 0.11, 6.02, 1.56, 2.68, 0.16, 90]
-  47: [main.roof1, roof, 8.1225, 3.5873895, 0.575, 4.8163374, 0.1, 15.05, 0, 28.1913084]
-  48: [main.roof2, roof, 11.6225, 4.6043314, 0.575, 2.7644448, 0.1, 15.05, 0, -4.7375483]
-  49: [kitchen.rafter1, beam, 8.1225, 3.4461808, 2.7706095, 4.8163374, 0.126, 0.077, 0, 28.1913084]
-  50: [kitchen.rafter2, beam, 8.1225, 3.4461808, 3.2099643, 4.8163374, 0.126, 0.077, 0, 28.1913084]
-  51: [kitchen.rafter3, beam, 8.1225, 3.4461808, 4.2407224, 4.8163374, 0.126, 0.077, 0, 28.1913084]
-  52: [kitchen.rafter4, beam, 8.1225, 3.4461808, 4.7630975, 4.8163374, 0.126, 0.077, 0, 28.1913084]
-  53: [kitchen.rafter5, beam, 8.1225, 3.4461808, 5.2724133, 4.8163374, 0.126, 0.077, 0, 28.1913084]
-  54: [kitchen.rafter6, beam, 8.1225, 3.4461808, 5.796654, 4.8163374, 0.126, 0.077, 0, 28.1913084]
-  55: [kitchen.rafter7, beam, 8.1225, 3.4461808, 6.4039151, 4.8163374, 0.126, 0.077, 0, 28.1913084]
+  47: [main.roof1, roof, 8.275, 3.7265461, 0.575, 4.949587, 0.1, 15.05, 0, 23.1806091]
+  48: [main.roof2, roof, 11.775, 4.5460317, 0.575, 2.4684586, 0.1, 15.05, 0, -7.0112386]
+  49: [kitchen.rafter1, beam, 8.275, 3.5906223, 3.3122776, 4.949587, 0.126, 0.077, 0, 23.1806091]
+  50: [kitchen.rafter2, beam, 8.275, 3.5906223, 3.7241836, 4.949587, 0.126, 0.077, 0, 23.1806091]
+  51: [kitchen.rafter3, beam, 8.275, 3.5906223, 4.6643152, 4.949587, 0.126, 0.077, 0, 23.1806091]
+  52: [kitchen.rafter4, beam, 8.275, 3.5906223, 5.1131932, 4.949587, 0.126, 0.077, 0, 23.1806091]
+  53: [kitchen.rafter5, beam, 8.275, 3.5906223, 5.52946, 4.949587, 0.126, 0.077, 0, 23.1806091]
+  54: [kitchen.rafter6, beam, 8.275, 3.5906223, 5.966488, 4.949587, 0.126, 0.077, 0, 23.1806091]
+  55: [kitchen.rafter7, beam, 8.1706311, 3.5459315, 6.4099624, 4.7225175, 0.126, 0.077, 0, 23.1806091]
   56: [kitchen.sink, basin, 10.66, 1.01, 7.64, 0.69, 0.04, 0.39, 180]
   57: [kitchen.tap, tap, 10.67, 1.03, 7.87, 0.09, 0.39, 0.20, 180]
   58: [kitchen.jar1, cylinder, 11.88, 1.725, 7.83, 0.13, 0.13, 0.13, 0]
@@ -96,48 +117,48 @@ objects:
   71: [dining.pot2, plant, 7.35, 1.61, 7.89, 0.13, 0.19, 0.15, 0]
   72: [dining.pot3, plant, 7.05, 1.61, 7.89, 0.14, 0.22, 0.14, 0]
   73: [dining.pot4, plant, 6.79, 1.61, 7.89, 0.19, 0.21, 0.16, 0]
-  74: [dining.rear, panel, 6.91, 0.11, 8.08, 1.82, 2.333, 0.12, 180]
-  75: [kitchen.east, panel, 13, 0.11, 5.13, 5.94, 4.3841437, 0.1, -90]
+  74: [dining.rear, panel, 6.91, 0.11, 8.08, 1.82, 2.638, 0.12, 180]
+  75: [kitchen.east, panel, 13, 0.11, 5.13, 5.94, 4.2911492, 0.1, -90]
   76: [kitchen.return, drawers, 12.61, 0.11, 6.79, 1.10, 0.92, 0.66, -90]
   77: [kitchen.island.left, panel, 11.04, 0.11, 4.89, 0.04, 0.90, 1.10, 0]
   78: [dining.basket, basin, 7.26, 1.31, 7.79, 0.25, 0.13, 0.24, 0]
   79: [dining.switch, panel, 7.53, 1.16, 8.0, 0.10, 0.065, 0.04, 180]
   80: [kitchen.passage.floor, box, 8.22, 0, 9.02, 1.05, 0.11, 1.84, 0]
-  81: [kitchen.gable, gable, 11.0509091, 4.1055745, 8.08, 3.8981818, 0.3742255, 0.12, 180]
-  82: [dining.gable, gable, 6.91, 2.443, 8.08, 1.82, 0.97552, 0.12, 180]
-  83: [kitchen.gableBase, panel, 10.8475, 3.04, 8.08, 4.305, 0.84752, 0.12, 180]
-  84: [kitchen.gableWest, gable, 8.8984091, 3.88752, 8.08, 0.4068182, 0.2180545, 0.12, 180]
-  85: [shell.passage, panel, 8.2575, 0.11, 8.08, 0.875, 3.30852, 0.12, 180]
-  86: [shell.passageGable, gable, 8.2575, 3.41852, 8.08, 0.875, 0.469, 0.12, 180]
-  87: [dining.corner, panel, 6, 0.11, 7.94, 0.32, 2.235, 0.12, 90]
-  88: [terrace.header, panel, 6, 2.345, 0.575, 15.05, 0.13016, 0.12, 90]
-  89: [shell.terraceN, panel, 6, 0.11, 6.51, 2.54, 2.235, 0.12, 90]
-  90: [shell.terraceM, panel, 6, 0.11, 2.505, 1.45, 2.235, 0.12, 90]
-  91: [terrace.pier, panel, 6, 0.11, 0.87, 1.82, 2.235, 0.12, 90]
-  92: [roof.ridge, beam, 10.245, 4.56832, -0.0001064, 0.099, 0.15, 13.8997872, 0]
-  93: [roof.east-2, beam, 11.6225, 4.477944, 2.88, 2.8161615, 0.126, 0.077, -11.034209, -4.6503534]
-  94: [roof.east-1, beam, 11.6225, 4.477944, 3.7963875, 2.8161615, 0.126, 0.077, -11.034209, -4.6503534]
-  95: [p04.rafter, beam, 11.6225, 4.477944, 4.8403875, 2.8161615, 0.126, 0.077, -11.034209, -4.6503534]
-  96: [roof.east1, beam, 11.6225, 4.477944, 5.3933875, 2.8161615, 0.126, 0.077, -11.034209, -4.6503534]
-  97: [roof.east2, beam, 11.6225, 4.477944, 5.9853875, 2.8161615, 0.126, 0.077, -11.034209, -4.6503534]
-  98: [roof.east3, beam, 11.6225, 4.477944, 6.5313875, 2.8161615, 0.126, 0.077, -11.034209, -4.6503534]
-  99: [roof.east4, beam, 11.6225, 4.477944, 7.0763875, 2.8161615, 0.126, 0.077, -11.034209, -4.6503534]
-  100: [p08.westNear, beam, 8.1225, 3.4461808, 2.2958078, 4.8163374, 0.126, 0.077, 0, 28.1913084]
-  101: [p04.frontbeam, beam, 8.1225, 3.4461808, 3.7202129, 4.8163374, 0.126, 0.077, 0, 28.1913084]
-  102: [p08.westBack, beam, 8.0792503, 3.422999, 7.0307653, 4.7181961, 0.126, 0.077, 0, 28.1913084]
-  103: [p08.westEnd, beam, 7.8421039, 3.2958885, 7.4747842, 4.1800678, 0.126, 0.077, 0, 28.1913084]
-  104: [p08.hip, roof, 10.92, 4.5299753, 7.5, 2.4400331, 0.1, 4.86, -101.5441739, -25.627224]
-  105: [p08.hipRafter1, beam, 12.3408779, 4.4750697, 7.6370669, 0.8709074, 0.1160673, 0.072, -78.0244582, -23.742371]
-  106: [p08.hipRafter2, beam, 11.7132387, 4.3898881, 7.6323346, 0.8688396, 0.1418293, 0.072, -80.1970499, -24.0747388]
-  107: [p08.hipRafter3, beam, 10.92, 4.3036771, 7.6295047, 0.9343905, 0.152, 0.072, -90, -25.1735245]
-  108: [p08.hipRafter4, beam, 10.44, 4.2961173, 7.5385897, 1.1371823, 0.156, 0.072, -90, -25.1735245]
-  109: [p08.hipRafter5, beam, 10, 4.2052906, 7.6173333, 0.9683379, 0.167, 0.072, -90, -25.1735245]
-  110: [p08.hipRafter6, beam, 9.54, 4.0191399, 7.836587, 0.5012019, 0.204, 0.072, -90, -25.1735245]
-  111: [p08.hipBrace, beam, 10.89, 4.0455, 6.968, 2.1173665, 0.114, 0.084, -85.1101762, 4.1980435]
-  112: [p08.hipBeam2, beam, 9.6734091, 4.2139473, 7.4848936, 1.6815698, 0.196, 0.108, -136.888188, -21.3699824]
-  113: [p08.hipBase, panel, 11.0509091, 3.88752, 8.08, 3.8981818, 0.2180545, 0.12, 180]
-  114: [view10.consolewall, panel, 11.825, 0.11, 3.292, 2.25, 4.3841437, 0.184, 180]
-  115: [p04.returnGable, gable, 11.75, 4.4941437, 3.292, 2.4, 0.1988995, 0.184, 0]
+  81: [kitchen.gable, gable, 11.1529341, 4.1635727, 8.08, 3.6941318, 0.2031773, 0.12, 180]
+  82: [dining.gable, gable, 6.91, 2.748, 8.08, 1.82, 0.779324, 0.12, 180]
+  83: [kitchen.gableBase, panel, 10.8475, 3.04, 8.08, 4.305, 0.861999, 0.12, 180]
+  84: [kitchen.gableWest, gable, 9.0004341, 3.901999, 8.08, 0.6108682, 0.2615737, 0.12, 180]
+  85: [shell.passage, panel, 8.2575, 0.11, 8.08, 0.875, 3.417324, 0.12, 180]
+  86: [shell.passageGable, gable, 8.2575, 3.527324, 8.08, 0.875, 0.374675, 0.12, 180]
+  87: [dining.corner, panel, 6, 0.11, 7.94, 0.32, 2.4, 0.12, 90]
+  88: [terrace.header, panel, 6, 2.51, 0.575, 15.05, 0.263692, 0.12, 90]
+  89: [shell.terraceN, panel, 6, 0.11, 6.51, 2.54, 2.4, 0.12, 90]
+  90: [shell.terraceM, panel, 6, 0.11, 2.505, 1.45, 2.4, 0.12, 90]
+  91: [terrace.pier, panel, 6, 0.11, 0.87, 1.82, 2.4, 0.12, 90]
+  92: [roof.ridge, beam, 10.55, 4.54631, -0.4323125, 0.099, 0.15, 13.035375, 0]
+  93: [roof.east-2, beam, 11.775, 4.2766454, 2.9531, 2.4684586, 0.268, 0.077, 0, -7.0112386]
+  94: [roof.east-1, beam, 11.775, 4.2766454, 3.6031, 2.4684586, 0.268, 0.077, 0, -7.0112386]
+  95: [p04.rafter, beam, 11.775, 4.2766454, 4.2031, 2.5929532, 0.268, 0.077, -17.9523243, -6.6730407]
+  96: [roof.east1, beam, 11.775, 4.2766454, 4.9981, 2.5929532, 0.268, 0.077, -17.9523243, -6.6730407]
+  97: [roof.east2, beam, 11.775, 4.2766454, 5.4291, 2.5929532, 0.268, 0.077, -17.9523243, -6.6730407]
+  98: [roof.east3, beam, 11.775, 4.2766454, 5.8431, 2.5929532, 0.268, 0.077, -17.9523243, -6.6730407]
+  99: [roof.east4, beam, 11.775, 4.4181766, 6.3131, 2.5929532, 0.127, 0.077, -17.9523243, -6.6730407]
+  100: [p08.westNear, beam, 8.275, 3.5906223, 2.83714, 4.949587, 0.126, 0.077, 0, 23.1806091]
+  101: [p04.frontbeam, beam, 8.275, 3.5906223, 4.203682, 4.949587, 0.126, 0.077, 0, 23.1806091]
+  102: [p08.westBack, beam, 8.024194, 3.4832271, 6.8653816, 4.4039228, 0.126, 0.077, 0, 23.1806091]
+  103: [p08.westEnd, beam, 7.8938516, 3.4274145, 7.2707464, 4.1203444, 0.126, 0.077, 0, 23.1806091]
+  104: [p08.hip, roof, 11.06, 4.3863433, 7.5, 3.0895995, 0.1, 5.3, -102.9074087, -13.8323028]
+  105: [p08.hipRafter1, beam, 12.4027565, 4.28977, 7.706807, 0.7033408, 0.118, 0.072, -71.8405095, -11.9094194]
+  106: [p08.hipRafter2, beam, 11.7545071, 4.314672, 7.4581282, 1.2085668, 0.117, 0.072, -77.3196165, -12.5206693]
+  107: [p08.hipRafter3, beam, 11.04, 4.3138329, 7.2419638, 1.6314599, 0.13, 0.072, -90, -13.4957333]
+  108: [p08.hipRafter4, beam, 10.57, 4.3298091, 7.0676881, 1.989909, 0.13, 0.072, -90, -13.4957333]
+  109: [p08.hipRafter5, beam, 10.13, 4.2290169, 7.3868221, 1.3335162, 0.13, 0.072, -90, -13.4957333]
+  110: [p08.hipRafter6, beam, 9.66, 4.0794779, 7.7542891, 0.5861124, 0.165, 0.072, -90, -13.4957333]
+  111: [p08.hipBrace, beam, 11.063, 4.0905, 7.15, 1.7436757, 0.114, 0.084, -89.8024291, 3.7156929]
+  112: [p08.hipBeam2, beam, 9.9279341, 4.2319414, 7.0526875, 2.3610267, 0.196, 0.108, -122.7445366, -13.0403956]
+  113: [p08.hipBase, panel, 11.1529341, 3.901999, 8.08, 3.6941318, 0.2615737, 0.12, 180]
+  114: [view10.consolewall, panel, 11.825, 0.11, 3.292, 2.25, 4.2911492, 0.184, 180]
+  115: [p04.returnGable, gable, 11.75, 4.4011492, 3.292, 2.4, 0.2951608, 0.184, 0]
 extras:
   47: [West ceiling slope, []]
   48: [East ceiling slope, []]
@@ -298,13 +319,13 @@ stages:
     - [800, 5, [44, 107, 163, 205, 239, 267, 289, 308, 326, 340]]
     - [900, 6, [84, 148, 205, 250, 282, 307, 330]]
   wall_runs:
-    - [z, 8.08, 6, 13, 0.11, 2.443]
-    - [z, 8.08, 7.82, 13, 2.443, 3.41852]
-    - [z, 8.08, 8.695, 13, 3.41852, 3.88752]
-    - [x, 6, -0.04, 8.08, 0.11, 2.47516]
-    - [x, 13, 2.16, 8.08, 0.11, 4.4941437]
-    - [x, 10.625, 3.2, 3.384, 0.11, 4.4941437]
-    - [z, 3.292, 10.55, 12.95, 0.11, 4.4941437, gable]
+    - [z, 8.08, 6, 13, 0.11, 2.748]
+    - [z, 8.08, 7.82, 13, 2.748, 3.527324]
+    - [z, 8.08, 8.695, 13, 3.527324, 3.901999]
+    - [x, 6, -0.04, 8.08, 0.11, 2.773692]
+    - [x, 13, 2.16, 8.08, 0.11, 4.4011492]
+    - [x, 10.625, 3.2, 3.384, 0.11, 4.4011492]
+    - [z, 3.292, 10.55, 12.95, 0.11, 4.4011492, gable]
   shell: [kitchen.gableBase, kitchen.gableWest, shell.passage, shell.passageGable, dining.corner, terrace.header, shell.terraceN, shell.terraceM, terrace.pier, roof.ridge, roof.east-2, roof.east-1, p04.rafter, roof.east1, roof.east2, roof.east3, roof.east4, kitchen.rear, dining.wall, kitchen.pier, main.floor, main.roof1, main.roof2, kitchen.rafter1, kitchen.rafter2, kitchen.rafter3, kitchen.rafter4, kitchen.rafter5, kitchen.rafter6, kitchen.rafter7, dining.rear, kitchen.east, kitchen.passage.floor, kitchen.gable, dining.gable, kitchen.crossbeam, p08.westNear, p04.frontbeam, p08.westBack, p08.westEnd, p08.hip, p08.hipRafter1, p08.hipRafter2, p08.hipRafter3, p08.hipRafter4, p08.hipRafter5, p08.hipRafter6, p08.hipBrace, p08.hipBeam2, p08.hipBase, view10.consolewall, p04.returnGable]
   fixed: [kitchen.gableBase, kitchen.gableWest, dining.corner, terrace.header, terrace.pier, roof.ridge, roof.east-2, roof.east-1, p04.rafter, roof.east1, roof.east2, roof.east3, roof.east4, kitchen.rear, dining.wall, kitchen.pier, main.floor, main.roof1, main.roof2, kitchen.rafter1, kitchen.rafter2, kitchen.rafter3, kitchen.rafter4, kitchen.rafter5, kitchen.rafter6, kitchen.rafter7, dining.rear, kitchen.east, kitchen.passage.floor, kitchen.gable, dining.gable, kitchen.crossbeam, p08.westNear, p04.frontbeam, p08.westBack, p08.westEnd, p08.hip, p08.hipRafter1, p08.hipRafter2, p08.hipRafter3, p08.hipRafter4, p08.hipRafter5, p08.hipRafter6, p08.hipBrace, p08.hipBeam2, p08.hipBase, view10.consolewall, p04.returnGable]
   openings: [kitchen.passage, kitchen.passage.edge, dining.skirting]
