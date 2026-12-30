@@ -95,6 +95,9 @@ def local_inventory(view, jobs, target):
     for edge in view.get("floor_edges", []):
         if target in edge[1:3]:
             keys.update(edge[1:3])
+    for bearing in view.get("rafter_bearings", []):
+        if target in bearing:
+            keys.update(bearing)
     for join in view.get("beam_joins", []):
         if join[6:] and target in join[4:6]:
             keys.update(join[4:6])
@@ -270,6 +273,10 @@ def request(view, jobs, target, last_rejection):
         row for row in view.get("floor_edges", []) if not target or target in row[1:3]
     ]:
         packet["floor_edges"] = floors
+    if bearings := [
+        row for row in view.get("rafter_bearings", []) if not target or target in row
+    ]:
+        packet["rafter_bearings"] = bearings
     if joins := [
         row for row in view.get("beam_joins", []) if not target or target in row[4:6]
     ]:
@@ -313,6 +320,10 @@ constrain the measured joint only. Check other contacts and any concealed extent
 Measured_beams lists [x,photoY,renderY,owner] in native pixels.
 Beam_trace samples [x,photoY,renderY] follow the assigned timber only. Null means its
 lower edge is missing or ambiguous. Check the exposed run even if an end is concealed.
+Rafter_bearings lists [rafter,highSupport,lowSupport]. Even when the top touches a
+ceiling, check the midpoint of each end of the underside against that support. Check
+that neither end face is exposed. For a beam with a vertical cut plane, check the end
+at the miter where the underside intersects the cut. Ignore stock beyond this plane.
 Beam_joins rows [label,y,minX,maxX,leftID,rightID] require an adjacent visible transition.
 An inferred_seat row reads vertically [label,x,minY,maxY,rafter,support,inferred_seat].
 Check the lower end of the rafter underside inside the support and the direct visible

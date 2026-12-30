@@ -85,6 +85,76 @@ def cuts(row):
     return np.asarray(row[9:], dtype=float).reshape(-1, 4)
 
 
+def miter_plane(a, b):
+    """Bisect the two beam runs in plan at their common centreline."""
+    origins, frames = zip(frame(a), frame(b), strict=True)
+    u, w = (axes[0, [0, 2]] for axes in frames)
+    system = np.column_stack((u, -w))
+    if abs(np.linalg.det(system)) < TOL:
+        raise ValueError("Parallel beams cannot form a miter")
+    distances = np.linalg.solve(system, (origins[1] - origins[0])[[0, 2]])
+    tips = [
+        c + d * axes[0] for c, d, axes in zip(origins, distances, frames, strict=True)
+    ]
+    if (
+        np.linalg.norm(tips[0] - tips[1]) > 1e-6
+        or abs(a[6] - b[6]) > 1e-6
+        or abs(a[5] / np.linalg.norm(u) - b[5] / np.linalg.norm(w)) > 1e-6
+    ):
+        raise ValueError("Miter requires matching centres, widths and vertical depths")
+    if min(abs(distances)) < TOL:
+        raise ValueError("Invalid miter at beam centre")
+    toward_a = np.sign(distances[0]) * u / np.linalg.norm(u)
+    toward_b = np.sign(distances[1]) * w / np.linalg.norm(w)
+    normal = toward_a - toward_b
+    normal /= np.linalg.norm(normal)
+    plane = np.array([normal[0], 0.0, normal[1], -normal @ tips[0][[0, 2]]])
+    # All four corners of the stock end must project beyond the shared face.
+    for row, axes, distance in zip((a, b), frames, distances, strict=True):
+        along, up, across = abs(axes @ plane[:3])
+        overrun = (row[4] / 2 - abs(distance)) * along
+        if overrun <= (row[5] * up + row[6] * across) / 2 + TOL:
+            raise ValueError("Incomplete beam miter")
+    return plane
+
+
+def matching_miter(row, beams):
+    """Require the other half of this exact cut, even after an independent edit."""
+    for other in beams:
+        if (
+            other[0] != "beam"
+            or len(other) != 13
+            or not np.allclose(other[9:], -np.array(row[9:]), atol=TOL, rtol=0)
+        ):
+            continue
+        try:
+            expected = miter_plane(row, other)
+        except ValueError:
+            continue
+        if np.allclose(expected, row[9:], atol=TOL, rtol=0):
+            return True
+    return False
+
+
+def miter_cut(row, sign):
+    """Vertical end cuts are distinct from the sloping overhead roof seats."""
+    if row[0] == "beam" and len(row) > 9:
+        for plane in cuts(row):
+            if abs(plane[1]) < TOL and sign * frame(row)[1][0] @ plane[:3] > TOL:
+                return plane
+    return None
+
+
+def beam_end(row, sign, *, underside=False):
+    """Intersect the beam centreline or underside with its finished end."""
+    centre, axes = frame(row)
+    point = centre - axes[1] * row[5] / 2 if underside else centre
+    plane = miter_cut(row, sign)
+    if plane is None:
+        return point + sign * axes[0] * row[4] / 2
+    return point - axes[0] * ((point @ plane[:3] + plane[3]) / (axes[0] @ plane[:3]))
+
+
 def retained(row, points, tolerance=TOL):
     """Whether all queried world points remain after the finite cuts."""
     if len(row) == 9:

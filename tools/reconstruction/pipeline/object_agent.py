@@ -91,9 +91,12 @@ def observations(i):
     hips = phases.get("roof_hips", [])
     stops = phases.get("roof_stops", [])
     seats = phases.get("roof_seats", [])
-    if not all(a in fixed and b in fixed for a, b, *_ in [*hips, *stops, *seats]):
+    miters = phases.get("beam_miters", [])
+    if not all(
+        a in fixed and b in fixed for a, b, *_ in [*hips, *stops, *seats, *miters]
+    ):
         raise ValueError(f"Fitted roof joints must lock both pieces in photo {i}")
-    objects = trim_roofs(objects, hips, stops, seats)
+    objects = trim_roofs(objects, hips, stops, seats, miters)
     behind = phases.get("behind", {})
     for key, wall in behind.items():
         if (
@@ -154,6 +157,7 @@ def observations(i):
         "beam_traces": phases.get("beam_traces", []),
         "floor_edges": phases.get("floor_edges", []),
         "beam_joins": phases.get("beam_joins", []),
+        "rafter_bearings": phases.get("rafter_bearings", []),
         "wall_profiles": phases.get("wall_profiles", []),
         "reference_photos": phases.get("reference_photos", []),
         "photo_constraints": phases.get("photo_constraints", []),
@@ -161,6 +165,7 @@ def observations(i):
         "roof_hips": hips,
         "roof_stops": stops,
         "roof_seats": seats,
+        "beam_miters": miters,
         "exterior": phases.get("exterior", False),
         "shell_landmarks": phases["shell_landmarks"],
         "pose": pose,

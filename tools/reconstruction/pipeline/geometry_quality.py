@@ -4,7 +4,7 @@ import math
 from itertools import combinations
 
 import numpy as np
-from roof_joints import cuts, retained, seated_face
+from roof_joints import beam_end, cuts, matching_miter, retained, seated_face
 from scipy.spatial.transform import Rotation
 
 PILLOWS = (
@@ -221,11 +221,11 @@ def beam_bearings(row, supports):
 
     joins = []
     for sign in (-1, 1):
-        end = centre(row) + rotation(row).apply([sign * row[4] / 2, 0, 0])
+        end = beam_end(row, sign)
         for name, other in supports.items():
             local = rotation(other).inv().apply(end - centre(other))
             margin = np.array(other[4:7]) / 2 - abs(local)
-            if min(margin) >= 0 and retained(other, end):
+            if min(margin) >= -1e-8 and retained(other, end):
                 joins.append(
                     {
                         "point": end.round(5).tolist(),
@@ -271,6 +271,10 @@ def physical_errors(objects):
         if min(row[4:7]) <= 0 or not np.isfinite(row[1:]).all():
             flag(k, "Invalid dimensions or transform")
         if row[0] in ("beam", "panel") and len(row) > 9:
+            if row[0] == "beam" and len(row) == 13 and row[10] == 0:
+                if not matching_miter(row, objects.values()):
+                    flag(k, "Missing or incomplete beam miter")
+                continue
             # A valid face on one pitch cannot substitute for the second.
             roofs = [
                 r for r in objects.values() if r[0] == "roof" and seated_face(row, r)

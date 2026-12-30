@@ -208,7 +208,7 @@
           : " · Verified");
       $("#caption").textContent = names[stage];
       $("#wallTool").hidden = stage !== "shell";
-      let jobs, guides, size, cameraHold;
+      let jobs, guides, size, cameraHold, rafterEnds;
       function measurements(v) {
         const s = v.survey;
         $("#guideBar").hidden = $("#notes").hidden = !s;
@@ -265,6 +265,7 @@
             at === undefined,
             at === undefined ? [] : [[point(at, -6), point(at, 6)]],
           );
+          if (rafterEnds[first]) guides.at(-1).owner = first;
         }
         if (guides.length > 1) {
           const joins = guides.slice();
@@ -687,9 +688,10 @@
               : Math.min(99.9, 100 * j.baseCoverage).toFixed(1);
           row.append(percent + "% of base on floor · ");
         }
-        row.append("3D contact path");
-        for (const owner of j.connection.slice(1)) {
-          const [agent, piece] = jobs.find(([, obj]) => obj.owner === owner);
+        function link(owner) {
+          const record = jobs.find(([, obj]) => obj.owner === owner);
+          if (!record) return owner;
+          const [agent, piece] = record;
           const button = document.createElement("button");
           button.textContent = piece.name;
           button.title = agent;
@@ -698,8 +700,29 @@
             $("#piece").onchange();
             $("#piece").focus({ preventScroll: true });
           };
-          row.append(" → ", button);
+          return button;
         }
+        const ends = rafterEnds[j.owner];
+        if (ends?.high && ends?.low) {
+          for (const [label, end] of [
+            ["High end", ends.high],
+            ["Low end", ends.low],
+          ]) {
+            row.append(
+              label,
+              end.bearing ? " seated in " : " misses ",
+              link(end.support),
+            );
+            if (end.exposed)
+              row.append(" · " + end.exposed + " exposed pixels");
+            row.append(" · ");
+          }
+          if (!ends.high.exposed && !ends.low.exposed)
+            row.append("No end faces visible · ");
+        }
+        row.append("3D contact path");
+        for (const owner of j.connection.slice(1))
+          row.append(" → ", link(owner));
       }
       function display() {
         const record = jobs[$("#piece").selectedIndex];
@@ -783,6 +806,7 @@
       function show(v) {
         jobs = Object.entries(v.jobs);
         cameraHold = Boolean(v.coverage?.cameraErrors);
+        rafterEnds = v.coverage?.rafterEnds ?? {};
         measurements(v);
         $("#heading").textContent =
           String(v.photo).padStart(2, "0") + " / " + v.room;

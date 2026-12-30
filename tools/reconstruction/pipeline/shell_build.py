@@ -48,6 +48,10 @@ in 3D. For [label,x,y0,y1,rafter,support,inferred_seat], scan down the column.
 Fit the midpoint of the lower end of the rafter underside into the supporting beam.
 Count each run over the crossbeam and follow it to its opposite end.
 The precise construction of these joints remains uncertain.
+For rafter_bearings [rafter,highSupport,lowSupport], seat both underside endpoints
+in the named members. No end face should be visible, including through small gaps.
+For beam_miters, fit the named pair on one vertical bisector with matching width and
+vertical depth. Use the cut face as the end when checking both contacts.
 For beam_traces [owner,tolerance,points], use that exact timber ID. Its lower exposed
 edge must be visible at every [x,y] within the vertical tolerance.
 Each wall_tops guide gives visible image endpoints and their XYZ intersections with the
@@ -103,6 +107,8 @@ def build(view, source, directory, mode, workers):
         "beam_edges": view.get("beam_edges", []),
         "floor_edges": view.get("floor_edges", []),
         "beam_joins": view.get("beam_joins", []),
+        "rafter_bearings": view.get("rafter_bearings", []),
+        "beam_miters": view.get("beam_miters", []),
         "beam_traces": view.get("beam_traces", []),
         "wall_profiles": view.get("wall_profiles", []),
         "shared_traces": view.get("shared_traces", []),
@@ -205,6 +211,8 @@ def build(view, source, directory, mode, workers):
         "beam_edges": view.get("beam_edges", []),
         "floor_edges": view.get("floor_edges", []),
         "beam_joins": view.get("beam_joins", []),
+        "rafter_bearings": view.get("rafter_bearings", []),
+        "beam_miters": view.get("beam_miters", []),
         "beam_traces": view.get("beam_traces", []),
         "wall_profiles": view.get("wall_profiles", []),
         "shared_traces": view.get("shared_traces", []),

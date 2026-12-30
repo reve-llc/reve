@@ -216,7 +216,7 @@ class ShellQuality(unittest.TestCase):
         result = inspect_shell(v)
         self.assertFalse(result["profileErrors"])
         self.assertEqual(
-            [r[-1] for r in result["beamJoins"]], [76, 346, 450, 345, 174, 181, 177]
+            [r[-1] for r in result["beamJoins"]], [76, 342, 449, 345, 175, 180, 178]
         )
         for key, count in (("kitchen.crossbeam", 9), ("p10.kitchenTie", 4)):
             samples = [abs(y - b) for _, y, b, k in result["measuredBeams"] if k == key]
@@ -374,7 +374,8 @@ class ShellQuality(unittest.TestCase):
         self.assertFalse(contact(tuple(o[key]), tuple(o[support]))[0])
         self.assertEqual(beam_joins(ids, v)[0][0]["observed"], "Missing 3D contact")
         self.assertEqual(
-            [e["label"] for e in inspect_shell(v)["profileErrors"]], [label]
+            [e["label"] for e in inspect_shell(v)["profileErrors"]],
+            [f"{key} high end", label],
         )
 
     def test_first_short_rafter_reaches_behind_crossbeam(self):
@@ -398,6 +399,7 @@ class ShellQuality(unittest.TestCase):
         self.assertEqual(
             {e["label"] for e in errors},
             {
+                "p08.hipRafter1 high end",
                 "Beam edge at (244, 193)",
                 "Beam edge at (247, 200)",
                 "p08.hipRafter1 edge at (244, 193)",

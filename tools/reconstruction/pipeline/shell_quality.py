@@ -8,7 +8,7 @@ import cv2 as cv
 import numpy as np
 from metrics import photo, principal_point
 from perspective import focal, intersect, project, rays, rotation
-from roof_joints import clip, cuts, frame, retained, section
+from roof_joints import beam_end, clip, cuts, frame, miter_cut, retained, section
 from scipy.spatial.transform import Rotation
 from shell_connectivity import EPS, base_coverage, connections, contact
 from solid import Camera, triangles
@@ -608,20 +608,76 @@ def floor_edges(camera, view):
     return errors, measured
 
 
-def rafter_on_beam(rafter, support):
-    """Check the lower end of the actual underside, even on a tapered rafter."""
-    if rafter[0] != "beam" or support[0] != "beam" or not rafter[8]:
+def rafter_bears_on(rafter, support, high=False):
+    """Check one underside endpoint in a finite support, including roof cuts."""
+    if (
+        rafter[0] != "beam"
+        or support[0] not in ("beam", "panel", "box", "gable")
+        or not rafter[8]
+    ):
         return False
-    centre, axes = frame(rafter)
-    end = (
-        centre - np.sign(axes[0, 1]) * axes[0] * rafter[4] / 2 - axes[1] * rafter[5] / 2
-    )
+    _, axes = frame(rafter)
+    sign = np.sign(axes[0, 1]) * (1 if high else -1)
+    end = beam_end(rafter, sign, underside=True)
     origin, basis = frame(support)
+    local = (end - origin) @ basis.T
+    # A gable only occupies the triangle below its sloping edge.
+    if support[0] == "gable":
+        width, height = support[4:6]
+        if local[0] * height + local[1] * width > EPS * np.hypot(width, height):
+            return False
     return (
         retained(rafter, end, EPS)
         and retained(support, end, EPS)
-        and np.all(np.abs((end - origin) @ basis.T) <= np.array(support[4:7]) / 2 + EPS)
+        and np.all(np.abs(local) <= np.array(support[4:7]) / 2 + EPS)
     )
+
+
+def rafter_ends(camera, view):
+    """A roof seat alone can leave a rafter hanging short of its support."""
+    objects = view["objects"]
+    errors, measured = [], {}
+    bearings = view.get("rafter_bearings", [])
+    if not bearings:
+        return errors, measured
+    # Count each first-hit triangle once, then select only transverse end faces.
+    counts = np.bincount(
+        camera.hits[camera.hits >= 0], minlength=max(camera.ends.values(), default=0)
+    )
+    for key, upper, lower in bearings:
+        if key in measured or len({key, upper, lower}) != 3:
+            raise ValueError(f"Invalid rafter bearings for {key}")
+        row = objects.get(key)
+        measured[key] = {}
+        if not row or row[0] != "beam" or not row[8]:
+            errors.append({"label": f"{key} missing pitched rafter", "pixels": 1})
+            continue
+        centre, axes = frame(row)
+        mesh = triangles(tuple(row))
+        along = (mesh - centre) @ axes[0]
+        stop = camera.ends[key]
+        hits = counts[stop - len(mesh) : stop]
+        for high, name in ((True, upper), (False, lower)):
+            support = objects.get(name)
+            bearing = bool(
+                support
+                and rafter_bears_on(row, support, high)
+                and contact(tuple(row), tuple(support))[0]
+            )
+            sign = np.sign(axes[0, 1]) * (1 if high else -1)
+            face = np.all(abs(along - sign * row[4] / 2) <= EPS, axis=1)
+            plane = miter_cut(row, sign)
+            if plane is not None:
+                face |= np.all(abs(mesh @ plane[:3] + plane[3]) <= EPS, axis=1)
+            exposed = int(hits[face].sum())
+            side = "high" if high else "low"
+            result = {"support": name, "bearing": bearing, "exposed": exposed}
+            measured[key][side] = result
+            if not bearing or exposed:
+                errors.append(
+                    {"label": f"{key} {side} end", "pixels": max(exposed, 1), **result}
+                )
+    return errors, measured
 
 
 def beam_joins(ids, view):
@@ -651,7 +707,13 @@ def beam_joins(ids, view):
             left not in objects
             or right not in objects
             or not contact(tuple(objects[left]), tuple(objects[right]))[0]
-            or (vertical and not rafter_on_beam(objects[left], objects[right]))
+            or (
+                vertical
+                and (
+                    objects[right][0] != "beam"
+                    or not rafter_bears_on(objects[left], objects[right])
+                )
+            )
         ):
             errors.append(
                 {
@@ -983,6 +1045,7 @@ def inspect_shell(view):
     _, _, stats, _ = cv.connectedComponentsWithStats(missing.astype("uint8"))
     beam_errors, measured = beam_profile(ids, view)
     floor_errors, landings = floor_edges(camera, view)
+    end_errors, bearings = rafter_ends(camera, view)
     join_errors, joins = beam_joins(ids, view)
     owner_errors, measured_edges = beam_traces(ids, view)
     trace_errors, traces = shared_profiles(ids, view)
@@ -1000,9 +1063,11 @@ def inspect_shell(view):
         + beam_errors
         + owner_errors
         + floor_errors
+        + end_errors
         + join_errors
         + trace_errors,
         **({"floorEdges": landings} if landings else {}),
+        **({"rafterEnds": bearings} if bearings else {}),
         **({"beamJoins": joins} if joins else {}),
         **({"beamTraces": measured_edges} if measured_edges else {}),
         "sharedTraces": traces,

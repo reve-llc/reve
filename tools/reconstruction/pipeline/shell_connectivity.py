@@ -10,6 +10,7 @@ from roof_joints import (
     frame,
     full_depth_joint,
     hip_plane,
+    miter_plane,
     seated_face,
     section,
     underside_plane,
@@ -76,7 +77,7 @@ def contact(first, second):
     return True, 0.0
 
 
-def trim_roofs(objects, hips, stops=(), seats=()):
+def trim_roofs(objects, hips, stops=(), seats=(), miters=()):
     """Generate cuts from the current planes and verify finite face contacts."""
     result = objects.copy()
     joined = set()
@@ -112,6 +113,18 @@ def trim_roofs(objects, hips, stops=(), seats=()):
         ):
             raise ValueError(f"Invalid roof seat {member}, {roof}")
         add_cut(member, underside_plane(result[roof]).tolist(), result[member][0])
+    used = {member for member, _ in seats}
+    for a, b in miters:
+        if a == b or any(
+            k in used or k not in objects or objects[k][0] != "beam" for k in (a, b)
+        ):
+            raise ValueError(f"Invalid beam miter {a}, {b}")
+        used.update([a, b])
+        plane = miter_plane(objects[a], objects[b])
+        add_cut(a, plane.tolist(), "beam")
+        add_cut(b, (-plane).tolist(), "beam")
+        if not contact(tuple(result[a]), tuple(result[b]))[0]:
+            raise ValueError(f"No common beam face at {a}, {b}")
     for member, roof in seats:
         if not seated_face(result[member], result[roof]):
             raise ValueError(f"Incomplete roof seat at {member}, {roof}")

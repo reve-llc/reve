@@ -96,8 +96,8 @@ try {
         if (i === 8) {
           for (const [label, x] of [
             ["Pier above oven", 76],
-            ["Crossbeam to angled tie", 346],
-            ["Tie behind dining hip", 450],
+            ["Crossbeam to angled tie", 342],
+            ["Tie behind dining hip", 449],
           ]) {
             await page.selectOption("#trace", { label });
             assert.ok(
@@ -146,7 +146,7 @@ try {
           });
           assert.match(
             await page.innerText("#traceNote"),
-            /Inferred 3D seat.*Render y = 177/,
+            /Inferred 3D seat.*Render y = 178/,
           );
           const seatLines = await page
             .locator("svg line")
@@ -336,6 +336,20 @@ try {
           );
         }
         if (i === 10) {
+          await page.selectOption("#trace", {
+            label: "Hall tie at visible rafter 6",
+          });
+          assert.equal(
+            await page.innerText("#agent"),
+            "photo-10/p10.consoleRafter",
+          );
+          assert.match(
+            await page.innerText("#connection"),
+            /High end seated in .*Low end seated in .*No end faces visible/,
+          );
+          await page.locator("#connection button").first().click();
+          assert.equal(await page.innerText("#agent"), "photo-10/p10.hallTie");
+          await page.uncheck("#highlight");
           await page.selectOption("#trace", {
             label: "Rear passage facing the kitchen",
           });

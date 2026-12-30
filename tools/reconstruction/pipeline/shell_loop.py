@@ -113,6 +113,7 @@ def apply_changes(view, changes):
         view.get("roof_hips", []),
         view.get("roof_stops", []),
         view.get("roof_seats", []),
+        view.get("beam_miters", []),
     )
     return view | {"objects": objects, "parents": parents}
 
