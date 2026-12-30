@@ -297,8 +297,6 @@ def check_stage(phase, views, cache):
         conflicts = {i: walls[i] | roofs[i] for i in views}
     for i, v in views.items():
         jobs = assignments[i]
-        for job in jobs.values():
-            job["flags"].extend(conflicts.get(i, {}).get(job["owner"], []))
         images = {}
         for mode in ("photo", "independent"):
             name = f"{mode}-{i}.webp"
@@ -337,7 +335,11 @@ def check_stage(phase, views, cache):
                 seal(v, phase),
                 images,
                 jobs,
-                coverage,
+                # A successful identity check concerns one member. A failed
+                # trace still appears in the photo-wide profile errors.
+                {k: v for k, v in coverage.items() if k != "beamTraces"}
+                if coverage
+                else coverage,
                 references,
                 v.get("photo_constraints"),
                 v.get("wall_profiles"),
@@ -386,9 +388,15 @@ def check_stage(phase, views, cache):
             context = contexts.get(agent, {})
             if context:
                 add_joint_evidence(context, ranges[i])
-                if (owner := job["owner"]) in packet["survey"]["partialBases"]:
+                if trace := coverage.get("beamTraces", {}).get(job["owner"]):
+                    context["beam_trace"] = trace
+                if (owner := job["owner"]) in bases:
                     context["base_coverage"] = bases[owner]
-            if job["owner"] in conflicts.get(i, {}):
+            # Cross-view disagreements only affect this assignment. Include
+            # them after hashing the local image, pose, geometry and jobs.
+            if issues := conflicts.get(i, {}).get(job["owner"]):
+                job["flags"].extend(issues)
+                context["flags"][job["owner"]] = job["flags"]
                 add_disputed_view(context, i, views, inventories, surveys, folder)
             tokens[agent] = piece_token(token, context)
         save(work / "queue.json", packet)
@@ -438,6 +446,7 @@ def check_stage(phase, views, cache):
                     "context": request(snapshot, by_owner, None, None)
                     | {
                         "reference_photos": v.get("reference_photos", []),
+                        "beam_traces": coverage.get("beamTraces", {}),
                         "roof_crossings": crossings,
                         "partial_bases": packet["survey"]["partialBases"],
                         "conflicts": conflicts[i],

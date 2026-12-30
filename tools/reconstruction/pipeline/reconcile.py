@@ -13,8 +13,8 @@ LEAF = ("entry.door", "entry.pull", "entry.lock")
 
 def translated(row, delta):
     moved_row = [row[0], *np.add(row[1:4], delta).tolist(), *row[4:]]
-    # Cut planes use world coordinates and must travel with the slab.
-    if row[0] == "roof":
+    # Cut planes use world coordinates and must travel with the solid.
+    if row[0] in ("panel", "roof", "beam"):
         for j in range(9, len(row), 4):
             moved_row[j + 3] -= float(np.dot(row[j : j + 3], delta))
     return moved_row

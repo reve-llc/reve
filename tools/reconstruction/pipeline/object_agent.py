@@ -47,7 +47,7 @@ def observations(i):
         if not set(shared_objects) == set(phases["shell"]) <= set(phases["fixed"]):
             raise ValueError(f"Photo {i} must lock the complete {name} shell")
         phases["wall_runs"] = shared["wall_runs"]
-        for field in ("roof_hips", "roof_stops"):
+        for field in ("roof_hips", "roof_stops", "roof_seats"):
             phases[field] = shared.get(field, [])
     objects = {}
     parents = spec.get("parents") or {}
@@ -90,9 +90,10 @@ def observations(i):
         raise ValueError("Temporary wall sections belong to the shell")
     hips = phases.get("roof_hips", [])
     stops = phases.get("roof_stops", [])
-    if not all(a in fixed and b in fixed for a, b, *_ in [*hips, *stops]):
+    seats = phases.get("roof_seats", [])
+    if not all(a in fixed and b in fixed for a, b, *_ in [*hips, *stops, *seats]):
         raise ValueError(f"Fitted roof joints must lock both pieces in photo {i}")
-    objects = trim_roofs(objects, hips, stops)
+    objects = trim_roofs(objects, hips, stops, seats)
     behind = phases.get("behind", {})
     for key, wall in behind.items():
         if (
@@ -150,6 +151,7 @@ def observations(i):
         "shared_traces": shared,
         "wall_tops": phases.get("wall_tops", []),
         "beam_edges": phases.get("beam_edges", []),
+        "beam_traces": phases.get("beam_traces", []),
         "beam_joins": phases.get("beam_joins", []),
         "wall_profiles": phases.get("wall_profiles", []),
         "reference_photos": phases.get("reference_photos", []),
@@ -157,6 +159,7 @@ def observations(i):
         "wall_runs": phases.get("wall_runs", []),
         "roof_hips": hips,
         "roof_stops": stops,
+        "roof_seats": seats,
         "exterior": phases.get("exterior", False),
         "shell_landmarks": phases["shell_landmarks"],
         "pose": pose,

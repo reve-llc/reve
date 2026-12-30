@@ -167,11 +167,11 @@ def preview_geometry(views, folder):
 
 def render(data, folder, preview=False, *, cache=None):
     # Export the exact world triangles used by the first-hit and joint tests.
-    data["roofMeshes"] = {
+    data["cutMeshes"] = {
         i: {
             key: triangles(tuple(row)).ravel().tolist()
             for key, row in v["objects"].items()
-            if row[0] == "roof" and len(row) > 9
+            if row[0] in ("panel", "roof", "beam") and len(row) > 9
         }
         for i, v in (
             data["views"] | ({"lock": data["lock"]} if "lock" in data else {})

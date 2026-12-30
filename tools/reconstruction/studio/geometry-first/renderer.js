@@ -209,7 +209,7 @@ export class Viewer {
     const objects = single
       ? view.objects
       : { ...data.lock.objects, ...(view.photo === 7 ? data.lock.open : {}) };
-    const roofMeshes = data.roofMeshes?.[single ? view.photo : "lock"] ?? {};
+    const cutMeshes = data.cutMeshes?.[single ? view.photo : "lock"] ?? {};
     const groups = new Map(),
       casters = [];
     for (const [key, [kind, a, b, c, w, h, d, angle, slope]] of Object.entries(
@@ -236,13 +236,12 @@ export class Viewer {
           : final && kind === "mirror"
             ? "mirror"
             : file || "plain";
-      if (kind === "roof" && objects[key].length > 9) {
-        if (!roofMeshes[key])
-          throw new Error("Missing cut roof mesh for " + key);
+      if (objects[key].length > 9) {
+        if (!cutMeshes[key]) throw new Error("Missing cut mesh for " + key);
         const geometry = new T.BufferGeometry();
         geometry.setAttribute(
           "position",
-          new T.Float32BufferAttribute(roofMeshes[key], 3),
+          new T.Float32BufferAttribute(cutMeshes[key], 3),
         );
         geometry.computeVertexNormals();
         groups.set("hip:" + key, {

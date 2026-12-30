@@ -109,6 +109,31 @@ try {
           }
         }
         if (i === 8) {
+          await page.selectOption("#trace", {
+            label: "Measured edge · Rear hip rafter 1",
+          });
+          assert.equal(
+            await page.innerText("#agent"),
+            "photo-08/p08.hipRafter1",
+          );
+          assert.match(
+            await page.innerText("#traceNote"),
+            /6 matched samples.*1 px/,
+          );
+          assert.match(
+            await page.innerText("#shape"),
+            /Before trimming.*2 cuts/,
+          );
+          assert.equal(await page.locator("svg line").count(), 12);
+          await page.selectOption("#trace", { label: "Rafters at x = 247" });
+          const rows = await page
+            .locator("svg line")
+            .evaluateAll(
+              (lines, h) =>
+                lines.map((l) => Math.round((l.getAttribute("y1") * h) / 300)),
+              stages[i].survey.size[1],
+            );
+          assert.deepEqual(rows, [200, 199]);
           await page.selectOption("#trace", { label: "All beam joins" });
           assert.equal(await page.locator("svg line").count(), 6);
           await page.uncheck("#zoom");
@@ -188,6 +213,26 @@ try {
           await page.selectOption("#trace", "");
         }
         if (i === 8 || i === 10) {
+          await page.selectOption("#trace", {
+            label: "Passage floor at row " + (i === 8 ? "594" : "550"),
+          });
+          assert.match(
+            await page.innerText("#traceNote"),
+            /Within tolerance.*behind shell.passage/,
+          );
+          assert.match(await page.innerText("#agent"), /kitchen.passage.floor/);
+          await page.selectOption("#trace", {
+            label:
+              "Measured edge · " +
+              (i === 8
+                ? "Diagonal from transverse beam to rear wall"
+                : "Rear kitchen brace"),
+          });
+          assert.match(await page.innerText("#agent"), /hipBrace/);
+          assert.equal(
+            await page.locator("svg line").count(),
+            i === 8 ? 16 : 14,
+          );
           const rafter = page
             .locator("#trace option")
             .filter({ hasText: "Rear rafter 6 at kitchen wall" });

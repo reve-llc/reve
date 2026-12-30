@@ -151,6 +151,8 @@ def piece_token(token, context):
         "joint_survey",
         "roof_crossings",
         "disputed_view",
+        "beam_trace",
+        "flags",
     ):
         if evidence := context.get(field):
             token = digest([token, evidence])
@@ -279,12 +281,14 @@ fixtures, colour and lighting. Check location, extent, overlap and support. For 
 part, check the actual foreground and supporting geometry. Plan_walls are nearby plan
 segments [x1,z1,x2,z2] in metres. They constrain concealed continuations but do not prove
 their height. Seated_beams lists [beam,roof] pairs whose top edges meet the underside at
-both ends within 3 cm. Truss_bearings gives each end centre in XYZ metres, the member
+both ends within 3 cm. A cut beam instead lists each slope in contact with its trimmed
+top. Together they must cover the entire sloping face. Truss_bearings gives each end centre in XYZ metres, the member
 that contains it and the distance inside its nearest face in metres. These are actual
 3D contacts, not apparent gaps inferred from a projection. Check their location in the photo.
-Extra roof fields after roll are miter cuts [nx,ny,nz,c] in world coordinates.
+Extra roof, panel or beam fields after roll are cuts [nx,ny,nz,c] in world coordinates.
 Each retains nx*X+ny*Y+nz*Z+c <= 0. Check the retained solid and hip, including
-hidden extents and rafter contacts. Return only the eight blank transform numbers.
+hidden extents and rafter contacts. A trimmed wall or beam follows the finite roof undersides.
+Return only the eight blank transform numbers.
 Roof_crossings lists slabs passing completely through this roof. Check the hidden
 extent and actual hip or ridge. Block unresolved shared cuts. Never assume a crossing is a joint.
 Gable_roofs lists the finite roof slabs covering the entire gable rake, checked in
@@ -292,17 +296,21 @@ each roof's own frame and split at any shared miter. Joint_survey gives the phot
 the shared coordinate ranges and the finite model end on the stated plane. These checks
 constrain the measured joint only. Check other contacts and any concealed extents.
 Measured_beams lists [x,photoY,renderY,owner] in native pixels.
+Beam_trace samples [x,photoY,renderY] follow the assigned timber only. Null means its
+lower edge is missing or ambiguous. Check the exposed run even if an end is concealed.
 Beam_joins rows [label,y,minX,maxX,leftID,rightID] require an adjacent visible transition.
 Check physical bearing separately as a foreground pier can hide the true support.
 Visible_floor_spans_xyz are minimum required floor spans in metres from pixel centres at
 the surveyed elevation (sixth profile field). They cannot establish a hidden outer edge.
+Fields seven and eight, if present, are the infill and slab IDs. Keep the infill visible.
+Every ray must hit the slab top if only that infill is removed.
 Positive renderY minus photoY means the render is lower. Respect measurement uncertainty. Report localized visual evidence.
 A wall_runs row ending in "gable" requires a full-width triangular cap seated in a roof slab.
 A row ending in "beam" needs an inverted gable under the panel with its full rake on a beam.
 Shared_traces names fixed corners at xz and strips from xz to end_z. Samples are [x,y,tolerance]
 in native pixels. Retain these shared coordinates across photos.
-Base_coverage is the fraction of this base over flush floor slabs when less than one.
-Check whether the missing area continues over a neighbouring floor, or is unsupported.
+Base_coverage is the measured fraction of the full base over flush floor slabs.
+One means the entire footprint is covered. For a partial base check neighbouring floors.
 Every piece needs a physical connection back to the floor or ground. Check hidden joints
 in 3D. An edge or corner alone cannot support a piece. Never invent a connector.
 A survey observation, failed profile or gap may concern a different object. Do not repair those.
@@ -345,16 +353,20 @@ Split or merge by removing obsolete pieces and adding replacements together in o
 Keep IDs on retained parts. Use a fresh short ID for each addition. Actions: update with kind
 keep or a new kind, add with explicit kind, remove with kind keep and an empty transform.
 For every update or addition give an absolute [x,baseY,z,width,height,depth,yaw,roll] in
-metres and degrees. Rotate about local Z then world Y around (x,baseY+height/2,z). Slab top
+metres and degrees. Extra roof, wall or beam fields after roll are cut planes [nx,ny,nz,c]
+retaining nx*X+ny*Y+nz*Z+c <= 0. Check the actual trimmed solids, especially across hips.
+Return only the eight pre-cut numbers. Rotate about local Z then world Y around (x,baseY+height/2,z). Slab top
 is baseY+height. Pose is XYZ,yaw,pitch,vertical FOV,roll in radians, +Y up, looking toward -Z
 at zero yaw and +X at positive yaw. Optional final dx,dy shift the optical centre right and down in native pixels. Inventory is [geometry including kind, projected box
 x1,y1,x2,y2 on 400x300 grid], empty for hidden parts. Wall runs [normal axis,plane,start,end,
 bottom,top] must stay covered. Wall profiles are native photo [label,y,xStart,xEnd,normal
 axis] spans. A wall with normal Z spans X. Overhead means a roof or beam. Floor means the
-upper face of a floor slab. Each beam_edges row gives [pixel x, tolerance, lower edge pixel ys].
+upper face of a floor slab. A floor profile ending [elevation,infillID,slabID] requires
+that infill foremost and the slab top behind it across all measured pixels. Each beam_edges row gives [pixel x, tolerance, lower edge pixel ys].
 Match one distinct visible beam per y at that column, in order. Measured_beams lists
 [x,photoY,renderY,owner] in native pixels for matches within uncertainty. Use the actual
-signed residuals before proposing an edit. Do not detach beams to chase measurement noise.
+signed residuals before proposing an edit. Beam_traces maps owners to their own lower edge
+samples [x,photoY,renderY]. Null means a missing or ambiguous edge. Do not detach beams to chase measurement noise.
 A wall_runs row ending in "gable" requires a full-width triangular cap seated in a roof slab.
 A row ending in "beam" needs an inverted gable under the panel with its full rake on a beam.
 For shared_traces preserve the common vertical corner at xz or floor strip from xz to end_z
@@ -420,7 +432,10 @@ def dispatch(view, jobs, target, rejection, images, directory, iteration):
     packet = request(view, jobs, target, rejection)
     if target:
         add_joint_evidence(packet)
+        if trace := view.get("measured_traces", {}).get(target):
+            packet["beam_trace"] = trace
     if not target:
+        packet["beam_traces"] = view.get("measured_traces", {})
         references = view.get("reference_photos", [])
         packet["reference_photos"] = references
         images = [*images, *[OUT / f"photos/1018-{i:02}.webp" for i in references]]

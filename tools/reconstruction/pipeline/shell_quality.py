@@ -1,6 +1,7 @@
 """Stage 1 must close the building even where the photo looks through glass."""
 
 from collections import defaultdict
+from copy import copy
 from itertools import combinations, pairwise
 
 import cv2 as cv
@@ -153,7 +154,8 @@ def wall_gaps(objects, runs):
         if cap == ["gable"] and not gable_seated(objects, axis, plane, start, end, top):
             gaps.append([axis, plane, start, end, top, "gable"])
         rectangles = []
-        for kind, x, y, z, w, h, d, yaw, roll, *_ in objects.values():
+        for row in objects.values():
+            kind, x, y, z, w, h, d, yaw, roll = row[:9]
             if kind not in ("panel", "box") or roll or yaw % 90:
                 continue
             if yaw % 180:
@@ -168,7 +170,14 @@ def wall_gaps(objects, runs):
                 and y + h > top + 1e-7
             ):
                 gaps.append([axis, plane, start, end, y + h, "above gable base"])
-            rectangles.append((max(start, x - w / 2), min(end, x + w / 2), y, y + h))
+            left, right = max(start, x - w / 2), min(end, x + w / 2)
+            ceiling = y + h
+            # Only the retained part of a trimmed panel fills the run.
+            for nx, ny, nz, c in cuts(row):
+                for u in (left, right):
+                    px, pz = (plane, u) if axis == "x" else (u, plane)
+                    ceiling = min(ceiling, -(nx * px + nz * pz + c) / ny)
+            rectangles.append((left, right, y, ceiling))
         edges = sorted({start, end, *(u for r in rectangles for u in r[:2])})
         for a, b in pairwise(edges):
             if b - a < 1e-7:
@@ -396,7 +405,18 @@ def floor_guides(view, profiles):
     for label, y, left, right, axis, *levels in profiles:
         if not levels:
             continue
-        if axis != "floor" or len(levels) != 1 or not np.isfinite(levels[0]):
+        if (
+            axis != "floor"
+            or len(levels) not in (1, 3)
+            or not np.isfinite(levels[0])
+            or (
+                len(levels) == 3
+                and (
+                    not all(isinstance(k, str) and k for k in levels[1:])
+                    or levels[1] == levels[2]
+                )
+            )
+        ):
             raise ValueError(f"Invalid floor elevation for {label}")
         pose = view["pose"]
         pixels = np.array([[left, y], [right, y]]) + 0.5
@@ -410,7 +430,34 @@ def floor_guides(view, profiles):
     return guides
 
 
-def wall_profile(camera, view):
+def hidden_floor(camera, wall, slab, level):
+    """Reveal the named slab under one infill, using the same native rays."""
+    objects = camera.objects.copy()
+    panel = objects.pop(wall, None)
+    floor = objects.get(slab)
+    if (
+        not panel
+        or panel[0] != "panel"
+        or not floor
+        or floor[0] not in ("box", "panel")
+        or floor[8]
+        or floor[5] >= min(floor[4], floor[6])
+    ):
+        return np.zeros(camera.shape, dtype=bool)
+    probe = copy(camera)
+    ids = probe.render(objects)
+    mesh = triangles(tuple(floor))
+    # Only accept the top, even at an edge where the side is visible.
+    top = np.isclose(mesh[:, :, 1], floor[2] + floor[5], rtol=0, atol=1e-5).all(axis=1)
+    indices = np.flatnonzero(top) + probe.ends[slab] - len(mesh)
+    return (
+        (ids == list(objects).index(slab) + 1)
+        & np.isin(probe.hits, indices)
+        & (abs(floor[2] + floor[5] - level) <= 1e-5)
+    )
+
+
+def wall_profile(camera, view, ids):
     """Check photographed wall faces using first-hit normals, independent of object IDs."""
     probes = view.get("wall_profiles", [])
     if not probes and not view.get("wall_tops"):
@@ -426,7 +473,7 @@ def wall_profile(camera, view):
             normals = np.cross(mesh[:, 1] - mesh[:, 0], mesh[:, 2] - mesh[:, 0])
             axes = np.abs(normals).argmax(axis=1)
             # A wall cap or the underside of a box is not a floor.
-            _, _, base, _, w, h, d, _, roll = row
+            _, _, base, _, w, h, d, _, roll = row[:9]
             if not roll and h < min(w, d):
                 top = np.isclose(mesh[:, :, 1], base + h, atol=1e-6).all(axis=1)
                 axes[top] = 4
@@ -443,16 +490,27 @@ def wall_profile(camera, view):
     labels = [row[0] for row in [*probes, *view.get("wall_tops", [])]]
     if len(set(labels)) != len(labels):
         raise ValueError("Duplicate wall profile label")
+    revealed = {}
     for label, y, left, right, axis, *level in probes:
         if not (0 <= left <= right < width and 0 <= y < height and axis in expected):
             raise ValueError(f"Invalid wall profile {label}")
         hits = camera.hits[y, left : right + 1]
-        if axis == "sky":
+        if len(level) == 3:
+            height_m, wall, slab = level
+            key = (wall, slab, height_m)
+            if key not in revealed:
+                revealed[key] = hidden_floor(camera, wall, slab, height_m)
+            mismatch = ~revealed[key][y, left : right + 1]
+            if wall in camera.objects:
+                mismatch |= (
+                    ids[y, left : right + 1] != list(camera.objects).index(wall) + 1
+                )
+        elif axis == "sky":
             # The coverage gate separately rejects enclosed or below-horizon holes.
             mismatch = hits >= 0
         else:
             mismatch = (hits < 0) | (axes[hits] != expected[axis])
-        if level:
+        if len(level) == 1:
             mismatch |= ~np.isclose(levels[hits], level[0], atol=1e-5, rtol=0)
         wrong = np.flatnonzero(mismatch)
         if wrong.size:
@@ -495,6 +553,50 @@ def beam_joins(ids, view):
             )
         else:
             measured.append([label, y, start, end, left, right, int(transitions[0])])
+    return errors, measured
+
+
+def beam_traces(ids, view):
+    """A particular timber must provide every lower edge through an overlap."""
+    numbers = {
+        key: n
+        for n, (key, row) in enumerate(view["objects"].items(), 1)
+        if row[0] == "beam"
+    }
+    height, width = ids.shape
+    errors, measured = [], {}
+    for key, tolerance, points in view.get("beam_traces", []):
+        if (
+            key in measured
+            or type(tolerance) is not int
+            or tolerance < 0
+            or len(points) < 2
+            or len({x for x, _ in points}) != len(points)
+        ):
+            raise ValueError(f"Invalid beam trace for {key}")
+        samples = []
+        for x, y in points:
+            if (
+                type(x) is not int
+                or type(y) is not int
+                or not (0 <= x < width and 0 <= y < height - 1)
+            ):
+                raise ValueError(f"Invalid beam trace pixel for {key}")
+            mask = ids[:, x] == numbers.get(key, -1)
+            ends = np.flatnonzero(mask[:-1] & ~mask[1:])
+            hits = ends[np.abs(ends - y) <= tolerance]
+            actual = int(hits[0]) if len(hits) == 1 else None
+            samples.append([x, y, actual])
+            if actual is None:
+                errors.append(
+                    {
+                        "label": f"{key} edge at ({x}, {y})",
+                        "expected": key,
+                        "observed": ends.tolist(),
+                        "pixels": 1,
+                    }
+                )
+        measured[key] = {"tolerance": tolerance, "samples": samples}
     return errors, measured
 
 
@@ -760,6 +862,7 @@ def inspect_shell(view):
     _, _, stats, _ = cv.connectedComponentsWithStats(missing.astype("uint8"))
     beam_errors, measured = beam_profile(ids, view)
     join_errors, joins = beam_joins(ids, view)
+    owner_errors, measured_edges = beam_traces(ids, view)
     trace_errors, traces = shared_profiles(ids, view)
     survey_errors = camera_errors(view)
     _, detached = connections(view["objects"])
@@ -771,11 +874,13 @@ def inspect_shell(view):
         "total": int(ids.size),
         "walls": len(view.get("wall_runs", [])),
         "regions": stats[1:].tolist(),
-        "profileErrors": wall_profile(camera, view)
+        "profileErrors": wall_profile(camera, view, ids)
         + beam_errors
+        + owner_errors
         + join_errors
         + trace_errors,
         **({"beamJoins": joins} if joins else {}),
+        **({"beamTraces": measured_edges} if measured_edges else {}),
         "sharedTraces": traces,
         "measuredBeams": measured,
         "wallGaps": wall_gaps(view["objects"], view.get("wall_runs", [])),

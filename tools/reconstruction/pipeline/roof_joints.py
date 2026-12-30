@@ -53,11 +53,12 @@ def full_depth_joint(a, b):
     return True
 
 
-def wall_plane(wall, axis, side):
-    """Retain the side of a surveyed wall facing the incoming roof."""
+def wall_plane(wall, axis, side, face="inner"):
+    """Stop a roof against a partition or carry it to the outside of a wall."""
     kind, x, _, z, w, _, d, yaw, roll = wall
     if (
-        kind != "panel"
+        face not in ("inner", "outer")
+        or kind != "panel"
         or yaw % 90
         or roll
         or axis not in ("x", "z")
@@ -66,9 +67,18 @@ def wall_plane(wall, axis, side):
         raise ValueError("Invalid roof stop")
     if yaw % 180:
         w, d = d, w
+    if face == "outer":
+        w, d = -w, -d
     if axis == "x":
         return [side, 0, 0, w / 2 - side * x]
     return [0, 0, side, d / 2 - side * z]
+
+
+def underside_plane(roof):
+    """Keep material up to the inner face of a roof, with distances in metres."""
+    plane = depth_plane(roof)
+    plane[3] += 0.5
+    return plane * roof[5]
 
 
 def cuts(row):
@@ -145,3 +155,37 @@ def clipped_solid(row):
     if len(mesh) != 2 * len(points) - 4:
         raise ValueError("Open or degenerate roof cut")
     return points, np.array(faces), np.array(edges), np.array(mesh)
+
+
+def seated_face(row, roof, tolerance=1e-6):
+    """Verify one complete bearing face, including corners on a shared hip."""
+    plane = underside_plane(roof)
+    if not np.any(np.all(np.abs(cuts(row) - plane) < TOL, axis=1)):
+        return False
+    centre, axes = frame(row)
+    # Require positive depth over the entire original lower face and no
+    # uncut top. Every upper vertex must lie on a declared bearing plane.
+    try:
+        vertices = clipped_solid(tuple(row))[0]
+    except ValueError:
+        return False
+    bottom = (vertices - centre) @ axes[1] <= -row[5] / 2 + tolerance
+    planes = cuts(row)
+    distances = vertices @ planes[:, :3].T + planes[:, 3]
+    if (
+        bottom.sum() != 4
+        or np.any(distances[bottom] >= -tolerance)
+        or np.any(distances[~bottom].max(axis=1) < -tolerance)
+    ):
+        return False
+    face = vertices[np.abs(vertices @ plane[:3] + plane[3]) < tolerance]
+    centre, axes = frame(roof)
+    return (
+        len(face) >= 3
+        and retained(roof, face, tolerance)
+        and bool(
+            np.all(
+                np.abs((face - centre) @ axes.T) <= np.array(roof[4:7]) / 2 + tolerance
+            )
+        )
+    )

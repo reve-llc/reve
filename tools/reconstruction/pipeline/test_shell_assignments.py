@@ -1,5 +1,6 @@
 """Production Stage 1 assignments are independent of experimental trials."""
 
+import subprocess
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
@@ -102,6 +103,41 @@ class Assignments(unittest.TestCase):
         self.review.assert_not_called()
         self.assertFalse(list(self.work.glob("verdict-*.json")))
 
+    def test_changed_peer_conflict_reopens_only_its_own_review(self):
+        self.review.side_effect = [
+            self.reply("wall"),
+            self.reply("roof"),
+            self.reply("roof2"),
+        ]
+        self.run_queue()
+        path = self.work / "piece-1.json"
+        packet = read(path)
+        packet["context"]["flags"] = {"roof": ["different elevation in photo 3"]}
+        packet["token"] = piece_token("current", packet["context"])
+        save(path, packet)
+        self.run_queue()
+        self.assertEqual(self.review.call_count, 3)
+        self.assertEqual(read(self.work / "verdict-0.json")["reviewer"], "wall")
+        self.assertEqual(read(self.work / "verdict-1.json")["reviewer"], "roof2")
+
+    def test_retry_process_failure_once_without_repeating_other_reviews(self):
+        failure = subprocess.CalledProcessError(1, ["codex"])
+        self.review.side_effect = [self.reply("wall"), failure, self.reply("roof")]
+        self.run_queue()
+        self.run_queue()
+        self.assertEqual(self.review.call_count, 3)
+        self.assertEqual(
+            [c.args[0]["editable"] for c in self.review.call_args_list],
+            [["wall"], ["roof"], ["roof"]],
+        )
+
+    def test_repeated_process_failure_leaves_no_verdict(self):
+        self.review.side_effect = subprocess.TimeoutExpired(["codex"], 180)
+        with self.assertRaises(subprocess.TimeoutExpired):
+            self.run_queue("wall")
+        self.assertEqual(self.review.call_count, 2)
+        self.assertFalse((self.work / "verdict-0.json").exists())
+
     def test_fresh_scene_requires_all_current_piece_answers(self):
         self.review.side_effect = [
             self.reply("wall"),
@@ -170,6 +206,18 @@ class Assignments(unittest.TestCase):
         )
         packet["inventory"]["low"][0][3] += 0.13
         self.assertFalse(truss_bearings(packet))
+
+    def test_named_edge_change_invalidates_the_beam_review(self):
+        packet = {
+            "beam_trace": {
+                "samples": [[244, 193, 193], [247, 200, 199]],
+                "tolerance": 2,
+            }
+        }
+        current = piece_token("photo", packet)
+        self.assertNotEqual(current, "photo")
+        packet["beam_trace"]["samples"][1][2] = None
+        self.assertNotEqual(piece_token("photo", packet), current)
 
     def test_base_fraction_is_bound_to_the_individual_review(self):
         half = piece_token("photo", {"base_coverage": 0.5})

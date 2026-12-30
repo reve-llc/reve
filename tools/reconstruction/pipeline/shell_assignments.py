@@ -1,6 +1,7 @@
 """Dispatch fresh visual reviewers for the current Stage 1 assignments."""
 
 import argparse
+import subprocess
 from concurrent.futures import ThreadPoolExecutor
 
 from geometry import OUT, WORK, read, save
@@ -45,12 +46,22 @@ def inspect_assignment(folder, assignment, source, path, *, scene=False):
             and verdict(previous) != "pending"
         ):
             return previous
-    result = review(
-        packet,
-        images,
-        PROMPT if scene else OBJECT_PROMPT,
-        SCENE_SCHEMA if scene else SCHEMA,
-    )
+    for attempt in range(2):
+        try:
+            result = review(
+                packet,
+                images,
+                PROMPT if scene else OBJECT_PROMPT,
+                SCENE_SCHEMA if scene else SCHEMA,
+            )
+            break
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            if attempt:
+                raise
+            if not source.exists() or read(source) != assignment:
+                raise StaleAssignment(f"Assignment changed for {agent}") from None
+            checked_images(folder, files)
+            print(f"{agent} · reviewer process failed, retrying once", flush=True)
     check_reply(result, packet["editable"], scene=scene)
     checked_images(folder, files)
     # A reverse view or joint measurement can change even if the local

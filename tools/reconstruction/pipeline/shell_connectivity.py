@@ -10,7 +10,9 @@ from roof_joints import (
     frame,
     full_depth_joint,
     hip_plane,
+    seated_face,
     section,
+    underside_plane,
     wall_plane,
 )
 from scipy.spatial.transform import Rotation
@@ -22,7 +24,7 @@ EPS = 1e-5
 @lru_cache(maxsize=4096)
 def solid(row):
     """Vertices, face normals and edge directions in the renderer's YZ frame."""
-    if row[0] == "roof" and len(row) > 9:
+    if row[0] in ("panel", "roof", "beam") and len(row) > 9:
         return clipped_solid(row)[:3]
     kind, x, base, z, w, h, depth, yaw, roll = row
     axes = Rotation.from_euler("YZ", [yaw, roll], degrees=True).as_matrix().T
@@ -74,14 +76,14 @@ def contact(first, second):
     return True, 0.0
 
 
-def trim_roofs(objects, hips, stops=()):
+def trim_roofs(objects, hips, stops=(), seats=()):
     """Generate cuts from the current planes and verify finite face contacts."""
     result = objects.copy()
     joined = set()
 
-    def add_cut(key, plane):
-        if key not in objects or objects[key][0] != "roof":
-            raise ValueError(f"Missing roof {key}")
+    def add_cut(key, plane, kind="roof"):
+        if key not in objects or objects[key][0] != kind:
+            raise ValueError(f"Missing {kind} {key}")
         if result[key] is objects[key]:
             result[key] = list(objects[key][:9])
         result[key].extend(plane)
@@ -98,10 +100,21 @@ def trim_roofs(objects, hips, stops=()):
         plane = hip_plane(objects[a], objects[b])
         add_cut(a, plane.tolist())
         add_cut(b, (-plane).tolist())
-    for roof, wall, axis, side in stops:
+    for roof, wall, axis, side, *face in stops:
         if wall not in objects:
             raise ValueError(f"Missing wall {wall}")
-        add_cut(roof, wall_plane(objects[wall], axis, side))
+        add_cut(roof, wall_plane(objects[wall][:9], axis, side, *face))
+    for member, roof in seats:
+        if (
+            roof not in result
+            or member not in result
+            or result[member][0] not in ("panel", "beam")
+        ):
+            raise ValueError(f"Invalid roof seat {member}, {roof}")
+        add_cut(member, underside_plane(result[roof]).tolist(), result[member][0])
+    for member, roof in seats:
+        if not seated_face(result[member], result[roof]):
+            raise ValueError(f"Incomplete roof seat at {member}, {roof}")
     for a, b, *_ in [*hips, *stops]:
         if not contact(tuple(result[a]), tuple(result[b]))[0]:
             raise ValueError(f"No common roof face at {a}, {b}")

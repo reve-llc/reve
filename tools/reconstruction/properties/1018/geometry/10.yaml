@@ -36,6 +36,15 @@ evidence: >-
   left office ceiling terminates at the partition and the bench return.
   Its hidden extent is inferred from those wall faces, both joist tips
   and the outermost visible ceiling points at the image crop.
+  The rear hip ends at the east wall limits X=13.05 and Z=8.14 m.
+  The wall follows both slopes into the corner. These concealed eave
+  limits are inferred from the full rear wall and its gable. The slab
+  reaches the back, east and terrace faces under those walls.
+  The terrace header follows the west roof down to X=5.94 m.
+  The photographs do not establish an exterior overhang.
+  Floor samples behind the infill reach X=8.89 m in photo 8 and
+  X=8.88 m in photo 10. Both estimates use the same wider slab,
+  ending at X=8.97 m. Its hidden edges remain uncertain.
 objects:
   1: [living.sofa, sofa, 9.31, 0.11, -0.96, 3.15, 0.85, 0.96, -90]
   2: [living.chaise, pillow, 8.15, 0.11, -2.00, 1.07, 0.465, 1.36, -90]
@@ -73,7 +82,7 @@ objects:
   34: [group, main.roof1, view10.rafter1, view10.rafter2, view10.rafter3, view10.rafter4, view10.rafter5, view10.rafter6, view10.rafter7]
   35: [view10.drape, curtain, 6.18, 0.11, -2.69, 0.761, 2.776, 0.14, 90]
   36: [view10.curtain, curtain, 6.129, 0.11, 1.551, 0.824, 2.73, 0.178, 90]
-  37: [main.floor, box, 9.5, 0, 0.575, 7, 0.11, 15.05, 0]
+  37: [main.floor, box, 9.495, 0, 0.595, 7.11, 0.11, 15.09, 0]
   38: [kitchen.stool1, meshstool, 9.284, 0.11, 3.954, 0.51, 0.951, 0.473, 0]
   39: [kitchen.stool2, meshstool, 9.98, 0.11, 3.954, 0.51, 0.951, 0.473, 0]
   40: [kitchen.stool3, meshstool, 10.676, 0.11, 3.954, 0.51, 0.951, 0.473, 0]
@@ -89,7 +98,7 @@ objects:
   50: [view10.plant, plant, 11.701, 0.23, 0.897, 0.409, 0.653, 0.438, 0]
   51: [view10.switch, panel, 10.423, 1.219, -1.796, 0.135, 0.091, 0.017, -90]
   52: [view10.outlet, panel, 10.423, 0.338, -1.788, 0.135, 0.081, 0.017, -90]
-  53: [main.roof1, roof, 8.395, 4.040229, 0.575, 5.331587, 0.1, 15.05, 0.0, 26.048957]
+  53: [main.roof1, roof, 8.3343567076, 4.0105871195, 0.595, 5.466587, 0.1, 15.09, 0.0, 26.048957]
   54: [main.roof2, roof, 11.895, 4.445991, -1.812, 2.693852, 0.1, 10.276, 0.0, -34.876497]
   55: [view10.rafter1, beam, 8.395, 3.891943, 0.6646368, 5.331587, 0.135, 0.075, 0.0, 26.048957]
   56: [view10.rafter2, beam, 8.395, 3.891943, 1.2109846, 5.331587, 0.135, 0.075, 0.0, 26.048957]
@@ -99,22 +108,22 @@ objects:
   60: [view10.rafter6, beam, 8.395, 3.891943, 3.210072, 5.331587, 0.135, 0.075, 0.0, 26.048957]
   61: [view10.rafter7, beam, 8.395, 3.891943, 3.7482081, 5.331587, 0.135, 0.075, 0.0, 26.048957]
   62: [kitchen.rear, panel, 10.8475, 0.11, 8.08, 4.305, 3.139379, 0.12, 180.0, 0.0]
-  63: [dining.rear, panel, 6.885, 0.11, 8.08, 1.87, 2.753921, 0.12, 180.0, 0.0]
+  63: [dining.rear, panel, 6.885, 0.11, 8.08, 1.87, 2.75392184, 0.12, 180.0, 0.0]
   64: [kitchen.pier, panel, 10.625, 0.11, 3.292, 0.184, 3.58971, 0.15, 90.0, 0.0]
   65: [view10.consolewall, panel, 11.825, 0.11, 3.292, 2.25, 3.58971, 0.184, 180.0, 0.0]
   66: [view10.shelfplant, plant, 11.714, 1.635, 7.831, 0.304, 0.24, 0.28, 0]
   67: [view10.diningplant, plant, 6.627, 1.594, 7.827, 0.255, 0.249, 0.235, 0]
   68: [view10.fridgeline, panel, 9.528, 1.422, 7.268, 0.84, 0.044, 0.017, 180]
-  69: [kitchen.east, panel, 13.0, 0.11, 5.13, 5.94, 3.594859, 0.1, 90.0, 0.0]
+  69: [kitchen.east, panel, 13.0, 0.11, 5.15, 5.98, 3.594859, 0.1, 90.0, 0.0]
   70: [dining.wall, panel, 6, 0.11, 4.12, 2.24, 2.4, 0.12, 90]
   71: [kitchen.gable, gable, 10.7884417, 4.1234786, 8.08, 4.4231167, 0.2432714, 0.12, 180.0, 0.0]
-  72: [dining.gable, gable, 6.91, 2.863921, 8.08, 1.82, 0.8895992, 0.12, 180.0, 0.0]
-  73: [kitchen.gableBase, panel, 10.8475, 3.249379, 8.08, 4.305, 0.5041412, 0.12, 180.0, 0.0]
-  74: [kitchen.passage.floor, box, 8.22, 0, 9.67, 1.05, 0.11, 3.14, 0, 0]
-  75: [shell.passage, panel, 8.2575, 0.11, 8.08, 0.875, 3.6435202, 0.12, 180.0, 0.0]
-  76: [shell.passageGable, gable, 8.1984417, 3.7535202, 8.08, 0.7568833, 0.3699584, 0.12, 180.0, 0.0]
+  72: [dining.gable, gable, 6.91, 2.86392184, 8.08, 1.82, 0.8895992, 0.12, 180.0, 0.0]
+  73: [kitchen.gableBase, panel, 10.8475, 3.249379, 8.08, 4.305, 0.50414204, 0.12, 180.0, 0.0]
+  74: [kitchen.passage.floor, box, 8.3325, 0, 9.69, 1.275, 0.11, 3.10, 0, 0]
+  75: [shell.passage, panel, 8.2575, 0.11, 8.08, 0.875, 3.64352104, 0.12, 180.0, 0.0]
+  76: [shell.passageGable, gable, 8.1984417, 3.75352104, 8.08, 0.7568833, 0.36995756, 0.12, 180.0, 0.0]
   77: [dining.corner, panel, 6, 0.11, 7.96, 0.36, 2.4, 0.12, 90]
-  78: [terrace.header, panel, 6.0, 2.51, 0.575, 15.05, 0.393921, 0.12, 90.0, 0.0]
+  78: [terrace.header, panel, 6.0, 2.51, 0.595, 15.09, 0.41, 0.12, 90.0, 0.0]
   79: [shell.terraceN, panel, 6, 0.11, 6.51, 2.54, 2.4, 0.12, 90]
   80: [shell.terraceM, panel, 6, 0.11, 2.39, 1.22, 2.4, 0.12, 90]
   81: [terrace.pier, panel, 6, 0.11, 0.87, 1.82, 2.4, 0.12, 90]
@@ -169,10 +178,10 @@ objects:
   130: [p10.returnEnd, panel, 10.67, 3.69971, 3.292, 0.24, 1.38821, 0.184, 0, 0]
   131: [p10.returnTop, gable, 10.67, 5.08792, 3.292, 0.24, 0.11731, 0.184, 180, 0]
   132: [p10.officeHip, roof, 10.27957595, 3.39524245, -0.70264781, 1.82, 0.1, 1.65, -139.9113964, 60.3217789]
-  133: [p10.kitchenRoof, roof, 11.895, 4.897752, 5.713, 2.294997, 0.1, 4.774, 0.0, -15.642246]
+  133: [p10.kitchenRoof, roof, 11.9431482011, 4.8842705041, 5.713, 2.394997, 0.1, 4.774, 0.0, -15.642246]
   134: [p10.kitchenTransition, gable, 11.87, 4.60043, 3.355, 2.16, 0.6048, 0.058, 0, 0]
-  135: [p10.kitchenHead, panel, 13.0, 3.704859, 5.713, 4.774, 0.92157, 0.1, 90.0, 0.0]
-  136: [p10.kitchenEnd, panel, 10.7884417, 3.7535202, 8.08, 4.4231167, 0.3699584, 0.12, 180.0, 0.0]
+  135: [p10.kitchenHead, panel, 13.0, 3.704859, 5.733, 4.814, 0.92157, 0.1, 90.0, 0.0]
+  136: [p10.kitchenEnd, panel, 10.7884417, 3.75352104, 8.08, 4.4231167, 0.36995756, 0.12, 180.0, 0.0]
   137: [p10.rearHip, roof, 11.03, 4.7086933, 6.15, 5.8187457, 0.1, 5.7, -102.9074087, -13.8323028]
   138: [p10.hipRafter1, beam, 9.66, 4.2729966, 7.0493811, 2.0302049, 0.141, 0.072, -90.0, -13.4957333]
   139: [p10.hipRafter2, beam, 10.13, 4.4172386, 6.6236942, 2.901915, 0.125, 0.072, -90.0, -13.4957333]
@@ -347,8 +356,16 @@ stages:
     - [main.roof1, p10.rearHip]
     - [p10.kitchenRoof, p10.rearHip]
   roof_stops:
+    - [main.roof1, terrace.header, x, -1, outer]
     - [p10.officeHip, entry.upper, x, 1]
     - [p10.officeHip, p04.benchCap, z, 1]
+    - [p10.kitchenRoof, p10.kitchenHead, x, 1, outer]
+    - [p10.rearHip, p10.kitchenHead, x, 1, outer]
+    - [p10.rearHip, p10.kitchenHead, z, 1, outer]
+  roof_seats:
+    - [terrace.header, main.roof1]
+    - [p10.kitchenHead, p10.kitchenRoof]
+    - [p10.kitchenHead, p10.rearHip]
   behind: {kitchen.passage.floor: shell.passage}
   reference_photos: [4, 7, 8]
   photo_constraints:
@@ -359,6 +376,10 @@ stages:
   wall_tops:
     - [Console eave, z, 3.2, 5, [348, 287], [488, 223]]
   wall_profiles:
+    - [Passage floor at row 546, 546, 822, 840, floor, 0.11, shell.passage, kitchen.passage.floor]
+    - [Passage floor at row 548, 548, 812, 853, floor, 0.11, shell.passage, kitchen.passage.floor]
+    - [Passage floor at row 550, 550, 806, 855, floor, 0.11, shell.passage, kitchen.passage.floor]
+    - [Passage floor at row 552, 552, 806, 835, floor, 0.11, shell.passage, kitchen.passage.floor]
     - [Office ceiling above the partition, 65, 72, 138, overhead]
     - [Partition below the office pitch, 149, 71, 159, x]
     - [Upper shoulder, 48, 283, 315, z]
@@ -382,6 +403,9 @@ stages:
     - [Roof above console, 161, 309, 460, overhead]
     - [Roof above kitchen, 198, 601, 731, overhead]
     - [Roof above passage, 277, 813, 850, overhead]
+  # Follow the same visible timber through the overlap with its neighbours.
+  beam_traces:
+    - [p10.hipBrace, 3, [[615, 281], [620, 284], [625, 286], [630, 290], [635, 293], [640, 295], [645, 298]]]
   beam_edges:
     # The two diagonals at the upper left meet the office slope.
     - [3, 3, [71, 128]]
@@ -423,9 +447,9 @@ stages:
   wall_runs:
     - [z, 8.08, 6, 7.82, 0.11, 2.863921]
     - [z, 8.08, 7.82, 13, 0.11, 3.7535202]
-    - [x, 6, -6.95, 8.08, 0.11, 2.863921]
+    - [x, 6, -6.95, 8.14, 0.11, 2.86392]
     - [x, 13, 0.32, 3.326, 0.11, 3.704859]
-    - [x, 13, 3.326, 8.1, 0.11, 4.586429]
+    - [x, 13, 3.326, 8.14, 0.11, 4.3379499]
     - [x, 10.5, -2.62, 0.193, 0.11, 3.47]
     - [x, 13, -2.62, 0.32, 0.11, 3.664859]
     - [z, -2.62, 10.435, 10.79, 0.11, 5.031709, gable]

@@ -16,7 +16,7 @@ def rafter_contact(row, normal, level):
     """Intersect the finite lower centreline of a pitched rafter with a wall."""
     if not row or row[0] != "beam":
         return None
-    _, x, y, z, length, height, _, yaw, roll = row
+    _, x, y, z, length, height, _, yaw, roll = row[:9]
     frame = Rotation.from_euler("YZ", [yaw, roll], degrees=True)
     a, b = frame.apply([[sign * length / 2, -height / 2, 0] for sign in (-1, 1)])
     span = (b - a) @ normal

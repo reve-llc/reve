@@ -4,7 +4,7 @@ import math
 from itertools import combinations
 
 import numpy as np
-from roof_joints import retained
+from roof_joints import cuts, retained, seated_face
 from scipy.spatial.transform import Rotation
 
 PILLOWS = (
@@ -139,7 +139,9 @@ def contact_fit(objects):
 
 
 def rafter_fits(beam, roof):
-    """Both ends must meet the underside of the same finite roof plane."""
+    """Check a full cut bearing face or both ends of a straight rafter."""
+    if len(beam) > 9:
+        return seated_face(beam, roof)
     relative = math.radians(beam[7] - roof[7])
     yaw = math.radians(roof[7])
     dx, dz = beam[1] - roof[1], beam[3] - roof[3]
@@ -268,6 +270,13 @@ def physical_errors(objects):
     for k, row in objects.items():
         if min(row[4:7]) <= 0 or not np.isfinite(row[1:]).all():
             flag(k, "Invalid dimensions or transform")
+        if row[0] in ("beam", "panel") and len(row) > 9:
+            # A valid face on one pitch cannot substitute for the second.
+            roofs = [
+                r for r in objects.values() if r[0] == "roof" and seated_face(row, r)
+            ]
+            if len(roofs) != len(cuts(row)):
+                flag(k, "Missing or incomplete roof seat")
     if {"main.roof1", "main.roof2"} <= objects.keys():
         west, east = objects["main.roof1"], objects["main.roof2"]
 
@@ -284,9 +293,19 @@ def physical_errors(objects):
             flag("main.roof2", "Disconnected ridge")
         if "main.floor" in objects:
             floor = objects["main.floor"]
+
+            # At a trimmed eave the surveyed wall fixes the slab edge.
+            # The uncut roof rectangle can extend beyond the building.
+            def off_line(side, slope, wall):
+                edge = floor[1] + side * floor[4] / 2
+                if wall and len(wall) > 9 and wall[7] % 180 == 90:
+                    return abs(edge - (wall[1] + side * wall[6] / 2)) > 1e-5
+                return abs(edge - ridge(slope, side)[0]) > 0.04
+
+            east_wall = objects.get("p10.kitchenHead", objects.get("kitchen.east"))
             if (
-                abs(floor[1] - floor[4] / 2 - ridge(west, -1)[0]) > 0.04
-                or abs(floor[1] + floor[4] / 2 - ridge(east, 1)[0]) > 0.04
+                off_line(-1, west, objects.get("terrace.header"))
+                or off_line(1, east, east_wall)
                 or abs(floor[3] - west[3]) + abs(floor[6] - west[6]) > 0.02
             ):
                 flag("main.floor", "Floor edge moved off wall line")

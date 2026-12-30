@@ -35,8 +35,12 @@ Respect the measured image spans in wall_profiles [label, pixel y, first x, last
 normal axis, floor, overhead or open sky on exteriors]. Keep the indicated surface foremost across the entire span.
 A floor row may end with a surveyed elevation. Visible_floor_spans_xyz gives the minimum
 required coverage at this elevation in metres. The concealed extent remains uncertain.
+If the row ends [elevation,infillID,slabID], use those two IDs. Keep that infill foremost.
+The entire span must reveal the slab top when only that infill is removed.
 Each beam_edges row gives [pixel x, tolerance, lower edge pixel ys].
 Match one distinct visible beam per y at that column, in order.
+For beam_traces [owner,tolerance,points], use that exact timber ID. Its lower exposed
+edge must be visible at every [x,y] within the vertical tolerance.
 Each wall_tops guide gives visible image endpoints and their XYZ intersections with the
 surveyed wall face. Follow the full line between them with roof above and wall below.
 Shared_traces gives fixed correspondences from multiple cameras. A corner is a vertical edge at
@@ -88,6 +92,7 @@ def build(view, source, directory, mode, workers):
         "floor_top": y + h,
         "wall_runs": view["wall_runs"],
         "beam_edges": view.get("beam_edges", []),
+        "beam_traces": view.get("beam_traces", []),
         "wall_profiles": view.get("wall_profiles", []),
         "shared_traces": view.get("shared_traces", []),
         "photo_constraints": view.get("photo_constraints", []),
@@ -187,6 +192,7 @@ def build(view, source, directory, mode, workers):
         "reference_photos": view.get("reference_photos", []),
         "photo_constraints": view.get("photo_constraints", []),
         "beam_edges": view.get("beam_edges", []),
+        "beam_traces": view.get("beam_traces", []),
         "wall_profiles": view.get("wall_profiles", []),
         "shared_traces": view.get("shared_traces", []),
         "objects": objects,

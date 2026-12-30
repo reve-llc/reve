@@ -40,7 +40,7 @@ def model(kind, recipe=None):
 
 @lru_cache(2048)
 def triangles(record, recipe=None):
-    if record[0] == "roof" and len(record) > 9:
+    if record[0] in ("panel", "roof", "beam") and len(record) > 9:
         return clipped_solid(record)[3].astype("f")
     kind, x, y, z, w, h, d, yaw, roll = record
     r = Rotation.from_euler("YZ", [yaw, roll], degrees=True)

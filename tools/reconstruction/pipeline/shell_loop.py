@@ -108,7 +108,12 @@ def apply_changes(view, changes):
         for k, v in view.get("parents", {}).items()
         if k in objects and v in objects
     }
-    objects = trim_roofs(objects, view.get("roof_hips", []), view.get("roof_stops", []))
+    objects = trim_roofs(
+        objects,
+        view.get("roof_hips", []),
+        view.get("roof_stops", []),
+        view.get("roof_seats", []),
+    )
     return view | {"objects": objects, "parents": parents}
 
 
@@ -305,6 +310,7 @@ def run_loop(
                 | {
                     "profile_errors": coverage["profileErrors"],
                     "measured_beams": coverage.get("measuredBeams", []),
+                    "measured_traces": coverage.get("beamTraces", {}),
                     "occlusions": occlusions.copy(),
                     "coverage_faults": coverage_faults(coverage),
                 },

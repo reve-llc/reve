@@ -11,6 +11,7 @@ from geometry_stages import assess, inspect_pieces
 from object_agent import ROOT, activate, observations
 from perspective import initial, project
 from shell_quality import (
+    beam_traces,
     camera_errors,
     conflicting_edges,
     floor_guides,
@@ -300,12 +301,59 @@ class ShellQuality(unittest.TestCase):
             )
             beam[:] = original
 
+    def test_first_short_rafter_reaches_behind_crossbeam(self):
+        v = activate(observations(8), {}, "shell")
+        o = v["objects"]
+        key = "p08.hipRafter1"
+        self.assertFalse(inspect_shell(v)["profileErrors"])
+        o[key] = [
+            "beam",
+            12.4027565,
+            4.28977,
+            7.706807,
+            0.7033408,
+            0.118,
+            0.072,
+            -71.8405095,
+            -11.9094194,
+        ]
+        self.assertFalse(physical_errors(o))
+        errors = inspect_shell(v)["profileErrors"]
+        self.assertEqual(
+            {e["label"] for e in errors},
+            {
+                "Beam edge at (244, 193)",
+                "Beam edge at (247, 200)",
+                "p08.hipRafter1 edge at (244, 193)",
+                "p08.hipRafter1 edge at (247, 200)",
+            },
+        )
+
+    def test_brace_trace_requires_the_assigned_timber_in_both_photos(self):
+        for i, n, max_error in ((8, 8, 1), (10, 7, 2)):
+            view = activate(observations(i), {}, "shell")
+            owner = f"p{i:02}.hipBrace"
+            _, ids, _ = render_shell(view)
+            errors, traces = beam_traces(ids, view)
+            self.assertFalse(errors)
+            rows = traces[owner]["samples"]
+            self.assertEqual(len(rows), n)
+            self.assertEqual(max(abs(y - actual) for _, y, actual in rows), max_error)
+            # Another timber in exactly the same pixels must fail.
+            index = list(view["objects"]).index
+            ids[ids == index(owner) + 1] = index("kitchen.crossbeam") + 1
+            errors, traces = beam_traces(ids, view)
+            self.assertEqual(len(errors), n)
+            self.assertTrue(
+                all(actual is None for _, _, actual in traces[owner]["samples"])
+            )
+
     def test_short_kitchen_rafters_follow_their_full_visible_edges(self):
         v = activate(observations(8), {}, "shell")
         c = inspect_shell(v)
         self.assertFalse(c["profileErrors"])
         hits = {x: key for x, _, _, key in c["measuredBeams"]}
-        for x in (250, 253, 255, 268):
+        for x in (244, 247, 250, 253, 255, 268):
             self.assertEqual(hits[x], "p08.hipRafter1")
         for x in (299, 302, 304, 307, 310, 325):
             self.assertEqual(hits[x], "p08.hipRafter2")
@@ -977,6 +1025,47 @@ class ShellQuality(unittest.TestCase):
         }
         self.assertGreater(assess(view, jobs, "test", answers), 0)
         self.assertNotIn("shell", view["accepted"])
+
+    def test_whole_floor_spans_must_survive_behind_infill(self):
+        for i, missed in ((8, 17), (10, 23)):
+            v = activate(observations(i), {}, "shell")
+            o = v["objects"]
+            before = inspect_shell(v)
+            self.assertFalse(before["profileErrors"])
+            # The earlier slab touched the main floor and showed through a
+            # small part of the annotation. Only the hidden strip was missing.
+            key = "kitchen.passage.floor"
+            o[key] = ["box", 8.22, 0, 9.69, 1.05, 0.11, 3.10, 0, 0]
+            self.assertEqual(
+                inspect_pieces(v)[f"photo-{i:02}/{key}"]["hiddenBy"], "shell.passage"
+            )
+            after = inspect_shell(v)
+            self.assertFalse(after["pixels"])
+            self.assertEqual(sum(e["pixels"] for e in after["profileErrors"]), missed)
+            self.assertTrue(
+                all(
+                    e["label"].startswith("Passage floor")
+                    for e in after["profileErrors"]
+                )
+            )
+
+    def test_floor_behind_infill_must_have_correct_level_owner_and_foreground(self):
+        v = activate(observations(8), {}, "shell")
+        o = v["objects"]
+        span = v["wall_profiles"][0]
+        self.assertEqual(len(span), 8)
+        v["wall_profiles"] = [span]
+        for field, wrong in [(5, 0.12), (6, "kitchen.rear"), (7, "main.floor")]:
+            original = span[field]
+            span[field] = wrong
+            self.assertEqual(
+                inspect_shell(v)["profileErrors"][0]["pixels"], span[3] - span[2] + 1
+            )
+            span[field] = original
+        del o["shell.passage"]
+        self.assertIn(span[0], {e["label"] for e in inspect_shell(v)["profileErrors"]})
+        with self.assertRaisesRegex(ValueError, "Invalid floor"):
+            floor_guides(v, [span[:-1]])
 
     def test_hidden_floor_requires_the_declared_wall(self):
         view = activate(observations(8), {}, "shell")

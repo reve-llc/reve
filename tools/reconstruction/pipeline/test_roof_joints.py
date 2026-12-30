@@ -5,14 +5,22 @@ from collections import Counter
 from typing import ClassVar
 
 import numpy as np
-from geometry_quality import rafter_fits
+from geometry_quality import physical_errors, rafter_fits
 from object_agent import activate, observations
 from perspective import widest_chord
 from reconcile import blend, translated
-from roof_joints import clipped_solid, cuts, full_depth_joint, section
-from shell_connectivity import contact, solid, trim_roofs
+from roof_joints import (
+    clipped_solid,
+    cuts,
+    full_depth_joint,
+    seated_face,
+    section,
+    underside_plane,
+    wall_plane,
+)
+from shell_connectivity import contact, floor_coverage, solid, trim_roofs
 from shell_loop import apply_changes
-from shell_quality import gable_roofs, roof_crossings
+from shell_quality import gable_roofs, roof_crossings, wall_gaps
 from solid import triangles
 
 
@@ -166,3 +174,62 @@ class RoofJoints(unittest.TestCase):
             self.assertTrue(contact(row, tuple(objects[key]))[0])
         vertices = solid(row)[0]
         np.testing.assert_allclose(vertices[:, [0, 2]].max(0), [10.435, 0.193])
+
+    def test_kitchen_roof_terminates_on_the_full_wall_footprint(self):
+        for i, hip, east in (
+            (8, "p08.hip", "kitchen.east"),
+            (10, "p10.rearHip", "p10.kitchenHead"),
+        ):
+            with self.subTest(photo=i):
+                v = activate(observations(i), {}, "shell")
+                objects = v["objects"]
+                self.assertTrue(all(p == 1 for p in floor_coverage(objects).values()))
+                self.assertFalse(physical_errors(objects))
+                self.assertFalse(wall_gaps(objects, v["wall_runs"]))
+                for k in (hip, "main.roof1"):
+                    vertices = solid(tuple(objects[k]))[0]
+                    self.assertAlmostEqual(vertices[:, 2].max(), 8.14)
+                self.assertAlmostEqual(solid(tuple(objects[hip]))[0][:, 0].max(), 13.05)
+                for k in ("dining.gable", "kitchen.gable"):
+                    self.assertTrue(gable_roofs(objects[k], objects))
+                for member, roof in v["roof_seats"]:
+                    row = tuple(objects[member])
+                    self.assertTrue(seated_face(row, objects[roof]))
+                    np.testing.assert_array_equal(
+                        triangles(row), clipped_solid(row)[3].astype("f")
+                    )
+                    self.assertTrue(contact(row, tuple(objects[roof]))[0])
+                # The old rectangular wall would have passed through the hip.
+                row = tuple(objects[east])
+                plane = underside_plane(objects[hip])
+
+                def excess(g, plane=plane):
+                    return (solid(g)[0] @ plane[:3] + plane[3]).max()
+
+                self.assertGreater(excess(row[:9]), 0.04)
+                self.assertAlmostEqual(excess(row), 0)
+                self.assertTrue(wall_gaps(objects, [["x", 13, 8.08, 8.14, 0.11, 4.40]]))
+                objects["main.floor"][4] -= 0.01
+                self.assertIn("main.floor", physical_errors(objects))
+
+    def test_cut_rafter_needs_both_finite_roof_faces(self):
+        v = activate(observations(8), {}, "shell")
+        o = v["objects"]
+        beam = o["p08.hipRafter1"]
+        for key in ("p08.hip", "main.roof2"):
+            self.assertTrue(rafter_fits(beam, o[key]))
+            partial = o.copy()
+            del partial[key]
+            self.assertIn("p08.hipRafter1", physical_errors(partial))
+        # A slope touching only part of the rafter cannot carry this cut.
+        self.assertFalse(rafter_fits(beam, [*o["p08.hip"], 0, 0, 1, -7.95]))
+        with self.assertRaisesRegex(ValueError, "Incomplete roof seat"):
+            trim_roofs(o, v["roof_hips"], v["roof_stops"], v["roof_seats"][:-1])
+
+    def test_outer_wall_face_is_opposite_partition_stop(self):
+        wall = ("panel", 13, 0, 5.15, 5.98, 4.31, 0.1, -90, 0)
+        self.assertEqual(wall_plane(wall, "x", 1), [1, 0, 0, -12.95])
+        self.assertEqual(wall_plane(wall, "x", 1, "outer"), [1, 0, 0, -13.05])
+        self.assertEqual(wall_plane(wall, "z", -1, "outer"), [0, 0, -1, 2.16])
+        with self.assertRaisesRegex(ValueError, "Invalid roof stop"):
+            wall_plane(wall, "x", 1, "unknown")

@@ -32,7 +32,9 @@ evidence: >-
   to the third short rafter at the rear wall near (401, 248). The concealed
   upper ends of the short rafters and the hip depth are inferred.
   The two leftmost rear rafters turn toward the crossbeam. Their upper
-  ends follow the intersection of the east and rear roof planes.
+  ends approach the intersection of the east and rear roof planes.
+  The first continues under the east slope to the crossbeam silhouette.
+  Its hidden end is inferred. The beam conceals it in projection.
   The crossbeam runs from the east wall to a short angled tie as in
   photo 10. Its lower edge rises from (85,193) to (340,179). The tie
   turns back toward the fifth rear rafter, behind the diagonal at the
@@ -50,6 +52,15 @@ evidence: >-
   The rear slope meets both main slopes along the hips above the kitchen.
   The western seam follows the diagonal timber. The opposite seam is
   largely hidden. The outer overhangs and ridge end are estimates.
+  The rear hip ends at the east wall limits X=13.05 and Z=8.14 m.
+  The wall follows both slopes into the corner. These concealed eave
+  limits are inferred from the full rear wall and its gable. The slab
+  reaches the back, east and terrace faces under those walls.
+  The terrace header follows the west roof down to X=5.94 m.
+  The photographs do not establish an exterior overhang.
+  Floor samples behind the infill reach X=8.89 m in photo 8 and
+  X=8.88 m in photo 10. Both estimates use the same wider slab,
+  ending at X=8.97 m. Its hidden edges remain uncertain.
 objects:
   1: [kitchen.island, box, 9.96, 0.11, 5.03, 2.12, 0.9, 0.79, 0]
   2: [kitchen.top, panel, 9.96, 1.01, 4.89, 2.2, 0.04, 1.1, 0]
@@ -94,11 +105,11 @@ objects:
   41: [dining.curtain.front, curtain, 6.14, 0.11, 2.68, 0.74, 2.68, 0.19, 90]
   42: [dining.wall, panel, 6, 0.11, 4.235, 2.01, 2.4, 0.12, 90]
   43: [kitchen.pier, panel, 10.625, 0.11, 3.292, 0.184, 4.2911492, 0.15, 90]
-  44: [main.floor, box, 9.5, 0, 0.575, 7, 0.11, 15.05, 0]
+  44: [main.floor, box, 9.495, 0, 0.595, 7.11, 0.11, 15.09, 0]
   45: [dining.skirting, panel, 6.07, 0.11, 4.12, 2.24, 0.11, 0.03, 90]
   46: [dining.curtain.north, curtain, 6.13, 0.11, 6.02, 1.56, 2.68, 0.16, 90]
-  47: [main.roof1, roof, 8.283273417, 3.730088777, 0.575, 4.967587, 0.1, 15.05, 0, 23.1806091]
-  48: [main.roof2, roof, 11.764082255, 4.547374404, 0.575, 2.4904586, 0.1, 15.05, 0, -7.0112386]
+  47: [main.roof1, roof, 8.2212227858, 3.7035186967, 0.595, 5.102587, 0.1, 15.09, 0, 23.1806091]
+  48: [main.roof2, roof, 11.8137083664, 4.5412712025, 0.575, 2.5904586, 0.1, 15.05, 0, -7.0112386]
   49: [kitchen.rafter1, beam, 8.275, 3.5906223, 3.3122776, 4.949587, 0.126, 0.077, 0, 23.1806091]
   50: [kitchen.rafter2, beam, 8.275, 3.5906223, 3.7241836, 4.949587, 0.126, 0.077, 0, 23.1806091]
   51: [kitchen.rafter3, beam, 8.275, 3.5906223, 4.6643152, 4.949587, 0.126, 0.077, 0, 23.1806091]
@@ -125,12 +136,12 @@ objects:
   72: [dining.pot3, plant, 7.05, 1.61, 7.89, 0.14, 0.22, 0.14, 0]
   73: [dining.pot4, plant, 6.79, 1.61, 7.89, 0.19, 0.21, 0.16, 0]
   74: [dining.rear, panel, 6.91, 0.11, 8.08, 1.82, 2.638, 0.12, 180]
-  75: [kitchen.east, panel, 13, 0.11, 5.13, 5.94, 4.2911492, 0.1, -90]
+  75: [kitchen.east, panel, 13, 0.11, 5.15, 5.98, 4.31, 0.1, -90]
   76: [kitchen.return, drawers, 12.61, 0.11, 6.79, 1.10, 0.92, 0.66, -90]
   77: [kitchen.island.left, panel, 11.04, 0.11, 4.89, 0.04, 0.90, 1.10, 0]
   78: [dining.basket, basin, 7.26, 1.31, 7.79, 0.25, 0.13, 0.24, 0]
   79: [dining.switch, panel, 7.53, 1.16, 8.0, 0.10, 0.065, 0.04, 180]
-  80: [kitchen.passage.floor, box, 8.22, 0, 9.67, 1.05, 0.11, 3.14, 0, 0]
+  80: [kitchen.passage.floor, box, 8.3325, 0, 9.69, 1.275, 0.11, 3.10, 0, 0]
   81: [kitchen.gable, gable, 11.1529341, 4.1635727, 8.08, 3.6941318, 0.2031773, 0.12, 180]
   82: [dining.gable, gable, 6.91, 2.748, 8.08, 1.82, 0.779324, 0.12, 180]
   83: [kitchen.gableBase, panel, 10.8475, 3.04, 8.08, 4.305, 0.861999, 0.12, 180]
@@ -138,7 +149,7 @@ objects:
   85: [shell.passage, panel, 8.2575, 0.11, 8.08, 0.875, 3.417324, 0.12, 180]
   86: [shell.passageGable, gable, 8.2575, 3.527324, 8.08, 0.875, 0.374675, 0.12, 180]
   87: [dining.corner, panel, 6, 0.11, 7.94, 0.32, 2.4, 0.12, 90]
-  88: [terrace.header, panel, 6, 2.51, 0.575, 15.05, 0.263692, 0.12, 90]
+  88: [terrace.header, panel, 6, 2.51, 0.595, 15.09, 0.29, 0.12, 90]
   89: [shell.terraceN, panel, 6, 0.11, 6.51, 2.54, 2.4, 0.12, 90]
   90: [shell.terraceM, panel, 6, 0.11, 2.505, 1.45, 2.4, 0.12, 90]
   91: [terrace.pier, panel, 6, 0.11, 0.87, 1.82, 2.4, 0.12, 90]
@@ -155,7 +166,7 @@ objects:
   102: [p08.westBack, beam, 8.024194, 3.4832271, 6.8653816, 4.4039228, 0.126, 0.077, 0, 23.1806091]
   103: [p08.westEnd, beam, 7.8938516, 3.4274145, 7.2707464, 4.1203444, 0.126, 0.077, 0, 23.1806091]
   104: [p08.hip, roof, 11.06, 4.3863433, 7.5, 3.0895995, 0.1, 5.3, -102.9074087, -13.8323028]
-  105: [p08.hipRafter1, beam, 12.4027565, 4.28977, 7.706807, 0.7033408, 0.118, 0.072, -71.8405095, -11.9094194]
+  105: [p08.hipRafter1, beam, 12.3453534903, 4.3287470272, 7.5317978245, 1.0823408, 0.13, 0.072, -71.8405095, -11.9094194]
   106: [p08.hipRafter2, beam, 11.7545071, 4.314672, 7.4581282, 1.2085668, 0.117, 0.072, -77.3196165, -12.5206693]
   107: [p08.hipRafter3, beam, 11.04, 4.3138329, 7.2419638, 1.6314599, 0.13, 0.072, -90, -13.4957333]
   108: [p08.hipRafter4, beam, 10.57, 4.3339217, 7.0674552, 1.98943, 0.126, 0.072, -90.0, -13.4957333]
@@ -282,16 +293,31 @@ stages:
     - [main.roof1, main.roof2]
     - [main.roof1, p08.hip]
     - [main.roof2, p08.hip]
+  roof_stops:
+    - [main.roof1, terrace.header, x, -1, outer]
+    - [main.roof2, kitchen.east, x, 1, outer]
+    - [p08.hip, kitchen.east, x, 1, outer]
+    - [p08.hip, kitchen.east, z, 1, outer]
+  roof_seats:
+    - [terrace.header, main.roof1]
+    - [kitchen.east, main.roof2]
+    - [kitchen.east, p08.hip]
+    - [p08.hipRafter1, p08.hip]
+    - [p08.hipRafter1, main.roof2]
   behind: {kitchen.passage.floor: shell.passage}
   reference_photos: [4, 10]
   photo_constraints:
     - "Above the oven the beam enters behind the left pier near (76,185). Its lower edge rises toward (340,179) and turns into a short tie descending toward (445,191). Check the bend in photo 10 near (617,278). The dining hip hides the end. No horizontal stub crosses the dining rafters."
-    - "The leftmost short rafter continues up from (268,242) toward the transverse beam around (233,186). Photos 4 and 10 show the same long terrace header along the curtain wall, extending back to the office. Its hidden elevation is inferred."
+    - "The leftmost short rafter continues up from (268,242) toward the transverse beam with its bright edge near (241,187). Photos 4 and 10 show the same long terrace header along the curtain wall, extending back to the office. Its hidden elevation is inferred."
     - "The pier turns at x=22 and ends at x=59 just above the floor near y=795. The oven sits beyond this edge against the recessed wall. Photo 4 shows the opposite side."
     - "The rear wall starts near (230, 229) under the short rafters. Photo 10 shows the same row behind the transverse beam. The ridge from (285, 0) to (400, 158) ends above this beam."
     - "The passage spans x=615 to 697. Its right jamb meets the floor near y=624 and the dining slope near y=302. Keep the floor behind the infill."
     - "The dining slope meets the curtain near (864, 364). Below the prints the wall foot runs from (1052, 749) to (1138, 807)."
   wall_profiles:
+    - [Passage floor at row 594, 594, 620, 678, floor, 0.11, shell.passage, kitchen.passage.floor]
+    - [Passage floor at row 603, 603, 618, 683, floor, 0.11, shell.passage, kitchen.passage.floor]
+    - [Passage floor at row 613, 613, 617, 692, floor, 0.11, shell.passage, kitchen.passage.floor]
+    - [Passage floor at row 621, 621, 615, 694, floor, 0.11, shell.passage, kitchen.passage.floor]
     - [Pier end, 735, 4, 16, z]
     - [Pier return, 735, 31, 54, x]
     - [Pier end above floor, 799, 7, 16, z]
@@ -316,6 +342,10 @@ stages:
     - [Pier above oven, 185, 72, 80, kitchen.pier, kitchen.crossbeam]
     - [Crossbeam to angled tie, 177, 335, 356, kitchen.crossbeam, p10.kitchenTie]
     - [Tie behind dining hip, 185, 440, 460, p10.kitchenTie, p08.hipBeam2]
+  # Follow the same visible timber through the overlap with its neighbours.
+  beam_traces:
+    - [p08.hipBrace, 2, [[320, 191], [330, 198], [340, 206], [350, 213], [360, 220], [370, 229], [380, 236], [385, 239]]]
+    - [p08.hipRafter1, 2, [[244, 193], [247, 200], [250, 205], [253, 212], [255, 218], [268, 242]]]
   beam_edges:
     - [85, 2, [193]]
     - [130, 2, [191]]
@@ -334,6 +364,8 @@ stages:
     - [445, 5, [249]]
     - [100, 6, [71, 129, 178]]
     # Follow both short diagonals toward the crossbeam, above their tips.
+    - [244, 3, [193]]
+    - [247, 3, [200]]
     - [250, 4, [205]]
     - [253, 4, [212]]
     - [255, 4, [218]]
@@ -354,8 +386,8 @@ stages:
     - [z, 8.08, 6, 13, 0.11, 2.748]
     - [z, 8.08, 7.82, 13, 2.748, 3.527324]
     - [z, 8.08, 8.695, 13, 3.527324, 3.901999]
-    - [x, 6, -0.04, 8.08, 0.11, 2.773692]
-    - [x, 13, 2.16, 8.08, 0.11, 4.4011492]
+    - [x, 6, -0.04, 8.14, 0.11, 2.7479999]
+    - [x, 13, 2.16, 8.14, 0.11, 4.3379499]
     - [x, 10.625, 3.2, 3.384, 0.11, 4.4011492]
     - [z, 3.292, 10.55, 12.95, 0.11, 4.4011492, gable]
   shell: [p10.kitchenTie, kitchen.gableBase, kitchen.gableWest, shell.passage, shell.passageGable, dining.corner, terrace.header, shell.terraceN, shell.terraceM, terrace.pier, roof.ridge, roof.east-2, roof.east-1, p04.rafter, roof.east1, roof.east2, roof.east3, roof.east4, kitchen.rear, dining.wall, kitchen.pier, main.floor, main.roof1, main.roof2, kitchen.rafter1, kitchen.rafter2, kitchen.rafter3, kitchen.rafter4, kitchen.rafter5, kitchen.rafter6, kitchen.rafter7, dining.rear, kitchen.east, kitchen.passage.floor, kitchen.gable, dining.gable, kitchen.crossbeam, p08.westNear, p04.frontbeam, p08.westBack, p08.westEnd, p08.hip, p08.hipRafter1, p08.hipRafter2, p08.hipRafter3, p08.hipRafter4, p08.hipRafter5, p08.hipRafter6, p08.hipBrace, p08.hipBeam2, p08.hipBase, view10.consolewall, p04.returnGable]

@@ -47,6 +47,11 @@
       #guideBar output {
         min-width: 4ch;
       }
+      #guideBar .tools,
+      #guideBar select {
+        min-width: 0;
+        max-width: 100%;
+      }
       #guideBar select {
         font-size: 14px;
         padding: 7px 9px;
@@ -416,7 +421,16 @@
             "Estimated elevation " + heights + " · ±" + g.tolerance + " px",
           );
         }
-        for (const [name, y, x1, x2, face, level] of s.wallProfiles) {
+        for (const [
+          name,
+          y,
+          x1,
+          x2,
+          face,
+          level,
+          infill,
+          slab,
+        ] of s.wallProfiles) {
           add(
             name,
             [
@@ -439,27 +453,64 @@
                 sky: "Open sky",
                 overhead: "Roof or beam",
               }[face] +
-              (level === undefined ? "" : " at Y = " + level + " m"),
+              (level === undefined ? "" : " at Y = " + level + " m") +
+              (infill ? " · Tested behind " + infill + " · Infill shown" : ""),
           );
+          if (slab) guides.at(-1).owner = slab;
+        }
+        const measured = v.coverage.measuredBeams ?? [];
+        const tick = (x, y) => [
+          [x - 5, y],
+          [x + 5, y],
+        ];
+        const edges = new Map();
+        for (const [x, y, rendered, id] of measured) {
+          if (!edges.has(id)) edges.set(id, []);
+          edges.get(id).push([x, y, rendered]);
+        }
+        for (const [id, trace] of Object.entries(v.coverage.beamTraces ?? {})) {
+          edges.set(id, trace.samples);
+        }
+        for (const [id, rows] of edges) {
+          if (rows.length < 2) continue;
+          const piece = Object.values(v.jobs).find((j) => j.owner === id);
+          const hits = rows.filter(([, , actual]) => actual !== null);
+          const error = Math.max(
+            ...hits.map(([, y, actual]) => Math.abs(y - actual)),
+          );
+          add(
+            "Measured edge · " + (piece?.name ?? id),
+            rows.map(([x, y]) => tick(x, y)),
+            hits.length +
+              " matched samples" +
+              (hits.length < rows.length ? " of " + rows.length : "") +
+              (hits.length
+                ? " · Largest vertical difference " + error + " px"
+                : ""),
+            hits.length !== rows.length,
+            hits.map(([x, , actual]) => tick(x, actual)),
+          );
+          guides.at(-1).owner = id;
         }
         for (const [x, tol, ys] of s.beamEdges) {
-          const offsets = (v.coverage.measuredBeams ?? [])
-            .filter(([col]) => col === x)
-            .map(([, y, actual]) => y + " → " + actual);
+          const hits = measured.filter(
+            ([col, y]) => col === x && ys.includes(y),
+          );
+          const offsets = hits.map(([, y, actual]) => y + " → " + actual);
           add(
             "Rafters at x = " + x,
-            ys.map((y) => [
-              [x - 5, y],
-              [x + 5, y],
-            ]),
+            ys.map((y) => tick(x, y)),
             ys.length +
-              " lower beam edges · ±" +
+              (ys.length === 1
+                ? " lower beam edge · ±"
+                : " lower beam edges · ±") +
               tol +
               " px" +
               (offsets.length
                 ? " · Photo → render (px)  " + offsets.join(", ")
                 : ""),
             ys.some((y) => failing.has("Beam edge at (" + x + ", " + y + ")")),
+            hits.map(([, , actual]) => tick(x, actual)),
           );
         }
         $("#trace").replaceChildren(
@@ -648,7 +699,7 @@
                   h.decision,
               )
               .join("   /   ");
-        const cuts = j.geometry[0] === "roof" ? (j.geometry.length - 9) / 4 : 0;
+        const cuts = (j.geometry.length - 9) / 4;
         $("#shape").textContent =
           (cuts ? "Before trimming · " : "") +
           "Width × height × depth   " +
