@@ -4,6 +4,7 @@ import unittest
 from types import SimpleNamespace
 
 import numpy as np
+from geometry_quality import physical_errors
 from geometry_stages import assess, inspect_pieces
 from object_agent import activate, observations
 from shell_quality import holes, inspect_shell, wall_gaps
@@ -59,6 +60,80 @@ class ShellQuality(unittest.TestCase):
         self.assertGreater(report["pixels"], 0)
         self.assertTrue(report["wallGaps"])
         self.assert_blocked(view)
+
+    def test_dining_rejects_phantom_pier_and_missing_partition_even_without_holes(self):
+        view = activate(observations(4), {}, "shell")
+        self.assertFalse(inspect_shell(view)["profileErrors"])
+        # Both the original projection and its replacement by a thin post are wrong.
+        for width in (1.02, 0.16):
+            view["objects"]["phantom"] = [
+                "panel",
+                11.28,
+                0.11,
+                3.52,
+                width,
+                3.91,
+                0.1,
+                -90,
+                0,
+            ]
+            report = inspect_shell(view)
+            self.assertEqual(report["pixels"], 0)
+            self.assertFalse(report["wallGaps"])
+            self.assertIn(
+                "Kitchen return face", [e["label"] for e in report["profileErrors"]]
+            )
+        del view["objects"]["phantom"]
+        del view["objects"]["entry.benchwall"]
+        self.assertTrue(inspect_shell(view)["wallGaps"])
+
+    def test_office_wall_cannot_cover_the_hip_above_the_shelves(self):
+        view = activate(observations(4), {}, "shell")
+        view["objects"]["p04.officereturn"][5] = 4.02
+        report = inspect_shell(view)
+        self.assertEqual(report["pixels"], 0)
+        self.assertFalse(report["wallGaps"])
+        self.assertIn(
+            "Over office corner", [e["label"] for e in report["profileErrors"]]
+        )
+
+    def test_missing_rafter_fails_with_roof_still_in_place(self):
+        view = activate(observations(4), {}, "shell")
+        del view["objects"]["kitchen.rafter1"]
+        report = inspect_shell(view)
+        self.assertEqual(report["pixels"], 0)
+        self.assertFalse(report["wallGaps"])
+        self.assertIn(
+            "Beam edge at (420, 147)", [e["label"] for e in report["profileErrors"]]
+        )
+
+    def test_bench_corner_must_meet_floor_at_photographed_height(self):
+        view = activate(observations(4), {}, "shell")
+        for dy, expected in [
+            (0.09, "Floor below bench corner"),
+            (-0.09, "Bench wall foot"),
+        ]:
+            shifted = view["pose"].copy()
+            shifted[1] += dy
+            report = inspect_shell(view | {"pose": shifted})
+            self.assertEqual(report["pixels"], 0)
+            self.assertFalse(report["wallGaps"])
+            self.assertIn(expected, [e["label"] for e in report["profileErrors"]])
+
+    def test_entry_soffit_support_and_office_roof_sightline(self):
+        view = activate(observations(4), {}, "shell")
+        self.assertFalse(physical_errors(view["objects"]))
+        view["objects"]["entry.soffit"][3] += 3
+        self.assertIn("entry.short1", physical_errors(view["objects"]))
+        view["objects"]["entry.soffit"][3] -= 3
+        upper = view["objects"]["entry.upper"]
+        upper[0] = "panel"
+        upper[5] = 1.4
+        report = inspect_shell(view)
+        self.assertEqual(report["pixels"], 0)
+        self.assertIn(
+            "Roof over office return", [e["label"] for e in report["profileErrors"]]
+        )
 
     def test_exposed_pixel_blocks_even_with_complete_walls(self):
         view = activate(observations(4), {}, "shell")

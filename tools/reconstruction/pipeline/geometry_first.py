@@ -119,7 +119,7 @@ def independent(i, until, folder, previous=None):
         resumed = load(wave, version)
         if resumed:
             view = resumed
-        elif phase == "shell" and view["shell_landmarks"]:
+        elif phase == "shell" and r == rounds[0] and view["shell_landmarks"]:
             start = view["pose"]
             candidate = fit_camera(i, start, shell=view["shell_landmarks"])
 

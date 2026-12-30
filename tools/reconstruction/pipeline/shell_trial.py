@@ -51,6 +51,16 @@ def experiment(view, source, start, folder, mode, workers):
         view, [source, path / "first.webp"], path, mode, workers=workers
     )
     shutil.copyfile(output, path / "final.webp")
+    if not result["verified"]:
+        print(f"Photo {view['photo']} · {mode} remains blocked", flush=True)
+        scene = result["scene"]
+        for k in ("evidence", "missing", "invented", "relationships"):
+            print(f"  {k} · {scene[k]}", flush=True)
+        for key, piece in result["pieces"].items():
+            if piece["decision"] != "pass":
+                print(f"  {key} · {piece['evidence']}", flush=True)
+        for issue in result["coverage"]["profileErrors"]:
+            print(f"  photo mismatch · {issue}", flush=True)
     calls = builders + [r for wave in result["history"] for r in wave["reviews"]]
     return {
         "calls": len(calls),
@@ -59,6 +69,9 @@ def experiment(view, source, start, folder, mode, workers):
         else None,
         "edits": sum(len(wave.get("edited", [])) for wave in result["history"]),
         "verified": result["verified"],
+        "added": result["added"],
+        "removed": result["removed"],
+        "rejected": sum(len(w.get("rejected", [])) for w in result["history"]),
     }
 
 

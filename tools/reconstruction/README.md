@@ -42,15 +42,18 @@ After the independent stages and reconciliation, open [the comparison](http://12
 
 ### Compare Stage 1 workflows
 
-The optional comparison uses an authenticated Codex CLI. Each new assignment sends the selected images and geometry to a fresh agent. The command can use many model calls. Use it only for the requested photos. See the [shell review procedure](skills/geometry-first/SKILL.md#compare-shell-workflows).
+The optional comparison uses an authenticated Codex CLI. Each new assignment sends the selected images and geometry to a fresh agent. Whole-image reviews also include any reference photographs declared for the view. The command can use many model calls. Use it only for the requested photos. See the [shell review procedure](skills/geometry-first/SKILL.md#compare-shell-workflows).
 
 ```sh
+npm run review:shell -- --start survey --photos 4 --workflow whole
 npm run review:shell -- --start survey --photos 5 11 --workflow compare
 npm run review:shell -- --start fitted --photos 4 5 11 --workflow compare
 PYTHONPATH=pipeline .venv/bin/python -m unittest test_shell_loop test_shell_quality
 ```
 
 Use `--workflow split` for individual agents followed by a whole-image reviewer or `--workflow whole` for one agent covering all pieces per pass. Both run visual review and correction. The default is `split` with the fitted shell. The survey option tests construction and review together. The fitted option isolates review. Keep the camera fixed within a comparison.
+
+Every full-image reviewer compares the source and render independently for missing structure, invented pieces and incorrect relationships. The reviewer can add, remove, split, merge and reclassify structural pieces. There is no cap on the size of a geometric change. The old annotation score remains available for diagnosis. Each scene edit is applied as a single transaction, with a new render and independent review after an accepted change. The [photo checks](skills/geometry-first/SKILL.md#check-the-photo-independently) describe how to protect observed wall faces and roof sightlines.
 
 Inspect `compare.json`, the two `judge-*.json` files and each alternative’s `first.webp`, `final.webp` and `result.json` in the printed directory under `.work/geometry-first/experiments/`. The calls and token totals count the completed assignments contributing to each run, including reused answers. They exclude judges and interrupted requests. Repeating a command reuses matching evidence. To collect independent samples archive the previous experiment directory first. Trial results stay separate from the stage decisions and the accepted control.
 

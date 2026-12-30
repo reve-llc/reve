@@ -135,6 +135,39 @@ def contact_fit(objects):
     return fitted
 
 
+def rafter_fits(beam, roof):
+    """Both ends must meet the underside of the same finite roof plane."""
+    relative = math.radians(beam[7] - roof[7])
+    yaw = math.radians(roof[7])
+    dx, dz = beam[1] - roof[1], beam[3] - roof[3]
+    u = dx * math.cos(yaw) - dz * math.sin(yaw)
+    v = dx * math.sin(yaw) + dz * math.cos(yaw)
+    slope, angle = math.radians(roof[8]), math.radians(beam[8])
+    for sign in (-1, 1):
+        # Top edge in the rafter's cross-section, rotated about the centre.
+        offset = sign * beam[4] / 2 * math.cos(angle)
+        x = u + (offset - beam[5] / 2 * math.sin(angle)) * math.cos(relative)
+        y = (
+            beam[2]
+            + beam[5] / 2
+            + sign * beam[4] / 2 * math.sin(angle)
+            + beam[5] / 2 * math.cos(angle)
+        )
+        h = y - roof[2] - roof[5] / 2
+        # Compare plan extents at the centreline. Square-cut ends can project
+        # past the eave by half the beam thickness on a pitched roof.
+        run = u + offset * math.cos(relative)
+        across = v - offset * math.sin(relative)
+        normal = h * math.cos(slope) - x * math.sin(slope)
+        if (
+            abs(across) > roof[6] / 2 + 0.03
+            or abs(run) > roof[4] / 2 * abs(math.cos(slope)) + 0.03
+            or abs(normal + roof[5] / 2) > 0.03
+        ):
+            return False
+    return True
+
+
 def physical_errors(objects):
     """Check measured supports, solid intersections and rafter endpoints."""
     issues = {}
@@ -242,22 +275,10 @@ def physical_errors(objects):
             roof = objects.get("main.roof1" if r[8] > 0 else "main.roof2")
             if not roof:
                 continue
-            slope = math.radians(roof[8])
-            for sign in (-1, 1):
-                x = r[1] + sign * r[4] * math.cos(math.radians(r[8])) / 2
-                underside = (
-                    roof[2]
-                    + roof[5] / 2
-                    + (x - roof[1]) * math.tan(slope)
-                    - roof[5] / 2 / math.cos(slope)
-                )
-                upper = (
-                    r[2]
-                    + r[5] / 2
-                    + (x - r[1]) * math.tan(math.radians(r[8]))
-                    + r[5] / 2 / math.cos(math.radians(r[8]))
-                )
-                if abs(upper - underside) > 0.03:
-                    flag(key, "Rafter end detached from roof")
-                    break
+            if not any(
+                rafter_fits(r, candidate)
+                for candidate in objects.values()
+                if candidate[0] == "roof"
+            ):
+                flag(key, "Rafter end detached from roof")
     return issues

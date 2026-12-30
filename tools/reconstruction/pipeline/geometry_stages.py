@@ -10,6 +10,7 @@ from metrics import photo, polygon
 from object_agent import PHASES, masks_for, measure
 from scene import digest
 from shell_quality import inspect_shell
+from shell_reviewer import CHECKS
 from solid import Camera
 from visual_review import fingerprint, verdict
 
@@ -125,10 +126,21 @@ def assess(view, jobs, token, answers, coverage=None):
         blocked += bool(job["flags"] or job["decision"] != "pass")
     if phase == "shell":
         coverage = coverage or inspect_shell(view)
+        scene = answers.get("scene")
         if (
             coverage["pixels"]
+            or coverage.get("profileErrors")
             or coverage["wallGaps"]
-            or verdict(answers.get("scene")) != "pass"
+            or verdict(scene) != "pass"
+            or any(
+                not isinstance(scene.get(k), str) or not scene[k].strip()
+                for k in CHECKS
+            )
+            or any(
+                scene["reviewer"] == r["reviewer"]
+                for r in answers["jobs"].values()
+                if verdict(r) == "pass"
+            )
         ):
             blocked = max(blocked, 1)
     if not blocked:
@@ -177,7 +189,26 @@ def check_stage(phase, views, cache):
             print(
                 f"Photo {i} · {coverage['pixels']} exposed pixels · wall gaps {coverage['wallGaps']}"
             )
-        token = digest([seal(v, phase), images, jobs, coverage])
+        if coverage and coverage["profileErrors"]:
+            print(f"Photo {i} · photo profile errors {coverage['profileErrors']}")
+        references = {}
+        if phase == "shell":
+            for ref in v.get("reference_photos", []):
+                name = f"photo-{ref}.webp"
+                shutil.copy(OUT / f"photos/1018-{ref:02}.webp", folder / name)
+                references[name] = fingerprint(folder / name)
+        token = digest(
+            [
+                seal(v, phase),
+                images,
+                jobs,
+                coverage,
+                references,
+                v.get("photo_constraints"),
+                v.get("wall_profiles"),
+                v.get("beam_edges"),
+            ]
+        )
         work = folder / token
         work.mkdir(exist_ok=True)
         packet = {
@@ -220,6 +251,12 @@ def check_stage(phase, views, cache):
                     "token": scene_token,
                     "images": images,
                     "objects": v["objects"],
+                    "instructions": "Use the source photo to check for missing pieces, invented pieces and incorrect relationships. Challenge every object. Revise the source inventory if needed.",
+                    "requiredEvidence": list(CHECKS),
+                    "referenceImages": references,
+                    "beamEdges": v.get("beam_edges", []),
+                    "wallProfiles": v.get("wall_profiles", []),
+                    "photoConstraints": v.get("photo_constraints", []),
                     "pose": v["pose"],
                 },
             )

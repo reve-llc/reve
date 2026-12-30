@@ -5,8 +5,9 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from geometry import read, save
 from metrics import photo
+from perspective import project
 from scene import digest
-from shell_reviewer import review
+from shell_reviewer import KINDS, review
 from visual_review import fingerprint
 
 PROMPT = """Stage 1 ONLY. Build the visible structural shell in the attached photo. No tools or files.
@@ -19,7 +20,19 @@ The wall runs MUST be fully covered. Each is [normal axis, plane, start, end alo
 axis, bottom, top]. Pose [x,y,z,yaw,pitch,vertical FOV,roll] uses radians, looking down -Z at
 zero yaw and toward +X at positive yaw. Transform [x,baseY,z,width,height,depth,yaw,roll] uses
 metres and DEGREES with box centered at x,baseY+height/2,z. Rotate around local Z then world Y.
-Use kind panel for walls, roof for ceiling, beam for structural timber, box otherwise.
+Use kind panel for walls, roof for ceiling, beam for structural timber, gable for a triangular wall end, box otherwise.
+A gable is a right triangular prism with its high end at local -X and low end at +X.
+Fit both ends to the adjoining roof. Avoid hidden gaps between rafters.
+Projected wall run ends are pixel coordinates [left/start bottom, end bottom] in run order.
+Treat runs as minimum coverage, not the full layout. Include internal dividing walls between
+doors. Trace each change of wall direction, including wall ends near the camera. Distinguish
+a narrow exposed edge from a freestanding wall. Respect open floor space and sightlines.
+Respect the measured image spans in wall_profiles [label, pixel y, first x, last x, visible
+normal axis or floor or overhead]. Keep the indicated surface foremost across the entire span.
+Each beam_edges row gives [pixel x, tolerance, lower edge pixel ys].
+Match one distinct visible beam per y at that column, in order.
+Where a wall turns, connect both faces at the same corner. The floor surface is baseY + height.
+Check the roof meets the wall tops and close gables. Use a unique short owner ID per object.
 """
 
 
@@ -41,7 +54,10 @@ def build(view, source, directory, mode, workers):
         (
             (key, row)
             for key, row in view["objects"].items()
-            if row[0] in ("panel", "box") and row[5] < 0.2 and min(row[4], row[6]) > 1
+            if row[0] in ("panel", "box")
+            and row[5] < min(row[4], row[6])
+            and min(row[4], row[6]) > 1
+            and not row[8]
         ),
         key=lambda pair: (pair[0].endswith(".floor"), pair[1][4] * pair[1][6]),
     )
@@ -54,15 +70,32 @@ def build(view, source, directory, mode, workers):
         "bounds": [x - w / 2, x + w / 2, z - d / 2, z + d / 2],
         "floor_top": y + h,
         "wall_runs": view["wall_runs"],
+        "beam_edges": view.get("beam_edges", []),
+        "wall_profiles": view.get("wall_profiles", []),
+        "photo_constraints": view.get("photo_constraints", []),
         "pose": view["pose"],
     }
+    survey["projected_run_ends"] = [
+        project(
+            view["pose"],
+            photo(view["photo"]).shape,
+            [
+                [plane, bottom, t] if axis == "x" else [t, bottom, plane]
+                for t in (start, end)
+            ],
+        )
+        .round()
+        .astype(int)
+        .tolist()
+        for axis, plane, start, end, bottom, _ in view["wall_runs"]
+    ]
     text = {"type": "string"}
 
     def call(instruction, context, geometry):
         fields = {
             "owner": text,
             "description": text,
-            "kind": {"type": "string", "enum": ["box", "beam", "panel", "roof"]},
+            "kind": {"type": "string", "enum": KINDS},
         }
         if geometry:
             fields["transform"] = {"type": "array", "items": {"type": "number"}}
@@ -129,4 +162,13 @@ def build(view, source, directory, mode, workers):
     return {
         k: view[k]
         for k in ("photo", "room", "pose", "wall_runs", "exterior", "phase", "round")
-    } | {"objects": objects, "parents": {}, "marks": [], "discovery": True}
+    } | {
+        "reference_photos": view.get("reference_photos", []),
+        "photo_constraints": view.get("photo_constraints", []),
+        "beam_edges": view.get("beam_edges", []),
+        "wall_profiles": view.get("wall_profiles", []),
+        "objects": objects,
+        "parents": {},
+        "marks": [],
+        "discovery": True,
+    }

@@ -10,6 +10,7 @@ from geometry_first import independent, run
 from geometry_quality import physical_errors
 from geometry_stages import assess, require_previous, seal
 from object_agent import PHASES, Coordinator, activate, observations
+from perspective import fit_camera
 
 
 class Stages(unittest.TestCase):
@@ -65,6 +66,17 @@ class Stages(unittest.TestCase):
         with self.assertRaises(ValueError):
             c.accept(a, 5)
 
+    def test_fit_camera_only_once_and_respect_locked_survey(self):
+        with (
+            tempfile.TemporaryDirectory() as path,
+            patch("geometry_first.fit_camera", wraps=fit_camera) as fit,
+        ):
+            view = independent(4, 2, Path(path))
+            fit.assert_not_called()
+            self.assertEqual(view["pose"], observations(4)["pose"])
+            independent(7, 2, Path(path))
+            fit.assert_called_once()
+
     def test_shell_gate_precedes_cache_and_review_is_piece_specific(self):
         with tempfile.TemporaryDirectory() as path:
             folder = Path(path)
@@ -98,6 +110,12 @@ class Stages(unittest.TestCase):
             self.assertEqual(assess(view, jobs, "current", packet), 1)
             self.assertNotIn("shell", view["accepted"])
             packet["scene"] = answer | {"reviewer": "scene"}
+            self.assertEqual(assess(view, jobs, "current", packet), 1)
+            packet["scene"].update(
+                missing="Checked walls",
+                invented="Checked roof",
+                relationships="Checked junctions",
+            )
             self.assertEqual(assess(view, jobs, "current", packet), 0)
             require_previous(view, "openings", 4)
             view["objects"]["main.floor"][1] += 0.15

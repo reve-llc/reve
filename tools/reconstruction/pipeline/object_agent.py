@@ -108,6 +108,10 @@ def observations(i):
         )
     return {
         "photo": i,
+        "beam_edges": phases.get("beam_edges", []),
+        "wall_profiles": phases.get("wall_profiles", []),
+        "reference_photos": phases.get("reference_photos", []),
+        "photo_constraints": phases.get("photo_constraints", []),
         "wall_runs": phases.get("wall_runs", []),
         "exterior": phases.get("exterior", False),
         "shell_landmarks": phases["shell_landmarks"],

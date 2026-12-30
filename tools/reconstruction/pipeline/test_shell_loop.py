@@ -5,16 +5,22 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import numpy as np
 from shell_build import build
 from shell_loop import check_geometry, check_reply, run_loop
+from shell_reviewer import CHECKS
 from shell_trial import compare
 
 
 def reply(key, iteration, edits=(), decision="pass"):
     return {
+        **({k: "Independent visual evidence" for k in CHECKS} if key is None else {}),
         "reviewer": f"review-{key}-{iteration}",
         "decision": "fix" if edits else decision,
-        "changes": [{"owner": k, "transform": row} for k, row in edits],
+        "changes": [
+            {"owner": k, "action": "update", "kind": "keep", "transform": row}
+            for k, row in edits
+        ],
         "evidence": "Synthetic contact check",
     }
 
@@ -50,7 +56,10 @@ class ShellLoop(unittest.TestCase):
                 },
             )
         )
-        self.unsafe = self.enterContext(patch("shell_loop.unsafe", return_value=None))
+        self.coverage = {"pixels": 0, "wallGaps": [], "profileErrors": []}
+        self.inspect = self.enterContext(
+            patch("shell_loop.inspect_shell", return_value=self.coverage)
+        )
 
     def capture(self, view, folder):
         path = self.folder / str(view["objects"]["wall"][1])
@@ -79,10 +88,30 @@ class ShellLoop(unittest.TestCase):
             }
 
         before = jobs(0.014)
-        check_geometry(before, jobs(0.014), before)
+        check_geometry(before, jobs(0.014))
+        turned = jobs(0.014)
+        turned["wall"]["geometry"][7] = -2.5
+        check_geometry(before, turned)
+        turned["wall"]["geometry"][1] += 5
+        with self.assertRaisesRegex(ValueError, "lost flush contact"):
+            check_geometry(before, turned)
         for base in (-0.036, 0.064):
             with self.assertRaisesRegex(ValueError, "lost flush contact"):
-                check_geometry(before, jobs(base), before)
+                check_geometry(before, jobs(base))
+
+    def test_survey_beam_must_stay_seated_at_both_ends(self):
+        def jobs(yaw):
+            return {
+                k: {"geometry": row, "flags": [], "visible": [], "scores": None}
+                for k, row in {
+                    "C01": ["roof", 0, 3, 0, 6, 0.1, 1, 0, 0],
+                    "L15": ["beam", 0, 2.9, 0, 5, 0.1, 0.1, yaw, 0],
+                }.items()
+            }
+
+        check_geometry(jobs(0), jobs(2.5))
+        with self.assertRaisesRegex(ValueError, "L15 detached"):
+            check_geometry(jobs(0), jobs(45))
 
     def test_change_returns_to_affected_objects_then_scene(self):
         def review(v, jobs, key, rejection, images, directory, n):
@@ -127,7 +156,7 @@ class ShellLoop(unittest.TestCase):
                 n,
                 [
                     ("wall", [0.1, 0, 0, 1, 1, 1, 0, 0]),
-                    ("post", [1, 0, 0, 0.1, 1, 1, 0, 0]),
+                    ("post", [1, 0, 0, 1, 1, 1, 0, 0]),
                 ],
             )
 
@@ -137,8 +166,32 @@ class ShellLoop(unittest.TestCase):
         self.assertEqual(sum("rejected" in w for w in result["history"]), 5)
         self.assertEqual(result["scene"]["decision"], "blocked")
 
+    def test_partial_repair_can_close_holes_but_never_move_or_approve_them(self):
+        def mask(v):
+            offset = v["objects"]["wall"][1]
+            return np.array([offset != 2, offset == 0, offset == 2])
+
+        self.inspect.side_effect = lambda v: (
+            self.coverage | {"pixels": int(mask(v).sum())}
+        )
+
+        def review(v, jobs, key, rejection, images, directory, n):
+            return reply(
+                key, n, [("wall", [n + 1, 0, 0, 1, 1, 1, 0, 0])] if n < 2 else []
+            )
+
+        with patch(
+            "shell_loop.render_shell", side_effect=lambda v: (None, None, mask(v))
+        ):
+            result = self.trial(review, "whole")
+        self.assertEqual(result["objects"]["wall"][1], 1)
+        self.assertEqual(result["coverage"]["pixels"], 1)
+        self.assertFalse(result["verified"])
+
     def test_hole_cannot_be_cleared_by_pass_on_unchanged_render(self):
-        self.unsafe.side_effect = lambda v: "gap" if v["objects"]["wall"][1] else None
+        self.inspect.side_effect = lambda v: (
+            self.coverage | {"pixels": int(bool(v["objects"]["wall"][1]))}
+        )
 
         def review(v, jobs, key, rejection, images, directory, n):
             return reply(
@@ -157,6 +210,141 @@ class ShellLoop(unittest.TestCase):
             check_reply(change | {"decision": "pass"}, ["post"])
         with self.assertRaisesRegex(ValueError, "fresh"):
             self.trial(lambda *args: reply("same", 0))
+
+    def test_object_can_move_and_shrink_without_magnitude_cap(self):
+        def review(v, jobs, key, rejection, images, directory, n):
+            return reply(
+                key,
+                n,
+                [("wall", [2.5, 0, 0, 0.05, 3, 1, 0, 0])]
+                if key == "wall" and n == 0
+                else [],
+            )
+
+        result = self.trial(review)
+        self.assertTrue(result["verified"])
+        self.assertEqual(result["objects"]["wall"][1:6], [2.5, 0, 0, 0.05, 3])
+        before = {"wall": {"visible": [1], "flags": [], "scores": {"iou": 1}}}
+        after = {"wall": {"visible": [1], "flags": [], "scores": {"iou": 0}}}
+        for job in (before, after):
+            job["wall"]["geometry"] = self.view["objects"]["wall"]
+        check_geometry(before, after)
+
+    def test_scene_can_split_merge_and_revisit_new_parts_and_old_contacts(self):
+        def review(v, jobs, key, rejection, images, directory, n):
+            answer = reply(key, n)
+            if not key and n in (1, 3):
+                drop, add = (
+                    (["post"], ["left", "right"])
+                    if n == 1
+                    else (["left", "right"], ["return"])
+                )
+                answer["decision"] = "fix"
+                answer["changes"] = [
+                    *[
+                        {
+                            "action": "remove",
+                            "kind": "keep",
+                            "owner": k,
+                            "transform": [],
+                        }
+                        for k in drop
+                    ],
+                    *[
+                        {
+                            "action": "add",
+                            "kind": "panel",
+                            "owner": k,
+                            "transform": [1 + i, 0, 0, 1, 1, 1, 0, 0],
+                        }
+                        for i, k in enumerate(add)
+                    ],
+                ]
+            return answer
+
+        result = self.trial(review)
+        self.assertTrue(result["verified"])
+        self.assertEqual(result["history"][1]["recheck"], ["left", "right", "wall"])
+        self.assertEqual(result["history"][3]["recheck"], ["return", "wall"])
+        self.assertEqual(result["added"], ["return"])
+        self.assertEqual(result["removed"], ["post"])
+        self.assertEqual(set(result["pieces"]), set(result["objects"]))
+
+    def test_piece_may_remove_itself_but_cannot_add_other_objects(self):
+        def review(v, jobs, key, rejection, images, directory, n):
+            answer = reply(key, n)
+            if key == "post":
+                answer.update(
+                    decision="fix",
+                    changes=[
+                        {
+                            "owner": key,
+                            "action": "remove",
+                            "kind": "keep",
+                            "transform": [],
+                        }
+                    ],
+                )
+            return answer
+
+        result = self.trial(review)
+        self.assertEqual(result["removed"], ["post"])
+        self.assertTrue(result["verified"])
+        answer = reply("wall", 0, [("extra", [1, 0, 0, 1, 1, 1, 0, 0])])
+        answer["changes"][0].update(action="add", kind="panel")
+        with self.assertRaisesRegex(ValueError, "scene reviewer"):
+            check_reply(answer, ["wall"])
+
+    def test_scene_requires_all_photo_checks_and_no_wall_profile_regression(self):
+        with self.assertRaisesRegex(ValueError, "photo checks"):
+            check_reply(reply(None, 0) | {"invented": " "}, ["wall"], scene=True)
+        issue = {"label": "partition", "pixels": 1}
+        self.inspect.side_effect = lambda v: (
+            self.coverage
+            | {"profileErrors": [issue] if v["objects"]["wall"][1] else []}
+        )
+
+        def review(v, jobs, key, rejection, images, directory, n):
+            return reply(key, n, [("wall", [2, 0, 0, 1, 1, 1, 0, 0])] if not n else [])
+
+        result = self.trial(review, "whole")
+        self.assertFalse(result["verified"])
+        self.assertEqual(result["objects"], self.view["objects"])
+        self.assertIn("partition", result["history"][0]["rejected"][0][1])
+
+    def test_prevent_repeated_round_trip_even_if_reviewer_renames_the_piece(self):
+        def review(v, jobs, key, rejection, images, directory, n):
+            answer = reply(key, n)
+            if n == 1:
+                answer.update(
+                    decision="fix",
+                    changes=[
+                        {
+                            "owner": "cross",
+                            "action": "remove",
+                            "kind": "keep",
+                            "transform": [],
+                        }
+                    ],
+                )
+            if n in (0, 2):
+                answer.update(
+                    decision="fix",
+                    changes=[
+                        {
+                            "owner": "cross" if not n else "alias",
+                            "action": "add",
+                            "kind": "panel",
+                            "transform": [5, 0, 0, 1, 1, 1, 0, 0],
+                        }
+                    ],
+                )
+            return answer
+
+        result = self.trial(review, "whole")
+        self.assertFalse(result["verified"])
+        self.assertEqual(result["objects"], self.view["objects"])
+        self.assertIn("already led back", result["history"][2]["rejected"][0][1])
 
     def test_blind_votes_reverse_order_and_are_bound_to_images(self):
         for mode in ("split", "whole"):

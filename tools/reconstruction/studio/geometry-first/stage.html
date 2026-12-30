@@ -191,12 +191,14 @@
           $("#coverage").textContent = [
             c.pixels.toLocaleString() + " exposed pixels",
             c.wallGaps.length + " wall gaps",
+            ...(c.profileErrors?.map((issue) => issue.label + " mismatch") ??
+              []),
             ...(c.skyPixels
               ? [c.skyPixels.toLocaleString() + " sky pixels"]
               : []),
           ].join(" · ");
           $("#coverage").dataset.gaps = String(
-            Boolean(c.pixels || c.wallGaps.length),
+            Boolean(c.pixels || c.wallGaps.length || c.profileErrors?.length),
           );
           $("#walls").disabled = !jobs.some(
             ([, j]) => j.owner.startsWith("shell.") && j.visible.length,

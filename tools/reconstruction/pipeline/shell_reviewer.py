@@ -7,9 +7,12 @@ import tempfile
 import time
 from pathlib import Path
 
-from geometry import read, save
+from geometry import OUT, read, save
 from metrics import photo
 from scene import digest
+
+CHECKS = ("missing", "invented", "relationships")
+KINDS = ["box", "beam", "panel", "roof", "gable"]
 
 SCHEMA = {
     "type": "object",
@@ -22,15 +25,23 @@ SCHEMA = {
             "type": "array",
             "items": {
                 "type": "object",
-                "required": ["owner", "transform"],
+                "required": ["action", "owner", "kind", "transform"],
                 "additionalProperties": False,
                 "properties": {
+                    "action": {"type": "string", "enum": ["update", "add", "remove"]},
+                    "kind": {"type": "string", "enum": ["keep", *KINDS]},
                     "owner": {"type": "string"},
                     "transform": {"type": "array", "items": {"type": "number"}},
                 },
             },
         },
     },
+}
+
+
+SCENE_SCHEMA = SCHEMA | {
+    "required": [*SCHEMA["required"], *CHECKS],
+    "properties": SCHEMA["properties"] | {k: {"type": "string"} for k in CHECKS},
 }
 
 
@@ -56,31 +67,62 @@ def request(view, jobs, target, last_rejection):
         "inventory": inventory,
         "pose": view["pose"],
         "wall_runs": view["wall_runs"],
+        "beam_edges": view.get("beam_edges", []),
+        "wall_profiles": view.get("wall_profiles", []),
+        "profile_errors": view.get("profile_errors", []),
+        "slab_top_y": {
+            k: round(g[2] + g[5], 6)
+            for k, (g, _) in inventory.items()
+            if g[0] in ("panel", "box")
+            and not g[8]
+            and g[5] < min(g[4], g[6])
+            and min(g[4], g[6]) > 1
+        },
+        "coverage_faults": view.get("coverage_faults"),
+        "photo_constraints": view.get("photo_constraints", []),
         "flags": {k: jobs[k]["flags"] for k in editable if jobs[k]["flags"]},
         "last_rejection": last_rejection,
     }
 
 
-PROMPT = """You review and correct one Stage 1 structural render. Image 1 is the source photograph.
-Image 2 is the current neutral render. Use only the attached images and JSON. No tools or files.
-Object scope: review exactly the one editable piece, including its joins. Other objects are
-read-only references. Scene scope: review the entire assembled image, ONLY the listed pieces,
-including relative positions, scale, missing contacts, intersections, slopes and perspective.
-Ignore later objects and finishes. Doors, windows and passages are deliberately solid wall.
-Keep camera, object identities, construction and inventory unchanged. Never cut openings.
-Inventory values are [geometry, visible bounding box]. Boxes use x1,y1,x2,y2 on a 400x300 grid,
-empty for hidden pieces. Geometry is [kind,x,baseY,z,width,height,depth,yaw,roll], metres,
-+Y up, local Z roll then Y yaw in degrees. Pose is XYZ,yaw,pitch,vertical FOV,roll in radians,
-looking toward -Z at zero yaw, positive yaw looks toward +X. Wall runs are [normal axis,
-plane, horizontal start, end, bottom, top]. Preserve continuity and structural supports.
-Check visible geometry, not a pixel-perfect match to noisy image edges. Inspect the actual
-line of each joint. Pass small differences consistent with uncertainty. Report concise
-concrete visual evidence. Pass with empty changes only when the assigned scope
-is sound. For concealed parts check support geometry and explain uncertainty. If you spot a
-defect, fix it yourself in this same response. Return fix with the smallest justified changes,
-one absolute eight-number transform WITHOUT kind per edited owner. A scene fix may coordinate
-several listed objects. Preserve good edges. Avoid speculative movement. If the correction is
-outside scope or unsafe, return blocked with evidence and no changes. Never approve your own fix.
+PROMPT = """Inspect the ORIGINAL PHOTO first, then the current neutral 3D render. Use only
+the attached images and JSON. Any photos after the render are reference views of the
+same room. Use these to verify continuity, depth and occlusion. Only image 1 defines the view. No tools or files. The model is a hypothesis. Challenge the existence,
+identity, orientation, location and size of every assigned piece against the photograph.
+Stage 1 only. Preserve the fixed camera. Fill doors, windows and glass with continuous wall.
+Use their edges as landmarks. Ignore furniture, fixtures, finishes, stairs and reflections.
+Object scope: edit or remove only your assigned piece. Flag necessary joint changes as blocked.
+Scene scope: independently trace the structure from the photograph. Compare in both directions.
+Report separate, localized evidence in all three fields, even if clear:
+missing: which photo surfaces or boundaries are absent? Follow each partition BETWEEN doorways.
+invented: which rendered walls, projections, posts or beams lack photo support? A thin exposed
+edge does not establish a broad wall sticking out onto the floor. Check the sightline behind it.
+relationships: compare corner positions, front/back ordering, relative widths, joins, roof
+slopes and floor contacts. Check every repeated member and actual projected edge. Give pixel
+locations in the original images. Fix the clearest independently repairable defect first.
+Do not require a solution to the entire room in one turn. When a change is supported,
+return fix for that one area yourself even if other issues remain. A fresh full image
+inspection follows each repair. Prioritize wall layout over rafters and small details.
+A continuous shell, matching annotation or plausible support alone cannot justify a pass.
+Scene fixes may add missing pieces, remove invented ones and change kind or dimensions freely.
+Split or merge by removing obsolete pieces and adding replacements together in one transaction.
+Keep IDs on retained parts. Use a fresh short ID for each addition. Actions: update with kind
+keep or a new kind, add with explicit kind, remove with kind keep and an empty transform.
+For every update or addition give an absolute [x,baseY,z,width,height,depth,yaw,roll] in
+metres and degrees. Rotate about local Z then world Y around (x,baseY+height/2,z). Slab top
+is baseY+height. Pose is XYZ,yaw,pitch,vertical FOV,roll in radians, +Y up, looking toward -Z
+at zero yaw and +X at positive yaw. Inventory is [geometry including kind, projected box
+x1,y1,x2,y2 on 400x300 grid], empty for hidden parts. Wall runs [normal axis,plane,start,end,
+bottom,top] must stay covered. Wall profiles are native photo [label,y,xStart,xEnd,normal
+axis] spans. A wall with normal Z spans X. Overhead means a roof or beam. Floor means the
+upper face of a floor slab. Each beam_edges row gives [pixel x, tolerance, lower edge pixel ys].
+Match one distinct visible beam per y at that column, in order.
+A gable is a triangular prism with the high end at local -X and low end at +X.
+Preserve every passing span. Use slab_top_y for floor contact. First close exposed roof
+and wall gaps at the locations supplied in coverage_faults. Correct the responsible plane
+or joint. Never hide gaps behind unrelated geometry. Preserve good joins and sightlines.
+Only block if no safe partial correction can be made. Include all unresolved issues in evidence.
+Pass with empty changes only if no discrepancies remain. Never approve your own fix.
 """
 
 
@@ -128,7 +170,14 @@ def dispatch(view, jobs, target, rejection, images, directory, iteration):
     from visual_review import fingerprint
 
     packet = request(view, jobs, target, rejection)
-    identity = digest([PROMPT, packet, iteration, [fingerprint(p) for p in images]])
+    if not target:
+        references = view.get("reference_photos", [])
+        packet["reference_photos"] = references
+        images = [*images, *[OUT / f"photos/1018-{i:02}.webp" for i in references]]
+    schema = SCHEMA if target else SCENE_SCHEMA
+    identity = digest(
+        [PROMPT, schema, packet, iteration, [fingerprint(p) for p in images]]
+    )
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / f"{identity}.json"
     if path.is_file():
@@ -136,7 +185,7 @@ def dispatch(view, jobs, target, rejection, images, directory, iteration):
         if cached["identity"] != identity:
             raise ValueError("Review input mismatch")
         return cached["answer"]
-    answer = review(packet, images)
+    answer = review(packet, images, PROMPT, schema)
     save(path, {"identity": identity, "answer": answer})
     print(
         f"Photo {view['photo']} · {target or 'scene'} · {answer['decision']} · {answer['seconds']} s",
