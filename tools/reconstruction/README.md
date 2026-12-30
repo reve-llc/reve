@@ -54,6 +54,8 @@ Use the **High end** and **Low end** links to inspect the supports of any slopin
 
 For photos 07 and 10, select **Entrance landing** to compare the top and foot of the raised floor against both renders. **Entrance landing front** compares the depth ranges implied by the two views. An unresolved difference holds Stage 1 even when both sets of local measurements pass.
 
+In **04 / Dining**, select **Bench shoulder above office** to inspect the sloping edge, then **Bench wall facing the entrance** to follow the vertical to the skirting. The shell check also casts rays 12 cm above and below every interior camera. Open edges in either view count as wall gaps even if the source view is completely covered.
+
 Stage 1 checks the cameras together after fitting the structural surfaces, before dispatching visual reviews. Open **Cross-calibration** in the viewer to compare native photo crops. Each square marks the recorded uncertainty. Orange dots show the best common point projected through the current cameras. Teal dots show a rejected trial. A mismatch can come from a mistaken correspondence. Verify the same physical feature in each original before changing a camera.
 
 The [camera checkpoint](skills/geometry-first/SKILL.md#return-to-camera-calibration) reopens the affected views when two independent features disagree or when three different corrections fail to reconcile a shared structure. A fresh fit has to pass withheld observations and a full shell refit. Rejected poses remain separate from the current model under `.work/geometry-first/calibration/`. The original comparison stays unchanged.

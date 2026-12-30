@@ -16,6 +16,7 @@
   photos: {4: [701, 478, 3], 7: [649, 392, 3]}
 - label: Bench wall foot by skirting
   group: skirting
+  corner: Bench wall facing the entrance
   check_only: true
   photos: {4: [673, 556, 3], 7: [587, 576, 3]}
 - label: Oven tower upper right

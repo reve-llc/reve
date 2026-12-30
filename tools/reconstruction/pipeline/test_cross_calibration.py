@@ -176,6 +176,25 @@ class CrossCalibration(unittest.TestCase):
         self.assertTrue(assess(view, {}, "v", answers, coverage, camera_hold=True))
         self.assertNotIn("shell", view["accepted"])
 
+    def test_a_foot_must_belong_to_the_measured_wall_edge(self):
+        views = {i: observations(i) for i in (4, 7, 8, 10, 12, 13)}
+        link = next(link for link in read_links(views) if "corner" in link)
+        self.assertFalse(check_links(views, [link])[4][0]["conflict"])
+        trace = next(
+            t for t in views[4]["shared_traces"] if t["label"] == link["corner"]
+        )
+        # The old trace follows the office side. Even an exact cross-view
+        # match of the foot cannot repair a mislabeled local vertical.
+        trace["samples"] = [[665, 350, 2], [665, 430, 2], [664, 540, 3]]
+        for checks in check_links(views, [link]).values():
+            if checks:
+                self.assertTrue(checks[0]["conflict"])
+                self.assertEqual(checks[0]["cornerMismatch"], [4])
+        trace["samples"] = [[675, 350, 2]]
+        self.assertTrue(check_links(views, [link])[4][0]["conflict"])
+        with self.assertRaisesRegex(ValueError, "Invalid corner witness"):
+            check_links(views, [link | {"check_only": False}])
+
     def test_actual_photographs_have_independent_checks(self):
         views = {i: observations(i) for i in (4, 7, 8, 10, 12, 13)}
         links = read_links(views)

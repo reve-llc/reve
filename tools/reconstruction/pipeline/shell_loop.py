@@ -225,7 +225,9 @@ def coverage_faults(result):
         problems.append(
             f"{result['pixels']} exposed pixels in {result.get('regions', [])[:8]} "
             f"(x, y, width, height, area), wall gaps {result['wallGaps'][:8]} "
-            "(axis, plane, start, end, first uncovered height)"
+            "(axis, plane, start, end, first uncovered height). A gap with "
+            "offsetY is visible from a camera shifted vertically by that many "
+            "metres. Check the wall behind the photographed edge."
         )
     return "\n".join(problems) or None
 

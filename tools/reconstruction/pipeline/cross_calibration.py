@@ -99,6 +99,29 @@ def check_links(views, links):
     for link in links:
         marks = link["photos"]
         point, ok = triangulate(poses, marks, shapes)
+        # An independently marked foot must continue the same vertical.
+        # This is a check only. Do not use the foot to drive the line fit.
+        mismatched = []
+        if corner := link.get("corner"):
+            for i, mark in marks.items():
+                trace = next(
+                    (
+                        t
+                        for t in views[i]["shared_traces"]
+                        if t["label"] == corner and t["kind"] == "corner"
+                    ),
+                    None,
+                )
+                if trace is None or not link.get("check_only"):
+                    raise ValueError(
+                        f"Invalid corner witness for {corner} in photo {i}"
+                    )
+                samples = trace["samples"]
+                extended = trace | {"samples": [*samples, mark]}
+                if len({row[1] for row in samples}) < 2 or camera_errors(
+                    views[i] | {"shared_traces": [extended]}
+                ):
+                    mismatched.append(i)
         for i, (x, y, t) in marks.items():
             uv = project(poses[i], shapes[i], point) if point is not None else None
             checks[i].append(
@@ -109,7 +132,8 @@ def check_links(views, links):
                     "peers": sorted(marks.keys() - {i}),
                     "sample": [x, y, t],
                     "projected": uv.round(2).tolist() if uv is not None else None,
-                    "conflict": not ok,
+                    "conflict": not ok or bool(mismatched),
+                    **({"cornerMismatch": mismatched} if mismatched else {}),
                 }
             )
     return checks

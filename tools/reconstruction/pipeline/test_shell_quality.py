@@ -808,6 +808,39 @@ class ShellQuality(unittest.TestCase):
         labels = [e["label"] for e in inspect_shell(view)["profileErrors"]]
         self.assertIn("WC base beside floor at row 655", labels)
 
+    def test_diagonal_face_can_cross_several_surfaces_but_not_a_hole(self):
+        from shell_quality import face_edges
+
+        ids = np.array([[1, 1, 3, 3], [2, 2, 2, 3]])
+        view = {
+            "objects": {"roof": [], "rafter": [], "wall": []},
+            "face_edges": [["slope", None, "wall", 0, [[2, 0], [3, 1]]]],
+        }
+        errors, edges = face_edges(ids, view)
+        self.assertFalse(errors)
+        self.assertEqual(edges["slope"]["owners"], ["wall"])
+        for invalid in (0, 3):
+            ids[1, 2] = invalid
+            self.assertEqual(face_edges(ids, view)[0][0]["label"], "slope at row 1")
+
+    def test_dining_partition_matches_both_edges_down_to_the_skirting(self):
+        view = activate(observations(4), {}, "shell")
+        c = inspect_shell(view)
+        samples = c["faceEdges"]["Bench shoulder above office"]["samples"]
+        self.assertEqual(len(samples), 9)
+        self.assertTrue(all(abs(u - x) <= 2 for x, _, u, _ in samples))
+        for trace in c["sharedTraces"]:
+            self.assertGreaterEqual(len(trace["samples"]), 3)
+            for x, _, tolerance, u, seen in trace["samples"]:
+                self.assertTrue(seen)
+                self.assertLessEqual(abs(x - u), tolerance)
+        # Replaying the previous camera shifts both wall faces by one
+        # thickness. Coverage still looks plausible in isolation.
+        view["pose"][2] += 0.177
+        labels = {r["label"] for r in inspect_shell(view)["profileErrors"]}
+        self.assertIn("Bench wall facing the office", labels)
+        self.assertIn("Bench wall facing the entrance", labels)
+
     def test_face_edges_require_one_transition_per_row(self):
         from shell_quality import face_edges
 
@@ -911,6 +944,8 @@ class ShellQuality(unittest.TestCase):
         view = activate(observations(4), {}, "shell")
         self.assertFalse(inspect_shell(view)["profileErrors"])
         # The old corner met both broad face checks despite a 13 px offset.
+        # Replay that camera as well as the original recess.
+        view["pose"] = initial([6.24, 1.34, 6.614, 8.58298, 1.11685, 2.19694, 74.622])
         view["objects"]["view10.consolewall"] = [
             "panel",
             12.17,
@@ -930,13 +965,14 @@ class ShellQuality(unittest.TestCase):
     def test_dining_rejects_phantom_pier_and_missing_partition_even_without_holes(self):
         view = activate(observations(4), {}, "shell")
         self.assertFalse(inspect_shell(view)["profileErrors"])
-        # Both the original projection and its replacement by a thin post are wrong.
+        # Keep both false piers at their original depth relative to the
+        # lens after the Dining survey moved by one wall thickness.
         for width in (1.02, 0.16):
             view["objects"]["phantom"] = [
                 "panel",
                 11.28,
                 0.11,
-                3.52,
+                3.52 - 0.177,
                 width,
                 3.91,
                 0.1,
@@ -1361,12 +1397,28 @@ class ShellQuality(unittest.TestCase):
             "Roof over office return", [e["label"] for e in report["profileErrors"]]
         )
 
+    def test_recess_behind_office_wall_must_close_at_adjacent_heights(self):
+        view = activate(observations(4), {}, "shell")
+        self.assertFalse(inspect_shell(view)["wallGaps"])
+        # Restore both the incomplete wall and its old declared extent.
+        # The source view and every declared wall run still look closed.
+        view["objects"]["shell.entryCorner"][3:5] = [-0.245, 1.07]
+        view["wall_runs"][-1][2] = -0.78
+        self.assertFalse(wall_gaps(view["objects"], view["wall_runs"]))
+        pose = list(view["pose"])
+        c = inspect_shell(view)
+        self.assertEqual(view["pose"], pose)
+        self.assertEqual(c["pixels"], 0)
+        self.assertEqual(c["wallGaps"][0]["offsetY"], 0.12)
+        self.assertGreater(c["wallGaps"][0]["pixels"], 0)
+        self.assert_blocked(view)
+
     def test_exposed_pixel_blocks_even_with_complete_walls(self):
         view = activate(observations(4), {}, "shell")
         roof = view["objects"].pop("main.roof1")
         self.assertTrue(wall_gaps(view["objects"], view["wall_runs"]))
         # Open the ceiling near the camera while retaining the bench gable seat.
-        roof[3] -= 4
+        roof[3] -= 4.3
         view["objects"]["main.roof1"] = roof
         self.assertFalse(wall_gaps(view["objects"], view["wall_runs"]))
         self.assertGreater(inspect_shell(view)["pixels"], 0)

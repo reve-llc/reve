@@ -857,7 +857,12 @@ def face_edges(ids, view):
                 raise ValueError(f"Invalid face edge pixel for {label}")
             line = ids[y]
             after = line == numbers.get(right, -1)
-            edges = np.flatnonzero((line[:-1] == numbers.get(left, -1)) & after[1:]) + 1
+            # A diagonal silhouette can cross several rafters and the roof.
+            # Require a visible surface on the other side, never empty space.
+            before = (
+                (line > 0) & ~after if left is None else line == numbers.get(left, -1)
+            )
+            edges = np.flatnonzero(before[:-1] & after[1:]) + 1
             hits = edges[abs(edges - x) <= tolerance]
             actual = last = None
             if len(hits) == 1:
@@ -875,7 +880,7 @@ def face_edges(ids, view):
                 )
             samples.append([x, y, actual, last])
         measured[label] = {
-            "owners": [left, right],
+            "owners": [right] if left is None else [left, right],
             "tolerance": tolerance,
             "samples": samples,
         }
@@ -1261,6 +1266,29 @@ def render_shell(view):
     return camera, ids, missing
 
 
+def hidden_gaps(camera, view):
+    """Check indoor coverage from nearby heights without changing the survey."""
+    if view.get("exterior"):
+        return []
+    # Keep the original native rays and first hits intact for profile checks.
+    probe = copy(camera)
+    probe.origins = camera.origins.copy()
+    gaps = []
+    for dy in (-0.12, 0.12):
+        probe.origins[:, 1] = camera.origins[:, 1] + dy
+        missing = probe.render(view["objects"]) == 0
+        if missing.any():
+            _, _, stats, _ = cv.connectedComponentsWithStats(missing.astype("uint8"))
+            gaps.append(
+                {
+                    "offsetY": dy,
+                    "pixels": int(missing.sum()),
+                    "regions": stats[1:].tolist(),
+                }
+            )
+    return gaps
+
+
 def inspect_shell(view):
     camera, ids, missing = render_shell(view)
     _, _, stats, _ = cv.connectedComponentsWithStats(missing.astype("uint8"))
@@ -1299,5 +1327,6 @@ def inspect_shell(view):
         **({"beamTraces": measured_edges} if measured_edges else {}),
         "sharedTraces": traces,
         "measuredBeams": measured,
-        "wallGaps": wall_gaps(view["objects"], view.get("wall_runs", [])),
+        "wallGaps": wall_gaps(view["objects"], view.get("wall_runs", []))
+        + hidden_gaps(camera, view),
     }

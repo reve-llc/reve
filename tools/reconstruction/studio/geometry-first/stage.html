@@ -210,6 +210,10 @@
       </details>
       <div id="guideBar" class="bar" hidden>
         <div class="tools">
+          <label id="oldTool" hidden
+            ><input type="checkbox" id="oldView" />Compare with previous
+            model</label
+          >
           <select id="trace" aria-label="Measured edge"></select>
           <label><input id="zoom" type="checkbox" />Zoom to measurement</label>
         </div>
@@ -722,6 +726,24 @@
         );
         $("#zoom").checked = false;
         $("#overlay").src = "photo-" + v.photo + ".webp";
+        $("#oldTool").hidden = !v.previousRender;
+        $("#oldView").checked = false;
+        const original = $("#panes figure:first-child");
+        original.querySelector("figcaption").textContent = "Original";
+        original.querySelector("svg").style.visibility = "";
+        original.querySelector("img").alt = "Source photograph";
+        $("#oldView").onchange = () => {
+          const prior = $("#oldView").checked;
+          const image = original.querySelector("img");
+          image.src = prior ? v.previousRender : "photo-" + v.photo + ".webp";
+          image.alt = prior ? "Previous model" : "Source photograph";
+          original.querySelector("figcaption").textContent = prior
+            ? "Previous model"
+            : "Original";
+          original.querySelector("svg").style.visibility = prior
+            ? "hidden"
+            : "";
+        };
       }
       function drawGuide(svgs) {
         if ($("#guideBar").hidden) return;
@@ -1007,6 +1029,12 @@
             (record.candidate?.length && !record.accepted
               ? " · Teal = rejected trial"
               : "");
+          if (mark.cornerMismatch?.length)
+            $("#cameraNote").textContent +=
+              " · Recheck the vertical leading to this point in photo " +
+              mark.cornerMismatch
+                .map((i) => String(i).padStart(2, "0"))
+                .join(", ");
           for (const i of [v.photo, ...mark.peers]) {
             const {
               size: [w, h],
@@ -1080,6 +1108,16 @@
           $("#coverage").textContent = [
             c.pixels.toLocaleString() + " exposed pixels",
             c.wallGaps.length + " wall gaps",
+            ...c.wallGaps
+              .filter((g) => g.offsetY)
+              .map(
+                (g) =>
+                  g.pixels +
+                  " exposed pixels at camera height " +
+                  (g.offsetY > 0 ? "+" : "−") +
+                  Math.abs(g.offsetY * 100) +
+                  " cm",
+              ),
             (c.detached ?? []).reduce((n, g) => n + g.members.length, 0) +
               " disconnected pieces",
             ...(Object.keys(v.survey.partialBases ?? {}).length

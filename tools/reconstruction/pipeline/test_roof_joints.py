@@ -166,6 +166,22 @@ class RoofJoints(unittest.TestCase):
         self.assertTrue(rafter_fits(rafter, slab))
         self.assertFalse(rafter_fits(rafter, (*slab, 1, 0, 0, -2)))
 
+    def test_dining_shoulder_reaches_the_roof_without_a_free_cap(self):
+        view = activate(observations(4), {}, "shell")
+        o = view["objects"]
+        cap = o["p04.benchCap"]
+        self.assertTrue(seated_face(cap, o["main.roof1"]))
+        for key in ("office.rafter1", "p04.benchShoulder", "entry.tie"):
+            self.assertTrue(contact(tuple(cap), tuple(o[key]))[0], key)
+        self.assertTrue(
+            contact(tuple(o["p04.valley1"]), tuple(o["shell.entryCorner"]))[0]
+        )
+        short = [*cap[:5], 0.13, *cap[6:9]]
+        with self.assertRaisesRegex(ValueError, "Incomplete roof seat"):
+            trim_roofs(
+                o | {"p04.benchCap": short}, view["roof_hips"], seats=view["roof_seats"]
+            )
+
     def test_office_ceiling_stops_at_both_walls(self):
         objects = activate(observations(10), {}, "shell")["objects"]
         row = tuple(objects["p10.officeHip"])

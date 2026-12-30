@@ -283,6 +283,21 @@ try {
           assert.equal(await page.innerText("#connection"), "Ground slab");
           await page.uncheck("#highlight");
         }
+        if (i === 4) {
+          await page.selectOption("#trace", {
+            label: "Bench shoulder above office",
+          });
+          assert.equal(
+            await page.innerText("#agent"),
+            "photo-04/p04.benchShoulder",
+          );
+          assert.match(
+            await page.innerText("#traceNote"),
+            /641 → 640.*663 → 663/,
+          );
+          assert.equal(await page.locator("svg line").count(), 18);
+          await page.selectOption("#trace", "");
+        }
         if (i === 4 || i === 8) {
           const title =
             i === 4
@@ -300,10 +315,13 @@ try {
           );
           assert.match(await page.innerText("#traceNote"), /Projected end/);
           if (i === 4) {
-            assert.match(await page.innerText("#traceNote"), /miss by 39.0 cm/);
             assert.match(
               await page.innerText("#traceNote"),
-              /24.7 px outside the photo band/,
+              /miss by 18\.7 cm/,
+            );
+            assert.match(
+              await page.innerText("#traceNote"),
+              /14\.5 px outside the photo band/,
             );
           }
           assert.match(
@@ -341,13 +359,6 @@ try {
             label: await rafter.innerText(),
           });
           assert.match(await page.innerText("#traceNote"), /Projected end/);
-          if (i === 4) {
-            assert.match(await page.innerText("#traceNote"), /miss by 39.0 cm/);
-            assert.match(
-              await page.innerText("#traceNote"),
-              /24.7 px outside the photo band/,
-            );
-          }
           assert.match(
             await page.innerText("#agent"),
             i === 8 ? /p08\.hipRafter6/ : /p10\.hipRafter1/,
