@@ -61,8 +61,20 @@ try {
         );
         assert.match(
           await page.innerText("#coverage"),
-          /^0 exposed pixels · 0 wall gaps · 0 disconnected pieces/,
+          /^0 uncovered shell pixels · 0 wall gaps · 0 disconnected pieces/,
         );
+        const ends = stages[i].coverage?.rafterEnds;
+        if (ends) {
+          const summary = await page.innerText("#coverage");
+          const checked = Object.keys(ends).length;
+          assert.ok(summary.includes(`Both ends checked on ${checked} of `));
+          const singles = Object.values(ends)
+            .flatMap((pair) => Object.values(pair))
+            .filter((end) => end.exposed === 1).length;
+          if (singles > 1)
+            assert.ok(summary.includes(`${singles} ends show one pixel each`));
+          if (i === 8) assert.match(summary, /30 of 30 sloping timbers/);
+        }
         const calibration = stages[i].survey?.calibration;
         if (calibration?.checks.length) {
           assert.equal(

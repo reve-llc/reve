@@ -1188,9 +1188,18 @@
           const conflicts = Object.keys(v.survey?.conflicts ?? {}).length;
           const crossings =
             Object.values(v.survey.roofCrossings ?? {}).flat().length / 2;
+          const pitched = jobs.filter(
+            ([, j]) => j.geometry[0] === "beam" && j.geometry[8] !== 0,
+          );
+          const pairs = Object.values(rafterEnds).filter(
+            (pair) => pair.high && pair.low,
+          );
+          const singlePixels = pairs
+            .filter(({ high, low }) => high.bearing && low.bearing)
+            .flatMap(({ high, low }) => [high, low])
+            .filter((end) => end.exposed === 1).length;
           $("#coverage").textContent = [
-            c.pixels.toLocaleString() + " exposed pixels",
-            ...(c.isolatedPixels ? ["1 isolated pixel allowed"] : []),
+            c.pixels.toLocaleString() + " uncovered shell pixels",
             c.wallGaps.length + " wall gaps",
             ...c.wallGaps
               .filter((g) => g.offsetY)
@@ -1204,6 +1213,23 @@
               ),
             (c.detached ?? []).reduce((n, g) => n + g.members.length, 0) +
               " disconnected pieces",
+            ...(c.isolatedPixels ? ["1 isolated shell pixel allowed"] : []),
+            ...(pitched.length
+              ? [
+                  "Both ends checked on " +
+                    pairs.length +
+                    " of " +
+                    pitched.length +
+                    " sloping timbers",
+                ]
+              : []),
+            ...(singlePixels
+              ? [
+                  singlePixels === 1
+                    ? "1 end shows one pixel"
+                    : singlePixels + " ends show one pixel each",
+                ]
+              : []),
             ...(Object.keys(v.survey.partialBases ?? {}).length
               ? [
                   Object.keys(v.survey.partialBases).length +
