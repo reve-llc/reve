@@ -594,6 +594,59 @@ try {
           assert.equal(await page.locator("svg line").count(), 18);
           await page.selectOption("#trace", "");
         }
+        if (i === 4 || i === 7) {
+          const name = i === 4 ? "Entrance lintel beam" : "Entry crossbeam";
+          const peer = i === 4 ? "07" : "04";
+          await page.selectOption("#trace", {
+            label: "! " + name + " · end at Z 0.37 m · photo " + peer,
+          });
+          assert.match(
+            await page.innerText("#traceNote"),
+            /Projected underside midpoint.*224.1 mm apart/,
+          );
+          assert.equal(await page.locator("svg line").count(), 4);
+          assert.equal(
+            await page.locator("svg line[stroke-dasharray]").count(),
+            2,
+          );
+          await page.selectOption("#trace", {
+            label: (i === 4 ? "Measured edge" : "Upper edge") + " · " + name,
+          });
+          assert.match(
+            await page.innerText("#traceNote"),
+            /Within tolerance.*matched samples.*difference 2 px/,
+          );
+          assert.equal(
+            await page.locator("svg line").count(),
+            i === 4 ? 28 : 24,
+          );
+          if (i === 4) {
+            for (const [part, count] of [
+              ["bench", 12],
+              ["return", 10],
+            ]) {
+              await page.selectOption("#trace", {
+                label: "Entrance tail beside " + part,
+              });
+              assert.match(
+                await page.innerText("#traceNote"),
+                /Side to underside/,
+              );
+              assert.equal(await page.locator("svg line").count(), 2 * count);
+            }
+          } else {
+            for (const where of ["left", "middle", "right"]) {
+              await page.selectOption("#trace", {
+                label: "Entrance beam below " + where + " rafter",
+              });
+              assert.match(
+                await page.innerText("#traceNote"),
+                /Within tolerance.*Inferred 3D seat.*Render y/,
+              );
+            }
+          }
+          await page.selectOption("#trace", "");
+        }
         if (i === 4 || i === 7 || i === 8) {
           const title =
             i !== 8

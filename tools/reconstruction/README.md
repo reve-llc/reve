@@ -78,6 +78,10 @@ For disputed dimensions, the review allows 1% of the affected span. An isolated 
 
 In photos 04, 07 and 10, use **Show provisional landing** to see the same selected depth in all three views. The viewer shows the worst error from each measured view. Switch it off to return to the independent fit.
 
+In **04 / Dining**, select **Measured edge · Entrance lintel beam**, then **Entrance tail beside bench** and **Entrance tail beside return**. The ticks follow the underside of the beam and the change from the bright side to the underside of each rafter. In **07 / Hall**, select **Upper edge · Entry crossbeam** and the three **Entrance beam below** measurements. The green ticks check the photo projection. A separate check tests whether each rafter actually bears on the beam.
+
+Select the beam end at **Z 0.37 m** in either view. The solid line marks the local estimate of the underside midpoint, and the dashed line projects the other model into this camera. They are 22.4 cm apart in 3D. The two soffits use the same plane, with separate trims at the provisional walls. The beam position, concealed spans and individual rafter correspondences remain uncertain.
+
 For photos 07 and 10, select **Entrance landing** to compare the top and foot of the raised floor against both renders. **Entrance landing front** compares the depth ranges implied by the two views. An unresolved difference holds Stage 1 even when both sets of local measurements pass.
 
 In **04 / Dining**, select **Bench shoulder above office** to inspect the sloping edge, then **Bench wall facing the entrance** to follow the vertical to the skirting. The shell check also casts rays 12 cm above and below every interior camera. Open edges in either view count as wall gaps even if the source view is completely covered.
@@ -93,6 +97,12 @@ The camera check also tests the volume between the lens and the renderer’s 25 
 If the viewer shows **Camera survey required** for a vertical edge, select that edge. Its note identifies the measured rows that the current camera cannot fit at any wall location. Recheck the camera and source measurements together before fitting that photo. Other photos can still run.
 
 Run `npm run review:assignments -- --photos 2 3 --workers 2` to send the current shell assignments to isolated visual reviewers. The [layer review instructions](skills/geometry-first/SKILL.md#review-each-layer) cover resuming a partial run, inspecting proposed edits and issuing whole-image reviews. Each reviewer uses the local Codex CLI and its configured model access. A fresh review is required after a repair.
+
+### Reconcile Stage 1 across photographs
+
+After building Stage 1, run `npm run reconcile:shell -- --review --capture` to try the kitchen return, entrance, office hip and main roof together. For a single assembly, add `--group return`, `--group entrance`, `--group office` or `--group roof`. The command uses the camera and geometry snapshots from the last Stage 1 build. It leaves the surveyed cameras, source files and verdicts intact.
+
+The optional `--review` sends original and independent image pairs to one authenticated Codex reviewer per group. The reviewer can propose a common correction. The optional `--capture` keeps rejected renders when the solids can be constructed. Inspect `.work/geometry-first/reconciliation/<group>/result.json` for the trial geometry, affected pieces, measured errors and render filenames. The full run records the combined alternatives in `combined.json`. A combination that fails a joint during construction stops before rendering. A surviving trial still needs new piece and scene reviews. See the [joint review instructions](skills/geometry-first/SKILL.md#reconcile-connected-pieces).
 
 ### Compare Stage 1 workflows
 

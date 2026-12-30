@@ -516,6 +516,10 @@ def check_stage(phase, views, cache):
             "images": images,
             "jobs": jobs,
         }
+        if phase == "shell":
+            # A group must reuse the exact posed shell that produced this pair.
+            packet["reconciliationInput"] = digest(v)
+            save(work / "shell.json", v)
         local_only = held and local_review_allowed(calibration[i], coverage)
         if coverage:
             if local_only:

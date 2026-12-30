@@ -119,6 +119,12 @@ def observations(i):
         )
     if any(k.startswith("shell.") and phase != "shell" for k, phase in assignments):
         raise ValueError("Temporary wall sections belong to the shell")
+    # An observed member can be identified across photos before its two
+    # independent estimates are good enough to share one transform.
+    for key in phases.get("compare_members", []):
+        if key not in fixed or key in member_ids or objects[key][0] != "beam":
+            raise ValueError(f"Invalid compared beam {key} in photo {i}")
+        member_ids[key] = f"survey/{key}"
     hips = phases.get("roof_hips", [])
     stops = phases.get("roof_stops", [])
     seats = phases.get("roof_seats", [])

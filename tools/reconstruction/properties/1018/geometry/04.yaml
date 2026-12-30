@@ -34,8 +34,12 @@ evidence: >-
   seats the deep office tie and the hip as well as the east rafters.
   The three longest hip rafters bear between the rear wall and hip.
   The wall partly conceals their lower ends. Each short rafter below
-  the entrance beam reaches the east wall on its underside. The hidden
-  bearing depth behind the kitchen return remains an estimate.
+  the entrance beam reaches the east wall on its underside. The two
+  bright diagonals near (850,377) and (870,376) constrain the visible
+  tails. The soffit uses the plane from Hall, trimmed to the local walls.
+  The beam starts near (805,365) and its underside falls from right to
+  left. Its X position differs from Hall by 0.222 m. The timber depths,
+  correspondence of the tails and spacing behind the return are estimates.
   The near bench corner meets the floor at (673,556). The other edge
   of the same short end is at (664,552). The change at x=656 stops
   above the cabinet. Assigning the two edges correctly moves the local
@@ -190,7 +194,7 @@ objects:
   107: [p07.hiprafter5, beam, 8.55, 2.95437602, -5.59074385, 2.852773, 0.232, 0.075, -90, 17.931437]
   108: [p07.hiprafter6, beam, 8.06, 2.92258298, -5.77773115, 2.468767, 0.204, 0.075, -90, 17.931437]
   109: [p07.hiprafter7, beam, 7.57, 2.89078894, -5.96471745, 2.084761, 0.176, 0.075, -90, 17.931437]
-  110: [entry.beam, beam, 12.49, 2.41, 1.2735, 1.807, 0.166, 0.14, 90, 0]
+  110: [entry.beam, beam, 12.529, 2.328801883025, 1.2735, 1.807396391896, 0.233, 0.176, 90.0, 1.2]
   111: [hall.brace0, beam, 11.4625, 3.0255, 0.597666667, 2.3519696, 0.105, 0.064, 0, -29.104292766]
   112: [hall.brace1, beam, 11.57, 3.201, 1.053, 2.325443, 0.134, 0.082, 0, -37.697785]
   113: [entry.tie, beam, 10.46, 3.748, 0.7115, 0.089, 0.212, 0.683, 0, 0]
@@ -219,14 +223,14 @@ objects:
   136: [p04.valley3, beam, 11.825, 3.6975, -1.945, 2.445, 0.14, 0.075, 0, -14.2]
   137: [p04.valley4, beam, 11.825, 3.6975, -2.58, 2.445, 0.14, 0.075, 0, -14.2]
   138: [p04.valley5, beam, 11.825, 3.6975, -3.215, 2.445, 0.14, 0.075, 0, -14.2]
-  139: [entry.soffit, roof, 12.78, 2.415, 1.2735, 0.6, 0.1, 1.807, 0, -37.3181]
-  140: [entry.short1, beam, 12.754449024, 2.312100331, 0.479294355, 0.564, 0.09, 0.052, 0, -37.3181]
-  141: [entry.short2, beam, 12.754449024, 2.312100331, 0.752530242, 0.564, 0.09, 0.052, 0, -37.3181]
-  142: [entry.short3, beam, 12.754449024, 2.312100331, 1.025766129, 0.564, 0.09, 0.052, 0, -37.3181]
-  143: [entry.short4, beam, 12.754449024, 2.312100331, 1.299002016, 0.564, 0.09, 0.052, 0, -37.3181]
-  144: [entry.short5, beam, 12.754449024, 2.312100331, 1.572237903, 0.564, 0.09, 0.052, 0, -37.3181]
-  145: [entry.short6, beam, 12.754449024, 2.312100331, 1.84547379, 0.564, 0.09, 0.052, 0, -37.3181]
-  146: [entry.short7, beam, 12.754449024, 2.312100331, 2.118709677, 0.564, 0.09, 0.052, 0, -37.3181]
+  139: [entry.soffit, roof, 12.742884427638, 2.279517895313, 1.2735, 0.600734351527, 0.1, 1.807, 0.0, -22.882606]
+  140: [entry.short1, beam, 12.71372110691, 2.235420133236, 0.622, 0.555734351527, 0.05, 0.054, 0.0, -22.882606]
+  141: [entry.short2, beam, 12.71372110691, 2.235420133236, 0.945, 0.555734351527, 0.05, 0.054, 0.0, -22.882606]
+  142: [entry.short3, beam, 12.71372110691, 2.235420133236, 1.226, 0.555734351527, 0.05, 0.054, 0.0, -22.882606]
+  143: [entry.short4, beam, 12.71372110691, 2.235420133236, 1.448, 0.555734351527, 0.05, 0.054, 0.0, -22.882606]
+  144: [entry.short5, beam, 12.71372110691, 2.235420133236, 1.67, 0.555734351527, 0.05, 0.054, 0.0, -22.882606]
+  145: [entry.short6, beam, 12.71372110691, 2.235420133236, 1.89, 0.555734351527, 0.05, 0.054, 0.0, -22.882606]
+  146: [entry.short7, beam, 12.71372110691, 2.235420133236, 2.11, 0.555734351527, 0.05, 0.054, 0.0, -22.882606]
   147: [hall.web1, beam, 10.9065, 3.849123, 1.053, 0.122146, 0.069, 0.081, 0, 22.313688]
   148: [hall.web2, beam, 11.151, 3.727744, 1.053, 0.21346, 0.069, 0.081, 0, 47.577063]
   149: [hall.web3, beam, 11.3955, 3.606366, 1.053, 0.320722, 0.069, 0.081, 0, 56.931327]
@@ -396,6 +400,9 @@ include:
 components:
   38: front-right-leg
 stages:
+  compare_members: [entry.beam]
+  beam_traces:
+    - [entry.beam, 2, [[809, 372], [811, 372], [815, 372], [819, 372], [822, 371], [826, 371], [830, 370], [834, 370], [838, 370], [841, 370], [854, 369], [856, 369], [858, 368], [860, 367]]]
   rafter_bearings:
     - [entry.short1, entry.beam, shell.entryEast]
     - [entry.short2, entry.beam, shell.entryEast]
@@ -466,6 +473,10 @@ stages:
     - [p04.benchCap, main.roof1]
   # The roof and several rafters alternate behind the same sloping edge.
   face_edges:
+    - [Entrance beam at bench wall, null, entry.beam, 4, [[805, 363], [805, 365], [805, 367], [805, 369]]]
+    # First shaded pixel below the bright side of each rafter.
+    - [Entrance tail beside bench, entry.short2, null, 2, [[844, 374], [845, 374], [846, 375], [847, 377], [848, 376], [849, 376], [850, 377], [851, 378], [852, 381], [853, 380], [854, 381], [855, 381]], rafter]
+    - [Entrance tail beside return, entry.short3, null, 2, [[864, 372], [865, 372], [866, 372], [867, 374], [868, 374], [869, 376], [870, 376], [871, 376], [872, 378], [873, 379]], rafter]
     - [Bench shoulder above office, null, p04.benchShoulder, 2, [[641, 258], [643, 264], [646, 270], [649, 276], [652, 282], [654, 288], [657, 294], [660, 300], [663, 306]]]
   roof_hips:
     - [main.roof1, main.roof2]

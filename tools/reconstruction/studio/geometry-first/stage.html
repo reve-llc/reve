@@ -419,7 +419,11 @@
             add(
               title,
               samples.map(([x, y]) => tick(x, y)),
-              note + " · ±" + edge.tolerance + " px",
+              (edge.edge === "rafter" ? "Side to underside · " : "") +
+                note +
+                " · ±" +
+                edge.tolerance +
+                " px",
               matched.length !== samples.length,
               matched.map(([, y, x]) => tick(x, y)),
             );
@@ -469,10 +473,18 @@
             (j) => j.owner === comparison.key,
           );
           add(
-            (piece?.name ?? comparison.key) + " · photo " + ref,
+            (piece?.name ?? comparison.key) +
+              (comparison.beamEnd
+                ? " · end at Z " + comparison.beamEnd[2].toFixed(2) + " m"
+                : "") +
+              " · photo " +
+              ref,
             comparison.lines,
-            comparison.joint
-              ? "Header bend · Solid mark from this view · Dashed mark from " +
+            comparison.joint || comparison.beamEnd
+              ? (comparison.beamEnd
+                  ? "Projected underside midpoint · May be hidden"
+                  : "Header bend") +
+                  " · Solid mark from this view · Dashed mark from " +
                   ref +
                   " · " +
                   comparison.pixels +
@@ -487,6 +499,7 @@
             true,
           );
           guides.at(-1).comparison = true;
+          if (comparison.beamEnd) guides.at(-1).owner = comparison.key;
         }
         for (const edge of v.coverage.floorEdges ?? []) {
           const pairs = edge.samples.filter(

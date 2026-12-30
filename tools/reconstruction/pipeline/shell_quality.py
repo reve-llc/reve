@@ -335,6 +335,12 @@ def miter_profiles(view):
     return profiles
 
 
+def same_finished_member(a, b):
+    return same_member(a, b) and sorted(map(tuple, cuts(a))) == sorted(
+        map(tuple, cuts(b))
+    )
+
+
 def shared_member_conflicts(views):
     """Compare finished cuts after assembly and the location of each shared bend."""
     conflicts = {i: {} for i in views}
@@ -349,13 +355,18 @@ def shared_member_conflicts(views):
         for (i, k, a), (j, h, b) in combinations(rows, 2):
             # The shared stock can acquire different cuts from a moved
             # local support. Cut order does not affect the finished solid.
-            if same_member(a, b) and sorted(map(tuple, cuts(a))) == sorted(
-                map(tuple, cuts(b))
-            ):
+            if same_finished_member(a, b):
                 continue
+            detail = ""
+            if identity.startswith("survey/"):
+                delta = abs(frame(a)[0] - frame(b)[0])
+                detail = " · centre differences " + ", ".join(
+                    f"{axis} {d * 100:.1f} cm"
+                    for axis, d in zip("XYZ", delta, strict=True)
+                )
             for source, key, ref in ((i, k, j), (j, h, i)):
                 conflicts[source].setdefault(key, []).append(
-                    f"{identity} has a different transform or cuts in photo {ref:02}"
+                    f"{identity} has a different transform or cuts in photo {ref:02}{detail}"
                 )
     for pair, points in bends.items():
         for (i, a), (j, b) in combinations(points, 2):
@@ -987,16 +998,21 @@ def beam_joins(ids, view):
     return errors, measured
 
 
-def fascia_face(camera, key):
-    """Use first-hit triangles to separate the outward face from the soffit."""
+def member_face(camera, key, axis, sign):
+    """Only first hits on the named local face of the finished solid."""
     row = camera.objects[key]
     mesh = triangles(tuple(row))
     centre, axes = frame(row)
-    # The exposed face is the positive local Z side of the strip.
-    distances = (mesh - centre) @ axes[2]
-    faces = np.flatnonzero(np.all(abs(distances - row[6] / 2) < EPS, axis=1))
+    distances = (mesh - centre) @ axes[axis]
+    faces = np.flatnonzero(
+        np.all(abs(distances - sign * row[4 + axis] / 2) < EPS, axis=1)
+    )
     first = camera.ends[key] - len(mesh)
     return np.isin(camera.hits, first + faces)
+
+
+def fascia_face(camera, key):
+    return member_face(camera, key, 2, 1)
 
 
 def face_edges(ids, view, camera=None):
@@ -1006,7 +1022,24 @@ def face_edges(ids, view, camera=None):
     strips = {}
     for label, left, right, tolerance, points, *axis in view.get("face_edges", []):
         fascia = axis == ["fascia"]
-        vertical = axis == ["y"] or fascia
+        rafter = axis == ["rafter"]
+        vertical = axis == ["y"] or fascia or rafter
+        if rafter:
+            if (
+                camera is None
+                or right is not None
+                or left not in {k for k, _, _ in view.get("rafter_bearings", [])}
+            ):
+                raise ValueError(f"Invalid rafter trace {label}")
+            # An end face, a different member or a silhouette cannot
+            # substitute for the crease between side and underside.
+            if left in numbers and view["objects"][left][0] == "beam":
+                sides = member_face(camera, left, 2, 1) | member_face(
+                    camera, left, 2, -1
+                )
+                underside = member_face(camera, left, 1, -1)
+            else:
+                sides = underside = np.zeros_like(ids, dtype=bool)
         if fascia:
             key = right or left
             if (
@@ -1047,7 +1080,9 @@ def face_edges(ids, view, camera=None):
             ):
                 raise ValueError(f"Invalid face edge pixel for {label}")
             line = scan[y]
-            if fascia:
+            if rafter:
+                before, after = sides[:, y], underside[:, y]
+            elif fascia:
                 front = strips[key][:, y] & (line == numbers.get(key, -1))
                 other = (line > 0) & ~front
                 before, after = (other, front) if right else (front, other)
@@ -1085,6 +1120,7 @@ def face_edges(ids, view, camera=None):
             samples.append([x, y, actual, last])
         measured[label] = {
             **({"axis": "y"} if vertical else {}),
+            **({"edge": "rafter"} if rafter else {}),
             "owners": [k for k in (left, right) if k is not None],
             "tolerance": tolerance,
             "samples": samples,
@@ -1406,11 +1442,51 @@ def projected_gap(pose, shape, a, b):
     return float(delta), np.round(clipped, 1).tolist()
 
 
+def compared_beam_ends(view, views, conflicts, shape):
+    """Compare the lower midpoint of each end, allowing reversed stock."""
+    pose = view["pose"]
+    for key, identity in view.get("shared_members", {}).items():
+        if key not in conflicts or not identity.startswith("survey/"):
+            continue
+        row = view["objects"][key]
+        for ref, other in views.items():
+            if (
+                ref == view["photo"]
+                or other.get("shared_members", {}).get(key) != identity
+            ):
+                continue
+            peer = other["objects"][key]
+            if same_finished_member(row, peer):
+                continue
+            sense = 1 if frame(row)[1][0] @ frame(peer)[1][0] >= 0 else -1
+            for sign in (-1, 1):
+                a = beam_end(row, sign, underside=True)
+                b = beam_end(peer, sign * sense, underside=True)
+                if np.linalg.norm(a - b) <= EPS:
+                    continue
+                pts = np.array([a, b])
+                if np.any((pts - pose[:3]) @ rotation(pose)[:, 2] >= 0):
+                    continue
+                uv = project(pose, shape, pts)
+                if np.any(uv < 0) or np.any(uv >= shape[1::-1]):
+                    continue
+                yield {
+                    "key": key,
+                    "photo": ref,
+                    "beamEnd": a.round(3).tolist(),
+                    "millimetres": round(float(np.linalg.norm(a - b)) * 1000, 1),
+                    "pixels": round(float(np.linalg.norm(uv[0] - uv[1])), 1),
+                    "lines": np.round(
+                        uv[:, None, :] + np.array([[0, -5], [0, 5]]), 1
+                    ).tolist(),
+                }
+
+
 def conflicting_edges(view, views, conflicts):
-    """Project disputed wall ends into this view, including concealed edges."""
+    """Project disputed ends into this view, including concealed edges."""
     pose = view["pose"]
     shape = photo(view["photo"]).shape
-    guides = []
+    guides = list(compared_beam_ends(view, views, conflicts, shape))
     for pair, point in miter_points(view).items():
         if not any(key in conflicts for key in pair):
             continue

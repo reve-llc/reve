@@ -1,0 +1,16 @@
+# One shared edit per physical member, applied to every participating camera.
+# These are candidate assemblies. Their different local cuts still need checking.
+return:
+  members: [view10.consolewall, kitchen.pier, p04.returnGable, p04.consoleShoulder, p04.consoleCap, p04.consoleCapPitch]
+  # Living includes the complete pier, wall, gable and both parts of the cap.
+  template: 10
+  corners: [Kitchen return facing the entrance, Kitchen return facing the island]
+  check: Appliance wall at return
+entrance:
+  complete_from: 7
+  members: [entry.benchwall, entry.gable, entry.beam, entry.soffit, entry.pitch, entry.landing]
+office:
+  members: [p07.officehip, p07.hipbeam]
+roof:
+  complete_from: 8
+  members: [main.roof1, main.roof2, roof.ridge]
