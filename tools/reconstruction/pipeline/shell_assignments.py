@@ -95,12 +95,23 @@ def process(folder, photo, token, pool, pieces=()):
     if (queue["photo"], queue["phase"], queue["token"]) != (photo, "shell", token):
         raise ValueError("Assignment is not from the selected shell")
     checked_images(folder, queue["images"])
-    if queue.get("survey", {}).get("calibration", {}).get("hold"):
+    calibration = queue.get("survey", {}).get("calibration", {})
+    local_only = calibration.get("localOnly", False)
+    if calibration.get("hold") and not local_only:
         print(f"Photo {photo} · review held for cross-calibration")
         return
     if errors := queue.get("coverage", {}).get("cameraErrors"):
         print(f"Photo {photo} · review held for camera survey · {errors}")
         return
+    if local_only:
+        from geometry_stages import local_review_allowed
+
+        if not local_review_allowed(calibration, queue["coverage"]):
+            raise StaleAssignment("Independent shell is no longer reviewable")
+        print(
+            f"Photo {photo} · local reviews only · joint calibration pending",
+            flush=True,
+        )
     jobs = queue["jobs"]
     if unknown := set(pieces) - {job["owner"] for job in jobs.values()}:
         raise ValueError(f"Unknown pieces {sorted(unknown)}")
@@ -115,6 +126,7 @@ def process(folder, photo, token, pool, pieces=()):
             or assignment["token"] != piece_token(token, assignment["context"])
             or assignment["images"] != queue["images"]
             or assignment["job"] != job
+            or bool(assignment["context"].get("local_only")) != local_only
             or assignment["context"]["editable"] != [job["owner"]]
         ):
             raise StaleAssignment(f"Stale assignment for {agent}")
@@ -129,7 +141,7 @@ def process(folder, photo, token, pool, pieces=()):
     )
     passed = sum(verdict(r) == "pass" for r in replies.values())
     print(f"Photo {photo} · {passed}/{len(replies)} selected pieces passed")
-    if passed != len(jobs):
+    if local_only or passed != len(jobs):
         return
     scene_path = work / "scene.json"
     scene = read(scene_path) if scene_path.exists() else {}

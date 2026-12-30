@@ -283,7 +283,7 @@
           : " · Verified");
       $("#caption").textContent = names[stage];
       $("#wallTool").hidden = stage !== "shell";
-      let jobs, guides, size, cameraHold, rafterEnds;
+      let jobs, guides, size, cameraHold, localOnly, rafterEnds;
       function measurements(v) {
         const s = v.survey;
         $("#guideBar").hidden = $("#notes").hidden = !s;
@@ -899,7 +899,13 @@
               end.bearing ? " seated in " : " misses ",
               link(end.support),
             );
-            if (end.exposed)
+            if (end.exposed === 1)
+              row.append(
+                end.bearing
+                  ? " · 1 exposed pixel (advisory)"
+                  : " · 1 exposed pixel",
+              );
+            else if (end.exposed)
               row.append(" · " + end.exposed + " exposed pixels");
             row.append(" · ");
           }
@@ -941,19 +947,21 @@
                 j.scores.iou
               : "Inferred · no individual outline",
         ].join(" · ");
-        $("#history").textContent = cameraHold
-          ? "Camera survey required before fitting resumes. Prior findings are provisional."
-          : j.history
-              .map(
-                (h) =>
-                  "Round " +
-                  h.round +
-                  " · " +
-                  h.trials +
-                  " proposals · " +
-                  h.decision,
-              )
-              .join("   /   ");
+        $("#history").textContent = localOnly
+          ? "Independent photo review. The camera is fixed and whole-scene approval is on hold."
+          : cameraHold
+            ? "Camera survey required before fitting resumes. Prior findings are provisional."
+            : j.history
+                .map(
+                  (h) =>
+                    "Round " +
+                    h.round +
+                    " · " +
+                    h.trials +
+                    " proposals · " +
+                    h.decision,
+                )
+                .join("   /   ");
         const cuts = (j.geometry.length - 9) / 4;
         $("#shape").textContent =
           (cuts ? "Before trimming · " : "") +
@@ -1000,7 +1008,11 @@
           (record.checks.length
             ? failed + " of " + record.checks.length + " outside tolerance"
             : "No matching landmarks") +
-          (record.hold ? " · Review paused" : "");
+          (record.localOnly
+            ? " · Local reviews open"
+            : record.hold
+              ? " · Review paused"
+              : "");
         const select = $("#landmark");
         select.hidden = !record.checks.length;
         select.replaceChildren(
@@ -1162,6 +1174,7 @@
         sharedLanding(v);
         calibration(v);
         jobs = Object.entries(v.jobs);
+        localOnly = v.survey?.calibration?.localOnly;
         cameraHold = Boolean(
           v.coverage?.cameraErrors || v.survey?.calibration?.hold,
         );
@@ -1235,14 +1248,20 @@
             ([, j]) => j.owner.startsWith("shell.") && j.visible.length,
           );
         }
-        $("#counts").textContent = cameraHold
-          ? jobs.length + " pieces on hold"
-          : jobs.length +
-            " agents · " +
-            jobs.filter(([, j]) => flagged(j)).length +
-            " flagged · " +
+        $("#counts").textContent = localOnly
+          ? jobs.length -
             jobs.filter(([, j]) => j.decision === "pending").length +
-            " pending";
+            " of " +
+            jobs.length +
+            " pieces reviewed locally · Scene on hold"
+          : cameraHold
+            ? jobs.length + " pieces on hold"
+            : jobs.length +
+              " agents · " +
+              jobs.filter(([, j]) => flagged(j)).length +
+              " flagged · " +
+              jobs.filter(([, j]) => j.decision === "pending").length +
+              " pending";
         document
           .querySelectorAll("#film button")
           .forEach((b) => b.setAttribute("aria-pressed", b.value == v.photo));

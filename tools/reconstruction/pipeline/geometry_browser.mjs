@@ -89,7 +89,18 @@ try {
           );
           await page.locator("#calibration summary").click();
         }
-        if (
+        if (calibration?.localOnly) {
+          assert.ok(calibration.hold && !calibration.accepted);
+          assert.match(
+            await page.innerText("#counts"),
+            /pieces reviewed locally.*Scene on hold/,
+          );
+          assert.match(
+            await page.innerText("#history"),
+            /Independent photo review/,
+          );
+          assert.equal(stages[i].scene, undefined);
+        } else if (
           calibration?.hold ||
           (await page.innerText("#coverage")).includes("Camera survey required")
         ) {

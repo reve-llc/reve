@@ -323,6 +323,28 @@ def check_cameras(views, cache):
     return reports, ranges, conflicts
 
 
+def local_review_allowed(calibration, coverage):
+    """Keep the independent fit reviewable without certifying the joint fit."""
+    if not calibration.get("hold") or any(
+        coverage.get(k)
+        for k in ("pixels", "wallGaps", "profileErrors", "detached", "cameraErrors")
+    ):
+        return False
+    if calibration.get("checkpoint"):
+        return calibration.get("accepted") is False and bool(
+            calibration.get("candidate")
+        )
+    # An isolated withheld landmark cannot steer a camera refit. Require
+    # independent controls on two other features before using the local pose.
+    checks = calibration.get("checks", [])
+    failed = [c for c in checks if c["conflict"]]
+    if calibration.get("stalled") or len(failed) != 1 or not failed[0]["checkOnly"]:
+        return False
+    controls = {c["group"] for c in checks if not c["checkOnly"]}
+    verified = {c["group"] for c in checks if c["checkOnly"] and not c["conflict"]}
+    return len((controls & verified) - {failed[0]["group"]}) >= 2
+
+
 def check_stage(phase, views, cache):
     from geometry_studio import STUDIO, prepare, render
 
@@ -433,7 +455,10 @@ def check_stage(phase, views, cache):
             "images": images,
             "jobs": jobs,
         }
+        local_only = held and local_review_allowed(calibration[i], coverage)
         if coverage:
+            if local_only:
+                calibration[i]["localOnly"] = True
             for row in ranges[i]:
                 if row["conflict"]:
                     print(
@@ -478,12 +503,20 @@ def check_stage(phase, views, cache):
                 for row in context.get("joint_survey", [])
             ):
                 add_disputed_view(context, i, views, inventories, surveys, folder)
+            if local_only:
+                context["local_only"] = True
+                choice = calibration[i].get("compromise")
+                if choice and choice["owners"].get(str(i)) == job["owner"]:
+                    context["provisional_end"] = {
+                        k: choice[k]
+                        for k in ("label", "target", "coordinate", "errors")
+                    }
             tokens[agent] = piece_token(token, context)
         save(work / "queue.json", packet)
         # A reviewer can claim one job and submit one result without
         # overwriting the verdicts of concurrent reviewers.
         for agent, job in jobs.items():
-            if held or (coverage and coverage.get("cameraErrors")):
+            if (held and not local_only) or (coverage and coverage.get("cameraErrors")):
                 continue
             save(
                 work / f"piece-{job['number']}.json",

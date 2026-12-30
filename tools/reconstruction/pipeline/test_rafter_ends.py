@@ -35,6 +35,38 @@ class RafterEnds(unittest.TestCase):
             if key in hall and key != "roof.east-6":
                 self.assertIn(key, result["beamTraces"])
 
+    def test_dining_ridge_seats_both_slopes_and_the_hip(self):
+        view = activate(observations(4), {}, "shell")
+        result = inspect_shell(view)
+        self.assertFalse(result["profileErrors"])
+        self.assertEqual(len(result["rafterEnds"]), 58)
+        for pair in result["rafterEnds"].values():
+            for end in pair.values():
+                self.assertTrue(end["bearing"])
+                self.assertLessEqual(end["exposed"], 1)
+        ridge = view["objects"]["roof.ridge"]
+        ridge[2], ridge[5] = 3.975, 0.17
+        report = inspect_shell(view)
+        self.assertEqual(report["pixels"], 0)
+        self.assertFalse(report.get("detached"))
+        ends = report["rafterEnds"]
+        self.assertFalse(ends["office.rafter1"]["high"]["bearing"])
+        self.assertGreater(ends["p04.rafter"]["high"]["exposed"], 1)
+
+    def test_single_row_outside_band_requires_unique_supported_member(self):
+        from shell_quality import beam_profile
+
+        view = activate(observations(4), {}, "shell")
+        camera, ids, _ = render_shell(view)
+        _, bearings = rafter_ends(camera, view)
+        view["beam_edges"] = [[438, 2, [401]]]
+        errors, measured = beam_profile(ids, view, bearings)
+        self.assertFalse(errors)
+        self.assertEqual(measured, [[438, 401, 398, "p07.hiprafter3"]])
+        self.assertTrue(beam_profile(ids, view, {})[0])
+        view["beam_edges"] = [[438, 2, [402]]]
+        self.assertTrue(beam_profile(ids, view, bearings)[0])
+
     def test_previous_stub_is_connected_but_exposes_the_high_end(self):
         key = "roof.east-5"
         self.objects[key] = [
@@ -66,7 +98,7 @@ class RafterEnds(unittest.TestCase):
         self.assertFalse(ends[key]["low"]["exposed"])
         self.assertTrue(ends[key]["high"]["bearing"])
 
-    def test_even_a_single_visible_end_pixel_fails_with_both_contacts(self):
+    def test_one_sample_is_advisory_only_with_both_contacts(self):
         camera, _, _ = render_shell(self.view)
         key = "p10.consoleRafter"
         row = self.objects[key]
@@ -75,10 +107,13 @@ class RafterEnds(unittest.TestCase):
         face = np.isclose((mesh - centre) @ axes[0], -row[4] / 2).all(axis=1)
         camera.hits[0, 0] = camera.ends[key] - len(mesh) + np.flatnonzero(face)[0]
         errors, ends = rafter_ends(camera, self.view)
-        self.assertEqual([e["label"] for e in errors], [f"{key} high end"])
+        self.assertFalse(errors)
         self.assertEqual(
             ends[key]["high"], {"bearing": True, "exposed": 1, "support": "p10.hallTie"}
         )
+        camera.hits[0, 1] = camera.hits[0, 0]
+        errors, _ = rafter_ends(camera, self.view)
+        self.assertEqual([e["label"] for e in errors], [f"{key} high end"])
 
     def test_duplicate_and_self_support_are_invalid(self):
         camera, _, _ = render_shell(self.view)
@@ -265,7 +300,7 @@ class KitchenJoints(unittest.TestCase):
         camera, _, _ = render_shell(self.view)
         mesh = triangles(tuple(a))
         face = np.all(abs(mesh @ plane[:3] + plane[3]) < 1e-5, axis=1)
-        camera.hits[0, 0] = (
+        camera.hits[0, :2] = (
             camera.ends[self.cross] - len(mesh) + np.flatnonzero(face)[0]
         )
         errors, _ = rafter_ends(camera, self.view)

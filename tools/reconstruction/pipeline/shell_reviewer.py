@@ -185,6 +185,7 @@ def piece_token(token, context):
         "gable_roofs",
         "base_coverage",
         "joint_survey",
+        "provisional_end",
         "roof_crossings",
         "disputed_view",
         "beam_trace",
@@ -357,7 +358,12 @@ A chosen provisional depth remains uncertain. Leave it fixed unless new evidence
 OBJECT_PROMPT = (
     MEASUREMENT_POLICY
     + """The first image is the original. The second is the fixed-camera Stage 1 render.
-Review ONLY the editable ID. Check both visible ends, even on a beam fully seated
+Review ONLY the editable ID. If local_only is true, judge this independent fit with
+the supplied pose fixed. Report any cross-view disagreement separately. Do not
+change a camera or force a locally sound piece to match a conflicting camera.
+A local pass never certifies agreement across views. If provisional_end is set,
+the shared coordinate has already been chosen. The render shows the independent
+fit. Do not repeat the compromise calculation. Check both visible ends, even on a beam fully seated
 against the roof. An inferred_contact join needs actual 3D contact and a continuous
 projection. Its exact location is an estimate. Flag an exposed stub absent in the photo.
 Inventory gives [geometry, approximate visible bounds x1,y1,x2,y2
@@ -401,7 +407,8 @@ Beam_stops [member,wall,axis,side] cut a timber vertically at the inner wall fac
 Check the full cut against the finite wall including its roof trim.
 Rafter_bearings lists [rafter,highSupport,lowSupport]. Even when the top touches a
 ceiling, check the midpoint of each end of the underside against that support. Check
-that neither end face is exposed. For a beam with a vertical cut plane, check the end
+for exposed end faces. Allow one pixel per end only when both ends bear. For a beam
+with a vertical cut plane, check the end
 at the miter where the underside intersects the cut. Ignore stock beyond this plane.
 Measured_faces samples [photoX,y,renderX,lastX] are native first-hit results.
 At row y the left owner ends at renderX-1. The right owner is visible from

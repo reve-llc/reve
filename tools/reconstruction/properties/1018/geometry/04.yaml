@@ -17,6 +17,10 @@ evidence: >-
   This is a local estimate. The return in 7, 8 and 10 lies farther
   toward the island. Their joint depth remains unresolved.
   The two slopes meet over the bench wall at X=10.65 m, as in photo 7.
+  The ridge top stays at 4.145 m. Its estimated depth of 0.31 m
+  seats the deep office tie and the hip as well as the east rafters.
+  The three longest hip rafters bear between the rear wall and hip.
+  The wall partly conceals their lower ends.
   The near bench corner meets the floor at (673,556). The other edge
   of the same short end is at (664,552). The change at x=656 stops
   above the cabinet. Assigning the two edges correctly moves the local
@@ -143,7 +147,7 @@ objects:
   81: [terrace.pier, panel, 6, 0.11, 0.49, 2.44, 2.4, 0.12, -90, 0]
   82: [terrace.pierM, panel, 6, 0.11, -5.56, 2.78, 2.4, 0.12, -90, 0]
   83: [terrace.header, panel, 6, 2.51, 0.8346592, 14.5306816, 0.50805, 0.12, -90, 0]
-  84: [roof.ridge, beam, 10.65, 3.975, 0.575, 0.11, 0.17, 15.05, 0, 0]
+  84: [roof.ridge, beam, 10.65, 3.835, 0.575, 0.11, 0.31, 15.05, 0, 0]
   85: [view10.consolewall, panel, 12.272, 0.11, 2.28, 1.356, 3.47, 0.206, 180, 0]
   86: [p04.returnGable, gable, 12.272, 3.58, 2.28, 1.356, 0.405, 0.206, 0, 0]
   87: [roof.east-1, beam, 11.81703, 3.63349, 3.444, 2.445, 0.205, 0.075, 0, -14.2]
@@ -161,10 +165,10 @@ objects:
   99: [shell.entryEast, panel, 13, 0.11, 1.225, 1.87, 3.47, 0.1, -90, 0]
   100: [shell.entryCorner, panel, 13, 0.11, -3.33, 7.24, 3.47, 0.1, -90, 0]
   101: [p07.officehip, roof, 8.305, 3.45211618, -4.79572862, 4.528512, 0.1, 4.73, -90, 17.931437]
-  102: [p07.hipbeam, beam, 8.325, 3.319, -4.403563, 5.907812, 0.255, 0.13, -36.70889, 10.947529]
-  103: [p07.hiprafter1, beam, 10.2109835, 3.1175418, -4.9693721, 4.0867694, 0.269, 0.075, -94.1875782, 17.8866199]
-  104: [p07.hiprafter2, beam, 9.82884, 3.1280668, -5.1271669, 3.7777481, 0.20895, 0.075, -95.0113164, 17.8672591]
-  105: [p07.hiprafter3, beam, 9.503, 3.001555306, -5.21677025, 3.620785, 0.304, 0.075, -90, 17.931437]
+  102: [p07.hipbeam, beam, 8.328044951, 3.27936397, -4.401292628, 5.907812, 0.295, 0.13, -36.70889, 10.947529]
+  103: [p07.hiprafter1, beam, 10.215494, 3.116065, -5.030976, 4.0867694, 0.251, 0.075, -94.1875782, 17.8866199]
+  104: [p07.hiprafter2, beam, 9.850787499, 3.116833525, -5.161884832, 3.748, 0.20895, 0.075, -95.0113164, 17.8672591]
+  105: [p07.hiprafter3, beam, 9.503, 2.999866555, -5.241003813, 3.639785, 0.298, 0.075, -90, 17.931437]
   106: [p07.hiprafter4, beam, 9.013, 2.98617006, -5.40375755, 3.236779, 0.26, 0.075, -90, 17.931437]
   107: [p07.hiprafter5, beam, 8.55, 2.95437602, -5.59074385, 2.852773, 0.232, 0.075, -90, 17.931437]
   108: [p07.hiprafter6, beam, 8.06, 2.92258298, -5.77773115, 2.468767, 0.204, 0.075, -90, 17.931437]
@@ -375,6 +379,65 @@ include:
 components:
   38: front-right-leg
 stages:
+  rafter_bearings:
+    - [p07.hiprafter1, p07.hipbeam, p04.officeback]
+    - [p07.hiprafter2, p07.hipbeam, p04.officeback]
+    - [p07.hiprafter3, p07.hipbeam, p04.officeback]
+    - [p07.hiprafter4, p07.hipbeam, p04.officeback]
+    - [p07.hiprafter5, p07.hipbeam, p04.officeback]
+    - [p07.hiprafter6, p07.hipbeam, p04.officeback]
+    - [p07.hiprafter7, p07.hipbeam, p04.officeback]
+    - [p07.hiprafter8, p07.hipbeam, p04.officehead]
+    - [p07.hiprafter9, p07.hipbeam, p04.officeleft]
+    - [p04.frontbeam, roof.ridge, terrace.header]
+    - [p04.rafter, roof.ridge, kitchen.east]
+    - [kitchen.rafter2, roof.ridge, terrace.header]
+    - [kitchen.rafter1, roof.ridge, terrace.header]
+    - [view10.rafter5, roof.ridge, terrace.header]
+    - [view10.rafter4, roof.ridge, terrace.header]
+    - [view10.rafter3, roof.ridge, terrace.header]
+    - [view10.rafter2, roof.ridge, terrace.header]
+    - [view10.rafter1, roof.ridge, terrace.header]
+    - [office.rafter1, roof.ridge, terrace.header]
+    - [office.rafter2, roof.ridge, terrace.header]
+    - [office.rafter3, roof.ridge, terrace.header]
+    - [office.rafter4, roof.ridge, terrace.header]
+    - [office.rafter5, roof.ridge, terrace.header]
+    - [p04.westFront, roof.ridge, terrace.header]
+    - [roof.east-1, roof.ridge, kitchen.east]
+    - [roof.east-2, roof.ridge, kitchen.east]
+    - [roof.east-3, roof.ridge, kitchen.east]
+    - [roof.east-4, roof.ridge, shell.entryEast]
+    - [roof.east-5, roof.ridge, shell.entryEast]
+    - [roof.east-6, roof.ridge, shell.entryEast]
+    - [entry.rafter, roof.ridge, shell.entryEast]
+    - [p07.hipbeam, roof.ridge, terrace.header]
+    - [hall.brace1, roof.ridge, entry.beam]
+    - [p04.west13, roof.ridge, terrace.header]
+    - [p04.west14, roof.ridge, terrace.header]
+    - [p04.east7, roof.ridge, kitchen.east]
+    - [p04.east8, roof.ridge, kitchen.east]
+    - [p04.valley1, roof.ridge, shell.entryCorner]
+    - [p04.valley2, roof.ridge, shell.entryCorner]
+    - [p04.valley3, roof.ridge, shell.entryCorner]
+    - [p04.valley4, roof.ridge, shell.entryCorner]
+    - [p04.valley5, roof.ridge, shell.entryCorner]
+    - [p04.west15, p07.hipbeam, terrace.header]
+    - [p04.west16, p07.hipbeam, terrace.header]
+    - [p04.west17, p07.hipbeam, terrace.header]
+    - [p04.west18, p07.hipbeam, terrace.header]
+    - [p04.west19, p07.hipbeam, terrace.header]
+    - [p04.west20, p07.hipbeam, terrace.header]
+    - [p04.west21, p07.hipbeam, terrace.header]
+    - [p04.west22, p07.hipbeam, terrace.header]
+    - [hall.web1, roof.east-6, hall.brace1]
+    - [hall.web2, roof.east-6, hall.brace1]
+    - [hall.web3, roof.east-6, hall.brace1]
+    - [hall.web4, roof.east-6, hall.brace1]
+    - [hall.web5, roof.east-6, hall.brace1]
+    - [hall.web6, roof.east-6, hall.brace1]
+    - [hall.web7, roof.east-6, hall.brace1]
+    - [hall.web8, roof.east-6, hall.brace1]
   roof_seats:
     - [p04.benchCap, main.roof1]
   # The roof and several rafters alternate behind the same sloping edge.

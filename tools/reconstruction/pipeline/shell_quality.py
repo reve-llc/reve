@@ -780,7 +780,7 @@ def rafter_ends(camera, view):
             side = "high" if high else "low"
             result = {"support": name, "bearing": bearing, "exposed": exposed}
             measured[key][side] = result
-            if not bearing or exposed:
+            if not bearing or exposed > PIXEL_ERROR:
                 errors.append(
                     {"label": f"{key} {side} end", "pixels": max(exposed, 1), **result}
                 )
@@ -998,7 +998,7 @@ def beam_traces(ids, view):
     return errors, measured
 
 
-def beam_profile(ids, view):
+def beam_profile(ids, view, bearings):
     """Match distinct visible lower beam edges at measured photo columns."""
     probes = view.get("beam_edges", [])
     if not probes:
@@ -1021,7 +1021,20 @@ def beam_profile(ids, view):
         ends = np.flatnonzero(is_beam[column[:-1]] & (column[:-1] != column[1:]))
         seen = set()
         for y in rows:
-            candidates = ends[np.abs(ends - y) <= tolerance]
+            distance = np.abs(ends - y)
+            candidates = ends[distance <= tolerance]
+            # A sampled edge may fall one row past the survey band. Only
+            # consider a unique first hit with both physical ends verified.
+            if not candidates.size:
+                nearby = ends[distance == tolerance + PIXEL_ERROR]
+                if nearby.size == 1:
+                    owner = keys[column[nearby[0]] - 1]
+                    pair = bearings.get(owner)
+                    if pair and all(
+                        end["bearing"] and end["exposed"] <= PIXEL_ERROR
+                        for end in pair.values()
+                    ):
+                        candidates = nearby
             if len(candidates) == 1 and column[candidates[0]] not in seen:
                 end = int(candidates[0])
                 beam = int(column[end])
@@ -1315,9 +1328,9 @@ def inspect_shell(view):
     raw = int(missing.sum())
     missing = significant_gaps(missing)
     _, _, stats, _ = cv.connectedComponentsWithStats(missing.astype("uint8"))
-    beam_errors, measured = beam_profile(ids, view)
     floor_errors, landings = floor_edges(camera, view)
     end_errors, bearings = rafter_ends(camera, view)
+    beam_errors, measured = beam_profile(ids, view, bearings)
     join_errors, joins = beam_joins(ids, view)
     boundary_errors, boundaries = face_edges(ids, view)
     face_errors, faces = beam_faces(ids, view)

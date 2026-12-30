@@ -10,7 +10,7 @@ from threading import Event
 from unittest.mock import patch
 
 from geometry import read, save
-from geometry_stages import add_disputed_view, add_reverse_view
+from geometry_stages import add_disputed_view, add_reverse_view, local_review_allowed
 from scene import digest
 from shell_assignments import StaleAssignment, process, process_photos
 from shell_reviewer import CHECKS, add_joint_evidence, piece_token, truss_bearings
@@ -130,6 +130,83 @@ class Assignments(unittest.TestCase):
         save(path, read(path) | {"survey": {"calibration": {"hold": True}}})
         self.run_queue("wall")
         self.review.assert_not_called()
+
+    def test_local_review_never_dispatches_a_scene_after_failed_joint_fit(self):
+        path = self.work / "queue.json"
+        calibration = {
+            "hold": True,
+            "localOnly": True,
+            "accepted": False,
+            "checkpoint": "key",
+            "candidate": [{}],
+        }
+        q = read(path) | {
+            "survey": {"calibration": calibration},
+            "coverage": {"pixels": 0, "wallGaps": [], "profileErrors": []},
+        }
+        save(path, q)
+        for n in range(2):
+            f = self.work / f"piece-{n}.json"
+            job = read(f)
+            job["context"]["local_only"] = True
+            save(f, job)
+        self.review.side_effect = [self.reply("wall"), self.reply("roof")]
+        self.run_queue()
+        replies = {
+            f"photo-02/{k}": read(self.work / f"verdict-{n}.json")
+            for n, k in enumerate(("wall", "roof"))
+        }
+        save(
+            self.work / "scene.json",
+            self.base
+            | {
+                "agent": "photo-02/scene",
+                "token": digest({"token": "current", "jobs": replies}),
+                "context": {"editable": ["wall", "roof"]},
+            },
+        )
+        self.run_queue()
+        self.assertEqual(self.review.call_count, 2)
+        self.assertFalse((self.work / "verdict-scene.json").exists())
+        self.assertTrue(local_review_allowed(calibration, q["coverage"]))
+        for key in ("pixels", "wallGaps", "profileErrors", "detached", "cameraErrors"):
+            self.assertFalse(
+                local_review_allowed(calibration, q["coverage"] | {key: 1})
+            )
+        for key in ("checkpoint", "candidate", "accepted", "hold"):
+            self.assertFalse(
+                local_review_allowed(calibration | {key: None}, q["coverage"])
+            )
+        q["coverage"]["pixels"] = 4
+        save(path, q)
+        with self.assertRaisesRegex(StaleAssignment, "no longer reviewable"):
+            self.run_queue("wall")
+
+    def test_isolated_withheld_point_requires_two_independently_checked_features(self):
+        failed = {"group": "fan", "conflict": True, "checkOnly": True}
+        checks = [
+            {"group": group, "conflict": False, "checkOnly": withheld}
+            for group in ("wall", "shelf")
+            for withheld in (False, True)
+        ]
+        record = {"hold": True, "checks": [*checks, failed]}
+        coverage = {"pixels": 0, "profileErrors": [], "wallGaps": []}
+        self.assertTrue(local_review_allowed(record, coverage))
+        for altered in (
+            {"checks": [*checks[:-1], failed]},
+            {"checks": [*checks, failed, failed]},
+            {"checks": [*checks, failed | {"checkOnly": False}]},
+            {"stalled": ["roof"]},
+        ):
+            self.assertFalse(local_review_allowed(record | altered, coverage))
+
+    def test_new_compromise_changes_only_the_assigned_piece_token(self):
+        token = piece_token("current", {"provisional_end": {"target": 12.13}})
+        self.assertNotEqual(token, "current")
+        self.assertNotEqual(
+            token, piece_token("current", {"provisional_end": {"target": 12.14}})
+        )
+        self.assertEqual(piece_token("current", {"local_only": True}), "current")
 
     def test_camera_hold_stops_all_visual_calls(self):
         path = self.work / "queue.json"

@@ -49,7 +49,7 @@ Fit the midpoint of the lower end of the rafter underside into the supporting be
 Count each run over the crossbeam and follow it to its opposite end.
 The precise construction of these joints remains uncertain.
 For rafter_bearings [rafter,highSupport,lowSupport], seat both underside endpoints
-in the named members. No end face should be visible, including through small gaps.
+in the named members. One visible end pixel is advisory only with both bearings intact.
 For beam_stops [member,wall,axis,side], cut the end vertically on the inside face
 of the wall. The whole finished cut must fit the trimmed wall.
 For beam_miters, fit the named pair on one vertical bisector with matching width and
