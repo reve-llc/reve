@@ -19,7 +19,14 @@ from roof_joints import (
     section,
 )
 from scipy.spatial.transform import Rotation
-from shell_connectivity import EPS, base_coverage, connections, contact
+from shell_connectivity import (
+    EPS,
+    base_coverage,
+    connections,
+    contact,
+    separating_axes,
+    solid,
+)
 from solid import Camera, triangles
 from survey_tolerance import PIXEL_ERROR, allowance, same_member
 
@@ -1198,11 +1205,50 @@ def beam_profile(ids, view, bearings):
     return issues, measured
 
 
+# Match the depth along the optical axis used by studio/geometry-first/renderer.js.
+NEAR = 0.025
+
+
+def near_corners(pose, shape):
+    """World corners of the renderer's near plane, including lens shift."""
+    h, w = shape[:2]
+    return pose[:3] + NEAR * rays(pose, shape, [[0, 0], [w, 0], [w, h], [0, h]])
+
+
+def clipped_pieces(view):
+    """Find solids intersecting the volume between the lens and near plane."""
+    pose = view["pose"]
+    corners = near_corners(pose, photo(view["photo"]).shape)
+    pyramid = np.vstack([pose[:3], corners])
+    lower, upper = pyramid.min(axis=0), pyramid.max(axis=0)
+    sides = corners - pose[:3]
+    normals = np.vstack(
+        [rotation(pose)[:, 2], np.cross(sides, np.roll(sides, 1, axis=0))]
+    )
+    edges = np.vstack([sides, np.diff(corners[:3], axis=0)])
+    blocked = []
+    for key, row in view.get("objects", {}).items():
+        if row[0] not in ("beam", "box", "panel", "roof", "gable"):
+            continue
+        vertices, faces, directions = solid(tuple(row))
+        if np.any(vertices.max(axis=0) <= lower) or np.any(
+            vertices.min(axis=0) >= upper
+        ):
+            continue
+        _, gaps = separating_axes(pyramid, normals, edges, vertices, faces, directions)
+        if gaps.max() < -EPS:
+            blocked.append(key)
+    return blocked
+
+
 def camera_errors(view):
-    """Can *any* upright line meet each corner's measured horizontal intervals?"""
+    """Check lens clearance and whether one upright edge meets every band."""
+    issues = {}
+    if "photo" in view and view.get("objects") and (blocked := clipped_pieces(view)):
+        issues["Lens clearance"] = "Near plane cuts through " + ", ".join(blocked)
     traces = [t for t in view.get("shared_traces", []) if t["kind"] == "corner"]
     if not traces:
-        return {}
+        return issues
     h, w = photo(view["photo"]).shape[:2]
     pose = view["pose"]
     f = focal(pose, h)
@@ -1210,7 +1256,6 @@ def camera_errors(view):
     # Homogeneous vanishing point of world +Y relative to the optical centre.
     # Keeping vz avoids a division by zero for a level camera.
     vx, vy, vz = rotation(pose)[1] * [f, -f, -1]
-    issues = {}
     for trace in traces:
         name = trace["label"]
         samples = trace["samples"]
@@ -1225,6 +1270,7 @@ def camera_errors(view):
         # intersection admits one vertical edge through every band.
         ref = samples[0][1] - cy
         lower, upper = -np.inf, np.inf
+        sampled_lo, sampled_hi = lower, upper
         for x, y, tol in samples:
             row = y - cy
             denom = vy - row * vz
@@ -1235,12 +1281,14 @@ def camera_errors(view):
                 break
             scale = (vy - ref * vz) / denom
             centre = (x - cx) * scale + vx * (ref - row) / denom
+            sampled_lo = max(sampled_lo, centre - (tol + PIXEL_ERROR) * scale)
+            sampled_hi = min(sampled_hi, centre + (tol + PIXEL_ERROR) * scale)
             if centre - tol * scale > lower:
                 lower, low_row = centre - tol * scale, y
             if centre + tol * scale < upper:
                 upper, high_row = centre + tol * scale, y
         else:
-            if lower > upper + 1e-7:
+            if sampled_lo > sampled_hi + 1e-7:
                 issues[name] = (
                     f"Rows {min(low_row, high_row)} and {max(low_row, high_row)} "
                     f"require incompatible verticals. The allowed bands miss by "
@@ -1421,7 +1469,7 @@ def shared_profiles(ids, view):
                     for n in ids[y, max(0, column - 1) : column + 1]
                 )
             sample = [expected, y, tol, round(u, 2) if u is not None else None, seen]
-            if not seen or abs(u - expected) > tol:
+            if not seen or abs(u - expected) > tol + PIXEL_ERROR + 1e-7:
                 misses.append(sample)
             samples.append(sample)
         if misses:

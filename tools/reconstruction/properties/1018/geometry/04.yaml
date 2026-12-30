@@ -5,6 +5,19 @@ camera_survey:
   bounds: [[6.06, 12.95], [0.11, 4.4], [-6.89, 8.02]]
   offset_sigma_px: 60
   verticals: []
+  # Joint hypothesis only. Use the bench turn and the pier footprint
+  # estimated from Hall, Kitchen and Living. Reserve the turn toward
+  # the appliances to test the other end of the same wall.
+  joint_verticals:
+    - [12.95, 0.37, 848.5, 400, 5.5]
+    - [10.55, 3.2, 877, 310, 3]
+    - [10.55, 3.2, 875, 484, 3]
+    - [10.55, 3.384, 894, 310, 3]
+    - [10.55, 3.384, 892, 484, 3]
+  check_verticals:
+    - label: Appliance wall at return
+      xz: [12.95, 3.384]
+      samples: [[980, 310, 3], [978, 415, 3], [976, 484, 3]]
   feet:
     - [10.435, 0.11, 0.37, 556, 3]
     - [10.435, 0.11, 0.193, 552, 3]

@@ -92,6 +92,46 @@ try {
           );
           if (mark.checkOnly)
             assert.match(await page.innerText("#cameraNote"), /Held out/);
+          if (i === 4) {
+            await page.selectOption(
+              "#landmark",
+              "Office corner above shelving",
+            );
+            assert.match(
+              await page.innerText("#cameraNote"),
+              /Survey plane X = 10.435 m/,
+            );
+            await page.selectOption(
+              "#landmark",
+              "Appliance wall at return · row 415",
+            );
+            assert.match(
+              await page.innerText("#cameraNote"),
+              /Shared corner estimate/,
+            );
+            assert.equal(await page.locator("#matches .detail").count(), 1);
+            const dots = page.locator("#matches .detail i");
+            assert.equal(
+              await dots.count(),
+              calibration.accepted === false && calibration.candidate.length
+                ? 3
+                : 2,
+            );
+            assert.ok(
+              await dots.evaluateAll((nodes) =>
+                nodes.every((n) => {
+                  const parent = n.parentElement.getBoundingClientRect();
+                  const dot = n.getBoundingClientRect();
+                  return (
+                    dot.left >= parent.left &&
+                    dot.right <= parent.right &&
+                    dot.top >= parent.top &&
+                    dot.bottom <= parent.bottom
+                  );
+                }),
+              ),
+            );
+          }
           if (calibration.accepted === false)
             assert.match(await page.innerText("#returnReason"), /retained/);
           assert.ok(

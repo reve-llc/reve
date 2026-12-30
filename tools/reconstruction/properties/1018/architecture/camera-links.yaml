@@ -1,20 +1,28 @@
 # Image-only correspondences [x, y, uncertainty in native pixels].
 # Fixed details can identify a point without putting that object in the shell.
 # Repeated marks on one fixture count as one source of evidence.
+# The office and entrance faces share the two coordinates of the
+# bench corner in shell-traces.yaml. Keep the height and position
+# along each wall free. The switch plates sit on the entrance face.
 - label: Office corner above shelving
+  plane: [x, 10.435]
   group: office
   photos: {4: [560, 301, 4], 7: [308, 5, 4]}
 - label: Entrance beam at bench wall
+  plane: [z, 0.37]
   group: entrance
   photos: {4: [804, 374, 4], 7: [862, 148, 4]}
 - label: Dimmer centre
+  plane: [z, 0.37]
   group: switches
   photos: {4: [683, 478, 3], 7: [609, 394, 3]}
 - label: Last switch centre
+  plane: [z, 0.37]
   group: switches
   check_only: true
   photos: {4: [701, 478, 3], 7: [649, 392, 3]}
 - label: Bench wall foot by skirting
+  plane: [z, 0.37]
   group: skirting
   corner: Bench wall facing the entrance
   check_only: true

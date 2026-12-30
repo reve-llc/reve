@@ -13,20 +13,44 @@ from scipy.optimize import least_squares, linprog
 from shell_quality import (
     camera_errors,
     inspect_shell,
+    near_corners,
     shared_member_conflicts,
     shared_roof_conflicts,
     shared_wall_conflicts,
+    trace_projection,
 )
-from survey_camera import measurement_bands, sightline_ranges, survey_residuals
+from survey_camera import (
+    measurement_bands,
+    sampling_overlap,
+    sightline_ranges,
+    survey_residuals,
+)
 from survey_tolerance import PIXEL_ERROR
 
 RETRY_AFTER = 3
+
+
+def anchor_plane(link):
+    """Optional plane from the independent survey, never from fitted objects."""
+    if "plane" not in link:
+        return None
+    plane = link["plane"]
+    if (
+        not isinstance(plane, list)
+        or len(plane) != 2
+        or plane[0] not in ("x", "y", "z")
+        or type(plane[1]) not in (int, float)
+        or not np.isfinite(plane[1])
+    ):
+        raise ValueError(f"Invalid survey plane for {link['label']}")
+    return "xyz".index(plane[0]), plane[1]
 
 
 def read_links(views):
     links = yaml.safe_load((PROP / "architecture/camera-links.yaml").read_text())
     seen = set()
     for link in links:
+        anchor_plane(link)
         marks = link["photos"]
         if (
             not link["group"]
@@ -43,7 +67,7 @@ def read_links(views):
     return links
 
 
-def triangulate(poses, marks, shapes):
+def triangulate(poses, marks, shapes, plane=None):
     """Test a common point against all pixel boxes, without using model depth."""
     normals, rhs, planes, limits = [], [], [], []
     for i, (x, y, t) in marks.items():
@@ -65,9 +89,24 @@ def triangulate(poses, marks, shapes):
         limits.append(back @ p[:3] - 0.001)
     if np.linalg.matrix_rank(sum(normals)) < 3:
         return None, False
-    seed = np.linalg.solve(sum(normals), sum(rhs))
+    # Work in the plane's two free coordinates. Snapping a free-space
+    # triangulation onto the wall afterwards can miss a feasible point.
+    origin = np.zeros(3)
+    basis = np.eye(3)
+    if plane is not None:
+        axis, level = plane
+        origin[axis] = level
+        basis = np.delete(basis, axis, axis=1)
+    normal = sum(normals)
+    seed = np.linalg.solve(
+        basis.T @ normal @ basis, basis.T @ (sum(rhs) - normal @ origin)
+    )
 
-    def residual(xyz):
+    def world(coords):
+        return origin + basis @ coords
+
+    def residual(coords):
+        xyz = world(coords)
         return np.concatenate(
             [
                 (project(poses[i], shapes[i], xyz) - [x, y]) / t
@@ -75,17 +114,26 @@ def triangulate(poses, marks, shapes):
             ]
         )
 
-    if any((seed - poses[i][:3]) @ rotation(poses[i])[:, 2] >= 0 for i in marks):
+    if any((world(seed) - poses[i][:3]) @ rotation(poses[i])[:, 2] >= 0 for i in marks):
         seed = None
-    point = least_squares(residual, seed, max_nfev=30).x if seed is not None else None
+    point = (
+        world(least_squares(residual, seed, max_nfev=30).x)
+        if seed is not None
+        else None
+    )
     if point is not None and np.all(
         np.asarray(planes) @ point <= np.asarray(limits) + 1e-7
     ):
         return point, True
     # A least-squares miss need not mean the intersection is empty.
-    feasible = linprog(np.zeros(3), A_ub=planes, b_ub=limits, bounds=(None, None))
+    feasible = linprog(
+        np.zeros(basis.shape[1]),
+        A_ub=planes @ basis,
+        b_ub=limits - planes @ origin,
+        bounds=(None, None),
+    )
     if feasible.success:
-        return feasible.x, True
+        return world(feasible.x), True
     if point is not None and any(
         (point - poses[i][:3]) @ rotation(poses[i])[:, 2] >= 0 for i in marks
     ):
@@ -99,13 +147,14 @@ def check_links(views, links):
     checks = {i: [] for i in poses}
     for link in links:
         marks = link["photos"]
-        point, ok = triangulate(poses, marks, shapes)
+        plane = anchor_plane(link)
+        point, ok = triangulate(poses, marks, shapes, plane)
         marginal = False
         if not ok:
             # Allow one native pixel at a measured boundary, never a
             # behind-camera or degenerate solution.
             wider = {i: [x, y, t + PIXEL_ERROR] for i, (x, y, t) in marks.items()}
-            relaxed, marginal = triangulate(poses, wider, shapes)
+            relaxed, marginal = triangulate(poses, wider, shapes, plane)
             if marginal:
                 point, ok = relaxed, True
         # An independently marked foot must continue the same vertical.
@@ -128,7 +177,7 @@ def check_links(views, links):
                 samples = trace["samples"]
                 extended = trace | {"samples": [*samples, mark]}
                 if len({row[1] for row in samples}) < 2 or camera_errors(
-                    views[i] | {"shared_traces": [extended]}
+                    views[i] | {"shared_traces": [extended], "objects": {}}
                 ):
                     mismatched.append(i)
         for i, (x, y, t) in marks.items():
@@ -142,11 +191,53 @@ def check_links(views, links):
                     "sample": [x, y, t],
                     "projected": uv.round(2).tolist() if uv is not None else None,
                     "conflict": not ok or bool(mismatched),
+                    **({"plane": link["plane"]} if plane is not None else {}),
                     **({"cornerMismatch": mismatched} if mismatched else {}),
                     **({"withinPixel": True} if marginal and not mismatched else {}),
                 }
             )
+    for i, view in views.items():
+        checks[i].extend(vertical_checks(view, shapes[i]))
     return checks
+
+
+def vertical_checks(view, shape):
+    """Test the far side independently of the controls used to fit the pose."""
+    h, w = shape[:2]
+    for trace in view.get("camera_survey", {}).get("check_verticals", []):
+        label, samples = trace["label"], trace["samples"]
+        x, z = trace["xz"]
+        if (
+            not np.isfinite([x, z]).all()
+            or len(samples) < 2
+            or len({row[1] for row in samples}) != len(samples)
+        ):
+            raise ValueError(f"Invalid survey edge for {label}")
+        for u, y, t in samples:
+            if not (0 <= u < w and type(y) is int and 0 <= y < h and 0 < t < w):
+                raise ValueError(f"Invalid survey sample for {label}")
+            hit = trace_projection(view["pose"], shape, trace | {"kind": "corner"}, y)
+            error = abs(hit[0] - u) if hit is not None else np.inf
+            ok = error <= t + PIXEL_ERROR + 1e-7
+            yield {
+                "label": f"{label} · row {y}",
+                "group": label,
+                "checkOnly": True,
+                "peers": [],
+                "sample": [u, y, t],
+                "xz": [x, z],
+                "projected": [round(hit[0], 2), y] if hit is not None else None,
+                "conflict": not ok,
+                **({"withinPixel": True} if ok and error > t + 1e-7 else {}),
+            }
+
+
+def joint_controls(view):
+    """Keep cross-view hypotheses out of the independent camera fit."""
+    survey = view["camera_survey"]
+    return survey | {
+        "verticals": survey["verticals"] + survey.get("joint_verticals", [])
+    }
 
 
 def progress(previous, faults):
@@ -227,22 +318,27 @@ def propose(views, links, measurements):
     poses = {i: v["pose"] for i, v in views.items()}
     start = np.array([np.pad(poses[i], (0, 9 - len(poses[i]))) for i in ids])
     points = []
+    fixed = []
     ties = defaultdict(list)
     for link in links:
         if link.get("check_only"):
             continue
-        point, _ = triangulate(poses, link["photos"], shapes)
+        plane = anchor_plane(link)
+        point, _ = triangulate(poses, link["photos"], shapes, plane)
         if point is None:
             continue
         for i, (x, y, t) in link["photos"].items():
             ties[i].append((len(points), x, y, t))
+        if plane is not None:
+            axis, _ = plane
+            fixed.append(len(points) * 3 + axis)
         points.append(point)
     if not points:
         return None
     # A scanline constrains the position of an edge, not the depth of a
     # fixture. Give each observed edge one common coordinate across views.
     controls = {
-        i: survey_residuals(v, v["camera_survey"], corner_weight=1)[0]
+        i: survey_residuals(v, joint_controls(v), corner_weight=1)[0]
         for i, v in views.items()
         if v.get("camera_survey")
     }
@@ -266,10 +362,18 @@ def propose(views, links, measurements):
                 edge_data[i].append((len(initial), a, b, elevation, bands))
         initial.append(np.mean(values))
 
+    # Remove constrained parameters from the optimizer, including the
+    # numerical Jacobian. The check and fit use the same world plane.
+    template = np.ravel(points)
+    free = np.delete(np.arange(template.size), fixed)
+    split = start.size + len(free)
+
     def residual(params):
         cams = params[: start.size].reshape(start.shape)
-        coords = params[start.size : start.size + 3 * len(points)].reshape(-1, 3)
-        edges = params[start.size + 3 * len(points) :]
+        coords = template.copy()
+        coords[free] = params[start.size : split]
+        coords = coords.reshape(-1, 3)
+        edges = params[split:]
         # Weak pose priors regularize directions that this set of images
         # cannot determine. They never enter the checks for acceptance.
         errors = list(
@@ -279,6 +383,13 @@ def propose(views, links, measurements):
             shape = shapes[i]
             if i in controls:
                 errors.extend(controls[i](p))
+                if box := views[i]["camera_survey"].get("bounds"):
+                    # Keeping the lens inside the bounds alone allows an
+                    # oblique near plane to cut through a foreground wall.
+                    low, high = np.asarray(box).T
+                    corners = near_corners(p, shape)
+                    over = np.maximum(low - corners.min(0), corners.max(0) - high)
+                    errors.extend(np.maximum(0, over + 0.001) / 0.001)
             if ties[i]:
                 n, u, y, sigma = np.array(ties[i]).T
                 world = coords[n.astype(int)]
@@ -294,7 +405,7 @@ def propose(views, links, measurements):
                 errors.extend((lo + hi) / np.maximum(abs(hi - lo), 1e-9))
         return errors
 
-    x = np.r_[start.ravel(), np.ravel(points), initial]
+    x = np.r_[start.ravel(), template[free], initial]
     bounds = np.tile([-np.inf, np.inf], (len(x), 1))
     for k, i in enumerate(ids):
         if box := views[i].get("camera_survey", {}).get("bounds"):
@@ -345,11 +456,15 @@ def validate(views, links, measurements, *, cameras_only=False):
         else views,
         measurements,
     )
+    by_label = {row["label"]: row for row in measurements}
+    sampled = {}
     rejected = {}
     for i, v in views.items():
         misses = [c["label"] for c in checks[i] if c["conflict"]]
         if controls := v.get("camera_survey"):
-            residual, points, _ = survey_residuals(v, controls, corner_weight=1)
+            residual, points, _ = survey_residuals(
+                v, joint_controls(v), corner_weight=1, sampling_px=PIXEL_ERROR
+            )
             p = v["pose"]
             if any(
                 not lo < x < hi
@@ -362,13 +477,17 @@ def validate(views, links, measurements, *, cameras_only=False):
             ):
                 misses.append("Surveyed corner or floor contact")
         for r in ranges[i]:
-            bands = list(r["ranges"].values())
-            if (
-                max(x[0] for x in bands) > min(x[1] for x in bands) + 1e-7
-                if cameras_only
-                else r["conflict"]
-            ):
-                misses.append(r["label"])
+            label = r["label"]
+            if cameras_only:
+                bands = list(r["ranges"].values())
+                if max(x[0] for x in bands) <= min(x[1] for x in bands) + 1e-7:
+                    continue
+                if label not in sampled:
+                    sampled[label] = sampling_overlap(views, by_label[label])
+                if not sampled[label]:
+                    misses.append(label)
+            elif r["conflict"]:
+                misses.append(label)
         misses.extend(camera_errors(v))
         if not cameras_only:
             coverage = inspect_shell(v)
@@ -487,6 +606,8 @@ def solve_group(views, links, measurements, group, folder, checks, reports):
                 Path(__file__).with_name(module + ".py").read_text()
                 for module in (
                     "cross_calibration",
+                    "shell_quality",
+                    "shell_connectivity",
                     "survey_camera",
                     "survey_tolerance",
                     "perspective",
@@ -547,7 +668,7 @@ def solve_group(views, links, measurements, group, folder, checks, reports):
     # Without independent withheld measurements there is no evidence for
     # changing a pose, even if the training residual has dropped to zero.
     for i in subset:
-        if not any(c["checkOnly"] for c in checks[i]):
+        if not any(c["checkOnly"] and c["peers"] for c in checks[i]):
             issues.setdefault(i, []).append("No independent camera check")
     # A disagreement in an object's dimensions cannot establish a pose
     # error. Test the hypothesis but require independent photo evidence.

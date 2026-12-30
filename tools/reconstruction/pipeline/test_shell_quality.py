@@ -1320,7 +1320,10 @@ class ShellQuality(unittest.TestCase):
         trace["samples"] = [[40, 40, 3], [46, 690, 3]]
         self.assertFalse(camera_errors(view))
         trace["xz"] = [30, 100]
-        trace["samples"].insert(1, [47, 280, 3])
+        trace["samples"].insert(1, [48, 280, 3])
+        # One pixel of sampling uncertainty at either band admits x=44.
+        self.assertFalse(camera_errors(view))
+        trace["samples"][1][0] = 49
         self.assertIn("40 and 280", camera_errors(view)[trace["label"]])
         trace["samples"] = [[40, 40, 0], [40, 610, 0]]
         view["pose"][6] = 0.01
@@ -1518,7 +1521,14 @@ class ShellQuality(unittest.TestCase):
                     "camera_survey"
                 ]
                 centred = fit_survey(v, controls, shifted=False)
-                self.assertTrue(camera_errors(v | {"pose": centred}))
+                # Sampling allows a vertical somewhere in the bands. The
+                # measured 3D passage still misses the kitchen edge by 5.55 px.
+                trial = inspect_shell(v | {"pose": centred})
+                self.assertFalse(trial.get("cameraErrors"))
+                self.assertIn(
+                    "Rear passage facing the kitchen",
+                    [e["label"] for e in trial["profileErrors"]],
+                )
                 shifted = fit_survey(v, controls, shifted=True)
                 np.testing.assert_allclose(shifted, observations(8)["pose"], atol=0.001)
                 restored = inspect_shell(v | {"pose": shifted})

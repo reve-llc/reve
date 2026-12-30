@@ -52,17 +52,23 @@ def solid(row):
     return vertices, normals, edges
 
 
-@lru_cache(maxsize=32768)
-def contact(first, second):
-    """Return whether solids share area or volume and a lower bound on their gap."""
-    a, na, ea = solid(first)
-    b, nb, eb = solid(second)
+def separating_axes(a, na, ea, b, nb, eb):
+    """Signed intervals on all separating axes of two convex solids."""
     cross = np.cross(ea[:, None, :], eb).reshape(-1, 3)
     axes = np.vstack([na, nb, cross])
     sizes = np.linalg.norm(axes, axis=1)
     axes = axes[sizes > 1e-10] / sizes[sizes > 1e-10, None]
     u, v = axes @ a.T, axes @ b.T
     gaps = np.maximum(u.min(1) - v.max(1), v.min(1) - u.max(1))
+    return axes, gaps
+
+
+@lru_cache(maxsize=32768)
+def contact(first, second):
+    """Return whether solids share area or volume and a lower bound on their gap."""
+    a, na, ea = solid(first)
+    b, nb, eb = solid(second)
+    axes, gaps = separating_axes(a, na, ea, b, nb, eb)
     gap = float(gaps.max())
     if gap > EPS:
         return False, gap

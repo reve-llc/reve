@@ -6,6 +6,8 @@ camera_survey:
   bounds: [[6.06, 12.95], [0.11, 4.4], [-6.89, 8.02]]
   offset_sigma_px: 60
   verticals: []
+  # Bench wall turn above the entrance, shared with Dining.
+  joint_verticals: [[12.95, 0.37, 944.5, 210, 4.5]]
   feet:
     - [10.435, 0.11, 0.37, 576, 3]
     - [10.435, 0.11, 0.193, 567, 3]

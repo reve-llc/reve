@@ -15,11 +15,19 @@ from cross_calibration import (
     read_links,
     stalled,
     triangulate,
+    validate,
 )
 from geometry_stages import assess, check_cameras
 from metrics import photo
-from object_agent import observations
+from object_agent import activate, observations
 from perspective import initial, project
+from shell_quality import (
+    NEAR,
+    camera_errors,
+    clipped_pieces,
+    near_corners,
+    render_shell,
+)
 
 
 class CrossCalibration(unittest.TestCase):
@@ -257,3 +265,127 @@ class CrossCalibration(unittest.TestCase):
         self.assertEqual(
             len({c["group"] for c in checks[4] if c["label"].startswith("Oven")}), 1
         )
+
+    def test_wall_landmark_cannot_float_in_front_of_its_survey_plane(self):
+        link = self.links[0] | {"plane": ["z", 0.5]}
+        rows = check_links(self.views, [link])[4]
+        self.assertFalse(rows[0]["conflict"])
+        self.assertEqual(rows[0]["plane"], ["z", 0.5])
+        # The rays still intersect perfectly in free space.
+        link["plane"][1] = 0
+        self.assertTrue(check_links(self.views, [link])[4][0]["conflict"])
+        fit = propose(self.views, [link], [])
+        self.assertFalse(check_links(fit, [link])[4][0]["conflict"])
+        for bad in (["w", 0], ["z", float("nan")], [0]):
+            with self.assertRaisesRegex(ValueError, "survey plane"):
+                check_links(self.views, [link | {"plane": bad}])
+
+    def test_clipped_dining_trial_passed_the_original_ray_test(self):
+        view = activate(observations(4), {}, "shell")
+        self.assertFalse(camera_errors(view))
+        view["pose"] = [
+            6.060001,
+            1.63745754,
+            6.6527867,
+            0.464765934,
+            -0.025174426,
+            1.402069394,
+            0.014565764,
+            -8.608923,
+            -26.863908,
+        ]
+        self.assertFalse(render_shell(view)[2].any())
+        self.assertLess(near_corners(view["pose"], self.shapes[4])[:, 0].min(), 6.06)
+        self.assertIn("shell.diningSouth", camera_errors(view)["Lens clearance"])
+        renderer = (
+            Path(__file__).resolve().parents[1] / "studio/geometry-first/renderer.js"
+        )
+        self.assertIn(f"camera.near = {NEAR};", renderer.read_text())
+
+    def test_near_plane_checks_between_corner_rays_and_excludes_outside(self):
+        v = self.views[4]
+        v["pose"] = initial([0, 0, 0, 0, 0, -1, 90])
+        v["objects"] = {
+            name: ["box", x, 0, z, 0.0005, 0.0005, 0.0005, 0, 0]
+            for name, x, z in [
+                ("inside", 0.004, -0.012),
+                ("beside", 0.014, -0.001),
+                ("beyond", 0, -0.03),
+                ("behind", 0, 0.001),
+            ]
+        }
+        self.assertEqual(clipped_pieces(v), ["inside"])
+
+    def test_held_out_return_rejects_pose_fitting_both_near_edges(self):
+        v = activate(observations(4), {}, "shell")
+        v["pose"] = [
+            6.07208471,
+            1.68734732,
+            7.53359546,
+            0.28265897,
+            0.02267673,
+            1.24076274,
+            0.02953782,
+            -107.4441,
+            -78.796,
+        ]
+        rows, rejects, _ = validate({4: v}, [], [], cameras_only=True)
+        self.assertEqual(len(rows[4]), 3)
+        self.assertEqual(rejects[4], [r["label"] for r in rows[4]])
+        self.assertEqual(len({r["group"] for r in rows[4]}), 1)
+        for row in rows[4]:
+            self.assertTrue(row["checkOnly"] and not row["peers"])
+            self.assertGreater(row["projected"][0] - row["sample"][0], 130)
+        v["camera_survey"]["check_verticals"][0]["samples"] *= 2
+        with self.assertRaisesRegex(ValueError, "survey edge"):
+            check_links({4: v}, [])
+
+    def test_joint_camera_sampling_does_not_relax_the_fit(self):
+        view = self.views[4]
+        view["pose"] = initial([0, 1, 0, 0, 1, -1, 90])
+        view["objects"] = {}
+        h, w = self.shapes[4][:2]
+        sample = [w / 2 + 4, h // 2, 3]
+        view["camera_survey"] = {
+            "verticals": [],
+            "feet": [],
+            "floor_lines": [],
+            "offset_sigma_px": 60,
+            "joint_verticals": [[0, -3, *sample]],
+            "check_verticals": [
+                {
+                    "label": "Held edge",
+                    "xz": [0, -3],
+                    "samples": [sample, [w / 2, h // 2 + 10, 3]],
+                }
+            ],
+        }
+        rows, rejects, _ = validate({4: view}, [], [], cameras_only=True)
+        self.assertFalse(rejects)
+        self.assertTrue(rows[4][0]["withinPixel"])
+        sample[0] += 0.01
+        view["camera_survey"]["joint_verticals"][0][2] += 0.01
+        rows, rejects, _ = validate({4: view}, [], [], cameras_only=True)
+        self.assertEqual(
+            rejects[4], [rows[4][0]["label"], "Surveyed corner or floor contact"]
+        )
+
+    def test_camera_only_sampling_checks_a_common_position_without_moving_the_bands(
+        self,
+    ):
+        views = {
+            i: {"pose": initial([0, 1, 0, 0, 1, -1, 90]), "photo": i} for i in (8, 10)
+        }
+        line = {
+            "label": "Corner",
+            "plane": ["z", -4],
+            "coordinate": "x",
+            "photos": {8: [[635, 400], [639, 400]], 10: [[646, 420], [641, 420]]},
+        }
+        _, failures, rows = validate(views, [], [line], cameras_only=True)
+        self.assertFalse(failures)
+        limits = rows[8][0]["ranges"]
+        self.assertLess(limits[8][1], limits[10][0])
+        line["photos"][10][1][0] += 0.01
+        _, failures, _ = validate(views, [], [line], cameras_only=True)
+        self.assertEqual(failures, {8: ["Corner"], 10: ["Corner"]})

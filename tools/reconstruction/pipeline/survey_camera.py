@@ -10,7 +10,7 @@ from perspective import intersect, project, rays, rotation
 from scipy.optimize import least_squares
 from scipy.spatial.transform import Rotation
 from shell_quality import inspect_shell, render_shell
-from survey_tolerance import compare_intervals, end_measurement
+from survey_tolerance import PIXEL_ERROR, compare_intervals, end_measurement
 
 
 def rafter_contact(row, normal, level):
@@ -70,6 +70,29 @@ def end_pixel_miss(view, shape, observation, line, value):
         widths = np.linalg.norm(np.diff(bands, axis=1)[:, 0], axis=1)
         worst = max(worst, float(np.max(widths * np.maximum(-t, t - 1))))
     return worst
+
+
+def sampling_overlap(views, observation):
+    """Before refitting objects, require one coordinate within a pixel of every band."""
+    axis = "xyz".index(observation["plane"][0])
+    index = "xyz".index(observation["coordinate"])
+    lo, hi = -np.inf, np.inf
+    for i, line in observation["photos"].items():
+        pose = views[i]["pose"]
+        for level, bands in measurement_bands(views[i], observation, line):
+            delta = np.diff(bands, axis=1)
+            width = np.linalg.norm(delta, axis=2, keepdims=True)
+            if np.any(width == 0):
+                return False
+            extended = bands + delta / width * np.array([[-1], [1]]) * PIXEL_ERROR
+            dirs = rays(pose, photo(i).shape, extended)
+            depth = dirs[:, :, axis]
+            if np.any(abs(depth) < 1e-7) or np.any((level - pose[axis]) * depth <= 0):
+                return False
+            values = pose[index] + (level - pose[axis]) * dirs[:, :, index] / depth
+            lo = max(lo, values.min(axis=1).max())
+            hi = min(hi, values.max(axis=1).min())
+    return bool(lo <= hi + 1e-7)
 
 
 def sightline_ranges(views, measurements):
@@ -233,7 +256,7 @@ def sightline_ranges(views, measurements):
     return results
 
 
-def survey_residuals(view, controls, *, shifted=False, corner_weight=2):
+def survey_residuals(view, controls, *, shifted=False, corner_weight=2, sampling_px=0):
     """Compile native survey measurements for one camera or a joint solve."""
     shape = photo(view["photo"]).shape
     corners = [
@@ -264,12 +287,12 @@ def survey_residuals(view, controls, *, shifted=False, corner_weight=2):
         errors = []
         for _, _, u, y, sigma in corners:
             (x1, y1), (x2, y2) = next(pixels), next(pixels)
-            errors.append(delta(y1, x1, y2, x2, y, u) / sigma)
+            errors.append(delta(y1, x1, y2, x2, y, u) / (sigma + sampling_px))
         for *_, y, sigma in feet:
-            errors.append((next(pixels)[1] - y) / sigma)
+            errors.append((next(pixels)[1] - y) / (sigma + sampling_px))
         for _, _, u, y, sigma in lines:
             (x1, y1), (x2, y2) = next(pixels), next(pixels)
-            errors.append(delta(x1, y1, x2, y2, u, y) / sigma)
+            errors.append(delta(x1, y1, x2, y2, u, y) / (sigma + sampling_px))
         if shifted:
             errors.extend(pose[7:] / controls["offset_sigma_px"])
         return errors

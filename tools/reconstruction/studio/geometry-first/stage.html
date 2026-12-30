@@ -1138,6 +1138,20 @@
             (record.candidate?.length && !record.accepted
               ? " · Teal = rejected trial"
               : "");
+          if (mark.plane)
+            $("#cameraNote").textContent +=
+              " · Survey plane " +
+              mark.plane[0].toUpperCase() +
+              " = " +
+              mark.plane[1] +
+              " m";
+          if (mark.xz)
+            $("#cameraNote").textContent +=
+              " · Shared corner estimate X = " +
+              mark.xz[0] +
+              " m, Z = " +
+              mark.xz[1] +
+              " m · Both dots test this estimate. The independent model below keeps its own depth.";
           if (mark.withinPixel)
             $("#cameraNote").textContent +=
               " · Within one pixel of the measurement band";
@@ -1158,7 +1172,12 @@
             const tile = document.createElement("div");
             const crop = document.createElement("div");
             crop.className = "detail";
-            const width = Math.min(w, 2 * h, 220);
+            const extent = [c.projected, !record.accepted && test?.projected]
+              .filter(Boolean)
+              .map(([u, v]) =>
+                Math.max(2 * Math.abs(u - x) + 30, 4 * Math.abs(v - y) + 30),
+              );
+            const width = Math.min(w, 2 * h, Math.max(220, ...extent));
             const left = Math.max(0, Math.min(w - width, x - width / 2));
             const top = Math.max(0, Math.min(h - width / 2, y - width / 4));
             crop.style.backgroundImage = "url(photo-" + i + ".webp)";
@@ -1320,6 +1339,9 @@
               ? ["Cross-calibration required"]
               : []),
             ...(v.coverage?.cameraErrors ? ["Camera survey required"] : []),
+            ...(v.coverage?.cameraErrors?.["Lens clearance"]
+              ? [v.coverage.cameraErrors["Lens clearance"]]
+              : []),
             ...(crossings
               ? [
                   crossings +

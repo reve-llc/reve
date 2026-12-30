@@ -522,7 +522,7 @@ class SurveyTrial(unittest.TestCase):
         view = {
             "photo": 11,
             "room": "Bath B",
-            "pose": [0] * 7,
+            "pose": [0, 1, 0, 0, 0, 1, 0],
             "phase": "shell",
             "round": 2,
             "wall_runs": [],
