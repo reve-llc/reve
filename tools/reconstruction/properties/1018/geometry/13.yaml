@@ -156,7 +156,7 @@ include:
   18: [bedroom.coverlet, bedroom.footboard, bedroom.rail]
   5: [bedroom.blindNear, bedroom.blindFar]
 stages:
-  reference_photos: [12]
+  reference_photos: [12, 1]
   photo_constraints:
     - "The short west rafter above the air conditioner ends near (85,200). Its bright bevel passes (100,180), (114,150), (129,120), (147,80) and (161,50). The inferred deep section is uncertain."
     - "The window edges run from (38,255) to (63,475) and (245,310) to (249,451). The solid infill meets both sides at these photo rays on the west wall. The plan gives a wider estimate."

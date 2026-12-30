@@ -161,7 +161,7 @@ parents:
 include:
   7: [bedroom.coverlet, bedroom.footboard, bedroom.rail]
 stages:
-  reference_photos: [13]
+  reference_photos: [13, 1]
   photo_constraints:
     - "The left return extends from about (43,0) to the skirting near (139,783). The skirting projects slightly past the wall face."
     - "The roof meets the headwall near (85,166) and (430,235). The four visible rafter tips end at around (162,202), (252,218), (330,231) and (400,245)."

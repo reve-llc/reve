@@ -134,6 +134,23 @@ class ShellQuality(unittest.TestCase):
             v["objects"]["entry.gable"][5] += 0.12
             self.assertTrue(wall_gaps(v["objects"], v["wall_runs"]))
 
+    def test_pool_and_bedroom_compare_the_same_west_facing_slope(self):
+        for i in (1, 12, 13):
+            v = activate(observations(i), {}, "shell")
+            g = v["objects"]["bedroom.westRoof"]
+            # Both estimates rise from the pool toward the interior (+X).
+            # The roof over the headboard instead rises along Z.
+            pitch = np.deg2rad(g[8])
+            yaw = np.deg2rad(g[7])
+            self.assertGreater(
+                np.tan(pitch) * np.cos(yaw), abs(np.tan(pitch) * np.sin(yaw))
+            )
+            if i == 1:
+                self.assertNotIn("bedroom.roof", v["objects"])
+            else:
+                self.assertIn(1, v["reference_photos"])
+                self.assertIn("bedroom.roof", v["objects"])
+
     def test_stacked_wall_sections_must_not_overlap_the_header(self):
         o = activate(observations(10), {}, "shell")["objects"]
         self.assertFalse(physical_errors(o))
