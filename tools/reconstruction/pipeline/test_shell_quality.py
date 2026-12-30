@@ -122,11 +122,17 @@ class ShellQuality(unittest.TestCase):
         self.assertEqual(shared_roof_conflicts(views), {1: {}, 2: {}})
 
     def test_office_and_bench_caps_must_follow_their_own_slopes(self):
-        v = activate(observations(7), {}, "shell")
-        for key in ("p07.officegable", "p07.benchCap", "entry.gable"):
-            objects = v["objects"].copy()
-            del objects[key]
-            self.assertTrue(wall_gaps(objects, v["wall_runs"]), key)
+        for i in (4, 7):
+            v = activate(observations(i), {}, "shell")
+            keys = ["p07.benchCap", "entry.gable"]
+            if i == 7:
+                keys.append("p07.officegable")
+            for key in keys:
+                objects = v["objects"].copy()
+                del objects[key]
+                self.assertTrue(wall_gaps(objects, v["wall_runs"]), key)
+            v["objects"]["entry.gable"][5] += 0.12
+            self.assertTrue(wall_gaps(v["objects"], v["wall_runs"]))
 
     def test_hall_requires_two_sections_above_side_door(self):
         v = activate(observations(7), {}, "shell")
@@ -461,7 +467,11 @@ class ShellQuality(unittest.TestCase):
 
     def test_exposed_pixel_blocks_even_with_complete_walls(self):
         view = activate(observations(4), {}, "shell")
-        del view["objects"]["main.roof1"]
+        roof = view["objects"].pop("main.roof1")
+        self.assertTrue(wall_gaps(view["objects"], view["wall_runs"]))
+        # Open the ceiling near the camera while retaining the bench gable seat.
+        roof[3] -= 4
+        view["objects"]["main.roof1"] = roof
         self.assertFalse(wall_gaps(view["objects"], view["wall_runs"]))
         self.assertGreater(inspect_shell(view)["pixels"], 0)
         self.assert_blocked(view)
