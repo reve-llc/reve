@@ -139,23 +139,62 @@ try {
           });
           assert.match(
             await page.innerText("#traceNote"),
-            /Inferred 3D contact.*Render x = 314/,
+            /Inferred 3D contact.*Render x = 345/,
           );
+          await page.selectOption("#trace", {
+            label: "Crossbeam below short rafter",
+          });
+          assert.match(
+            await page.innerText("#traceNote"),
+            /Inferred 3D seat.*Render y = 177/,
+          );
+          const seatLines = await page
+            .locator("svg line")
+            .evaluateAll((lines) =>
+              lines.map((line) =>
+                ["x", "y"].map(
+                  (axis) =>
+                    line.getAttribute(axis + "1") ===
+                    line.getAttribute(axis + "2"),
+                ),
+              ),
+            );
+          assert.deepEqual(seatLines, [
+            [true, false],
+            [false, true],
+          ]);
           await page.selectOption("#trace", { label: "All beam joins" });
-          assert.equal(await page.locator("svg line").count(), 8);
+          assert.equal(await page.locator("svg line").count(), 14);
           await page.uncheck("#zoom");
         }
         if (i === 11 || i === 4) {
-          const full = i === 11;
           await page.selectOption(
             "#piece",
-            full ? "photo-11/p11.marblewall" : "photo-04/kitchen.east",
+            i === 11 ? "photo-11/p11.marblewall" : "photo-04/kitchen.east",
           );
-          assert.match(
-            await page.innerText("#connection"),
-            full ? /100% of base/ : /50.0% of base/,
-          );
+          assert.match(await page.innerText("#connection"), /100% of base/);
           await page.uncheck("#highlight");
+        }
+        if (i === 7 || i === 10) {
+          await page.selectOption("#trace", { label: "Entrance landing" });
+          assert.match(await page.innerText("#agent"), /entry\.landing/);
+          assert.match(
+            await page.innerText("#traceNote"),
+            /Within tolerance.*top 1 px.*Depth disputed/,
+          );
+          assert.equal(
+            await page.locator("svg line").count(),
+            i === 7 ? 40 : 20,
+          );
+          await page.selectOption("#trace", {
+            label: "! Entrance landing front",
+          });
+          assert.match(
+            await page.innerText("#traceNote"),
+            /Photo 07 .*Photo 10 .*Camera ranges miss/,
+          );
+          assert.equal(await page.locator("svg line").count(), 2);
+          await page.selectOption("#trace", "");
         }
         if (i === 7) {
           await page.selectOption("#piece", "photo-07/main.roof1");

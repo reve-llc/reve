@@ -39,12 +39,17 @@ def sightline_ranges(views, measurements):
         coordinate = observation["coordinate"]
         photos = observation["photos"]
         rafters = observation.get("rafter", {})
+        if "positive_end" in observation and "negative_end" in observation:
+            raise ValueError(f"Conflicting end directions for {label}")
+        sign = -1 if "negative_end" in observation else 1
+        owners = observation.get("negative_end", observation.get("positive_end", {}))
         tolerance = observation.get("column_tolerance", 0)
         if rafters and (
             not np.isfinite(tolerance)
             or tolerance <= 0
             or rafters.keys() != photos.keys()
             or "positive_end" in observation
+            or "negative_end" in observation
         ):
             raise ValueError(f"Invalid rafter survey for {label}")
         if (
@@ -105,7 +110,7 @@ def sightline_ranges(views, measurements):
                     number = list(views[i]["objects"]).index(key) + 1
                     if not np.any(band == number):
                         ends[i]["occluded"] = True
-            elif key := observation.get("positive_end", {}).get(i):
+            elif key := owners.get(i):
                 # Project the actual finite end onto this same scanline, even
                 # when Stage 1 infill deliberately obscures it in the render.
                 row = views[i]["objects"].get(key)
@@ -116,7 +121,7 @@ def sightline_ranges(views, measurements):
                 if row[7] % 180:
                     extent = extent[::-1]
                 centre = np.array(row[1:4]) + [0, row[5] / 2, 0]
-                value = centre[index] + extent[index] / 2
+                value = centre[index] + sign * extent[index] / 2
                 a, b = points
                 if abs(b[index] - a[index]) < 1e-9:
                     raise ValueError(

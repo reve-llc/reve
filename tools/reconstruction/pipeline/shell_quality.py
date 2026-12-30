@@ -10,7 +10,7 @@ from metrics import photo, principal_point
 from perspective import focal, intersect, project, rays, rotation
 from roof_joints import clip, cuts, frame, retained, section
 from scipy.spatial.transform import Rotation
-from shell_connectivity import EPS, connections, contact
+from shell_connectivity import EPS, base_coverage, connections, contact
 from solid import Camera, triangles
 
 
@@ -527,20 +527,120 @@ def wall_profile(camera, view, ids):
     return issues
 
 
+def floor_edges(camera, view):
+    """Check a raised floor's complete footprint and the visible top, face and foot."""
+    errors, measured = [], []
+    height, width = camera.shape
+    objects = view["objects"]
+
+    def faces(key):
+        slab = objects[key]
+        mesh = triangles(tuple(slab))
+        # Use triangle identities, since the top and nosing share one object ID.
+        top = np.isclose(mesh[:, :, 1], slab[2] + slab[5], rtol=0, atol=EPS).all(axis=1)
+        vertical = np.ptp(mesh[:, :, 1], axis=1) > EPS
+        start = camera.ends[key] - len(mesh)
+        return start + np.flatnonzero(top), start + np.flatnonzero(vertical)
+
+    for label, upper, lower, top_tol, foot_tol, points in view.get("floor_edges", []):
+        if (
+            upper == lower
+            or len(points) < 2
+            or len({p[0] for p in points}) != len(points)
+            or any(type(t) is not int or t < 0 for t in (top_tol, foot_tol))
+            or any(
+                not (type(x) is int and 0 <= x < width and 0 < y < z < height)
+                for x, y, z in points
+            )
+        ):
+            raise ValueError(f"Invalid floor edge {label}")
+        a, b = objects.get(upper), objects.get(lower)
+        if (
+            not all(
+                r
+                and r[0] in ("panel", "box")
+                and r[8] == 0
+                and 0 < r[5] < min(r[4], r[6])
+                for r in (a, b)
+            )
+            or abs(a[2] - b[2] - b[5]) > EPS
+            or base_coverage(tuple(a), (tuple(b),)) < 1
+        ):
+            errors.append(
+                {
+                    "label": label,
+                    "pixels": len(points),
+                    "expected": f"{upper} fully supported on {lower}",
+                }
+            )
+            continue
+        upper_top, face = faces(upper)
+        lower_top, _ = faces(lower)
+        samples, misses = [], []
+        for x, top, foot in points:
+            hits = camera.hits[:, x]
+            sides = np.isin(hits, face)
+            start = np.flatnonzero(np.isin(hits[:-1], upper_top) & sides[1:]) + 1
+            end = np.flatnonzero(sides[:-1] & np.isin(hits[1:], lower_top)) + 1
+            pair = [
+                (int(y), int(z))
+                for y in start
+                for z in end
+                if y < z and sides[y:z].all()
+            ]
+            y, z = pair[0] if len(pair) == 1 else (None, None)
+            sample = [x, top, foot, y, z]
+            samples.append(sample)
+            if y is None or abs(y - top) > top_tol or abs(z - foot) > foot_tol:
+                misses.append(sample)
+        if misses:
+            errors.append({"label": label, "pixels": len(misses), "samples": misses})
+        measured.append(
+            {
+                "label": label,
+                "owner": upper,
+                "support": lower,
+                "samples": samples,
+                "topTolerance": top_tol,
+                "footTolerance": foot_tol,
+            }
+        )
+    return errors, measured
+
+
+def rafter_on_beam(rafter, support):
+    """Check the lower end of the actual underside, even on a tapered rafter."""
+    if rafter[0] != "beam" or support[0] != "beam" or not rafter[8]:
+        return False
+    centre, axes = frame(rafter)
+    end = (
+        centre - np.sign(axes[0, 1]) * axes[0] * rafter[4] / 2 - axes[1] * rafter[5] / 2
+    )
+    origin, basis = frame(support)
+    return (
+        retained(rafter, end, EPS)
+        and retained(support, end, EPS)
+        and np.all(np.abs((end - origin) @ basis.T) <= np.array(support[4:7]) / 2 + EPS)
+    )
+
+
 def beam_joins(ids, view):
     """Require a direct visible transition within each photographed joint band."""
     keys = {k: n for n, k in enumerate(view["objects"], 1)}
     errors, measured = [], []
-    height, width = ids.shape
     for label, y, start, end, left, right, *mode in view.get("beam_joins", []):
-        if mode and mode != ["inferred_contact"]:
+        vertical = mode == ["inferred_seat"]
+        if mode and not vertical and mode != ["inferred_contact"]:
             raise ValueError(f"Invalid beam joint mode for {label}")
+        # A seat reads from the rafter down to the supporting timber.
+        scan = ids.T if vertical else ids
+        height, width = scan.shape
         if not 0 <= y < height or not 0 < start <= end < width or left == right:
             raise ValueError(f"Invalid beam joint {label}")
         transitions = (
             np.flatnonzero(
-                (ids[y, start - 1 : end] == keys.get(left, -1))
-                & (ids[y, start : end + 1] == keys.get(right, -1))
+                (scan[y, start - 1 : end] == keys.get(left, -1))
+                & (scan[y, start : end + 1] == keys.get(right, -1))
             )
             + start
         )
@@ -551,12 +651,15 @@ def beam_joins(ids, view):
             left not in objects
             or right not in objects
             or not contact(tuple(objects[left]), tuple(objects[right]))[0]
+            or (vertical and not rafter_on_beam(objects[left], objects[right]))
         ):
             errors.append(
                 {
                     "label": label,
                     "expected": [left, right],
-                    "observed": "Missing 3D contact",
+                    "observed": "Missing rafter seat"
+                    if vertical
+                    else "Missing 3D contact",
                     "pixels": 1,
                 }
             )
@@ -879,6 +982,7 @@ def inspect_shell(view):
     camera, ids, missing = render_shell(view)
     _, _, stats, _ = cv.connectedComponentsWithStats(missing.astype("uint8"))
     beam_errors, measured = beam_profile(ids, view)
+    floor_errors, landings = floor_edges(camera, view)
     join_errors, joins = beam_joins(ids, view)
     owner_errors, measured_edges = beam_traces(ids, view)
     trace_errors, traces = shared_profiles(ids, view)
@@ -895,8 +999,10 @@ def inspect_shell(view):
         "profileErrors": wall_profile(camera, view, ids)
         + beam_errors
         + owner_errors
+        + floor_errors
         + join_errors
         + trace_errors,
+        **({"floorEdges": landings} if landings else {}),
         **({"beamJoins": joins} if joins else {}),
         **({"beamTraces": measured_edges} if measured_edges else {}),
         "sharedTraces": traces,

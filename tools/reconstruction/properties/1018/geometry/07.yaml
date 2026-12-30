@@ -16,12 +16,21 @@ evidence: >-
   The crossbeam slopes toward the console. The grille framing is cropped.
   The lower edge of the solid grille infill follows the sloping top
   of the crossbeam. The concealed edge at the console is inferred.
-  The threshold rise is about 0.12 m. The door appears nearly perpendicular
+  The raised floor projects from beside the bench to behind the console.
+  Its upper edge runs from (925,541) to (1125,581). The shadow and rug
+  obscure the foot. A 0.11 m rise puts the front near X=11.932 m.
+  Photo 10 agrees on the rise but its edge lies further east. The console
+  hides the far end. The door sill and outdoor stairs remain separate.
+  The exterior porch starts at the outer face of the infill. Its
+  elevation behind the sill is an estimate.
+  The door appears nearly perpendicular
   to the opening. The swing direction, sofa extension and steps are uncertain.
   The office hip and west slope meet above the diagonal timber. Its
   lower edge is visible between the fan and the rafter feet. Its top
   lies on the hip. Six short rafters on each side end on that timber.
   The west stations and the intersection near the ridge are inferred.
+  The slab reaches the outer office wall at Z=-7.01 and the outside
+  entrance face at X=13.05. Its concealed perimeter is inferred.
 objects:
   1: [entry.door, door, 13.89, 0.23, 0.35, 1.7, 2.22, 0.06, 0]
   2: [group, entry.door]
@@ -53,9 +62,9 @@ objects:
   28: [group, entry.plant1, entry.plant2, entry.plant3]
   29: [entry.console, shelf, 11.91, 0.11, 2.34, 1.18, 0.82, 0.391, 180]
   30: [entry.consolelamp, lamp, 11.673, 0.93, 2.3, 0.228, 0.52, 0.228, 0]
-  31: [entry.threshold, box, 12.563, 0.11, 1.45, 0.974, 0.12, 2.16, 0]
+  31: [entry.landing, box, 12.441, 0.11, 1.485, 1.018, 0.11, 2.23, 0]
   32: [group, entry.step1, entry.step2, entry.step3]
-  33: [main.floor, box, 9.5, 0, 0.575, 7, 0.11, 15.05, 0]
+  33: [main.floor, box, 9.525, 0, 0.545, 7.05, 0.11, 15.11, 0]
   34: [entry.benchwall, panel, 11.8, 0.11, 0.2815, 2.3, 3.66, 0.177, 0, 0]
   35: [group, entry.partition, entry.header, entry.return]
   36: [entry.beam, beam, 12.307, 2.283, 1.455, 2.17, 0.18, 0.104, 90, 1.8]
@@ -85,7 +94,7 @@ objects:
   60: [office.palm, plant, 10.103, 2.06, -4.71, 0.596, 0.551, 0.43, 0]
   61: [entry.rack, shelf, 12.758, 0.23, 0.545, 0.504, 1.68, 0.31, 0]
   62: [entry.lintel, panel, 13, 2.46, 1.249, 1.843, 0.392, 0.162, 90]
-  63: [entry.porch, box, 14.33, 0, 1.72, 2.66, 0.23, 2.84, 0]
+  63: [entry.porch, box, 14.355, 0, 1.72, 2.61, 0.23, 2.84, 0]
   64: [kitchen.pier, panel, 10.625, 0.11, 3.292, 0.184, 3.63, 0.15, -90, 0]
   65: [entry.gable, gable, 11.8, 3.77, 0.2815, 2.3, 0.8, 0.177, 0, 0]
   66: [entry.socket, panel, 12.189, 0.6, 0.374, 0.116, 0.08, 0.018, 0]
@@ -150,6 +159,7 @@ objects:
   125: [p07.benchShoulder, panel, 10.5425, 0.11, 0.2815, 0.215, 4.38, 0.177, 0, 0]
   126: [p07.benchCap, gable, 10.5425, 4.49, 0.2815, 0.215, 0.08, 0.177, 180, 0]
   127: [shell.grilleBase, gable, 12.307, 2.428946933, 1.853, 1.374, 0.04317969, 0.09, -90, 180]
+  128: [entry.threshold, box, 13, 0.11, 1.265, 0.10, 0.12, 1.79, 0]
 extras:
   40: [Left bin, [220, 180, 236, 200]]
   41: [Right bin, [236, 177, 248, 198]]
@@ -239,6 +249,7 @@ extras:
   125: [Bench wall up to the west roof, []]
   126: [West pitch above bench corner, []]
   127: [Sloping bottom of grille infill, []]
+  128: [Sill in the entrance opening, []]
 include:
   52: [entry.upper, p07.upperBase, p07.upperWest]
   34: [entry.gable, p07.benchShoulder, p07.benchCap]
@@ -281,7 +292,12 @@ stages:
   wall_tops:
     - [Above the shelves, x, 10.435, 3, [312, 5], [394, 23]]
     - [Above the side door, x, 10.435, 3, [395, 23], [551, 76]]
+  floor_edges:
+    - [Entrance landing, entry.landing, main.floor, 3, 4, [[925, 541, 562], [955, 547, 566], [985, 552, 574], [1015, 559, 580], [1035, 562, 584], [1055, 567, 588], [1075, 571, 593], [1095, 575, 597], [1115, 579, 601], [1125, 581, 604]]]
   wall_profiles:
+    - [Landing at the door, 540, 953, 1075, floor, 0.22]
+    - [Landing beside the console, 563, 1075, 1125, floor, 0.22]
+    - [Hall below the landing, 612, 920, 1115, floor, 0.11]
     - [Office hip above shelving, 185, 24, 190, overhead]
     - [Office back below eaves, 248, 21, 43, z]
     - [Roof above sloping wall, 24, 426, 535, overhead]
@@ -331,8 +347,8 @@ stages:
     - [z, -6.95, 6, 10.5, 0.11, 2.6]
     - [z, 3.292, 10.55, 12.95, 0.11, 3.74]
     - [x, 12.307, 1.166, 2.54, 2.472126622, 3.97, beam]
-  fixed: [shell.grilleBase, shell.officeback, p07.officegable, p07.officecorner, shell.officehead, shell.officeentry, shell.entryeast, view10.consolewall, p04.returnGable, roof.ridge, roof.east-1, roof.east-2, roof.east-3, roof.east-4, roof.east-5, roof.east-6, p07.officehip, p07.hipbeam, p07.hiprafter2, p07.hiprafter3, p07.hiprafter4, p07.hiprafter5, p07.hiprafter6, p07.hiprafter7, p07.westrafter1, p07.westrafter2, main.floor, entry.benchwall, entry.beam, entry.rafter, entry.partition, entry.return, main.roof1, main.roof2, entry.porch, kitchen.pier, entry.gable, p07.benchShoulder, p07.benchCap, p07.eastSupport1, p07.eastSupport2, p07.eastSupport3, p07.eastSupport4, p07.eastSupport5, p07.eastSupport6, p07.eastSupport7, p07.eastSupport8, p07.eastSupport9, entry.upper, p07.upperBase, p07.upperWest, p07.valleyWall, entry.pitch, hall.brace1, hall.brace2, entry.soffit, entry.short1, entry.short2, entry.short3, entry.short4, entry.short5, entry.short6, entry.short7, shell.grille, p07.grillebrace, p07.westrafter3, p07.westrafter4, p07.westrafter5, p07.westrafter6, p07.westrafter7, p07.westrafter8]
-  shell: [shell.grilleBase, shell.officeback, p07.officegable, p07.officecorner, shell.officehead, shell.officeentry, shell.entryeast, view10.consolewall, p04.returnGable, roof.ridge, roof.east-1, roof.east-2, roof.east-3, roof.east-4, roof.east-5, roof.east-6, p07.officehip, p07.hipbeam, p07.hiprafter2, p07.hiprafter3, p07.hiprafter4, p07.hiprafter5, p07.hiprafter6, p07.hiprafter7, p07.westrafter1, p07.westrafter2, main.floor, entry.benchwall, entry.beam, entry.rafter, entry.partition, entry.return, main.roof1, main.roof2, entry.porch, kitchen.pier, entry.gable, p07.benchShoulder, p07.benchCap, p07.eastSupport1, p07.eastSupport2, p07.eastSupport3, p07.eastSupport4, p07.eastSupport5, p07.eastSupport6, p07.eastSupport7, p07.eastSupport8, p07.eastSupport9, entry.upper, p07.upperBase, p07.upperWest, p07.valleyWall, entry.pitch, hall.brace1, hall.brace2, entry.soffit, entry.short1, entry.short2, entry.short3, entry.short4, entry.short5, entry.short6, entry.short7, shell.grille, p07.grillebrace, p07.westrafter3, p07.westrafter4, p07.westrafter5, p07.westrafter6, p07.westrafter7, p07.westrafter8]
+  fixed: [entry.landing, shell.grilleBase, shell.officeback, p07.officegable, p07.officecorner, shell.officehead, shell.officeentry, shell.entryeast, view10.consolewall, p04.returnGable, roof.ridge, roof.east-1, roof.east-2, roof.east-3, roof.east-4, roof.east-5, roof.east-6, p07.officehip, p07.hipbeam, p07.hiprafter2, p07.hiprafter3, p07.hiprafter4, p07.hiprafter5, p07.hiprafter6, p07.hiprafter7, p07.westrafter1, p07.westrafter2, main.floor, entry.benchwall, entry.beam, entry.rafter, entry.partition, entry.return, main.roof1, main.roof2, entry.porch, kitchen.pier, entry.gable, p07.benchShoulder, p07.benchCap, p07.eastSupport1, p07.eastSupport2, p07.eastSupport3, p07.eastSupport4, p07.eastSupport5, p07.eastSupport6, p07.eastSupport7, p07.eastSupport8, p07.eastSupport9, entry.upper, p07.upperBase, p07.upperWest, p07.valleyWall, entry.pitch, hall.brace1, hall.brace2, entry.soffit, entry.short1, entry.short2, entry.short3, entry.short4, entry.short5, entry.short6, entry.short7, shell.grille, p07.grillebrace, p07.westrafter3, p07.westrafter4, p07.westrafter5, p07.westrafter6, p07.westrafter7, p07.westrafter8]
+  shell: [entry.landing, shell.grilleBase, shell.officeback, p07.officegable, p07.officecorner, shell.officehead, shell.officeentry, shell.entryeast, view10.consolewall, p04.returnGable, roof.ridge, roof.east-1, roof.east-2, roof.east-3, roof.east-4, roof.east-5, roof.east-6, p07.officehip, p07.hipbeam, p07.hiprafter2, p07.hiprafter3, p07.hiprafter4, p07.hiprafter5, p07.hiprafter6, p07.hiprafter7, p07.westrafter1, p07.westrafter2, main.floor, entry.benchwall, entry.beam, entry.rafter, entry.partition, entry.return, main.roof1, main.roof2, entry.porch, kitchen.pier, entry.gable, p07.benchShoulder, p07.benchCap, p07.eastSupport1, p07.eastSupport2, p07.eastSupport3, p07.eastSupport4, p07.eastSupport5, p07.eastSupport6, p07.eastSupport7, p07.eastSupport8, p07.eastSupport9, entry.upper, p07.upperBase, p07.upperWest, p07.valleyWall, entry.pitch, hall.brace1, hall.brace2, entry.soffit, entry.short1, entry.short2, entry.short3, entry.short4, entry.short5, entry.short6, entry.short7, shell.grille, p07.grillebrace, p07.westrafter3, p07.westrafter4, p07.westrafter5, p07.westrafter6, p07.westrafter7, p07.westrafter8]
   openings: [entry.door, entry.side, entry.threshold, entry.grille, entry.step1, entry.step2, entry.step3, entry.header, entry.lintel]
   furniture: [entry.bench, living.southarm, office.shelves, entry.chest, living.coffee, entry.console, living.sofa, living.chaise, entry.rack]
   details: [entry.pull, entry.lock, entry.lever, entry.leg1, entry.leg2, entry.switches, living.northprint, living.northcream, office.broadleaf, office.lamp, entry.chestlamp, living.rug, entry.mat, entry.lamp, entry.consolelamp, living.fan, entry.bin1, entry.bin2, entry.pad1, entry.pad2, entry.pad3, entry.pad4, entry.plant1, entry.plant2, entry.plant3, office.topiary, office.palm, entry.socket, entry.chestplant]

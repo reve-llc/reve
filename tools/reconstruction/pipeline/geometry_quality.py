@@ -294,19 +294,31 @@ def physical_errors(objects):
         if "main.floor" in objects:
             floor = objects["main.floor"]
 
-            # At a trimmed eave the surveyed wall fixes the slab edge.
+            # Where present the surveyed outside wall fixes the slab edge.
             # The uncut roof rectangle can extend beyond the building.
             def off_line(side, slope, wall):
                 edge = floor[1] + side * floor[4] / 2
-                if wall and len(wall) > 9 and wall[7] % 180 == 90:
+                if wall and wall[7] % 180 == 90:
                     return abs(edge - (wall[1] + side * wall[6] / 2)) > 1e-5
                 return abs(edge - ridge(slope, side)[0]) > 0.04
 
-            east_wall = objects.get("p10.kitchenHead", objects.get("kitchen.east"))
+            east_wall = objects.get(
+                "p10.kitchenHead",
+                objects.get("kitchen.east", objects.get("p07.valleyWall")),
+            )
+            back = objects.get("p04.officeback", objects.get("shell.officeback"))
+            # The office roof ends at the wall centreline. Support the
+            # full base out to the opposite face, including the window sill.
+            start = back[3] - back[6] / 2 if back else west[3] - west[6] / 2
+            if not back and "p07.officecorner" in objects:
+                # The openings layer removes the 120 mm temporary wall.
+                start -= 0.06
+            end = west[3] + west[6] / 2
             if (
                 off_line(-1, west, objects.get("terrace.header"))
                 or off_line(1, east, east_wall)
-                or abs(floor[3] - west[3]) + abs(floor[6] - west[6]) > 0.02
+                or abs(floor[3] - floor[6] / 2 - start) > 1e-5
+                or abs(floor[3] + floor[6] / 2 - end) > 1e-5
             ):
                 flag("main.floor", "Floor edge moved off wall line")
     if {"entry.benchwall", "entry.gable"} <= objects.keys():

@@ -13,7 +13,7 @@ from visual_review import fingerprint
 
 PROMPT = """Stage 1 ONLY. Build the visible structural shell in the attached photo. No tools or files.
 Use only the photo and supplied survey. Identify and include every visible structural part,
-including floor, wall runs, any piers, returns, ceiling planes, beams, posts and each rafter.
+including floors, raised landings, wall runs, any piers, returns, ceiling planes, beams, posts and each rafter.
 Exclude furniture, mirrors, fixtures, glass, reflections, stairs and trim. Door and window areas are
 solid wall. Use separate stable simple names. Fit all joins without cracks. Include enough length
 beyond the crop. Use metre units, +Y up. Bounds are [xmin, xmax, zmin, zmax] at the floor.
@@ -39,9 +39,15 @@ If the row ends [elevation,infillID,slabID], use those two IDs. Keep that infill
 The entire span must reveal the slab top when only that infill is removed.
 Each beam_edges row gives [pixel x, tolerance, lower edge pixel ys].
 Match one distinct visible beam per y at that column, in order.
+For floor_edges [label,upperID,lowerID,topTolerance,footTolerance,points], build a raised
+floor fully supported by the lower floor. Each [x,yTop,yFoot] traces the two transitions
+from the upper surface through its vertical face to the lower floor, in native pixels.
 For beam_joins [label,y,x0,x1,leftID,rightID], require a direct visible transition
 between those IDs in the given band. A trailing inferred_contact also requires contact
-in 3D. The precise construction of this joint remains uncertain.
+in 3D. For [label,x,y0,y1,rafter,support,inferred_seat], scan down the column.
+Fit the midpoint of the lower end of the rafter underside into the supporting beam.
+Count each run over the crossbeam and follow it to its opposite end.
+The precise construction of these joints remains uncertain.
 For beam_traces [owner,tolerance,points], use that exact timber ID. Its lower exposed
 edge must be visible at every [x,y] within the vertical tolerance.
 Each wall_tops guide gives visible image endpoints and their XYZ intersections with the
@@ -95,6 +101,7 @@ def build(view, source, directory, mode, workers):
         "floor_top": y + h,
         "wall_runs": view["wall_runs"],
         "beam_edges": view.get("beam_edges", []),
+        "floor_edges": view.get("floor_edges", []),
         "beam_joins": view.get("beam_joins", []),
         "beam_traces": view.get("beam_traces", []),
         "wall_profiles": view.get("wall_profiles", []),
@@ -196,6 +203,7 @@ def build(view, source, directory, mode, workers):
         "reference_photos": view.get("reference_photos", []),
         "photo_constraints": view.get("photo_constraints", []),
         "beam_edges": view.get("beam_edges", []),
+        "floor_edges": view.get("floor_edges", []),
         "beam_joins": view.get("beam_joins", []),
         "beam_traces": view.get("beam_traces", []),
         "wall_profiles": view.get("wall_profiles", []),

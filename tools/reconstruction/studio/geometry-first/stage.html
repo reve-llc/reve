@@ -229,38 +229,41 @@
         ) {
           guides.push({ name, lines, note, failed, rendered });
         }
-        for (const [label, y, lo, hi, first, second, mode] of s.beamJoins ??
+        for (const [label, fixed, lo, hi, first, second, mode] of s.beamJoins ??
           []) {
-          const x = v.coverage.beamJoins?.find(([name]) => name === label)?.[6];
+          const at = v.coverage.beamJoins?.find(
+            ([name]) => name === label,
+          )?.[6];
+          const seat = mode === "inferred_seat";
+          const axis = seat ? "y" : "x";
+          const point = (position, offset = 0) =>
+            seat ? [fixed + offset, position] : [position, fixed + offset];
           const title = (owner) =>
             Object.values(v.jobs).find((j) => j.owner === owner)?.name ?? owner;
+          const kind = seat
+            ? "Inferred 3D seat"
+            : mode === "inferred_contact"
+              ? "Inferred 3D contact"
+              : "Photo";
           add(
             label,
-            [
-              [
-                [lo, y],
-                [hi, y],
-              ],
-            ],
+            [[point(lo), point(hi)]],
             title(first) +
-              " → " +
+              (seat ? " ↓ " : " → ") +
               title(second) +
-              (mode === "inferred_contact"
-                ? " · Inferred 3D contact · Estimated x = "
-                : " · Photo x = ") +
+              " · " +
+              kind +
+              (mode ? " · Estimated " : " ") +
+              axis +
+              " = " +
               lo +
               "–" +
               hi +
-              (x === undefined ? " · No matching join" : " · Render x = " + x),
-            x === undefined,
-            x === undefined
-              ? []
-              : [
-                  [
-                    [x, y - 6],
-                    [x, y + 6],
-                  ],
-                ],
+              (at === undefined
+                ? " · No matching join"
+                : " · Render " + axis + " = " + at),
+            at === undefined,
+            at === undefined ? [] : [[point(at, -6), point(at, 6)]],
           );
         }
         if (guides.length > 1) {
@@ -289,6 +292,46 @@
             true,
           );
           guides.at(-1).comparison = true;
+        }
+        for (const edge of v.coverage.floorEdges ?? []) {
+          const pairs = edge.samples.filter(
+            ([, , , a, b]) => a != null && b != null,
+          );
+          const error = (index) =>
+            Math.max(
+              ...pairs.map((sample) =>
+                Math.abs(sample[index] - sample[index + 2]),
+              ),
+            );
+          const lines = (samples, index) =>
+            samples.flatMap((sample) =>
+              [sample[index], sample[index + 1]].map((y) => [
+                [sample[0] - 3, y],
+                [sample[0] + 3, y],
+              ]),
+            );
+          const surveyed = s.sightlines.some(
+            (row) => row.conflict && row.end?.owner === edge.owner,
+          );
+          add(
+            edge.label,
+            lines(edge.samples, 1),
+            pairs.length +
+              " of " +
+              edge.samples.length +
+              " visible pairs" +
+              (pairs.length
+                ? " · Largest difference at the top " +
+                  error(1) +
+                  " px and at the foot " +
+                  error(2) +
+                  " px"
+                : "") +
+              (surveyed ? " · Depth disputed across photos" : ""),
+            failing.has(edge.label),
+            lines(pairs, 3),
+          );
+          guides.at(-1).owner = edge.owner;
         }
         for (const check of s.sightlines ?? []) {
           const [axis, level] = check.plane;

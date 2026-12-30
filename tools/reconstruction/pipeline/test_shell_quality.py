@@ -215,7 +215,9 @@ class ShellQuality(unittest.TestCase):
         o = v["objects"]
         result = inspect_shell(v)
         self.assertFalse(result["profileErrors"])
-        self.assertEqual([r[-1] for r in result["beamJoins"]], [76, 346, 450, 314])
+        self.assertEqual(
+            [r[-1] for r in result["beamJoins"]], [76, 346, 450, 345, 174, 181, 177]
+        )
         for key, count in (("kitchen.crossbeam", 9), ("p10.kitchenTie", 4)):
             samples = [abs(y - b) for _, y, b, k in result["measuredBeams"] if k == key]
             self.assertEqual(len(samples), count)
@@ -301,6 +303,44 @@ class ShellQuality(unittest.TestCase):
             )
             beam[:] = original
 
+    def test_rafter_seats_need_the_lower_end_and_a_visible_transition(self):
+        from shell_connectivity import contact, disconnected
+        from shell_quality import beam_joins
+
+        v = activate(observations(8), {}, "shell")
+        o = v["objects"]
+        ids = render_shell(v)[1]
+        self.assertFalse(beam_joins(ids, v)[0])
+        # A single intervening surface interrupts the join in projection.
+        for label, x, _, _, key, support, mode in v["beam_joins"][-3:]:
+            self.assertEqual(mode, "inferred_seat")
+            gap = ids.copy()
+            y = next(row[-1] for row in beam_joins(ids, v)[1] if row[0] == label)
+            gap[y, x] = list(o).index("main.roof2") + 1
+            self.assertEqual([e["label"] for e in beam_joins(gap, v)[0]], [label])
+        # The last rafter can still graze the bar while its foot misses.
+        o[key][3] -= 0.02
+        self.assertTrue(contact(tuple(o[key]), tuple(o[support]))[0])
+        self.assertFalse(disconnected(o))
+        self.assertEqual(beam_joins(ids, v)[0][0]["observed"], "Missing rafter seat")
+
+    def test_kitchen_needs_all_five_east_runs_above_the_bar(self):
+        from shell_connectivity import disconnected
+
+        v = activate(observations(8), {}, "shell")
+        c = inspect_shell(v)
+        runs = [f"roof.east{i}" for i in range(1, 5)] + ["p08.eastEnd"]
+        samples = [s for k in runs for s in c["beamTraces"][k]["samples"]]
+        self.assertEqual(len(samples), 39)
+        self.assertLessEqual(max(abs(y - projected) for _, y, projected in samples), 2)
+        del v["objects"]["p08.eastEnd"]
+        self.assertFalse(disconnected(v["objects"]))
+        c = inspect_shell(v)
+        self.assertEqual(c["pixels"], 0)
+        self.assertIn(
+            "Crossbeam below short rafter", [e["label"] for e in c["profileErrors"]]
+        )
+
     def test_third_rafter_needs_both_contact_and_a_continuous_projection(self):
         from shell_connectivity import contact
         from shell_quality import beam_joins
@@ -308,14 +348,14 @@ class ShellQuality(unittest.TestCase):
         v = activate(observations(8), {}, "shell")
         o = v["objects"]
         key = "p08.hipRafter3"
-        support = "roof.east4"
+        support = "p08.eastEnd"
         label = "Third rafter under east slope"
         self.assertTrue(contact(tuple(o[key]), tuple(o[support]))[0])
         ids = render_shell(v)[1]
         self.assertFalse(beam_joins(ids, v)[0])
         # Expose the roof between the two IDs while keeping both solids seated.
         gap = ids.copy()
-        gap[118, 314] = list(o).index("main.roof2") + 1
+        gap[152, 345] = list(o).index("main.roof2") + 1
         self.assertEqual([e["label"] for e in beam_joins(gap, v)[0]], [label])
         # The old short end passed the roof check. Even an apparently closed
         # projection cannot excuse a gap between the two named solids.
@@ -379,7 +419,12 @@ class ShellQuality(unittest.TestCase):
             index = list(view["objects"]).index
             ids[ids == index(owner) + 1] = index("kitchen.crossbeam") + 1
             errors, traces = beam_traces(ids, view)
-            self.assertEqual(len(errors), n)
+            self.assertEqual(sum(e["expected"] == owner for e in errors), n)
+            if i == 10:
+                # Merging IDs also erases the last surveyed crossbeam edge.
+                self.assertIn(
+                    "kitchen.crossbeam edge at (609, 276)", [e["label"] for e in errors]
+                )
             self.assertTrue(
                 all(actual is None for _, _, actual in traces[owner]["samples"])
             )
@@ -1063,7 +1108,9 @@ class ShellQuality(unittest.TestCase):
         self.assertNotIn("shell", view["accepted"])
 
     def test_whole_floor_spans_must_survive_behind_infill(self):
-        for i, missed in ((8, 17), (10, 23)):
+        # The old slab ended at X=8.745 m. These counts come from intersecting
+        # each native measurement ray with Y=0.11 at the current calibration.
+        for i, missed in ((8, [11, 6]), (10, [3, 9, 11, 7])):
             v = activate(observations(i), {}, "shell")
             o = v["objects"]
             before = inspect_shell(v)
@@ -1077,7 +1124,7 @@ class ShellQuality(unittest.TestCase):
             )
             after = inspect_shell(v)
             self.assertFalse(after["pixels"])
-            self.assertEqual(sum(e["pixels"] for e in after["profileErrors"]), missed)
+            self.assertEqual([e["pixels"] for e in after["profileErrors"]], missed)
             self.assertTrue(
                 all(
                     e["label"].startswith("Passage floor")

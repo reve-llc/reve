@@ -92,8 +92,11 @@ def local_inventory(view, jobs, target):
     kind = jobs[target]["geometry"][0]
     keys = {target, *view.get("occlusions", {}).get(target, [])}
     # Keep the required support in scope even after a move opens a gap.
+    for edge in view.get("floor_edges", []):
+        if target in edge[1:3]:
+            keys.update(edge[1:3])
     for join in view.get("beam_joins", []):
-        if join[6:] == ["inferred_contact"] and target in join[4:6]:
+        if join[6:] and target in join[4:6]:
             keys.update(join[4:6])
     peers = []
     for key, job in jobs.items():
@@ -263,6 +266,10 @@ def request(view, jobs, target, last_rejection):
                 for p in packet["wall_tops"]
                 if p["line"][0][0] <= right and p["line"][1][0] >= left
             ]
+    if floors := [
+        row for row in view.get("floor_edges", []) if not target or target in row[1:3]
+    ]:
+        packet["floor_edges"] = floors
     if joins := [
         row for row in view.get("beam_joins", []) if not target or target in row[4:6]
     ]:
@@ -307,7 +314,13 @@ Measured_beams lists [x,photoY,renderY,owner] in native pixels.
 Beam_trace samples [x,photoY,renderY] follow the assigned timber only. Null means its
 lower edge is missing or ambiguous. Check the exposed run even if an end is concealed.
 Beam_joins rows [label,y,minX,maxX,leftID,rightID] require an adjacent visible transition.
+An inferred_seat row reads vertically [label,x,minY,maxY,rafter,support,inferred_seat].
+Check the lower end of the rafter underside inside the support and the direct visible
+transition. Trace the timbers above the bar to the ridge. Flag missing runs or free ends.
 Check physical bearing separately as a foreground pier can hide the true support.
+Check raised landings as separate floor slabs. Floor_edges gives [label,upper,lower,
+topTolerance,footTolerance,points]. Each native [x,yTop,yFoot] must show the upper floor,
+its vertical face and the lower floor in order. Verify full flush support.
 Visible_floor_spans_xyz are minimum required floor spans in metres from pixel centres at
 the surveyed elevation (sixth profile field). They cannot establish a hidden outer edge.
 Fields seven and eight, if present, are the infill and slab IDs. Keep the infill visible.
@@ -335,6 +348,9 @@ PROMPT = """Inspect the ORIGINAL PHOTO first, then the current neutral 3D render
 the attached images and JSON. Any photos after the render are reference views of the
 same room. Use these to verify continuity, depth and occlusion. Only image 1 defines the view. No tools or files. The model is a hypothesis. Challenge the existence,
 identity, orientation, location and size of every assigned piece against the photograph.
+Check raised landings as separate floor slabs. Floor_edges gives [label,upper,lower,
+topTolerance,footTolerance,points]. Each native [x,yTop,yFoot] must show the upper floor,
+its vertical face and the lower floor in order. Verify full flush support.
 Visible_floor_spans_xyz are minimum floor spans at the surveyed elevation, not outer limits.
 Stage 1 only. Preserve the fixed camera. Fill doors, windows and glass with continuous wall.
 Use their edges as landmarks. Ignore furniture, fixtures, finishes, stairs and reflections.

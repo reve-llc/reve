@@ -314,6 +314,35 @@ class Assignments(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "changed"):
             self.run_queue("wall")
 
+    def test_overlapping_landings_need_review_when_the_front_edges_disagree(self):
+        key = "entry.landing"
+        views = {
+            i: {
+                "objects": {key: ["box", x, 0.11, 1.5, 1.5, 0.11, 2, 0, 0]},
+                "pose": [0] * 7,
+            }
+            for i, x in [(7, 12.4), (10, 12.85)]
+        }
+        jobs = {10: {key: {"visible": [[0, 20, 39, 29]]}}}
+        for name in ("photo-10.webp", "independent-10.webp"):
+            (self.folder / name).write_text(name)
+        survey = {
+            "plane": ["y", 0.22],
+            "ranges": {"7": [11.87, 11.98], "10": [12.65, 12.88]},
+        }
+        for conflict in (False, True):
+            packet = {
+                "editable": [key],
+                "joint_survey": [survey | {"conflict": conflict}],
+            }
+            add_disputed_view(
+                packet, 7, views, jobs, {10: {"measuredBeams": []}}, self.folder
+            )
+            if conflict:
+                self.assertEqual(packet["disputed_view"]["photo"], 10)
+            else:
+                self.assertNotIn("disputed_view", packet)
+
     def test_conflicting_placement_gets_one_visible_alternative_and_fresh_review(self):
         path = self.work / "piece-0.json"
         assignment = read(path)

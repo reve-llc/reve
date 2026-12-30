@@ -66,3 +66,11 @@
   photos:
     8: [[529, 253], [529, 259]]
     10: [[741, 302], [741, 306]]
+- label: Entrance landing front
+  plane: [y, 0.22]
+  coordinate: x
+  negative_end: {7: entry.landing, 10: entry.landing}
+  photos:
+    # The upper edge on the approach side of the landing, clear of the plants.
+    7: [[1035, 559], [1035, 565]]
+    10: [[300, 578], [300, 582]]

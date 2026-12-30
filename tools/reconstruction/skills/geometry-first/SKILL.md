@@ -20,12 +20,16 @@ List each physical key once in the photo YAML under `stages`. Keep group observa
 
 | Rounds | Layer | Scope |
 | --- | --- | --- |
-| 1–2 | shell | Walls, roof planes, ceilings, rafters, floors, decks and pool surfaces |
-| 3–4 | openings | Doors, windows, stairs including individual pool steps, jambs, screens and thresholds |
+| 1–2 | shell | Walls, roof planes, ceilings, rafters, floors, raised landings, decks and pool surfaces |
+| 3–4 | openings | Doors, windows, stairs including individual pool steps, jambs, screens and door sills |
 | 5 | furniture | Large furniture, built-ins and large appliances |
 | 6 | details | Small objects, chairs, hardware, textiles and fittings |
 
 ### Check the structural shell
+
+Keep changes of floor level when filling an entrance. A landing large enough to carry people or furniture is a floor slab. Only the sill in the opening and individual stair treads wait until the next layer. Check that the lower slab supports the entire landing. Survey the top and foot of the exposed face separately, excluding obstructions. Use `stages.floor_edges` rows of `[label, upperID, lowerID, topTolerance, footTolerance, [[x, yTop, yFoot], ...]]` in native pixels. Each column must see the named upper surface, its vertical face and the lower floor in order. Use distinct columns and include top elevations in nearby floor profiles.
+
+Compare the same edge against another camera before accepting its depth. At the upper elevation use `negative_end` for the low coordinate face or `positive_end` for the high face in `shell-sightlines.yaml`. Overlapping floor footprints with identical heights can still disagree on the position of their front edges. A disagreement keeps the landing under review even when each image matches locally. Preserve the independent estimates while the location is uncertain.
 
 Run `npm run geometry-first -- --rounds 2` to stop after Stage 1. Review all 14 source and neutral image pairs in `dist/geometry-stages/shell/`. Compare corners, roof pitches, beam contacts, floor edges and pool boundaries. Thin dark lines in the neutral render highlight depth changes so a projecting face stays visible against a parallel wall. Flush panel boundaries can disappear. Use **Show wall infill** to see projected wall sections on both images. The overlay shows the estimated wall geometry. Exact opening positions can remain uncertain when a curtain, an open door or a foreground object obscures them.
 
@@ -80,6 +84,10 @@ When two cameras cover the same room, fit their wall corners, roof edges and raf
 For a beam that looks detached, verify the supports in 3D and the visible ends separately. A long beam can reach an unrelated rafter and leave an exposed end. Compare the turn in the original with at least one other view when available. Trace the lower edge on each side of a bend. Record `stages.beam_joins` as rows of `[label, y, firstX, lastX, leftID, rightID]`. Use the visible pieces in left-to-right order. The first visible surface must change directly from the left piece to the right piece once within the band. Check the true bearing independently when a foreground object conceals the join. For example, the kitchen pier in photo 08 conceals the end in the east wall. The short tie behind the diagonal connects the beam to a rear rafter. Inspect every join in the measured edge selector. Check the full span above and below each crossing. A rafter seated against a ceiling can still show a free square end missing from the photo.
 
 For an inferred timber joint, append `inferred_contact` to its `beam_joins` row. Document the uncertainty and the evidence for both runs. The two named solids must touch in 3D and meet in projection. A foreground piece can hide a gap in depth. Do not impose contact where the photo shows only occlusion. In 08 the third short rafter is fitted to both slopes and reaches the last east rafter. The precise upper joint is uncertain.
+
+For a crossbeam under sloping rafters, count every descending run in the original before checking the bar. Trace each run from near the ridge to its last visible edge, including the few pixels just above the bar. Compare the order of the overlaps. A correct lower outline of the crossbeam can hide an entirely missing rafter.
+
+Use `[label, x, firstY, lastY, rafterID, supportID, inferred_seat]` in `beam_joins` where the photo and other views support a lower end bearing. The first visible surface must change directly from the rafter to its support when reading down that column. The midpoint of the low end of the rafter’s underside must lie in the named beam, and the two actual solids must share area or volume. The test uses the underside because the centre of an untrimmed rafter can be above its roof. Record uncertainty about hidden sections. In 08, inspect all five sloping runs above the oven, then the three seats along the crossbeam. Check the angled tie at the other end separately.
 
 Use `stages.beam_traces` for a timber that can be confused with its neighbours. Each row is `[owner, vertical tolerance in pixels, [[x, y], ...]]`. Trace the lower visible edge on the original, avoiding ambiguous tips. Only a transition away from that specific timber counts at a sample column. Verify at least two distinct columns. Select **Measured edge** for the piece in the viewer. The photo and render ticks use their own coordinates. A trace failure blocks the stage. A new passing trace requires a fresh review of that timber and the downstream scene.
 

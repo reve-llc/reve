@@ -229,6 +229,14 @@ def add_disputed_view(packet, i, views, inventories, surveys, folder):
     (key,) = packet["editable"]
     if "reverse_view" in packet:
         return
+    # A landing can overlap its other estimate and have the same top
+    # elevation while its measured front edge lies in a different place.
+    disputed = {
+        int(ref)
+        for row in packet.get("joint_survey", [])
+        if row["conflict"] and row["plane"][0] == "y"
+        for ref in row["ranges"]
+    }
     candidates = {}
     for ref in views:
         if (
@@ -238,7 +246,9 @@ def add_disputed_view(packet, i, views, inventories, surveys, folder):
         ):
             continue
         pair = {j: {"objects": {key: views[j]["objects"][key]}} for j in (i, ref)}
-        if not (shared_wall_conflicts(pair)[i] or shared_roof_conflicts(pair)[i]):
+        if ref not in disputed and not (
+            shared_wall_conflicts(pair)[i] or shared_roof_conflicts(pair)[i]
+        ):
             continue
         x, y, u, v = native_bounds(inventories[ref][key], 400, 300)
         candidates[ref] = (u - x + 1) * (v - y + 1)
@@ -397,6 +407,10 @@ def check_stage(phase, views, cache):
             if issues := conflicts.get(i, {}).get(job["owner"]):
                 job["flags"].extend(issues)
                 context["flags"][job["owner"]] = job["flags"]
+            if issues or any(
+                row["conflict"] and row["plane"][0] == "y"
+                for row in context.get("joint_survey", [])
+            ):
                 add_disputed_view(context, i, views, inventories, surveys, folder)
             tokens[agent] = piece_token(token, context)
         save(work / "queue.json", packet)
