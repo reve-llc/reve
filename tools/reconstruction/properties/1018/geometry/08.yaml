@@ -12,6 +12,9 @@ evidence: >-
   short rafters. The diagonal at (310, 185) appears to join the crossbeam
   to the third short rafter at the rear wall near (401, 248). The concealed
   upper ends of the short rafters and the hip depth are inferred.
+  The first two rafters turn slightly toward the crossbeam. The first
+  disappears behind the foreground framing near y=200. Its photographed
+  edge appears to continue up to y=192, so the junction remains uncertain.
   The rear hip slopes toward the dining wall as well as toward the rear.
   The upper rear panel and gable follow that compound slope. The east
   rafter angles are estimated from their visible diagonals. The ridge
@@ -124,8 +127,8 @@ objects:
   102: [p08.westBack, beam, 8.0792503, 3.422999, 7.0307653, 4.7181961, 0.126, 0.077, 0, 28.1913084]
   103: [p08.westEnd, beam, 7.8421039, 3.2958885, 7.4747842, 4.1800678, 0.126, 0.077, 0, 28.1913084]
   104: [p08.hip, roof, 10.92, 4.5299753, 7.5, 2.4400331, 0.1, 4.86, -101.5441739, -25.627224]
-  105: [p08.hipRafter1, beam, 12.45, 4.44820524, 7.72408076, 0.7065881, 0.112, 0.072, -90, -25.1735245]
-  106: [p08.hipRafter2, beam, 11.79, 4.3303332, 7.7930385, 0.5640692, 0.133, 0.072, -90, -25.1735245]
+  105: [p08.hipRafter1, beam, 12.3408779, 4.4750697, 7.6370669, 0.8709074, 0.1160673, 0.072, -78.0244582, -23.742371]
+  106: [p08.hipRafter2, beam, 11.7132387, 4.3898881, 7.6323346, 0.8688396, 0.1418293, 0.072, -80.1970499, -24.0747388]
   107: [p08.hipRafter3, beam, 10.92, 4.3036771, 7.6295047, 0.9343905, 0.152, 0.072, -90, -25.1735245]
   108: [p08.hipRafter4, beam, 10.44, 4.2961173, 7.5385897, 1.1371823, 0.156, 0.072, -90, -25.1735245]
   109: [p08.hipRafter5, beam, 10, 4.2052906, 7.6173333, 0.9683379, 0.167, 0.072, -90, -25.1735245]
@@ -275,7 +278,16 @@ stages:
     - [Roof over dining wall, 309, 807, 950, overhead]
   beam_edges:
     - [100, 6, [71, 129, 178]]
+    # Follow both short diagonals toward the crossbeam, above their tips.
+    - [250, 4, [205]]
+    - [253, 4, [212]]
+    - [255, 4, [218]]
     - [268, 5, [242]]
+    - [299, 3, [196]]
+    - [302, 3, [201]]
+    - [304, 3, [205]]
+    - [307, 3, [212]]
+    - [310, 3, [218]]
     - [325, 5, [244]]
     # At x=401 the diagonal overlaps this rafter. Sample its exposed edge.
     - [402, 5, [248]]

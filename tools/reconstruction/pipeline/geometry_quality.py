@@ -1,6 +1,7 @@
 """Diagnostic acceptance policy. A finished run may fail."""
 
 import math
+from itertools import combinations
 
 import numpy as np
 
@@ -192,6 +193,27 @@ def wall_meets_ceiling(wall, roof, tolerance=0.01):
     return True
 
 
+def buried_rafter(beam, wall):
+    """A wall parallel to a rafter should not contain its entire middle section."""
+    if wall[8] or wall[4] <= wall[6] or beam[6] > wall[6]:
+        return False
+    yaw, pitch = math.radians(wall[7]), math.radians(beam[8])
+    dx, dz = beam[1] - wall[1], beam[3] - wall[3]
+    across = abs(dx * math.sin(yaw) + dz * math.cos(yaw))
+    along = abs(dx * math.cos(yaw) - dz * math.sin(yaw))
+    dy = abs(beam[2] + beam[5] / 2 - wall[2] - wall[5] / 2)
+    # The full plan width excludes crossing beams and ordinary end bearings.
+    angle = math.radians(beam[7] - wall[7])
+    c, s = abs(math.cos(angle)), abs(math.sin(angle))
+    run = beam[4] * abs(math.cos(pitch)) + beam[5] * abs(math.sin(pitch))
+    return (
+        2 * across + run * s + beam[6] * c <= wall[6] + 1e-7
+        and 2 * along + beam[5] * abs(math.sin(pitch)) * c + beam[6] * s
+        <= wall[4] + 1e-7
+        and 2 * dy + beam[5] * abs(math.cos(pitch)) <= wall[5] + 1e-7
+    )
+
+
 def physical_errors(objects):
     """Check measured supports, solid intersections and rafter endpoints."""
     issues = {}
@@ -276,7 +298,29 @@ def physical_errors(objects):
         if door[7] == 90 and rack[1] + rack[4] / 2 > door[1] - door[6] / 2:
             flag("entry.rack", "Rack crosses closed leaf")
     body = objects.get("kitchen.island")
+    panels = [(k, g) for k, g in objects.items() if g[0] == "panel"]
+    # Stacked sections of a straight wall may touch but cannot occupy the
+    # same volume. Exclude corner joints and trim on a different face.
+    planes = {}
+    for name, g in panels:
+        if g[8] or g[7] % 90 or g[6] >= g[4]:
+            continue
+        along, across = (3, 1) if g[7] % 180 else (1, 3)
+        plane = (across, g[across], g[6])
+        planes.setdefault(plane, []).append((name, g[along], g[4], g[2], g[2] + g[5]))
+    for group in planes.values():
+        for (a, x, w, low, high), (b, u, width, bottom, top) in combinations(group, 2):
+            if abs(x - u) >= (w + width) / 2 - 1e-7:
+                continue
+            if min(high, top) - max(low, bottom) > 1e-7:
+                flag(a, f"Overlapping panel {b}")
+                flag(b, f"Overlapping panel {a}")
     for key, r in objects.items():
+        if r[0] == "beam" and r[8]:
+            for name, wall in panels:
+                if buried_rafter(r, wall):
+                    flag(key, f"Rafter midsection inside {name}")
+                    flag(name, f"Wall encloses the middle of {key}")
         if (
             body
             and key in ("kitchen.island.end", "kitchen.island.left")

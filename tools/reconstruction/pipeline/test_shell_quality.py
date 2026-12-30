@@ -134,6 +134,71 @@ class ShellQuality(unittest.TestCase):
             v["objects"]["entry.gable"][5] += 0.12
             self.assertTrue(wall_gaps(v["objects"], v["wall_runs"]))
 
+    def test_stacked_wall_sections_must_not_overlap_the_header(self):
+        o = activate(observations(10), {}, "shell")["objects"]
+        self.assertFalse(physical_errors(o))
+        for key in ("dining.wall", "dining.corner", "terrace.pier", "terrace.pierM"):
+            o[key][5] += 0.36
+            self.assertEqual(set(physical_errors(o)), {key, "terrace.header"})
+            o[key][5] -= 0.36
+        o["p10.kitchenHead"][2] -= 0.04
+        self.assertEqual(set(physical_errors(o)), {"kitchen.east", "p10.kitchenHead"})
+
+    def test_short_kitchen_rafters_follow_their_full_visible_edges(self):
+        v = activate(observations(8), {}, "shell")
+        c = inspect_shell(v)
+        self.assertFalse(c["profileErrors"])
+        hits = {x: key for x, _, _, key in c["measuredBeams"]}
+        for x in (250, 253, 255, 268):
+            self.assertEqual(hits[x], "p08.hipRafter1")
+        for x in (299, 302, 304, 307, 310, 325):
+            self.assertEqual(hits[x], "p08.hipRafter2")
+        v["objects"]["p08.hipRafter2"][1:] = [
+            11.79,
+            4.3303332,
+            7.7930385,
+            0.5640692,
+            0.133,
+            0.072,
+            -90,
+            -25.1735245,
+        ]
+        self.assertTrue(inspect_shell(v)["profileErrors"])
+
+    def test_office_hip_cannot_hide_a_rafter_inside_the_wall(self):
+        v = activate(observations(4), {}, "shell")
+        o = v["objects"]
+        self.assertFalse(physical_errors(o))
+        c = inspect_shell(v)
+        self.assertFalse(c["profileErrors"])
+        hits = {(x, y): key for x, y, _, key in c["measuredBeams"]}
+        for x in ((524, 316), (518, 329), (503, 359), (498, 368)):
+            self.assertEqual(hits[x], "p07.hiprafter1")
+        for x in ((498, 321), (493, 330), (486, 344), (478, 364), (473, 374)):
+            self.assertEqual(hits[x], "p07.hiprafter2")
+        del o["p04.officeCap"]
+        self.assertTrue(wall_gaps(o, v["wall_runs"]))
+        wall = ["panel", 10.5, 0.11, -4.785, 4.33, 3.65, 0.13, 90, 0]
+        beam = [
+            "beam",
+            10.51,
+            3.204491,
+            -4.862193,
+            4.388796,
+            0.218,
+            0.075,
+            -90,
+            17.931437,
+        ]
+        old = {"wall": wall, "timber": beam}
+        self.assertEqual(set(physical_errors(old)), set(old))
+        beam[7] = -90.1
+        self.assertEqual(set(physical_errors(old)), set(old))
+        beam[7] = 0
+        self.assertFalse(physical_errors(old))
+        beam[7], beam[3] = -90, -2.62
+        self.assertFalse(physical_errors(old))
+
     def test_terrace_header_must_stop_under_the_office_hip(self):
         v = activate(observations(4), {}, "shell")
         objects, runs = v["objects"], v["wall_runs"]
@@ -325,7 +390,8 @@ class ShellQuality(unittest.TestCase):
 
     def test_office_wall_cannot_cover_the_hip_above_the_shelves(self):
         view = activate(observations(4), {}, "shell")
-        view["objects"]["p04.officereturn"][5] = 4.02
+        # The forward section reaches the visible corner beyond the rear gable.
+        view["objects"]["entry.partition"][5] = 4.02
         report = inspect_shell(view)
         self.assertEqual(report["pixels"], 0)
         self.assertFalse(report["wallGaps"])
