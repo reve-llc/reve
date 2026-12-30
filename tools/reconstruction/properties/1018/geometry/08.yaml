@@ -8,19 +8,19 @@ evidence: >-
   cabinet depth and plumbing. The passage continues beyond the mapped end wall,
   with unknown depth. Roof slopes interpolate the ridge and eaves.
 objects:
-  1: [kitchen.island, drawers, 9.96, 0.11, 5.03, 2.12, 0.9, 0.79, 0]
+  1: [kitchen.island, box, 9.96, 0.11, 5.03, 2.12, 0.9, 0.79, 0]
   2: [kitchen.top, panel, 9.96, 1.01, 4.89, 2.2, 0.04, 1.1, 0]
   3: [kitchen.island.end, panel, 8.88, 0.11, 4.89, 0.04, 0.90, 1.1, 0]
-  4: [kitchen.hob, box, 9.96, 1.05, 5.02, 0.86, 0.045, 0.51, 0]
+  4: [kitchen.hob, hob, 9.96, 1.05, 5.02, 0.86, 0.045, 0.51, 0]
   5: [group, kitchen.stool3, kitchen.stool2, kitchen.stool1]
-  6: [kitchen.stool3, stool, 10.54, 0.11, 4.24, 0.46, 1.03, 0.5, 0]
-  7: [kitchen.stool2, stool, 9.91, 0.11, 4.20, 0.46, 1.03, 0.5, 0]
-  8: [kitchen.stool1, stool, 9.28, 0.11, 4.16, 0.46, 1.03, 0.5, 0]
+  6: [kitchen.stool3, meshstool, 10.54, 0.11, 4.24, 0.46, 1.03, 0.5, 0]
+  7: [kitchen.stool2, meshstool, 9.91, 0.11, 4.20, 0.46, 1.03, 0.5, 0]
+  8: [kitchen.stool1, meshstool, 9.28, 0.11, 4.16, 0.46, 1.03, 0.5, 0]
   9: [kitchen.fridge, box, 9.32, 0.11, 7.67, 0.82, 1.99, 0.65, 180]
   10: [kitchen.fridge.upper, panel, 9.32, 1.40, 7.32, 0.81, 0.69, 0.05, 180]
   11: [kitchen.fridge.lower, panel, 9.32, 0.15, 7.32, 0.81, 1.22, 0.05, 180]
   12: [kitchen.oven, box, 12.61, 0.11, 5.81, 0.86, 2.00, 0.66, -90]
-  13: [kitchen.ovenface, tv, 12.26, 0.76, 5.81, 0.81, 0.75, 0.04, -90]
+  13: [kitchen.ovenface, oven, 12.26, 0.76, 5.81, 0.81, 0.75, 0.04, -90]
   14: [kitchen.counter, drawers, 11.33, 0.11, 7.68, 3.19, 0.92, 0.67, 180]
   15: [group, kitchen.sink, kitchen.tap]
   16: [kitchen.shelf, panel, 11.34, 1.68, 7.87, 3.2, 0.045, 0.3, 180]
@@ -28,12 +28,12 @@ objects:
   18: [group, kitchen.espresso, kitchen.mixer, kitchen.kettle]
   19: [dining.table, table, 7.20, 0.11, 4.07, 0.73, 0.75, 1.71, 0]
   20: [dining.runner, panel, 7.20, 0.86, 4.07, 0.34, 0.004, 1.67, 0]
-  21: [dining.bowl, basin, 7.20, 0.864, 4.07, 0.38, 0.12, 0.35, 0]
+  21: [dining.bowl, petal, 7.20, 0.864, 4.07, 0.38, 0.12, 0.35, 0]
   22: [group, dining.north, dining.east, dining.south, dining.west]
-  23: [dining.north, chair, 7.20, 0.11, 3.03, 0.48, 0.86, 0.52, 0]
-  24: [dining.east, chair, 7.75, 0.11, 4.06, 0.48, 0.86, 0.52, -90]
-  25: [dining.south, chair, 7.20, 0.11, 5.09, 0.48, 0.86, 0.52, 180]
-  26: [dining.west, chair, 6.66, 0.11, 4.06, 0.48, 0.86, 0.52, 90]
+  23: [dining.north, meshchair, 7.20, 0.11, 3.03, 0.48, 0.86, 0.52, 0]
+  24: [dining.east, meshchair, 7.75, 0.11, 4.06, 0.48, 0.86, 0.52, -90]
+  25: [dining.south, meshchair, 7.20, 0.11, 5.09, 0.48, 0.86, 0.52, 180]
+  26: [dining.west, meshchair, 6.66, 0.11, 4.06, 0.48, 0.86, 0.52, 90]
   27: [dining.hutch, shelf, 7.26, 0.11, 7.79, 0.81, 0.88, 0.45, 180]
   28: [dining.microwave, tv, 7.26, 0.99, 7.79, 0.61, 0.32, 0.4, 180]
   29: [group, dining.plants, dining.pot1, dining.pot2, dining.pot3, dining.pot4]
@@ -161,3 +161,9 @@ parents:
   dining.print3: dining.wall
   dining.skirting: dining.wall
   dining.switch: dining.rear
+include:
+  1: [kitchen.top, kitchen.island.end, kitchen.island.left, kitchen.hob, kitchen.drawers, kitchen.drawerfront]
+  9: [kitchen.fridge.upper, kitchen.fridge.lower]
+  12: [kitchen.ovenface]
+  34: [p04.frontbeam]
+  14: [kitchen.return]

@@ -53,6 +53,20 @@ def fit_camera(i, start, anchors=()):
     # Scale and roll priors regularize views with only two surveyed points.
     def error(p):
         out = residual(i, p)
+        # In view 4 the pixel labelled "near" is the *far* left corner.
+        # Keep the frozen evaluation landmarks immutable and correct only the fit.
+        if i == 4:
+            for j, (label, xyz, uv, sigma) in enumerate(landmarks["4"]["points"]):
+                if label == "table near":
+                    far = next(
+                        x
+                        for name, x, *_ in landmarks["4"]["points"]
+                        if name == "table back"
+                    )
+                    corner = [xyz[0], xyz[1], far[2]]
+                    out[2 * j : 2 * j + 2] = (
+                        project(p, photo(i).shape, corner) - uv
+                    ) / sigma
         out.extend((p - start) / [0.65, 0.22, 0.65, 0.28, 0.10, 0.21, 0.021])
         out.append((optics(i, p)["equivalent_mm"] - 19) / 6)
         for point, target, sigma in anchors:

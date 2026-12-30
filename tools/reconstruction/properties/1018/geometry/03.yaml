@@ -95,3 +95,5 @@ parents:
   suite.binNear: suite.bottomShelf
   suite.binFar: suite.bottomShelf
   suite.shelfBasket: suite.bottomShelf
+include:
+  8: [suite.bottomShelf, suite.nearPanel, suite.farPanel, suite.middlePanel, suite.binNear, suite.binFar, suite.shelfBasket, suite.fold1, suite.fold2, suite.fold3, suite.fold4, suite.fold5, suite.fold6]

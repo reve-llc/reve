@@ -12,7 +12,7 @@ import numpy as np
 from construction import parts
 from geometry import OUT, PROP, WORK, read, save
 from metrics import appearance, family, iou, landmarks, photo, polygon
-from object_agent import measure, visible
+from object_agent import masks_for, measure, visible
 from perspective import project
 from playwright.sync_api import sync_playwright
 from reconcile import scene, verify
@@ -39,11 +39,61 @@ def finish(views, lock):
                 if m["original"]:
                     descriptions[key] = m["material"].lower()
     result = {}
-    for key, (kind, *_) in lock["objects"].items():
+    for key, (kind, *_) in (lock["objects"] | lock["open"]).items():
         rgb = np.median(colors[key], axis=0) if colors[key] else [215, 210, 201]
         desc = descriptions.get(key, "")
         file = None
-        if "floor" in key.lower():
+        if kind in ("beam", "roof") and key.startswith(
+            ("kitchen.", "entry.", "roof.", "main.", "office.", "p04.", "view10.")
+        ):
+            rgb = [242, 239, 235]
+        elif key in ("kitchen.top", "kitchen.island.end", "kitchen.island.left"):
+            rgb = [211, 182, 157]
+        elif kind == "blind":
+            rgb = [209, 190, 172]
+        elif key.startswith(("kitchen.fridge", "kitchen.tall")):
+            rgb = [161, 160, 163]
+        elif key in (
+            "kitchen.gable",
+            "dining.gable",
+            "kitchen.passage",
+            "kitchen.rear",
+        ):
+            rgb = [219, 218, 212]
+        elif key == "bedroom.coverlet":
+            rgb = [192, 189, 182]
+            file = "rough_linen"
+        elif kind == "plant":
+            rgb = [92, 115, 69]
+        elif (
+            kind == "fan"
+            or key.startswith(("view10.infill", "entry.gable"))
+            or key
+            in ("entry.benchwall", "view10.consolewall", "kitchen.pier", "entry.header")
+        ):
+            rgb = [233, 231, 229]
+        elif key.startswith(("entry.mount", "entry.pull", "entry.lock")):
+            rgb = [75, 73, 70]
+        elif kind == "curtain":
+            rgb = [210, 209, 207]
+            file = "rough_linen"
+        elif key in ("living.sofa", "living.arm", "living.southarm", "living.chaise"):
+            rgb = [95, 91, 94]
+            file = "rough_linen"
+        elif key.startswith(("living.pillow", "living.north")):
+            rgb = [180, 177, 168]
+            file = "rough_linen"
+        elif kind in ("meshchair", "meshstool"):
+            rgb = [105, 104, 106]
+        elif kind == "oven":
+            rgb = [108, 106, 104]
+        elif kind == "hob":
+            rgb = [66, 65, 70]
+        elif kind == "petal":
+            rgb = [142, 138, 132]
+        elif kind == "islandfront":
+            rgb = [175, 169, 163]
+        elif "floor" in key.lower():
             file = "wood_floor" if "tile" not in desc else "marble_01"
         elif kind in ("curtain", "bed", "sofa", "pillow", "rug"):
             file = "rough_linen"
@@ -86,7 +136,36 @@ def prepare(folder, finishes):
         shutil.copy(Path("engine/assets") / file, folder)
 
 
-def render(data, folder):
+def preview_geometry(views, folder):
+    """Publish neutral evidence locally as soon as the pilot finishes."""
+    from geometry_quality import failures
+
+    prepare(folder, {})
+    models = {o[0] for v in views.values() for o in v["objects"].values()}
+    batch = {}
+    for i, v in views.items():
+        h, w = photo(i).shape[:2]
+        batch[str(i)] = v | {"height": h, "width": w}
+        shutil.copy(OUT / f"photos/1018-{i:02}.webp", folder / f"photo-{i}.webp")
+    render(
+        {"views": batch, "parts": {k: parts(k) for k in sorted(models)}},
+        folder,
+        preview=True,
+    )
+    for i, v in views.items():
+        issues = {
+            str(m["number"]): reasons
+            for m in v["marks"]
+            if m["outline"] and (reasons := failures(m["history"][-1]))
+        }
+        save(folder / f"review-{i}.json", {"issues": issues, "marks": v["marks"]})
+        print(
+            f"Independent photo {i} · {len(issues)} flagged · {folder}/independent-{i}.webp",
+            flush=True,
+        )
+
+
+def render(data, folder, preview=False):
     cache = WORK / "geometry-first" / "captures"
     cache.mkdir(parents=True, exist_ok=True)
     version = digest(
@@ -117,13 +196,16 @@ def render(data, folder):
             data,
         )
         for i in data["views"]:
-            path = cache / f"{i}.json"
+            path = cache / (("preview-" if preview else "") + f"{i}.json")
             saved = read(path) if path.exists() else {}
-            modes = ("independent", "reconciled", "final")
+            modes = (
+                ("independent",) if preview else ("independent", "reconciled", "final")
+            )
             if saved.get("version") == version and all(
                 (folder / f"{mode}-{i}.webp").is_file() for mode in modes
             ):
-                data["views"][i]["exposure"] = saved["exposure"]
+                if not preview:
+                    data["views"][i]["exposure"] = saved["exposure"]
                 continue
             for mode in modes:
                 encoded = page.evaluate(
@@ -163,7 +245,9 @@ def render(data, folder):
                     [cv.IMWRITE_WEBP_QUALITY, 94],
                 ):
                     raise OSError("Failed to write camera render")
-            save(path, {"version": version, "exposure": data["views"][i]["exposure"]})
+            save(
+                path, {"version": version, "exposure": data["views"][i].get("exposure")}
+            )
             print("Captured", i, flush=True)
         browser.close()
 
@@ -197,6 +281,12 @@ def compare(view, pose, offset, image, masks, label):
         ref = polygon(GRID, m["outline"])
         row = measure(ref, mask)
         row["color"] = float(cv.absdiff(original, image)[ref].mean() / 255)
+        contours, _ = cv.findContours(
+            mask.astype("uint8"), cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE
+        )
+        row["contours"] = [
+            cv.approxPolyDP(c, 0.65, True).ravel().tolist() for c in contours
+        ]
         m[label] = row
         if m["original"]:
             rows.append(row)
@@ -270,9 +360,7 @@ def assess(data, poses, folder):
             objects = v["objects"] if single else scene(lock, i)
             pose = v["pose"] if single else lock["cameras"][key]
             offset = [0] * 3 if single else lock["offsets"].get(key, [0] * 3)
-            ids = Camera(pose, GRID, original.shape).render(objects)
-            numbers = {k: j for j, k in enumerate(objects, 1)}
-            masks = [visible(ids, [numbers[k] for k in m["keys"]]) for m in v["marks"]]
+            masks = list(masks_for(v, objects, Camera(pose, GRID, original.shape)))
             image = cv.imread(str(folder / f"{mode}-{i}.webp"))
             v["scores"][mode] = compare(v, pose, offset, image, masks, mode)
             v["scores"][mode]["paired"] = paired_overlap(
@@ -305,7 +393,7 @@ def bundle(views, lock, finishes, folder=DEST):
     prepare(folder, finishes)
     for i, v in views.items():
         v["height"], v["width"] = photo(i).shape[:2]
-    kinds = {o[0] for v in views.values() for o in v["objects"].values()}
+    kinds = {o[0] for v in [*views.values(), lock] for o in v["objects"].values()}
     data = {
         "area": sum(
             w * d
@@ -319,5 +407,4 @@ def bundle(views, lock, finishes, folder=DEST):
     }
     render(data, folder)
     assess(data, poses, folder)
-    save(folder / "comparison.json", data)
     return data

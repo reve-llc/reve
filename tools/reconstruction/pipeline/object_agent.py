@@ -40,6 +40,8 @@ def observations(i):
             validate_polygon(m["outline"])
         key, *args = spec["objects"][j]
         m.update(number=j, keys=[], history=[], original=j <= len(raw))
+        m["include"] = spec.get("include", {}).get(j, [])
+        m["component"] = spec.get("components", {}).get(j)
         if key == "group":
             m["keys"] = args
         elif key == "unresolved":
@@ -65,9 +67,8 @@ def observations(i):
             if key in chain or key not in objects:
                 raise ValueError((i, key))
             chain.append(key)
-        m["agent"] = f"photo-{i:02}/" + (
-            chain[-1] if chain else m.get("id", f"review-{m['number']}")
-        )
+        m["agent"] = f"photo-{i:02}/" + m.get("id", f"review-{m['number']}")
+        m["assembly"] = chain[-1] if chain else m.get("id")
         m["reference"] = parents.get(
             m.get("id"), spec["room"] + " · layout and photo rays"
         )
@@ -144,6 +145,25 @@ def visible(ids, indices):
     return np.isin(ids, indices)
 
 
+def masks_for(view, objects, camera):
+    """Separate the evidence target from the editable object that owns it."""
+    ids = camera.render(objects)
+    numbers = {k: j for j, k in enumerate(objects, 1)}
+    glass = {k for k, v in objects.items() if v[0] == "glass"}
+    # Transparent surfaces have their own visibility pass, without hiding fixtures.
+    glass_ids = None
+    for mark in view["marks"]:
+        keys = mark["keys"] + [k for k in mark.get("include", []) if k in objects]
+        mask = visible(ids, [numbers[k] for k in keys])
+        if mark.get("component"):
+            mask &= camera.component(mark["keys"][0], mark["component"])
+        if glass.intersection(keys):
+            if glass_ids is None:
+                glass_ids = camera.render(objects, glass=True)
+            mask |= visible(glass_ids, [numbers[k] for k in keys if k in glass])
+        yield mask
+
+
 def stage(key, obj, parent):
     kind, _, _, _, w, h, d, *_ = obj
     if kind in ("beam", "roof", "window", "door", "frame", "curtain") or any(
@@ -153,7 +173,18 @@ def stage(key, obj, parent):
         return 1
     if (
         parent
-        or kind in ("chair", "stool", "lamp", "plant", "tap", "pillow", "cylinder")
+        or kind
+        in (
+            "chair",
+            "meshchair",
+            "stool",
+            "meshstool",
+            "lamp",
+            "plant",
+            "tap",
+            "pillow",
+            "cylinder",
+        )
         or max(w, h, d) < 1
     ):
         return 5
@@ -218,7 +249,17 @@ class ObjectAgent:
                 "contact",
                 [kind, *(np.array([x, y, z]) + shift).tolist(), w, h, d, yaw, roll],
             )
-        if kind in ("chair", "sofa", "table", "fan", "stool", "pillow", "lamp"):
+        if kind in (
+            "meshchair",
+            "meshstool",
+            "chair",
+            "sofa",
+            "table",
+            "fan",
+            "stool",
+            "pillow",
+            "lamp",
+        ):
             yield "yaw", [*obj[:7], yaw + (4 if round_number % 2 else -4), roll]
 
 
@@ -226,43 +267,54 @@ class Coordinator:
     def __init__(self, view):
         self.view = view
         self.camera = Camera(view["pose"], GRID, photo(view["photo"]).shape)
-        self.ids = self.camera.render(view["objects"])
-        self.numbers = {key: n for n, key in enumerate(view["objects"], 1)}
+        self.masks = list(masks_for(view, view["objects"], self.camera))
+        self.references = [polygon(GRID, m["outline"]) for m in view["marks"]]
         self.agents = [ObjectAgent(view, m) for m in view["marks"] if "id" in m]
 
     def accept(self, agent, round_number):
         v = self.view
-        idx = self.numbers[agent.key]
-        pred = self.ids == idx
+        idx = agent.mark["number"] - 1
+        pred = self.masks[idx]
         before = measure(agent.ref, pred)
         best = before
         choice = "retained"
         current = v["objects"]
         if round_number in (agent.stage, agent.stage + 1):
             for change, proposal in agent.propose(v, pred, round_number):
+                # A transform update cannot replace the owner's construction.
+                # That would invalidate its attached component references.
+                if (
+                    proposal[0] != current[agent.key][0]
+                    or min(proposal[4:7]) <= 0
+                    or not np.all(np.isfinite(proposal[1:]))
+                ):
+                    continue
                 candidate = moved(current, v["parents"], agent.key, proposal)
-                ids = self.camera.render(candidate)
-                trial = measure(agent.ref, ids == idx)
+                masks = list(masks_for(v, candidate, self.camera))
+                trial = measure(agent.ref, masks[idx])
                 if (
                     trial["iou"] <= best["iou"] + 0.002
                     or trial["edges"] < best["edges"] - 0.05
                 ):
                     continue
                 # Reject a change hiding another observed object or harming its fit.
-                for other in self.agents:
-                    n = self.numbers[other.key]
-                    if n == idx or not other.ref.any():
+                for n, ref in enumerate(self.references):
+                    if n == idx or not ref.any():
                         continue
-                    old = self.ids == n
-                    new = ids == n
-                    if (old.any() and not new.any()) or iou(other.ref, new) < iou(
-                        other.ref, old
-                    ) - 0.025:
+                    old, new = self.masks[n], masks[n]
+                    if np.array_equal(old, new):
+                        continue
+                    previous, proposed = iou(ref, old), iou(ref, new)
+                    if (
+                        (old.any() and not new.any())
+                        or (previous and not proposed)
+                        or proposed < previous - 0.025
+                    ):
                         break
                 else:
                     choice = change
                     v["objects"] = candidate
-                    self.ids = ids
+                    self.masks = masks
                     best = trial
         agent.mark["history"].append(
             dict(round=round_number, decision=choice, before=before["iou"], **best)

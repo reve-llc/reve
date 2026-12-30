@@ -131,6 +131,14 @@ def main():
     parser.add_argument("--agent", help="Local token-capped adapter executable")
     parser.add_argument("--reserve", type=int, default=4096)
     parser.add_argument("--stage", choices=stages)
+    parser.add_argument(
+        "--require-verified",
+        action="store_true",
+        help="Fail if the geometry review is incomplete",
+    )
+    parser.add_argument(
+        "--previous", type=Path, help="Earlier geometry studio for visual comparison"
+    )
     parser.add_argument("--rounds", type=int, default=10, choices=range(1, 11))
     parser.add_argument("--continue-photo", action="store_true")
     parser.add_argument("--record", nargs="+", type=int, choices=order)
@@ -139,7 +147,18 @@ def main():
     if action == "geometry-first":
         from geometry_first import run as geometry_run
 
-        geometry_run(args.rounds)
+        if args.rounds != 10 and (args.require_verified or args.previous):
+            parser.error("Visual comparison and verification require round 10")
+        status = geometry_run(args.rounds)
+        if args.previous:
+            from geometry_studio import DEST
+            from visual_review import previous_attempt
+
+            previous_attempt(read(DEST / "comparison.json"), DEST, args.previous)
+        if args.require_verified and status["status"] != "verified":
+            raise SystemExit(
+                "Geometry review blocked. Inspect the marked observations in the studio."
+            )
         return
     if action == "review":
         print((WORK / "review.json").read_text())

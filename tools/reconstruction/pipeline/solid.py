@@ -16,8 +16,9 @@ from scipy.spatial.transform import Rotation
 def primitives():
     # Keep the curved primitives and their tessellation identical across renderers.
     program = """import * as T from 'three';
+    import {primitives} from './studio/geometry-first/shapes.js';
     const data = {};
-    for (const [key, g] of Object.entries({box:new T.BoxGeometry(), cylinder:new T.CylinderGeometry(.5,.5,1,16), sphere:new T.SphereGeometry(.5,16,10)})) {
+    for (const [key, g] of Object.entries(primitives(T))) {
       data[key] = Array.from(g.toNonIndexed().attributes.position.array);
     }
     console.log(JSON.stringify(data));"""
@@ -28,27 +29,28 @@ def primitives():
 
 
 @lru_cache(None)
-def model(kind):
+def model(kind, recipe=None):
     mesh = []
-    for shape, x, y, z, w, h, d, yaw, roll, _ in parts(kind):
+    for shape, x, y, z, w, h, d, yaw, roll, _ in recipe or parts(kind):
         r = Rotation.from_euler("YZ", [yaw, roll], degrees=True)
         mesh.append(r.apply(primitives()[shape] * [w, h, d]) + [x, y, z])
     return np.concatenate(mesh)
 
 
 @lru_cache(2048)
-def triangles(record):
+def triangles(record, recipe=None):
     kind, x, y, z, w, h, d, yaw, roll = record
     r = Rotation.from_euler("YZ", [yaw, roll], degrees=True)
     return (
-        (r.apply(model(kind) * [w, h, d]) + [x, y + h / 2, z])
+        (r.apply(model(kind, recipe) * [w, h, d]) + [x, y + h / 2, z])
         .astype("f")
         .reshape(-1, 3, 3)
     )
 
 
 class Camera:
-    def __init__(self, pose, shape, native):
+    def __init__(self, pose, shape, native, recipes=None):
+        self.recipes = {k: tuple(map(tuple, v)) for k, v in (recipes or {}).items()}
         self.shape = shape
         uv = np.indices(shape)[::-1].reshape(2, -1).T + 0.5
         self.directions = np.ascontiguousarray(
@@ -56,14 +58,32 @@ class Camera:
         )
         self.origins = np.full_like(self.directions, pose[:3])
 
-    def render(self, objects):
+    def component(self, key, component):
+        # The table recipe emits the +X/+Z leg last. Retain occlusion by
+        # testing the actual first hit rather than the isolated component.
+        if component != "front-right-leg" or self.objects[key][0] != "table":
+            raise ValueError(f"Unknown component {key}/{component}")
+        end = self.ends[key]
+        return (self.hits >= end - len(primitives()["box"]) // 3) & (self.hits < end)
+
+    def render(self, objects, glass=False):
         meshes = [
-            triangles(tuple(obj)) if obj[0] != "glass" else np.empty((0, 3, 3), "f")
+            triangles(tuple(obj), self.recipes[obj[0]] if self.recipes else None)
+            if glass or obj[0] != "glass"
+            else np.empty((0, 3, 3), "f")
             for obj in objects.values()
         ]
+        if not any(len(m) for m in meshes):
+            return np.zeros(self.shape, dtype="uint16")
         scene = EmbreeScene()
         _mesh = TriangleMesh(scene, np.concatenate(meshes))
         hits = scene.run(self.origins, self.directions)
+        if not glass:
+            self.ends = dict(
+                zip(objects, np.cumsum([len(m) for m in meshes]), strict=True)
+            )
+            self.objects = objects
+            self.hits = hits.reshape(self.shape)
         ids = (
             np.searchsorted(np.cumsum([len(m) for m in meshes]), hits, side="right") + 1
         )

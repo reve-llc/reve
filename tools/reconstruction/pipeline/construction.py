@@ -38,6 +38,94 @@ def parts(kind):
         add(0, 0, 0, 1, 1, 1)
     elif kind == "cylinder":
         drum(0, 1, 1)
+    elif kind == "hob":
+        # Low black glass plate, two pairs of burners and cast-iron supports.
+        # The plate is roughly twice as wide as it is deep.
+        add(0, -0.405, 0, 1, 0.19, 1, 0.18)
+        for x in (-0.26, 0.26):
+            for z in (-0.26, 0.16):
+                diameter = 0.145 if x * z < 0 else 0.105
+                add(x, -0.18, z, diameter, 0.26, 2 * diameter, 2, shape="cylinder")
+                add(x, 0, z, diameter, 0.10, 2 * diameter, 0.14, shape="cylinder")
+                for s in sides:
+                    add(x + s * 0.185, -0.01, z, 0.022, 0.60, 0.04, 0.11)
+                    add(x + s * 0.121, 0.39, z, 0.15, 0.22, 0.04, 0.13)
+                    add(x + s * 0.185, 0.215, z, 0.018, 0.15, 0.39, 0.1)
+                    add(x, 0.215, z + s * 0.18, 0.37, 0.15, 0.031, 0.1)
+        for i in range(-2, 3):
+            add(i * 0.075, -0.105, 0.42, 0.048, 0.41, 0.09, 3, shape="cylinder")
+    elif kind == "oven":
+        # Flush black door and recessed viewing pane under a brushed fascia.
+        add(0, 0, -0.275, 1, 1, 0.45, 0.12)
+        add(0, -0.145, -0.02, 0.80, 0.51, 0.06, 0.34)
+        add(0, 0.395, 0.01, 1, 0.21, 0.12, 3.3)
+        for s in sides:
+            add(s * 0.35, 0.4, 0.173, 0.066, 0.066, 0.21, 1, shape="sphere")
+            add(s * 0.345, 0.225, 0.17, 0.038, 0.04, 0.44, 1.6)
+        add(0, 0.225, 0.438, 0.83, 0.035, 0.124, 4.5)
+    elif kind == "mixer":
+        # A stand mixer with a tilting head above a steel bowl.
+        add(0, -0.445, 0, 0.76, 0.11, 1, 0.45, shape="cylinder")
+        add(0, -0.02, -0.308, 0.40, 0.82, 0.32, 0.58, shape="cylinder")
+        add(0, 0.4, 0, 0.46, 0.20, 1, 0.67, shape="sphere")
+        add(0, 0.13, 0.13, 0.05, 0.38, 0.05, 0.34, shape="cylinder")
+        add(0, -0.21, 0.13, 0.74, 0.43, 0.62, 1.6, shape="sphere")
+        add(0, -0.10, 0.13, 0.74, 0.18, 0.62, 1.34, shape="cylinder")
+        add(0, 0, 0.13, 0.77, 0.025, 0.65, 2.0, shape="cylinder")
+    elif kind == "petal":
+        # The centrepiece has long, thin leaves flaring upward from a small foot.
+        drum(-0.445, 0.38, 0.11, 0.53)
+        drum(-0.354, 0.46, 0.09, 0.7)
+        for yaw in range(0, 360, 18):
+            a = radians(yaw)
+            add(
+                0.285 * cos(a),
+                0.065,
+                -0.285 * sin(a),
+                0.89,
+                0.043,
+                0.135,
+                0.38 if yaw % 36 else 0.85,
+                yaw=yaw,
+                roll=65,
+                shape="sphere",
+            )
+    elif kind == "islandfront":
+        # Thin shadow joints separate three banks of handleless fronts.
+        add(0, 0, -0.37, 1, 1, 0.26, 0.43)
+        for i in (-1, 0, 1):
+            for j in (-1, 0, 1):
+                add(i / 3, j / 3, 0.13, 0.327, 0.322, 0.74, 1.25)
+    elif kind in ("meshchair", "meshstool"):
+        seat = 0.16 if kind == "meshstool" else -0.008
+        # The bowed rear upright carries both seat and mesh. Each strip
+        # follows the inclination of the upper part of that upright.
+        path = [(-0.492, -0.46), (seat - 0.10, -0.303), (seat, -0.301), (0.49, -0.44)]
+        for s in sides:
+            x = s * 0.465
+            for a, b in pairwise(path):
+                rail(x, a, b, 0.042, 0.049, 0.12)
+            rail(x, (-0.495, 0.46), (seat, 0.41), 0.045, 0.048, 0.13)
+            add(x, seat - 0.012, 0.055, 0.062, 0.04, 0.75, 0.18)
+            if kind == "meshstool":
+                add(x, -0.275, 0.02, 0.045, 0.026, 0.852, 0.18)
+        if kind == "meshstool":
+            for z in (-0.405, 0.436):
+                add(0, -0.275, z, 0.93, 0.026, 0.043, 0.16)
+        for z in (-0.30, 0.41):
+            add(0, seat - 0.012, z, 0.93, 0.042, 0.043, 0.15)
+        add(0, seat + 0.009, 0.055, 0.90, 0.022, 0.72, 0.36)
+        for j in range(60):
+            rail(
+                (j - 29.5) * 0.015,
+                (seat + 0.03, -0.31),
+                (0.49, -0.44),
+                0.012,
+                0.015,
+                0.57 if j % 2 else 0.47,
+            )
+        add(0, 0.435, -0.449, 0.976, 0.021, 0.048, 0.1)
+        add(0, seat + 0.035, -0.316, 0.94, 0.02, 0.035, 0.13)
     elif kind in ("chair", "stool"):
         # Dining seats have a bowed rear tube continuing down to the floor.
         # The island stools have a higher sling and front and side foot rails.
@@ -83,7 +171,7 @@ def parts(kind):
             for s in sides:
                 add(s * 0.45, 0.035, -0.03, 0.1, 0.36, 0.87, 0.95)
             for i in (-1, 0, 1):
-                add(i * 0.267, -0.016, 0.075, 0.263, 0.24, 0.84, 1.05)
+                add(i * 0.267, -0.016, 0.075, 0.263, 0.24, 0.84, 1.05, shape="cushion")
                 rail(i * 0.267, (0.064, -0.21), (0.473, -0.302), 0.21, 0.257, 1.11)
         else:
             add(0, -0.29, 0, 1, 0.28, 1, 0.96)
@@ -91,8 +179,7 @@ def parts(kind):
             add(0, -0.03, 0.02, 0.961, 0.26, 0.896)
             add(0, 0.085, 0.132, 0.974, 0.066, 0.673, 1.09)
     elif kind == "pillow":
-        add(0, 0, 0, 1, 1, 1, shape="sphere")
-        add(0, 0, 0, 0.91, 0.84, 0.52, 1.04)
+        add(0, 0, 0, 1, 1, 1, shape="cushion")
     elif kind == "lamp":
         drum(-0.48, 0.7, 0.04, 0.58)
         drum(-0.1, 0.062, 0.76, 0.59)
@@ -145,21 +232,17 @@ def parts(kind):
         for i in range(5):
             add(0, 0.49 - i * 0.242, 0, 1, 0.02, 1, 0.8)
     elif kind == "basin":
-        # Leave the centre open with a ring of segments around a low dish.
-        drum(-0.31, 0.81, 0.38, 0.96)
-        drum(-0.109, 0.12, 0.022, 0.49)
-        for i in range(16):
-            a = radians(i * 22.5)
-            add(
-                0.399 * cos(a),
-                0.068,
-                -0.399 * sin(a),
-                0.174,
-                0.864,
-                0.198,
-                shape="sphere",
-                yaw=i * 22.5,
-            )
+        add(0, 0, 0, 1, 1, 1, shape="bowl")
+        drum(-0.30, 0.115, 0.02, 0.37)
+    elif kind == "blind":
+        add(0, 0, -0.1, 1, 1, 0.8)
+        for j in range(8):
+            add(0, (j + 0.25) / 8 - 0.5, 0.4, 1, 0.0625, 0.2, 1.65)
+    elif kind == "guitar":
+        add(0, -0.17, 0, 1, 0.66, 1, shape="cushion")
+        add(0, 0.23, 0, 0.78, 0.54, 0.98, shape="cushion")
+        add(0, 0.1, 0.47, 0.26, 0.19, 0.06, 0.12, shape="sphere")
+        add(0, -0.22, 0.475, 0.44, 0.07, 0.05, 0.27)
     elif kind == "toilet":
         add(0, -0.085, -0.229, 0.898, 0.83, 0.542)
         add(0, -0.044, 0.038, 1, 0.9, 0.91, shape="sphere")

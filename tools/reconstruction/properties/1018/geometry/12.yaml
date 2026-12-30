@@ -96,3 +96,5 @@ parents:
   bedroom.controls: bedroom.eastWall
   bedroom.plate: bedroom.eastWall
   bedroom.rightTrim: bedroom.eastWall
+include:
+  7: [bedroom.coverlet, bedroom.footboard, bedroom.rail]

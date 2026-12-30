@@ -77,3 +77,5 @@ parents:
   suite.hose.left: suite.shower.hand
   suite.hose.right: suite.shower.hand
   suite.hose.base: suite.shower.hand
+include:
+  20: [suite.bottomShelf, suite.nearPanel, suite.farPanel, suite.middlePanel, suite.binNear, suite.binFar, suite.shelfBasket, suite.fold1, suite.fold2, suite.fold3, suite.fold4, suite.fold5, suite.fold6]

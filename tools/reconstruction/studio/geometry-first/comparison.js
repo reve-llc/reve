@@ -29,7 +29,7 @@ for (const [el, label] of [
   select(el, options);
   $("#stages").append(el);
 }
-right.value = "independent";
+right.value = "final";
 const mark = () => view.marks[$("#objects").selectedIndex];
 const dimension = () => view.survey[$("#measure").selectedIndex];
 function coords(outline) {
@@ -60,8 +60,21 @@ function trace() {
       '" stroke="#ffda85" stroke-width="5" stroke-dasharray="14 6"/>';
   }
   for (const svg of document.querySelectorAll("figure svg")) {
-    svg.innerHTML = drawing;
     const fig = svg.parentElement;
+    const stage =
+      mode.value === "Side by side" ? fig.dataset.stage : right.value;
+    const outlines = $("#marks").checked ? m[stage]?.contours || [] : [];
+    svg.innerHTML =
+      drawing +
+      outlines
+        .map(
+          (line) =>
+            '<polygon points="' +
+            line.map((v, i) => (v * 1000) / (i % 2 ? 300 : 400)).join(" ") +
+            '" fill="#ff976629" stroke="#ff7234" stroke-width="3"/>',
+        )
+        .join("");
+
     fig.querySelector(".measureLabel")?.remove();
     if (!$("#dims").checked) continue;
     const tag = document.createElement("span");
@@ -101,7 +114,7 @@ function inspect() {
   const r = m.final;
   $("#object").innerHTML =
     "<strong>" +
-    m.finding +
+    (m.flags.join(" · ") || m.finding) +
     "</strong><p>" +
     m.agent +
     "<br>Reference · " +
@@ -122,6 +135,13 @@ function inspect() {
         num(r.angle) +
         "°</p>"
       : "<p>Low confidence · no visible reference</p>") +
+    (m.previous
+      ? "<p>Previous IoU " +
+        num(m.previous.iou, 3) +
+        " → " +
+        num(r.iou, 3) +
+        "</p>"
+      : "") +
     m.keys
       .map(
         (k) =>
@@ -161,6 +181,10 @@ function inspect() {
     " · exposure ×" +
     num(view.exposure) +
     "</p></details>";
+  const evidence = document.createElement("p");
+  evidence.textContent =
+    "Visual review · " + m.visual + (m.evidence ? " · " + m.evidence : "");
+  $("#object").prepend(evidence);
   $("#survey").innerHTML =
     "<strong>" +
     s.value +
@@ -174,7 +198,7 @@ function inspect() {
     s.confidence +
     " confidence</p><p>" +
     s.source +
-    "</p><p>Gold lines show the independent estimate on each image. Green outlines follow the photo marks.</p>";
+    "</p><p>Gold lines show the independent estimate on each image. Green shows the photo mark. Orange shows the visible projection on the render. Composite modes use the second image for orange.</p>";
   trace();
 }
 function pick(e) {
@@ -201,6 +225,7 @@ function show() {
   panes.replaceChildren();
   function figure(key) {
     const fig = document.createElement("figure");
+    fig.dataset.stage = key;
     fig.style.aspectRatio = view.width + "/" + view.height;
     fig.style.width = "min(100%, " + (61 * view.width) / view.height + "vh)";
     fig.innerHTML =
@@ -242,12 +267,42 @@ function choose(i) {
     .forEach((b) => b.setAttribute("aria-pressed", b.value == i));
   select(
     $("#objects"),
-    view.marks.map((m) => [m.number, m.number + " · " + m.name]),
+    view.marks.map((m) => [
+      m.number,
+      (m.flags.length ? "! " : "") + m.number + " · " + m.name,
+    ]),
   );
   select(
     $("#measure"),
     view.survey.map((s, j) => [j, s.label + " · " + s.value + s.unit]),
   );
+  const info = view.review;
+  $("#status").textContent = [
+    data.quality.status === "verified" ? "Verified" : "Review blocked",
+    info.flagged + " flagged here",
+    view.marks.filter((m) => m.original && !m.final.iou).length +
+      " original marks without overlap",
+    info.decision === "pending"
+      ? "Visual review pending"
+      : info.decision === "revise"
+        ? "Visual changes requested"
+        : "Visually reviewed",
+  ].join(" · ");
+  $("#sceneNote").textContent = info.evidence || "";
+  const issues = view.marks
+    .filter((m) => m.flags.length)
+    .sort(
+      (a, b) =>
+        Number(b.original) - Number(a.original) ||
+        (a.final?.iou ?? 1) - (b.final?.iou ?? 1),
+    );
+  $("#next").disabled = !info.flagged;
+  $("#next").onclick = () => {
+    const next = issues[(issues.indexOf(mark()) + 1) % issues.length];
+    $("#objects").value = next.number;
+    $("#marks").checked = true;
+    inspect();
+  };
   const inside = ([x, y]) => x > 0.03 && x < 0.97 && y > 0.07 && y < 0.97;
   const best = view.survey.findIndex(
     (s) =>
@@ -275,6 +330,16 @@ function choose(i) {
     " observations · " +
     Object.keys(view.objects).length +
     " objects</p>";
+  if (info.unexpected.length) {
+    const warning = document.createElement("p");
+    warning.textContent = "Unmarked foreground · " + info.unexpected.join(", ");
+    $("#camera").prepend(warning);
+  }
+  if (info.regressions.length) {
+    const warning = document.createElement("p");
+    warning.textContent = "Merge checks · " + info.regressions.join(" · ");
+    $("#camera").prepend(warning);
+  }
   show();
 }
 function results() {
@@ -322,18 +387,44 @@ function results() {
         .photo,
   );
   $("#scores").innerHTML =
+    "<p>Review " +
+    data.quality.status +
+    " · " +
+    data.quality.flagged +
+    " flagged observations · " +
+    data.quality.pending +
+    " visual checks pending · " +
+    data.quality.regressed +
+    " views with merge regressions · " +
+    data.quality.physical +
+    " physical conflicts · " +
+    data.quality.foreground +
+    " unexpected foreground objects</p>" +
     "<p>Mean per photo · 421 original marks · 400 × 300 grid. Landmark distances use native pixels. Missing masks have no centre or angle. Occlusion flags indicate less than 35% of the expected area.</p>" +
     table(
       ["Measure", "Existing", "Independent", "Shared", "Final"],
       [...summary, ["Lowest IoU · photo", ...worst]],
     ) +
-    "<p>Existing silhouettes use the saved review outlines. New silhouettes use visible 3D surfaces. Transparent glass is skipped. Mask precision and object grouping differ. Paired depth uses visible surfaces from both workflows, grouped by the shared registry links. Texture, shadows and RGB are image estimates.</p>" +
+    "<p>Existing silhouettes use the saved review outlines. New silhouettes use visible 3D surfaces. Glass has a separate visibility pass. Mask precision and object grouping differ. Paired depth uses visible surfaces from both workflows, grouped by the shared registry links. Texture, shadows and RGB are image estimates.</p>" +
+    (data.previous
+      ? "<p>Previous attempt uses its archived construction and the current photo marks and visibility tests.</p>"
+      : "") +
     "<h2>Silhouette overlap by photograph</h2>" +
     table(
-      ["Photo", "Existing", "Independent", "Shared", "Final"],
+      [
+        "Photo",
+        "Existing",
+        "Independent",
+        "Shared",
+        "Final",
+        ...(data.previous ? ["Previous"] : []),
+        "Flags",
+      ],
       views.map((v) => [
         v.photo + " · " + v.room,
         ...columns.map((k) => num(v.scores[k].iou, 3)),
+        ...(data.previous ? [num(v.scores.previous.iou, 3)] : []),
+        v.review.flagged,
       ]),
     ) +
     "<p>" +
@@ -422,6 +513,11 @@ document
   );
 try {
   data = await (await fetch("comparison.json")).json();
+  if (data.previous) {
+    labels.previous = "Previous attempt";
+    for (const el of [left, right])
+      el.add(new Option(labels.previous, "previous"));
+  }
   for (const v of Object.values(data.views)) {
     const b = document.createElement("button");
     b.value = v.photo;

@@ -16,18 +16,18 @@ objects:
   6: [p13.jamb, panel, 6.15, 0.92, -10.365, 0.054, 1.74, 0.18, 90]
   7: [p13.sill, panel, 6.16, 0.89, -9.24, 2.31, 0.052, 0.23, 90]
   8: [group, bedroom.blindFar, bedroom.blindNear]
-  9: [bedroom.blindFar, panel, 6.223, 0.97, -9.776, 1.055, 1.62, 0.017, 90]
-  10: [bedroom.blindNear, panel, 6.223, 0.97, -8.706, 1.055, 1.62, 0.017, 90]
+  9: [bedroom.blindFar, blind, 6.223, 0.97, -9.776, 1.055, 1.62, 0.017, 90]
+  10: [bedroom.blindNear, blind, 6.223, 0.97, -8.706, 1.055, 1.62, 0.017, 90]
   11: [bedroom.left, table, 6.68, 0.11, -11.06, 0.55, 0.535, 0.46, 0]
   12: [bedroom.lampL, lamp, 6.74, 0.645, -11.11, 0.292, 0.55, 0.292, 0]
   13: [group, bedroom.right, bedroom.binR]
   14: [bedroom.right, table, 9.49, 0.11, -11.025, 0.57, 0.535, 0.5, 0]
   15: [bedroom.binR, box, 9.49, 0.142, -11.02, 0.455, 0.368, 0.443, 0]
   16: [bedroom.lampR, lamp, 9.45, 0.645, -11.12, 0.311, 0.55, 0.311, 0]
-  17: [bedroom.potR, plant, 9.664, 0.645, -10.88, 0.16, 0.144, 0.16, 0]
+  17: [bedroom.rightPot, plant, 9.664, 0.645, -10.88, 0.16, 0.144, 0.16, 0]
   18: [bedroom.bed, bed, 8.055, 0.11, -10.17, 2.124, 1.047, 2.22, 0]
   19: [bedroom.coverlet, box, 8.055, 0.44, -9.881, 2.079, 0.338, 1.538, 0]
-  20: [group, bedroom.pillowL, bedroom.pillowR, bedroom.pillows, p13.cushion]
+  20: [group, bedroom.pillows, bedroom.rightPillow, bedroom.centrePillow, bedroom.accent]
   21: [bedroom.headwall, panel, 8.25, 0.11, -11.49, 4.5, 3.27, 0.15, 0]
   22: [bedroom.shelf, panel, 7.97, 1.872, -11.316, 1.066, 0.039, 0.193, 0]
   23: [bedroom.hat, cylinder, 8.026, 2.54, -11.339, 0.66, 0.106, 0.688, 90, 90]
@@ -46,10 +46,10 @@ objects:
   36: [p13.westAbove, panel, 6.055, 2.655, -9.225, 4.55, 1.42, 0.14, 90]
   37: [p13.westRear, panel, 6.055, 0.914, -10.923, 1.154, 1.741, 0.14, 90]
   38: [p13.westNear, panel, 6.055, 0.914, -7.543, 1.186, 1.741, 0.14, 90]
-  39: [bedroom.pillowL, pillow, 7.544, 0.742, -10.897, 0.938, 0.406, 0.266, -3]
-  40: [bedroom.pillowR, pillow, 8.564, 0.742, -10.897, 0.938, 0.414, 0.266, 4]
-  41: [bedroom.pillows, pillow, 8.162, 0.769, -10.62, 0.543, 0.401, 0.194, -5]
-  42: [p13.cushion, pillow, 7.749, 0.771, -10.417, 0.605, 0.264, 0.186, 0]
+  39: [bedroom.pillows, pillow, 7.544, 0.742, -10.897, 0.938, 0.406, 0.266, -3]
+  40: [bedroom.rightPillow, pillow, 8.564, 0.742, -10.897, 0.938, 0.414, 0.266, 4]
+  41: [bedroom.centrePillow, pillow, 8.162, 0.769, -10.62, 0.543, 0.401, 0.194, -5]
+  42: [bedroom.accent, pillow, 7.749, 0.771, -10.417, 0.605, 0.264, 0.186, 0]
   43: [p13.smallpot, basin, 6.986, 1.774, -11.29, 0.25, 0.164, 0.16, 0]
   44: [p13.diffuser, cylinder, 7.734, 1.911, -11.31, 0.077, 0.129, 0.077, 0]
   45: [p13.books, box, 8.044, 1.911, -11.31, 0.267, 0.042, 0.139, 0]
@@ -82,13 +82,16 @@ parents:
   bedroom.binR: bedroom.right
   bedroom.lampL: bedroom.left
   bedroom.lampR: bedroom.right
-  bedroom.potR: bedroom.right
+  bedroom.rightPot: bedroom.right
   bedroom.coverlet: bedroom.bed
-  bedroom.pillowL: bedroom.bed
-  bedroom.pillowR: bedroom.bed
   bedroom.pillows: bedroom.bed
-  p13.cushion: bedroom.bed
+  bedroom.rightPillow: bedroom.bed
+  bedroom.centrePillow: bedroom.bed
+  bedroom.accent: bedroom.bed
   bedroom.throw: bedroom.bench
   p13.diffuser: bedroom.shelf
   p13.books: bedroom.shelf
   p13.vent: p13.ac
+include:
+  18: [bedroom.coverlet, bedroom.footboard, bedroom.rail]
+  5: [bedroom.blindNear, bedroom.blindFar]

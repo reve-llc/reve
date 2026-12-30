@@ -1,10 +1,7 @@
 import * as T from "./three.module.js";
 const rad = Math.PI / 180;
-const shapes = {
-  box: new T.BoxGeometry(),
-  sphere: new T.SphereGeometry(0.5, 16, 10),
-  cylinder: new T.CylinderGeometry(0.5, 0.5, 1, 16),
-};
+import { primitives } from "./shapes.js";
+const shapes = primitives(T);
 function matrix(x, y, z, w, h, d, yaw, roll) {
   return new T.Matrix4().compose(
     new T.Vector3(x, y, z),
@@ -14,17 +11,80 @@ function matrix(x, y, z, w, h, d, yaw, roll) {
     new T.Vector3(w, h, d),
   );
 }
+// RGB means of the bundled maps in sampling space. The fitted tint already
+// carries the pigment, so retain the grain without applying that pigment twice.
+const means = {
+  wood_floor: [0.2173, 0.1179, 0.0555],
+  marble_01: [0.695, 0.617, 0.477],
+  fine_grained_wood: [0.259, 0.189, 0.127],
+  white_stucco: [0.843, 0.827, 0.815],
+  rough_linen: [0.569, 0.672, 0.804],
+};
 const maps = new Map();
 async function texture(file) {
   if (!file) return null;
   if (!maps.has(file)) {
     const map = await new T.TextureLoader().loadAsync(file + ".webp");
+    // Keep full sRGB contrast on planks and use subtler modulation on finishes.
+    map.colorSpace = file === "wood_floor" ? T.SRGBColorSpace : T.NoColorSpace;
+    map.anisotropy = 4;
     map.wrapS = map.wrapT = T.RepeatWrapping;
-    map.repeat.set(file === "wood_floor" ? 4 : 2, 2);
+    if (file === "wood_floor") map.repeat.set(3, 3);
     maps.set(file, map);
   }
   return maps.get(file);
 }
+// Bake a floor-space ambient occlusion estimate from the actual construction
+// pieces. Legs contribute narrow contacts while tabletops cast broader shade.
+// Box top UVs correspond to local X and -Z. CanvasTexture flips V on upload.
+function floorOcclusion(floor, casters) {
+  const [, x, y, z, w, h, d, yaw] = floor;
+  const ppm = Math.min(130, 1536 / Math.max(w, d));
+  const surface = document.createElement("canvas");
+  surface.width = Math.ceil(w * ppm);
+  surface.height = Math.ceil(d * ppm);
+  const ctx = surface.getContext("2d");
+  ctx.fillStyle = "white";
+  ctx.fillRect(0, 0, surface.width, surface.height);
+  const layer = surface.cloneNode(),
+    pen = layer.getContext("2d");
+  const origin = matrix(x, y + h, z, 1, 1, 1, yaw, 0).invert();
+  const local = new T.Matrix4();
+  for (const [near, far, spread, amount] of [
+    [0.4, 1.05, 0.24, 0.68],
+    [0.09, 0.4, 0.105, 0.64],
+    [-0.25, 0.09, 0.04, 0.94],
+  ]) {
+    pen.clearRect(0, 0, layer.width, layer.height);
+    for (const m of casters) {
+      const e = local.multiplyMatrices(origin, m).elements;
+      const bottom =
+        e[13] - (Math.abs(e[1]) + Math.abs(e[5]) + Math.abs(e[9])) / 2;
+      if (
+        bottom < near ||
+        bottom >= far ||
+        Math.abs(e[12]) > w / 2 + 2 ||
+        Math.abs(e[14]) > d / 2 + 2
+      )
+        continue;
+      pen.setTransform(
+        ppm * e[0],
+        ppm * e[2],
+        ppm * e[8],
+        ppm * e[10],
+        (w / 2 + e[12]) * ppm,
+        (d / 2 + e[14]) * ppm,
+      );
+      pen.fillRect(-0.5, -0.5, 1, 1);
+      pen.resetTransform();
+    }
+    ctx.globalAlpha = amount;
+    ctx.filter = "blur(" + ppm * spread + "px)";
+    ctx.drawImage(layer, 0, 0);
+  }
+  return new T.CanvasTexture(surface);
+}
+
 export class Viewer {
   constructor(canvas) {
     this.renderer = new T.WebGLRenderer({
@@ -43,6 +103,7 @@ export class Viewer {
       for (const o of this.scene.children) {
         if (o.isInstancedMesh) {
           o.dispose();
+          o.material.aoMap?.dispose();
           o.material.dispose();
         }
         o.shadow?.dispose();
@@ -61,18 +122,33 @@ export class Viewer {
     camera.far = 90;
     camera.updateProjectionMatrix();
     renderer.setSize(view.width, view.height, false);
+    renderer.toneMapping = final ? T.NeutralToneMapping : T.NoToneMapping;
     renderer.shadowMap.enabled = final;
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = final;
     const objects = single
       ? view.objects
       : { ...data.lock.objects, ...(view.photo === 7 ? data.lock.open : {}) };
-    const groups = new Map();
+    const groups = new Map(),
+      casters = [];
     for (const [key, [kind, a, b, c, w, h, d, angle, slope]] of Object.entries(
       objects,
     )) {
       const base = matrix(a, b + h / 2, c, w, h, d, angle, slope);
       const [rgb, file] = final ? data.finishes[key] : [0xd9d9d9, null];
+      const floor =
+        final &&
+        (key.toLowerCase().includes("floor") || kind === "rug") &&
+        w > 0.4 &&
+        d > 0.4 &&
+        Math.hypot(a - x, c - z) < 16;
+      const casts =
+        final &&
+        kind !== "glass" &&
+        !floor &&
+        b < 2 &&
+        h < 2.55 &&
+        !/wall|partition|curtain|roof|floor|ceiling|pier|jamb/i.test(key);
       const surface =
         kind === "glass"
           ? "glass"
@@ -80,32 +156,62 @@ export class Viewer {
             ? "mirror"
             : file || "plain";
       for (const [shape, u, v, t, W, H, D, Y, R, tone] of data.parts[kind]) {
-        const id = shape + surface;
-        if (!groups.has(id)) groups.set(id, { shape, surface, file, rows: [] });
+        const part = base.clone().multiply(matrix(u, v, t, W, H, D, Y, R));
+        if (casts && b < 1.2) casters.push(part);
+        const id = shape + surface + casts + (floor ? key : "");
+        if (!groups.has(id))
+          groups.set(id, {
+            shape,
+            surface,
+            file,
+            rows: [],
+            casts,
+            floor: floor ? objects[key] : null,
+          });
+        // Light passes through the woven backs. Keep the tube frames dark.
+        const weave =
+          (kind === "meshchair" || kind === "meshstool") && tone > 0.3;
         groups
           .get(id)
           .rows.push([
-            base.clone().multiply(matrix(u, v, t, W, H, D, Y, R)),
-            new T.Color(rgb).multiplyScalar(final ? tone : 1),
+            part,
+            new T.Color(rgb).multiplyScalar(
+              final ? tone * (weave ? 2.25 : 1) : 1,
+            ),
             key,
           ]);
       }
     }
     const reflecting = [];
-    for (const { shape, surface, file, rows } of groups.values()) {
+    for (const {
+      shape,
+      surface,
+      file,
+      rows,
+      casts,
+      floor,
+    } of groups.values()) {
       const glass = surface === "glass",
         mirror = surface === "mirror";
       const material = new T.MeshStandardMaterial({
         map: await texture(file),
-        roughness: mirror ? 0.13 : 0.82,
+        aoMap: floor ? floorOcclusion(floor, casters) : null,
+        roughness: mirror ? 0.13 : floor ? 0.65 : 0.82,
         metalness: mirror ? 0.85 : 0,
         transparent: glass,
         opacity: glass ? 0.14 : 1,
         depthWrite: !glass,
       });
+      if (means[file]) {
+        const [r, g, b] = means[file];
+        material.color
+          .setRGB(1 / r, 1 / g, 1 / b)
+          .multiplyScalar(file === "wood_floor" ? 0.53 : 0.7);
+      }
       const mesh = new T.InstancedMesh(shapes[shape], material, rows.length);
       mesh.userData.keys = rows.map((r) => r[2]);
-      mesh.castShadow = mesh.receiveShadow = !glass;
+      mesh.castShadow = casts;
+      mesh.receiveShadow = !glass;
       rows.forEach(([m, color], i) => {
         mesh.setMatrixAt(i, m);
         mesh.setColorAt(i, color);
@@ -115,25 +221,55 @@ export class Viewer {
     }
     const light = new T.HemisphereLight(
       0xffffff,
-      final ? 0xfff4e5 : 0xb5b5b5,
-      final ? 2.1 : 1.65,
+      final ? 0xfff9f1 : 0xd5d5d5,
+      final ? 2.25 : 1.98,
     );
     scene.add(light);
-    const sun = new T.DirectionalLight(0xfff9ed, final ? 1.18 : 1.65);
-    sun.position.set(x + 3, y + 5, z + 2);
+    const sun = new T.DirectionalLight(0xf6faff, final ? 1.64 : 1.3);
+    sun.position.set(x - 4, 9, z + 2);
     sun.target.position.set(x, 0, z);
     scene.add(sun, sun.target);
     if (final) {
-      const lamp = new T.SpotLight(0xfff6e6, 9, 13, 1.36, 0.8, 1.5);
-      lamp.position.set(x, y + 0.38, z);
-      lamp.target.position
-        .copy(camera.getWorldDirection(new T.Vector3()))
-        .add(camera.position);
-      lamp.castShadow = true;
-      lamp.shadow.bias = -0.0004;
-      lamp.shadow.normalBias = 0.012;
-      lamp.shadow.mapSize.set(1024, 1024);
-      scene.add(lamp, lamp.target);
+      // Use a few broad window fills for daylight gradients. Keep them anchored
+      // to the openings as the viewer moves and avoid the glare of a camera lamp.
+      const distance = ([, a, , c]) => Math.hypot(x - a, z - c);
+      const windows = Object.entries(objects)
+        .filter(
+          ([key, [kind, , , , , height]]) =>
+            height > 1 && (kind === "window" || key.endsWith(".window")),
+        )
+        .map(([, row]) => row)
+        .sort((a, b) => distance(a) - distance(b));
+      for (const [, a, b, c, w, h] of windows.slice(0, 3)) {
+        const fill = new T.PointLight(
+          0xf5f8ff,
+          Math.min(2.2, 0.73 * w * h),
+          5,
+          1,
+        );
+        fill.position.set(a, b + h * 0.65, c);
+        scene.add(fill);
+      }
+      // Let the indirect daylight pass through the envelope. Furniture and
+      // fittings cast PCF shadows onto floors, walls and one another.
+      sun.castShadow = true;
+      Object.assign(sun.shadow.camera, {
+        left: -10,
+        right: 10,
+        top: 10,
+        bottom: -10,
+        near: 0.1,
+        far: 22,
+      });
+      sun.shadow.camera.updateProjectionMatrix();
+      sun.shadow.bias = -0.00015;
+      sun.shadow.normalBias = 0.006;
+      sun.shadow.radius = 4.5;
+      sun.shadow.mapSize.set(2048, 2048);
+      const bounce = new T.DirectionalLight(0xfffaf4, 1.1);
+      bounce.position.set(x + 4, -5, z - 1);
+      bounce.target.position.set(x, 1, z);
+      scene.add(bounce, bounce.target);
       if (
         Object.entries(objects).some(
           ([, o]) => o[0] === "mirror" && Math.hypot(x - o[1], z - o[3]) < 5,

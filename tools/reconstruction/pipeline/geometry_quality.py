@@ -1,0 +1,232 @@
+"""Diagnostic acceptance policy. A finished run may fail."""
+
+import math
+
+import numpy as np
+
+PILLOWS = (
+    "bedroom.pillows",
+    "bedroom.rightPillow",
+    "bedroom.centrePillow",
+    "bedroom.accent",
+)
+
+MAX_VIEW_LOSS = 0.015
+MAX_PART_LOSS = 0.20
+MIN_OVERLAP = 0.10
+
+
+def regressions(before, after):
+    problems = []
+    if set(after) != set(before):
+        raise ValueError("Incomplete comparison")
+    for key, old in before.items():
+        new = after[key]
+        if old["iou"] > 0 and not new["iou"]:
+            problems.append(f"{key} lost overlap")
+        elif not old["missing"] and new["missing"]:
+            problems.append(f"{key} disappeared")
+        elif old["iou"] - new["iou"] > MAX_PART_LOSS:
+            problems.append(f"{key} lost {old['iou'] - new['iou']:.3f} IoU")
+    if (
+        before
+        and np.mean([v["iou"] - after[k]["iou"] for k, v in before.items()])
+        > MAX_VIEW_LOSS
+    ):
+        problems.append("view overlap fell")
+    return problems
+
+
+def failures(row):
+    if row["missing"]:
+        return ["No visible surface"]
+    if not row["iou"]:
+        return ["No overlap"]
+    flags = []
+    if row["iou"] < MIN_OVERLAP:
+        flags.append("Very weak overlap")
+    if row["occluded"]:
+        flags.append("Possible obstruction")
+    return flags
+
+
+def contact_fit(objects):
+    """Constrain the co-oriented island panels and table linen to their supports."""
+    fitted = objects.copy()
+    body = objects["kitchen.island"]
+    top = objects["kitchen.top"]
+    for sign, key in [(-1, "kitchen.island.end"), (1, "kitchen.island.left")]:
+        panel = objects[key]
+        fitted[key] = [
+            "panel",
+            body[1] + sign * (body[4] + panel[4]) / 2,
+            body[2],
+            top[3],
+            panel[4],
+            body[5],
+            top[6],
+            0,
+            0,
+        ]
+    fitted["kitchen.top"] = [
+        top[0],
+        body[1],
+        *top[2:4],
+        body[4]
+        + sum(fitted[k][4] for k in ("kitchen.island.end", "kitchen.island.left")),
+        *top[5:],
+    ]
+    face = objects["kitchen.drawers"]
+    fitted["kitchen.drawers"] = [
+        face[0],
+        body[1],
+        face[2],
+        body[3] + (body[6] + face[6]) / 2,
+        body[4],
+        *face[5:],
+    ]
+    drawer = objects["kitchen.drawerfront"]
+    fitted["kitchen.drawerfront"] = [
+        drawer[0],
+        body[1] - body[4] / 3,
+        drawer[2],
+        body[3] + body[6] / 2 + face[6] + drawer[6] / 2,
+        body[4] * 0.33,
+        *drawer[5:],
+    ]
+    table = objects["dining.table"]
+    runner = objects["dining.runner"]
+    fitted["dining.runner"] = [
+        runner[0],
+        table[1],
+        table[2] + table[5],
+        table[3],
+        min(runner[4], table[4]),
+        runner[5],
+        table[6] * 0.98,
+        table[7],
+        0,
+    ]
+    # Seat each back cushion on the mattress, not the top of the headboard.
+    bed = objects["bedroom.bed"]
+    sheet = objects["bedroom.coverlet"]
+    fitted["bedroom.coverlet"] = [
+        sheet[0],
+        bed[1],
+        sheet[2],
+        bed[3] + bed[6] * 0.14,
+        bed[4] * 0.98,
+        bed[2] + bed[5] * 0.64 - sheet[2],
+        bed[6] * 0.71,
+        0,
+        0,
+    ]
+    for key, x, z in zip(
+        PILLOWS, (-0.26, 0.26, 0, -0.08), (-0.37, -0.37, -0.28, -0.17), strict=True
+    ):
+        row = objects[key]
+        fitted[key] = [
+            row[0],
+            bed[1] + bed[4] * x,
+            bed[2] + bed[5] * 0.64,
+            bed[3] + bed[6] * z,
+            *row[4:],
+        ]
+    return fitted
+
+
+def physical_errors(objects):
+    """Check measured supports, solid intersections and rafter endpoints."""
+    issues = {}
+
+    def flag(k, reason):
+        issues.setdefault(k, []).append(reason)
+
+    for k, row in objects.items():
+        if min(row[4:7]) <= 0 or not np.isfinite(row[1:]).all():
+            flag(k, "Invalid dimensions or transform")
+    if "bedroom.bed" in objects:
+        bed = objects["bedroom.bed"]
+        for key in PILLOWS:
+            if key in objects and abs(objects[key][2] - bed[2] - 0.64 * bed[5]) > 0.02:
+                flag(key, "Cushion separated from mattress")
+    for child, parent in [
+        ("dining.runner", "dining.table"),
+        ("dining.bowl", "dining.runner"),
+        ("kitchen.top", "kitchen.island"),
+        ("kitchen.hob", "kitchen.top"),
+        ("kitchen.sidemixer", "kitchen.return"),
+        ("suite.counter", "suite.vanity"),
+        ("suite.basinNear", "suite.counter"),
+        ("suite.basinFar", "suite.counter"),
+        ("bathB.basin", "bathB.counter"),
+        ("entry.chestlamp", "entry.chest"),
+        ("bedroom.lampL", "bedroom.left"),
+        ("bedroom.lampR", "bedroom.right"),
+    ]:
+        if not {child, parent} <= objects.keys():
+            continue
+        a, b = objects[child], objects[parent]
+        if abs(a[2] - b[2] - b[5]) > 0.015:
+            flag(child, "Vertical gap or penetration at " + parent)
+        theta = math.radians(b[7])
+        x, z = a[1] - b[1], a[3] - b[3]
+        u, v = (
+            x * math.cos(theta) - z * math.sin(theta),
+            z * math.cos(theta) + x * math.sin(theta),
+        )
+        if abs(u) > b[4] / 2 or abs(v) > b[6] / 2:
+            flag(child, "Centre outside " + parent)
+        if child == "dining.runner" and abs(v) + a[6] / 2 > b[6] / 2 + 0.01:
+            flag(child, "Rigid runner overhang")
+    if "laundry.rearwall" in objects and "laundry.ceiling" in objects:
+        rear = objects["laundry.rearwall"]
+        if abs(rear[2] + rear[5] - objects["laundry.ceiling"][2]) > 0.01:
+            flag("laundry.rearwall", "Gap at ceiling")
+    if "entry.rack" in objects and "entry.door" in objects:
+        rack, door = objects["entry.rack"], objects["entry.door"]
+        if door[7] == 90 and rack[1] + rack[4] / 2 > door[1] - door[6] / 2:
+            flag("entry.rack", "Rack crosses closed leaf")
+    body = objects.get("kitchen.island")
+    for key, r in objects.items():
+        if (
+            body
+            and key in ("kitchen.island.end", "kitchen.island.left")
+            and abs(abs(body[1] - r[1]) - (body[4] + r[4]) / 2) > 0.005
+        ):
+            flag(key, "Island end disconnected or buried")
+        if (
+            body
+            and key.startswith("kitchen.stool")
+            and r[3] + r[6] / 2 > body[3] - body[6] / 2 + 0.01
+        ):
+            flag(key, "Seat intersects island")
+        if (
+            r[0] == "beam"
+            and abs(r[8]) > 5
+            and key.startswith(
+                ("roof.", "kitchen.", "office.", "entry.", "p04.", "view10.")
+            )
+        ):
+            roof = objects.get("main.roof1" if r[8] > 0 else "main.roof2")
+            if not roof:
+                continue
+            slope = math.radians(roof[8])
+            for sign in (-1, 1):
+                x = r[1] + sign * r[4] * math.cos(math.radians(r[8])) / 2
+                underside = (
+                    roof[2]
+                    + roof[5] / 2
+                    + (x - roof[1]) * math.tan(slope)
+                    - roof[5] / 2 / math.cos(slope)
+                )
+                upper = (
+                    r[2]
+                    + r[5] / 2
+                    + (x - r[1]) * math.tan(math.radians(r[8]))
+                    + r[5] / 2 / math.cos(math.radians(r[8]))
+                )
+                if abs(upper - underside) > 0.03:
+                    flag(key, "Rafter end detached from roof")
+                    break
+    return issues

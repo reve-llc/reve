@@ -61,6 +61,19 @@ def scene(lock, i):
 def reconcile(views):
     if set(views) != set(range(1, 15)) or any(v["round"] != 7 for v in views.values()):
         raise ValueError("All 14 independent reviews required")
+    from merge_trials import compare_trials, losses
+
+    reference = {
+        i: {m["number"]: m["history"][-1] for m in v["marks"] if m["original"]}
+        for i, v in views.items()
+    }
+
+    def regressions(checks):
+        return losses(
+            reference,
+            {i: {j: rows[j] for j in reference[i]} for i, rows in checks.items()},
+        )
+
     options, offsets = estimates(views)
     movable = {k: views[7]["objects"][k] for k in LEAF}
     versions = []
@@ -134,8 +147,12 @@ def reconcile(views):
             ]
             _, lock["cameras"][str(i)], checks[i] = max(trials, key=lambda t: t[0])
         scores = [float(score(checks[i])) for i in views]
-        versions.append((sum(scores) + min(scores), lock, checks))
+        versions.append(
+            ((-len(regressions(checks)), sum(scores) + min(scores)), lock, checks)
+        )
     _, lock, checks = max(versions, key=lambda t: t[0])
+    lock, checks = compare_trials(views, lock)
+    lock["regressions"] = regressions(checks)
     lock["round"] = 8
     lock["checks"] = {
         str(i): {str(k): r for k, r in rows.items()} for i, rows in checks.items()

@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 from geometry import PROP, WORK, read, save
 from metrics import bbox, photo, polygon, residual
-from object_agent import GRID, Coordinator, measure, observations, visible
+from object_agent import GRID, Coordinator, masks_for, measure, observations
 from perspective import fit_camera, project, survey
 from scene import digest, order
 from solid import Camera
@@ -29,6 +29,7 @@ def signature(v):
         [
             v,
             PLAN,
+            Path("studio/geometry-first/shapes.js").read_text(),
             hashlib.sha256(photo(v["photo"])).hexdigest(),
             read(PROP / "annotations/landmarks.json")[str(v["photo"])],
             [Path("pipeline", f + ".py").read_text() for f in sources],
@@ -48,14 +49,11 @@ def load(path, version):
 
 
 def evaluate(view, objects, pose):
-    ids = Camera(pose, GRID, photo(view["photo"]).shape).render(objects)
-    numbers = {k: j for j, k in enumerate(objects, 1)}
+    camera = Camera(pose, GRID, photo(view["photo"]).shape)
     scores = {}
-    for m in view["marks"]:
-        if not m["outline"]:
-            continue
-        mask = visible(ids, [numbers[k] for k in m["keys"]])
-        scores[m["number"]] = measure(polygon(GRID, m["outline"]), mask)
+    for m, mask in zip(view["marks"], masks_for(view, objects, camera), strict=True):
+        if m["outline"]:
+            scores[m["number"]] = measure(polygon(GRID, m["outline"]), mask)
     return scores
 
 
@@ -158,7 +156,7 @@ def independent(i, until, folder):
 
 
 def run(until=10):
-    from geometry_studio import DEST, bundle, finish
+    from geometry_studio import DEST, bundle, finish, preview_geometry
     from reconcile import reconcile, verify
 
     if not 1 <= until <= 10:
@@ -166,9 +164,18 @@ def run(until=10):
     views = {}
     for i in PILOT + [j for j in order if j not in PILOT]:
         views[i] = independent(i, until, CACHE)
+        if until >= 7 and i == PILOT[-1]:
+            preview_geometry(views, CACHE / "pilot")
+        if until >= 7 and len(views) == 14:
+            preview_geometry(
+                {i: v for i, v in views.items() if i not in PILOT},
+                CACHE / "independent",
+            )
     if until <= 7:
         return
-    version = digest([views, Path("pipeline/reconcile.py").read_text()])
+    dependencies = ["reconcile.py", "merge_trials.py", "geometry_quality.py"]
+    dependencies.extend(sorted(p.name for p in Path("pipeline").glob("*_fit.py")))
+    version = digest([views, [Path("pipeline", p).read_text() for p in dependencies]])
     folder = CACHE / "shared" / version
     folder.mkdir(exist_ok=True, parents=True)
     lock = load(folder / "r8.json", version)
@@ -192,7 +199,18 @@ def run(until=10):
     if until == 9:
         return
     data = bundle(views, lock, finishes)
+    from visual_review import review
+
+    review(data, DEST, CACHE)
+    save(DEST / "comparison.json", data)
     checkpoint(
-        folder / "r10.json", version, {k: v["scores"] for k, v in data["views"].items()}
+        folder / "r10.json",
+        version,
+        {
+            "scores": {k: v["scores"] for k, v in data["views"].items()},
+            "quality": data["quality"],
+            "reviews": {k: v["review"] for k, v in data["views"].items()},
+        },
     )
-    print("Ready in", DEST / "index.html")
+    print(data["quality"], DEST / "index.html")
+    return data["quality"]

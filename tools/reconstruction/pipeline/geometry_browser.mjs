@@ -34,6 +34,34 @@ try {
     await page.waitForSelector("#content");
     if (process.env.PREVIEW)
       await page.screenshot({ path: "/tmp/villa-" + width + ".png" });
+    assert.match(await page.locator("#heading").innerText(), /Dining/);
+    assert.equal(await page.inputValue("#stages select:last-child"), "final");
+    assert.match(await page.innerText("#status"), /Review blocked|Verified/);
+    if (await page.isEnabled("#next")) {
+      await page.click("#next");
+      assert.ok(await page.isChecked("#marks"));
+      assert.match(
+        await page.locator("#objects option:checked").innerText(),
+        /^!/,
+      );
+    }
+    await page.selectOption("#objects", "8");
+    await page.check("#marks");
+    assert.ok(
+      (await page.locator("figure:last-child svg polygon").count()) >= 2,
+    );
+    await page.uncheck("#marks");
+    if (
+      await page
+        .locator("#stages select:first-child option[value=previous]")
+        .count()
+    ) {
+      await page.selectOption("#stages select:first-child", "previous");
+      await page
+        .locator("figure:first-child img")
+        .evaluate((image) => image.decode());
+      await page.selectOption("#stages select:first-child", "photo");
+    }
     for (let i = 1; i <= 14; i++) {
       await page
         .locator("#film button")
