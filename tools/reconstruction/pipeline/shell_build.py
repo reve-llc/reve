@@ -50,6 +50,8 @@ Count each run over the crossbeam and follow it to its opposite end.
 The precise construction of these joints remains uncertain.
 For rafter_bearings [rafter,highSupport,lowSupport], seat both underside endpoints
 in the named members. No end face should be visible, including through small gaps.
+For beam_stops [member,wall,axis,side], cut the end vertically on the inside face
+of the wall. The whole finished cut must fit the trimmed wall.
 For beam_miters, fit the named pair on one vertical bisector with matching width and
 vertical depth. Use the cut face as the end when checking both contacts.
 For face_edges [label,leftID,rightID,tolerance,points], the first visible surface
@@ -116,6 +118,7 @@ def build(view, source, directory, mode, workers):
         "beam_joins": view.get("beam_joins", []),
         "rafter_bearings": view.get("rafter_bearings", []),
         "beam_miters": view.get("beam_miters", []),
+        "beam_stops": view.get("beam_stops", []),
         "beam_traces": view.get("beam_traces", []),
         "wall_profiles": view.get("wall_profiles", []),
         "shared_traces": view.get("shared_traces", []),
@@ -222,6 +225,7 @@ def build(view, source, directory, mode, workers):
         "beam_joins": view.get("beam_joins", []),
         "rafter_bearings": view.get("rafter_bearings", []),
         "beam_miters": view.get("beam_miters", []),
+        "beam_stops": view.get("beam_stops", []),
         "beam_traces": view.get("beam_traces", []),
         "wall_profiles": view.get("wall_profiles", []),
         "shared_traces": view.get("shared_traces", []),

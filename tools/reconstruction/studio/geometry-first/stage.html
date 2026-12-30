@@ -265,6 +265,18 @@
             at === undefined,
             at === undefined ? [] : [[point(at, -6), point(at, 6)]],
           );
+          const miter = s.miters?.find(
+            ({ members }) =>
+              members.includes(first) && members.includes(second),
+          );
+          if (miter) {
+            guides.at(-1).note +=
+              " · Estimated joint at XYZ (" +
+              miter.underside.join(", ") +
+              ") m · Maximum underside step in model " +
+              miter.stepMm +
+              " mm";
+          }
           if (rafterEnds[first]) guides.at(-1).owner = first;
         }
         if (guides.length > 1) {

@@ -1,10 +1,12 @@
 """Production Stage 1 assignments are independent of experimental trials."""
 
+import fcntl
 import subprocess
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Event
 from unittest.mock import patch
 
 from geometry import read, save
@@ -60,6 +62,34 @@ class Assignments(unittest.TestCase):
             "changes": [],
             "reviewer": owner,
         }
+
+    def test_concurrent_restart_reuses_the_first_review(self):
+        started, waiting = Event(), Event()
+        flock = fcntl.flock
+
+        def lock(file, mode):
+            if started.is_set():
+                waiting.set()
+            flock(file, mode)
+
+        def review(*args):
+            started.set()
+            self.assertTrue(waiting.wait(5))
+            return self.reply("wall") | {"decision": "blocked"}
+
+        self.review.side_effect = review
+        with (
+            patch("shell_assignments.fcntl.flock", side_effect=lock),
+            ThreadPoolExecutor(max_workers=2) as callers,
+            ThreadPoolExecutor(max_workers=1) as other,
+        ):
+            first = callers.submit(self.run_queue, "wall")
+            self.assertTrue(started.wait(5))
+            second = callers.submit(process, self.folder, 2, "current", other, ["wall"])
+            first.result()
+            second.result()
+        self.review.assert_called_once()
+        self.assertEqual(read(self.work / "verdict-0.json")["decision"], "revise")
 
     def test_late_answer_cannot_replace_a_new_review_on_an_unchanged_render(self):
         def supersede(*args):

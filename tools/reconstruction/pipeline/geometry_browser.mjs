@@ -96,8 +96,8 @@ try {
         if (i === 8) {
           for (const [label, x] of [
             ["Pier above oven", 76],
-            ["Crossbeam to angled tie", 342],
-            ["Tie behind dining hip", 449],
+            ["Crossbeam to angled tie", 337],
+            ["Tie behind dining hip", 451],
           ]) {
             await page.selectOption("#trace", { label });
             assert.ok(
@@ -139,14 +139,14 @@ try {
           });
           assert.match(
             await page.innerText("#traceNote"),
-            /Inferred 3D contact.*Render x = 336/,
+            /Inferred 3D contact.*Render x = 335/,
           );
           await page.selectOption("#trace", {
             label: "Crossbeam below short rafter",
           });
           assert.match(
             await page.innerText("#traceNote"),
-            /Inferred 3D seat.*Render y = 180/,
+            /Inferred 3D seat.*Render y = 177/,
           );
           const seatLines = await page
             .locator("svg line")
@@ -361,6 +361,13 @@ try {
           );
         }
         if (i === 8 || i === 10) {
+          await page.selectOption("#trace", {
+            label: "Crossbeam to angled tie",
+          });
+          assert.match(
+            await page.innerText("#traceNote"),
+            /Estimated joint at XYZ .*Maximum underside step in model 1\.31 mm/,
+          );
           const bend = stages[i].survey.edgeComparisons.find((c) => c.joint);
           if (bend) {
             const job = Object.values(stages[i].jobs).find(

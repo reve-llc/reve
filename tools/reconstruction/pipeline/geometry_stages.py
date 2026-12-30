@@ -14,6 +14,7 @@ from shell_connectivity import connections, contact_flags, floor_coverage
 from shell_quality import (
     conflicting_edges,
     inspect_shell,
+    miter_profiles,
     roof_crossings,
     shared_member_conflicts,
     shared_roof_conflicts,
@@ -386,6 +387,7 @@ def check_stage(phase, views, cache):
             bases = floor_coverage(v["objects"])
             packet["survey"] = {
                 "beamJoins": v.get("beam_joins", []),
+                "miters": miter_profiles(v),
                 "partialBases": {k: f for k, f in bases.items() if f < 1},
                 "roofCrossings": crossings,
                 "sightlines": ranges[i],

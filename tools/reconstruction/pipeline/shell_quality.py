@@ -8,7 +8,16 @@ import cv2 as cv
 import numpy as np
 from metrics import photo, principal_point
 from perspective import focal, intersect, project, rays, rotation
-from roof_joints import beam_end, clip, cuts, frame, miter_cut, retained, section
+from roof_joints import (
+    beam_end,
+    clip,
+    clipped_solid,
+    cuts,
+    frame,
+    miter_cut,
+    retained,
+    section,
+)
 from scipy.spatial.transform import Rotation
 from shell_connectivity import EPS, base_coverage, connections, contact
 from solid import Camera, triangles
@@ -243,9 +252,43 @@ def miter_points(view):
             continue
         row = objects[key]
         for sign in (-1, 1):
-            if miter_cut(row, sign) is not None:
+            plane = miter_cut(row, sign)
+            if plane is not None and np.any(
+                np.all(abs(cuts(objects[other]) + plane) < EPS, axis=1)
+            ):
                 result[key, other] = beam_end(row, sign, underside=True)
     return result
+
+
+def miter_profiles(view):
+    """Measure any step across the lower edge of each finished miter."""
+    profiles = []
+    for pair, point in miter_points(view).items():
+        heights = []
+        for key in pair:
+            row = view["objects"][key]
+            centre, axes = frame(row)
+            vertices = clipped_solid(tuple(row))[0]
+            bottom = vertices[abs((vertices - centre) @ axes[1] + row[5] / 2) < EPS]
+            # Select the ends of the cut through this shared point. A beam
+            # can have a separate plumb cut against a wall at the far end.
+            for plane in cuts(row):
+                if abs(plane[1]) > EPS or abs(plane[:3] @ point + plane[3]) > EPS:
+                    continue
+                ends = bottom[abs(bottom @ plane[:3] + plane[3]) < EPS]
+                if len(ends) == 2:
+                    axis = 2 if abs(plane[0]) > abs(plane[2]) else 0
+                    heights.append(ends[ends[:, axis].argsort(), 1])
+                break
+        if len(heights) == 2:
+            profiles.append(
+                {
+                    "members": list(pair),
+                    "underside": point.round(4).tolist(),
+                    "stepMm": round(float(max(abs(heights[0] - heights[1]))) * 1000, 2),
+                }
+            )
+    return profiles
 
 
 def shared_member_conflicts(views):

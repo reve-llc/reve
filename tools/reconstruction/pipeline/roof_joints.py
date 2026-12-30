@@ -118,12 +118,44 @@ def miter_plane(a, b):
     return plane
 
 
-def matching_miter(row, beams):
-    """An end cut needs its own mate, independent of any overhead seats."""
-    ends = [p for p in cuts(row) if abs(p[1]) < TOL]
-    if len(ends) != 1:
+def wall_bearing(row, plane, wall):
+    """All corners of a plumb cut must land on the finite, trimmed wall."""
+    if wall[0] != "panel" or wall[7] % 90 or wall[8]:
         return False
-    plane = ends[0]
+    axis = "x" if wall[7] % 180 else "z"
+    side = np.sign(plane[0 if axis == "x" else 2])
+    if not side or not np.allclose(
+        wall_plane(wall[:9], axis, side), plane, rtol=0, atol=TOL
+    ):
+        return False
+    try:
+        points = clipped_solid(tuple(row))[0]
+    except ValueError:
+        return False
+    # A partial slice can touch the wall yet leave part of the original
+    # square end exposed. The plumb cut must replace the full end.
+    origin, basis = frame(row)
+    side = np.sign(basis[0] @ plane[:3])
+    if np.any((points - origin) @ basis[0] * side >= row[4] / 2 - TOL):
+        return False
+    face = points[abs(points @ plane[:3] + plane[3]) < TOL]
+    centre, axes = frame(wall)
+    return (
+        len(face) >= 3
+        and retained(wall, face)
+        and bool(np.all(abs((face - centre) @ axes.T) <= np.array(wall[4:7]) / 2 + TOL))
+    )
+
+
+def matching_miter(row, beams):
+    """A second plumb cut at a wall does not belong to the miter."""
+    return any(
+        miter_mate(row, plane, beams) for plane in cuts(row) if abs(plane[1]) < TOL
+    )
+
+
+def miter_mate(row, plane, beams):
+    """Check the specific cut, independent of the other end and roof seats."""
     for other in beams:
         if other[0] != "beam" or not np.any(
             np.all(abs(cuts(other) + plane) <= TOL, axis=1)
@@ -145,7 +177,7 @@ def matching_miter(row, beams):
 
 
 def miter_cut(row, sign):
-    """Vertical end cuts are distinct from the sloping overhead roof seats."""
+    """Return the vertical cut at a miter or wall, independent of roof seats."""
     if row[0] == "beam" and len(row) > 9:
         for plane in cuts(row):
             if abs(plane[1]) < TOL and sign * frame(row)[1][0] @ plane[:3] > TOL:

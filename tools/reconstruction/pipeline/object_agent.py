@@ -64,8 +64,15 @@ def observations(i):
         if not set(shared_objects) == set(phases["shell"]) <= set(phases["fixed"]):
             raise ValueError(f"Photo {i} must lock the complete {name} shell")
         phases["wall_runs"] = shared["wall_runs"]
-        for field in ("roof_hips", "roof_stops", "roof_seats"):
+        for field in (
+            "roof_hips",
+            "roof_stops",
+            "roof_seats",
+        ):
             phases[field] = shared.get(field, [])
+        for field in ("beam_stops", "beam_miters"):
+            if field in shared:
+                phases[field] = shared[field]
     objects = {}
     parents = spec.get("parents") or {}
     for j, m in enumerate(marks, 1):
@@ -108,12 +115,14 @@ def observations(i):
     hips = phases.get("roof_hips", [])
     stops = phases.get("roof_stops", [])
     seats = phases.get("roof_seats", [])
+    beam_stops = phases.get("beam_stops", [])
     miters = phases.get("beam_miters", [])
     if not all(
-        a in fixed and b in fixed for a, b, *_ in [*hips, *stops, *seats, *miters]
+        a in fixed and b in fixed
+        for a, b, *_ in [*hips, *stops, *seats, *miters, *beam_stops]
     ):
         raise ValueError(f"Fitted roof joints must lock both pieces in photo {i}")
-    objects = trim_roofs(objects, hips, stops, seats, miters)
+    objects = trim_roofs(objects, hips, stops, seats, miters, beam_stops)
     behind = phases.get("behind", {})
     for key, wall in behind.items():
         if (
@@ -186,6 +195,7 @@ def observations(i):
         "roof_stops": stops,
         "roof_seats": seats,
         "beam_miters": miters,
+        "beam_stops": beam_stops,
         "exterior": phases.get("exterior", False),
         "shell_landmarks": phases["shell_landmarks"],
         "pose": pose,

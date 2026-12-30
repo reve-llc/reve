@@ -11,8 +11,15 @@ import numpy as np
 from geometry import OUT, PROP, read, save
 from geometry_quality import beam_bearings, rafter_fits
 from metrics import photo
+from roof_joints import beam_end, frame
 from scene import digest
-from shell_quality import floor_guides, gable_roofs, roof_crossings, wall_top_guides
+from shell_quality import (
+    floor_guides,
+    gable_roofs,
+    rafter_bears_on,
+    roof_crossings,
+    wall_top_guides,
+)
 from solid import triangles
 
 CHECKS = ("missing", "invented", "relationships")
@@ -130,6 +137,12 @@ def truss_bearings(context):
     )
 
 
+def underside_contact(row, support, high):
+    sign = np.sign(frame(row)[1][0, 1]) * (1 if high else -1)
+    point = beam_end(row, sign, underside=True)
+    return point.round(6).tolist(), bool(rafter_bears_on(row, support, high))
+
+
 def add_joint_evidence(context, sightlines=()):
     """Send numeric evidence only to the reviewer of the corresponding joint."""
     (key,) = context["editable"]
@@ -137,6 +150,17 @@ def add_joint_evidence(context, sightlines=()):
         context["truss_bearings"] = bearings
     members = context["inventory"]
     row = members[key][0]
+    if row[0] == "beam" and row[8]:
+        for timber, upper, lower in context.get("rafter_bearings", []):
+            if key != timber:
+                continue
+            for high, support in [(True, upper), (False, lower)]:
+                if support not in members:
+                    continue
+                point, inside = underside_contact(row, members[support][0], high)
+                context.setdefault("underside_ends", []).append(
+                    ["high" if high else "low", support, point, inside]
+                )
     if row[0] == "gable" and not row[8]:
         roofs = gable_roofs(row, {k: g for k, (g, _) in members.items()})
         if roofs:
@@ -156,6 +180,8 @@ def add_joint_evidence(context, sightlines=()):
 def piece_token(token, context):
     for field in (
         "truss_bearings",
+        "supported_ends",
+        "underside_ends",
         "gable_roofs",
         "base_coverage",
         "joint_survey",
@@ -164,6 +190,7 @@ def piece_token(token, context):
         "beam_trace",
         "measured_faces",
         "beam_faces",
+        "beam_stops",
         "beam_joins",
         "flags",
     ):
@@ -287,10 +314,29 @@ def request(view, jobs, target, last_rejection):
         row for row in view.get("floor_edges", []) if not target or target in row[1:3]
     ]:
         packet["floor_edges"] = floors
+    if stops := [
+        s for s in view.get("beam_stops", []) if not target or target in s[:2]
+    ]:
+        packet["beam_stops"] = stops
     if bearings := [
         row for row in view.get("rafter_bearings", []) if not target or target in row
     ]:
         packet["rafter_bearings"] = bearings
+        if target:
+            # Support reviewers need the finished endpoints of their neighbours.
+            # Reconstructing them from stock lengths ignores bevels and pitch.
+            ends = []
+            for key, upper, lower in bearings:
+                if target not in (upper, lower) or key not in inventory:
+                    continue
+                row = inventory[key][0]
+                if row[0] != "beam" or not row[8]:
+                    continue
+                high = target == upper
+                point, inside = underside_contact(row, inventory[target][0], high)
+                ends.append([key, "high" if high else "low", point, inside])
+            if ends:
+                packet["supported_ends"] = ends
     if joins := [
         row for row in view.get("beam_joins", []) if not target or target in row[4:6]
     ]:
@@ -334,6 +380,15 @@ constrain the measured joint only. Check other contacts and any concealed extent
 Measured_beams lists [x,photoY,renderY,owner] in native pixels.
 Beam_trace samples [x,photoY,renderY] follow the assigned timber only. Null means its
 lower edge is missing or ambiguous. Check the exposed run even if an end is concealed.
+Underside_ends [highOrLow,support,XYZ,inSupport] gives the finished underside
+midpoint and containment test for each end of the assigned beam. Y in the inventory is base Y. The uncut centre
+is at Y + height/2. For a horizontal uncut beam the top is Y + height.
+Supported_ends [member,highOrLow,XYZ,inSupport] gives the finished underside
+midpoint in metres and whether it falls inside the assigned support after cuts.
+Use these coordinates when checking a neighbouring timber. Check the visible
+joint and end exposure separately.
+Beam_stops [member,wall,axis,side] cut a timber vertically at the inner wall face.
+Check the full cut against the finite wall including its roof trim.
 Rafter_bearings lists [rafter,highSupport,lowSupport]. Even when the top touches a
 ceiling, check the midpoint of each end of the underside against that support. Check
 that neither end face is exposed. For a beam with a vertical cut plane, check the end

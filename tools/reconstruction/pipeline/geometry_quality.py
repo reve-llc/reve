@@ -4,7 +4,15 @@ import math
 from itertools import combinations
 
 import numpy as np
-from roof_joints import TOL, beam_end, cuts, matching_miter, retained, seated_face
+from roof_joints import (
+    TOL,
+    beam_end,
+    cuts,
+    miter_mate,
+    retained,
+    seated_face,
+    wall_bearing,
+)
 from scipy.spatial.transform import Rotation
 
 PILLOWS = (
@@ -273,8 +281,18 @@ def physical_errors(objects):
         if row[0] in ("beam", "panel") and len(row) > 9:
             planes = cuts(row)
             if row[0] == "beam" and np.any(abs(planes[:, 1]) < TOL):
-                if not matching_miter(row, objects.values()):
-                    flag(k, "Missing or incomplete beam miter")
+                for plane in planes[abs(planes[:, 1]) < TOL]:
+                    if miter_mate(row, plane, objects.values()):
+                        continue
+                    if not any(
+                        wall_bearing(row, plane, wall) for wall in objects.values()
+                    ):
+                        reason = (
+                            "Missing or incomplete wall bearing"
+                            if min(abs(plane[0]), abs(plane[2])) < TOL
+                            else "Missing or incomplete beam miter"
+                        )
+                        flag(k, reason)
                 planes = planes[abs(planes[:, 1]) >= TOL]
                 if not len(planes):
                     continue

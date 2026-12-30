@@ -136,7 +136,7 @@ class KitchenJoints(unittest.TestCase):
         c = inspect_shell(self.view)
         self.assertFalse(c["profileErrors"])
         pitched = {k for k, row in self.objects.items() if row[0] == "beam" and row[8]}
-        self.assertEqual(len(pitched), 29)
+        self.assertEqual(len(pitched), 30)
         self.assertEqual(set(c["rafterEnds"]), pitched)
         for key, ends in c["rafterEnds"].items():
             for end in ends.values():
@@ -168,16 +168,90 @@ class KitchenJoints(unittest.TestCase):
         self.assertGreater(end["exposed"], 0)
         self.assertIn(f"{k} high end", [r["label"] for r in c["profileErrors"]])
 
-    def test_miter_is_flush_and_checked_at_finished_face(self):
+    def test_miter_and_wall_stop_are_checked_independently(self):
+        from geometry_quality import physical_errors
+        from roof_joints import beam_end, miter_cut, wall_bearing
+        from shell_quality import miter_points, rafter_bears_on
+
+        for i, wall in [(8, "kitchen.east"), (10, "p10.kitchenHead")]:
+            view = activate(observations(i), {}, "shell")
+            obj = view["objects"]
+            beam = obj[self.cross]
+            wall_cut = miter_cut(beam, 1)
+            np.testing.assert_allclose(wall_cut, [1, 0, 0, -12.95])
+            self.assertTrue(wall_bearing(beam, wall_cut, obj[wall]))
+            bend = miter_points(view)[self.cross, self.tie]
+            np.testing.assert_allclose(bend, beam_end(beam, -1, underside=True))
+            # Leave the centre and underside midpoint supported, but expose
+            # the outside corner by shortening the wall in plan.
+            mid = beam_end(beam, 1)
+            obj[wall][3] = mid[2] + obj[wall][4] / 2 - 0.04
+            self.assertTrue(rafter_bears_on(beam, obj[wall]))
+            self.assertFalse(wall_bearing(beam, wall_cut, obj[wall]))
+            self.assertIn(
+                "Missing or incomplete wall bearing", physical_errors(obj)[self.cross]
+            )
+
+    def test_wall_stop_rejects_partial_stock_and_duplicate_end_cuts(self):
+        from shell_connectivity import trim_roofs
+
+        wall = ["panel", 1.05, 0, 0, 2, 4, 0.1, 90, 0]
+        # A sloping square end can reach the plane with just its top half.
+        rafter = ["beam", 0, 2.5, 0, 2.04, 0.5, 0.08, 0, -12]
+        objects = {"wall": wall, "rafter": rafter}
+        stop = ["rafter", "wall", "x", 1]
+        with self.assertRaisesRegex(ValueError, "Incomplete wall bearing"):
+            trim_roofs(objects, [], beam_stops=[stop])
+        rafter[4] = 2.4
+        self.assertEqual(
+            trim_roofs(objects, [], beam_stops=[stop])["rafter"][9:], [1, 0, 0, -1]
+        )
+        rebuilt = trim_roofs(objects, [], beam_stops=[stop])
+        self.assertEqual(trim_roofs(rebuilt, [], beam_stops=[stop]), rebuilt)
+        with self.assertRaisesRegex(ValueError, "Invalid beam stop"):
+            trim_roofs(objects, [], beam_stops=[stop, stop])
+
+    def test_rebuild_recomputes_both_plumb_cuts_after_wall_motion(self):
+        from roof_joints import miter_cut
+        from shell_loop import apply_changes
+
+        wall = self.objects["kitchen.east"][1:9]
+        wall[0] += 0.01
+        edited = apply_changes(
+            self.view,
+            [
+                {
+                    "owner": "kitchen.east",
+                    "action": "replace",
+                    "kind": "keep",
+                    "transform": wall,
+                }
+            ],
+        )
+        for key in (self.cross, "roof.east2"):
+            self.assertAlmostEqual(miter_cut(edited["objects"][key], 1)[3], -12.96)
+            self.assertAlmostEqual(miter_cut(self.objects[key], 1)[3], -12.95)
+
+    def test_both_views_measure_the_same_step_at_the_miter_corners(self):
+        from shell_quality import miter_profiles
+
+        (shared,) = miter_profiles(self.view)
+        self.assertEqual(shared["stepMm"], 1.31)
+        self.assertEqual(shared["underside"], [11.0399, 4.2462, 6.5717])
+        living = activate(observations(10), {}, "shell")
+        self.assertEqual(miter_profiles(living), [shared])
+
+    def test_miter_centres_meet_at_finished_face(self):
         from roof_joints import beam_end, miter_cut, seated_face
         from shell_connectivity import contact
 
         a, b = (self.objects[k] for k in (self.cross, self.tie))
         plane = miter_cut(a, -1)
         np.testing.assert_allclose(plane, -miter_cut(b, 1))
+        self.assertTrue(seated_face(a, self.objects["main.roof2"]))
+        self.assertTrue(seated_face(b, self.objects["main.roof1"]))
         for row in (a, b):
-            self.assertTrue(seated_face(row, self.objects["main.roof2"]))
-        self.assertTrue(seated_face(b, self.objects["p08.hip"]))
+            self.assertTrue(seated_face(row, self.objects["p08.hip"]))
         for bottom in (False, True):
             np.testing.assert_allclose(
                 beam_end(a, -1, underside=bottom),
@@ -203,7 +277,12 @@ class KitchenJoints(unittest.TestCase):
 
         cross, tie = (self.objects[k].copy() for k in (self.cross, self.tie))
         # The end planes still coincide, but one roof seat is 2 cm lower.
-        index = next(i for i, plane in enumerate(cuts(cross)) if plane[1] > 0)
+        from roof_joints import underside_plane
+
+        hip = underside_plane(self.objects["p08.hip"])
+        index = next(
+            i for i, plane in enumerate(cuts(cross)) if np.allclose(plane, hip)
+        )
         cross[12 + 4 * index] += 0.02
         self.assertTrue(contact(tuple(cross), tuple(tie))[0])
         self.assertFalse(matching_miter(cross, [tie]))

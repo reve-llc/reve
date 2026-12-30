@@ -7,6 +7,7 @@ import numpy as np
 from roof_joints import (
     clip,
     clipped_solid,
+    cuts,
     frame,
     full_depth_joint,
     hip_plane,
@@ -15,6 +16,7 @@ from roof_joints import (
     seated_face,
     section,
     underside_plane,
+    wall_bearing,
     wall_plane,
 )
 from scipy.spatial.transform import Rotation
@@ -78,7 +80,7 @@ def contact(first, second):
     return True, 0.0
 
 
-def trim_roofs(objects, hips, stops=(), seats=(), miters=()):
+def trim_roofs(objects, hips, stops=(), seats=(), miters=(), beam_stops=()):
     """Generate cuts from the current planes and verify finite face contacts."""
     result = objects.copy()
     joined = set()
@@ -129,6 +131,20 @@ def trim_roofs(objects, hips, stops=(), seats=(), miters=()):
             or not contact(tuple(result[a]), tuple(result[b]))[0]
         ):
             raise ValueError(f"No common beam face at {a}, {b}")
+    for member, wall, axis, side in beam_stops:
+        if wall not in result or member not in result:
+            raise ValueError(f"Missing beam stop at {member}, {wall}")
+        plane = wall_plane(result[wall][:9], axis, side)
+        along = frame(result[member])[1][0]
+        # Discard previous revision cuts before checking the other end.
+        add_cut(member, plane, "beam")
+        if abs(along @ plane[:3]) < EPS or any(
+            abs(p[1]) < EPS and (p[:3] @ along) * (along @ plane[:3]) > 0
+            for p in cuts(result[member])[:-1]
+        ):
+            raise ValueError(f"Invalid beam stop at {member}, {wall}")
+        if not wall_bearing(result[member], np.asarray(plane), result[wall]):
+            raise ValueError(f"Incomplete wall bearing at {member}, {wall}")
     for member, roof in seats:
         if not seated_face(result[member], result[roof]):
             raise ValueError(f"Incomplete roof seat at {member}, {roof}")

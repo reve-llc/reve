@@ -1,6 +1,7 @@
 """Dispatch fresh visual reviewers for the current Stage 1 assignments."""
 
 import argparse
+import fcntl
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 
@@ -32,6 +33,16 @@ def checked_images(folder, files):
 
 
 def inspect_assignment(folder, assignment, source, path, *, scene=False):
+    # Concurrent restarts can reach the same piece or scene. Lock a stable
+    # sibling because the verdict and assignment files are replaced atomically.
+    with path.with_suffix(".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if not source.exists() or read(source) != assignment:
+            raise StaleAssignment(f"Assignment changed for {assignment['agent']}")
+        return review_locked(folder, assignment, source, path, scene=scene)
+
+
+def review_locked(folder, assignment, source, path, *, scene):
     token, agent = assignment["token"], assignment["agent"]
     files = assignment["images"] | assignment.get("referenceImages", {})
     packet = assignment["context"]

@@ -42,11 +42,14 @@ evidence: >-
   Both views now use the same three roof planes, ridge, rear gables
   and dining rafters. The photographs do not establish the exact yaw
   of the nearest west rafters or their hidden positions over the office.
+  Runs 6 and 7 also appear at the upper right in photo 8. Their lower
+  edges constrain the common fit. The bearing depths are inferred.
   The earlier split in the east roof at the console produced a second
   gable and exposed the wrong side of the rear hip. The lower entrance
   ceiling remains separate. A single gable closes the console return.
-  The underside at the bend projects several pixels lower here when
-  using the independent Kitchen fit. Both placements remain estimates.
+  The same bend as in photo 8 projects near (620,275). The two views
+  constrain the lower edges and the exposed face. The miter, 165 mm
+  width and vertical cuts against the east wall remain estimates.
   The upper pitches still disagree with other views. This pose supersedes the early furniture estimates.
   The two rear hip seams meet over the end of the ridge. The lower
   left office ceiling terminates at the partition and the bench return.
@@ -129,8 +132,8 @@ objects:
   57: [view10.rafter3, beam, 8.2669611905, 3.5968570021, 1.080193444, 4.978134988, 0.165, 0.075, 6.9230046158, 23.0292775136]
   58: [view10.rafter4, beam, 8.2669386667, 3.5968525795, 1.5092925999, 4.9765309972, 0.165, 0.075, 6.7410356172, 23.0371276837]
   59: [view10.rafter5, beam, 8.2668521579, 3.5968355957, 1.9954972716, 4.9703866202, 0.165, 0.075, 5.9917332373, 23.0672503056]
-  60: [view10.rafter6, beam, 8.2667099884, 3.5968076934, 2.487648206, 4.9603443025, 0.165, 0.075, 4.5003207867, 23.1166577247]
-  61: [view10.rafter7, beam, 8.2665939017, 3.5967849184, 3.0210084136, 4.9521950267, 0.165, 0.075, 2.7394211328, 23.1569122485]
+  60: [view10.rafter6, shared]
+  61: [view10.rafter7, shared]
   62: [kitchen.rear, shared]
   63: [dining.rear, shared]
   64: [kitchen.pier, shared]
@@ -152,7 +155,7 @@ objects:
   80: [shell.terraceM, panel, 6, 0.11, 2.39, 1.22, 2.4, 0.12, 90]
   81: [terrace.pier, shared]
   82: [roof.ridge, shared]
-  83: [kitchen.crossbeam, beam, 11.9093122517, 3.9935130924, 6.1367952259, 2.2468122187, 0.7598393182, 0.077921231, 5.8099484289, -9.3182084103]
+  83: [kitchen.crossbeam, shared]
   84: [roof.east-2, beam, 11.5926699515, 3.717544505, 1.6856119153, 2.9340572221, 0.1389484894, 0.06, 1.2101177913, -16.8811554104]
   85: [kitchen.rafter2, shared]
   86: [roof.east-1, beam, 11.5917748916, 3.7199111764, 2.1077924992, 2.9441935232, 0.1345083598, 0.06, 5.409171584, -16.7310553979]
@@ -163,9 +166,9 @@ objects:
   91: [kitchen.rafter5, shared]
   92: [roof.east2, shared]
   93: [kitchen.rafter6, shared]
-  94: [roof.east3, beam, 11.7993920665, 4.2637717043, 5.8478059734, 2.494872497, 0.47, 0.077, -9.7590101731, -13.5830213197]
+  94: [roof.east3, shared]
   95: [kitchen.rafter7, shared]
-  96: [roof.east4, beam, 11.4698161753, 4.2208826419, 6.0558206162, 1.7589962079, 0.5677884935, 0.053, -1.4945346504, -17.2834815478]
+  96: [roof.east4, shared]
   97: [shell.terraceS, panel, 6, 0.11, -1.31, 2.54, 2.4, 0.12, 90]
   98: [terrace.pierM, panel, 6, 0.11, -4.765, 4.37, 2.4, 0.12, 90]
   99: [p10.officewall, panel, 11.75, 0.11, -2.62, 2.4, 4.2911492, 0.14, 180.0, 0.0]
@@ -198,7 +201,7 @@ objects:
   126: [p08.westEnd, shared]
   127: [p10.ovenFront, shared]
   128: [p10.ovenRafter, shared]
-  129: [p08.eastEnd, beam, 11.1098266134, 4.2316146917, 6.1942124622, 1.2941241605, 0.61, 0.065, 6.3782081984, -17.7338347059]
+  129: [p08.eastEnd, shared]
   130: [kitchen.rafter1, shared]
   131: [p04.frontbeam, shared]
   132: [p10.officeHip, roof, 10.27957595, 3.39524245, -0.70264781, 1.82, 0.1, 1.65, -139.9113964, 60.3217789]
@@ -208,14 +211,14 @@ objects:
   136: [p10.kitchenEnd, shared]
   137: [p10.rearHip, shared]
   138: [p10.hipRafter1, shared]
-  139: [p10.hipRafter2, beam, 10.1468228281, 4.1678232761, 7.519190553, 1.0614446756, 0.265, 0.065, -90.5517439618, -9.6938323961]
-  140: [p10.hipRafter3, beam, 10.57, 4.2395441536, 7.3620649339, 1.4185491348, 0.38, 0.072, -90.0, -11.3632083017]
-  141: [p10.hipRafter4, beam, 11.04, 4.330923922, 7.1855412141, 1.8075095152, 0.38, 0.072, -90.0, -13.4957333]
-  142: [p10.hipBrace, beam, 11.0614174319, 4.1437329606, 7.1274568505, 1.7900702263, 0.108, 0.0816275379, -89.9701987234, 0.7181162943]
-  143: [p10.hipRafter6, beam, 11.6251767841, 4.2948736478, 7.1473026954, 1.879552937, 0.38, 0.072, -73.6715790479, -6.7922845546]
-  144: [p10.hipRafter7, beam, 12.150034257, 4.3078759982, 7.120681271, 1.9814769694, 0.38, 0.072, -68.4420626204, -5.2234817272]
+  139: [p10.hipRafter2, shared]
+  140: [p10.hipRafter3, shared]
+  141: [p10.hipRafter4, shared]
+  142: [p10.hipBrace, shared]
+  143: [p10.hipRafter6, shared]
+  144: [p10.hipRafter7, shared]
   145: [p10.hipBeam, shared]
-  146: [p10.kitchenTie, beam, 10.6237929185, 4.1940005699, 6.5275129758, 1.3086648098, 0.7661717946, 0.077921231, 43.4023948517, -5.7157072835]
+  146: [p10.kitchenTie, shared]
   147: [p10.officeEnd, panel, 10.4925, 0.11, -2.62, 0.115, 4.5370670346, 0.14, 180.0, 0.0]
   148: [p10.officeTop, gable, 10.4925, 4.6470670346, -2.62, 0.115, 0.0492430001, 0.14, 180.0, 0.0]
   149: [p10.benchEnd, panel, 10.4925, 0.11, 0.2815, 0.115, 4.5370670346, 0.177, 180.0, 0.0]
@@ -404,6 +407,7 @@ stages:
     - [view10.rafter7, main.roof1]
     - [terrace.header, main.roof1]
     - [kitchen.crossbeam, main.roof2]
+    - [kitchen.crossbeam, p10.rearHip]
     - [roof.east-2, entry.pitch]
     - [roof.east-1, entry.pitch]
     - [p04.rafter, entry.pitch]
@@ -422,25 +426,27 @@ stages:
     - [p10.kitchenHead, p10.rearHip]
     - [p10.hipRafter2, p10.rearHip]
     - [p10.hipRafter3, p10.rearHip]
-    - [p10.hipRafter4, main.roof2]
     - [p10.hipRafter4, p10.rearHip]
     - [p10.hipRafter6, main.roof2]
     - [p10.hipRafter6, p10.rearHip]
     - [p10.hipRafter7, main.roof2]
     - [p10.hipRafter7, p10.rearHip]
-    - [p10.kitchenTie, main.roof2]
+    - [p10.kitchenTie, main.roof1]
     - [p10.kitchenTie, p10.rearHip]
     - [p10.hallTie, entry.pitch]
     - [p10.consoleRafter, entry.pitch]
     - [p08.eastEnd, main.roof2]
     - [p08.eastEnd, p10.rearHip]
     - [p10.ovenRafter, main.roof2]
+  beam_stops:
+    - [kitchen.crossbeam, p10.kitchenHead, x, 1]
+    - [roof.east2, p10.kitchenHead, x, 1]
   beam_miters:
     - [kitchen.crossbeam, p10.kitchenTie]
   behind: {kitchen.passage.floor: shell.passage}
   reference_photos: [4, 7, 8]
   photo_constraints:
-    - "The header rises toward the bend near (617,276). Check the entire face up to the diagonal below the fan. The rafters above it descend left. The six rear tails appear only below it. The bend disagrees with the independent fit in photo 8."
+    - "The header rises toward the bend near (617,276). Check the entire face up to the diagonal below the fan. The rafters above it descend left. The six rear tails appear only below it. Compare the same bend near (337,177) in photo 8."
     - "Over the console follow the sloping tie from behind the near shoulder to the far cap. Seven runs descend to the left. The first of eight is hidden. Neither end of each rafter exposes a square face. The fan crosses the inferred upper joints near x=520."
     - "The near corner turns at (269,132). Its sloping shoulder reaches (335,32). The thin bright end face continues past the switch to the sofa. Photo 7 shows the other side of this wall."
     - "The console wall ends near (523,264). Its narrow white return leaves the darker rear kitchen wall visible from x=556. Photo 4 shows the island side of the return without a deep pier."
@@ -499,8 +505,8 @@ stages:
     - [roof.east4, roof.ridge, kitchen.crossbeam]
     - [p08.eastEnd, p10.hipBeam, kitchen.crossbeam]
     - [kitchen.crossbeam, p10.kitchenTie, p10.kitchenHead]
-    - [p10.kitchenTie, p10.hipRafter2, kitchen.crossbeam]
-    - [p10.hipBrace, p10.hipRafter4, kitchen.crossbeam]
+    - [p10.kitchenTie, kitchen.crossbeam, p10.hipRafter2]
+    - [p10.hipBrace, kitchen.crossbeam, p10.hipRafter4]
     - [kitchen.rafter1, roof.ridge, terrace.header]
     - [kitchen.rafter2, roof.ridge, terrace.header]
     - [kitchen.rafter3, roof.ridge, terrace.header]
@@ -545,6 +551,8 @@ stages:
     - [Hall tie at visible rafter 6, 170, 522, 541, p10.consoleRafter, p10.hallTie, inferred_contact]
     - [Hall tie at visible rafter 7, 182, 538, 557, roof.east1, p10.hallTie, inferred_contact]
   beam_traces:
+    - [view10.rafter6, 2, [[740, 195], [875, 239], [980, 274]]]
+    - [view10.rafter7, 2, [[875, 256], [980, 291]]]
     - [roof.east-5, 2, [[325, 112], [340, 103], [350, 96], [360, 94], [370, 89], [380, 83], [390, 79]]]
     - [roof.east-4, 2, [[295, 171], [310, 163], [325, 156], [340, 148], [350, 143], [380, 126], [400, 116], [410, 113]]]
     - [roof.east-2, 3, [[295, 206], [310, 199], [325, 192], [340, 182], [360, 174], [380, 164], [400, 148], [425, 137], [440, 129], [450, 124]]]

@@ -201,6 +201,73 @@ class ShellQuality(unittest.TestCase):
             ):
                 observations(10)
 
+    def test_upper_right_crop_requires_both_rafters_in_both_views(self):
+        for i, first, counts in [
+            (8, "p08.westNear", (8, 19)),
+            (10, "view10.rafter6", (3, 2)),
+        ]:
+            view = activate(observations(i), {}, "shell")
+            ids = render_shell(view)[1]
+            errors, traces = beam_traces(ids, view)
+            self.assertFalse(errors)
+            keys = [first, "view10.rafter7"]
+            for key, n in zip(keys, counts, strict=True):
+                samples = traces[key]["samples"]
+                self.assertEqual(len(samples), n)
+                self.assertLessEqual(
+                    max(abs(y - actual) for x, y, actual in samples), 2
+                )
+            # Even a filled silhouette cannot replace a missing member.
+            a, b = [list(view["objects"]).index(k) + 1 for k in keys]
+            ids[ids == b] = a
+            errors, _ = beam_traces(ids, view)
+            self.assertEqual(sum(e["expected"] == keys[1] for e in errors), counts[1])
+
+    def test_ridge_reviewer_gets_finished_hip_endpoint_and_support_result(self):
+        from shell_reviewer import piece_token, request
+
+        view = activate(observations(8), {}, "shell")
+        jobs = {j["owner"]: j for j in inspect_pieces(view).values()}
+        ridge = "roof.ridge"
+
+        def evidence():
+            packet = request(view, jobs, ridge, None)
+            (hip,) = [
+                row for row in packet["supported_ends"] if row[0] == "p08.hipBeam2"
+            ]
+            return hip, piece_token("photo", packet)
+
+        hip, token = evidence()
+        self.assertEqual(hip[1], "high")
+        self.assertTrue(hip[3])
+        self.assertAlmostEqual(hip[2][2], 6.067, places=3)
+        jobs[ridge]["geometry"][6] -= 0.05
+        hip, moved = evidence()
+        self.assertFalse(hip[3])
+        self.assertNotEqual(token, moved)
+
+    def test_both_owners_receive_the_same_underside_point(self):
+        from shell_reviewer import add_joint_evidence, request
+
+        view = activate(observations(8), {}, "shell")
+        jobs = {j["owner"]: j for j in inspect_pieces(view).values()}
+        for key, support in [
+            ("view10.rafter7", "roof.ridge"),
+            ("kitchen.crossbeam", "p10.kitchenTie"),
+        ]:
+            member = request(view, jobs, key, None)
+            add_joint_evidence(member)
+            high, low = member["underside_ends"]
+            self.assertEqual(high[:2], ["high", support])
+            self.assertTrue(high[3] and low[3])
+            packet = request(view, jobs, support, None)
+            self.assertIn([key, "high", *high[2:]], packet["supported_ends"])
+            if key == "view10.rafter7":
+                self.assertAlmostEqual(high[2][1], 4.626)
+                self.assertAlmostEqual(
+                    jobs[support]["geometry"][2] + jobs[support]["geometry"][5], 4.69631
+                )
+
     def test_living_and_kitchen_share_finished_geometry_including_aliases(self):
         views = {i: activate(observations(i), {}, "shell") for i in (8, 10)}
 
@@ -210,8 +277,22 @@ class ShellQuality(unittest.TestCase):
                 for key, identity in view["shared_members"].items()
             }
 
-        self.assertEqual(len(shared(views[8])), 33)
-        self.assertEqual(shared(views[8]), shared(views[10]))
+        self.assertEqual(len(shared(views[8])), 46)
+        self.assertEqual(shared_member_conflicts(views), {8: {}, 10: {}})
+        # Hip and main roof cuts may be listed in either order. Compare the
+        # actual assembled vertices as well as the transform and cut checks.
+        from shell_connectivity import solid
+
+        for identity, row in shared(views[8]).items():
+            peer = shared(views[10])[identity]
+            self.assertEqual(row[:9], peer[:9])
+            np.testing.assert_allclose(
+                sorted(map(tuple, solid(tuple(row))[0].round(8))),
+                sorted(map(tuple, solid(tuple(peer))[0].round(8))),
+                rtol=0,
+                atol=1e-8,
+                err_msg=identity,
+            )
         self.assertEqual(
             views[8]["objects"]["p08.hip"], views[10]["objects"]["p10.rearHip"]
         )
@@ -301,9 +382,9 @@ class ShellQuality(unittest.TestCase):
         result = inspect_shell(v)
         self.assertFalse(result["profileErrors"])
         self.assertEqual(
-            [r[-1] for r in result["beamJoins"]], [76, 342, 449, 336, 175, 180, 180]
+            [r[-1] for r in result["beamJoins"]], [76, 337, 451, 335, 176, 180, 177]
         )
-        for key, count in (("kitchen.crossbeam", 9), ("p10.kitchenTie", 4)):
+        for key, count in (("kitchen.crossbeam", 8), ("p10.kitchenTie", 5)):
             samples = [abs(y - b) for _, y, b, k in result["measuredBeams"] if k == key]
             self.assertEqual(len(samples), count)
             self.assertLessEqual(max(samples), 2)
@@ -404,7 +485,7 @@ class ShellQuality(unittest.TestCase):
             gap[y, x] = list(o).index("main.roof2") + 1
             self.assertEqual([e["label"] for e in beam_joins(gap, v)[0]], [label])
         # The last rafter can still graze the bar while its foot misses.
-        o[key][3] -= 0.02
+        o[key][3] -= 0.04
         self.assertTrue(contact(tuple(o[key]), tuple(o[support]))[0])
         self.assertFalse(disconnected(o))
         self.assertEqual(beam_joins(ids, v)[0][0]["observed"], "Missing rafter seat")
@@ -472,7 +553,7 @@ class ShellQuality(unittest.TestCase):
         ids = render_shell(v)[1]
         self.assertFalse(beam_joins(ids, v)[0])
         gap = ids.copy()
-        gap[152, 336] = list(o).index("main.roof2") + 1
+        gap[152, 335] = list(o).index("main.roof2") + 1
         self.assertEqual([e["label"] for e in beam_joins(gap, v)[0]], [label])
         # Keep the same apparent joint but move the solid off its support.
         o[key][3] -= 0.2
@@ -486,14 +567,14 @@ class ShellQuality(unittest.TestCase):
         o = v["objects"]
         key, support = "p08.hipRafter3", "kitchen.crossbeam"
         self.assertTrue(contact(tuple(o[key]), tuple(o[support]))[0])
-        # The old short end passed the roof check. Even an apparently closed
+        # A shortened rafter can still pass the roof check. Even a closed
         # projection cannot excuse a gap between the two named solids.
         o[key] = [
             "beam",
             11.04,
-            4.3138329,
-            7.2419638,
-            1.6314599,
+            4.274159498,
+            7.407269641,
+            1.2914599,
             0.13,
             0.072,
             -90,
