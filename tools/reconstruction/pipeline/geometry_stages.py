@@ -16,7 +16,7 @@ from shell_quality import (
     shared_wall_conflicts,
     wall_top_guides,
 )
-from shell_reviewer import CHECKS, native_bounds, piece_token, request
+from shell_reviewer import CHECKS, native_bounds, piece_token, request, truss_bearings
 from solid import Camera
 from visual_review import fingerprint, verdict
 
@@ -320,11 +320,13 @@ def check_stage(phase, views, cache):
                 "observations": v.get("photo_constraints", []),
                 "evidence": v["evidence"],
             }
-        # A changing alternative affects only the disputed piece. Changes to
+        # Supplemental evidence affects only the assigned piece. Changes to
         # the local shell or images still invalidate every review for this photo.
         tokens = {}
         for agent, job in jobs.items():
             context = contexts.get(agent, {})
+            if context and (contacts := truss_bearings(context)):
+                context["truss_bearings"] = contacts
             if job["owner"] in conflicts.get(i, {}):
                 add_disputed_view(context, i, views, inventories, surveys, folder)
             tokens[agent] = piece_token(token, context)

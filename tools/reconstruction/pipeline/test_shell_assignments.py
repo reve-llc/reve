@@ -10,7 +10,7 @@ from geometry import read, save
 from geometry_stages import add_disputed_view, add_reverse_view
 from scene import digest
 from shell_assignments import process
-from shell_reviewer import CHECKS, piece_token
+from shell_reviewer import CHECKS, piece_token, truss_bearings
 from visual_review import fingerprint
 
 
@@ -90,6 +90,44 @@ class Assignments(unittest.TestCase):
             self.review.call_args.args[1], [self.folder / k for k in self.images]
         )
         self.assertEqual(read(self.work / "verdict-scene.json")["reviewer"], "scene")
+
+    def test_web_contacts_use_rotated_chords_and_both_ends(self):
+        packet = {
+            "editable": ["web"],
+            "inventory": {
+                "web": [
+                    [
+                        "beam",
+                        11.8845,
+                        3.363609,
+                        1.23,
+                        0.545355,
+                        0.069,
+                        0.081,
+                        0,
+                        64.241467,
+                    ],
+                    [],
+                ],
+                "low": [
+                    ["beam", 11.57, 3.201, 1.23, 2.325443, 0.134, 0.082, 0, -37.697785],
+                    [],
+                ],
+                "high": [
+                    ["beam", 11.825, 3.6605, 1.23, 2.445, 0.177, 0.075, 0, -14.2],
+                    [],
+                ],
+            },
+        }
+        contacts = truss_bearings(packet)
+        self.assertEqual([c["inside"] for c in contacts], ["low", "high"])
+        self.assertAlmostEqual(contacts[0]["margin"], 0.0385, places=4)
+        self.assertAlmostEqual(contacts[1]["margin"], 0.0301, places=4)
+        self.assertNotEqual(
+            piece_token("current", {"truss_bearings": contacts}), "current"
+        )
+        packet["inventory"]["low"][0][3] += 0.13
+        self.assertFalse(truss_bearings(packet))
 
     def test_hidden_piece_only_gets_a_visible_identical_reverse_view(self):
         path = self.work / "piece-0.json"

@@ -12,6 +12,7 @@ from geometry import OUT, PROP, read, save
 from geometry_quality import rafter_fits
 from metrics import photo
 from scene import digest
+from scipy.spatial.transform import Rotation
 from shell_quality import floor_guides, wall_top_guides
 from solid import triangles
 
@@ -105,7 +106,45 @@ def local_inventory(view, jobs, target):
     return {k: job for k, job in jobs.items() if k in keys}
 
 
+def truss_bearings(context):
+    """Check each end centre against the other timbers in their own frames."""
+    (key,) = context["editable"]
+    members = context["inventory"]
+    row = members[key][0]
+    if row[0] != "beam" or not row[8] or context.get("seated_beams"):
+        return []
+
+    def centre(g):
+        return np.array([g[1], g[2] + g[5] / 2, g[3]])
+
+    def rotation(g):
+        return Rotation.from_euler("YZ", g[7:], degrees=True)
+
+    joins = []
+    for sign in (-1, 1):
+        end = centre(row) + rotation(row).apply([sign * row[4] / 2, 0, 0])
+        for name, (other, _) in members.items():
+            if key == name or other[0] != "beam":
+                continue
+            local = rotation(other).inv().apply(end - centre(other))
+            margin = np.array(other[4:7]) / 2 - abs(local)
+            if min(margin) >= 0:
+                joins.append(
+                    {
+                        "point": end.round(5).tolist(),
+                        "inside": name,
+                        "margin": round(float(min(margin)), 5),
+                    }
+                )
+                break
+        else:
+            return []
+    return joins
+
+
 def piece_token(token, context):
+    if bearings := context.get("truss_bearings"):
+        token = digest([token, bearings])
     if alternative := context.get("disputed_view"):
         return digest([token, alternative])
     return token
@@ -229,7 +268,10 @@ fixtures, colour and lighting. Check location, extent, overlap and support. For 
 part, check the actual foreground and supporting geometry. Plan_walls are nearby plan
 segments [x1,z1,x2,z2] in metres. They constrain concealed continuations but do not prove
 their height. Seated_beams lists [beam,roof] pairs whose top edges meet the underside at
-both ends within 3 cm. Measured_beams lists [x,photoY,renderY,owner] in native pixels.
+both ends within 3 cm. Truss_bearings gives each end centre in XYZ metres, the beam
+that contains it and the distance inside its nearest face in metres. These are actual
+3D contacts, not apparent gaps inferred from a projection. Check their location in the photo.
+Measured_beams lists [x,photoY,renderY,owner] in native pixels.
 Visible_floor_spans_xyz are minimum required floor spans in metres from pixel centres at
 the surveyed elevation (sixth profile field). They cannot establish a hidden outer edge.
 Positive renderY minus photoY means the render is lower. Respect measurement uncertainty. Report localized visual evidence.
@@ -346,6 +388,8 @@ def dispatch(view, jobs, target, rejection, images, directory, iteration):
     from visual_review import fingerprint
 
     packet = request(view, jobs, target, rejection)
+    if target and (contacts := truss_bearings(packet)):
+        packet["truss_bearings"] = contacts
     if not target:
         references = view.get("reference_photos", [])
         packet["reference_photos"] = references
