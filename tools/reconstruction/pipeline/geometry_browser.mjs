@@ -401,9 +401,9 @@ try {
           assert.equal(await page.locator("svg line").count(), 18);
           await page.selectOption("#trace", "");
         }
-        if (i === 4 || i === 8) {
+        if (i === 4 || i === 7 || i === 8) {
           const title =
-            i === 4
+            i !== 8
               ? "Bench wall turn above the entrance"
               : "Floor behind the passage";
           const option = page
@@ -414,10 +414,14 @@ try {
           });
           assert.match(
             await page.innerText("#traceNote"),
-            i === 4 ? /Photo 04 .*Photo 07/ : /Photo 08 .*Photo 10/,
+            i !== 8 ? /Photo 04 .*Photo 07/ : /Photo 08 .*Photo 10/,
           );
           assert.match(await page.innerText("#traceNote"), /Projected end/);
           if (i === 4) {
+            assert.match(
+              await page.innerText("#traceNote"),
+              /This photo needs review.*27\.7 cm.*Shared position unresolved/,
+            );
             assert.match(
               await page.innerText("#traceNote"),
               /miss by 18\.7 cm/,
@@ -426,10 +430,15 @@ try {
               await page.innerText("#traceNote"),
               /14\.5 px outside the photo band/,
             );
+          } else if (i === 7) {
+            assert.match(
+              await page.innerText("#traceNote"),
+              /This photo passes .*within 1 px.*0\.68 px.*Shared position unresolved/,
+            );
           }
           assert.match(
             await page.innerText("#agent"),
-            i === 4 ? /entry.benchwall/ : /kitchen.passage.floor/,
+            i !== 8 ? /entry.benchwall/ : /kitchen.passage.floor/,
           );
           assert.equal(await page.locator("svg line").count(), 2);
           await page.selectOption("#trace", "");

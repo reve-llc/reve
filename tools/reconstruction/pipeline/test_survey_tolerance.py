@@ -9,14 +9,102 @@ from unittest.mock import patch
 import numpy as np
 import yaml
 from geometry import PROP
+from geometry_stages import assess
 from object_agent import activate, observations
+from perspective import initial
 from shell_compromise import evaluate, resize_slab, settle_disputes
 from shell_quality import shared_member_conflicts, significant_gaps
 from survey_camera import sightline_ranges
-from survey_tolerance import compare_intervals
+from survey_tolerance import compare_intervals, end_measurement
 
 
 class PracticalTolerance(unittest.TestCase):
+    def test_local_pass_does_not_release_the_disputed_scene(self):
+        views = {i: activate(observations(i), {}, "shell") for i in (4, 7)}
+        bench = next(
+            row
+            for row in yaml.safe_load(
+                (PROP / "architecture/shell-sightlines.yaml").read_text()
+            )
+            if row["label"] == "Bench wall turn above the entrance"
+        )
+        rows = sightline_ranges(views, [bench])
+        for i, basis, miss in [(4, "outside", 14.47), (7, "pixel", 0.68)]:
+            row = rows[i][0]
+            self.assertTrue(row["conflict"])
+            local = row["end"]["measurement"]
+            self.assertEqual(local["basis"], basis)
+            self.assertAlmostEqual(local["missPx"], miss, delta=0.01)
+            self.assertAlmostEqual(local["allowance"], 0.023)
+            jobs = {"agent": {"flags": [], "owner": row["end"]["owner"]}}
+            passed = {"decision": "pass", "reviewer": "local", "evidence": "test"}
+            packet = {
+                "jobs": {"agent": passed},
+                "token": "test",
+                "scene": passed
+                | {
+                    "reviewer": "scene",
+                    "missing": "a",
+                    "invented": "b",
+                    "relationships": "c",
+                },
+            }
+            self.assertEqual(
+                assess(
+                    views[i],
+                    jobs,
+                    "test",
+                    packet,
+                    {"pixels": 0, "wallGaps": []},
+                    sightlines=rows[i],
+                ),
+                1,
+            )
+            self.assertEqual("surveyIssues" in jobs["agent"], i == 4)
+            self.assertNotIn("shell", views[i]["accepted"])
+
+    def test_rounding_compares_every_end_in_every_camera(self):
+        pose = initial([0, 1, 0, 0, 1, -1, 90])
+        views = {
+            i: {
+                "pose": pose,
+                "objects": {"wall": ["panel", -0.1, 0, -4, 0.2, 3, 0.1, 0, 0]},
+            }
+            for i in (8, 10)
+        }
+        check = {
+            "label": "Wall end",
+            "plane": ["z", -4],
+            "coordinate": "x",
+            "photos": {8: [[635, 400], [639, 400]], 10: [[646, 420], [641, 420]]},
+            "positive_end": {8: "wall", 10: "wall"},
+        }
+
+        def result():
+            return sightline_ranges(views, [check])[8][0]
+
+        self.assertFalse(result()["conflict"])
+        self.assertTrue(result()["error"]["withinPixel"])
+        # Both local measurements still pass and the ends differ by less
+        # than 1%, but the second end is over a pixel out in the first view.
+        views[10]["objects"]["wall"][1] += 0.001
+        self.assertTrue(result()["conflict"])
+        views[10]["objects"]["wall"][1] -= 0.001
+        check["photos"][8][1][0] -= 1
+        self.assertTrue(result()["conflict"])
+        del views[8]["objects"]["wall"]
+        self.assertTrue(result()["conflict"])
+
+    def test_one_percent_and_pixel_budgets_are_alternatives(self):
+        self.assertEqual(end_measurement([0, 1], 1.1, 10, 8)["basis"], "span")
+        self.assertEqual(end_measurement([0, 1], 1.101, 10, 1.1)["basis"], "outside")
+        self.assertEqual(end_measurement([1, 0], 0.5, 10, 0.1)["basis"], "outside")
+        ranges = {4: [1, 2], 7: [1, 2]}
+        ends = {i: {"value": v, "missing": False} for i, v in ((4, 1), (7, 1.2))}
+        self.assertTrue(
+            compare_intervals(ranges, ends, [10, 10], worst_pixel_miss=0.5)[0]
+        )
+
     def test_ten_centimetres_on_ten_metres_not_on_a_step(self):
         ranges = {4: [2.0, 2.1], 7: [2.2, 2.3]}
         ends = {i: {"value": v, "missing": False} for i, v in ((4, 2.1), (7, 2.2))}

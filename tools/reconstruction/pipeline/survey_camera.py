@@ -10,7 +10,7 @@ from perspective import intersect, project, rays, rotation
 from scipy.optimize import least_squares
 from scipy.spatial.transform import Rotation
 from shell_quality import inspect_shell, render_shell
-from survey_tolerance import compare_intervals
+from survey_tolerance import compare_intervals, end_measurement
 
 
 def rafter_contact(row, normal, level):
@@ -47,6 +47,31 @@ def measurement_bands(view, observation, line):
     return [(level, upper), (profile["foot"], lower)]
 
 
+def end_pixel_miss(view, shape, observation, line, value):
+    """Reproject one proposed end onto every measured scanline, including the foot."""
+    pose = view["pose"]
+    axis = "xyz".index(observation["plane"][0])
+    index = "xyz".index(observation["coordinate"])
+    worst = 0.0
+    for level, bands in measurement_bands(view, observation, line):
+        # A ray varies linearly along the image segment. Solve for the
+        # parameter at which it meets both the plane and the proposed end.
+        dirs = rays(pose, shape, bands)
+        offsets = (level - pose[axis]) * dirs[:, :, index] - (
+            value - pose[index]
+        ) * dirs[:, :, axis]
+        delta = offsets[:, 1] - offsets[:, 0]
+        if np.any(abs(delta) < 1e-12):
+            return None
+        t = -offsets[:, 0] / delta
+        depth = dirs[:, 0, axis] + t * (dirs[:, 1, axis] - dirs[:, 0, axis])
+        if np.any((level - pose[axis]) * depth <= 0):
+            return None
+        widths = np.linalg.norm(np.diff(bands, axis=1)[:, 0], axis=1)
+        worst = max(worst, float(np.max(widths * np.maximum(-t, t - 1))))
+    return worst
+
+
 def sightline_ranges(views, measurements):
     """Compare independent camera rays, including edges hidden by shell infill."""
     results = {i: [] for i in views}
@@ -80,7 +105,7 @@ def sightline_ranges(views, measurements):
         ):
             raise ValueError(f"Invalid survey planes for {label}")
         normal = np.eye(3)["xyz".index(plane)]
-        ranges, ends, spans = {}, {}, []
+        ranges, ends, spans = {}, {}, {}
         index = "xyz".index(coordinate)
         for i, line in photos.items():
             pose = views[i]["pose"]
@@ -156,7 +181,7 @@ def sightline_ranges(views, measurements):
                 if row[7] % 180:
                     extent = extent[::-1]
                 centre = np.array(row[1:4]) + [0, row[5] / 2, 0]
-                spans.append(extent[index])
+                spans[i] = extent[index]
                 value = centre[index] + sign * extent[index] / 2
                 a, b = points
                 if abs(b[index] - a[index]) < 1e-9:
@@ -170,8 +195,28 @@ def sightline_ranges(views, measurements):
                     "pixel": project(pose, shape, point).round(2).tolist(),
                     "missing": bool(np.any(abs(point - centre) > extent / 2 + 1e-6)),
                 }
-        # A proposed joint must also fit the other cameras' bands.
-        conflict, error = compare_intervals(ranges, ends, spans)
+        # A local pass cannot stand in for a cross-camera check. Test each
+        # physical estimate in every view before allowing pixel rounding.
+        misses = []
+        for i, span in spans.items():
+            if ends[i]["missing"]:
+                continue
+            value = ends[i]["value"]
+            for j, line in photos.items():
+                miss = end_pixel_miss(
+                    views[j], photo(j).shape, observation, line, value
+                )
+                if miss is None:
+                    continue
+                misses.append(miss)
+                if i == j:
+                    ends[i]["measurement"] = end_measurement(
+                        ranges[i], value, span, miss
+                    )
+        worst = max(misses) if len(misses) == len(photos) ** 2 else None
+        conflict, error = compare_intervals(
+            ranges, ends, list(spans.values()), worst_pixel_miss=worst
+        )
         for i in ranges:
             results[i].append(
                 {

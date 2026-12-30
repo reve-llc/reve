@@ -32,7 +32,28 @@ def same_member(a, b):
     return True
 
 
-def compare_intervals(ranges, ends, spans):
+def end_measurement(band, value, span, pixels):
+    """Judge just this view. Never add the sampling and length budgets."""
+    lo, hi = band
+    miss = max(0.0, lo - value, value - hi)
+    limit = allowance(span)
+    basis = "outside"
+    if lo <= hi + 1e-7:
+        if miss <= 1e-7:
+            basis = "band"
+        elif pixels <= PIXEL_ERROR + 1e-7:
+            basis = "pixel"
+        elif miss <= limit + 1e-7:
+            basis = "span"
+    return {
+        "basis": basis,
+        "missPx": round(pixels, 3),
+        "miss": float(miss),
+        "allowance": float(limit),
+    }
+
+
+def compare_intervals(ranges, ends, spans, *, worst_pixel_miss=None):
     """Compare the measured bands and each actual end in one coordinate."""
     if any(lo > hi + 1e-7 for lo, hi in ranges.values()) or any(
         e["missing"] or e.get("offColumn") or e.get("occluded") for e in ends.values()
@@ -47,8 +68,16 @@ def compare_intervals(ranges, ends, spans):
     limit = allowance(*spans) if len(spans) == len(ranges) else 0
     if not limit:
         return True, None
-    return bool(spread > limit + 1e-7), {
+    # Pixel rounding may explain a boundary measurement, never two
+    # physically different endpoints that happen to project close together.
+    sampling = (
+        worst_pixel_miss is not None
+        and worst_pixel_miss <= PIXEL_ERROR + 1e-7
+        and max(values) - min(values) <= limit + 1e-7
+    )
+    return bool(spread > limit + 1e-7 and not sampling), {
         "spread": float(spread),
         "allowance": float(limit),
         "fraction": float(spread / min(spans)),
+        **({"withinPixel": True} if sampling else {}),
     }

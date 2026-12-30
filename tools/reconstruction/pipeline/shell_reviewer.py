@@ -429,8 +429,11 @@ Roof_crossings lists slabs passing completely through this roof. Check the hidde
 extent and actual hip or ridge. Block unresolved shared cuts. Never assume a crossing is a joint.
 Gable_roofs lists the finite roof slabs covering the entire gable rake, checked in
 each roof's own frame and split at any shared miter. Joint_survey gives the photographed segment,
-the shared coordinate ranges and the finite model end on the stated plane. These checks
-constrain the measured joint only. Check other contacts and any concealed extents.
+the shared coordinate ranges and the finite model end on the stated plane.
+In end.measurement, basis band, pixel or span passes this photo's endpoint check.
+Only outside misses the local limits. Keep a shared conflict open separately.
+Do not move a locally passing end to compensate for another camera.
+Check other contacts and any concealed extents.
 Beam_edges lists [x,tolerancePx,photoYs]. Measured_beams lists
 [x,photoY,renderY,owner] in native pixels. Edge_residuals compares the assigned
 timber's larger offsets with the corresponding band. Use the tolerance for

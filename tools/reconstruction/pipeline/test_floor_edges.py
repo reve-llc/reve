@@ -108,6 +108,7 @@ class FloorEdges(unittest.TestCase):
         for i in views:
             row = ranges[i][0]
             self.assertTrue(row["conflict"])
+            self.assertEqual(row["end"]["measurement"]["basis"], "band")
             self.assertFalse(row["end"]["missing"])
             self.assertLess(row["ranges"][7][1], row["ranges"][10][0])
             a = views[i]["objects"][key]
@@ -120,8 +121,12 @@ class FloorEdges(unittest.TestCase):
         single = sightline_ranges(views, [centre_only])[7][0]["ranges"]
         self.assertLess(ranges[7][0]["ranges"][7][1], single[7][1])
         views[7]["floor_edges"][0][-1][0][-1] += 25
-        low, high = sightline_ranges(views, [check])[7][0]["ranges"][7]
+        damaged = sightline_ranges(views, [check])[7][0]
+        low, high = damaged["ranges"][7]
         self.assertGreater(low, high)
+        self.assertTrue(damaged["conflict"])
+        self.assertEqual(damaged["end"]["measurement"]["basis"], "outside")
+        self.assertGreater(damaged["end"]["measurement"]["missPx"], 15)
         self.assertEqual(sightline_ranges(views, [centre_only])[7][0]["ranges"], single)
         with self.assertRaisesRegex(ValueError, "Conflicting end"):
             sightline_ranges(views, [check | {"positive_end": check["negative_end"]}])

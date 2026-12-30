@@ -159,6 +159,8 @@ def assess(
                 row["conflict"]
                 and row.get("end")
                 and row["end"]["owner"] == job["owner"]
+                and row["end"].get("measurement", {}).get("basis", "outside")
+                == "outside"
             ):
                 job.setdefault("surveyIssues", []).append(row["label"])
         blocked += bool(
