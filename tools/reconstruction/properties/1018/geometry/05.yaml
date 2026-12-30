@@ -101,3 +101,9 @@ parents:
   laundry.bracket5: laundry.rearupper
   laundry.bracket6: laundry.rearlower
   laundry.bracket7: laundry.rearlower
+stages:
+  shell: [laundry.floor, laundry.sinkwall, laundry.post, laundry.leftwall, laundry.rearwall, laundry.ceiling, laundry.joist1, laundry.joist2, laundry.joist3, laundry.joist4, laundry.joist5]
+  openings: [laundry.jamb, laundry.baseboard]
+  furniture: [laundry.leftupper, laundry.leftlower, laundry.rearupper, laundry.rearlower, laundry.rightupper, laundry.rightlower, laundry.rack, laundry.ladder, laundry.washer, laundry.sink, laundry.support]
+  details: [laundry.bulb, laundry.fan, laundry.lid, laundry.controls, laundry.fitting, laundry.faucet, laundry.basin1, laundry.basin2, laundry.drain1, laundry.drain2, laundry.trap, laundry.pipe, laundry.dial1, laundry.dial2, laundry.dial3, laundry.bracket1, laundry.bracket2, laundry.bracket3, laundry.bracket4, laundry.bracket5, laundry.bracket6, laundry.bracket7]
+  shell_landmarks: []

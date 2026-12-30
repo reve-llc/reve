@@ -108,3 +108,9 @@ parents:
   terrace.lightR: pool.eave
   terrace.lightL: pool.eave
   terrace.switch: terrace.pierM
+stages:
+  shell: [pool.water, pool.face, terrace.lawn, terrace.pier, yard.rearBuilding, pool.lipN, pool.lipS, pool.lipW, pool.lipE, pool.tileE, pool.tileW, pool.tileN, pool.tileS, terrace.deck, main.roof1, bedroom.roof, pool.eave, terrace.pierN, terrace.pierM, terrace.header, dining.wall, yard.wall, yard.pier, yard.westWall]
+  openings: [terrace.farSlider, terrace.midSlider, terrace.nearSlider, yard.door, yard.window, pool.step1, pool.step2, pool.step3, terrace.drain, yard.sill]
+  furniture: [terrace.table, terrace.lounger1, terrace.back1, terrace.lounger2, terrace.back2]
+  details: [terrace.lightR, terrace.nearDrapeL, terrace.nearDrapeR, terrace.chair1, terrace.chair2, terrace.chair3, terrace.chair4, terrace.pot, yard.banana, yard.tree, terrace.lightL, terrace.switch, terrace.midDrape, terrace.farDrape]
+  shell_landmarks: [0, 1]

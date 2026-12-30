@@ -5,8 +5,16 @@ from pathlib import Path
 
 import numpy as np
 from geometry import PROP, WORK, read, save
-from metrics import bbox, photo, polygon, residual
-from object_agent import GRID, Coordinator, masks_for, measure, observations
+from metrics import bbox, photo, polygon
+from object_agent import (
+    GRID,
+    PHASES,
+    Coordinator,
+    activate,
+    masks_for,
+    measure,
+    observations,
+)
 from perspective import fit_camera, project, survey
 from scene import digest, order
 from solid import Camera
@@ -23,6 +31,8 @@ def signature(v):
         "perspective",
         "construction",
         "object_agent",
+        "geometry_stages",
+        "geometry_quality",
         "metrics",
     ]
     return digest(
@@ -80,13 +90,25 @@ def refine(view, objects, start):
     return fit_camera(i, start, anchors)
 
 
-def independent(i, until, folder):
-    seed = observations(i)
-    version = signature(seed)
+def independent(i, until, folder, previous=None):
+    """Fit one layer. Validate the preceding review before consulting the cache."""
+    from geometry_stages import require_previous
+
+    previous = previous or {}
+    phase = next((p for p, rounds in PHASES.items() if until in rounds), "review")
+    require_previous(previous, phase, i)
+    if phase == "review":
+        view = previous | {"phase": "review"}
+        rounds = (7,)
+    else:
+        view = activate(observations(i), previous, phase)
+        rounds = PHASES[phase]
+    version = signature(view)
     folder = folder / f"{i:02}" / version
     folder.mkdir(exist_ok=True, parents=True)
-    view = seed
-    for r in range(1, min(7, until) + 1):
+    for r in rounds:
+        if r > until:
+            break
         path = folder / f"r{r}.json"
         completed = load(path, version)
         if completed:
@@ -96,28 +118,26 @@ def independent(i, until, folder):
         resumed = load(wave, version)
         if resumed:
             view = resumed
-        elif r <= 2:
-            candidates = [
-                view["pose"],
-                fit_camera(i, view["pose"])
-                if r == 1
-                else refine(view, view["objects"], view["pose"]),
-            ]
+        elif phase == "shell" and view["shell_landmarks"]:
+            start = view["pose"]
+            candidate = fit_camera(i, start, shell=view["shell_landmarks"])
 
             def objective(p, view=view):
-                return score(evaluate(view, view["objects"], p)) - 0.00035 * np.mean(
-                    np.abs(residual(i, p, True))
-                )
+                return score(evaluate(view, view["objects"], p))
 
-            view["pose"] = max(candidates, key=objective)
-        c = Coordinator(view)
-        jobs = [a for a in c.agents if r in (a.stage, a.stage + 1)]
-        for j, a in enumerate(jobs):
-            if a.mark["history"] and a.mark["history"][-1]["round"] == r:
-                continue
-            c.accept(a, r)
-            if j % 6 == 5:
-                checkpoint(wave, version, view)
+            view["pose"] = max([start, candidate], key=objective)
+        jobs = []
+        if r != 7:
+            c = Coordinator(view)
+            jobs = c.agents
+            # Establish the planes before seating members on them.
+            jobs.sort(key=lambda a: view["objects"][a.key][0] == "beam")
+            for j, a in enumerate(jobs):
+                if a.mark["history"] and a.mark["history"][-1]["round"] == r:
+                    continue
+                c.accept(a, r)
+                if j % 6 == 5:
+                    checkpoint(wave, version, view)
         if r == 7:
             checks = evaluate(view, view["objects"], view["pose"])
             for m in view["marks"]:
@@ -136,7 +156,7 @@ def independent(i, until, folder):
             if (
                 not np.isfinite(view["pose"]).all()
                 or view["quality"] <= 0
-                or len(c.agents) != len(view["objects"])
+                or sum("id" in m for m in view["marks"]) != len(view["objects"])
             ):
                 raise ValueError(f"Failed independent validation: {i}")
         view["round"] = r
@@ -161,17 +181,27 @@ def run(until=10):
 
     if not 1 <= until <= 10:
         raise ValueError("Ten rounds per photograph")
+    from geometry_stages import check_stage
+
     views = {}
-    for i in PILOT + [j for j in order if j not in PILOT]:
-        views[i] = independent(i, until, CACHE)
-        if until >= 7 and i == PILOT[-1]:
-            preview_geometry(views, CACHE / "pilot")
-        if until >= 7 and len(views) == 14:
-            preview_geometry(
-                {i: v for i, v in views.items() if i not in PILOT},
-                CACHE / "independent",
-            )
-    if until <= 7:
+    sequence = PILOT + [j for j in order if j not in PILOT]
+    for phase, rounds in PHASES.items():
+        target = min(until, rounds[-1])
+        views = {i: independent(i, target, CACHE, views.get(i)) for i in sequence}
+        if target < rounds[-1]:
+            return
+        if phase != "details":
+            result = check_stage(phase, views, CACHE)
+            if result["status"] != "verified" or until == target:
+                return result
+        if until == target:
+            return
+    views = {i: independent(i, 7, CACHE, views[i]) for i in sequence}
+    preview_geometry({i: views[i] for i in PILOT}, CACHE / "pilot")
+    preview_geometry(
+        {i: v for i, v in views.items() if i not in PILOT}, CACHE / "independent"
+    )
+    if until == 7:
         return
     dependencies = ["reconcile.py", "merge_trials.py", "geometry_quality.py"]
     dependencies.extend(sorted(p.name for p in Path("pipeline").glob("*_fit.py")))

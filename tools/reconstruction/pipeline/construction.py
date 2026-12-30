@@ -36,6 +36,8 @@ def parts(kind):
     sides = (-1, 1)
     if kind in ("box", "beam", "panel", "roof", "rug", "glass", "mirror"):
         add(0, 0, 0, 1, 1, 1)
+    elif kind == "gable":
+        add(0, 0, 0, 1, 1, 1, shape="gable")
     elif kind == "cylinder":
         drum(0, 1, 1)
     elif kind == "hob":

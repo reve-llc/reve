@@ -49,13 +49,21 @@ def intersect(origin, direction, point, normal):
     return np.asarray(origin) + t * direction if t > 0 else None
 
 
-def fit_camera(i, start, anchors=()):
+def fit_camera(i, start, anchors=(), *, shell=None):
     # Scale and roll priors regularize views with only two surveyed points.
     def error(p):
-        out = residual(i, p)
+        if shell is None:
+            out = residual(i, p)
+        else:
+            # The original vanishing lines can be drawn on furniture too.
+            # Restrict the empty-room fit to surveyed structural anchors.
+            out = []
+            for j in shell:
+                _, xyz, uv, sigma = landmarks[str(i)]["points"][j]
+                out.extend((project(p, photo(i).shape, xyz) - uv) / sigma)
         # In view 4 the pixel labelled "near" is the *far* left corner.
         # Keep the frozen evaluation landmarks immutable and correct only the fit.
-        if i == 4:
+        if i == 4 and shell is None:
             for j, (label, xyz, uv, sigma) in enumerate(landmarks["4"]["points"]):
                 if label == "table near":
                     far = next(
@@ -73,7 +81,13 @@ def fit_camera(i, start, anchors=()):
             out.extend((project(p, photo(i).shape, point) - target) / sigma)
         return out
 
-    return least_squares(error, start, loss="soft_l1", max_nfev=45).x.tolist()
+    limits = (-np.inf, np.inf)
+    if shell is not None:
+        radius = np.array([0.18, 0.13, 0.18, 0.09, 0.07, 0.12, 0.02])
+        limits = (start - radius, start + radius)
+    return least_squares(
+        error, start, bounds=limits, loss="soft_l1", max_nfev=45
+    ).x.tolist()
 
 
 def survey(i, pose, plan, room, objects, evidence):

@@ -25,6 +25,49 @@ try {
     page.on("console", (m) => {
       if (m.type() === "error") errors.push(m.text().slice(0, 100));
     });
+    if (existsSync("dist/geometry-stages/shell/stages.json")) {
+      await page.route("http://stages.localhost/**", (route) =>
+        route.fulfill({
+          path:
+            "dist/geometry-stages/shell" +
+            new URL(route.request().url()).pathname,
+        }),
+      );
+      await page.goto("http://stages.localhost/index.html");
+      await page.waitForSelector("#agent");
+      assert.match(await page.innerText("#phase"), /Structural shell/);
+      assert.equal(await page.locator("#film button").count(), 14);
+      for (let i = 1; i <= 14; i++) {
+        await page
+          .locator("#film button")
+          .nth(i - 1)
+          .click();
+        await page.evaluate(() =>
+          Promise.all([...document.images].map((img) => img.decode())),
+        );
+        assert.ok(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        );
+        assert.match(await page.innerText("#history"), /Round 1.*Round 2/);
+      }
+      await page.locator('#film button[value="4"]').click();
+      await page.selectOption("#piece", "photo-04/main.floor");
+      assert.ok((await page.locator("svg polygon").count()) >= 2);
+      if (await page.isEnabled("#next")) await page.click("#next");
+      if (process.env.PREVIEW)
+        await page.screenshot({
+          path: "/tmp/stage-" + width + ".png",
+          fullPage: true,
+        });
+      assert.deepEqual(errors, []);
+      if (!existsSync("dist/geometry-first/comparison.json")) {
+        await page.close();
+        console.log("Checked stage preview", width, height);
+        continue;
+      }
+    }
     await page.route("http://localhost/**", (route) =>
       route.fulfill({
         path: "dist/geometry-first" + new URL(route.request().url()).pathname,

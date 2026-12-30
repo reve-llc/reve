@@ -79,3 +79,9 @@ parents:
   suite.hose.base: suite.shower.hand
 include:
   20: [suite.bottomShelf, suite.nearPanel, suite.farPanel, suite.middlePanel, suite.binNear, suite.binFar, suite.shelfBasket, suite.fold1, suite.fold2, suite.fold3, suite.fold4, suite.fold5, suite.fold6]
+stages:
+  shell: [suite.shower.wall, suite.backwall, suite.floor, suite.divider, suite.shower.beam, suite.shower.return, suite.shower.sillwall, suite.eastwall, suite.shower.cap, suite.shower.ceiling, suite.shower.middlebeam, suite.shower.leftbeam]
+  openings: [suite.shower.screen, suite.window, suite.screen.edge, suite.shower.glazing]
+  furniture: [suite.cistern, suite.toilet, suite.counter, suite.vanity, suite.ladder]
+  details: [suite.shower.head, suite.shower.hand, suite.shower.mixer, suite.shower.fitting, suite.cistern.flush, suite.cistern.plant, suite.brush, suite.basket, suite.hose.left, suite.hose.right, suite.hose.base, suite.shower.arm, suite.brush.handle, suite.shower.dial]
+  shell_landmarks: [0, 1]

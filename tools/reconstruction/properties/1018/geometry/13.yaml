@@ -95,3 +95,9 @@ parents:
 include:
   18: [bedroom.coverlet, bedroom.footboard, bedroom.rail]
   5: [bedroom.blindNear, bedroom.blindFar]
+stages:
+  shell: [p13.rafter3, bedroom.headwall, bedroom.floor, p13.return, bedroom.roof, p13.nearroof, p13.rafter1, p13.rafter2, p13.rafter4, p13.westSillWall, p13.westAbove, p13.westRear, p13.westNear]
+  openings: [bedroom.window, p13.jamb, p13.sill, p13.westTrim]
+  furniture: [bedroom.left, bedroom.right, bedroom.bed, bedroom.shelf, bedroom.bench, p13.cabinet]
+  details: [bedroom.fan, p13.ac, bedroom.blindFar, bedroom.blindNear, bedroom.lampL, bedroom.binR, bedroom.lampR, bedroom.rightPot, bedroom.coverlet, bedroom.hat, bedroom.plant, bedroom.throw, bedroom.pillows, bedroom.rightPillow, bedroom.centrePillow, bedroom.accent, p13.smallpot, p13.diffuser, p13.books, p13.vent]
+  shell_landmarks: []

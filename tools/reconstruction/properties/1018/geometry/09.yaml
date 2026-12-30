@@ -109,3 +109,9 @@ parents:
   porch.f4: porch.fartrim
   porch.f5: porch.fartrim
   porch.f6: porch.fartrim
+stages:
+  shell: [porch.returnwall, porch.roof, porch.floor, porch.approach, porch.gravel, porch.boundarywall, porch.leftwall, porch.rightwall, porch.sillwall, porch.pier1, porch.pier2, porch.pier3, porch.fascia, porch.sidefascia, porch.frontfascia, porch.frontroof]
+  openings: [porch.trim, entry.door, porch.near, porch.neartrim, porch.far, porch.fartrim, porch.skirting, porch.drain, porch.lintel, porch.windowheader, porch.security, porch.baseboard, porch.n1, porch.n2, porch.n3, porch.n4, porch.n5, porch.n6, porch.f1, porch.f2, porch.f3, porch.f4, porch.f5, porch.f6]
+  furniture: []
+  details: [entry.pull, entry.lock, porch.mat, porch.sconce, porch.whiteplant, porch.planter, porch.darkplant, porch.tree1, porch.tree2]
+  shell_landmarks: [6]

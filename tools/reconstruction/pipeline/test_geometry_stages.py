@@ -1,0 +1,119 @@
+"""Structural gates, per-piece ownership and checkpoint isolation."""
+
+import tempfile
+import unittest
+from copy import deepcopy
+from pathlib import Path
+from unittest.mock import patch
+
+from geometry_first import independent, run
+from geometry_quality import physical_errors
+from geometry_stages import assess, require_previous, seal
+from object_agent import PHASES, Coordinator, activate, observations
+
+
+class Stages(unittest.TestCase):
+    def test_all_inventory_has_one_owner(self):
+        identities = set()
+        for i in range(1, 15):
+            seed = observations(i)
+            view = {}
+            for phase in PHASES:
+                earlier = deepcopy(view.get("objects", {}))
+                view = activate(seed, view, phase)
+                agents = Coordinator(view).agents
+                self.assertEqual(
+                    {a.key for a in agents}, set(view["objects"]) - set(earlier)
+                )
+                self.assertEqual({k: view["objects"][k] for k in earlier}, earlier)
+                for a in agents:
+                    self.assertNotIn(a.mark["agent"], identities)
+                    identities.add(a.mark["agent"])
+                    kind = view["objects"][a.key][0]
+                    if kind in ("door", "window", "frame") or ".step" in a.key:
+                        self.assertEqual(phase, "openings")
+                    if (
+                        kind == "roof"
+                        or a.key.startswith("pool.")
+                        and ".step" not in a.key
+                    ):
+                        self.assertEqual(phase, "shell")
+            self.assertEqual(set(view["objects"]), set(seed["objects"]))
+            self.assertEqual(view["marks"], seed["marks"])
+
+    def test_coordinator_cannot_move_a_second_object(self):
+        v = activate(observations(7), {}, "openings")
+        c = Coordinator(v)
+        a = next(a for a in c.agents if a.key == "entry.door")
+        original = deepcopy(v["objects"])
+        c.accept(a, 3)
+        self.assertGreater(a.mark["history"][-1]["trials"], 0)
+        for key, row in v["objects"].items():
+            if key != a.key:
+                self.assertEqual(row, original[key])
+        with self.assertRaises(ValueError):
+            c.accept(a, 5)
+
+    def test_shell_gate_precedes_cache_and_review_is_piece_specific(self):
+        with tempfile.TemporaryDirectory() as path:
+            folder = Path(path)
+            view = independent(4, 2, folder)
+            self.assertNotIn("dining.table", view["objects"])
+            self.assertNotIn("entry.door", view["objects"])
+            self.assertTrue(
+                all(
+                    [h["round"] for h in m["history"]] == [1, 2]
+                    for m in view["marks"]
+                    if m.get("id")
+                )
+            )
+            with self.assertRaises(ValueError):
+                independent(4, 3, folder, view)
+            jobs = {m["agent"]: {"flags": []} for m in view["marks"] if m.get("id")}
+            answer = {
+                "decision": "pass",
+                "reviewer": "test",
+                "evidence": "Synthetic fixture",
+            }
+            packet = {"token": "current", "jobs": dict.fromkeys(jobs, answer)}
+            self.assertEqual(assess(view, jobs, "stale", packet), len(jobs))
+            key = next(iter(jobs))
+            del packet["jobs"][key]
+            self.assertEqual(assess(view, jobs, "current", packet), 1)
+            packet["jobs"][key] = answer
+            jobs[key]["flags"] = ["No overlap"]
+            self.assertEqual(assess(view, jobs, "current", packet), 1)
+            jobs[key]["flags"] = []
+            self.assertEqual(assess(view, jobs, "current", packet), 0)
+            require_previous(view, "openings", 4)
+            view["objects"]["main.floor"][1] += 0.15
+            self.assertIn("main.floor", physical_errors(view["objects"]))
+            with self.assertRaises(ValueError):
+                independent(4, 3, folder, view)
+
+    def test_order_and_early_stop(self):
+        with (
+            patch("geometry_first.independent", return_value={}) as step,
+            patch("geometry_stages.check_stage", return_value={"status": "blocked"}),
+        ):
+            self.assertEqual(run()["status"], "blocked")
+            self.assertEqual([call.args[1] for call in step.call_args_list], [2] * 14)
+
+    def test_synthetic_four_layer_resume(self):
+        seed = observations(4)
+        keep = {"main.floor", "entry.door", "dining.table", "dining.south"}
+        seed["objects"] = {k: v for k, v in seed["objects"].items() if k in keep}
+        seed["marks"] = [m for m in seed["marks"] if m.get("id") in keep]
+        seed["parents"] = {}
+        with (
+            tempfile.TemporaryDirectory() as temp,
+            patch("geometry_first.observations", side_effect=lambda _: deepcopy(seed)),
+        ):
+            view = {}
+            for phase, rounds in PHASES.items():
+                view = independent(4, rounds[-1], Path(temp), view)
+                if phase != "details":
+                    view.setdefault("accepted", {})[phase] = seal(view, phase)
+                self.assertEqual(view["phase"], phase)
+            view = independent(4, 7, Path(temp), view)
+            require_previous(view, "merge", 4)

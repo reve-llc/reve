@@ -61,7 +61,11 @@ def scene(lock, i):
 def reconcile(views):
     if set(views) != set(range(1, 15)) or any(v["round"] != 7 for v in views.values()):
         raise ValueError("All 14 independent reviews required")
+    from geometry_stages import require_previous
     from merge_trials import compare_trials, losses
+
+    for i, view in views.items():
+        require_previous(view, "merge", i)
 
     reference = {
         i: {m["number"]: m["history"][-1] for m in v["marks"] if m["original"]}

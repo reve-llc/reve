@@ -97,3 +97,9 @@ parents:
   suite.shelfBasket: suite.bottomShelf
 include:
   8: [suite.bottomShelf, suite.nearPanel, suite.farPanel, suite.middlePanel, suite.binNear, suite.binFar, suite.shelfBasket, suite.fold1, suite.fold2, suite.fold3, suite.fold4, suite.fold5, suite.fold6]
+stages:
+  shell: [suite.eastwall, suite.farwall, suite.floor, suite.divider, suite.shower.sillwall, suite.shower.ceiling]
+  openings: [suite.door, suite.window, suite.skirting, suite.lintel]
+  furniture: [suite.counter, suite.vanity, suite.ladder, suite.bottomShelf, suite.nearPanel, suite.farPanel, suite.middlePanel]
+  details: [suite.mirrorNear, suite.mirrorFar, suite.basinNear, suite.basinFar, suite.tapNear, suite.tapFar, suite.handTowel, suite.orchid, suite.underBasket, suite.basket, suite.foliage, suite.mat, suite.lever, suite.whiteTowel, suite.yellowTowel, suite.fold1, suite.fold2, suite.fold3, suite.fold4, suite.fold5, suite.fold6, suite.soap, suite.cup, suite.binNear, suite.binFar, suite.shelfBasket, suite.outlet]
+  shell_landmarks: []

@@ -19,7 +19,7 @@ def primitives():
     import {primitives} from './studio/geometry-first/shapes.js';
     const data = {};
     for (const [key, g] of Object.entries(primitives(T))) {
-      data[key] = Array.from(g.toNonIndexed().attributes.position.array);
+      data[key] = Array.from((g.index ? g.toNonIndexed() : g).attributes.position.array);
     }
     console.log(JSON.stringify(data));"""
     result = json.loads(

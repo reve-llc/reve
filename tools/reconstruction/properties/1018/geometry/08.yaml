@@ -167,3 +167,9 @@ include:
   12: [kitchen.ovenface]
   34: [p04.frontbeam]
   14: [kitchen.return]
+stages:
+  shell: [kitchen.rear, dining.wall, kitchen.pier, main.floor, main.roof1, main.roof2, kitchen.rafter1, kitchen.rafter2, kitchen.rafter3, kitchen.rafter4, kitchen.rafter5, kitchen.rafter6, kitchen.rafter7, dining.rear, kitchen.east, kitchen.passage.floor, kitchen.gable, dining.gable, kitchen.crossbeam]
+  openings: [kitchen.passage, kitchen.passage.edge, dining.skirting]
+  furniture: [kitchen.island, kitchen.top, kitchen.island.end, kitchen.fridge, kitchen.oven, kitchen.counter, kitchen.shelf, dining.table, dining.hutch, dining.plants, kitchen.return, kitchen.island.left]
+  details: [kitchen.hob, kitchen.stool3, kitchen.stool2, kitchen.stool1, kitchen.fridge.upper, kitchen.fridge.lower, kitchen.ovenface, dining.runner, dining.bowl, dining.north, dining.east, dining.south, dining.west, dining.microwave, dining.print1, dining.print2, dining.print3, kitchen.fan, dining.curtain.south, dining.curtain.front, dining.curtain.north, kitchen.sink, kitchen.tap, kitchen.jar1, kitchen.jar2, kitchen.herb, kitchen.vine, kitchen.book, kitchen.utensils, kitchen.jar3, kitchen.jar4, kitchen.espresso, kitchen.mixer, kitchen.kettle, dining.pot1, dining.pot2, dining.pot3, dining.pot4, dining.basket, dining.switch]
+  shell_landmarks: [4, 5, 6]

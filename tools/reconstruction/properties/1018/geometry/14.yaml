@@ -120,3 +120,9 @@ parents:
   bathC.soap: bathC.counter
   bathC.lotion: bathC.counter
   bathC.jar: bathC.counter
+stages:
+  shell: [bathC.floor, bathC.tileW, bathC.tileE, bathC.tileBase, bathC.tileHead, bathC.rearWall, bathC.eastWall, bathC.westWall, bathC.ceiling, bathC.beamE, bathC.beamW]
+  openings: [bathC.screen, bathC.rail, bathC.window, bathC.pane, bathC.sill]
+  furniture: [bathC.vanity, bathC.counter, bathC.toilet, bathC.cubbies, bathC.cistern, bathC.cap, bathC.plinth]
+  details: [bathC.blind, bathC.mirror, bathC.basinNear, bathC.basinFar, bathC.tapNear, bathC.tapFar, bathC.showerHead, bathC.flush, bathC.plant, bathC.bin, bathC.switch, bathC.diffuser, bathC.reed1, bathC.reed2, bathC.reed3, bathC.perfume, bathC.bottle, bathC.spray, bathC.soap, bathC.lotion, bathC.jar, bathC.arm]
+  shell_landmarks: []

@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Villa Jambo · Stage review</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="comparison.css" />
+    <style>
+      #phase {
+        background: #eceade;
+        border-radius: 8px;
+        padding: 10px 14px;
+      }
+      #stats {
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 12px;
+      }
+      #agent {
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+      #review {
+        max-width: 100%;
+        flex: 1 1 260px;
+      }
+      #piece {
+        max-width: 100%;
+      }
+      figure {
+        cursor: default;
+      }
+      svg polygon {
+        stroke-width: 1.1;
+        fill-opacity: 0.23;
+        stroke-linejoin: round;
+      }
+      #counts {
+        color: #884720;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <small>Inspection studio &nbsp; / &nbsp; 1018</small>
+        <h1>Villa Jambo</h1>
+      </div>
+      <span id="phase"></span>
+    </header>
+    <main>
+      <nav id="film" aria-label="Photos"></nav>
+      <div class="bar">
+        <h2 id="heading">Loading…</h2>
+        <div class="tools">
+          <span id="counts"></span
+          ><label><input id="highlight" type="checkbox" /> Show piece</label>
+        </div>
+      </div>
+      <section id="panes">
+        <figure>
+          <img alt="Source photograph" /><svg
+            viewBox="0 0 400 300"
+            preserveAspectRatio="none"
+          ></svg>
+          <figcaption>Original</figcaption>
+        </figure>
+        <figure>
+          <img alt="Stage render" /><svg
+            viewBox="0 0 400 300"
+            preserveAspectRatio="none"
+          ></svg>
+          <figcaption id="caption"></figcaption>
+        </figure>
+      </section>
+      <div class="bar" id="stats">
+        <select id="piece" aria-label="Piece agent"></select
+        ><button id="next">Next issue →</button>
+      </div>
+      <div id="review">
+        <small>Assigned agent</small>
+        <div id="agent"></div>
+        <p id="evidence"></p>
+        <p id="history"></p>
+        <p id="shape"></p>
+      </div>
+    </main>
+    <script type="module">
+      const $ = (s) => document.querySelector(s);
+      const data = await (await fetch("stages.json")).json();
+      const names = {
+        shell: "1 / Structural shell",
+        openings: "2 / Openings and stairs",
+        furniture: "3 / Large furniture",
+      };
+      const stage = data[4].phase;
+      $("#phase").textContent =
+        names[stage] +
+        (Object.values(data).some((v) => v.blocked)
+          ? " · Review required"
+          : " · Verified");
+      $("#caption").textContent = names[stage];
+      let jobs;
+      const unresolved = (j) => j.decision !== "pass" || j.flags.length;
+      const flagged = (j) => j.flags.length > 0 || j.decision === "revise";
+      function display() {
+        const record = jobs[$("#piece").selectedIndex];
+        $("#review").hidden = !record;
+        $("#highlight").disabled = !record;
+        const svgs = document.querySelectorAll("svg");
+        svgs.forEach((svg) => svg.replaceChildren());
+        if (!record) return;
+        const [id, j] = record;
+        $("#agent").textContent = id;
+        $("#evidence").textContent = [
+          ...j.flags,
+          ...(j.decision === "pending"
+            ? []
+            : [j.decision === "pass" ? "Reviewed" : "Needs revision"]),
+          j.evidence || "Visual review pending",
+          j.scores
+            ? "Source coverage " +
+              Math.round(100 * j.scores.coverage) +
+              "% · IoU " +
+              j.scores.iou
+            : "Inferred · no individual outline",
+        ].join(" · ");
+        $("#history").textContent = j.history
+          .map(
+            (h) =>
+              "Round " +
+              h.round +
+              " · " +
+              h.trials +
+              " proposals · " +
+              h.decision,
+          )
+          .join("   /   ");
+        $("#shape").textContent =
+          "Width × height × depth   " +
+          j.geometry
+            .slice(4, 7)
+            .map((n) => n.toFixed(2))
+            .join(" × ") +
+          " m";
+        if (!$("#highlight").checked) return;
+        function polygon(svg, pts, color) {
+          if (!pts.length) return;
+          const p = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "polygon",
+          );
+          p.setAttribute("points", pts.join(" "));
+          p.setAttribute("fill", color);
+          p.setAttribute("stroke", color);
+          svg.append(p);
+        }
+        const [a, b, c, d] = j.outline;
+        const reference =
+          j.outline.length === 4 ? [a, b, c, b, c, d, a, d] : j.outline;
+        polygon(svgs[0], reference, "#068662");
+        for (const pts of j.visible) polygon(svgs[1], pts, "#dd640f");
+      }
+      function show(v) {
+        jobs = Object.entries(v.jobs);
+        $("#heading").textContent =
+          String(v.photo).padStart(2, "0") + " / " + v.room;
+        $("#counts").textContent =
+          jobs.length +
+          " agents · " +
+          jobs.filter(([, j]) => flagged(j)).length +
+          " flagged · " +
+          jobs.filter(([, j]) => j.decision === "pending").length +
+          " pending";
+        document
+          .querySelectorAll("#film button")
+          .forEach((b) => b.setAttribute("aria-pressed", b.value == v.photo));
+        document.querySelectorAll("figure img").forEach((img, n) => {
+          img.onload = () => {
+            const ratio = img.naturalWidth / img.naturalHeight;
+            img.parentElement.style.cssText =
+              "aspect-ratio:" + ratio + ";width:min(100%," + 61 * ratio + "vh)";
+          };
+          img.src = (n ? "independent" : "photo") + "-" + v.photo + ".webp";
+        });
+        $("#piece").replaceChildren(
+          ...jobs.map(
+            ([id, j]) =>
+              new Option(
+                (flagged(j) ? "! " : "") + j.number + " · " + j.name,
+                id,
+              ),
+          ),
+        );
+        $("#next").disabled = !v.blocked;
+        display();
+      }
+      for (const v of Object.values(data)) {
+        const b = document.createElement("button");
+        b.value = v.photo;
+        b.ariaLabel = "Photo " + v.photo;
+        b.style.backgroundImage = "url(photo-" + v.photo + ".webp)";
+        b.innerHTML = "<span>" + String(v.photo).padStart(2, "0") + "</span>";
+        b.onclick = () => show(v);
+        $("#film").append(b);
+      }
+      $("#piece").onchange = () => {
+        $("#highlight").checked = true;
+        display();
+      };
+      $("#highlight").onchange = display;
+      $("#next").onclick = () => {
+        const queue = jobs
+          .filter(([, j]) => unresolved(j))
+          .sort((a, b) => Number(flagged(b[1])) - Number(flagged(a[1])));
+        const next =
+          queue[
+            (queue.indexOf(jobs[$("#piece").selectedIndex]) + 1) % queue.length
+          ];
+        $("#piece").value = next[0];
+        $("#piece").onchange();
+      };
+      show(data[4]);
+    </script>
+  </body>
+</html>

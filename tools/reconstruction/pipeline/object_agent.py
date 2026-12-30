@@ -7,6 +7,7 @@ import numpy as np
 import yaml
 from construction import parts
 from geometry import PROP, read
+from geometry_quality import physical_errors
 from metrics import angle, bbox, iou, photo, polygon
 from perspective import initial, intersect, rays, rotation
 from photo_reviews import validate_polygon
@@ -14,6 +15,7 @@ from solid import Camera
 
 ROOT = PROP / "geometry"
 GRID = (180, 240)
+PHASES = {"shell": (1, 2), "openings": (3, 4), "furniture": (5,), "details": (6,)}
 
 
 def observations(i):
@@ -57,9 +59,20 @@ def observations(i):
             objects[key] = args if len(args) == 9 else [*args, 0]
             m["keys"] = [key]
             m["id"] = key
+    phases = spec["stages"]
+    assignments = [(k, phase) for phase in PHASES for k in phases[phase]]
+    owners = dict(assignments)
+    if len(owners) != len(assignments) or objects.keys() != owners.keys():
+        raise ValueError(f"Every piece needs exactly one stage in photo {i}")
+    for child, parent in parents.items():
+        if PHASES[owners[child]] < PHASES[owners[parent]]:
+            raise ValueError(f"Support {parent} must precede {child}")
     for m in marks:
         if not set(m["keys"]) <= objects.keys():
             raise ValueError((i, m["keys"]))
+        m["phase"] = max(
+            (owners[k] for k in m["keys"]), key=PHASES.get, default="details"
+        )
         key = m.get("id")
         chain = []
         while key in parents:
@@ -74,6 +87,7 @@ def observations(i):
         )
     return {
         "photo": i,
+        "shell_landmarks": phases["shell_landmarks"],
         "pose": initial(spec["camera"]),
         "marks": marks,
         "objects": objects,
@@ -164,31 +178,24 @@ def masks_for(view, objects, camera):
         yield mask
 
 
-def stage(key, obj, parent):
-    kind, _, _, _, w, h, d, *_ = obj
-    if kind in ("beam", "roof", "window", "door", "frame", "curtain") or any(
-        t in key.lower()
-        for t in ("wall", "floor", "ceiling", "partition", "rafter", "threshold")
-    ):
-        return 1
-    if (
-        parent
-        or kind
-        in (
-            "chair",
-            "meshchair",
-            "stool",
-            "meshstool",
-            "lamp",
-            "plant",
-            "tap",
-            "pillow",
-            "cylinder",
-        )
-        or max(w, h, d) < 1
-    ):
-        return 5
-    return 3
+def activate(seed, previous, phase):
+    """Add one layer. Earlier fits remain fixed and later pieces do not exist yet."""
+    marks = [m for m in seed["marks"] if PHASES[m["phase"]] <= PHASES[phase]]
+    known = {m["number"]: m for m in previous.get("marks", [])}
+    marks = [known.get(m["number"], m) for m in marks]
+    keys = {m["id"] for m in marks if "id" in m}
+    parents = {k: p for k, p in seed["parents"].items() if k in keys}
+    fitted = previous.get("objects", {})
+    objects = {k: o for k, o in seed["objects"].items() if k in keys}
+    introduced = {k: p for k, p in parents.items() if k not in fitted}
+    for key in set(introduced.values()) & fitted.keys():
+        objects = moved(objects, introduced, key, fitted[key])
+    objects.update(fitted)
+    return (
+        seed
+        | previous
+        | {"objects": objects, "marks": marks, "parents": parents, "phase": phase}
+    )
 
 
 class ObjectAgent:
@@ -196,12 +203,71 @@ class ObjectAgent:
         self.mark = mark
         self.key = mark["id"]
         self.parent = view["parents"].get(self.key)
-        self.stage = stage(self.key, view["objects"][self.key], self.parent)
+        self.phase = mark["phase"]
+        self.rounds = PHASES[self.phase]
+        self.stage = self.rounds[0]
         self.ref = polygon(GRID, mark["outline"])
+        self.group = next(
+            (
+                m
+                for m in view["marks"]
+                if not mark["outline"] and self.key in m["keys"] and m["outline"]
+            ),
+            None,
+        )
+
+    def structure(self, view, obj, round_number):
+        # Seat exposed rafters on their own roof slope even when the source
+        # only has a group outline. Preserve the surveyed beam station.
+        if obj[0] == "beam" and abs(obj[8]) > 5 and "main.roof1" in view["objects"]:
+            roof = view["objects"].get("main.roof1" if obj[8] > 0 else "main.roof2")
+            if roof:
+                a = math.radians(roof[8])
+                y = (
+                    roof[2]
+                    + roof[5] / 2
+                    - (roof[5] + obj[5]) / 2 / math.cos(a)
+                    - obj[5] / 2
+                )
+                yield (
+                    "seat rafter",
+                    [obj[0], roof[1], y, obj[3], roof[4], *obj[5:8], roof[8]],
+                )
+                if self.ref.any():
+                    for dz in (-0.16, -0.08, 0.08, 0.16):
+                        trial = [
+                            obj[0],
+                            roof[1],
+                            y,
+                            obj[3] + dz,
+                            roof[4],
+                            *obj[5:8],
+                            roof[8],
+                        ]
+                        yield "station", trial
+                return
+        # Keep floor datums, thicknesses and pitch fixed. Revisit the piece
+        # at a finer resolution once neighbouring pieces have settled.
+        scale = 1 if round_number == self.stage else 0.4
+        # Without an individual polygon the agent tests the group or
+        # photo edges. Keep these searches local to the estimated surface.
+        if not self.ref.any() and not self.group:
+            scale *= 0.35
+        horizontal = obj[5] < min(obj[4], obj[6])
+        axes = [1, 3, 4, 6] if horizontal else [1, 3, 4, 5]
+        for axis in axes:
+            for sign in (-1, 1):
+                trial = obj.copy()
+                delta = 0.07 if axis < 4 else min(0.14, 0.045 * obj[axis])
+                trial[axis] += sign * delta * scale
+                yield ("x", "base", "z", "width", "height", "depth")[axis - 1], trial
 
     def propose(self, view, pred, round_number):
         obj = view["objects"][self.key]
         kind, x, y, z, w, h, d, yaw, roll = obj
+        if self.phase in ("shell", "openings"):
+            yield from self.structure(view, obj, round_number)
+            return
         if not self.ref.any() or not pred.any():
             return
         u, v, a, b = bbox(self.ref)
@@ -212,20 +278,9 @@ class ObjectAgent:
             and max(u + a, U + A) < GRID[1]
             and max(v + b, V + B) < GRID[0]
         )
-        if unclipped and self.stage != 1:
+        if unclipped:
             sx, sy = np.clip([a / A, b / B], 0.93, 1.07)
             yield "dimensions", [kind, x, y, z, w * sx, h * sy, d * sx, yaw, roll]
-        # Keep the sill, wall or threshold fixed while testing extents.
-        if (
-            unclipped
-            and self.stage == 1
-            and kind in ("panel", "door", "frame", "window", "beam", "roof")
-            and "floor" not in self.key
-        ):
-            sx, sy = np.clip([a / A, b / B], 0.97, 1.03)
-            yield "span", [kind, x, y, z, w * sx, h * sy, d, yaw, roll]
-        if self.stage == 1 and kind not in ("beam", "curtain", "window", "frame"):
-            return
         pose = view["pose"]
         H, W = photo(view["photo"]).shape[:2]
         ground = (
@@ -269,17 +324,42 @@ class Coordinator:
         self.camera = Camera(view["pose"], GRID, photo(view["photo"]).shape)
         self.masks = list(masks_for(view, view["objects"], self.camera))
         self.references = [polygon(GRID, m["outline"]) for m in view["marks"]]
-        self.agents = [ObjectAgent(view, m) for m in view["marks"] if "id" in m]
+        edges = cv.Canny(cv.resize(photo(view["photo"]), GRID[::-1]), 50, 120)
+        self.edge_distance = cv.distanceTransform(255 - edges, cv.DIST_L2, 3)
+        self.indices = {m["number"]: n for n, m in enumerate(view["marks"])}
+        self.agents = [
+            ObjectAgent(view, m)
+            for m in view["marks"]
+            if "id" in m and m["phase"] == view.get("phase", m["phase"])
+        ]
+
+    def alignment(self, mask):
+        edge = cv.morphologyEx(
+            mask.astype("uint8"), cv.MORPH_GRADIENT, np.ones((3, 3), "uint8")
+        )
+        edge[:2] = edge[-2:] = 0
+        edge[:, :2] = edge[:, -2:] = 0
+        distances = self.edge_distance[edge > 0]
+        return float(np.exp(-distances / 2).mean()) if len(distances) >= 10 else 0.0
 
     def accept(self, agent, round_number):
         v = self.view
-        idx = agent.mark["number"] - 1
+        if agent not in self.agents or round_number not in agent.rounds:
+            raise ValueError("Proposal from inactive piece")
+        idx = self.indices[agent.mark["number"]]
+        if agent.group:
+            idx = self.indices[agent.group["number"]]
+        reference = self.references[idx]
         pred = self.masks[idx]
-        before = measure(agent.ref, pred)
+        before = measure(reference, pred)
         best = before
+        alignment = self.alignment(pred)
         choice = "retained"
         current = v["objects"]
-        if round_number in (agent.stage, agent.stage + 1):
+        trials = 0
+        issues = physical_errors(current)
+        constrained = agent.phase in ("shell", "openings")
+        if agent.ref.any() or constrained:
             for change, proposal in agent.propose(v, pred, round_number):
                 # A transform update cannot replace the owner's construction.
                 # That would invalidate its attached component references.
@@ -289,10 +369,29 @@ class Coordinator:
                     or not np.all(np.isfinite(proposal[1:]))
                 ):
                     continue
-                candidate = moved(current, v["parents"], agent.key, proposal)
+                trials += 1
+                candidate = current | {agent.key: proposal}
+                if constrained and any(
+                    set(problems) - set(issues.get(k, []))
+                    for k, problems in physical_errors(candidate).items()
+                ):
+                    continue
                 masks = list(masks_for(v, candidate, self.camera))
-                trial = measure(agent.ref, masks[idx])
-                if (
+                trial = measure(reference, masks[idx])
+                if change == "seat rafter":
+                    if (
+                        proposal == current[agent.key]
+                        or trial["iou"] < before["iou"] - 0.025
+                    ):
+                        continue
+                elif not reference.any():
+                    # An inferred surface cannot gain credit by disappearing.
+                    if (
+                        masks[idx].sum() < 0.95 * pred.sum()
+                        or self.alignment(masks[idx]) <= alignment + 0.04
+                    ):
+                        continue
+                elif (
                     trial["iou"] <= best["iou"] + 0.002
                     or trial["edges"] < best["edges"] - 0.05
                 ):
@@ -313,9 +412,21 @@ class Coordinator:
                         break
                 else:
                     choice = change
-                    v["objects"] = candidate
-                    self.masks = masks
+                    selected = candidate, masks
                     best = trial
+                    alignment = self.alignment(masks[idx])
+        if choice != "retained":
+            v["objects"], self.masks = selected
+        elif not agent.ref.any():
+            choice = "inferred"
         agent.mark["history"].append(
-            dict(round=round_number, decision=choice, before=before["iou"], **best)
+            dict(
+                round=round_number,
+                decision=choice,
+                trials=trials,
+                alignment=round(alignment, 4),
+                target=agent.group["number"] if agent.group else agent.mark["number"],
+                before=before["iou"],
+                **best,
+            )
         )

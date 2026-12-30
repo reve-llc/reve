@@ -75,3 +75,9 @@ parents:
   p11.switch: bathB.leftwall
   p11.cord1: p11.lantern1
   p11.cord2: p11.lantern2
+stages:
+  shell: [p11.marblewall, bathB.floor, bathB.leftwall, p11.rafter1, p11.rafter2, p11.rafter3, p11.ceiling]
+  openings: [bathB.window, p11.sill, p11.reveal, p11.header]
+  furniture: [bathB.counter, bathB.toilet]
+  details: [p11.blind, p11.plant, p11.lantern1, p11.lantern2, p11.switch, bathB.mirror, p11.towel, p11.basket, bathB.basin, bathB.tap, p11.flush, p11.mat, p11.roll, p11.holder, p11.cord1, p11.cord2, p11.towel1, p11.towel2, p11.hem, p11.waste]
+  shell_landmarks: []

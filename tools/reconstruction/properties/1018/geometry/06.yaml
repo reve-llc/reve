@@ -87,3 +87,9 @@ parents:
   p06.basket: p06.shelf
   p06.towelTop: p06.towelBottom
   p06.towelBottom: p06.shelf
+stages:
+  shell: [p06.tiles, p06.leftwall, p06.woodRight, p06.vanityWall, p06.showerFloor, bathB.floor, p06.upperBack, p06.upperLeft, p06.upperRight]
+  openings: [p06.screen, p06.screenRail, p06.wallChannel]
+  furniture: [p06.counter, p06.shelf, p06.endPanel, p06.divider]
+  details: [p06.rainHead, p06.arm, p06.hose, p06.basin, p06.tap, p06.mirror, p06.handTowel, p06.soap, p06.basket, p06.highHook, p06.lowHook, p06.mixer, p06.handset, p06.valve, p06.towelTop, p06.towelBottom, p06.pump, p06.armPlate, p06.drain, p06.armElbow]
+  shell_landmarks: []

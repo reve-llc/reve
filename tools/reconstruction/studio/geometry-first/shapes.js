@@ -7,7 +7,18 @@ export function primitives(T) {
     vertices[i] = (Math.sign(x) * Math.abs(x) ** 0.36) / 2;
   }
   cushion.computeVertexNormals();
+  const profile = new T.Shape();
+  profile.moveTo(-0.5, -0.5);
+  profile.lineTo(0.5, -0.5);
+  profile.lineTo(-0.5, 0.5);
+  profile.closePath();
+  const gable = new T.ExtrudeGeometry(profile, {
+    depth: 1,
+    bevelEnabled: false,
+  });
+  gable.translate(0, 0, -0.5);
   return {
+    gable,
     cushion,
     // Revolve a continuous ceramic rim around the open bowl.
     bowl: new T.LatheGeometry(

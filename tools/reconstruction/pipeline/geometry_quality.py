@@ -145,6 +145,37 @@ def physical_errors(objects):
     for k, row in objects.items():
         if min(row[4:7]) <= 0 or not np.isfinite(row[1:]).all():
             flag(k, "Invalid dimensions or transform")
+    if {"main.roof1", "main.roof2"} <= objects.keys():
+        west, east = objects["main.roof1"], objects["main.roof2"]
+
+        def ridge(r, sign):
+            a = math.radians(r[8])
+            return np.array(
+                [
+                    r[1] + sign * r[4] * math.cos(a) / 2,
+                    r[2] + (r[5] + sign * r[4] * math.sin(a)) / 2,
+                ]
+            )
+
+        if np.linalg.norm(ridge(west, 1) - ridge(east, -1)) > 0.045:
+            flag("main.roof2", "Disconnected ridge")
+        if "main.floor" in objects:
+            floor = objects["main.floor"]
+            if (
+                abs(floor[1] - floor[4] / 2 - ridge(west, -1)[0]) > 0.04
+                or abs(floor[1] + floor[4] / 2 - ridge(east, 1)[0]) > 0.04
+                or abs(floor[3] - west[3]) + abs(floor[6] - west[6]) > 0.02
+            ):
+                flag("main.floor", "Floor edge moved off wall line")
+    if {"entry.benchwall", "entry.gable"} <= objects.keys():
+        wall, cap = objects["entry.benchwall"], objects["entry.gable"]
+        if (
+            abs(cap[2] - wall[2] - wall[5]) > 0.015
+            or abs(cap[3] - wall[3]) > 0.01
+            or cap[0] == "gable"
+            and (abs(cap[1] - wall[1]) > 0.01 or abs(cap[4] - wall[4]) > 0.01)
+        ):
+            flag("entry.gable", "Gap above partition")
     if "bedroom.bed" in objects:
         bed = objects["bedroom.bed"]
         for key in PILLOWS:

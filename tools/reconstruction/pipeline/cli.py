@@ -150,6 +150,10 @@ def main():
         if args.rounds != 10 and (args.require_verified or args.previous):
             parser.error("Visual comparison and verification require round 10")
         status = geometry_run(args.rounds)
+        if status and status.get("stage") and status["status"] == "blocked":
+            raise SystemExit(
+                f"Stopped at {status['stage']} · {status['blocked']} pieces need work · {status['folder']}"
+            )
         if args.previous:
             from geometry_studio import DEST
             from visual_review import previous_attempt
