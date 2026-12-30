@@ -533,9 +533,17 @@ try {
             /Before trimming.*2 cuts/,
           );
           await page.uncheck("#highlight");
+          await page.selectOption("#trace", {
+            label: "Measured edge · Exposed hip rafter 5",
+          });
+          assert.match(
+            await page.innerText("#traceNote"),
+            /8 matched samples.*horizontal difference 1 px/,
+          );
+          assert.equal(await page.locator("svg line").count(), 16);
           for (const [x, expected] of [
-            [4, "81 → 78"],
-            [240, "7 → 11"],
+            [4, "81 → 82"],
+            [240, "7 → 6"],
           ]) {
             await page.selectOption("#trace", { label: "Rafters at x = " + x });
             assert.ok((await page.innerText("#traceNote")).includes(expected));
@@ -581,6 +589,13 @@ try {
         }
         if (i === 4) {
           await page.selectOption("#trace", {
+            label: "! Office hip beam · end at Z -4.09 m · photo 07",
+          });
+          assert.match(
+            await page.innerText("#traceNote"),
+            /32.4 px apart in this view.*835.4 mm apart in 3D/,
+          );
+          await page.selectOption("#trace", {
             label: "Bench shoulder above office",
           });
           assert.equal(
@@ -598,7 +613,7 @@ try {
           const name = i === 4 ? "Entrance lintel beam" : "Entry crossbeam";
           const peer = i === 4 ? "07" : "04";
           await page.selectOption("#trace", {
-            label: "! " + name + " · end at Z 0.37 m · photo " + peer,
+            label: `! ${name} · end at Z ${i === 4 ? "0.37" : "0.36"} m · photo ${peer}`,
           });
           assert.match(
             await page.innerText("#traceNote"),
