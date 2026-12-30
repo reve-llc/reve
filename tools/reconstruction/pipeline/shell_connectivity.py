@@ -10,6 +10,7 @@ from roof_joints import (
     frame,
     full_depth_joint,
     hip_plane,
+    matching_miter,
     miter_plane,
     seated_face,
     section,
@@ -113,7 +114,7 @@ def trim_roofs(objects, hips, stops=(), seats=(), miters=()):
         ):
             raise ValueError(f"Invalid roof seat {member}, {roof}")
         add_cut(member, underside_plane(result[roof]).tolist(), result[member][0])
-    used = {member for member, _ in seats}
+    used = set()
     for a, b in miters:
         if a == b or any(
             k in used or k not in objects or objects[k][0] != "beam" for k in (a, b)
@@ -123,7 +124,10 @@ def trim_roofs(objects, hips, stops=(), seats=(), miters=()):
         plane = miter_plane(objects[a], objects[b])
         add_cut(a, plane.tolist(), "beam")
         add_cut(b, (-plane).tolist(), "beam")
-        if not contact(tuple(result[a]), tuple(result[b]))[0]:
+        if (
+            not matching_miter(result[a], [result[b]])
+            or not contact(tuple(result[a]), tuple(result[b]))[0]
+        ):
             raise ValueError(f"No common beam face at {a}, {b}")
     for member, roof in seats:
         if not seated_face(result[member], result[roof]):

@@ -135,18 +135,18 @@ try {
             );
           assert.deepEqual(rows, [200, 199]);
           await page.selectOption("#trace", {
-            label: "Third rafter under east slope",
+            label: "Short east rafter above header",
           });
           assert.match(
             await page.innerText("#traceNote"),
-            /Inferred 3D contact.*Render x = 345/,
+            /Inferred 3D contact.*Render x = 336/,
           );
           await page.selectOption("#trace", {
             label: "Crossbeam below short rafter",
           });
           assert.match(
             await page.innerText("#traceNote"),
-            /Inferred 3D seat.*Render y = 178/,
+            /Inferred 3D seat.*Render y = 180/,
           );
           const seatLines = await page
             .locator("svg line")
@@ -163,6 +163,16 @@ try {
             [true, false],
             [false, true],
           ]);
+          await page.selectOption("#trace", { label: "Header above the oven" });
+          assert.match(
+            await page.innerText("#traceNote"),
+            /9887 of 9887 pixels/,
+          );
+          assert.equal(
+            await page.innerText("#agent"),
+            "photo-08/kitchen.crossbeam",
+          );
+          assert.equal(await page.locator("svg line").count(), 28);
           await page.selectOption("#trace", { label: "All beam joins" });
           assert.equal(await page.locator("svg line").count(), 14);
           await page.uncheck("#zoom");

@@ -162,6 +162,7 @@ def piece_token(token, context):
         "roof_crossings",
         "disputed_view",
         "beam_trace",
+        "beam_faces",
         "beam_joins",
         "flags",
     ):
@@ -269,6 +270,8 @@ def request(view, jobs, target, last_rejection):
                 for p in packet["wall_tops"]
                 if p["line"][0][0] <= right and p["line"][1][0] >= left
             ]
+    if faces := [f for f in view.get("beam_faces", []) if not target or target in f[1]]:
+        packet["beam_faces"] = faces
     if floors := [
         row for row in view.get("floor_edges", []) if not target or target in row[1:3]
     ]:
@@ -324,6 +327,9 @@ Rafter_bearings lists [rafter,highSupport,lowSupport]. Even when the top touches
 ceiling, check the midpoint of each end of the underside against that support. Check
 that neither end face is exposed. For a beam with a vertical cut plane, check the end
 at the miter where the underside intersects the cut. Ignore stock beyond this plane.
+Beam_faces rows [label,allowedIDs,[[x,top,bottom],...]] mark the visible face
+and its foreground rafters. Check for gaps across the full band between columns.
+A beam can touch both supports yet show a rear rafter or wall through its face.
 Beam_joins rows [label,y,minX,maxX,leftID,rightID] require an adjacent visible transition.
 An inferred_seat row reads vertically [label,x,minY,maxY,rafter,support,inferred_seat].
 Check the lower end of the rafter underside inside the support and the direct visible
@@ -359,6 +365,7 @@ PROMPT = """Inspect the ORIGINAL PHOTO first, then the current neutral 3D render
 the attached images and JSON. Any photos after the render are reference views of the
 same room. Use these to verify continuity, depth and occlusion. Only image 1 defines the view. No tools or files. The model is a hypothesis. Challenge the existence,
 identity, orientation, location and size of every assigned piece against the photograph.
+Check the full area of every Beam_faces band for visible gaps behind the front rafters.
 Check raised landings as separate floor slabs. Floor_edges gives [label,upper,lower,
 topTolerance,footTolerance,points]. Each native [x,yTop,yFoot] must show the upper floor,
 its vertical face and the lower floor in order. Verify full flush support.

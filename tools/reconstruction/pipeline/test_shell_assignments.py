@@ -207,6 +207,14 @@ class Assignments(unittest.TestCase):
         packet["inventory"]["low"][0][3] += 0.13
         self.assertFalse(truss_bearings(packet))
 
+    def test_widening_the_header_survey_invalidates_its_review(self):
+        columns = [[120, 170, 185], [180, 160, 181]]
+        packet = {"beam_faces": [["Header", ["beam", "rafter"], columns]]}
+        current = piece_token("photo", packet)
+        self.assertNotEqual(current, "photo")
+        columns[0][1] -= 5
+        self.assertNotEqual(piece_token("photo", packet), current)
+
     def test_named_edge_change_invalidates_the_beam_review(self):
         packet = {
             "beam_trace": {

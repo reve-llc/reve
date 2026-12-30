@@ -277,6 +277,26 @@
             joins.flatMap((g) => g.rendered),
           );
         }
+        for (const [name, face] of Object.entries(v.coverage.beamFaces ?? {})) {
+          const outline = [
+            ...face.columns.map(([x, y]) => [x, y]),
+            ...face.columns.map(([x, , y]) => [x, y]).reverse(),
+          ];
+          add(
+            name,
+            outline.map((point, i) => [
+              point,
+              outline[(i + 1) % outline.length],
+            ]),
+            face.pixels -
+              face.wrong +
+              " of " +
+              face.pixels +
+              " pixels show the header or front rafters · Hidden joints are inferred",
+            face.wrong > 0,
+          );
+          guides.at(-1).owner = face.owners[0];
+        }
         for (const comparison of s.edgeComparisons ?? []) {
           const ref = String(comparison.photo).padStart(2, "0");
           const piece = Object.values(v.jobs).find(

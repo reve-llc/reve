@@ -119,19 +119,27 @@ def miter_plane(a, b):
 
 
 def matching_miter(row, beams):
-    """Require the other half of this exact cut, even after an independent edit."""
+    """An end cut needs its own mate, independent of any overhead seats."""
+    ends = [p for p in cuts(row) if abs(p[1]) < TOL]
+    if len(ends) != 1:
+        return False
+    plane = ends[0]
     for other in beams:
-        if (
-            other[0] != "beam"
-            or len(other) != 13
-            or not np.allclose(other[9:], -np.array(row[9:]), atol=TOL, rtol=0)
+        if other[0] != "beam" or not np.any(
+            np.all(abs(cuts(other) + plane) <= TOL, axis=1)
         ):
             continue
         try:
             expected = miter_plane(row, other)
         except ValueError:
             continue
-        if np.allclose(expected, row[9:], atol=TOL, rtol=0):
+        if not np.allclose(expected, plane, atol=TOL, rtol=0):
+            continue
+        # Identical stock can be cut back to different heights. Compare
+        # the finished centres on the seam, even when both seats are valid.
+        a = np.sign(frame(row)[1][0] @ plane[:3])
+        b = -np.sign(frame(other)[1][0] @ plane[:3])
+        if np.linalg.norm(beam_end(row, a) - beam_end(other, b)) <= 1e-6:
             return True
     return False
 
@@ -146,13 +154,27 @@ def miter_cut(row, sign):
 
 
 def beam_end(row, sign, *, underside=False):
-    """Intersect the beam centreline or underside with its finished end."""
+    """Centre of the finished end or midpoint of its lower edge."""
     centre, axes = frame(row)
-    point = centre - axes[1] * row[5] / 2 if underside else centre
+    point = centre - axes[1] * row[5] / 2
+    up = axes[1].copy()
     plane = miter_cut(row, sign)
     if plane is None:
-        return point + sign * axes[0] * row[4] / 2
-    return point - axes[0] * ((point @ plane[:3] + plane[3]) / (axes[0] @ plane[:3]))
+        point += sign * axes[0] * row[4] / 2
+    else:
+        along = axes[0] / (axes[0] @ plane[:3])
+        point -= along * (point @ plane[:3] + plane[3])
+        up -= along * (up @ plane[:3])
+    if underside:
+        return point
+    # At the miter this follows the vertical seam. At a square end it
+    # follows the end face. The stock centre can be above the finished roof.
+    depth = row[5]
+    for cut in cuts(row):
+        rate = up @ cut[:3]
+        if rate > TOL:
+            depth = min(depth, -(point @ cut[:3] + cut[3]) / rate)
+    return point + up * depth / 2
 
 
 def retained(row, points, tolerance=TOL):
@@ -240,7 +262,10 @@ def seated_face(row, roof, tolerance=1e-6):
     except ValueError:
         return False
     bottom = (vertices - centre) @ axes[1] <= -row[5] / 2 + tolerance
+    # A vertical end cut can touch the underside. Only roof planes
+    # can establish a seat or replace the untrimmed top of the stock.
     planes = cuts(row)
+    planes = planes[planes[:, 1] > TOL]
     distances = vertices @ planes[:, :3].T + planes[:, 3]
     if (
         bottom.sum() != 4

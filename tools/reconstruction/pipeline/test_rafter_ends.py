@@ -164,11 +164,15 @@ class KitchenJoints(unittest.TestCase):
         self.assertIn(f"{k} high end", [r["label"] for r in c["profileErrors"]])
 
     def test_miter_is_flush_and_checked_at_finished_face(self):
-        from roof_joints import beam_end, cuts
+        from roof_joints import beam_end, miter_cut, seated_face
         from shell_connectivity import contact
 
         a, b = (self.objects[k] for k in (self.cross, self.tie))
-        np.testing.assert_allclose(cuts(a), -cuts(b))
+        plane = miter_cut(a, -1)
+        np.testing.assert_allclose(plane, -miter_cut(b, 1))
+        for row in (a, b):
+            self.assertTrue(seated_face(row, self.objects["main.roof2"]))
+        self.assertTrue(seated_face(b, self.objects["p08.hip"]))
         for bottom in (False, True):
             np.testing.assert_allclose(
                 beam_end(a, -1, underside=bottom),
@@ -181,7 +185,6 @@ class KitchenJoints(unittest.TestCase):
         self.assertEqual(gap, 0)
         camera, _, _ = render_shell(self.view)
         mesh = triangles(tuple(a))
-        plane = cuts(a)[0]
         face = np.all(abs(mesh @ plane[:3] + plane[3]) < 1e-5, axis=1)
         camera.hits[0, 0] = (
             camera.ends[self.cross] - len(mesh) + np.flatnonzero(face)[0]
@@ -189,11 +192,24 @@ class KitchenJoints(unittest.TestCase):
         errors, _ = rafter_ends(camera, self.view)
         self.assertEqual([e["label"] for e in errors], [f"{self.cross} high end"])
 
+    def test_shallow_cut_on_one_side_leaves_a_step_at_the_miter(self):
+        from roof_joints import cuts, matching_miter
+        from shell_connectivity import contact
+
+        cross, tie = (self.objects[k].copy() for k in (self.cross, self.tie))
+        # The end planes still coincide, but one roof seat is 2 cm lower.
+        index = next(i for i, plane in enumerate(cuts(cross)) if plane[1] > 0)
+        cross[12 + 4 * index] += 0.02
+        self.assertTrue(contact(tuple(cross), tuple(tie))[0])
+        self.assertFalse(matching_miter(cross, [tie]))
+        self.assertFalse(matching_miter(tie, [cross]))
+
     def test_miter_cannot_survive_a_moved_or_shortened_beam(self):
         from geometry_quality import physical_errors
         from shell_connectivity import trim_roofs
 
-        for dimension, delta in [(2, 0.04), (4, -0.15), (6, 0.01)]:
+        # Remove enough stock to uncover the joint despite the miter overrun.
+        for dimension, delta in [(2, 0.04), (4, -0.4), (6, 0.01)]:
             with self.subTest(dimension=dimension):
                 objs = {k: self.objects[k].copy() for k in (self.cross, self.tie)}
                 objs[self.cross][dimension] += delta

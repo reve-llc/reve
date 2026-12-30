@@ -52,6 +52,9 @@ For rafter_bearings [rafter,highSupport,lowSupport], seat both underside endpoin
 in the named members. No end face should be visible, including through small gaps.
 For beam_miters, fit the named pair on one vertical bisector with matching width and
 vertical depth. Use the cut face as the end when checking both contacts.
+For beam_faces [label,allowedIDs,[[x,top,bottom],...]], check the entire band
+between columns. Fit the face behind the front rafters. A mitered member can also
+have roof seats. Preserve its lower edge and trim its top against the finite roof.
 For beam_traces [owner,tolerance,points], use that exact timber ID. Its lower exposed
 edge must be visible at every [x,y] within the vertical tolerance.
 Each wall_tops guide gives visible image endpoints and their XYZ intersections with the
@@ -106,6 +109,7 @@ def build(view, source, directory, mode, workers):
         "wall_runs": view["wall_runs"],
         "beam_edges": view.get("beam_edges", []),
         "floor_edges": view.get("floor_edges", []),
+        "beam_faces": view.get("beam_faces", []),
         "beam_joins": view.get("beam_joins", []),
         "rafter_bearings": view.get("rafter_bearings", []),
         "beam_miters": view.get("beam_miters", []),
@@ -210,6 +214,7 @@ def build(view, source, directory, mode, workers):
         "photo_constraints": view.get("photo_constraints", []),
         "beam_edges": view.get("beam_edges", []),
         "floor_edges": view.get("floor_edges", []),
+        "beam_faces": view.get("beam_faces", []),
         "beam_joins": view.get("beam_joins", []),
         "rafter_bearings": view.get("rafter_bearings", []),
         "beam_miters": view.get("beam_miters", []),

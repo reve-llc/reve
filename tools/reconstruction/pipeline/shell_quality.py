@@ -739,6 +739,59 @@ def beam_joins(ids, view):
     return errors, measured
 
 
+def beam_faces(ids, view):
+    """Check the whole photographed band, even between measured edge points."""
+    errors, measured = [], {}
+    height, width = ids.shape
+    beams = {
+        k: i for i, (k, r) in enumerate(view["objects"].items(), 1) if r[0] == "beam"
+    }
+    for label, owners, columns in view.get("beam_faces", []):
+        if (
+            label in measured
+            or not owners
+            or len(set(owners)) != len(owners)
+            or len(columns) < 2
+            or any(len(c) != 3 or any(type(x) is not int for x in c) for c in columns)
+        ):
+            raise ValueError(f"Invalid beam face {label}")
+        xs, top, base = np.array(columns).T
+        if (
+            xs[0] < 0
+            or xs[-1] >= width
+            or np.any(np.diff(xs) <= 0)
+            or top.min() < 0
+            or base.max() >= height
+            or np.any(top > base)
+        ):
+            raise ValueError(f"Invalid beam face {label}")
+        x = np.arange(xs[0], xs[-1] + 1)
+        y = np.arange(top.min(), base.max() + 1)[:, None]
+        inside = (y >= np.interp(x, xs, top)) & (y <= np.interp(x, xs, base))
+        hits = ids[y, x]
+        wrong = inside & ~np.isin(hits, [beams[k] for k in owners if k in beams])
+        count = int(wrong.sum())
+        measured[label] = {
+            "owners": owners,
+            "columns": columns,
+            "pixels": int(inside.sum()),
+            "wrong": count,
+        }
+        if count:
+            iy, ix = np.argwhere(wrong)[0]
+            owner = int(hits[iy, ix])
+            errors.append(
+                {
+                    "label": label,
+                    "pixels": count,
+                    "first": [int(x[ix]), int(y[iy, 0])],
+                    "expected": owners,
+                    "observed": list(view["objects"])[owner - 1] if owner else "empty",
+                }
+            )
+    return errors, measured
+
+
 def beam_traces(ids, view):
     """A particular timber must provide every lower edge through an overlap."""
     numbers = {
@@ -1047,6 +1100,7 @@ def inspect_shell(view):
     floor_errors, landings = floor_edges(camera, view)
     end_errors, bearings = rafter_ends(camera, view)
     join_errors, joins = beam_joins(ids, view)
+    face_errors, faces = beam_faces(ids, view)
     owner_errors, measured_edges = beam_traces(ids, view)
     trace_errors, traces = shared_profiles(ids, view)
     survey_errors = camera_errors(view)
@@ -1061,6 +1115,7 @@ def inspect_shell(view):
         "regions": stats[1:].tolist(),
         "profileErrors": wall_profile(camera, view, ids)
         + beam_errors
+        + face_errors
         + owner_errors
         + floor_errors
         + end_errors
@@ -1069,6 +1124,7 @@ def inspect_shell(view):
         **({"floorEdges": landings} if landings else {}),
         **({"rafterEnds": bearings} if bearings else {}),
         **({"beamJoins": joins} if joins else {}),
+        **({"beamFaces": faces} if faces else {}),
         **({"beamTraces": measured_edges} if measured_edges else {}),
         "sharedTraces": traces,
         "measuredBeams": measured,
