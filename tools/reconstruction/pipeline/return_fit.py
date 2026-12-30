@@ -190,3 +190,39 @@ def move_runs(view, stock):
             row = ["x", stock["kitchen.pier"][1], z, z + d, *rest]
         runs.append(row)
     return runs
+
+
+def move_bearings(view, rows):
+    """Extend the landing and members that actually ended against the return.
+
+    Preserve the opposite ends, the plane of the soffit and the beam pitch.
+    Leave explicitly proposed members alone for the combined contact checks.
+    """
+    objects = view["objects"]
+    _, previous, _, _ = footprint(objects)
+    _, target, _, _ = footprint(rows)
+    dz = target - previous
+    if abs(dz) < 1e-8:
+        return {}
+    result = {}
+    for key in ("entry.landing", "entry.soffit", "entry.beam"):
+        if key in rows or key not in objects:
+            continue
+        g = list(objects[key][:9])
+        if key == "entry.beam":
+            if g[7] != 90:
+                raise ValueError("Expected an entrance beam running along Z")
+            pitch = np.deg2rad(g[8])
+            if abs(g[3] + g[4] * np.cos(pitch) / 2 - previous) > 1e-5:
+                continue
+            g[4] += float(dz / np.cos(pitch))
+            g[2] -= float(dz * np.tan(pitch) / 2)
+        else:
+            if g[7] or abs(g[3] + g[6] / 2 - previous) > 1e-5:
+                continue
+            g[6] += dz
+        g[3] += dz / 2
+        if min(g[4:7]) <= 0:
+            raise ValueError(f"Invalid span at {key}")
+        result[key] = g
+    return result

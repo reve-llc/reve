@@ -282,8 +282,10 @@ class RoofJoints(unittest.TestCase):
         for i, count in [
             (2, 1),
             (3, 1),
-            (4, 1),
-            (7, 1),
+            # The common untrimmed office slab now spans both main slopes.
+            # Both crossings must disappear when the hip is cut.
+            (4, 2),
+            (7, 2),
             (8, 2),
             (10, 5),
             (11, 1),

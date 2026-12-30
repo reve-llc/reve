@@ -13,7 +13,13 @@ from geometry import read, save
 from geometry_stages import add_disputed_view, add_reverse_view, local_review_allowed
 from scene import digest
 from shell_assignments import StaleAssignment, process, process_photos
-from shell_reviewer import CHECKS, add_joint_evidence, piece_token, truss_bearings
+from shell_reviewer import (
+    CHECKS,
+    add_joint_evidence,
+    locate_unsampled_beam,
+    piece_token,
+    truss_bearings,
+)
 from visual_review import fingerprint
 
 
@@ -404,6 +410,32 @@ class Assignments(unittest.TestCase):
         packet["beam_edges"][0][1] = 1
         add_joint_evidence(packet)
         self.assertNotIn("samplingAccepted", packet["edge_residuals"][0])
+
+    def test_overlapping_bounds_do_not_assign_another_rafters_edge(self):
+        packet = {
+            "editable": ["rafter"],
+            "inventory": {
+                "rafter": [["beam", 0, 1, 0, 2, 0.14, 0.08, 0, 0], [0, 0, 2, 2]]
+            },
+            "beam_edges": [[1, 4, [2]]],
+            "measured_beams": [],
+        }
+        original = piece_token("photo", packet)
+
+        def mask(key):
+            self.assertEqual(key, "rafter")
+            return [[1, 0, 0], [1, 1, 0], [0, 0, 1]]
+
+        for measured in ([], [[1, 2, 2, "rafter"]]):
+            locate_unsampled_beam(packet, measured, mask)
+            self.assertEqual(packet["beam_edges"], [[1, 4, [2]]])
+            self.assertEqual(piece_token("photo", packet), original)
+        locate_unsampled_beam(packet, [[1, 2, 2, "outside"]], mask)
+        self.assertFalse(packet["beam_edges"])
+        self.assertEqual(
+            packet["rendered_run"]["columns"], [[0, 0, 1], [1, 1, 1], [2, 2, 2]]
+        )
+        self.assertNotEqual(piece_token("photo", packet), original)
 
     def test_cut_wall_evidence_reaches_both_owners_only(self):
         from object_agent import activate, observations

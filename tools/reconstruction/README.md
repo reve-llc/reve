@@ -102,6 +102,8 @@ Run `npm run review:assignments -- --photos 2 3 --workers 2` to send the current
 
 After building Stage 1, run `npm run reconcile:shell -- --review --capture` to try the kitchen return, entrance, office hip and main roof together. For a single assembly, add `--group return`, `--group entrance`, `--group office` or `--group roof`. The command uses the camera and geometry snapshots from the last Stage 1 build. It leaves the surveyed cameras, source files and verdicts intact.
 
+The office trial fits one roof plane in Dining and Hall, then recalculates the adjoining gables, diagonal beam and rafter ends. The kitchen return moves the ends of members that bear against it. The trial records the resulting local geometry in `dependencies` and changed supports in `supportChanges`. A true `planeSupported` means both local fits support the plane. A disagreement at the west roof cut or diagonal still blocks the assembly.
+
 The optional `--review` sends original and independent image pairs to one authenticated Codex reviewer per group. The reviewer can propose a common correction. The optional `--capture` keeps rejected renders when the solids can be constructed. Inspect `.work/geometry-first/reconciliation/<group>/result.json` for the trial geometry, affected pieces, measured errors and render filenames. The full run records the combined alternatives in `combined.json`. A combination that fails a joint during construction stops before rendering. A surviving trial still needs new piece and scene reviews. See the [joint review instructions](skills/geometry-first/SKILL.md#reconcile-connected-pieces).
 
 ### Compare Stage 1 workflows

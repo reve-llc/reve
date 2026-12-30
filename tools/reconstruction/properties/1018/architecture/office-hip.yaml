@@ -1,0 +1,64 @@
+# Local measurements from the office. Metres unless specified.
+rear_z: -6.95
+foot_z: -6.91
+extent_z: [-7.09, -2.82]
+centre_x: 8.305
+span_x: 4.73
+thickness: 0.10
+embed: 0.065
+beam_ends: [6.028, 10.663]
+bearing: 0.003
+ridge_depth: {4: 0.31, 7: 0.41}
+# West end, office return, return gable, west taper.
+walls:
+  4: [p04.terraceEnd, p04.officereturn, p04.officeCap, p04.terraceRake]
+  7: [shell.officeWest, p07.officecorner, p07.officegable, shell.terraceRake]
+rear_panels:
+  4: [p04.officeleft, p04.officehead, p04.officeback, p04.terraceEnd]
+  7: [shell.officeback, shell.officeWest]
+# The first two Dining rafters constrain the depth of the diagonal above them.
+dining_depth: 0.224
+# Native photo edges by visible owner. Keep both contacts on their rafters.
+edges:
+  4:
+    p07.hiprafter1: [[524,316], [518,329], [503,359], [498,368]]
+    p07.hiprafter2: [[498,321], [493,330], [486,344], [478,364], [473,374]]
+    p07.hiprafter3: [[438,399]]
+    p07.hiprafter4: [[414,396]]
+    p07.hiprafter5: [[390,393]]
+    p07.hiprafter6: [[365,390]]
+    p07.hiprafter7: [[339,387]]
+    p07.hiprafter8: [[312,384]]
+  7:
+    p07.hiprafter3: [[161,230]]
+    p07.hiprafter4: [[115,226]]
+    p07.hiprafter5: [[67,223]]
+    p07.hiprafter6: [[16,220]]
+    p07.hipbeam: [[4,81], [20,76], [55,65], [70,60], [80,57], [90,53], [142,38], [150,35], [175,27], [190,23], [200,20], [213,16], [225,13], [240,7]]
+# Estimated feet [X, underside Y, dX/dZ]. Dining's first two are priors
+# for fitting the long edges. Occluded tips and the far stations are inferred.
+feet:
+  4:
+    p07.hiprafter1: [10.35468, 2.495, 0]
+    p07.hiprafter2: [10.004, 2.547, 0]
+    p07.hiprafter3: [9.503, 2.446798, 0]
+    p07.hiprafter4: [9.013, 2.470217, 0]
+    p07.hiprafter5: [8.55, 2.502857, 0]
+    p07.hiprafter6: [8.06, 2.541497, 0]
+    p07.hiprafter7: [7.57, 2.577137, 0]
+    p07.hiprafter8: [7.08, 2.585, 0]
+    p07.hiprafter9: [6.59, 2.58, 0]
+  7:
+    p07.hiprafter2: [10.026537, 2.463705, 0.145011]
+    p07.hiprafter3: [9.58655229137, 2.463681, 0.10366016687]
+    p07.hiprafter4: [9.15460239708, 2.463673, 0.11068851808]
+    p07.hiprafter5: [8.72433502029, 2.463673, 0.11004367218]
+    p07.hiprafter6: [8.30542892534, 2.463672, 0.1022542321]
+    p07.hiprafter7: [7.89655, 2.463661, 0.145011]
+stations:
+  p07.westrafter1: -4.13980694
+  p07.westrafter2: -4.45980694
+  p07.westrafter3: -4.77980694
+  p07.westrafter4: -5.09980694
+  p07.westrafter5: -5.41980694
+  p07.westrafter6: -5.73980694

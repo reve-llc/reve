@@ -1,8 +1,10 @@
 """Try one common structural assembly across all its photos, inside Stage 1."""
 
 import argparse
+from functools import lru_cache
 from itertools import product
 
+import hip_fit
 import return_fit
 import yaml
 from geometry import OUT, PROP, read, save
@@ -22,21 +24,36 @@ from shell_loop import (
     newly_hidden,
     render_revision,
 )
-from shell_quality import gable_piercings, inspect_shell
+from shell_quality import (
+    gable_piercings,
+    inspect_shell,
+    roof_disagreements,
+    same_finished_member,
+    shared_member_conflicts,
+)
 from shell_reviewer import SCHEMA, review
 
 STAGE = OUT / "geometry-stages/shell"
+SEAM_CONFLICT = "Office hip cut or beam still differs at west roof joint"
 PROMPT = """You own one disputed structural assembly across all listed cameras.
 Each pair is original then independent shell. Doors and windows are solid.
 Compare the named members only. Inspect which original supports each joint.
 The trials list edits already tested and reasons for rejection. Pixel residuals
-are excess beyond measured bands. Keep the cameras and neighbours fixed.
+are excess beyond measured bands. Cameras stay fixed. In the office, a
+shared slope drives the gables, hip timber, ridge bearing and rafter ends.
+The seam and diagonal may remain disputed until the west slope agrees.
+The kitchen return carries the attached landing, beam and soffit ends.
 If supported, fix the shared assembly yourself with one update per changed ID
 relative to base, in metres [x,baseY,z,width,height,depth,yawDeg,rollDeg].
 The same change applies everywhere. Preserve all contacts. Never add or remove
 members. If the evidence is incompatible, return blocked with the specific
 visible contradiction or occlusion. A local match cannot approve a group.
 Do not use tools."""
+
+
+@lru_cache(maxsize=1)
+def hip_profile():
+    return yaml.safe_load((PROP / "architecture/office-hip.yaml").read_text())
 
 
 def stock(view, group):
@@ -72,6 +89,16 @@ def proposals(views, group, samples):
 
 def rebuild(view, rows, wall_keys):
     wall = wall_keys and "p04.returnGable" in view["objects"]
+    if wall:
+        view = view | {"wall_runs": return_fit.move_runs(view, rows)}
+        rows = rows | return_fit.move_bearings(view, rows)
+    # Recompute the seam from *both* proposed slopes. Do not carry a
+    # donor's beam centre or rafter lengths into a different roof joint.
+    if hip_fit.HIP in view["objects"] and (
+        hip_fit.WEST in rows or (hip_fit.HIP in rows and hip_fit.TIMBER not in rows)
+    ):
+        view = hip_fit.refit(view, rows, hip_profile())
+        rows = {k: g for k, g in rows.items() if k not in view["objects"]}
     edits = []
     for key, g in rows.items():
         old = view["objects"].get(key)
@@ -87,16 +114,19 @@ def rebuild(view, rows, wall_keys):
                     "transform": g[1:],
                 }
             )
-    candidate = apply_changes(view, edits)
-    if wall:
-        candidate["wall_runs"] = return_fit.move_runs(view, rows)
-    return candidate
+    return apply_changes(view, edits)
 
 
 def inspect_trial(view, before, candidate):
     after = inventory(candidate)
     coverage = inspect_shell(candidate)
     faults = [e["label"] for e in coverage["profileErrors"]]
+    if hip_fit.HIP in candidate["objects"]:
+        faults.extend(
+            hip_fit.edge_issues(
+                candidate["photo"], coverage["measuredBeams"], hip_profile()
+            )
+        )
     if reason := coverage_faults(coverage):
         faults.append(reason)
     for errors in gable_piercings(candidate["objects"]).values():
@@ -127,14 +157,39 @@ def lost_joints(before, after, members):
     return sorted(neighbours(before) - neighbours(after))
 
 
+def unchanged_roof_disputes(before, after):
+    """A new hip changes the point of maximum separation on an old west slope.
+    Compare the discrepancies themselves, independent of that point's label.
+    """
+
+    def gaps(views):
+        return {
+            (key, i, j): abs(y1 - y2)
+            for key, i, j, _, y1, y2, *_ in roof_disagreements(views)
+        }
+
+    old = gaps(before)
+    current = gaps(after)
+    return {k for k, _, _ in current} - {
+        pair[0] for pair, value in current.items() if value > old.get(pair, 0) + 1e-7
+    }
+
+
 def experiment(views, before, rows, samples, controls, wall_keys=()):
     """Apply atomically in memory. No trial may write a verdict or replace a fit."""
-    reasons, dirty, trial = {}, {}, {}
+    reasons, dirty, trial, dependencies = {}, {}, {}, {}
     for i, v in views.items():
         try:
             candidate = rebuild(v, rows, wall_keys)
             issues, dirty[i] = inspect_trial(v, before[i], candidate)
-            for key in lost_joints(v["objects"], candidate["objects"], rows.keys()):
+            dependencies[i] = {
+                k: g[:9]
+                for k, g in candidate["objects"].items()
+                if k not in rows and v["objects"].get(k, [])[:9] != g[:9]
+            }
+            for key in lost_joints(
+                v["objects"], candidate["objects"], rows.keys() | dependencies[i].keys()
+            ):
                 issues.append(f"Lost assembly contact with {key}")
             trial[i] = candidate
         except ValueError as exc:
@@ -149,9 +204,17 @@ def experiment(views, before, rows, samples, controls, wall_keys=()):
     if len(trial) == len(views):
         ranges, conflicts = shared_evidence(trial, controls)
         _, previous = shared_evidence(views, [])
+        unchanged = unchanged_roof_disputes(views, trial)
+        # Classify finished-cut conflicts separately from plane disagreements.
+        joints = shared_member_conflicts(trial) if hip_fit.HIP in rows else {}
         for i in trial:
             for key, issues in conflicts[i].items():
                 # Never blame a local edit for an unchanged neighbouring dispute.
+                if key not in rows and key in unchanged:
+                    continue
+                if joints and key in (hip_fit.HIP, hip_fit.TIMBER):
+                    # Both finished members are checked together below.
+                    issues = [s for s in issues if s not in joints[i].get(key, [])]
                 new = [
                     s
                     for s in issues
@@ -162,7 +225,29 @@ def experiment(views, before, rows, samples, controls, wall_keys=()):
             for line in ranges[i]:
                 if line["conflict"] and (line.get("end") or {}).get("owner") in rows:
                     reasons.setdefault(i, []).append(line["label"])
+    if hip_fit.HIP in rows and len(trial) == len(views):
+        peers = {
+            i: v["objects"] for i, v in trial.items() if hip_fit.HIP in v["objects"]
+        }
+        if peers:
+            reference = next(iter(peers.values()))
+            if any(
+                not same_finished_member(reference[k], o[k])
+                for k in (hip_fit.HIP, hip_fit.TIMBER)
+                for o in peers.values()
+            ):
+                for i in peers:
+                    reasons.setdefault(i, []).append(SEAM_CONFLICT)
     return {
+        "dependencies": dependencies,
+        "supportChanges": {
+            i: {
+                k: v[k]
+                for k in ("wall_runs", "rafter_bearings")
+                if v.get(k) != views[i].get(k)
+            }
+            for i, v in trial.items()
+        },
         "stock": rows,
         "errors": errors,
         "rejected": reasons,
@@ -266,7 +351,27 @@ def reconcile(name, group, all_views, stage, folder, *, visual=False, capture=Fa
                 image = render_revision(v, folder / "render")
                 result.setdefault("renders", {})[i] = image.name
 
+    if hip_fit.HIP in group["members"]:
+        for plane in hip_fit.alternatives(views, hip_profile()):
+            attempt(f"coupled office {plane[8]:.3f} degrees", {hip_fit.HIP: plane})
+            result = attempts[-1]
+            # Keep the distinction between a common roof plane and an
+            # unresolved final cut against independently fitted west slopes.
+            result["planeSupported"] = not any(
+                reason != SEAM_CONFLICT
+                for reasons in result["rejected"].values()
+                for reason in reasons
+            )
+            if result["planeSupported"]:
+                if result["rejected"]:
+                    print(
+                        "Office plane supported locally · west joint unresolved",
+                        flush=True,
+                    )
+                break
     for source, rows in proposals(views, group, samples):
+        if len(attempts) >= LIMIT - 1 and visual:
+            break
         attempt(source, rows)
     if not attempts:
         raise ValueError(f"No complete source for {name}")

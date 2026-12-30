@@ -1231,11 +1231,15 @@ class ShellQuality(unittest.TestCase):
         o = v["objects"]
         gable = o["entry.upper"]
         cap = o["p04.officeCap"]
-        self.assertAlmostEqual(gable[3] - gable[4] / 2, cap[3] + cap[4] / 2)
+        crown = o["p04.officeCrown"]
+        self.assertAlmostEqual(gable[3] - gable[4] / 2, crown[3] + crown[4] / 2)
+        self.assertAlmostEqual(crown[3] - crown[4] / 2, cap[3] + cap[4] / 2)
+        for row in (gable, cap):
+            self.assertAlmostEqual(row[2] + row[5], crown[2] + crown[5])
         self.assertFalse(gable_piercings(o))
-        gable[3:6] = [-1.6128645, 3.752129, 1.3532697]
+        cap[5] += 0.095
         self.assertFalse(inspect_shell(v)["profileErrors"])
-        self.assertIn("49.7 mm", gable_piercings(o)["entry.upper"][0])
+        self.assertIn("46.6 mm", gable_piercings(o)["p04.officeCap"][0])
 
     def test_gable_must_cross_both_faces_inside_the_finished_roof(self):
         gable = ["gable", 0, 1, 0, 2, 2.05, 0.1, 0, 0]

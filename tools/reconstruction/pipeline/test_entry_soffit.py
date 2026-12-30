@@ -118,7 +118,7 @@ class EntrySoffit(unittest.TestCase):
 
     def test_different_camera_projections_of_the_same_beam_end(self):
         issues = shared_member_conflicts(self.views)
-        for i, expected in [(4, 12.6), (7, 26.7)]:
+        for i, expected in [(4, 12.7), (7, 27.1)]:
             view = self.views[i]
             rows = conflicting_edges(view, self.views, issues[i])
             end = next(r for r in rows if r["beamEnd"][2] < 0.4)
@@ -128,8 +128,11 @@ class EntrySoffit(unittest.TestCase):
             self.assertEqual(len(end["lines"]), 2)
         matched = deepcopy(self.views)
         matched[7]["objects"]["entry.beam"] = matched[4]["objects"]["entry.beam"]
-        self.assertFalse(shared_member_conflicts(matched)[4])
-        self.assertFalse(conflicting_edges(matched[4], matched, issues[4]))
+        self.assertNotIn("entry.beam", shared_member_conflicts(matched)[4])
+        self.assertEqual(
+            {r["key"] for r in conflicting_edges(matched[4], matched, issues[4])},
+            {"p07.hipbeam"},
+        )
 
     def test_hidden_overhang_is_caught_even_when_the_image_is_identical(self):
         v = deepcopy(self.views[7])

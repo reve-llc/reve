@@ -17,6 +17,7 @@ from shell_quality import (
     floor_guides,
     gable_roofs,
     rafter_bears_on,
+    render_shell,
     roof_crossings,
     wall_top_guides,
 )
@@ -156,6 +157,50 @@ def underside_contact(row, support, high):
     return point.round(6).tolist(), bool(rafter_bears_on(row, support, high))
 
 
+def visible_masks(view):
+    """Share a native first-hit render across the pieces that need one."""
+    ids = None
+
+    def visible(key):
+        nonlocal ids
+        if ids is None:
+            _, ids, _ = render_shell(view)
+        return ids == list(view["objects"]).index(key) + 1
+
+    return visible
+
+
+def locate_unsampled_beam(context, measured, visible):
+    """Locate a beam whose bounds overlap only other members' survey marks."""
+    (key,) = context["editable"]
+    row, bounds = context["inventory"][key]
+    if row[0] != "beam" or not bounds:
+        return
+    marks = {(x, y) for x, _, ys in context.get("beam_edges", []) for y in ys}
+    if not marks or any(
+        (x, y) in marks for x, y, _, _ in context.get("measured_beams", [])
+    ):
+        return
+    # A sloping member can cross a large rectangular image area. When all
+    # surveyed edges there belong outside its local inventory, use the
+    # actual visible run. Never discard an unaccounted or failed sample.
+    others = {(x, y) for x, y, _, owner in measured if owner != key}
+    if not marks <= others:
+        return
+    ys, xs = np.nonzero(visible(key))
+    if not len(xs):
+        return
+    cols = np.unique(xs)
+    sample = cols[np.unique(np.linspace(0, len(cols) - 1, 7, dtype=int))]
+    context["beam_edges"] = []
+    context["rendered_run"] = {
+        "note": "Render only. Each [x, top, bottom] locates this beam in the original. The nearby surveyed edges belong to other beams. Compare this run visually.",
+        "columns": [
+            [int(x), int(ys[xs == x].min()), int(ys[xs == x].max())] for x in sample
+        ],
+    }
+
+
 def add_joint_evidence(context, sightlines=()):
     """Send numeric evidence only to the reviewer of the corresponding joint."""
     (key,) = context["editable"]
@@ -245,6 +290,7 @@ def piece_token(token, context):
     for field in (
         "individual",
         "edge_residuals",
+        "rendered_run",
         "truss_bearings",
         "top_seats",
         "panel_bearings",
@@ -707,6 +753,9 @@ def dispatch(view, jobs, target, rejection, images, directory, iteration):
 
     packet = request(view, jobs, target, rejection)
     if target:
+        locate_unsampled_beam(
+            packet, view.get("measured_beams", []), visible_masks(view)
+        )
         add_joint_evidence(packet)
         if trace := view.get("measured_traces", {}).get(target):
             packet["beam_trace"] = trace

@@ -39,7 +39,7 @@ class RafterEnds(unittest.TestCase):
         view = activate(observations(4), {}, "shell")
         result = inspect_shell(view)
         self.assertFalse(result["profileErrors"])
-        self.assertEqual(len(result["rafterEnds"]), 65)
+        self.assertEqual(len(result["rafterEnds"]), 67)
         for pair in result["rafterEnds"].values():
             for end in pair.values():
                 self.assertTrue(end["bearing"])
@@ -52,6 +52,18 @@ class RafterEnds(unittest.TestCase):
         ends = report["rafterEnds"]
         self.assertFalse(ends["office.rafter1"]["high"]["bearing"])
         self.assertGreater(ends["p04.rafter"]["high"]["exposed"], 1)
+
+    def test_dining_braces_need_the_tie_above_the_entrance(self):
+        view = activate(observations(4), {}, "shell")
+        tie = view["objects"]["entry.tie"]
+        ends = inspect_shell(view)["rafterEnds"]
+        tie[2], tie[4], tie[5] = 3.748, 0.089, 0.212
+        damaged = inspect_shell(view)
+        self.assertFalse(damaged.get("detached"))
+        for key in ("hall.brace0", "hall.brace4"):
+            self.assertEqual(ends[key]["high"]["support"], "entry.tie")
+            self.assertTrue(ends[key]["high"]["bearing"])
+            self.assertFalse(damaged["rafterEnds"][key]["high"]["bearing"])
 
     def test_dining_short_rafters_need_more_than_an_upper_corner_contact(self):
         view = activate(observations(4), {}, "shell")

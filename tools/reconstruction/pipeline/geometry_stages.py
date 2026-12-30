@@ -28,9 +28,11 @@ from shell_quality import (
 from shell_reviewer import (
     CHECKS,
     add_joint_evidence,
+    locate_unsampled_beam,
     native_bounds,
     piece_token,
     request,
+    visible_masks,
 )
 from solid import Camera
 from survey_camera import sightline_ranges
@@ -553,6 +555,7 @@ def check_stage(phase, views, cache):
         # Supplemental evidence affects only the assigned piece. Changes to
         # the local shell or images still invalidate every review for this photo.
         tokens = {}
+        mask = visible_masks(v)
         for agent, job in jobs.items():
             context = contexts.get(agent, {})
             if context and "individual" in individual[i][job["owner"]]:
@@ -564,6 +567,11 @@ def check_stage(phase, views, cache):
                 )
                 add_reverse_view(context, v, views, individual, surveys, folder)
             if context:
+                locate_unsampled_beam(
+                    context,
+                    coverage["measuredBeams"],
+                    mask,
+                )
                 add_joint_evidence(context, ranges[i])
                 if supports := context.get("top_seats"):
                     job["topSeats"] = supports
