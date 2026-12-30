@@ -39,6 +39,10 @@ try {
       await page.waitForSelector("#agent");
       assert.match(await page.innerText("#phase"), /Structural shell/);
       assert.equal(await page.locator("#film button").count(), 14);
+      const widths = await page
+        .locator("#film button")
+        .evaluateAll((buttons) => buttons.map((button) => button.clientWidth));
+      assert.ok(Math.max(...widths) - Math.min(...widths) <= 1);
       for (let i = 1; i <= 14; i++) {
         await page
           .locator("#film button")

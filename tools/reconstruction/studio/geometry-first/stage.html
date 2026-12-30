@@ -7,6 +7,24 @@
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="comparison.css" />
     <style>
+      #film {
+        display: grid;
+        grid-template-columns: repeat(14, minmax(0, 1fr));
+      }
+      #film button {
+        min-width: 0;
+      }
+      @media (max-width: 945px) {
+        #film {
+          grid-template-columns: repeat(7, minmax(0, 1fr));
+          gap: 5px;
+        }
+      }
+      @media (max-width: 360px) {
+        #film {
+          grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+        }
+      }
       #phase {
         background: #eceade;
         border-radius: 8px;
