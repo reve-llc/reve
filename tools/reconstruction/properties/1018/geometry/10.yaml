@@ -8,7 +8,10 @@ evidence: >-
   the hall and kitchen footprint at z=3.292 m. Its end face spans
   0.184 m in depth. The connection in the dining view remains uncertain.
   A lower pitch over the hall follows the diagonal above the mirror.
-  Its ends meet the bench and console walls. The thin seam above the
+  It ends against the east wall below the main roof. The wall above
+  the entrance continues to the main eave behind that lower ceiling.
+  The kitchen crossbeam rises from the east wall toward the tie. Its
+  underside follows the line from (534,294) to (609,276). The thin seam above the
   exposed rafter ends does not establish a separate beam. The height
   of the seam near the bench remains uncertain.
   The distance to the upper ridge and the concealed ties remain estimates.
@@ -97,14 +100,14 @@ objects:
   80: [shell.terraceM, panel, 6, 0.11, 2.39, 1.22, 2.4, 0.12, 90]
   81: [terrace.pier, panel, 6, 0.11, 0.87, 1.82, 2.4, 0.12, 90]
   82: [roof.ridge, beam, 10.79, 4.973229, 0.575, 0.13, 0.24, 15.05, 0.0, 0.0]
-  83: [kitchen.crossbeam, beam, 11.88, 4.05, 6.16, 2.22, 0.215, 0.1, 0]
-  84: [roof.east-2, beam, 11.76, 3.6916437, 1.891, 2.5856602, 0.12, 0.075, 0, -16.4360592]
+  83: [kitchen.crossbeam, beam, 11.88, 3.9417998, 6.16, 2.2388684, 0.215, 0.1, 0, -7.4438305]
+  84: [roof.east-2, beam, 11.7425, 3.6968062, 1.891, 2.549169, 0.12, 0.075, 0, -16.4360592]
   85: [kitchen.rafter2, beam, 8.395, 3.891943, 4.2825, 5.331587, 0.135, 0.075, 0.0, 26.048957]
-  86: [roof.east-1, beam, 11.76, 3.6916437, 2.33, 2.5856602, 0.12, 0.075, 0, -16.4360592]
+  86: [roof.east-1, beam, 11.7425, 3.6968062, 2.33, 2.549169, 0.12, 0.075, 0, -16.4360592]
   87: [kitchen.rafter3, beam, 8.395, 3.891943, 4.8125, 5.331587, 0.135, 0.075, 0.0, 26.048957]
-  88: [p04.rafter, beam, 11.76, 3.6916437, 2.769, 2.5856602, 0.12, 0.075, 0, -16.4360592]
+  88: [p04.rafter, beam, 11.7425, 3.6968062, 2.769, 2.549169, 0.12, 0.075, 0, -16.4360592]
   89: [kitchen.rafter4, beam, 8.395, 3.891943, 5.3325, 5.331587, 0.135, 0.075, 0.0, 26.048957]
-  90: [roof.east1, beam, 11.76, 3.6916437, 3.153, 2.5856602, 0.12, 0.075, 0, -16.4360592]
+  90: [roof.east1, beam, 11.7425, 3.6968062, 3.153, 2.549169, 0.12, 0.075, 0, -16.4360592]
   91: [kitchen.rafter5, beam, 8.395, 3.891943, 5.8625, 5.331587, 0.135, 0.075, 0.0, 26.048957]
   92: [roof.east2, beam, 11.895, 4.758233, 4.255441, 2.294997, 0.135, 0.075, 0.0, -15.642246]
   93: [kitchen.rafter6, beam, 8.395, 3.891943, 6.3925, 5.331587, 0.135, 0.075, 0.0, 26.048957]
@@ -126,9 +129,9 @@ objects:
   109: [roof.east-10, beam, 11.895, 4.285266, -0.8975, 2.693852, 0.135, 0.075, 0.0, -34.876497]
   110: [roof.east-9, beam, 11.895, 4.285266, -0.382206, 2.693852, 0.135, 0.075, 0.0, -34.876497]
   111: [entry.rafter, beam, 11.895, 4.285266, 0.133088, 2.693852, 0.135, 0.075, 0.0, -34.876497]
-  112: [roof.east-6, beam, 11.76, 3.6916437, 0.574, 2.5856602, 0.12, 0.075, 0, -16.4360592]
-  113: [roof.east-5, beam, 11.76, 3.6916437, 1.013, 2.5856602, 0.12, 0.075, 0, -16.4360592]
-  114: [roof.east-4, beam, 11.76, 3.6916437, 1.452, 2.5856602, 0.12, 0.075, 0, -16.4360592]
+  112: [roof.east-6, beam, 11.7425, 3.6968062, 0.574, 2.549169, 0.12, 0.075, 0, -16.4360592]
+  113: [roof.east-5, beam, 11.7425, 3.6968062, 1.013, 2.549169, 0.12, 0.075, 0, -16.4360592]
+  114: [roof.east-4, beam, 11.7425, 3.6968062, 1.452, 2.549169, 0.12, 0.075, 0, -16.4360592]
   115: [entry.header, panel, 10.5, 2.36, -1.155, 0.95, 1.11, 0.13, 90.0, 0.0]
   116: [entry.upper, panel, 10.5, 3.47, -1.2135, 2.813, 1.561708, 0.13, 90.0, 0.0]
   117: [p04.benchShoulder, gable, 10.195, 3.47, 0.2815, 0.48, 0.5, 0.177, 0.0, 180.0]
@@ -169,7 +172,7 @@ objects:
   152: [p04.consoleCapPitch, gable, 10.335, 4.877739, 3.292, 0.43, 0.21018, 0.184, 180.0, 0.0]
   153: [p10.officeRafter1, beam, 9.95653, 3.20812, -1.40052, 0.68069, 0.08, 0.07, -95.95621, 47.04956]
   154: [p10.officeRafter2, beam, 10.20885, 3.34942, -0.89057, 1.57179, 0.08, 0.07, -94.88277, 46.42048]
-  155: [entry.pitch, roof, 11.76, 3.8163302, 1.785, 2.5856602, 0.1, 2.83, 0, -16.4360592]
+  155: [entry.pitch, roof, 11.7425, 3.8214927, 1.785, 2.549169, 0.1, 2.83, 0, -16.4360592]
 extras:
   38: [Rightmost stool, [215, 171, 232, 208]]
   39: [Centre stool, [198, 170, 213, 206]]
@@ -351,6 +354,22 @@ stages:
     - [Roof above kitchen, 198, 601, 731, overhead]
     - [Roof above passage, 277, 813, 850, overhead]
   beam_edges:
+    # Follow the crossbeam from the console toward the tie. Skip the rafter at x=564.
+    - [534, 2, [294]]
+    - [539, 2, [294]]
+    - [544, 2, [292]]
+    - [549, 2, [291]]
+    - [554, 2, [290]]
+    - [559, 2, [289]]
+    - [569, 2, [286]]
+    - [574, 2, [284]]
+    - [579, 2, [283]]
+    - [584, 2, [282]]
+    - [589, 2, [281]]
+    - [594, 2, [280]]
+    - [599, 2, [278]]
+    - [604, 2, [277]]
+    - [609, 2, [276]]
     - [740, 4, [19, 63, 105, 130, 154, 176, 195]]
     - [875, 4, [7, 57, 102, 146, 174, 198, 221, 239, 256]]
     - [980, 4, [35, 87, 132, 177, 206, 232, 255, 274, 291]]
@@ -359,12 +378,12 @@ stages:
     - [z, 8.08, 7.8, 13, 0.11, 3.743745]
     - [z, -2.62, 10.435, 12.95, 0.11, 3.664859]
     - [x, 6, -6.95, 8.08, 0.11, 2.863921]
-    - [x, 13, 0.32, 3.326, 0.11, 3.52]
+    - [x, 13, 0.32, 3.326, 0.11, 3.704859]
     - [x, 13, 3.326, 8.1, 0.11, 4.586429]
     - [x, 10.5, -2.62, 0.193, 0.11, 3.47]
     - [z, 0.2815, 10.435, 12.95, 0.11, 3.664859]
     - [z, 3.292, 10.55, 12.95, 0.11, 3.664859]
-    - [x, 13, -2.62, 0.32, 0.11, 3.24]
+    - [x, 13, -2.62, 0.32, 0.11, 3.664859]
   shell: [entry.pitch, entry.partition, main.floor, main.roof1, main.roof2, view10.rafter1, view10.rafter2, view10.rafter3, view10.rafter4, view10.rafter5, view10.rafter6, view10.rafter7, kitchen.rear, dining.rear, kitchen.pier, view10.consolewall, kitchen.east, dining.wall, kitchen.gable, dining.gable, kitchen.gableBase, kitchen.gableWest, shell.passage, shell.passageGable, dining.corner, terrace.header, shell.terraceN, shell.terraceM, terrace.pier, roof.ridge, kitchen.crossbeam, roof.east-2, kitchen.rafter2, roof.east-1, kitchen.rafter3, p04.rafter, kitchen.rafter4, roof.east1, kitchen.rafter5, roof.east2, kitchen.rafter6, roof.east3, kitchen.rafter7, roof.east4, shell.terraceS, terrace.pierM, p10.officewall, p10.officeGable, entry.benchwall, entry.gable, entry.return, shell.office, p10.east, p10.upperEntry, shell.entry, p04.returnGable, roof.east-10, roof.east-9, entry.rafter, roof.east-6, roof.east-5, roof.east-4, entry.header, entry.upper, p04.benchShoulder, p04.benchCap, p04.consoleShoulder, p04.consoleCap, office.rafter4, office.rafter3, office.rafter2, office.rafter1, p10.west17, p10.west18, p10.east13, p10.east14, p10.east15, p10.east16, p10.east17, p10.officeHip, p10.kitchenRoof, p10.kitchenTransition, p10.kitchenHead, p10.kitchenEnd, p10.rearHip, p10.hipRafter1, p10.hipRafter2, p10.hipRafter3, p10.hipRafter4, p10.hipRafter5, p10.hipRafter6, p10.hipRafter7, p10.hipRafter8, p10.kitchenTie, p10.officeEnd, p10.officeTop, p10.benchEnd, p10.benchTop, p04.benchCapPitch, p04.consoleCapPitch, p10.officeRafter1, p10.officeRafter2]
   fixed: [entry.pitch, entry.partition, main.floor, main.roof1, main.roof2, view10.rafter1, view10.rafter2, view10.rafter3, view10.rafter4, view10.rafter5, view10.rafter6, view10.rafter7, kitchen.rear, dining.rear, kitchen.pier, view10.consolewall, kitchen.east, dining.wall, kitchen.gable, dining.gable, kitchen.gableBase, kitchen.gableWest, dining.corner, terrace.header, terrace.pier, roof.ridge, kitchen.crossbeam, roof.east-2, kitchen.rafter2, roof.east-1, kitchen.rafter3, p04.rafter, kitchen.rafter4, roof.east1, kitchen.rafter5, roof.east2, kitchen.rafter6, roof.east3, kitchen.rafter7, roof.east4, terrace.pierM, p10.officewall, p10.officeGable, entry.benchwall, entry.gable, entry.return, p10.east, p10.upperEntry, p04.returnGable, roof.east-10, roof.east-9, entry.rafter, roof.east-6, roof.east-5, roof.east-4, entry.header, entry.upper, p04.benchShoulder, p04.benchCap, p04.consoleShoulder, p04.consoleCap, office.rafter4, office.rafter3, office.rafter2, office.rafter1, p10.west17, p10.west18, p10.east13, p10.east14, p10.east15, p10.east16, p10.east17, p10.officeHip, p10.kitchenRoof, p10.kitchenTransition, p10.kitchenHead, p10.kitchenEnd, p10.rearHip, p10.hipRafter1, p10.hipRafter2, p10.hipRafter3, p10.hipRafter4, p10.hipRafter5, p10.hipRafter6, p10.hipRafter7, p10.hipRafter8, p10.kitchenTie, p10.officeEnd, p10.officeTop, p10.benchEnd, p10.benchTop, p04.benchCapPitch, p04.consoleCapPitch, p10.officeRafter1, p10.officeRafter2]
   openings: [kitchen.passage]

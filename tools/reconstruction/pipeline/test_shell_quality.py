@@ -166,6 +166,23 @@ class ShellQuality(unittest.TestCase):
         o["p10.kitchenHead"][2] -= 0.04
         self.assertEqual(set(physical_errors(o)), {"kitchen.east", "p10.kitchenHead"})
 
+    def test_living_crossbeam_reaches_tie_and_wall_and_matches_photo(self):
+        v = activate(observations(10), {}, "shell")
+        key = "kitchen.crossbeam"
+        o = v["objects"]
+        self.assertFalse(physical_errors(o))
+        samples = [
+            abs(y - b) for _, y, b, k in inspect_shell(v)["measuredBeams"] if k == key
+        ]
+        self.assertEqual(len(samples), 15)
+        self.assertLessEqual(max(samples), 1)
+        for support in ("p10.kitchenTie", "p10.kitchenHead"):
+            partial = o.copy()
+            del partial[support]
+            self.assertIn(key, physical_errors(partial))
+        o[key][2:] = [4.05, 6.16, 2.22, 0.215, 0.1, 0, 0]
+        self.assertTrue(inspect_shell(v)["profileErrors"])
+
     def test_short_kitchen_rafters_follow_their_full_visible_edges(self):
         v = activate(observations(8), {}, "shell")
         c = inspect_shell(v)

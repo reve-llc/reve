@@ -4,6 +4,7 @@ import math
 from itertools import combinations
 
 import numpy as np
+from scipy.spatial.transform import Rotation
 
 PILLOWS = (
     "bedroom.pillows",
@@ -193,6 +194,35 @@ def wall_meets_ceiling(wall, roof, tolerance=0.01):
     return True
 
 
+def beam_bearings(row, supports):
+    """Return both end contacts inside rectangular solids, or none if one is missing."""
+
+    def centre(g):
+        return np.array([g[1], g[2] + g[5] / 2, g[3]])
+
+    def rotation(g):
+        return Rotation.from_euler("YZ", g[7:], degrees=True)
+
+    joins = []
+    for sign in (-1, 1):
+        end = centre(row) + rotation(row).apply([sign * row[4] / 2, 0, 0])
+        for name, other in supports.items():
+            local = rotation(other).inv().apply(end - centre(other))
+            margin = np.array(other[4:7]) / 2 - abs(local)
+            if min(margin) >= 0:
+                joins.append(
+                    {
+                        "point": end.round(5).tolist(),
+                        "inside": name,
+                        "margin": round(float(min(margin)), 5),
+                    }
+                )
+                break
+        else:
+            return []
+    return joins
+
+
 def buried_rafter(beam, wall):
     """A wall parallel to a rafter should not contain its entire middle section."""
     if wall[8] or wall[4] <= wall[6] or beam[6] > wall[6]:
@@ -333,6 +363,19 @@ def physical_errors(objects):
             and r[3] + r[6] / 2 > body[3] - body[6] / 2 + 0.01
         ):
             flag(key, "Seat intersects island")
+        if key == "kitchen.crossbeam" and (
+            "p10.kitchenTie" in objects or "p10.kitchenHead" in objects
+        ):
+            # This transverse beam spans from the tie to the wall below the roof.
+            supports = {
+                k: objects[k]
+                for k in ("p10.kitchenTie", "p10.kitchenHead")
+                if k in objects
+            }
+            contacts = beam_bearings(r, supports)
+            if {c["inside"] for c in contacts} != {"p10.kitchenTie", "p10.kitchenHead"}:
+                flag(key, "Crossbeam detached from tie or kitchen wall")
+            continue
         if (
             r[0] == "beam"
             and abs(r[8]) > 5
