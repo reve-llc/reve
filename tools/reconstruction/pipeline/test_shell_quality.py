@@ -257,6 +257,26 @@ class ShellQuality(unittest.TestCase):
         self.assertTrue(report["wallGaps"])
         self.assert_blocked(view)
 
+    def test_dining_appliance_corner_catches_old_recess_depth(self):
+        view = activate(observations(4), {}, "shell")
+        self.assertFalse(inspect_shell(view)["profileErrors"])
+        # The old corner met both broad face checks despite a 13 px offset.
+        view["objects"]["view10.consolewall"] = [
+            "panel",
+            12.17,
+            0.11,
+            2.61,
+            1.56,
+            3.47,
+            0.17,
+            180,
+            0,
+        ]
+        issues = {e["label"] for e in inspect_shell(view)["profileErrors"]}
+        self.assertNotIn("Kitchen return face", issues)
+        self.assertNotIn("Appliance wall", issues)
+        self.assertIn("Appliance side at row 415", issues)
+
     def test_dining_rejects_phantom_pier_and_missing_partition_even_without_holes(self):
         view = activate(observations(4), {}, "shell")
         self.assertFalse(inspect_shell(view)["profileErrors"])
