@@ -165,8 +165,8 @@ def preview_geometry(views, folder):
         )
 
 
-def render(data, folder, preview=False):
-    cache = WORK / "geometry-first" / "captures"
+def render(data, folder, preview=False, *, cache=None):
+    cache = cache or WORK / "geometry-first" / "captures"
     cache.mkdir(parents=True, exist_ok=True)
     version = digest(
         [data, Path(__file__).read_text(), (folder / "renderer.js").read_text()]

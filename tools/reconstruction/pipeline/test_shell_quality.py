@@ -37,6 +37,13 @@ class ShellQuality(unittest.TestCase):
                     )
                 )
 
+    def test_plane_touching_face_survives_decimal_roundoff(self):
+        panel = ["panel", 30, 0.014, 1.57, 2.2, 3.306, 0.12, 0, 0]
+        runs = [["z", 1.51, 28.94, 31.06, 0.014, 2.868]]
+        self.assertFalse(wall_gaps({"wall": panel}, runs))
+        panel[3] += 0.0001
+        self.assertTrue(wall_gaps({"wall": panel}, runs))
+
     def test_subpixel_seam_blocks_review_even_behind_another_surface(self):
         view = activate(observations(9), {}, "shell")
         view["objects"]["shell.porchFar"][4] -= 0.0005

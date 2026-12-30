@@ -95,6 +95,9 @@ class Stages(unittest.TestCase):
             jobs[key]["flags"] = ["No overlap"]
             self.assertEqual(assess(view, jobs, "current", packet), 1)
             jobs[key]["flags"] = []
+            self.assertEqual(assess(view, jobs, "current", packet), 1)
+            self.assertNotIn("shell", view["accepted"])
+            packet["scene"] = answer | {"reviewer": "scene"}
             self.assertEqual(assess(view, jobs, "current", packet), 0)
             require_previous(view, "openings", 4)
             view["objects"]["main.floor"][1] += 0.15

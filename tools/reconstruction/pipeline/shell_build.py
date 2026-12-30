@@ -1,0 +1,132 @@
+"""Compare photo-only inventory and geometry construction with fixed calibration."""
+
+from concurrent.futures import ThreadPoolExecutor
+
+import numpy as np
+from geometry import read, save
+from metrics import photo
+from scene import digest
+from shell_reviewer import review
+from visual_review import fingerprint
+
+PROMPT = """Stage 1 ONLY. Build the visible structural shell in the attached photo. No tools or files.
+Use only the photo and supplied survey. Identify and include every visible structural part,
+including floor, wall runs, any piers, returns, ceiling planes, beams, posts and each rafter.
+Exclude furniture, mirrors, fixtures, glass, reflections, stairs and trim. Door and window areas are
+solid wall. Use separate stable simple names. Fit all joins without cracks. Include enough length
+beyond the crop. Use metre units, +Y up. Bounds are [xmin, xmax, zmin, zmax] at the floor.
+The wall runs MUST be fully covered. Each is [normal axis, plane, start, end along the other
+axis, bottom, top]. Pose [x,y,z,yaw,pitch,vertical FOV,roll] uses radians, looking down -Z at
+zero yaw and toward +X at positive yaw. Transform [x,baseY,z,width,height,depth,yaw,roll] uses
+metres and DEGREES with box centered at x,baseY+height/2,z. Rotate around local Z then world Y.
+Use kind panel for walls, roof for ceiling, beam for structural timber, box otherwise.
+"""
+
+
+def record(fields):
+    return {
+        "type": "object",
+        "properties": fields,
+        "required": list(fields),
+        "additionalProperties": False,
+    }
+
+
+def build(view, source, directory, mode, workers):
+    if mode not in ("whole", "split"):
+        raise ValueError(mode)
+    directory.mkdir(exist_ok=True, parents=True)
+    # Use the main floor or deck, including thin panel floors and split levels.
+    _, floor = max(
+        (
+            (key, row)
+            for key, row in view["objects"].items()
+            if row[0] in ("panel", "box") and row[5] < 0.2 and min(row[4], row[6]) > 1
+        ),
+        key=lambda pair: (pair[0].endswith(".floor"), pair[1][4] * pair[1][6]),
+    )
+    _, x, y, z, w, h, d, yaw, _ = floor
+    if yaw % 180 == 90:
+        w, d = d, w
+    survey = {
+        "room": view["room"],
+        "size": photo(view["photo"]).shape[1::-1],
+        "bounds": [x - w / 2, x + w / 2, z - d / 2, z + d / 2],
+        "floor_top": y + h,
+        "wall_runs": view["wall_runs"],
+        "pose": view["pose"],
+    }
+    text = {"type": "string"}
+
+    def call(instruction, context, geometry):
+        fields = {
+            "owner": text,
+            "description": text,
+            "kind": {"type": "string", "enum": ["box", "beam", "panel", "roof"]},
+        }
+        if geometry:
+            fields["transform"] = {"type": "array", "items": {"type": "number"}}
+        schema = record({"objects": {"type": "array", "items": record(fields)}})
+        task = PROMPT + instruction
+        packet = survey | context
+        key = digest([packet, task, schema, fingerprint(source)])
+        path = directory / f"{key}.json"
+        if path.is_file():
+            return read(path)
+        answer = review(packet, [source], task, schema)
+        save(path, answer)
+        return answer
+
+    if mode == "whole":
+        replies = [
+            call(
+                "Identify AND construct all the pieces together. Supply their absolute transforms.",
+                {},
+                True,
+            )
+        ]
+        rows = replies[0]["objects"]
+    else:
+        plan = call(
+            "List the individual pieces with concise location descriptions, one per physical part. Supply no transforms.",
+            {},
+            False,
+        )
+
+        def single(item):
+            result = call(
+                "Construct exactly the requested single item using the survey and photo. Reuse its key and kind. The other items are reference only.",
+                {"requested": item, "inventory": plan["objects"]},
+                True,
+            )
+            [piece] = result["objects"]
+            if piece["owner"] != item["owner"] or piece["kind"] != item["kind"]:
+                raise ValueError("Builder returned another item")
+            return result
+
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            pieces = list(pool.map(single, plan["objects"]))
+        replies = [plan, *pieces]
+        rows = [answer["objects"][0] for answer in pieces]
+    objects = {}
+    names = {row["owner"] for row in rows}
+    unique = len(names) == len(rows) and all(k.strip() for k in names)
+    for n, row in enumerate(rows, 1):
+        key = row["owner"] if unique else f"{n:02} {row['description']}"
+        tr = row["transform"]
+        if (
+            key in objects
+            or not key
+            or len(tr) != 8
+            or min(tr[3:6]) <= 0
+            or not np.isfinite(tr).all()
+        ):
+            raise ValueError("Invalid structural piece")
+        objects[key] = [row["kind"], *tr]
+    if not objects:
+        raise ValueError("No geometry")
+    save(directory / "build.json", replies)
+    return {
+        k: view[k]
+        for k in ("photo", "room", "pose", "wall_runs", "exterior", "phase", "round")
+    } | {"objects": objects, "parents": {}, "marks": [], "discovery": True}

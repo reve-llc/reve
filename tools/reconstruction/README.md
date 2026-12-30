@@ -40,6 +40,20 @@ Use `npm run geometry-first -- --rounds 2` for Stage 1 alone. Walls span doors a
 
 After the independent stages and reconciliation, open [the comparison](http://127.0.0.1:8087/geometry-first/). The self-contained export lives in `dist/geometry-first/`. Select two stages, change the comparison mode and click a marked region. Repeated clicks cycle overlapping marks. Enable Outlines to see the original mark in green and the visible projected surface in orange. Next issue advances through flagged observations. Gold shows projected independent measurements. Walk in 3D loads the same reconciled model as the final capture. Drag to look around and use WASD or the direction buttons. Change photos to jump to another room. Movement is free and can pass through walls.
 
+### Compare Stage 1 workflows
+
+The optional comparison uses an authenticated Codex CLI. Each new assignment sends the selected images and geometry to a fresh agent. The command can use many model calls. Use it only for the requested photos. See the [shell review procedure](skills/geometry-first/SKILL.md#compare-shell-workflows).
+
+```sh
+npm run review:shell -- --start survey --photos 5 11 --workflow compare
+npm run review:shell -- --start fitted --photos 4 5 11 --workflow compare
+PYTHONPATH=pipeline .venv/bin/python -m unittest test_shell_loop test_shell_quality
+```
+
+Use `--workflow split` for individual agents followed by a whole-image reviewer or `--workflow whole` for one agent covering all pieces per pass. Both run visual review and correction. The default is `split` with the fitted shell. The survey option tests construction and review together. The fitted option isolates review. Keep the camera fixed within a comparison.
+
+Inspect `compare.json`, the two `judge-*.json` files and each alternative’s `first.webp`, `final.webp` and `result.json` in the printed directory under `.work/geometry-first/experiments/`. The calls and token totals count the completed assignments contributing to each run, including reused answers. They exclude judges and interrupted requests. Repeating a command reuses matching evidence. To collect independent samples archive the previous experiment directory first. Trial results stay separate from the stage decisions and the accepted control.
+
 ### Visual checks
 
 The default run stops at the first incomplete stage across the 14 views. Once those checks pass it builds a diagnostic comparison and prints its review status. Use `npm run geometry-first -- --require-verified` for a failing exit status when any check is pending or fails. A geometry seal freezes a candidate for diagnostic rendering. It does not grant approval. The [review procedure](skills/geometry-first/SKILL.md#visual-review-and-retries) explains the image assignments and revision-bound decisions.

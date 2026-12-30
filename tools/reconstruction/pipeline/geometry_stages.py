@@ -125,7 +125,11 @@ def assess(view, jobs, token, answers, coverage=None):
         blocked += bool(job["flags"] or job["decision"] != "pass")
     if phase == "shell":
         coverage = coverage or inspect_shell(view)
-        if coverage["pixels"] or coverage["wallGaps"]:
+        if (
+            coverage["pixels"]
+            or coverage["wallGaps"]
+            or verdict(answers.get("scene")) != "pass"
+        ):
             blocked = max(blocked, 1)
     if not blocked:
         view["accepted"][phase] = seal(view, phase)
@@ -204,7 +208,31 @@ def check_stage(phase, views, cache):
                     and row.get("agent") == agent
                 ):
                     answers[agent] = row
-        blocked = assess(v, jobs, token, {"token": token, "jobs": answers}, coverage)
+        decisions = {"token": token, "jobs": answers}
+        if phase == "shell" and all(verdict(answers.get(a)) == "pass" for a in jobs):
+            # A new piece verdict invalidates the downstream whole-image review.
+            scene_token = digest(decisions)
+            agent = f"photo-{i:02}/scene"
+            save(
+                work / "scene.json",
+                {
+                    "agent": agent,
+                    "token": scene_token,
+                    "images": images,
+                    "objects": v["objects"],
+                    "pose": v["pose"],
+                },
+            )
+            path = work / "verdict-scene.json"
+            row = read(path) if path.exists() else {}
+            if (
+                isinstance(row, dict)
+                and row.get("token") == scene_token
+                and row.get("agent") == agent
+            ):
+                decisions["scene"] = row
+            packet["scene"] = verdict(decisions.get("scene"))
+        blocked = assess(v, jobs, token, decisions, coverage)
         count += blocked
         report[i] = packet | {"blocked": blocked}
         print(

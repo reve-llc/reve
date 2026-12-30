@@ -33,7 +33,7 @@ def wall_gaps(objects, runs):
                 w, d = d, w
             if axis == "x":
                 x, z, w, d = z, x, d, w
-            if abs(z - plane) > d / 2 or x + w / 2 <= start or x - w / 2 >= end:
+            if abs(z - plane) > d / 2 + 1e-7 or x + w / 2 <= start or x - w / 2 >= end:
                 continue
             rectangles.append((max(start, x - w / 2), min(end, x + w / 2), y, y + h))
         edges = sorted({start, end, *(u for r in rectangles for u in r[:2])})
