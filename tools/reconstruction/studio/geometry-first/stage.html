@@ -721,7 +721,9 @@
             ...hits.map(([, expected, actual]) => Math.abs(expected - actual)),
           );
           add(
-            label + " · " + (piece?.name ?? id),
+            (trace?.edge === "top" ? "Upper edge" : label) +
+              " · " +
+              (piece?.name ?? id),
             rows.map(([fixed, expected]) => mark(fixed, expected)),
             hits.length +
               " matched samples" +
@@ -946,6 +948,14 @@
           return button;
         }
         const ends = rafterEnds[j.owner];
+        if (j.topSeats) {
+          row.append("Trimmed underside seated on ");
+          j.topSeats.forEach((support, index) => {
+            if (index) row.append(" and ");
+            row.append(link(support));
+          });
+          row.append(" · ");
+        }
         if (ends?.high && ends?.low) {
           for (const [label, end] of [
             ["High end", ends.high],
@@ -1254,7 +1264,8 @@
           const crossings =
             Object.values(v.survey.roofCrossings ?? {}).flat().length / 2;
           const pitched = jobs.filter(
-            ([, j]) => j.geometry[0] === "beam" && j.geometry[8] !== 0,
+            ([, j]) =>
+              j.geometry[0] === "beam" && j.geometry[8] !== 0 && !j.topSeats,
           );
           const pairs = Object.values(rafterEnds).filter(
             (pair) => pair.high && pair.low,

@@ -105,6 +105,9 @@ def local_inventory(view, jobs, target):
     for bearing in view.get("rafter_bearings", []):
         if target in bearing:
             keys.update(bearing)
+    for run in view.get("eave_runs", []):
+        if target in run:
+            keys.update(run)
     for join in view.get("beam_joins", []):
         if join[6:] and target in join[4:6]:
             keys.update(join[4:6])
@@ -127,7 +130,12 @@ def truss_bearings(context):
     (key,) = context["editable"]
     members = context["inventory"]
     row = members[key][0]
-    if row[0] != "beam" or not row[8] or context.get("seated_beams"):
+    if (
+        row[0] != "beam"
+        or not row[8]
+        or context.get("seated_beams")
+        or context.get("top_seats")
+    ):
         return []
 
     kinds = ("beam", "panel") if key == "kitchen.crossbeam" else ("beam",)
@@ -166,10 +174,14 @@ def add_joint_evidence(context, sightlines=()):
                     "withinBand": abs(actual - y) <= tolerance,
                 }
             )
-    if bearings := truss_bearings(context):
-        context["truss_bearings"] = bearings
     members = context["inventory"]
     row = members[key][0]
+    if row[0] == "beam" and len(row) > 9:
+        for other, (roof, _) in members.items():
+            if seated_face(row, roof, above=True):
+                context.setdefault("top_seats", []).append(other)
+    if bearings := truss_bearings(context):
+        context["truss_bearings"] = bearings
     if row[0] == "beam" and row[8]:
         for timber, upper, lower in context.get("rafter_bearings", []):
             if key != timber:
@@ -213,6 +225,7 @@ def piece_token(token, context):
     for field in (
         "edge_residuals",
         "truss_bearings",
+        "top_seats",
         "panel_bearings",
         "supported_ends",
         "underside_ends",
@@ -345,6 +358,8 @@ def request(view, jobs, target, last_rejection):
         packet["measured_faces"] = measured
     if faces := [f for f in view.get("beam_faces", []) if not target or target in f[1]]:
         packet["beam_faces"] = faces
+    if runs := [r for r in view.get("eave_runs", []) if not target or target in r]:
+        packet["eave_runs"] = runs
     if floors := [
         row for row in view.get("floor_edges", []) if not target or target in row[1:3]
     ]:
@@ -439,8 +454,12 @@ Beam_edges lists [x,tolerancePx,photoYs]. Measured_beams lists
 timber's larger offsets with the corresponding band. Use the tolerance for
 that sample only. A passing measurement does not certify the supports.
 Beam_trace samples [x,photoY,renderY] follow the assigned timber's lower edge.
-For axis "x" use [y,photoX,renderX] at the right edge instead. Null means
-missing or ambiguous. Check the exposed run even if an end is concealed.
+For axis "x" use [y,photoX,renderX] at the right edge. With edge "top" follow the
+first visible pixel from above. Null means missing or ambiguous.
+Check the exposed run even if an end is concealed. Top_seats lists the
+roof faces that support the entire trimmed underside of an exterior cap.
+Eave_runs names a strip and the adjoining roof panels in the same pitched frame.
+Check the strip's uphill edge against the panels over the entire run.
 Panel_bearings [panel,support] records a panel cut to the finite underside of a roof or beam.
 The panel stock above that plane has been removed. Check the adjoining wall too.
 Underside_ends [highOrLow,support,XYZ,inSupport] gives the finished underside
@@ -548,6 +567,8 @@ Match one distinct visible beam per y at that column, in order. Measured_beams l
 [x,photoY,renderY,owner] in native pixels for matches within uncertainty. Use the actual
 signed residuals before proposing an edit. Beam_traces maps owners to their own lower edge
 samples [x,photoY,renderY]. For axis "x" compare [y,photoX,renderX] at the right edge.
+For edge "top" follow the upper edge. Eave_runs gives a fascia strip and the roof
+panels adjoining its uphill face. Their low ends must cover the full run without gaps.
 Null means a missing or ambiguous edge. Do not detach beams to chase measurement noise.
 A wall_runs row ending in "gable" requires a full-width triangular cap seated in a roof slab.
 A row ending in "beam" needs an inverted gable under the panel with its full rake on a beam.

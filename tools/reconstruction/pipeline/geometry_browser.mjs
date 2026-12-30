@@ -133,6 +133,25 @@ try {
         } else {
           assert.match(await page.innerText("#history"), /Round 1.*Round 2/);
         }
+        if (i === 1) {
+          await page.selectOption("#trace", {
+            label: "Upper edge · Far roof rake",
+          });
+          assert.match(
+            await page.innerText("#traceNote"),
+            /7 matched samples.*3 px/,
+          );
+          assert.equal(await page.innerText("#agent"), "photo-01/pool.farRake");
+          assert.match(
+            await page.innerText("#connection"),
+            /Trimmed underside seated on .*Bedroom roof.*Main roof/,
+          );
+          assert.doesNotMatch(
+            await page.innerText("#coverage"),
+            /0 of 1 sloping/,
+          );
+          await page.selectOption("#trace", "");
+        }
         if (i === 12 || i === 13) {
           assert.match(
             await page.innerText("#coverage"),

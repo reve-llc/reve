@@ -48,6 +48,9 @@ in 3D. For [label,x,y0,y1,rafter,support,inferred_seat], scan down the column.
 Fit the midpoint of the lower end of the rafter underside into the supporting beam.
 Count each run over the crossbeam and follow it to its opposite end.
 The precise construction of these joints remains uncertain.
+Each eave_runs row names the eave strip followed by the adjoining roof panels.
+Keep the full low edges flush against the uphill face of the strip, including
+the hidden corners. The upper surfaces must align across the entire run.
 For rafter_bearings [rafter,highSupport,lowSupport], seat both underside endpoints
 in the named members. One visible end pixel is advisory only with both bearings intact.
 For beam_stops [member,wall,axis,side], cut the end vertically on the inside face
@@ -64,6 +67,7 @@ have roof seats. Preserve its lower edge and trim its top against the finite roo
 For beam_traces [owner,tolerance,points], use that exact timber ID. Its lower exposed
 edge must be visible at every [x,y] within the vertical tolerance. A fourth
 field "x" measures the right edge at those rows with a horizontal tolerance.
+The fourth field "top" measures the first visible row of the timber from above.
 Each wall_tops guide gives visible image endpoints and their XYZ intersections with the
 surveyed wall face. Follow the full line between them with roof above and wall below.
 Shared_traces gives fixed correspondences from multiple cameras. A corner is a vertical edge at
@@ -122,6 +126,7 @@ def build(view, source, directory, mode, workers):
         "rafter_bearings": view.get("rafter_bearings", []),
         "beam_miters": view.get("beam_miters", []),
         "beam_stops": view.get("beam_stops", []),
+        "eave_runs": view.get("eave_runs", []),
         "beam_traces": view.get("beam_traces", []),
         "wall_profiles": view.get("wall_profiles", []),
         "shared_traces": view.get("shared_traces", []),
@@ -229,6 +234,7 @@ def build(view, source, directory, mode, workers):
         "rafter_bearings": view.get("rafter_bearings", []),
         "beam_miters": view.get("beam_miters", []),
         "beam_stops": view.get("beam_stops", []),
+        "eave_runs": view.get("eave_runs", []),
         "beam_traces": view.get("beam_traces", []),
         "wall_profiles": view.get("wall_profiles", []),
         "shared_traces": view.get("shared_traces", []),

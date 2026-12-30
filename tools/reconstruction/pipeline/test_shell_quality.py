@@ -14,11 +14,13 @@ from shell_quality import (
     beam_traces,
     camera_errors,
     conflicting_edges,
+    eave_errors,
     floor_guides,
     gable_piercings,
     holes,
     inspect_shell,
     render_shell,
+    roof_surface,
     shared_member_conflicts,
     shared_roof_conflicts,
     shared_wall_conflicts,
@@ -228,8 +230,10 @@ class ShellQuality(unittest.TestCase):
             self.assertTrue(wall_gaps(v["objects"], v["wall_runs"]))
 
     def test_pool_and_bedroom_compare_the_same_west_facing_slope(self):
+        views = {}
         for i in (1, 12, 13):
             v = activate(observations(i), {}, "shell")
+            views[i] = v
             g = v["objects"]["bedroom.westRoof"]
             # Both estimates rise from the pool toward the interior (+X).
             # The roof over the headboard instead rises along Z.
@@ -243,6 +247,58 @@ class ShellQuality(unittest.TestCase):
             else:
                 self.assertIn(1, v["reference_photos"])
                 self.assertIn("bedroom.roof", v["objects"])
+        key = "bedroom.westRoof"
+        _, exterior, _ = roof_surface(views[1]["objects"][key])
+        for i in (12, 13):
+            corners, ceiling, _ = roof_surface(views[i]["objects"][key])
+            self.assertLess(max(abs(exterior(corners) - ceiling(corners))), 0.045)
+        self.assertFalse(shared_roof_conflicts(views)[1])
+        views[1]["objects"][key][8] = 22.05
+        self.assertIn(key, shared_roof_conflicts(views)[1])
+
+    def test_header_contact_does_not_excuse_a_detached_eave(self):
+        v = activate(observations(1), {}, "shell")
+        self.assertFalse(eave_errors(v))
+        eave = v["objects"]["pool.eave"]
+        # A vertical offset on a pitched strip opened a hidden 12 mm gap.
+        eave[1:4] = [5.248640794987, 2.954515297581, -2.264442340927]
+        result = inspect_shell(v)
+        self.assertFalse(result.get("detached"))
+        self.assertFalse(result["pixels"])
+        faults = [e["label"] for e in result["profileErrors"]]
+        for key in ("main.roof1", "bedroom.westRoof"):
+            self.assertIn(f"Incomplete eave contact pool.eave with {key}", faults)
+
+    def test_eave_rejects_short_or_missing_panels_and_a_trimmed_corner(self):
+        v = activate(observations(1), {}, "shell")
+        panel = v["objects"]["bedroom.westRoof"]
+        panel[6] -= 0.01
+        self.assertIn(
+            "Incomplete run along pool.eave", [e["label"] for e in eave_errors(v)]
+        )
+        panel[6] += 0.01
+        panel.extend([-1, 0, 0, 4.7])
+        self.assertTrue(eave_errors(v))
+        del v["objects"]["bedroom.westRoof"]
+        self.assertTrue(eave_errors(v))
+        v["eave_runs"] = [["pool.eave", "main.roof1", "main.roof1"]]
+        with self.assertRaisesRegex(ValueError, "Invalid eave run"):
+            eave_errors(v)
+
+    def test_far_rake_needs_its_own_upper_silhouette_and_near_hip_needs_the_turn(self):
+        v = activate(observations(1), {}, "shell")
+        key = "pool.farRake"
+        _, ids, _ = render_shell(v)
+        errors, measured = beam_traces(ids, v)
+        self.assertFalse(errors)
+        self.assertEqual(measured[key]["edge"], "top")
+        self.assertEqual(len(measured[key]["samples"]), 7)
+        ids[ids == list(v["objects"]).index(key) + 1] = 0
+        self.assertEqual(len(beam_traces(ids, v)[0]), 7)
+        slope = v["objects"]["pool.upperSlope"]
+        del slope[-4:]
+        errors = inspect_shell(v)["profileErrors"]
+        self.assertIn("Sky above near hip", {e["label"] for e in errors})
 
     def test_stacked_wall_sections_must_not_overlap_the_header(self):
         o = activate(observations(10), {}, "shell")["objects"]

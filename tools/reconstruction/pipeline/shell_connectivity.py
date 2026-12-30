@@ -15,6 +15,7 @@ from roof_joints import (
     miter_plane,
     seated_face,
     section,
+    topside_plane,
     underside_plane,
     wall_bearing,
     wall_plane,
@@ -92,30 +93,45 @@ def trim_roofs(objects, hips, stops=(), seats=(), miters=(), beam_stops=()):
             result[key] = list(objects[key][:9])
         result[key].extend(plane)
 
-    for a, b in hips:
+    def add_joint(key, plane):
+        # Two coplanar neighbours can meet the same long sheet. Keep one
+        # cutting face but verify each finite contact below.
+        if result[key] is not objects[key] and np.any(
+            np.all(abs(cuts(result[key]) - plane) < 1e-8, axis=1)
+        ):
+            return
+        add_cut(key, plane.tolist())
+
+    for a, b, *mode in hips:
         if (
             a == b
             or a not in objects
             or b not in objects
+            or mode not in ([], ["valley"])
             or frozenset((a, b)) in joined
         ):
             raise ValueError(f"Invalid roof hip {a}, {b}")
         joined.add(frozenset((a, b)))
         plane = hip_plane(objects[a], objects[b])
-        add_cut(a, plane.tolist())
-        add_cut(b, (-plane).tolist())
+        if mode:
+            plane = -plane
+        add_joint(a, plane)
+        add_joint(b, -plane)
     for roof, wall, axis, side, *face in stops:
         if wall not in objects:
             raise ValueError(f"Missing wall {wall}")
         add_cut(roof, wall_plane(objects[wall][:9], axis, side, *face))
-    for member, roof in seats:
+    for member, roof, *side in seats:
         if (
             roof not in result
             or member not in result
             or result[member][0] not in ("panel", "beam")
+            or side not in ([], ["top"])
+            or (side and (result[member][0] != "beam" or result[roof][0] != "roof"))
         ):
             raise ValueError(f"Invalid roof seat {member}, {roof}")
-        add_cut(member, underside_plane(result[roof]).tolist(), result[member][0])
+        plane = topside_plane(result[roof]) if side else underside_plane(result[roof])
+        add_cut(member, plane.tolist(), result[member][0])
     used = set()
     for a, b in miters:
         if a == b or any(
@@ -145,13 +161,13 @@ def trim_roofs(objects, hips, stops=(), seats=(), miters=(), beam_stops=()):
             raise ValueError(f"Invalid beam stop at {member}, {wall}")
         if not wall_bearing(result[member], np.asarray(plane), result[wall]):
             raise ValueError(f"Incomplete wall bearing at {member}, {wall}")
-    for member, roof in seats:
-        if not seated_face(result[member], result[roof]):
+    for member, roof, *side in seats:
+        if not seated_face(result[member], result[roof], above=bool(side)):
             raise ValueError(f"Incomplete roof seat at {member}, {roof}")
     for a, b, *_ in [*hips, *stops]:
         if not contact(tuple(result[a]), tuple(result[b]))[0]:
             raise ValueError(f"No common roof face at {a}, {b}")
-    for a, b in hips:
+    for a, b, *_ in hips:
         if not full_depth_joint(result[a], result[b]):
             raise ValueError(f"Incomplete roof joint at {a}, {b}")
     return result

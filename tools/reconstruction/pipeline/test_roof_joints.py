@@ -17,6 +17,7 @@ from roof_joints import (
     miter_plane,
     seated_face,
     section,
+    topside_plane,
     underside_plane,
     wall_plane,
 )
@@ -66,6 +67,49 @@ class RoofJoints(unittest.TestCase):
             for (u, v), count in edges.items():
                 self.assertEqual(count, 1)
                 self.assertEqual(edges[v, u], 1)
+
+    def test_terrace_pitch_change_has_one_continuous_cut_on_both_faces(self):
+        v = activate(observations(1), {}, "shell")
+        objects = v["objects"]
+        upper = objects["pool.upperSlope"]
+        self.assertEqual(len(cuts(upper)), 2)
+        for key in ("bedroom.westRoof", "main.roof1", "pool.nearHip"):
+            self.assertTrue(full_depth_joint(objects[key], upper), key)
+        # Verify that both lower panels reach exactly the same point at
+        # the change of pitch, including on the concealed underside.
+        for level in (-0.05, 0.05):
+            edges = []
+            for key in ("bedroom.westRoof", "main.roof1"):
+                panel = objects[key]
+                points = section(panel, level)
+                normal = cuts(panel)[0]
+                face = points[abs(points @ normal[:3] + normal[3]) < 1e-7]
+                self.assertEqual(len(face), 2)
+                edges.append(face[face[:, 2].argsort()])
+            np.testing.assert_allclose(edges[0][1], edges[1][0], atol=1e-7)
+        rebuilt = trim_roofs(objects, v["roof_hips"], seats=v["roof_seats"])
+        self.assertEqual(rebuilt, objects)
+        with self.assertRaisesRegex(ValueError, "Invalid roof hip"):
+            trim_roofs(self.slabs, [["left", "right", "unknown"]])
+
+    def test_rake_is_cut_from_above_and_cannot_bridge_an_unsupported_end(self):
+        v = activate(observations(1), {}, "shell")
+        objects = v["objects"]
+        rake = objects["pool.farRake"]
+        for sign, key in [(-1, "bedroom.westRoof"), (1, "pool.upperSlope")]:
+            roof = objects[key]
+            self.assertTrue(seated_face(rake, roof, above=True))
+            self.assertFalse(seated_face(rake, roof))
+            contact_point = beam_end(rake, sign, underside=True)
+            self.assertAlmostEqual(topside_plane(roof) @ np.r_[contact_point, 1], 0)
+        self.assertFalse(physical_errors(objects))
+        roof = objects["bedroom.westRoof"]
+        roof[6] -= 0.05
+        self.assertTrue(contact(tuple(rake), tuple(roof))[0])
+        self.assertFalse(seated_face(rake, roof, above=True))
+        self.assertIn("pool.farRake", physical_errors(objects))
+        with self.assertRaisesRegex(ValueError, "Incomplete roof seat"):
+            trim_roofs(objects, v["roof_hips"], seats=v["roof_seats"])
 
     def test_bedroom_ridge_is_closed_through_the_full_depth_in_both_views(self):
         for i in (12, 13):

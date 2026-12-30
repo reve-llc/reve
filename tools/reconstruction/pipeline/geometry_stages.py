@@ -494,6 +494,8 @@ def check_stage(phase, views, cache):
             context = contexts.get(agent, {})
             if context:
                 add_joint_evidence(context, ranges[i])
+                if supports := context.get("top_seats"):
+                    job["topSeats"] = supports
                 if trace := coverage.get("beamTraces", {}).get(job["owner"]):
                     context["beam_trace"] = trace
                 if (owner := job["owner"]) in bases:

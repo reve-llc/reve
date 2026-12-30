@@ -87,6 +87,13 @@ def underside_plane(roof):
     return plane * roof[5]
 
 
+def topside_plane(roof):
+    """Keep the material of a cap above the outer roof face."""
+    plane = -depth_plane(roof)
+    plane[3] += 0.5
+    return plane * roof[5]
+
+
 def cuts(row):
     return np.asarray(row[9:], dtype=float).reshape(-1, 4)
 
@@ -218,16 +225,16 @@ def beam_end(row, sign, *, underside=False):
         along = axes[0] / (axes[0] @ plane[:3])
         point -= along * (point @ plane[:3] + plane[3])
         up -= along * (up @ plane[:3])
-    if underside:
-        return point
-    # At the miter this follows the vertical seam. At a square end it
-    # follows the end face. The stock centre can be above the finished roof.
-    depth = row[5]
+    # Either end of this interval can be trimmed. A cap bears from
+    # above, whereas a rafter terminates against the underside.
+    low, high = 0.0, row[5]
     for cut in cuts(row):
         rate = up @ cut[:3]
         if rate > TOL:
-            depth = min(depth, -(point @ cut[:3] + cut[3]) / rate)
-    return point + up * depth / 2
+            high = min(high, -(point @ cut[:3] + cut[3]) / rate)
+        elif rate < -TOL:
+            low = max(low, -(point @ cut[:3] + cut[3]) / rate)
+    return point + up * (low if underside else (low + high) / 2)
 
 
 def retained(row, points, tolerance=TOL):
@@ -302,30 +309,33 @@ def clipped_solid(row):
     return points, np.array(faces), np.array(edges), np.array(mesh)
 
 
-def seated_face(row, roof, tolerance=1e-6):
+def seated_face(row, roof, tolerance=1e-6, *, above=False):
     """Verify one complete bearing face, including corners on a shared hip."""
     if roof[0] == "beam" and (row[0] != "panel" or frame(roof)[1][1, 1] <= TOL):
         return False
-    plane = underside_plane(roof)
+    if above and (row[0] != "beam" or roof[0] != "roof"):
+        return False
+    plane = topside_plane(roof) if above else underside_plane(roof)
     if not np.any(np.all(np.abs(cuts(row) - plane) < TOL, axis=1)):
         return False
     centre, axes = frame(row)
-    # Require positive depth over the entire original lower face and no
-    # uncut top. Every upper vertex must lie on a declared bearing plane.
+    # Keep the whole opposite face. Every corner on the trimmed side
+    # must lie on a declared bearing plane.
     try:
         vertices = clipped_solid(tuple(row))[0]
     except ValueError:
         return False
-    bottom = (vertices - centre) @ axes[1] <= -row[5] / 2 + tolerance
+    sign = -1 if above else 1
+    opposite = sign * ((vertices - centre) @ axes[1]) <= -row[5] / 2 + tolerance
     # A vertical end cut can touch the underside. Only roof planes
     # can establish a seat or replace the untrimmed top of the stock.
     planes = cuts(row)
-    planes = planes[planes[:, 1] > TOL]
+    planes = planes[sign * planes[:, 1] > TOL]
     distances = vertices @ planes[:, :3].T + planes[:, 3]
     if (
-        bottom.sum() != 4
-        or np.any(distances[bottom] >= -tolerance)
-        or np.any(distances[~bottom].max(axis=1) < -tolerance)
+        opposite.sum() != 4
+        or np.any(distances[opposite] >= -tolerance)
+        or np.any(distances[~opposite].max(axis=1) < -tolerance)
     ):
         return False
     face = vertices[np.abs(vertices @ plane[:3] + plane[3]) < tolerance]

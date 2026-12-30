@@ -989,7 +989,7 @@ def beam_faces(ids, view):
 
 
 def beam_traces(ids, view):
-    """Follow one timber's lower or right edge through an overlap."""
+    """Follow one timber's lower, upper or right edge through an overlap."""
     numbers = {
         key: n
         for n, (key, row) in enumerate(view["objects"].items(), 1)
@@ -998,11 +998,12 @@ def beam_traces(ids, view):
     errors, measured = [], {}
     for key, tolerance, points, *axis in view.get("beam_traces", []):
         horizontal = axis == ["x"]
+        upper = axis == ["top"]
         scan = ids.T if horizontal else ids
         height, width = scan.shape
         if (
             key in measured
-            or (axis and not horizontal)
+            or (axis and not horizontal and not upper)
             or type(tolerance) is not int
             or tolerance < 0
             or len(points) < 2
@@ -1015,11 +1016,18 @@ def beam_traces(ids, view):
             if (
                 type(x) is not int
                 or type(y) is not int
-                or not (0 <= fixed < width and 0 <= expected < height - 1)
+                or not (
+                    0 <= fixed < width
+                    and int(upper) <= expected < height - 1 + int(upper)
+                )
             ):
                 raise ValueError(f"Invalid beam trace pixel for {key}")
             mask = scan[:, fixed] == numbers.get(key, -1)
-            ends = np.flatnonzero(mask[:-1] & ~mask[1:])
+            ends = (
+                np.flatnonzero(~mask[:-1] & mask[1:]) + 1
+                if upper
+                else np.flatnonzero(mask[:-1] & ~mask[1:])
+            )
             hits = ends[np.abs(ends - expected) <= tolerance]
             actual = int(hits[0]) if len(hits) == 1 else None
             samples.append([fixed, expected, actual])
@@ -1035,6 +1043,8 @@ def beam_traces(ids, view):
         measured[key] = {"tolerance": tolerance, "samples": samples}
         if horizontal:
             measured[key]["axis"] = "x"
+        if upper:
+            measured[key]["edge"] = "top"
     return errors, measured
 
 
@@ -1363,6 +1373,61 @@ def hidden_gaps(camera, view):
     return gaps
 
 
+def eave_errors(view):
+    """Require the full low edge of each slab to meet the same fascia."""
+    issues = []
+    for strip, *panels in view.get("eave_runs", []):
+        if not panels or len({strip, *panels}) != 1 + len(panels):
+            raise ValueError(f"Invalid eave run {strip}")
+        objects = view["objects"]
+        eave = objects.get(strip)
+        if not eave or eave[0] != "roof":
+            issues.append({"pixels": 1, "label": f"Missing eave {strip}"})
+            continue
+        origin, axes = frame(eave)
+        spans = []
+        for key in panels:
+            roof = objects.get(key)
+            if not roof or roof[0] != "roof":
+                issues.append({"pixels": 1, "label": f"Missing roof {key} at {strip}"})
+                continue
+            centre, basis = frame(roof)
+            # Check both skins and both ends after trimming. Convexity
+            # then guarantees contact over the entire rectangular face.
+            points = (
+                centre
+                + np.array([[-1, y, z] for y in (-1, 1) for z in (-1, 1)])
+                * roof[4:7]
+                @ basis
+                / 2
+            )
+            x, y, z = ((points - origin) @ axes.T).T
+            if (
+                not np.allclose(axes, basis, rtol=0, atol=EPS)
+                or max(abs(x - eave[4] / 2)) > EPS
+                or min(y) < -eave[5] / 2 - EPS
+                or abs(max(y) - eave[5] / 2) > EPS
+                or max(abs(z)) > eave[6] / 2 + EPS
+                or not retained(eave, points, EPS)
+                or not retained(roof, points, EPS)
+            ):
+                issues.append(
+                    {
+                        "pixels": 1,
+                        "label": f"Incomplete eave contact {strip} with {key}",
+                    }
+                )
+            spans.append((min(z), max(z)))
+        end = -eave[6] / 2
+        for start, stop in sorted(spans):
+            if abs(start - end) > EPS:
+                break
+            end = stop
+        if abs(end - eave[6] / 2) > EPS:
+            issues.append({"pixels": 1, "label": f"Incomplete run along {strip}"})
+    return issues
+
+
 def inspect_shell(view):
     camera, ids, missing = render_shell(view)
     raw = int(missing.sum())
@@ -1388,6 +1453,7 @@ def inspect_shell(view):
         "walls": len(view.get("wall_runs", [])),
         "regions": stats[1:].tolist(),
         "profileErrors": wall_profile(camera, view, ids)
+        + eave_errors(view)
         + beam_errors
         + boundary_errors
         + face_errors
