@@ -22,6 +22,8 @@ from optimize import (
 )
 from scene import baseline, order, state
 from specialists import dispatch
+from photo_reviews import current, assignments, records, stamp, validate, observations
+from finetune import tune
 
 
 class Acceptance(unittest.TestCase):
@@ -66,7 +68,7 @@ class Acceptance(unittest.TestCase):
         observed = set()
         for i, view in self.report["after"].items():
             self.assertTrue(landmarks[i]["points"])
-            self.assertIn("camera." + i.zfill(2), progress)
+            self.assertIn("photo." + i.zfill(2), progress)
             targets = priority.keys() & view["metrics"]["objects"].keys()
             self.assertTrue(targets)
             for name in targets:
@@ -76,8 +78,9 @@ class Acceptance(unittest.TestCase):
                 self.assertGreater(m["render_box"][2], 0, (name, i))
                 self.assertGreater(m["reference_box"][3], 0)
         self.assertEqual(observed, priority.keys())
+        previous = read(PROP / "revisions/detail.json")["progress"]
         for name in priority:
-            self.assertTrue(progress["materials/" + name]["reason"])
+            self.assertTrue(previous["materials/" + name]["reason"])
             self.assertTrue(self.reg[name]["profile"]["finish"])
             self.assertTrue(all(x > 0 for x in self.reg[name]["profile"]["local_size"]))
         self.assertEqual(
@@ -212,6 +215,113 @@ class Acceptance(unittest.TestCase):
             state(trial, self.reg)["transforms"]["kitchen.island.drawer-01.handle"][12],
             0.1,
         )
+
+    def test_photo_owners(self):
+        published = read(OUT / "parts.json")
+        self.assertEqual(set(published), set(map(str, order)))
+        self.assertEqual(len({v["owner"] for v in published.values()}), 14)
+        run = self.report["run"]
+        accepted = 0
+        for i, entry in published.items():
+            self.assertEqual(entry["status"], "reviewed")
+            parts = entry["parts"]
+            self.assertTrue(parts)
+            self.assertLessEqual(set(evidence[i][2]), {p["object"] for p in parts})
+            for view in ("before", "after"):
+                errors = self.report[view][i]["metrics"]["part_errors"]
+                self.assertEqual({p["name"] for p in parts}, errors.keys())
+            for p in parts:
+                self.assertEqual(len(p["checks"]), 5)
+                self.assertEqual(bool(p["render"]), bool(p["measure"]["colors"][1]))
+            progress = run["progress"]["photo." + i.zfill(2)]
+            self.assertEqual(progress["cycles"], len(progress["rounds"]))
+            self.assertEqual(progress["cycles"], 10)
+            accepted += sum(r["accepted"] for r in progress["rounds"])
+        self.assertEqual(accepted, len(run["history"]))
+
+    def test_invalid_photo_and_stale_render(self):
+        r = records([4], self.reg)["4"]
+        first = r["parts"][0]
+        for bad in [
+            dict(outline=[0, 0, 1, 301]),
+            dict(checks=["match"]),
+            dict(object="made.up"),
+            dict(render=[], checks=["match"] * 5),
+        ]:
+            with self.assertRaises(ValueError):
+                validate(
+                    4, dict(r, parts=[dict(first, **bad), *r["parts"][1:]]), self.reg
+                )
+        stale = dict(r, review=dict(stamp(4, r), capture="different"))
+        signed = stamp(4, r)
+        self.assertTrue(current(signed, dict(signed, render="one-bit noise")))
+        self.assertFalse(current(signed, dict(signed, ids="changed")))
+        self.assertFalse(current(signed, dict(signed, source="different")))
+        self.assertFalse(
+            current(signed, dict(signed, sample="A" * len(signed["sample"])))
+        )
+        item = observations([4], self.reg, {"4": stale})["4"]
+        self.assertEqual(item["status"], "recheck")
+        self.assertNotIn("checks", item["parts"][0])
+        self.assertNotIn("render", item["parts"][0])
+
+    def test_all_owner_batches_and_resume(self):
+        r = records(order, self.reg)
+        run = dict(tokens=0)
+        with (
+            tempfile.TemporaryDirectory() as d,
+            patch(
+                "specialists.subprocess.run",
+                return_value=SimpleNamespace(
+                    stdout=json.dumps(dict(tokens=3, changes={}))
+                ),
+            ) as mock,
+        ):
+            for stage in ["mark", "mark", "check"]:
+                dispatch(
+                    "test",
+                    assignments(stage, order, self.reg, r),
+                    run,
+                    Path(d) / "ledger.json",
+                    1000,
+                    12,
+                )
+            self.assertEqual(mock.call_count, 28)
+            self.assertEqual(run["tokens"], 84)
+            for i in order:
+                name = f"photo-{i:02}"
+                for step in ("mark", "check"):
+                    self.assertIn(step + "/" + name, run["agents"])
+            for call in mock.call_args_list:
+                packet = json.loads(call.kwargs["input"])
+                self.assertEqual(packet["previous"]["photo"], packet["photo"])
+                self.assertEqual(packet["owner"], packet["object"])
+
+    def test_round_limit_and_resume(self):
+        run = dict(
+            tokens=0,
+            scene=baseline(),
+            history=[],
+            scores={i: r["metrics"] for i, r in self.report["before"].items()},
+            progress={},
+        )
+        with tempfile.TemporaryDirectory() as d:
+            fake = SimpleNamespace(
+                run=run,
+                config=self.cfg,
+                stop={},
+                ids=[4],
+                review={"geometry": True, "materials": True},
+                path=Path(d) / "job.json",
+                e=SimpleNamespace(reg=self.reg),
+                names=set(),
+                trial=lambda *a, **kw: 0,
+            )
+            reports = records([4], self.reg)
+            tune(fake, reports, 2)
+            tune(fake, reports, 2)
+            self.assertEqual(run["progress"]["photo.04"]["cycles"], 2)
+            self.assertEqual(run["progress"]["photo.04"]["reason"], "round limit")
 
     def test_stop_conditions(self):
         high = dict(ssim=0.99, objects={"sofa": {"ssim": 0.95}})

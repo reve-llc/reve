@@ -6,6 +6,7 @@
     <title>Villa Jambo · Reconstruction studio</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="studio.css" />
+    <link rel="stylesheet" href="parts.css" />
   </head>
   <body>
     <header>
@@ -27,12 +28,56 @@
           <h1>Villa Jambo</h1>
         </div>
       </div>
+      <div id="tabs" class="row segmented">
+        <button id="partsTab">Photo parts</button
+        ><button id="studioTab">Studio</button>
+      </div>
       <div class="row">
         <button id="results">Results</button
         ><button id="settings">Targets &amp; export</button
         ><a class="primary" id="walk">Walk in 3D ↗</a>
       </div>
     </header>
+    <main id="parts" hidden>
+      <section id="partsPanel">
+        <div class="line">
+          <div>
+            <small id="owner"></small>
+            <h2 id="partTitle"></h2>
+          </div>
+          <div class="row segmented" id="sources">
+            <button>Photo</button><button>Render</button>
+          </div>
+        </div>
+        <div id="sheet">
+          <div id="frame">
+            <img alt="" id="sheetImage" /><svg
+              id="traces"
+              aria-hidden="true"
+            ></svg>
+            <div id="tags"></div>
+          </div>
+        </div>
+        <div class="line" id="markTools">
+          <span id="rounds"></span><button id="showPins">Hide numbers</button>
+        </div>
+        <div id="film" class="row" aria-label="Choose photograph"></div>
+      </section>
+      <section id="partsIndex">
+        <div class="line">
+          <h2 id="partsCount">Parts</h2>
+          <select id="partFilter" aria-label="Filter parts">
+            <option value="all">All parts</option>
+            <option value="adjust">Needs adjustment</option>
+            <option value="missing">Missing or hidden</option>
+            <option value="uncertain">Uncertain</option>
+            <option value="match">Matches</option>
+          </select>
+        </div>
+        <div id="piece" aria-live="polite"></div>
+        <div id="partsList" aria-label="Marked parts"></div>
+      </section>
+    </main>
     <main id="main" hidden>
       <section id="viewer">
         <div class="line">

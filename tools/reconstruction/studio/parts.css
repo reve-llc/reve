@@ -1,0 +1,288 @@
+#tabs {
+  flex: 0 0 auto;
+}
+#tabs button {
+  padding: 8px 18px;
+}
+#parts {
+  grid-template-columns: minmax(0, 1fr) minmax(365px, 31%);
+  align-items: stretch;
+}
+#partsPanel,
+#partsIndex {
+  display: flex;
+  flex-direction: column;
+}
+#sheet {
+  height: clamp(380px, 61vh, 900px);
+  display: grid;
+  place-items: center;
+  background: #192f30;
+  border-radius: 9px;
+  overflow: hidden;
+  flex: 1 0 auto;
+}
+#frame {
+  position: relative;
+  isolation: isolate;
+}
+#frame img,
+#traces,
+#tags {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#traces {
+  filter: drop-shadow(0px 1px 2px #102d2bc4);
+  pointer-events: none;
+}
+#tags {
+  pointer-events: none;
+}
+.partPin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1.5px solid white;
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 750;
+  background: #153735e6;
+  color: white;
+  box-shadow: 0 1px 5px #0005;
+  padding: 0;
+  pointer-events: auto;
+}
+.partPin:hover,
+.partPin[aria-pressed="true"] {
+  background: #ffdc94;
+  color: #203533;
+  border-color: white;
+  z-index: 2;
+  box-shadow: 0 0 0 2px #24352e;
+}
+#markTools {
+  font-size: 14px;
+  color: var(--muted);
+}
+#showPins {
+  padding: 5px 9px;
+}
+#film {
+  overflow: auto;
+  gap: 6px;
+  padding: 4px 3px 9px;
+}
+#film button {
+  position: relative;
+  padding: 0;
+  border: 0;
+  flex: 1 0 50px;
+  height: 55px;
+}
+#film button[aria-pressed="true"] {
+  outline: 3px solid var(--green);
+  outline-offset: 1px;
+}
+#film img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 6px;
+}
+#film b {
+  position: absolute;
+  bottom: 2px;
+  left: 2px;
+  font-size: 12px;
+  color: white;
+  background: #142d2dd9;
+  border-radius: 4px;
+  padding: 1px 4px;
+}
+#partFilter {
+  font-size: 14px;
+  max-width: 60%;
+}
+#piece {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+#piece h3 {
+  font-size: 19px;
+}
+.finish,
+.finding,
+#piece details {
+  font-size: 14px;
+  color: var(--muted);
+}
+.finish {
+  margin: 4px 0 10px;
+}
+.finding {
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+#piece details p {
+  margin: 4px 0;
+}
+#piece summary {
+  font-weight: 650;
+}
+.samples {
+  display: flex;
+  gap: 9px;
+}
+.partPreview {
+  flex: 1;
+  min-width: 0;
+}
+.crop {
+  height: clamp(82px, 12vh, 140px);
+  background: #edece5 center no-repeat;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--muted);
+}
+.cropCaption {
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 5px;
+}
+.cropCaption span {
+  font-variant-numeric: tabular-nums;
+}
+.partChecks {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1fr 1fr 1fr;
+  gap: 3px;
+  margin: 12px 0;
+}
+.partChecks span {
+  padding: 6px 0;
+  text-align: center;
+  font-size: 12px;
+  border-radius: 5px;
+}
+.partChecks b {
+  display: block;
+}
+.adjust {
+  background: #fff0da;
+  color: #824700;
+}
+.match {
+  background: #ddf4ea;
+  color: #006555;
+}
+.missing {
+  background: #fbe6e3;
+  color: #973832;
+}
+.uncertain,
+.pending {
+  color: #485868;
+  background: #e8eef4;
+}
+.inspectPart {
+  color: var(--green);
+  border: none;
+  padding: 6px 0;
+  font-size: 14px;
+}
+#partsList {
+  max-height: clamp(220px, 32vh, 500px);
+  overflow-y: auto;
+  position: relative;
+  border-top: 1px solid var(--line);
+  margin-top: 6px;
+}
+#partsList button {
+  display: grid;
+  align-items: center;
+  gap: 8px;
+  grid-template-columns: 24px 1fr auto;
+  padding: 10px 9px;
+  width: 100%;
+  text-align: left;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  white-space: normal;
+  border-radius: 0;
+  font-size: 14px;
+}
+#partsList b {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.78;
+}
+#partsList em {
+  font-size: 12px;
+  font-style: normal;
+  padding: 3px 7px;
+  border-radius: 5px;
+}
+@media (max-width: 1000px) {
+  #parts {
+    grid-template-columns: 1fr;
+  }
+  #sheet {
+    height: 55vh;
+  }
+  header {
+    flex-wrap: wrap;
+  }
+  #partsList {
+    max-height: 365px;
+  }
+}
+@media (max-width: 600px) {
+  #tabs {
+    order: 3;
+    width: 100%;
+  }
+  #sheet {
+    height: min(93vw, 48vh);
+    min-height: 270px;
+  }
+  #partsPanel .line {
+    gap: 6px;
+  }
+  #partsPanel small {
+    font-size: 9px;
+    letter-spacing: 0.08em;
+  }
+  #partTitle {
+    font-size: 18px;
+  }
+  #markTools {
+    font-size: 12px;
+  }
+  .partPin {
+    font-size: 11px;
+    width: 20px;
+    height: 20px;
+  }
+  #partsPanel > * + * {
+    margin-top: 9px;
+  }
+  #film button {
+    height: 44px;
+    flex-basis: 43px;
+  }
+  .partChecks span {
+    font-size: 11px;
+  }
+}
+.errorChange {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 6px 0;
+}

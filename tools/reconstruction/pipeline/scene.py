@@ -113,10 +113,11 @@ def fingerprint():
 
 
 class Evaluator:
-    def __init__(self, browser, reg, version, regions):
+    def __init__(self, browser, reg, version, regions, marks=None):
         self.browser = browser
         self.reg = reg
-        self.version = version
+        self.marks = marks or {}
+        self.version = digest([version, marks]) if marks else version
         self.regions = regions
         self.cache = WORK / "cache"
         self.cache.mkdir(exist_ok=True)
@@ -136,7 +137,9 @@ class Evaluator:
             params, pose, w if folder else dw, h if folder else dh
         )
         mask, depth = self.browser.pixels(dw, dh)
-        metrics = compare(self.reg, i, pose, image, mask, region)
+        metrics = compare(
+            self.reg, i, pose, image, mask, region, self.marks.get(str(i))
+        )
         if not folder:
             save(path, metrics)
             return metrics

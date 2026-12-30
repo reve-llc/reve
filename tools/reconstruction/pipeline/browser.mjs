@@ -35,6 +35,40 @@ try {
       route.fulfill({ path: "dist" + new URL(route.request().url()).pathname }),
     );
     await p.goto("http://localhost/index.html");
+    await p.waitForSelector("#tags .partPin");
+    const reviews = JSON.parse(readFileSync("dist/parts.json"));
+    for (let i = 1; i <= 14; i++) {
+      await p
+        .locator("#film button")
+        .nth(i - 1)
+        .click();
+      assert.equal(
+        await p.locator("#tags .partPin").count(),
+        reviews[i].parts.length,
+      );
+      assert.equal(
+        await p.locator("#partsList button").count(),
+        reviews[i].parts.length,
+      );
+      assert.match(await p.innerText("#rounds"), /10 rounds/);
+      await p.locator("#sources button").last().click();
+      assert.equal(
+        await p.locator("#tags .partPin").count(),
+        reviews[i].parts.filter((r) => r.render.length).length,
+      );
+      await p.locator("#sources button").first().click();
+    }
+    await p.locator("#film button").nth(3).click();
+    await p.locator("#tags .partPin").first().click();
+    assert.equal(await p.locator(".partChecks b").count(), 5);
+    await p.selectOption("#partFilter", "missing");
+    assert.equal(
+      await p.locator("#partsList button").count(),
+      reviews[4].parts.filter((v) => !v.render.length).length,
+    );
+    await p.selectOption("#partFilter", "all");
+    await p.locator("#partsList button").first().click();
+    await p.click(".inspectPart");
     await p.waitForSelector("#map .pin");
     assert.equal(await p.locator(".pin").count(), 14);
     assert.ok(

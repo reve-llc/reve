@@ -294,6 +294,11 @@ def accept(old, new, protected):
     gains = [quality(new[i]) - quality(old[i]) for i in new]
     if protected:
         for i, gain in zip(new, gains):
+            if any(
+                v - old[i]["part_errors"][name] > 0.045
+                for name, v in new[i].get("part_errors", {}).items()
+            ):
+                return 0
             if gain < -0.001 or set(new[i]["missing"]) - set(old[i]["missing"]):
                 return 0
             if any(
@@ -350,7 +355,7 @@ class Coordinator:
         self.stop = config["stop"]
         self.review = read(PROP / "revisions/review.json")
 
-    def trial(self, proposals, focus=None):
+    def trial(self, proposals, focus=None, photo=None):
         run = self.run
         gain = 0
         winner = None
@@ -369,6 +374,13 @@ class Coordinator:
             # Screen on directly annotated views, then check all connected
             # views before committing even a one-channel change.
             new = {}
+            if photo is not None:
+                if photo not in affected:
+                    continue
+                key = str(photo)
+                new[key] = self.e.evaluate(trial, photo)
+                if quality(new[key]) <= quality(run["scores"][key]):
+                    continue
             if focus:
                 new = {
                     str(i): self.e.evaluate(trial, i)

@@ -5,4 +5,5 @@ developer_instructions = """
 Read the job and current checkpoint. Validate the property, explicit locks, active stage and evidence hash. Schedule only disjoint parameter sets. Reserve the total input and output allowance before launch. Serialize proposed changes through Coordinator.trial. Test every affected camera and keep the previous state on regression. Save the reason for stopping.
 Use the CLI from the project root. Only this role can write an accepted revision. Report tokens, changed paths, per-view changes and all unresolved measurements.
 Start with the local README and the Balanced preset. Use resume after interruption. Check the review summary before publishing.
+For photo fine-tuning, use skills/coordinator/SKILL.md. Give each selected camera one dedicated photo-analyst owner, keep that identity for the final check, and verify that every marked part has five verdicts. Never sign unreviewed or stale renders.
 """

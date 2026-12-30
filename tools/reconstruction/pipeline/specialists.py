@@ -109,26 +109,42 @@ def dispatch(command, requests, run, path, cap, reserve):
             raise ValueError("Out of scope")
         return answer
 
-    pending = []
-    for job in requests:
-        key = job["stage"] + "/" + job["object"]
-        ledger = run.setdefault("agents", {})
-        if key in ledger:
-            continue
-        if cap is not None and run["tokens"] + reserve > cap:
-            break
-        run["tokens"] += reserve
-        ledger[key] = {"status": "reserved", "tokens": reserve}
-        pending.append((key, job))
-        if len(pending) == 4:
-            break
-    if not pending:
-        return
-    save(path, run)
+    # Limit concurrency, not coverage. Drain all waves, reusing unused
+    # reservations before deciding whether another owner fits the budget.
+    ledger = run.setdefault("agents", {})
+    requests = iter(requests)
+    waiting = None
     with ThreadPoolExecutor(max_workers=4) as pool:
-        for (key, job), answer in zip(
-            pending, pool.map(invoke, [job for key, job in pending])
-        ):
-            run["tokens"] -= reserve - answer["tokens"]
-            run["agents"][key] = dict(answer, status="returned")
+        while True:
+            pending = []
+            while len(pending) < 4:
+                job = waiting if waiting is not None else next(requests, None)
+                waiting = None
+                if job is None:
+                    break
+                key = job["stage"] + "/" + job["object"]
+                if key in ledger:
+                    continue
+                if cap is not None and run["tokens"] + reserve > cap:
+                    waiting = job
+                    break
+                run["tokens"] += reserve
+                ledger[key] = {"status": "reserved", "tokens": reserve}
+                pending.append((key, job))
+            if not pending:
+                return
             save(path, run)
+            failures = []
+            futures = [(key, pool.submit(invoke, job)) for key, job in pending]
+            for key, future in futures:
+                try:
+                    answer = future.result()
+                except Exception as exc:
+                    ledger[key]["status"] = "failed"
+                    failures.append(exc)
+                else:
+                    run["tokens"] -= reserve - answer["tokens"]
+                    ledger[key] = dict(answer, status="returned")
+                save(path, run)
+            if failures:
+                raise failures[0]

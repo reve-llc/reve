@@ -10,6 +10,8 @@ from jsonschema import validate
 from metrics import evidence
 from optimize import Coordinator, order, select, stage_keys, stages
 from publish import bundle
+from photo_reviews import records, sign, observations
+from finetune import run_photo_fit, masks
 from scene import Evaluator, baseline, digest, export, fingerprint, prepare
 
 
@@ -54,7 +56,7 @@ def summary(before, after, run):
         rows[i] = dict(
             camera=view["camera"],
             stop=run["progress"]
-            .get(f"camera.{i:02}", {})
+            .get(f"photo.{i:02}", run["progress"].get(f"camera.{i:02}", {}))
             .get("reason", "outside target"),
             before={
                 k: before[str(i)]["metrics"][k]
@@ -120,12 +122,17 @@ def main():
             "resume",
             "refit",
             "build",
+            "fine-tune",
+            "photos",
         ],
     )
     parser.add_argument("--config", default=PROP / "targets/balanced.json")
     parser.add_argument("--agent", help="Local token-capped adapter executable")
     parser.add_argument("--reserve", type=int, default=4096)
     parser.add_argument("--stage", choices=stages)
+    parser.add_argument("--rounds", type=int, default=10, choices=range(1, 11))
+    parser.add_argument("--continue-photo", action="store_true")
+    parser.add_argument("--record", nargs="+", type=int, choices=order)
     args = parser.parse_args()
     action = args.command
     if action == "review":
@@ -144,6 +151,18 @@ def main():
             raise ValueError(f"Invalid evidence {i}")
     if action == "index":
         return
+    if action == "photos":
+        if args.record:
+            sign(args.record, reg)
+        result = observations(order, reg)
+        for key, entry in result.items():
+            print(entry["owner"], entry["status"], len(entry["parts"]), "parts")
+        save(OUT / "parts.json", result)
+        if any(v["status"] != "reviewed" for v in result.values()):
+            raise SystemExit("Photo reviews incomplete")
+        return
+    if action == "fine-tune" and args.config == PROP / "targets/balanced.json":
+        args.config = PROP / "targets/photos.json"
     cfg = job(args.config, reg)
     version = fingerprint()
     path = WORK / "checkpoint.json"
@@ -166,9 +185,35 @@ def main():
         and cfg.get("preset") != "Balanced"
     ):
         initial = accepted["scene"]
+    if action == "fine-tune":
+        initial = accepted["scene"]
+    elif action in ("build", "compare", "render") and accepted.get("base") == "detail":
+        initial = read(PROP / "revisions/detail.json")["scene"]
+        if args.config == PROP / "targets/balanced.json":
+            cfg = job(PROP / "targets/photos.json", reg)
     export(initial, reg)
     with Browser() as b:
         ev = Evaluator(b, reg, version, cfg["targets"].get("regions", {}))
+        if action == "fine-tune":
+            before, after, run = run_photo_fit(
+                ev,
+                cfg,
+                initial,
+                args.rounds,
+                args.agent,
+                args.reserve,
+                captures,
+                args.continue_photo,
+            )
+            save(WORK / "review.json", summary(before, after, run))
+            bundle(before, after, run, cfg, initial)
+            return
+        if (
+            action in ("build", "compare", "render")
+            and accepted.get("base") == "detail"
+        ):
+            ev.marks = masks(records(order, reg))
+            ev.version = digest([ev.version, ev.marks])
         before = captures(ev, initial, "before")
         if action in ("build", "compare", "render"):
             run = accepted

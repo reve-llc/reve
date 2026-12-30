@@ -18,7 +18,9 @@ npm run studio
 
 Open [the local studio](http://127.0.0.1:8087). If Vulkan is unavailable, set `SOFTWARE=1` before running the build and tests. Allow several minutes for the lighting bake and the first captures. Browser and GPU versions can cause small pixel differences. Publish only `dist/` as a static directory served over HTTP. Generated geometry, caches, snapshots, feedback jobs and checkpoints belong in `.work/` or `dist/`. Both directories are ignored.
 
-Select a numbered camera or thumbnail. Drag the split line or adjust the overlay. Use **Results** for the per-photo changes and stop reasons. **Walk in 3D** opens the accepted pose. A swipe or keyboard movement releases the matched camera. The day, afternoon and night modes use the same geometry. The separate bath, entrance and laundry spaces are accessible through their photographs.
+**Photo parts** opens the per-photo review. Select a thumbnail, then a number or a list entry. Switch between **Photo** and **Render** to compare the same mark. Hide the numbers to examine its outline. Use the filter to find adjustments, uncertain attributes and missing or hidden parts. A missing mark has no visible counterpart in this view. The colour samples come from each marked region and include illumination. Open **Projected measurements** for pixel dimensions, centre shift and principal-axis difference. The five checks are the photo agent's visual judgments. A review can be complete while the object still needs work.
+
+Use **Inspect in studio** for an overlay, or open **Studio** to use the floor map. Select a numbered camera or thumbnail. Drag the split line or adjust the overlay. Use **Results** for the per-photo changes and stop reasons. **Walk in 3D** opens the accepted pose. A swipe or keyboard movement releases the matched camera. The day, afternoon and night modes use the same geometry. The separate bath, entrance and laundry spaces are accessible through their photographs.
 
 Click a photo polygon, rendered surface or footprint. P denotes a photo observation and R denotes a rendered match. Use the granularity control for individual components. Positions are XYZ metres, with Y up and the front of a zero-yaw camera facing −Z. Camera angles and yaw adjustments are radians. Registry profiles show local axes and final yaw in degrees. **Region** draws a rectangular flag. Feedback stays in this browser on this origin until exported. Use **Targets & export** to download a job. Multiple flags for one photograph remain in the job. The latest rectangle for each view supplies its numerical crop.
 
@@ -36,6 +38,8 @@ Run `.venv/bin/python pipeline/cli.py COMMAND` from this directory.
 | optimize | Start a job, optionally with `--config FILE` and `--stage geometry` to pause after a stage. |
 | resume | Continue the checkpoint with its original config. Changed inputs invalidate it. |
 | refit | Make one additional camera-only comparison per selected view using the validated objects. Repeating the command skips completed views. |
+| photos | Validate per-camera marks, check image fingerprints and regenerate the parts overlay. Exit with an incomplete status if any camera lacks a current review. |
+| fine-tune | Run up to ten rounds per selected camera using the marked regions and the accepted scene. Use `--continue-photo` to resume. |
 | review | Print the last per-camera comparison, stop reasons and accepted edits. |
 
 New optimization jobs rotate the last checkpoint to `.work/previous.json`. The default Balanced preset starts from the prior fit in `revisions/balanced.json` on the corrected model. Camera 14 receives the same translation as its new bathroom inset. **Before** and **After** use identical source geometry so their difference isolates numerical fitting. Exported review jobs start from the accepted model. The coordinator writes `.work/checkpoint.json` atomically and refreshes the studio after validation. To promote a reviewed result, retain its scene, progress, history and tokens in `properties/1018/revisions/accepted.json` and rebuild. Preserve the old revision in Git.
@@ -62,6 +66,31 @@ stop:
 - Omit a stop condition to disable it. All enabled similarity thresholds must pass for every targeted view and its annotated objects. A cycle cap, patience, token limit or exhausted numerical candidates can stop the search earlier. The Balanced job applies independent calibration limits per camera and independent placement, geometry and finish limits per priority assembly. It also searches the remaining shared parameters. Explicit object jobs track the selected components separately.
 - Protected trials reject new missing objects, view quality drops over 0.001 and annotated IoU drops over 0.035. Main-building edits conservatively include the courtyard and connected spaces. Detached rooms have their own camera groups. Lighting and global material edits check every camera. Per-object edits first screen the annotated views and check all connected views before acceptance. Only improvements are committed. See `pipeline/metrics.py` for the objective and `revisions/review.json` for geometry and material review notes. Clear a review when a change needs renewed inspection.
 
+## One analyst per photograph
+
+Follow the [coordinator skill](skills/coordinator/SKILL.md) and [photo analyst skill](skills/photo-analyst/SKILL.md). Assign each camera to a distinct owner. Keep that assignment through the final visual check. The initial inventory includes visible parts beyond the 3D registry. A null object ID preserves an unresolved match. The coordinator verifies all pre-existing evidence IDs and checks five attributes for every mark.
+
+From a built studio, use the following commands for a new job.
+
+```sh
+.venv/bin/python pipeline/cli.py photos
+.venv/bin/python pipeline/cli.py fine-tune --rounds 10
+# After the assigned agents recheck their files against the final renders
+.venv/bin/python pipeline/cli.py photos --record 1 2 3 4 5 6 7 8 9 10 11 12 13 14
+```
+
+The CLI uses [saved reviews](properties/1018/annotations/photos/) by default. Record only photos that the owner actually checked. Reviews are tied to the source, original marks, camera capture key and object-ID buffer. The render must match exactly or have negligible RGB rounding differences on a 24 × 18 sample grid with identical capture and ID fingerprints. A changed render keeps the original marks visible and hides outdated verdicts. A different graphics stack may require a new render check.
+
+The [photo preset](properties/1018/targets/photos.json) runs a maximum of ten rounds per view. Each round proposes a bounded camera correction and, when eligible, a shared assembly correction. It prioritizes unresolved geometry, placement, yaw and colour using the marked parts and their errors. Even marks with no registry link influence the comparison. The objective combines the existing score (80%), mean agreement inside the photo outlines (15%) and worst region agreement (5%). Protected trials reject increases above 0.045 in any marked region's mean absolute RGB error. Changes still pass the original cross-view checks and physical constraints. This search cannot synthesize missing geometry or identify an exact paint formulation.
+
+For a trusted external adapter, add `--agent PATH` and set `--reserve` for its per-request allowance. Each owner receives one mark packet and one check packet with the previous inventory and final render. The adapter routes both by owner ID. Batches contain up to four calls and continue until the queue drains or the token cap blocks progress. Incomplete jobs fail visibly. The local adapter budget is separate from Codex conversations. The current review used 14 dedicated Codex agents and local numerical fitting.
+
+The photo checkpoint and owner responses are stored in `.work/photo-fit.json` and `.work/photo-owners.json`. Resume with the same options plus `--continue-photo`. Preserve the previous accepted scene as `revisions/detail.json` before promoting a reviewed photo fit with `base` set to `detail`. Keep the matching final per-photo records in Git. The studio compares those two revisions.
+
+## Current photo fit
+
+All 14 owners checked the same 421 original marks before and after 140 numerical rounds. The coordinator accepted 103 corrections. Mean silhouette IoU rose from 0.489 to 0.506 and SSIM rose from 0.447 to 0.451. The mean absolute RGB error across photo marks fell from 0.183 to 0.179. SSIM decreased slightly in 4 and 7. The owners still identified 74 missing or hidden counterparts. The numbers describe the fit to these photographs, with no independent physical survey.
+
 ## Inspecting doors, furniture and finishes
 
 Run `optimize`, then `refit` to reproduce the detail pass. The second command back-projects visible object bounds at approximate assembly depth, then tests smaller steps towards a least-squares camera solution. It keeps the original job's locks, view protections and pose bounds. Both commands render the accepted state at full resolution.
@@ -86,7 +115,7 @@ For assisted runs, supply a trusted executable with `--agent /absolute/path --re
 - Calibration uses manually estimated points in all 14 views, shared architectural landmarks in 4, 7, 8 and 10, vanishing directions, bounded lens priors and image comparisons. Landmark errors are relative to the fixed survey points used for calibration. The lens equivalent uses the full-frame diagonal. Zero radial distortion is a prior. The side-mounted toilet, window and continuous mirror in photo 14 conflict with the doorway and separate mirrors in 3. The model treats 14 as a provisional third bathroom. Connections to the detached insets, the relationship between 6 and 11 and the two unobserved bedrooms remain unverified.
 - Full-size renders are measured on the diagnostic grid for consistency. The first Balanced pass improved mean SSIM from 0.416 to 0.427. The follow-up revised both geometry and annotations, so silhouette scores from the first pass use a different reference set.
 
-## Detail pass results
+## Previous detail pass results
 
 The corrected model includes 203 registry entries, 37 priority assemblies and 50 priority observations across 14 photos. The bounded fit accepted 248 changes. The camera-only pass accepted eight more. Nine initial camera searches reached convergence and five reached the cycle limit. All 14 views remain below the requested similarity thresholds.
 

@@ -1,8 +1,9 @@
+import { partsPanel } from "./parts.js";
 import { drawMap } from "./map.js";
 const $ = (s) => document.getElementById(s);
 const get = async (f) => (await fetch(f + ".json")).json();
-const [data, registry, state, materials] = await Promise.all(
-  ["survey", "registry", "state", "materials"].map(get),
+const [data, registry, state, materials, records] = await Promise.all(
+  ["survey", "registry", "state", "materials", "parts"].map(get),
 );
 Object.assign(data, { registry, state });
 const storage = "jambo.1018.feedback";
@@ -11,6 +12,9 @@ let config = saved.config || data.config,
   flags = saved.flags || [];
 let shot = +new URLSearchParams(location.search).get("shot") || 4;
 if (!data.after[shot]) shot = 4;
+let showingParts =
+    new URLSearchParams(location.search).get("view") !== "studio",
+  marked = null;
 let mode = "Split",
   version = "after",
   selection = "kitchen.island",
@@ -136,7 +140,7 @@ function polygon(points) {
 function regions() {
   const boundary = (p, color) =>
     `<polygon points="${polygon(p).join(" ")}" stroke="${color}" stroke-width="1.6" fill="${color}" fill-opacity=".09" vector-effect="non-scaling-stroke"/>`;
-  const obj = data.evidence[shot][2][selection];
+  const obj = marked?.outline ?? data.evidence[shot][2][selection];
   const view = target(shot),
     [w, h] = view.grid;
   const boxes = Object.entries(view.visible)
@@ -157,6 +161,12 @@ function regions() {
       ],
       "#ffbd64",
     );
+  }
+  if (marked && version === "after") {
+    projected =
+      marked.render?.length && mode !== "Original"
+        ? boundary(marked.render, "#ffbd64")
+        : "";
   }
   $("regions").innerHTML =
     projected +
@@ -184,9 +194,11 @@ function diff() {
 async function pick(n) {
   const token = ++epoch;
   shot = n;
+  marked = null;
   box = null;
   drawing = false;
-  history.replaceState(null, "", "?shot=" + n);
+  updateUrl();
+  if (showingParts) showSheet(n, selection);
   $("walk").href = "walk.html?shot=" + n;
   $("title").textContent = title(n);
   $("number").textContent = "PHOTO " + pad(n) + " / 14";
@@ -205,7 +217,7 @@ async function pick(n) {
     $("strip").firstChild.offsetLeft -
     $("strip").clientWidth / 2;
   $("summary").innerHTML =
-    `<div class="metrics"><div>Structure<b>${percent(m.structural)}</b></div><div>Silhouette IoU<b>${percent(m.silhouette_iou)}</b></div><div>SSIM<b>${percent(m.ssim)}</b></div></div><p>${data.evidence[n][1]}</p><small>CALIBRATION · ${data.run.progress["camera." + pad(n)]?.reason || "unchanged"} · ${fix(c.equivalent_mm)} mm</small>`;
+    `<div class="metrics"><div>Structure<b>${percent(m.structural)}</b></div><div>Silhouette IoU<b>${percent(m.silhouette_iou)}</b></div><div>SSIM<b>${percent(m.ssim)}</b></div></div><p>${data.evidence[n][1]}</p><small>CALIBRATION · ${data.run.progress["photo." + pad(n)]?.reason ?? data.run.progress["camera." + pad(n)]?.reason ?? "unchanged"} · ${fix(c.equivalent_mm)} mm</small>`;
   const refinement = data.run.progress["refit/camera." + pad(n)];
   if (refinement)
     $("summary")
@@ -243,6 +255,7 @@ function select(key, group = false) {
       Object.keys(registry).find(
         (k) => registry[k].profile && (key === k || key.startsWith(k + ".")),
       ) ?? key.split(".").slice(0, 2).join(".");
+  marked = null;
   selection = key;
   $("search").value = "";
   options();
@@ -565,9 +578,9 @@ for (const b of document.querySelectorAll(".close"))
   b.onclick = () => b.closest("dialog").close();
 $("results").onclick = () => {
   $("table").innerHTML =
-    `<p>Photo / before / after · ${data.run.history.length} accepted changes · ${data.run.tokens} agent tokens</p>
+    `<p>Photo / before / after · ${data.run.history.length} accepted changes · ${data.run.tokens} adapter tokens</p>
  <p>Before uses the previous fit on the corrected geometry. After shows this tuning run. In Overlay, green marks the photo and amber marks the rendered bounds.</p>
- <details><summary>Object and stage stop reasons</summary>${Object.entries(
+ <details><summary>Tuning rounds and stop reasons</summary>${Object.entries(
    data.run.progress,
  )
    .filter(([k]) => !k.startsWith("camera"))
@@ -585,8 +598,10 @@ $("results").onclick = () => {
         ([k, v]) => registry[k].profile && v.position !== null && v.iou === 0,
       )
       .map(([k]) => k);
+    const photoRun = data.run.progress["photo." + pad(i)];
+    const item = records[i];
     const article = document.createElement("article");
-    article.innerHTML = `<button>${pad(i)} &nbsp; ${title(i)} ↗</button> &nbsp; ${data.run.progress["camera." + pad(i)]?.reason || "unchanged"}<p><img loading="lazy" src="${src(i)}" alt="Photo"><img loading="lazy" src="before/${i}.png" alt="Before"><img loading="lazy" src="after/${i}.png" alt="After"></p><p>SSIM ${m("ssim")} · IoU ${m("silhouette_iou")} · Structure ${m("structural")}</p><p>Priority details ${m("detail")} · Lowest score ${m("worst_detail")}</p><p>${data.evidence[i][1]}</p>${disjoint.length ? `<p><b>No silhouette overlap</b> · ${disjoint.join(", ")}</p>` : ""}<details><summary>Measurements</summary>${Object.entries(
+    article.innerHTML = `<button>${pad(i)} &nbsp; ${title(i)} ↗</button> &nbsp; ${data.run.progress["photo." + pad(i)]?.reason ?? data.run.progress["camera." + pad(i)]?.reason ?? "unchanged"}<p><img loading="lazy" src="${src(i)}" alt="Photo"><img loading="lazy" src="before/${i}.png" alt="Before"><img loading="lazy" src="after/${i}.png" alt="After"></p><p>SSIM ${m("ssim")} · IoU ${m("silhouette_iou")} · Structure ${m("structural")}</p><p>Priority details ${m("detail")} · Lowest score ${m("worst_detail")}</p><p>${data.evidence[i][1]}</p>${disjoint.length ? `<p><b>No silhouette overlap</b> · ${disjoint.join(", ")}</p>` : ""}<details><summary>Measurements</summary>${Object.entries(
       a.objects,
     )
       .filter(([k]) => registry[k].profile)
@@ -598,6 +613,21 @@ $("results").onclick = () => {
       .join(
         "",
       )}${["edge", "color", "luminance", "texture", "shadow"].map((k) => `<p>${k} ${m(k)}</p>`).join("")}<p>Reflection edges ${a.reflection == null ? "unmarked" : m("reflection")}</p><p>Missing · ${a.missing.join(", ") || "none detected"}<br>Unannotated · ${a.unexpected.join(", ") || "none"}</p></details>`;
+    if (photoRun) {
+      const summary = document.createElement("p");
+      const absent = item.parts.filter((p) =>
+        p.checks?.includes("missing"),
+      ).length;
+      summary.textContent =
+        photoRun.cycles +
+        " rounds · " +
+        item.parts.length +
+        " marks · " +
+        (item.status === "reviewed"
+          ? absent + " missing or hidden"
+          : "Needs review");
+      article.querySelector("details").before(summary);
+    }
     article.querySelector("button").onclick = () => {
       $("report").close();
       pick(i);
@@ -605,6 +635,7 @@ $("results").onclick = () => {
     for (const button of article.querySelectorAll("[data-observation]"))
       button.onclick = () => {
         $("report").close();
+        setView(false);
         version = "after";
         mode = "Overlay";
         pick(i);
@@ -614,7 +645,37 @@ $("results").onclick = () => {
   }
   $("report").showModal();
 };
-$("main").hidden = false;
+function updateUrl() {
+  history.replaceState(
+    null,
+    "",
+    "?shot=" + shot + "&view=" + (showingParts ? "parts" : "studio"),
+  );
+}
+function setView(parts) {
+  showingParts = parts;
+  $("parts").hidden = !parts;
+  $("main").hidden = parts;
+  $("partsTab").ariaPressed = String(parts);
+  $("studioTab").ariaPressed = String(!parts);
+  updateUrl();
+  if (parts) showSheet(shot, selection);
+  else resize();
+}
+const showSheet = partsPanel(data, records, pick, (p) => {
+  setView(false);
+  version = "after";
+  mode = "Overlay";
+  pick(shot);
+  select(p.object ?? "villa");
+  marked = p;
+  regions();
+  $("caption").textContent = p.name;
+  $("viewer").scrollIntoView({ block: "start" });
+});
+$("partsTab").onclick = () => setView(true);
+$("studioTab").onclick = () => setView(false);
+setView(showingParts);
 $("status").hidden = true;
 options();
 await pick(shot);

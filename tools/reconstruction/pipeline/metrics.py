@@ -186,7 +186,18 @@ def object_score(m):
     )
 
 
-def compare(reg, i, pose, image, mask, region=None):
+def marked_errors(original, image, marks):
+    # Every drawn part contributes, including new details with no mesh ID.
+    # A fixed photo-space mask penalizes wrong placement as well as colour.
+    delta = cv.absdiff(original, image)
+    result = {}
+    for name, outline in marks.items():
+        area = polygon(original.shape, outline)
+        result[name] = float(np.mean(cv.mean(delta, area.astype("uint8"))[:3]) / 255)
+    return result
+
+
+def compare(reg, i, pose, image, mask, region=None, marks=None):
     title, issue, objects, reflection = evidence[str(i)]
     h, w = mask.shape
     original = cv.resize(photo(i), (w, h), interpolation=cv.INTER_AREA)
@@ -250,11 +261,13 @@ def compare(reg, i, pose, image, mask, region=None):
     ]
     full["silhouette_iou"] = float(np.mean([v["iou"] for v in details.values()]))
     full["objects"] = details
+    if marks:
+        full["part_errors"] = marked_errors(original, image, marks)
     return full
 
 
 def quality(m):
-    return (
+    base = (
         0.27 * m["detail"]
         + 0.08 * m["worst_detail"]
         + 0.65
@@ -269,4 +282,10 @@ def quality(m):
             - 0.00025 * (m["landmark_px"] or 0)
             - 0.003 * m["line_error"]
         )
+    )
+    errors = list(m.get("part_errors", {}).values())
+    if not errors:
+        return base
+    return (
+        0.8 * base + 0.15 * (1 - sum(errors) / len(errors)) + 0.05 * (1 - max(errors))
     )

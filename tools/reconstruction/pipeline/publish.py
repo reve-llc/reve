@@ -5,6 +5,7 @@ import cv2
 import numpy as np
 from geometry import OUT, PROP, WORK, read, save
 from metrics import evidence
+from photo_reviews import observations
 from scene import info, order, state
 
 
@@ -44,6 +45,7 @@ def bundle(before, after, run, config, initial):
                     "uint8"
                 ),
             )
+    save(OUT / "parts.json", observations(order, reg, run.get("photo_reviews"), after))
     save(OUT / "registry.json", adjusted(reg, scene))
     save(OUT / "poses.json", scene["poses"])
     # The transforms always use the imported pivots.
