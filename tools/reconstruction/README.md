@@ -36,6 +36,8 @@ npm run studio
 
 Start with [the structural shell](http://127.0.0.1:8087/geometry-stages/shell/). Each stage shows only its pieces and the layers already accepted. Select a piece to compare its photo outline and visible projection. An unresolved layer stops the command with a nonzero status and leaves the last complete build intact.
 
+Use `npm run geometry-first -- --rounds 2` for Stage 1 alone. Walls span doors and windows continuously. **Show wall infill** overlays those inferred sections on both images. The [shell checks](skills/geometry-first/SKILL.md#check-the-structural-shell) test full-resolution coverage and continuity through declared wall planes. Open sky is reported separately. Any exposed pixel, wall gap, failed fit or outstanding visual review blocks advancement. Run `PYTHONPATH=pipeline .venv/bin/python -m unittest test_shell_quality` and `SHELL_ONLY=1 node pipeline/geometry_browser.mjs` to check just this stage.
+
 After the independent stages and reconciliation, open [the comparison](http://127.0.0.1:8087/geometry-first/). The self-contained export lives in `dist/geometry-first/`. Select two stages, change the comparison mode and click a marked region. Repeated clicks cycle overlapping marks. Enable Outlines to see the original mark in green and the visible projected surface in orange. Next issue advances through flagged observations. Gold shows projected independent measurements. Walk in 3D loads the same reconciled model as the final capture. Drag to look around and use WASD or the direction buttons. Change photos to jump to another room. Movement is free and can pass through walls.
 
 ### Visual checks

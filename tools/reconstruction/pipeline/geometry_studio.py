@@ -156,7 +156,7 @@ def preview_geometry(views, folder):
         issues = {
             str(m["number"]): reasons
             for m in v["marks"]
-            if m["outline"] and (reasons := failures(m["history"][-1]))
+            if m["outline"] and m["history"] and (reasons := failures(m["history"][-1]))
         }
         save(folder / f"review-{i}.json", {"issues": issues, "marks": v["marks"]})
         print(

@@ -14,7 +14,7 @@ objects:
   5: [p11.plant, plant, 29.365, 1.339, 1.245, 0.165, 0.219, 0.154, 0]
   6: [p11.lantern1, cylinder, 29.286, 1.855, 1.02, 0.154, 0.22, 0.154, 0]
   7: [p11.lantern2, cylinder, 29.409, 1.49, 1.02, 0.165, 0.231, 0.165, 0]
-  8: [p11.marblewall, panel, 28.89, 0.014, 0.502, 2.056, 2.75, 0.1, 90]
+  8: [p11.marblewall, panel, 28.89, 0.014, 0.502, 2.056, 2.76, 0.1, 90]
   9: [p11.switch, panel, 29.18, 1.184, 1.139, 0.086, 0.086, 0.012, 180]
   10: [bathB.mirror, mirror, 28.957, 1.003, 0.3, 0.334, 1.227, 0.027, 90]
   11: [unresolved, "The door appears only in the mirror. The room beyond the camera has no verified plan connection."]
@@ -43,6 +43,7 @@ objects:
   34: [p11.reveal, panel, 29.15, 1.339, 1.53, 0.42, 1.425, 0.086, 180]
   35: [p11.header, panel, 29.855, 2.505, 1.53, 0.99, 0.259, 0.086, 180]
   36: [p11.waste, cylinder, 29.26, 0.718, 0.293, 0.045, 0.084, 0.045, 0]
+  37: [shell.bathUpper, panel, 30, 1.313, 1.53, 2.14, 1.555, 0.086, 180]
 extras:
   23: [Rafter by window, [92, 0, 145, 36]]
   24: [Rafter above lanterns, [142, 0, 161, 40]]
@@ -58,6 +59,7 @@ extras:
   34: [Window reveal, [106, 43, 145, 125]]
   35: [Window lintel, [1, 22, 100, 44]]
   36: [Basin waste below slab, [298, 204, 304, 209]]
+  37: [Continuous upper wall, []]
 parents:
   bathB.tap: bathB.counter
   bathB.basin: bathB.counter
@@ -76,7 +78,10 @@ parents:
   p11.cord1: p11.lantern1
   p11.cord2: p11.lantern2
 stages:
-  shell: [p11.marblewall, bathB.floor, bathB.leftwall, p11.rafter1, p11.rafter2, p11.rafter3, p11.ceiling]
+  wall_runs:
+    - [z, 1.51, 28.94, 31.06, 0.014, 2.868]
+  shell: [p11.marblewall, bathB.floor, bathB.leftwall, p11.rafter1, p11.rafter2, p11.rafter3, p11.ceiling, shell.bathUpper]
+  fixed: [p11.marblewall, bathB.floor, bathB.leftwall, p11.ceiling, shell.bathUpper]
   openings: [bathB.window, p11.sill, p11.reveal, p11.header]
   furniture: [bathB.counter, bathB.toilet]
   details: [p11.blind, p11.plant, p11.lantern1, p11.lantern2, p11.switch, bathB.mirror, p11.towel, p11.basket, bathB.basin, bathB.tap, p11.flush, p11.mat, p11.roll, p11.holder, p11.cord1, p11.cord2, p11.towel1, p11.towel2, p11.hem, p11.waste]

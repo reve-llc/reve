@@ -1,5 +1,5 @@
 room: En suite
-camera: [11.127, 1.466, -11.06, 11.921, 0.841, -9.335, 87.19]
+camera: [10.7956, 1.5663, -11.2967, 11.9579, 0.7584, -8.8809, 78.9431]
 evidence: >-
   Both front counter corners and the timber edge constrain the view down the
   east wall. Projecting mirror corners onto the tile face gives heights near
@@ -29,11 +29,11 @@ objects:
   20: [suite.whiteTowel, panel, 10.936, 0.83, -9.777, 0.288, 0.59, 0.04, 72]
   21: [suite.yellowTowel, panel, 10.89, 0.324, -9.88, 0.215, 0.423, 0.047, 72]
   22: [suite.window, frame, 12.92, 1.04, -10.16, 0.72, 1.59, 0.115, -90]
-  23: [suite.eastwall, panel, 12.92, 0.11, -8.375, 0.12, 2.78, 2.85, 0]
+  23: [suite.eastwall, panel, 12.92, 0.11, -8.375, 0.12, 2.635, 2.85, 0]
   24: [suite.farwall, panel, 11.75, 0.11, -7.01, 2.5, 3.15, 0.12, 0]
   25: [suite.skirting, panel, 11.75, 0.11, -7.082, 2.48, 0.096, 0.024, 0]
   26: [suite.floor, box, 11.75, 0, -9.225, 2.5, 0.11, 4.55, 0]
-  27: [suite.divider, panel, 11.58, 0.11, -9.23, 0.025, 0.004, 4.3, 0]
+  27: [suite.divider, panel, 11.598, 0.11, -9.23, 0.025, 0.004, 4.3, 0]
   28: [suite.fold1, pillow, 12.428, 0.49, -8.802, 0.36, 0.06, 0.276, -90]
   29: [suite.fold2, pillow, 12.428, 0.55, -8.807, 0.357, 0.06, 0.276, -90]
   30: [suite.fold3, pillow, 12.428, 0.61, -8.805, 0.35, 0.06, 0.276, -90]
@@ -52,7 +52,13 @@ objects:
   43: [suite.middlePanel, panel, 12.426, 0.49, -8.596, 0.026, 0.395, 0.28, -90]
   44: [suite.shower.sillwall, panel, 12.92, 0.11, -10.16, 0.12, 0.93, 0.72, 0]
   45: [suite.lintel, panel, 12.92, 2.63, -10.16, 0.12, 0.26, 0.72, 0]
-  46: [suite.shower.ceiling, roof, 11.75, 3.028, -9.225, 2.54, 0.095, 4.55, 0, -8.4]
+  46: [suite.shower.ceiling, roof, 11.75, 2.85, -9.225, 2.548, 0.092, 4.55, 0, -7]
+  47: [suite.westwall, panel, 10.54, 0.11, -9.225, 0.12, 2.91, 4.55, 0]
+  48: [shell.suiteEast, panel, 12.92, 1.04, -10.16, 0.12, 1.705, 0.72, 0]
+  49: [suite.shower.beam, beam, 12.48, 2.646, -9.225, 4.55, 0.12, 0.12, 90]
+  50: [suite.shower.middlebeam, beam, 11.916, 2.677, -9.225, 4.55, 0.159, 0.081, 90]
+  51: [suite.shower.leftbeam, beam, 11.291, 2.755, -9.225, 4.55, 0.159, 0.081, 90]
+  52: [suite.shower.return, panel, 12.92, 0.11, -10.94, 0.12, 2.635, 0.84, 0]
 extras:
   28: [First folded towel, [177,153,198,160]]
   29: [Second folded towel, [175,151,198,157]]
@@ -73,6 +79,12 @@ extras:
   44: [Wall below sill, [0,150,54,142,64,179,0,202]]
   45: [Window lintel, []]
   46: [Ceiling plane, [27,0,171,16,181,37,24,0]]
+  47: [West wall return, []]
+  48: [Continuous east wall above sill, []]
+  49: [East ceiling beam, []]
+  50: [Middle ceiling beam, []]
+  51: [West ceiling beam, []]
+  52: [Shower return wall, []]
 parents:
   suite.counter: suite.vanity
   suite.handTowel: suite.counter
@@ -98,7 +110,10 @@ parents:
 include:
   8: [suite.bottomShelf, suite.nearPanel, suite.farPanel, suite.middlePanel, suite.binNear, suite.binFar, suite.shelfBasket, suite.fold1, suite.fold2, suite.fold3, suite.fold4, suite.fold5, suite.fold6]
 stages:
-  shell: [suite.eastwall, suite.farwall, suite.floor, suite.divider, suite.shower.sillwall, suite.shower.ceiling]
+  wall_runs:
+    - [x, 12.92, -11.36, -6.95, 0.11, 2.745]
+  shell: [suite.eastwall, suite.farwall, suite.floor, suite.divider, suite.shower.sillwall, suite.shower.ceiling, suite.westwall, shell.suiteEast, suite.shower.beam, suite.shower.middlebeam, suite.shower.leftbeam, suite.shower.return]
+  fixed: [suite.eastwall, suite.farwall, suite.floor, suite.divider, suite.shower.sillwall, suite.shower.ceiling, suite.westwall, shell.suiteEast, suite.shower.beam, suite.shower.middlebeam, suite.shower.leftbeam, suite.shower.return]
   openings: [suite.door, suite.window, suite.skirting, suite.lintel]
   furniture: [suite.counter, suite.vanity, suite.ladder, suite.bottomShelf, suite.nearPanel, suite.farPanel, suite.middlePanel]
   details: [suite.mirrorNear, suite.mirrorFar, suite.basinNear, suite.basinFar, suite.tapNear, suite.tapFar, suite.handTowel, suite.orchid, suite.underBasket, suite.basket, suite.foliage, suite.mat, suite.lever, suite.whiteTowel, suite.yellowTowel, suite.fold1, suite.fold2, suite.fold3, suite.fold4, suite.fold5, suite.fold6, suite.soap, suite.cup, suite.binNear, suite.binFar, suite.shelfBasket, suite.outlet]

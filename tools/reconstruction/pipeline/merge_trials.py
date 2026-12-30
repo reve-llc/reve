@@ -20,7 +20,8 @@ def test_views(lock, views, ids):
         v = views[i]
         world = lock["objects"] if i != 7 else lock["objects"] | lock["open"]
         rows = evaluate(v, world, lock["cameras"][str(i)])
-        results[i] = {j: r for j, r in rows.items() if v["marks"][j - 1]["original"]}
+        original = {m["number"] for m in v["marks"] if m["original"]}
+        results[i] = {j: r for j, r in rows.items() if j in original}
     return results
 
 

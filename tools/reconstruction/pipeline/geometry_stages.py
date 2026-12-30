@@ -9,6 +9,7 @@ from geometry_quality import failures, physical_errors
 from metrics import photo, polygon
 from object_agent import PHASES, masks_for, measure
 from scene import digest
+from shell_quality import inspect_shell
 from solid import Camera
 from visual_review import fingerprint, verdict
 
@@ -19,9 +20,10 @@ def seal(view, phase):
         for m in view["marks"]
         if "id" in m and PHASES[m["phase"]] <= PHASES[phase]
     ]
-    return digest(
-        [view["photo"], view["pose"], phase, {k: view["objects"][k] for k in keys}]
-    )
+    objects = {k: view["objects"][k] for k in keys}
+    if phase == "shell":
+        objects.update(view.get("wall_sections", {}))
+    return digest([view["photo"], view["pose"], phase, objects])
 
 
 def require_previous(previous, phase, i):
@@ -58,11 +60,23 @@ def inspect_pieces(view):
         key = m["id"]
         flags = list(physics.get(key, []))
         result = None
+        hidden_by = None
         if m["outline"]:
             ref = polygon(shape, m["outline"])
             result = measure(ref, mask)
             result["coverage"] = round(float((mask & ref).sum() / max(1, ref.sum())), 4)
-            flags.extend(failures(result))
+            # Preserve the observed contour and the actual zero visibility.
+            # Only accept an expected occlusion if the named wall alone
+            # prevents this surface from reaching the marked pixels.
+            if phase == "shell" and result["missing"] and (wall := m.get("behind")):
+                without = objects.copy()
+                del without[wall]
+                probe = Camera(view["pose"], shape, photo(view["photo"]).shape)
+                exposed = probe.render(without) == list(without).index(key) + 1
+                if (exposed & ref).any():
+                    hidden_by = wall
+            if not hidden_by:
+                flags.extend(failures(result))
         if phase in ("shell", "openings") and not all(
             h.get("trials") for h in m["history"]
         ):
@@ -77,6 +91,7 @@ def inspect_pieces(view):
             "number": m["number"],
             "owner": key,
             "geometry": objects[key],
+            "hiddenBy": hidden_by,
             "history": m["history"],
             "outline": m["outline"],
             "visible": [
@@ -92,7 +107,7 @@ def inspect_pieces(view):
     return jobs
 
 
-def assess(view, jobs, token, answers):
+def assess(view, jobs, token, answers, coverage=None):
     phase = view["phase"]
     view.setdefault("accepted", {}).pop(phase, None)
     if (
@@ -108,6 +123,10 @@ def assess(view, jobs, token, answers):
         if job["decision"] != "pending":
             job["evidence"] = answer["evidence"]
         blocked += bool(job["flags"] or job["decision"] != "pass")
+    if phase == "shell":
+        coverage = coverage or inspect_shell(view)
+        if coverage["pixels"] or coverage["wallGaps"]:
+            blocked = max(blocked, 1)
     if not blocked:
         view["accepted"][phase] = seal(view, phase)
     return blocked
@@ -149,13 +168,19 @@ def check_stage(phase, views, cache):
             name = f"{mode}-{i}.webp"
             images[name] = fingerprint(folder / name)
             shutil.copy(folder / name, dest / name)
-        token = digest([seal(v, phase), images, jobs])
+        coverage = inspect_shell(v) if phase == "shell" else None
+        if coverage and (coverage["pixels"] or coverage["wallGaps"]):
+            print(
+                f"Photo {i} · {coverage['pixels']} exposed pixels · wall gaps {coverage['wallGaps']}"
+            )
+        token = digest([seal(v, phase), images, jobs, coverage])
         work = folder / token
         work.mkdir(exist_ok=True)
         packet = {
             "token": token,
             "phase": phase,
             "room": v["room"],
+            "coverage": coverage,
             "photo": i,
             "images": images,
             "jobs": jobs,
@@ -179,7 +204,7 @@ def check_stage(phase, views, cache):
                     and row.get("agent") == agent
                 ):
                     answers[agent] = row
-        blocked = assess(v, jobs, token, {"token": token, "jobs": answers})
+        blocked = assess(v, jobs, token, {"token": token, "jobs": answers}, coverage)
         count += blocked
         report[i] = packet | {"blocked": blocked}
         print(

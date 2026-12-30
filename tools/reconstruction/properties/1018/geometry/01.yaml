@@ -1,20 +1,21 @@
 room: Pool
-camera: [-3.25, 1.21, 3.95, 0.35, 1.10, 0.51, 74]
+camera: [-2.74, 0.871, 3.699, 0.829, 0.945, 0.196, 76.95]
 evidence: >-
-  The two long coping edges, the near raised corner and the eave constrain the
-  camera. The 0.70 m pool lip and roughly 0.17 m risers are estimates. Both the
-  nearest glazing span and the middle span look wider than the plan. I kept the
-  wall at x=6 and estimated the clear widths from rays at that plane. The rear
-  building, tree distances, hidden chair feet, cropped west pool edge and curved
-  stair radii carry substantial uncertainty. The tile band hides the water depth.
+  Coping corners and the near waterline constrain the visible water rectangle
+  to X -2.52 through 0.40 and Z -4.38 through 2.17. Matching the left edge
+  requires a narrower pool than the schematic plan. The cropped west wall,
+  hidden rear paving and fascia overhang are approximate. Keep the coping
+  on the wall courses, the lawn against the south face, and the terrace
+  paving against the east face. The rear boundary returns toward the villa
+  beyond the pool. The pool lip is 0.584 m above the lawn datum.
 objects:
   1: [group, pool.lipN, pool.lipS, pool.lipW, pool.lipE]
-  2: [pool.water, panel, -1.79, 0.435, -1.29, 4.04, 0.04, 6.42, 0]
+  2: [pool.water, panel, -1.06, 0.33, -1.105, 2.92, 0.04, 6.55, 0]
   3: [group, pool.tileE, pool.tileW, pool.tileN, pool.tileS]
-  4: [pool.face, box, -1.79, 0, 2.16, 4.96, 0.65, 0.46, 0]
+  4: [pool.face, box, -1.2525, 0, 2.3, 3.895, 0.53, 0.24, 0]
   5: [group, pool.step1, pool.step2, pool.step3]
   6: [group, terrace.deck, terrace.drain]
-  7: [terrace.lawn, box, -0.86, -0.10, 5.29, 7.3, 0.10, 5.74, 0]
+  7: [terrace.lawn, box, -1.2525, -0.1, 5.21, 3.895, 0.1, 5.58, 0]
   8: [group, main.roof1, bedroom.roof, pool.eave]
   9: [terrace.pier, panel, 6, 0.055, 0.49, 2.44, 2.795, 0.12, -90]
   10: [terrace.lightR, box, 5.63, 2.62, 0.46, 0.19, 0.06, 0.17, -90]
@@ -35,39 +36,48 @@ objects:
   25: [yard.window, window, -2.08, 1.08, -7.95, 0.72, 1.02, 0.10, 0]
   26: [yard.banana, plant, -2.96, 0.06, -6.28, 2.84, 5.31, 2.51, 0]
   27: [yard.tree, plant, 8.63, 0, -9.45, 3.66, 7.71, 3.68, 0]
-  28: [yard.rearBuilding, box, 2.42, 0, -12.83, 6.22, 5.02, 4.83, 0]
-  29: [pool.lipN, panel, -1.79, 0.65, -4.75, 4.96, 0.054, 0.50, 0]
-  30: [pool.lipS, panel, -1.79, 0.65, 2.17, 4.96, 0.054, 0.50, 0]
-  31: [pool.lipW, panel, -4.04, 0.65, -1.29, 0.46, 0.054, 6.42, 0]
-  32: [pool.lipE, panel, 0.46, 0.65, -1.29, 0.46, 0.054, 6.42, 0]
-  33: [pool.tileE, box, 0.46, 0, -1.29, 0.46, 0.65, 6.42, 0]
-  34: [pool.tileW, box, -4.04, 0, -1.29, 0.46, 0.65, 6.42, 0]
-  35: [pool.tileN, box, -1.79, 0, -4.75, 4.96, 0.65, 0.50, 0]
-  36: [pool.tileS, panel, -1.79, 0.45, 1.925, 4.04, 0.20, 0.01, 0]
+  28: [yard.rearBuilding, box, 3.815, 0, -15.425, 7.77, 6.5, 4.15, 0]
+  29: [pool.lipN, panel, -1.2525, 0.53, -4.69, 3.895, 0.054, 0.62, 0]
+  30: [pool.lipS, panel, -1.2525, 0.53, 2.295, 3.895, 0.054, 0.25, 0]
+  31: [pool.lipW, panel, -2.86, 0.53, -1.105, 0.68, 0.054, 6.55, 0]
+  32: [pool.lipE, panel, 0.5475, 0.53, -1.105, 0.295, 0.054, 6.55, 0]
+  33: [pool.tileE, box, 0.5475, 0, -1.105, 0.295, 0.53, 6.55, 0]
+  34: [pool.tileW, box, -2.86, 0, -1.105, 0.68, 0.53, 6.55, 0]
+  35: [pool.tileN, box, -1.2525, 0, -4.69, 3.895, 0.53, 0.62, 0]
+  36: [pool.tileS, panel, -1.2525, 0, 2.175, 3.895, 0.53, 0.01, 0]
   37: [pool.step1, cylinder, -3.38, 0, 2.39, 2.98, 0.17, 1.59, 0]
   38: [pool.step2, cylinder, -3.38, 0.17, 2.39, 2.67, 0.17, 1.03, 0]
   39: [pool.step3, cylinder, -3.38, 0.34, 2.39, 2.21, 0.17, 0.53, 0]
-  40: [terrace.deck, box, 3.36, -0.045, 0.5, 5.28, 0.10, 15, 0]
+  40: [terrace.deck, box, 3.3475, -0.045, -1.75, 5.305, 0.1, 19.5, 0]
   41: [terrace.drain, panel, 1.67, 0.055, 0.50, 0.05, 0.007, 15, 0]
-  42: [main.roof1, roof, 8.325, 3.55, 0.575, 4.86, 0.1, 15.05, 0, 16.8]
-  43: [bedroom.roof, roof, 8.325, 3.55, -9.225, 4.86, 0.10, 4.55, 0, 16.8]
-  44: [pool.eave, beam, 5.77, 2.74, -1.70, 0.51, 0.12, 19.6, 0, 16.8]
+  42: [main.roof1, roof, 8.325, 3.83, 0.575, 4.918, 0.1, 15.05, 0, 19]
+  43: [bedroom.roof, roof, 8.325, 3.83, -9.95, 4.918, 0.1, 6.0, 0, 19]
+  44: [pool.eave, panel, 5.697404, 2.925246, -2.425, 0.64, 0.1, 21.05, 0, 19]
   45: [terrace.lounger1, table, 3.48, 0.055, 3.39, 1.52, 0.24, 0.65, 0]
   46: [terrace.back1, panel, 4.48, 0.49, 3.39, 0.74, 0.045, 0.65, 0, 42]
   47: [terrace.lounger2, table, 3.38, 0.055, 4.24, 1.52, 0.24, 0.65, 0]
   48: [terrace.back2, panel, 4.38, 0.49, 4.24, 0.74, 0.045, 0.65, 0, 42]
   49: [terrace.lightL, box, 5.63, 2.62, -5.64, 0.19, 0.06, 0.17, -90]
   50: [terrace.switch, panel, 5.91, 1.31, -5.64, 0.10, 0.11, 0.04, -90]
-  51: [terrace.pierN, panel, 6, 0.055, -10.825, 1.35, 2.795, 0.12, -90]
+  51: [terrace.pierN, panel, 6.0, 0.055, -11.55, 0.12, 2.795, 2.8, 0]
   52: [terrace.pierM, panel, 6, 0.055, -6, 3.66, 2.795, 0.12, -90]
-  53: [terrace.header, panel, 6, 2.51, -1.7, 19.6, 0.34, 0.12, -90]
+  53: [terrace.header, panel, 6.0, 2.85, -2.425, 0.12, 0.22, 21.05, 0]
   54: [dining.wall, panel, 6, 0.055, 4.46, 1.56, 2.795, 0.12, -90]
-  55: [yard.wall, panel, 3.10, 0, -8, 5.80, 1.93, 0.13, 0]
+  55: [yard.wall, panel, 1.875, 0, -8.0, 3.35, 2.14, 0.13, 0]
   56: [yard.pier, panel, -1.1975, 0, -8, 1.045, 2.15, 0.13, 0]
   57: [yard.sill, panel, -2.08, 0, -8, 0.72, 1.08, 0.13, 0]
-  58: [yard.westWall, panel, -4.43, 0, -1.43, 13.4, 2.72, 0.14, 90]
+  58: [yard.westWall, panel, -3.27, 0, -0.0325, 0.14, 4.53, 16.065, 0]
   59: [terrace.midDrape, curtain, 6.12, 0.11, -2.45, 3.25, 2.32, 0.09, -90]
   60: [terrace.farDrape, curtain, 6.12, 0.11, -8.99, 2.15, 2.32, 0.09, -90]
+  61: [shell.terraceFar, panel, 6.0, 0.055, -8.99, 0.12, 2.795, 2.32, 0]
+  62: [shell.terraceMiddle, panel, 6.0, 0.055, -2.45, 0.12, 2.795, 3.44, 0]
+  63: [shell.terraceNear, panel, 6.0, 0.055, 2.695, 0.12, 2.795, 1.97, 0]
+  64: [shell.terraceEnd, panel, 6.0, 0.055, 6.67, 0.12, 2.795, 2.86, 0]
+  65: [shell.yardLeft, panel, -2.46, 0, -8.0, 1.48, 2.15, 0.13, 0]
+  66: [shell.yardRight, panel, -0.2375, 0, -8.0, 0.875, 2.15, 0.13, 0]
+  67: [yard.return, panel, 3.485, 0.055, -10.7075, 0.13, 2.085, 5.285, 0]
+  68: [yard.paving, box, -1.2525, 0, -6.4675, 3.895, 0.055, 2.935, 0]
+  69: [yard.endPaving, box, 3.3475, -0.045, -12.225, 5.305, 0.1, 1.45, 0]
 extras:
   29: [Far pool lip, [16, 160, 125, 159, 125, 161, 37, 162]]
   30: [Near pool lip, [69, 196, 254, 173, 277, 172, 135, 203, 0, 222, 0, 171]]
@@ -101,6 +111,15 @@ extras:
   58: [Left garden boundary, [0, 41, 18, 117, 16, 161, 0, 173]]
   59: [Middle drapes, [207, 125, 249, 120, 249, 169, 240, 167, 233, 148, 207, 143]]
   60: [Far drapes, [166, 130, 177, 129, 177, 164, 166, 163]]
+  61: [shell.terraceFar, []]
+  62: [shell.terraceMiddle, []]
+  63: [shell.terraceNear, []]
+  64: [shell.terraceEnd, []]
+  65: [shell.yardLeft, []]
+  66: [shell.yardRight, []]
+  67: [yard.return, []]
+  68: [yard.paving, []]
+  69: [yard.endPaving, []]
 parents:
   terrace.pot: terrace.table
   terrace.back1: terrace.lounger1
@@ -109,8 +128,13 @@ parents:
   terrace.lightL: pool.eave
   terrace.switch: terrace.pierM
 stages:
-  shell: [pool.water, pool.face, terrace.lawn, terrace.pier, yard.rearBuilding, pool.lipN, pool.lipS, pool.lipW, pool.lipE, pool.tileE, pool.tileW, pool.tileN, pool.tileS, terrace.deck, main.roof1, bedroom.roof, pool.eave, terrace.pierN, terrace.pierM, terrace.header, dining.wall, yard.wall, yard.pier, yard.westWall]
+  wall_runs:
+    - [x, 6, -12.95, 8.1, 0.055, 2.85]
+    - [z, -8, -3.2, 3.55, 0, 2.14]
+  exterior: true
+  shell: [pool.water, pool.face, terrace.lawn, terrace.pier, yard.rearBuilding, pool.lipN, pool.lipS, pool.lipW, pool.lipE, pool.tileE, pool.tileW, pool.tileN, pool.tileS, terrace.deck, main.roof1, bedroom.roof, pool.eave, terrace.pierN, terrace.pierM, terrace.header, dining.wall, yard.wall, yard.pier, yard.westWall, shell.terraceFar, shell.terraceMiddle, shell.terraceNear, shell.terraceEnd, shell.yardLeft, shell.yardRight, yard.return, yard.paving, yard.endPaving]
   openings: [terrace.farSlider, terrace.midSlider, terrace.nearSlider, yard.door, yard.window, pool.step1, pool.step2, pool.step3, terrace.drain, yard.sill]
   furniture: [terrace.table, terrace.lounger1, terrace.back1, terrace.lounger2, terrace.back2]
   details: [terrace.lightR, terrace.nearDrapeL, terrace.nearDrapeR, terrace.chair1, terrace.chair2, terrace.chair3, terrace.chair4, terrace.pot, yard.banana, yard.tree, terrace.lightL, terrace.switch, terrace.midDrape, terrace.farDrape]
   shell_landmarks: [0, 1]
+  fixed: [pool.water, pool.face, terrace.lawn, terrace.pier, yard.rearBuilding, pool.lipN, pool.lipS, pool.lipW, pool.lipE, pool.tileE, pool.tileW, pool.tileN, pool.tileS, terrace.deck, main.roof1, bedroom.roof, pool.eave, terrace.pierN, terrace.pierM, terrace.header, dining.wall, yard.wall, yard.pier, yard.westWall, yard.return, yard.paving, yard.endPaving]

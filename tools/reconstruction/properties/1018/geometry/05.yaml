@@ -102,6 +102,10 @@ parents:
   laundry.bracket6: laundry.rearlower
   laundry.bracket7: laundry.rearlower
 stages:
+  wall_runs:
+    - [z, -1.855, 18, 22, 0, 2.9]
+    - [x, 17.95, -1.8, 1.8, 0, 2.9]
+  fixed: [laundry.floor, laundry.ceiling, laundry.leftwall, laundry.rearwall, laundry.sinkwall, laundry.post]
   shell: [laundry.floor, laundry.sinkwall, laundry.post, laundry.leftwall, laundry.rearwall, laundry.ceiling, laundry.joist1, laundry.joist2, laundry.joist3, laundry.joist4, laundry.joist5]
   openings: [laundry.jamb, laundry.baseboard]
   furniture: [laundry.leftupper, laundry.leftlower, laundry.rearupper, laundry.rearlower, laundry.rightupper, laundry.rightlower, laundry.rack, laundry.ladder, laundry.washer, laundry.sink, laundry.support]

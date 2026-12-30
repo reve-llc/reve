@@ -11,6 +11,7 @@ from geometry_quality import physical_errors
 from metrics import angle, bbox, iou, photo, polygon
 from perspective import initial, intersect, rays, rotation
 from photo_reviews import validate_polygon
+from shell_quality import holes, wall_gaps
 from solid import Camera
 
 ROOT = PROP / "geometry"
@@ -64,6 +65,22 @@ def observations(i):
     owners = dict(assignments)
     if len(owners) != len(assignments) or objects.keys() != owners.keys():
         raise ValueError(f"Every piece needs exactly one stage in photo {i}")
+    fixed = set(phases.get("fixed", []))
+    if not fixed <= set(phases["shell"]):
+        raise ValueError(
+            f"Unknown shell constraints in photo {i}: {fixed - set(phases['shell'])}"
+        )
+    if any(k.startswith("shell.") and phase != "shell" for k, phase in assignments):
+        raise ValueError("Temporary wall sections belong to the shell")
+    behind = phases.get("behind", {})
+    for key, wall in behind.items():
+        if (
+            owners.get(key) != "shell"
+            or wall not in objects
+            or not wall.startswith("shell.")
+            or objects[wall][0] != "panel"
+        ):
+            raise ValueError(f"Invalid shell occlusion in photo {i}")
     for child, parent in parents.items():
         if PHASES[owners[child]] < PHASES[owners[parent]]:
             raise ValueError(f"Support {parent} must precede {child}")
@@ -74,6 +91,10 @@ def observations(i):
             (owners[k] for k in m["keys"]), key=PHASES.get, default="details"
         )
         key = m.get("id")
+        if key in behind:
+            m["behind"] = behind[key]
+        if key in fixed or (key and key.startswith("shell.")):
+            m["fixed"] = True
         chain = []
         while key in parents:
             key = parents[key]
@@ -87,6 +108,8 @@ def observations(i):
         )
     return {
         "photo": i,
+        "wall_runs": phases.get("wall_runs", []),
+        "exterior": phases.get("exterior", False),
         "shell_landmarks": phases["shell_landmarks"],
         "pose": initial(spec["camera"]),
         "marks": marks,
@@ -181,6 +204,15 @@ def masks_for(view, objects, camera):
 def activate(seed, previous, phase):
     """Add one layer. Earlier fits remain fixed and later pieces do not exist yet."""
     marks = [m for m in seed["marks"] if PHASES[m["phase"]] <= PHASES[phase]]
+    # Keep temporary wall sections in the shell seal when openings take over.
+    archive = previous.get("wall_sections", {})
+    if phase != "shell":
+        marks = [m for m in marks if not m.get("id", "").startswith("shell.")]
+        archive = archive | {
+            k: o
+            for k, o in previous.get("objects", {}).items()
+            if k.startswith("shell.")
+        }
     known = {m["number"]: m for m in previous.get("marks", [])}
     marks = [known.get(m["number"], m) for m in marks]
     keys = {m["id"] for m in marks if "id" in m}
@@ -190,11 +222,17 @@ def activate(seed, previous, phase):
     introduced = {k: p for k, p in parents.items() if k not in fitted}
     for key in set(introduced.values()) & fitted.keys():
         objects = moved(objects, introduced, key, fitted[key])
-    objects.update(fitted)
+    objects.update({k: o for k, o in fitted.items() if k in keys})
     return (
         seed
         | previous
-        | {"objects": objects, "marks": marks, "parents": parents, "phase": phase}
+        | {
+            "wall_sections": archive,
+            "objects": objects,
+            "marks": marks,
+            "parents": parents,
+            "phase": phase,
+        }
     )
 
 
@@ -323,6 +361,7 @@ class Coordinator:
         self.view = view
         self.camera = Camera(view["pose"], GRID, photo(view["photo"]).shape)
         self.masks = list(masks_for(view, view["objects"], self.camera))
+        self.gaps = self.uncovered()
         self.references = [polygon(GRID, m["outline"]) for m in view["marks"]]
         edges = cv.Canny(cv.resize(photo(view["photo"]), GRID[::-1]), 50, 120)
         self.edge_distance = cv.distanceTransform(255 - edges, cv.DIST_L2, 3)
@@ -332,6 +371,10 @@ class Coordinator:
             for m in view["marks"]
             if "id" in m and m["phase"] == view.get("phase", m["phase"])
         ]
+
+    def uncovered(self):
+        if self.view.get("phase") == "shell":
+            return holes(self.camera, self.camera.hits < 0, self.view["exterior"])
 
     def alignment(self, mask):
         edge = cv.morphologyEx(
@@ -396,6 +439,15 @@ class Coordinator:
                     or trial["edges"] < best["edges"] - 0.05
                 ):
                     continue
+                # Surveyed joints require a coordinated source revision. Keep
+                # their individual fitting trials diagnostic.
+                if agent.mark.get("fixed"):
+                    continue
+                gaps = self.uncovered()
+                if gaps is not None and (
+                    (gaps & ~self.gaps).any() or wall_gaps(candidate, v["wall_runs"])
+                ):
+                    continue
                 # Reject a change hiding another observed object or harming its fit.
                 for n, ref in enumerate(self.references):
                     if n == idx or not ref.any():
@@ -412,11 +464,13 @@ class Coordinator:
                         break
                 else:
                     choice = change
-                    selected = candidate, masks
+                    selected = candidate, masks, gaps
                     best = trial
                     alignment = self.alignment(masks[idx])
         if choice != "retained":
-            v["objects"], self.masks = selected
+            v["objects"], self.masks, self.gaps = selected
+        elif agent.mark.get("fixed"):
+            choice = "constrained"
         elif not agent.ref.any():
             choice = "inferred"
         agent.mark["history"].append(

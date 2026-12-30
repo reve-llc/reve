@@ -25,6 +25,17 @@ List each physical key once in the photo YAML under `stages`. Keep group observa
 | 5 | furniture | Large furniture, built-ins and large appliances |
 | 6 | details | Small objects, chairs, hardware, textiles and fittings |
 
+### Check the structural shell
+
+Run `npm run geometry-first -- --rounds 2` to stop after Stage 1. Review all 14 source and neutral image pairs in `dist/geometry-stages/shell/`. Compare corners, roof pitches, beam contacts, floor edges and pool boundaries. Use **Show wall infill** to see projected wall sections on both images. The overlay shows the estimated wall geometry. Exact opening positions can remain uncertain when a curtain, an open door or a foreground object obscures them.
+
+- Fit a continuous wall across every door, window and glazed passage. Match the plane and thickness of the adjoining panels from sill to header or floor to ceiling. Assign a separate `shell.` key to each temporary section. Give it a piece agent, inspect its joins and keep it solid for the whole review. The approved shell retains those transforms in its seal when the openings layer replaces them.
+- Define `stages.wall_runs` for the uninterrupted rectangular spans. Each row gives the normal axis (`x` or `z`), plane coordinate, horizontal start and end along the other axis, and bottom and top elevations in metres. The checker slices axis-aligned panels and boxes at each plane and verifies their union, including areas hidden by another surface. Check sloped gables separately in the preview.
+- Use `stages.fixed` for fitted members sharing surveyed joints. Their trials are diagnostic. Refine a constrained joint in the source together with adjoining pieces. If a floor lies beyond a filled doorway, map its key to the blocking panel in `stages.behind`. The reviewer checks that removing only that panel exposes the floor within its source mark. Keep the floor in the shell.
+- A single unexplained background pixel at native resolution or a gap in a declared wall span blocks the stage. Only exterior views with `stages.exterior: true` can have open sky. Check that the exempt region above the horizon connected to the top edge really is sky. Inspect `coverage.regions` in `stages.json` for pixel bounds and `coverage.wallGaps` for the plane, interval and height of each break. Fix the source and rerun the shell before continuing.
+
+### Review each layer
+
 Finish each layer across all 14 photos before starting the next. Only the owner proposes a transform for its piece. The coordinator tests proposals in context and preserves earlier layers. Inferred pieces use grouped evidence, support constraints or image edges. Check for unmodeled pieces before passing a stage. Add missing pieces to the correct layer and rerun.
 
 Inspect the neutral preview in `dist/geometry-stages/<layer>/` at the end of rounds 2, 4 and 5. For each piece, dispatch its individual `piece-N.json` under the printed `.work/geometry-first/stages/<layer>/<token>/` directory. Examine the source and independent image named in that file. Keep the reviewer focused on this one piece. Save `verdict-N.json` beside the assignment with its exact `agent` and `token`, the `reviewer`, a `decision` of `pass` or `revise`, and concrete visible `evidence`. Never substitute another piece's verdict or approve a piece from a score alone. For an inferred surface document the support or alignment evidence and uncertainty.

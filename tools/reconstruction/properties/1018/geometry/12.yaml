@@ -1,12 +1,11 @@
 room: Bedroom
-camera: [6.76, 1.19, -7.06, 7.91, 0.56, -9.76, 93.7]
+camera: [6.794, 1.2705, -7.1083, 8.0868, 0.5454, -9.8155, 100.487]
 evidence: >-
-  The footboard corners, headboard centre and two rail directions set scale and
-  vanishing lines. The left return meets the floor about 1.2 m inside the plan
-  doorway. The right return and the depth of the foreground pot are less certain.
-  The hat and shelf project onto the back wall. The roof rises towards the camera
-  along the rafters, but the ridge is outside the frame. The en suite opening
-  follows the schematic. The right stand is mostly hidden behind the bed.
+  The headwall corner, four rafter feet and foreground wall edges constrain
+  the camera and roof pitch. The first short rafter meets a diagonal hip
+  above the left corner. The ridge and near roof are outside the frame.
+  The right wall continues beyond the bottom edge. Its depth is approximate.
+  The en suite opening is temporarily filled for the shell review.
 objects:
   1: [group, bedroom.left, bedroom.left.bin]
   2: [bedroom.left, table, 6.73, 0.11, -11.08, 0.59, 0.52, 0.47, 0]
@@ -25,23 +24,23 @@ objects:
   15: [bedroom.plant, plant, 7.00, 1.11, -11.22, 0.38, 1.08, 0.31, 0]
   16: [bedroom.hanging, cylinder, 7.32, 1.56, -11.28, 0.20, 0.15, 0.20, 0]
   17: [bedroom.sprig, plant, 8.01, 1.615, -11.30, 0.16, 0.21, 0.12, 0]
-  18: [bedroom.headwall, panel, 8.25, 0.11, -11.45, 4.5, 2.74, 0.10, 0]
+  18: [bedroom.headwall, panel, 8.45, 0.11, -11.45, 4.1, 2.91, 0.1, 0]
   19: [bedroom.bathOpening, frame, 10.44, 0.11, -8.765, 0.93, 2.27, 0.15, -90]
   20: [bedroom.controls, panel, 10.39, 1.04, -9.82, 0.15, 0.09, 0.02, -90]
   21: [bedroom.plate, panel, 10.39, 0.40, -9.82, 0.15, 0.09, 0.02, -90]
-  22: [bedroom.leftReturn, panel, 6.34, 0.11, -8.28, 0.68, 3.24, 0.10, 0]
-  23: [bedroom.rightReturn, panel, 9.08, 0.11, -7.72, 2.84, 3.24, 0.10, 0]
+  22: [bedroom.leftReturn, panel, 6.55, 0.11, -8.28, 0.3, 3.0063, 0.1, 0]
+  23: [bedroom.rightReturn, panel, 8.922, 0.11, -7.37, 3.156, 3.1484, 0.1, 0]
   24: [bedroom.leftTrim, panel, 6.35, 0.11, -8.215, 0.70, 0.095, 0.03, 0]
-  25: [bedroom.roof, roof, 8.25, 3.53, -9.225, 4.76, 0.10, 4.50, -90, 16.8]
-  26: [bedroom.rafter3, beam, 8.89, 3.39, -9.225, 4.76, 0.14, 0.07, -90, 16.8]
+  25: [bedroom.roof, roof, 8.45, 3.63369, -10.3625, 2.65096, 0.10, 4.1, -90, 29.6]
+  26: [bedroom.rafter3, beam, 8.96, 3.46493, -10.3625, 2.62796, 0.15, 0.084, -90, 29.6]
   27: [bedroom.fan, fan, 8.02, 2.72, -9.18, 1.24, 0.73, 1.24, 0]
   28: [bedroom.foliage, plant, 7.12, 0.12, -7.69, 0.47, 0.84, 0.44, 0]
   29: [bedroom.roundMat, cylinder, 7.17, 0.11, -7.68, 0.77, 0.01, 0.77, 0]
   30: [bedroom.woven, box, 7.49, 0.12, -7.69, 0.23, 0.29, 0.22, 12]
-  31: [bedroom.floor, box, 8.25, 0, -9.225, 4.50, 0.11, 4.55, 0]
-  32: [bedroom.rafter1, beam, 7.22, 3.39, -9.225, 4.76, 0.14, 0.07, -90, 16.8]
-  33: [bedroom.rafter2, beam, 8.05, 3.39, -9.225, 4.76, 0.14, 0.07, -90, 16.8]
-  34: [bedroom.rafter4, beam, 9.74, 3.39, -9.225, 4.76, 0.14, 0.07, -90, 16.8]
+  31: [bedroom.floor, box, 8.45, 0, -9.225, 4.1, 0.11, 4.55, 0]
+  32: [bedroom.rafter1, beam, 7.27, 3.03745, -11.115, 0.89707, 0.15, 0.084, -90, 29.6]
+  33: [bedroom.rafter2, beam, 8.09, 3.27036, -10.705, 1.84015, 0.15, 0.084, -90, 29.6]
+  34: [bedroom.rafter4, beam, 9.84, 3.46493, -10.3625, 2.62796, 0.15, 0.084, -90, 29.6]
   35: [bedroom.pillows, pillow, 7.55, 0.65, -11.05, 0.88, 0.45, 0.23, 0]
   36: [bedroom.rightPillow, pillow, 8.71, 0.65, -11.05, 0.81, 0.45, 0.23, 0]
   37: [bedroom.centrePillow, pillow, 8.13, 0.65, -10.93, 0.80, 0.49, 0.20, 0]
@@ -53,13 +52,29 @@ objects:
   43: [bedroom.cubby.bottom, box, 10.26, 0.14, -10.67, 0.32, 0.24, 0.26, -90]
   44: [bedroom.rightPot, plant, 9.66, 0.63, -10.99, 0.12, 0.13, 0.12, 0]
   45: [bedroom.leftPot, plant, 6.58, 0.63, -10.94, 0.10, 0.12, 0.10, 0]
-  46: [bedroom.eastWall, panel, 10.45, 0.11, -10.365, 2.27, 2.74, 0.10, -90]
+  46: [bedroom.eastWall, panel, 10.45, 0.11, -10.365, 2.27, 2.87, 0.1, -90]
   47: [bedroom.bathLintel, panel, 10.45, 2.38, -8.765, 0.93, 0.80, 0.10, -90]
   48: [bedroom.rightTrim, panel, 10.38, 0.11, -9.73, 1.00, 0.09, 0.04, -90]
+  49: [p13.nearroof, roof, 8.45, 3.63369, -8.0875, 2.65096, 0.10, 4.1, -90, -29.6]
+  50: [bedroom.nearRafter1, beam, 7.27, 3.03745, -7.335, 0.89707, 0.15, 0.084, -90, -29.6]
+  51: [bedroom.nearRafter2, beam, 8.09, 3.27036, -7.745, 1.84015, 0.15, 0.084, -90, -29.6]
+  52: [bedroom.nearRafter3, beam, 8.96, 3.46493, -8.0875, 2.62796, 0.15, 0.084, -90, -29.6]
+  53: [bedroom.nearRafter4, beam, 9.84, 3.46493, -8.0875, 2.62796, 0.15, 0.084, -90, -29.6]
+  54: [bedroom.eastRearGable, gable, 10.45, 2.98, -10.3625, 2.275, 1.29238, 0.1, 90]
+  55: [bedroom.eastNearGable, gable, 10.45, 2.98, -8.0875, 2.275, 1.29238, 0.1, -90]
+  56: [bedroom.westRoof, roof, 7.6375, 3.63369, -9.225, 2.70847, 0.10, 4.55, 0, 29.6]
+  57: [bedroom.westHipRear, beam, 7.6375, 3.46493, -10.3625, 3.4672, 0.15, 0.095, -45.0, 21.88496]
+  58: [bedroom.westHipNear, beam, 7.6375, 3.46493, -8.0875, 3.4672, 0.15, 0.095, 45.0, 21.88496]
+  59: [bedroom.hipRafter1, beam, 6.885, 3.03745, -10.73, 0.88557, 0.15, 0.084, 0, 29.6]
+  60: [bedroom.hipRafter2, beam, 7.6375, 3.46493, -9.225, 2.61646, 0.15, 0.084, 0, 29.6]
+  61: [bedroom.hipRafter3, beam, 6.885, 3.03745, -7.72, 0.88557, 0.15, 0.084, 0, 29.6]
+  62: [shell.bathDoorInfill, panel, 10.45, 0.11, -8.765, 0.93, 2.87, 0.1, -90]
+  63: [bedroom.eastReturn, panel, 10.45, 0.11, -7.625, 1.35, 2.87, 0.1, -90]
+  64: [shell.westWall, panel, 6.45, 0.11, -9.225, 4.55, 2.88, 0.1, 90]
 extras:
   32: [Left rafter, [98, 28, 104, 64]]
-  33: [Rafter above hat, [153, 0, 183, 68]]
-  34: [Right rafter, [249, 0, 322, 78]]
+  33: [Rafter above hat, [155, 68, 155, 61, 182, 3, 189, 5, 161, 68]]
+  34: [Right rafter, [249, 77, 249, 72, 345, 0, 352, 0, 251, 77]]
   35: [Left white pillow, [109, 123, 159, 138]]
   36: [Right white pillow, [198, 124, 239, 137]]
   37: [Middle white pillow, [149, 121, 199, 138]]
@@ -74,6 +89,22 @@ extras:
   46: [En suite dividing wall, [319, 89, 346, 146]]
   47: [En suite lintel, [377, 52, 391, 68]]
   48: [Right skirting, [334, 152, 350, 158]]
+  49: [Near roof plane, []]
+  50: [Near rafter 1, []]
+  51: [Near rafter 2, []]
+  52: [Near rafter 3, []]
+  53: [Near rafter 4, []]
+  54: [East rear gable, []]
+  55: [East near gable, []]
+  56: [West roof, []]
+  57: [West hip rear, []]
+  58: [West hip near, []]
+  59: [Hip rafter 1, []]
+  60: [Hip rafter 2, []]
+  61: [Hip rafter 3, []]
+  62: [Bath door infill, []]
+  63: [East return, []]
+  64: [West wall, []]
 parents:
   bedroom.left.bin: bedroom.left
   bedroom.lampL: bedroom.left
@@ -99,8 +130,12 @@ parents:
 include:
   7: [bedroom.coverlet, bedroom.footboard, bedroom.rail]
 stages:
-  shell: [bedroom.headwall, bedroom.leftReturn, bedroom.rightReturn, bedroom.roof, bedroom.rafter3, bedroom.floor, bedroom.rafter1, bedroom.rafter2, bedroom.rafter4, bedroom.eastWall]
+  wall_runs:
+    - [x, 10.45, -11.5, -6.95, 0.11, 2.98]
+    - [x, 6.45, -11.5, -6.95, 0.11, 2.99]
+  shell: [p13.nearroof, bedroom.nearRafter1, bedroom.nearRafter2, bedroom.nearRafter3, bedroom.nearRafter4, bedroom.eastRearGable, bedroom.eastNearGable, bedroom.westRoof, bedroom.westHipRear, bedroom.westHipNear, bedroom.hipRafter1, bedroom.hipRafter2, bedroom.hipRafter3, shell.bathDoorInfill, bedroom.eastReturn, shell.westWall, bedroom.headwall, bedroom.leftReturn, bedroom.rightReturn, bedroom.roof, bedroom.rafter3, bedroom.floor, bedroom.rafter1, bedroom.rafter2, bedroom.rafter4, bedroom.eastWall]
   openings: [bedroom.bathOpening, bedroom.leftTrim, bedroom.bathLintel, bedroom.rightTrim]
   furniture: [bedroom.left, bedroom.right, bedroom.bed, bedroom.rail, bedroom.footboard, bedroom.cubby, bedroom.shelf]
   details: [bedroom.left.bin, bedroom.lampL, bedroom.lampR, bedroom.hat, bedroom.plant, bedroom.hanging, bedroom.sprig, bedroom.controls, bedroom.plate, bedroom.fan, bedroom.foliage, bedroom.roundMat, bedroom.woven, bedroom.pillows, bedroom.rightPillow, bedroom.centrePillow, bedroom.accent, bedroom.cubby.top, bedroom.cubby.bag, bedroom.cubby.bin, bedroom.cubby.blue, bedroom.cubby.bottom, bedroom.rightPot, bedroom.leftPot]
   shell_landmarks: []
+  fixed: [p13.nearroof, bedroom.nearRafter1, bedroom.nearRafter2, bedroom.nearRafter3, bedroom.nearRafter4, bedroom.eastRearGable, bedroom.eastNearGable, bedroom.westRoof, bedroom.westHipRear, bedroom.westHipNear, bedroom.hipRafter1, bedroom.hipRafter2, bedroom.hipRafter3, shell.bathDoorInfill, bedroom.eastReturn, shell.westWall, bedroom.headwall, bedroom.leftReturn, bedroom.rightReturn, bedroom.roof, bedroom.rafter3, bedroom.floor, bedroom.rafter1, bedroom.rafter2, bedroom.rafter4, bedroom.eastWall]

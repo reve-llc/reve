@@ -25,7 +25,15 @@ class Stages(unittest.TestCase):
                 self.assertEqual(
                     {a.key for a in agents}, set(view["objects"]) - set(earlier)
                 )
-                self.assertEqual({k: view["objects"][k] for k in earlier}, earlier)
+                fitted = view["objects"] | view["wall_sections"]
+                self.assertEqual({k: fitted[k] for k in earlier}, earlier)
+                if phase == "shell":
+                    shell_seal = seal(view, "shell")
+                else:
+                    self.assertEqual(seal(view, "shell"), shell_seal)
+                    self.assertFalse(
+                        any(k.startswith("shell.") for k in view["objects"])
+                    )
                 for a in agents:
                     self.assertNotIn(a.mark["agent"], identities)
                     identities.add(a.mark["agent"])
@@ -38,8 +46,11 @@ class Stages(unittest.TestCase):
                         and ".step" not in a.key
                     ):
                         self.assertEqual(phase, "shell")
-            self.assertEqual(set(view["objects"]), set(seed["objects"]))
-            self.assertEqual(view["marks"], seed["marks"])
+            self.assertEqual(set(fitted), set(seed["objects"]))
+            self.assertEqual(
+                view["marks"],
+                [m for m in seed["marks"] if m.get("id") not in view["wall_sections"]],
+            )
 
     def test_coordinator_cannot_move_a_second_object(self):
         v = activate(observations(7), {}, "openings")

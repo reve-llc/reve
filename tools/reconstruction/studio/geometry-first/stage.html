@@ -35,6 +35,13 @@
         fill-opacity: 0.23;
         stroke-linejoin: round;
       }
+      #coverage {
+        font-size: 14px;
+      }
+      #coverage[data-gaps="true"] {
+        color: #992b12;
+        font-weight: 600;
+      }
       #counts {
         color: #884720;
       }
@@ -53,6 +60,10 @@
       <div class="bar">
         <h2 id="heading">Loading…</h2>
         <div class="tools">
+          <span id="coverage"></span>
+          <label id="wallTool"
+            ><input id="walls" type="checkbox" /> Show wall infill</label
+          >
           <span id="counts"></span
           ><label><input id="highlight" type="checkbox" /> Show piece</label>
         </div>
@@ -100,6 +111,7 @@
           ? " · Review required"
           : " · Verified");
       $("#caption").textContent = names[stage];
+      $("#wallTool").hidden = stage !== "shell";
       let jobs;
       const unresolved = (j) => j.decision !== "pass" || j.flags.length;
       const flagged = (j) => j.flags.length > 0 || j.decision === "revise";
@@ -118,12 +130,14 @@
             ? []
             : [j.decision === "pass" ? "Reviewed" : "Needs revision"]),
           j.evidence || "Visual review pending",
-          j.scores
-            ? "Source coverage " +
-              Math.round(100 * j.scores.coverage) +
-              "% · IoU " +
-              j.scores.iou
-            : "Inferred · no individual outline",
+          j.hiddenBy
+            ? "Behind solid wall · " + j.hiddenBy
+            : j.scores
+              ? "Source coverage " +
+                Math.round(100 * j.scores.coverage) +
+                "% · IoU " +
+                j.scores.iou
+              : "Inferred · no individual outline",
         ].join(" · ");
         $("#history").textContent = j.history
           .map(
@@ -143,7 +157,6 @@
             .map((n) => n.toFixed(2))
             .join(" × ") +
           " m";
-        if (!$("#highlight").checked) return;
         function polygon(svg, pts, color) {
           if (!pts.length) return;
           const p = document.createElementNS(
@@ -155,6 +168,14 @@
           p.setAttribute("stroke", color);
           svg.append(p);
         }
+        if ($("#walls").checked) {
+          for (const [, piece] of jobs) {
+            if (!piece.owner.startsWith("shell.")) continue;
+            for (const pts of piece.visible)
+              for (const svg of svgs) polygon(svg, pts, "#007c74");
+          }
+        }
+        if (!$("#highlight").checked) return;
         const [a, b, c, d] = j.outline;
         const reference =
           j.outline.length === 4 ? [a, b, c, b, c, d, a, d] : j.outline;
@@ -165,6 +186,22 @@
         jobs = Object.entries(v.jobs);
         $("#heading").textContent =
           String(v.photo).padStart(2, "0") + " / " + v.room;
+        if (v.coverage) {
+          const c = v.coverage;
+          $("#coverage").textContent = [
+            c.pixels.toLocaleString() + " exposed pixels",
+            c.wallGaps.length + " wall gaps",
+            ...(c.skyPixels
+              ? [c.skyPixels.toLocaleString() + " sky pixels"]
+              : []),
+          ].join(" · ");
+          $("#coverage").dataset.gaps = String(
+            Boolean(c.pixels || c.wallGaps.length),
+          );
+          $("#walls").disabled = !jobs.some(
+            ([, j]) => j.owner.startsWith("shell.") && j.visible.length,
+          );
+        }
         $("#counts").textContent =
           jobs.length +
           " agents · " +
@@ -192,7 +229,7 @@
               ),
           ),
         );
-        $("#next").disabled = !v.blocked;
+        $("#next").disabled = !jobs.some(([, j]) => unresolved(j));
         display();
       }
       for (const v of Object.values(data)) {
@@ -208,6 +245,7 @@
         $("#highlight").checked = true;
         display();
       };
+      $("#walls").onchange = display;
       $("#highlight").onchange = display;
       $("#next").onclick = () => {
         const queue = jobs
