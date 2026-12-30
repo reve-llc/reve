@@ -134,6 +134,20 @@ class ShellQuality(unittest.TestCase):
             v["objects"]["entry.gable"][5] += 0.12
             self.assertTrue(wall_gaps(v["objects"], v["wall_runs"]))
 
+    def test_terrace_header_must_stop_under_the_office_hip(self):
+        v = activate(observations(4), {}, "shell")
+        objects, runs = v["objects"], v["wall_runs"]
+        self.assertFalse(wall_gaps(objects, runs))
+        for key in ("p04.terraceEnd", "p04.terraceRake"):
+            partial = objects.copy()
+            del partial[key]
+            self.assertTrue(wall_gaps(partial, runs), key)
+        # Extending the level header through the hip is invisible from Dining.
+        objects["terrace.header"][3:5] = [0.575, 15.05]
+        self.assertTrue(
+            any(g[-1] == "above gable base" for g in wall_gaps(objects, runs))
+        )
+
     def test_hall_requires_two_sections_above_side_door(self):
         v = activate(observations(7), {}, "shell")
         self.assertFalse(inspect_shell(v)["profileErrors"])
