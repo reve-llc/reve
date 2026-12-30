@@ -455,6 +455,13 @@ check the same hidden piece, including its extent and contacts.
 If disputed_view is present, images 3 and 4 are a second original and an independent
 render with a conflicting estimate of this ID. Compare both originals using the supplied
 bounds, geometry and poses. Identify what each view actually shows and what is concealed.
+For disputed_view.roof, maximum is the worst centre height difference in metres
+across the common footprint. Sample is the worst sampled XZ exposed in both renders.
+RadiusPx counts clear pixels around the projection in both models. Prefer interior,
+when available, for checking the originals away from rafters and edges. A one-pixel
+margin alone is weak evidence. A null sample gives no common evidence.
+Neither projection proves the photos show the same physical point. Allowance is 1% of
+the shorter slope, overlap is the vertical separation at which the slabs just touch.
 Do not treat either estimate as ground truth. Block unresolved joint changes. No tools. Doors and windows are filled with wall by design. Ignore furniture,
 fixtures, colour and lighting. Check location, extent, overlap and support. For each concealed
 part, check the actual foreground and supporting geometry. Plan_walls are nearby plan

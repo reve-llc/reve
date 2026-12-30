@@ -10,6 +10,7 @@ from geometry import OUT, PROP, read, save
 from geometry_quality import failures, physical_errors
 from metrics import photo, polygon
 from object_agent import PHASES, masks_for, measure
+from roof_evidence import roof_comparisons
 from scene import digest
 from shell_connectivity import connections, contact_flags, floor_coverage
 from shell_quality import (
@@ -233,7 +234,7 @@ def peer_view(ref, key, views, inventories, surveys, folder):
     }
 
 
-def add_disputed_view(packet, i, views, inventories, surveys, folder):
+def add_disputed_view(packet, i, views, inventories, surveys, folder, roofs=()):
     """Only compare incompatible placements. A third view may agree with ours."""
     (key,) = packet["editable"]
     if "reverse_view" in packet:
@@ -246,6 +247,7 @@ def add_disputed_view(packet, i, views, inventories, surveys, folder):
         if row["conflict"] and row["plane"][0] == "y"
         for ref in row["ranges"]
     }
+    slopes = {r["peer"]: r for r in roofs if r["owner"] == key}
     candidates = {}
     for ref in views:
         if (
@@ -262,12 +264,21 @@ def add_disputed_view(packet, i, views, inventories, surveys, folder):
         ):
             continue
         x, y, u, v = native_bounds(inventories[ref][key], 400, 300)
-        candidates[ref] = (u - x + 1) * (v - y + 1)
+        # Prefer a conflicting patch both cameras can see. A large visible
+        # silhouette alone can belong to the other end of the same roof.
+        sample = slopes.get(ref, {}).get("sample")
+        candidates[ref] = (
+            sample is not None,
+            sample["gap"] if sample else 0,
+            (u - x + 1) * (v - y + 1),
+        )
     if candidates:
         ref = max(candidates, key=candidates.get)
         packet["disputed_view"] = peer_view(
             ref, key, views, inventories, surveys, folder
         ) | {"geometry": views[ref]["objects"][key]}
+        if ref in slopes:
+            packet["disputed_view"]["roof"] = slopes[ref]
 
 
 def shared_evidence(views, measurements):
@@ -388,6 +399,7 @@ def check_stage(phase, views, cache):
     assignments = {i: inspect_pieces(v) for i, v in views.items()}
     if phase == "shell":
         surveys = {i: inspect_shell(v) for i, v in views.items()}
+        slopes = roof_comparisons(views)
         inventories = {
             i: {job["owner"]: job for job in jobs.values()}
             for i, jobs in assignments.items()
@@ -476,6 +488,7 @@ def check_stage(phase, views, cache):
                 "miters": miter_profiles(v),
                 "partialBases": {k: f for k, f in bases.items() if f < 1},
                 "roofCrossings": crossings,
+                "roofComparisons": slopes[i],
                 "gablePiercings": piercings,
                 "sightlines": ranges[i],
                 "conflicts": conflicts[i],
@@ -512,7 +525,9 @@ def check_stage(phase, views, cache):
                 row["conflict"] and row["plane"][0] == "y"
                 for row in context.get("joint_survey", [])
             ):
-                add_disputed_view(context, i, views, inventories, surveys, folder)
+                add_disputed_view(
+                    context, i, views, inventories, surveys, folder, slopes[i]
+                )
             if local_only:
                 context["local_only"] = True
                 choice = calibration[i].get("compromise")

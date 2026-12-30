@@ -25,22 +25,26 @@
           grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
         }
       }
-      #calibration {
+      #calibration,
+      #roofPanel {
         margin: 0 0 16px;
         font-size: 14px;
       }
-      #calibration summary {
+      #calibration summary,
+      #roofPanel summary {
         cursor: pointer;
         font-weight: 600;
       }
-      #calibration select {
+      #calibration select,
+      #roofPanel select {
         max-width: 100%;
         margin: 10px 0;
       }
       #cameraNote {
         margin-bottom: 8px;
       }
-      #matches {
+      #matches,
+      #roofCrops {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
         gap: 12px;
@@ -81,6 +85,18 @@
       }
       .detail .trial {
         background: #007472;
+      }
+      #roofSpot {
+        margin: 6px 0;
+      }
+      #roofInfo {
+        line-height: 1.5;
+        margin-bottom: 10px;
+      }
+      #roofCrops .detail i {
+        width: 16px;
+        border-radius: 50%;
+        border-color: #b84804;
       }
       #phase {
         background: #eceade;
@@ -207,6 +223,17 @@
         <div id="cameraNote"></div>
         <div id="matches"></div>
         <p id="returnReason"></p>
+      </details>
+      <details id="roofPanel" hidden>
+        <summary>Roof height differences</summary>
+        <select id="roofPair" aria-label="Roof and second view"></select>
+        <div id="roofInfo"></div>
+        <label id="roofChoice"
+          ><input type="checkbox" id="roofPeak" /> Show largest exposed
+          difference</label
+        >
+        <div id="roofSpot"></div>
+        <div id="roofCrops"></div>
       </details>
       <div id="guideBar" class="bar" hidden>
         <div class="tools">
@@ -1102,6 +1129,143 @@
         polygon(svgs[0], reference, "#068662");
         for (const pts of j.visible) polygon(svgs[1], pts, "#dd640f");
       }
+      function detail(i, image, [x, y, t], extent = []) {
+        const [w, h] = data[i].survey.size;
+        const crop = document.createElement("div");
+        crop.className = "detail";
+        const width = Math.min(w, 2 * h, Math.max(220, ...extent));
+        const left = Math.max(0, Math.min(w - width, x - width / 2));
+        const top = Math.max(0, Math.min(h - width / 2, y - width / 4));
+        crop.style.backgroundImage = "url(" + image + "-" + i + ".webp)";
+        crop.style.backgroundSize = (w / width) * 100 + "% auto";
+        crop.style.backgroundPosition =
+          (100 * left) / (w - width || 1) +
+          "% " +
+          (100 * top) / (h - width / 2 || 1) +
+          "%";
+        function dot(uv, name) {
+          if (!uv) return;
+          const el = document.createElement("i");
+          el.className = name;
+          if (name === "source") el.style.width = (200 * t) / width + "%";
+          el.style.left = (100 * (uv[0] - left)) / width + "%";
+          el.style.top = (200 * (uv[1] - top)) / width + "%";
+          crop.append(el);
+        }
+        const tag = document.createElement("span");
+        tag.textContent = String(i).padStart(2, "0") + " / " + data[i].room;
+        crop.append(tag);
+        return { crop, dot };
+      }
+      function roofPanel(v) {
+        const rows = v.survey?.roofComparisons ?? [];
+        $("#roofPanel").hidden = !rows.length;
+        if (!rows.length) return;
+        const select = $("#roofPair");
+        const label = (i) => String(i).padStart(2, "0") + " / " + data[i].room;
+        const cm = (m) => (100 * m).toFixed(1) + " cm";
+        select.replaceChildren(
+          ...rows.map(
+            (r, i) =>
+              new Option(
+                r.owner +
+                  " · " +
+                  label(r.peer) +
+                  (r.sample ? "" : " · No joint sample"),
+                i,
+              ),
+          ),
+        );
+        select.selectedIndex = Math.max(
+          0,
+          rows.findIndex((r) => r.sample),
+        );
+        select.onchange = () => {
+          const { maximum, sample, interior, allowance, overlap } =
+            rows[select.selectedIndex];
+          const panel = $("#roofCrops");
+          panel.replaceChildren();
+          const line = document.createElement("div");
+          line.textContent =
+            "Largest centre height difference across the footprint · " +
+            cm(maximum.gap) +
+            " (" +
+            maximum.views
+              .map((r) => label(r.photo) + " · " + r.status)
+              .join(", ") +
+            ").";
+          const note = document.createElement("div");
+          note.textContent =
+            "1% of the shorter slope · " +
+            cm(allowance) +
+            " · Slabs touch at " +
+            cm(overlap) +
+            " separation.";
+          const info = document.createElement("strong");
+          info.textContent = sample
+            ? "Largest sample exposed in both models · " +
+              cm(sample.gap) +
+              " at X = " +
+              sample.xz[0].toFixed(2) +
+              " m, Z = " +
+              sample.xz[1].toFixed(2) +
+              " m."
+            : "No common patch sampled. The hidden geometry is unresolved.";
+          $("#roofInfo").replaceChildren(line, note, info);
+          $("#roofChoice").hidden = !interior;
+          $("#roofSpot").textContent = "";
+          const peak = $("#roofPeak");
+          peak.checked = false;
+          if (!sample) return;
+          $("#roofInfo").append(
+            " Circles mark model projections. Check the originals for a matching feature.",
+          );
+          peak.onchange = () => {
+            const chosen = interior && !peak.checked ? interior : sample;
+            $("#roofSpot").textContent =
+              (chosen === interior
+                ? "Clearest patch"
+                : "Largest exposed difference") +
+              " at X = " +
+              chosen.xz[0].toFixed(2) +
+              " m, Z = " +
+              chosen.xz[1].toFixed(2) +
+              " m · " +
+              cm(chosen.gap) +
+              (allowance > 0
+                ? " (" + (chosen.gap / allowance).toFixed(1) + "% of slope)"
+                : "") +
+              " · " +
+              chosen.radiusPx +
+              " px clear on every side in both models" +
+              (chosen.radiusPx === 1 ? " · Check for edge ambiguity" : "");
+            panel.replaceChildren();
+            for (const i of [v.photo, rows[select.selectedIndex].peer]) {
+              const point = chosen.views.find((r) => r.photo === i);
+              const [x, y] = point.pixel;
+              const uv = [x + 0.5, y + 0.5];
+              for (const image of ["photo", "independent"]) {
+                const tile = document.createElement("div");
+                const { crop, dot } = detail(i, image, uv);
+                dot(uv, "projected");
+                tile.append(
+                  crop,
+                  image === "photo"
+                    ? "Original · (" + x + ", " + y + ")"
+                    : "Model · " +
+                        point.face +
+                        " · centre " +
+                        point.height.toFixed(2) +
+                        " m",
+                );
+                panel.append(tile);
+              }
+            }
+          };
+          peak.onchange();
+        };
+        select.onchange();
+      }
       function calibration(v) {
         const record = v.survey?.calibration;
         const panel = $("#calibration");
@@ -1192,46 +1356,20 @@
                 .map((i) => String(i).padStart(2, "0"))
                 .join(", ");
           for (const i of [v.photo, ...mark.peers]) {
-            const {
-              size: [w, h],
-              calibration: other,
-            } = data[i].survey;
+            const { calibration: other } = data[i].survey;
             const c = other.checks.find((q) => q.label === mark.label);
             const test = other.candidate?.find((q) => q.label === mark.label);
-            const [x, y, t] = c.sample;
+            const [x, y] = c.sample;
             const tile = document.createElement("div");
-            const crop = document.createElement("div");
-            crop.className = "detail";
             const extent = [c.projected, !record.accepted && test?.projected]
               .filter(Boolean)
               .map(([u, v]) =>
                 Math.max(2 * Math.abs(u - x) + 30, 4 * Math.abs(v - y) + 30),
               );
-            const width = Math.min(w, 2 * h, Math.max(220, ...extent));
-            const left = Math.max(0, Math.min(w - width, x - width / 2));
-            const top = Math.max(0, Math.min(h - width / 2, y - width / 4));
-            crop.style.backgroundImage = "url(photo-" + i + ".webp)";
-            crop.style.backgroundSize = (w / width) * 100 + "% auto";
-            crop.style.backgroundPosition =
-              (100 * left) / (w - width || 1) +
-              "% " +
-              (100 * top) / (h - width / 2 || 1) +
-              "%";
-            function dot(uv, name) {
-              if (!uv) return;
-              const el = document.createElement("i");
-              el.className = name;
-              if (name === "source") el.style.width = (200 * t) / width + "%";
-              el.style.left = (100 * (uv[0] - left)) / width + "%";
-              el.style.top = (200 * (uv[1] - top)) / width + "%";
-              crop.append(el);
-            }
+            const { crop, dot } = detail(i, "photo", c.sample, extent);
             dot(c.sample, "source");
             dot(c.projected, "current");
             if (!record.accepted) dot(test?.projected, "trial");
-            const tag = document.createElement("span");
-            tag.textContent = String(i).padStart(2, "0") + " / " + data[i].room;
-            crop.append(tag);
             const delta = (point) =>
               point
                 ? Math.max(
@@ -1297,6 +1435,7 @@
       function show(v) {
         sharedLanding(v);
         calibration(v);
+        roofPanel(v);
         jobs = Object.entries(v.jobs);
         localOnly = v.survey?.calibration?.localOnly;
         cameraHold = Boolean(
@@ -1379,7 +1518,12 @@
                 ]
               : []),
             ...(conflicts
-              ? [conflicts + " conflicting structural positions across photos"]
+              ? [
+                  conflicts +
+                    " conflicting structural position" +
+                    (conflicts === 1 ? "" : "s") +
+                    " across photos",
+                ]
               : []),
             ...Object.values(v.survey.gablePiercings ?? {}).flat(),
             ...(c.profileErrors?.map((issue) => issue.label + " mismatch") ??

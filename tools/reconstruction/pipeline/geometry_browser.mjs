@@ -75,6 +75,65 @@ try {
             assert.ok(summary.includes(`${singles} ends show one pixel each`));
           if (i === 8) assert.match(summary, /30 of 30 sloping timbers/);
         }
+        const roofs = stages[i].survey?.roofComparisons ?? [];
+        if (roofs.length) {
+          await page.locator("#roofPanel summary").click();
+          assert.equal(
+            await page.locator("#roofPair option").count(),
+            roofs.length,
+          );
+          for (const [index, row] of roofs.entries()) {
+            await page.selectOption("#roofPair", String(index));
+            const info = await page.innerText("#roofInfo");
+            assert.ok(
+              info.includes((100 * row.maximum.gap).toFixed(1) + " cm"),
+            );
+            const circles = page.locator("#roofCrops .projected");
+            assert.equal(await circles.count(), row.sample ? 4 : 0);
+            assert.equal(
+              await page.locator("#roofChoice").isVisible(),
+              Boolean(row.interior),
+            );
+            if (row.interior) {
+              assert.ok(
+                (await page.innerText("#roofSpot")).includes(
+                  (100 * row.interior.gap).toFixed(1) + " cm",
+                ),
+              );
+              await page.locator("#roofPeak").check();
+            }
+            if (row.sample) {
+              assert.ok(
+                (await page.innerText("#roofSpot")).includes(
+                  (100 * row.sample.gap).toFixed(1) + " cm",
+                ),
+              );
+              assert.ok(
+                info.includes((100 * row.sample.gap).toFixed(1) + " cm"),
+              );
+              assert.ok(
+                await circles.evaluateAll((nodes) =>
+                  nodes.every((el) => {
+                    const r = el.getBoundingClientRect(),
+                      p = el.parentElement.getBoundingClientRect();
+                    return (
+                      r.x + r.width / 2 >= p.left &&
+                      r.x + r.width / 2 < p.right &&
+                      r.y + r.height / 2 >= p.top &&
+                      r.y + r.height / 2 < p.bottom
+                    );
+                  }),
+                ),
+              );
+            } else assert.match(info, /No common patch sampled/);
+          }
+          assert.ok(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth,
+            ),
+          );
+          await page.locator("#roofPanel summary").click();
+        } else assert.ok(await page.locator("#roofPanel").isHidden());
         const calibration = stages[i].survey?.calibration;
         if (calibration?.checks.length) {
           assert.equal(

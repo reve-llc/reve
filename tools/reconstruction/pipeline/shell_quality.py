@@ -370,16 +370,21 @@ def shared_member_conflicts(views):
     return conflicts
 
 
-def shared_roof_conflicts(views):
-    """The same roof cannot occupy disjoint height intervals at a shared XZ."""
+def roof_disagreements(views):
+    """Find the worst separation on each pair of finite, overlapping slopes."""
     roofs = defaultdict(list)
-    conflicts = {i: {} for i in views}
     for i, view in views.items():
         for key, row in view["objects"].items():
             if row[0] == "roof":
-                roofs[key].append((i, *roof_surface(row)))
+                # Measure the retained slope on its mid-plane. The stock can
+                # extend well beyond a mitre or be cut down at both ends.
+                _, axes = frame(row)
+                span = np.ptp(section(row) @ axes[0])
+                roofs[key].append((i, *roof_surface(row), span))
     for key, observations in roofs.items():
-        for (i, a, first, h), (j, b, second, k) in combinations(observations, 2):
+        for (i, a, first, h, span_a), (j, b, second, k, span_b) in combinations(
+            observations, 2
+        ):
             area, polygon = cv.intersectConvexConvex(a, b)
             if area <= 0 or polygon is None:
                 continue
@@ -391,15 +396,21 @@ def shared_roof_conflicts(views):
             n = distance.argmax()
             # Compare across the sloping run. A long ridge cannot excuse
             # a large height discrepancy on a short slope.
-            run = allowance(views[i]["objects"][key][4], views[j]["objects"][key][4])
+            run = allowance(span_a, span_b)
             if distance[n] <= max((h + k) / 2, run) + 1e-6:
                 continue
-            x, z = xz[n]
-            for source, target, y, other in ((i, j, y1, y2), (j, i, y2, y1)):
-                conflicts[source].setdefault(key, []).append(
-                    f"{key} at X={x:.2f}, Z={z:.2f} m has centre height {y[n]:.2f} m "
-                    f"against {other[n]:.2f} m in photo {target:02}"
-                )
+            yield key, i, j, xz[n], y1[n], y2[n], run, (h + k) / 2
+
+
+def shared_roof_conflicts(views):
+    """The same roof cannot occupy disjoint height intervals at a shared XZ."""
+    conflicts = {i: {} for i in views}
+    for key, i, j, (x, z), a, b, _, _ in roof_disagreements(views):
+        for source, target, y, other in ((i, j, a, b), (j, i, b, a)):
+            conflicts[source].setdefault(key, []).append(
+                f"{key} at X={x:.2f}, Z={z:.2f} m has centre height {y:.2f} m "
+                f"against {other:.2f} m in photo {target:02}"
+            )
     return conflicts
 
 
