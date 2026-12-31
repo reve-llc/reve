@@ -53,7 +53,7 @@ html:has(.dusk) { --page: #191b19; background: var(--page); }
 .dusk .call { justify-self: end; font-size: 15px; }
 .dusk .call svg { width: 17px; }
 .dusk main { margin: 0 var(--edge); padding-bottom: 80px; }
-.dusk .intro { align-items: flex-end; padding: 32px 0; }
+.dusk .intro { align-items: center; padding: 24px 0; }
 .dusk .intro p, .dusk .loc, .dusk .facts, .dusk .detail p, .dusk .office p { color: var(--muted); }
 .dusk .intro p { margin: 11px 0 0; font-size: 17px; }
 .dusk .tools { gap: 24px; flex-shrink: 0; }
@@ -92,6 +92,12 @@ html:has(.dusk) { --page: #191b19; background: var(--page); }
 .dusk form input, .dusk form select { border: 1px solid var(--muted); width: 100%; min-height: 46px; padding: 0 12px; font-weight: 450; background: var(--page); }
 .dusk input::placeholder { color: var(--muted); }
 .dusk form .row:last-child { margin-top: 10px; }
+.dusk .sale-search form { margin-top: 14px; }
+.dusk .sale-search .limits { display: flex; align-items: end; gap: 12px; }
+.dusk .sale-search label { flex: 1; min-width: 0; }
+.dusk .sale-search :is(input, select) { min-width: 0; }
+.dusk .sale-search .lookup { justify-self: stretch; color: var(--btn); border-top: 1px solid var(--rule); padding-top: 10px; }
+.dusk .sale-search .primary:disabled { background: var(--rule); color: var(--muted); cursor: default; }
 .dusk .empty { padding: 70px 0; text-align: center; }
 .dusk .empty button { margin-top: 26px; }
 
@@ -192,7 +198,7 @@ html:has(.dusk .photo-viewer[open]) { overflow: hidden; }
 .dusk :is(.slides, .strip) button:focus-visible { opacity: 1; outline: 3px solid var(--ink); outline-offset: 1px; box-shadow: 0 0 0 1px var(--page); }
 .dusk .transport .circle { border-color: #fffe; }
 .dusk .transport span { font-size: 16px; letter-spacing: .08em; }
-.dusk .intro h2 { font-size: clamp(30px, 3.1vw, 56px); }
+.dusk .intro :is(h1, h2) { font-size: clamp(30px, 3.1vw, 56px); }
 .dusk .loc, .dusk .price { color: var(--btn); }
 .dusk select { background: var(--page); }
 .dusk .filter { border: 1px solid var(--btn); color: var(--btn); background: none; }
@@ -229,11 +235,10 @@ html:has(.dusk .photo-viewer[open]) { overflow: hidden; }
   .dusk .mark { width: 30px; height: 32px; }
   .dusk .grid { grid-template-columns: minmax(0, 1fr); gap: 32px; margin-top: 5px; }
 
-  .dusk .intro { padding: 23px 0 18px; align-items: start; flex-direction: column; }
+  .dusk .intro { padding: 16px 0 10px; gap: 6px; align-items: start; flex-direction: column; }
   .dusk .intro p { text-wrap: balance; margin-top: 6px; font-size: 15px; }
-  .dusk .intro h1 { font-size: clamp(38px, 11vw, 56px); }
   .dusk .tools { justify-content: space-between; width: 100%; gap: 10px; flex-wrap: wrap; }
-  .dusk .tools .clear { order: 3; margin-left: auto; }
+  .dusk .tools .clear { margin-left: auto; }
   .dusk .filter, .dusk .primary { padding: 0 16px; min-height: 44px; font-size: 15px; }
   .dusk .sort { gap: 2px; }
   .dusk .feature { padding: 90px var(--edge) 25px; gap: 30px; }
@@ -246,7 +251,7 @@ html:has(.dusk .photo-viewer[open]) { overflow: hidden; }
   .dusk .slides { width: 100%; justify-content: center; }
   .dusk .slides button { width: 17%; height: 54px; }
   .dusk .transport { justify-content: space-between; width: 100%; }
-  .dusk .intro h2 { font-size: 32px; }
+  .dusk .intro :is(h1, h2) { font-size: clamp(27px, 8vw, 32px); }
   .dusk .row { gap: 10px; }
   .dusk form .row { flex-wrap: wrap; }
   .dusk .office .duo { margin-top: 26px; }
@@ -256,6 +261,11 @@ html:has(.dusk .photo-viewer[open]) { overflow: hidden; }
 }
 
 @media (max-width: 365px) {
+  .dusk .sale-search .limits label, .dusk .sale-search .row button { font-size: 14px; }
+  .dusk .sale-search .limits :is(input, select) { font-size: 16px; padding: 0 8px; }
+  .dusk .sale-search .primary { padding: 0 10px; }
+  .dusk .tools { font-size: 14px; gap: 6px; }
+  .dusk .tools .filter { padding: 0 10px; gap: 6px; }
   .dusk .brand { font-size: 19px; }
   .dusk nav { gap: 9px; }
   .dusk .mark { width: 24px; }

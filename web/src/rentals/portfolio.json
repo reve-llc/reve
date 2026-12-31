@@ -402,6 +402,14 @@
     "kind": "Villa",
     "usd": 649900,
     "startingPrice": true,
+    "additionalPlans": [
+      {
+        "bedrooms": 4,
+        "usd": 725000,
+        "interior": 370,
+        "land": 600
+      }
+    ],
     "furnished": false,
     "bedrooms": 3,
     "baths": 3,

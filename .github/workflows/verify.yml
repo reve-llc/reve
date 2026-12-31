@@ -53,7 +53,7 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run build
-      - name: Check gallery navigation, 3D views and pointer zoom in Chrome
+      - name: Check sale filters, gallery navigation, 3D views and pointer zoom in Chrome
         run: |
           npm ci --prefix ../scripts/owner-browser
           ./node_modules/.bin/vite preview --host 127.0.0.1 --port 4173 --strictPort &
@@ -61,6 +61,7 @@ jobs:
           trap 'kill "$server"' EXIT
           curl --silent --show-error --fail --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:4173/ -o /dev/null
           export NODE_PATH="$PWD/node_modules:$PWD/../scripts/owner-browser/node_modules"
+          node ../scripts/check-sale-filters.cjs
           node ../scripts/check-photo-zoom.cjs
           node ../scripts/check-property-3d.cjs
 
