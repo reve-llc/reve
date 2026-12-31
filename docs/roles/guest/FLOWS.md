@@ -6,13 +6,17 @@
 
 Open **For sale**. Select a thumbnail or use the arrows to compare featured properties. Choose **View property** for the full listing. Double-click a featured photo or a photo in the grid to see it full screen without leaving the collection.
 
-Scroll down to compare all properties. Sort by lowest or highest price. Open **Filters** to choose a neighborhood, type, minimum bedrooms, maximum USD price or listing code. Select **Find properties**. Open a result and choose a photo from the strip or use the arrows.
+Scroll down to compare all properties. Sort by lowest or highest price. Open **Filters**. Choose a property type, neighborhood, minimum bedrooms or maximum USD price. Counts update as you choose. If the button reads **No matches**, raise the budget or clear a selection. Select the button showing the number of matches. Check the summary above the grid. Open a result and choose a photo from the strip or use the arrows.
+
+For example, choose **Houses & villas**, **El Cosón**, **4+** bedrooms and **725,000**. Open COCO TOPIA to see the four-bedroom plan from US$725,000.
+
+If you know the property code, choose **Filters → Find by code**. Enter a current or older code and select **View property**. Correct an unknown code or choose **Back to filters** to continue editing.
 
 Point at a detail in the main photo and roll the mouse wheel up to zoom in or down to zoom out. Click the main photo once to open it full screen. The wheel works there too. Swipe left or right, use the arrow keys or select an arrow below the photo. Choose **Close**, press Escape or use browser Back to exit full screen. Each new photo starts fully visible.
 
 When a listing offers **3D view**, open it beside the photo controls. Drag or use the arrow keys to rotate. Scroll, pinch or use the zoom buttons to move closer. Choose **Reset view** to fit the whole model. If loading fails, choose **Try again** or return to the photos. Close, Escape and browser Back preserve your selected photo.
 
-Call or email the listed contact, or choose WhatsApp where available. Use **Back to properties** to keep your filters or **Clear filters** to see everything.
+Call or email the listed contact, or choose WhatsApp where available. Use **Back to properties** to keep your filters or **Clear** above the grid to see everything in the same sort order.
 
 ## Contact the agency
 

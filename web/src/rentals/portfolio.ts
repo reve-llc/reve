@@ -15,7 +15,7 @@ export const featured = [
   return property ? [{ ...slide, property }] : [];
 });
 
-export function initialPhoto(p: typeof properties[number]) {
+export function initialPhoto(p: { code: number; photoCount: number }) {
   const number = featured.find(item => item.code === p.code)?.photo ?? covers[p.code] ?? 1;
   return number <= p.photoCount ? number : 1;
 }

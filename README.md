@@ -18,6 +18,8 @@ On `/contacto`, the inquiry form opens an email draft by default. For direct sen
 
 Keep property codes stable. Put additional codes for the same listing in `aliases`. Store photos in `web/src/rentals/portfolio/` as `CODE-01.webp` through the listed `photoCount`, cover first. The Dusk gallery uses one-based photo numbers in [sales.tsx](web/src/rentals/sales.tsx). Update [covers and featured slides](web/src/rentals/portfolio.ts) for card images and opening photos. The production build uses the same selections to preload the first photo. Edit `priority` in sales.tsx to change the collection order. A null USD price asks visitors to contact the agent. The Go service redirects old `/propiedad/…-CODE` paths on this host. Traffic to the original domain needs forwarding from its operator.
 
+For projects with several floor plans, keep the lowest-priced plan on the listing and put the others in `additionalPlans` in ascending USD price order. Supply bedrooms, USD price, interior area and lot size for each plan. The sale filters use the first qualifying plan for the card, sort and detail. See COCO TOPIA (#1009) in the [portfolio](web/src/rentals/portfolio.json).
+
 ### Optional property models
 
 To enable **3D view** on a sale listing, add a self-contained binary glTF 2.0 model at `web/src/rentals/portfolio/CODE.glb` and rebuild the web app. Use the primary property code. Alternate codes open the same model. Export a static scene with embedded textures and standard mesh data, without external files or compression extensions. Treat the file as public. Removing it and rebuilding hides the action. No model file is required for a photo gallery.

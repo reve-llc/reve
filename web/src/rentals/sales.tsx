@@ -6,10 +6,10 @@ import properties from "./portfolio.json";
 import { covers, featured, initialPhoto, photoName } from "./portfolio";
 import { AgencyHeader, Contact } from "./agency";
 import { Icon } from "./dusk";
+import { type Property, byCode, codes, FilterDialog, matchingPlan, readFilters, results, summary } from "./sale-filters";
 import { ModelView } from "./model-view";
 import { useWheelZoom } from "./wheel-zoom";
 
-type Property = typeof properties[number];
 // Only a published GLB named after the primary listing code enables the viewer.
 const models = import.meta.glob<string>("./portfolio/*.glb", {
   eager: true, import: "default", query: "?url&no-inline",
@@ -18,9 +18,6 @@ const images = import.meta.glob<string>("./portfolio/*.webp", { eager: true, imp
 const thumbnails = import.meta.glob<string>("./portfolio/*.webp", {
   eager: true, import: "default", query: "?w=192&quality=72",
 });
-const areas = [...new Set(properties.map(p => p.area))].sort();
-const kinds = [...new Set(properties.map(p => p.kind))].sort();
-
 const priority = [1009, 1018, 1021, 1017, 1003, 1014];
 const collection = [
   ...priority.flatMap(code => properties.filter(p => p.code === code)),
@@ -29,10 +26,6 @@ const collection = [
 
 function photo(p: Property, number = covers[p.code] ?? 1, sources = images) {
   return sources["./portfolio/" + photoName(p.code, number)] ?? sources["./portfolio/" + photoName(p.code, 1)];
-}
-
-function codes(p: Property) {
-  return [p.code, ...p.aliases];
 }
 
 function price(p: Property) {
@@ -230,7 +223,7 @@ function PropertyDetails({ property: p }: { property?: Property }) {
   return <>
     <AgencyHeader />
     <main className="detail">
-      <Link className="back" to={{ pathname: "/properties", search }} state={state}>
+      <Link className="back" to={{ pathname: "/properties", search }} state={state?.lookup ? { results: true } : state}>
         <Icon name="left" />Back to properties
       </Link>
       {!p ? <h1>Listing not found</h1> : <div className="duo">
@@ -266,22 +259,17 @@ function CollectionViewer({ property, number }: { property: Property; number: nu
 
 function SaleListings() {
   const [search, setSearch] = useSearchParams();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [editing, setEditing] = useState(false);
   const main = useRef<HTMLElement>(null);
-  const area = search.get("area");
-  const kind = search.get("kind");
-  const bedrooms = Number(search.get("beds"));
-  const limit = Number(search.get("max"));
+  const filters = readFilters(search);
   const code = search.get("code")?.trim().replace(/^#/, "");
+  const active = code ? "#" + code : summary(filters);
   const sort = search.get("sort");
-  const filters = [area, kind, bedrooms, limit, code].filter(Boolean).length;
   const sorted = sort === "low" || sort === "high";
-  const showFeatured = !sorted && !filters && featured.length > 0;
+  const showFeatured = !sorted && !active && featured.length > 0;
   const Heading = showFeatured ? "h2" : "h1";
-  const matches = collection.filter(p =>
-    (!area || p.area === area) && (!kind || p.kind === kind) &&
-    (!bedrooms || (p.bedrooms ?? 0) >= bedrooms) && (!limit || (p.usd && p.usd <= limit)) &&
-    (!code || codes(p).some(value => String(value) === code)));
+  const listing = code && byCode(code);
+  const matches = code ? (listing ? [listing] : []) : results(collection, filters);
   if (sorted) matches.sort((a, b) => {
     if (!a.usd || !b.usd) return Number(!a.usd) - Number(!b.usd);
     return sort === "low" ? a.usd - b.usd : b.usd - a.usd;
@@ -289,6 +277,11 @@ function SaleListings() {
 
   function apply(next: URLSearchParams) {
     setSearch(next, { state: { results: true } });
+  }
+  function applyFilters(next: URLSearchParams) {
+    if (sorted) next.set("sort", sort);
+    setEditing(false);
+    apply(next);
   }
   const location = useLocation();
   const { state } = location;
@@ -331,10 +324,9 @@ function SaleListings() {
       <div className="intro">
         <div>
           <Heading>Properties for sale</Heading>
-          <p role="status">Las Terrenas &nbsp; · &nbsp; {matches.length} {matches.length === 1 ? "property" : "properties"}</p>
+          <p role="status">{matches.length} {matches.length === 1 ? "property" : "properties"} · {active || "Las Terrenas"}</p>
         </div>
         <div className="tools">
-          {!!filters && <button className="clear" onClick={() => apply(new URLSearchParams())}>Clear filters</button>}
           <label className="sort"><Icon name="sort" />
             <select aria-label="Sort properties" value={sorted ? sort : ""} onChange={event => {
               const next = new URLSearchParams(search);
@@ -347,51 +339,16 @@ function SaleListings() {
               <option value="high">Highest price</option>
             </select>
           </label>
-          <button className="filter" onClick={() => {
-            dialog.current?.querySelector("form")?.reset();
-            dialog.current?.showModal();
-          }}><Icon name="filter" />Filters{filters ? " (" + filters + ")" : ""}</button>
+          {active && <button className="clear" aria-label="Clear filters"
+            onClick={() => applyFilters(new URLSearchParams())}>Clear</button>}
+          <button className="filter" aria-haspopup="dialog" onClick={() => setEditing(true)}>
+            <Icon name="filter" />Filters
+          </button>
         </div>
       </div>
-      <dialog ref={dialog} aria-labelledby="filter-title">
-        <form key={search.toString()} onSubmit={event => {
-          event.preventDefault();
-          const next = new URLSearchParams();
-          if (sorted) next.set("sort", sort);
-          for (const [key, value] of new FormData(event.currentTarget)) {
-            if (typeof value === "string" && value.trim()) next.set(key, value.trim());
-          }
-          dialog.current?.close();
-          apply(next);
-        }}>
-          <div className="row">
-            <h2 id="filter-title">Filter properties</h2>
-            <button type="button" className="circle" aria-label="Close" onClick={() => dialog.current?.close()}><Icon name="close" /></button>
-          </div>
-          <label>Neighborhood<select name="area" defaultValue={area ?? ""}>
-            <option value="">All neighborhoods</option>
-            {areas.map(value => <option key={value}>{value}</option>)}
-          </select></label>
-          <label>Property type<select name="kind" defaultValue={kind ?? ""}>
-            <option value="">All types</option>
-            {kinds.map(value => <option key={value}>{value}</option>)}
-          </select></label>
-          <label>Bedrooms<select name="beds" defaultValue={search.get("beds") ?? ""}>
-            <option value="">Any</option>
-            {[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value}+</option>)}
-          </select></label>
-          <label>Max price (USD)<input name="max" type="number" min="1" placeholder="Any price" defaultValue={search.get("max") ?? ""} /></label>
-          <label>Property code<input name="code" inputMode="numeric" placeholder="Any code" defaultValue={code ?? ""} /></label>
-          <div className="row">
-            <button className="clear" type="button" onClick={event => {
-              for (const field of event.currentTarget.form?.elements ?? []) {
-                if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) field.value = "";
-              }
-            }}>Clear filters</button>
-            <button className="primary">Find properties <Icon name="right" /></button>
-          </div>
-        </form>
-      </dialog>
+      {editing && <FilterDialog initial={filters} close={() => setEditing(false)} apply={applyFilters}
+        openListing={p => navigate({ pathname: "/properties/property/" + p.code, search: location.search },
+          { state: { lookup: true } })} />}
       <div className="grid">
         {matches.map(p => <article key={p.code}>
           <Link id={"listing-" + p.code} state={{ card: p.code }} to={{ pathname: "/properties/property/" + p.code, search: search.toString() }}>
@@ -413,7 +370,7 @@ function SaleListings() {
       </div>
       {!matches.length && <div className="empty">
         <h2>No properties match these filters.</h2>
-        <button className="primary" onClick={() => apply(new URLSearchParams())}>Show all properties <Icon name="right" /></button>
+        <button className="primary" onClick={() => applyFilters(new URLSearchParams())}>Show all properties <Icon name="right" /></button>
       </div>}
     </main>
   </>;
@@ -421,12 +378,15 @@ function SaleListings() {
 
 export function Sales() {
   const { id } = useParams();
-  const property = properties.find(item => codes(item).some(code => String(code) === id));
+  const { search, state } = useLocation();
+  const property = id ? byCode(id) : undefined;
+  const params = new URLSearchParams(search);
+  const plan = property && !state?.lookup && !params.has("code") ? matchingPlan(property, readFilters(params)) : undefined;
   useEffect(() => {
     if (id) window.scrollTo(0, 0);
     const previous = document.title;
     document.title = (id ? property?.name ?? "Listing not found" : "Properties for sale in Las Terrenas") + " · Rêve Tropical";
     return () => { document.title = previous; };
   }, [id, property]);
-  return id ? <PropertyDetails property={property} /> : <SaleListings />;
+  return id ? <PropertyDetails property={plan ?? property} /> : <SaleListings />;
 }
