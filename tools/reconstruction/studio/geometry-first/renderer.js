@@ -2,6 +2,21 @@ import * as T from "./three.module.js";
 const rad = Math.PI / 180;
 import { primitives } from "./shapes.js";
 const shapes = primitives(T);
+// Map a print to the +Z face only. Keep the thin reverse and sides on
+// the frame border without changing any vertices or triangle indices.
+shapes.print = shapes.box.clone();
+const { normal, uv } = shapes.print.attributes;
+for (let i = 0; i < uv.count; i++) {
+  if (normal.getZ(i) < 0.99) uv.setXY(i, 0.01, 0.5);
+}
+// One atlas for the end grain and the flat cabinet faces. Select by
+// local face normal so the material follows the island in every camera.
+shapes.cabinet = shapes.box.clone();
+const cabinet = shapes.cabinet.attributes;
+for (let i = 0; i < cabinet.uv.count; i++) {
+  const side = Math.abs(cabinet.normal.getX(i)) > 0.5;
+  cabinet.uv.setX(i, (side ? 0 : 0.5) + 0.005 + 0.49 * cabinet.uv.getX(i));
+}
 function matrix(x, y, z, w, h, d, yaw, roll) {
   return new T.Matrix4().compose(
     new T.Vector3(x, y, z),
@@ -26,7 +41,10 @@ async function texture(file) {
   if (!maps.has(file)) {
     const map = await new T.TextureLoader().loadAsync(file + ".webp");
     // Keep full sRGB contrast on planks and use subtler modulation on finishes.
-    map.colorSpace = file === "wood_floor" ? T.SRGBColorSpace : T.NoColorSpace;
+    map.colorSpace =
+      file === "wood_floor" || file.startsWith("object-")
+        ? T.SRGBColorSpace
+        : T.NoColorSpace;
     map.anisotropy = 4;
     map.wrapS = map.wrapT = T.RepeatWrapping;
     if (file === "wood_floor") map.repeat.set(3, 3);
@@ -160,7 +178,7 @@ export class Viewer {
   }
   async load(data, view, mode) {
     const { renderer, camera } = this;
-    const final = mode === "final",
+    const final = mode === "final" || data.objectStudy === true,
       single = mode === "independent";
     if (this.scene) {
       for (const o of this.scene.children) {
@@ -222,8 +240,9 @@ export class Viewer {
       objects,
     )) {
       const base = matrix(a, b + h / 2, c, w, h, d, angle, slope);
+      const style = data.objectStudy && view.styles?.[key];
       const [rgb, file] = final
-        ? data.finishes[key]
+        ? [style?.color ?? data.finishes[key][0], data.finishes[key][1]]
         : [active.has(key) ? 0xa1bab8 : 0xd9d9d9, null];
       const floor =
         final &&
@@ -261,15 +280,31 @@ export class Viewer {
         });
         continue;
       }
-      for (const [shape, u, v, t, W, H, D, Y, R, tone] of data.parts[kind]) {
+      for (const [index, [shape, u, v, t, W, H, D, Y, R, tone]] of data.parts[
+        kind
+      ].entries()) {
+        // Material trials only. Use the original meshes, depth and shadow casters.
+        const detail = style?.detail;
+        const layer = detail?.parts?.[index] ?? detail?.base;
         const part = base.clone().multiply(matrix(u, v, t, W, H, D, Y, R));
         if (casts && b < 1.2) casters.push(part);
-        const id = shape + surface + casts + (floor ? key : "");
+        const id =
+          shape +
+          surface +
+          casts +
+          (floor ? key : "") +
+          (layer ? JSON.stringify(layer) : "");
         if (!groups.has(id))
           groups.set(id, {
-            shape,
+            shape:
+              shape === "box" && layer?.cabinet
+                ? "cabinet"
+                : layer?.frontOnly && shape === "box"
+                  ? "print"
+                  : shape,
             surface,
-            file,
+            layer,
+            file: layer ? layer.map : file,
             rows: [],
             casts,
             floor: floor ? objects[key] : null,
@@ -281,8 +316,8 @@ export class Viewer {
           .get(id)
           .rows.push([
             part,
-            new T.Color(rgb).multiplyScalar(
-              final ? tone * (weave ? 2.25 : 1) : 1,
+            new T.Color(layer?.color ?? rgb).multiplyScalar(
+              layer?.tone ?? (final ? tone * (weave ? 2.25 : 1) : 1),
             ),
             key,
           ]);
@@ -293,6 +328,7 @@ export class Viewer {
       shape,
       geometry,
       surface,
+      layer,
       file,
       rows,
       casts,
@@ -303,12 +339,16 @@ export class Viewer {
       const material = new T.MeshStandardMaterial({
         map: await texture(file),
         aoMap: floor ? floorOcclusion(floor, casters) : null,
-        roughness: mirror ? 0.13 : floor ? 0.65 : 0.82,
-        metalness: mirror ? 0.85 : 0,
+        roughness: layer?.roughness ?? (mirror ? 0.13 : floor ? 0.65 : 0.82),
+        metalness: layer?.metalness ?? (mirror ? 0.85 : 0),
         transparent: glass,
         opacity: glass ? 0.14 : 1,
         depthWrite: !glass,
       });
+      if (layer?.relief && material.map) {
+        material.bumpMap = material.map;
+        material.bumpScale = layer.relief;
+      }
       if (means[file]) {
         const [r, g, b] = means[file];
         material.color

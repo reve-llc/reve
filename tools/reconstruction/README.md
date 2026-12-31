@@ -141,6 +141,16 @@ To compare a retry, copy the previous export to an empty directory outside `dist
 
 Round 8 tests assembly changes across cameras and records vetoes in the shared checkpoint. A previously visible mark disappearing, losing all overlap, losing more than 0.20 IoU, or a mean view loss above 0.015 blocks that proposal. Final verification checks the merged scene against each independent fit. It also flags absent surfaces, overlap below 0.10, possible occlusion, unexpected foreground objects and selected physical conflicts. These thresholds are screening heuristics. Physical checks cover specified supports and clearances only. A reviewer must still check appearance, counts, connections, unmarked objects and the whole frame.
 
+### Improve object finishes
+
+The complete round 10 run also builds the [object comparison](http://127.0.0.1:8087/geometry-objects/). Run `npm run enhance:objects` to repeat just this pass from the saved `dist/geometry-draft/comparison.json`. It uses the independent camera and geometry for each photo. The shared draft, previous studio and all four layer decisions stay unchanged.
+
+Choose a photograph and an object. **Close-up** shows the same crop before and after. **Whole photo** shows the assembled result. **Outlines** marks the photo annotation in blue and the rendered surface in orange. An improvement describes one appearance of an object in one view. Filter by **Retained** for unsuccessful trials or **Insufficient evidence** for surfaces that could not be measured reliably.
+
+The pass tests a role-specific material, a corrected tint of that material and a color-only change. It then tests the assembly and can rerender once after rollback. Each trial keeps lighting, shadows, camera, shape and placement fixed. Artwork uses rectified crops of the three printed sheets. Other detail maps are procedural. The reported scores measure this set of input photos. They do not establish accurate hidden geometry or predict quality from unseen angles.
+
+The selected settings, per-view scores and geometry follow-ups are in `.work/geometry-first/object-quality/{materials,results,geometry-requests}.json`. Review each geometry request in its owning layer. The object study cannot grant approval or replace a geometry checkpoint.
+
 ### Revisions and assumptions
 
 The command `.venv/bin/python pipeline/cli.py geometry-first --rounds N` stops at a **total** of N rounds. The default is ten. Repeating the command reuses matching checkpoints and regenerates the inspection export. Independent revisions and six-object wave checkpoints live under `.work/geometry-first/NN/<input digest>/`. The shared directory contains the round 8 lock, round 9 finishes and round 10 scores. The old optimizer's resume command and checkpoint are separate.

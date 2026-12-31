@@ -253,7 +253,7 @@ def render(data, folder, preview=False, *, cache=None):
                 if not cv.imwrite(
                     str(folder / f"{mode}-{i}.webp"),
                     image,
-                    [cv.IMWRITE_WEBP_QUALITY, 94],
+                    [cv.IMWRITE_WEBP_QUALITY, 101 if data.get("objectStudy") else 94],
                 ):
                     raise OSError("Failed to write camera render")
             save(

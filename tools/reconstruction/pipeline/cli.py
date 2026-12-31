@@ -172,6 +172,10 @@ def main():
 
             output = Path(status["folder"])
             previous_attempt(read(output / "comparison.json"), output, args.previous)
+        if args.rounds == 10:
+            from object_quality import generate
+
+            generate(Path(status["folder"]))
         if args.require_verified and status["status"] != "verified":
             raise SystemExit(
                 "Geometry review blocked. Inspect the marked observations in the studio."

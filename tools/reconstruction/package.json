@@ -10,6 +10,7 @@
   "type": "module",
   "scripts": {
     "geometry-first": ".venv/bin/python pipeline/cli.py geometry-first",
+    "enhance:objects": ".venv/bin/python pipeline/object_quality.py",
     "review:assignments": ".venv/bin/python pipeline/shell_assignments.py",
     "review:shell": ".venv/bin/python pipeline/shell_trial.py",
     "reconcile:shell": ".venv/bin/python pipeline/shell_reconcile.py",

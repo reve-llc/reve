@@ -25,6 +25,58 @@ try {
     page.on("console", (m) => {
       if (m.type() === "error") errors.push(m.text().slice(0, 100));
     });
+    if (
+      !process.env.SHELL_ONLY &&
+      existsSync("dist/geometry-objects/study.json")
+    ) {
+      const study = JSON.parse(
+        readFileSync("dist/geometry-objects/study.json", "utf8"),
+      );
+      await page.route("http://objects.localhost/**", (route) =>
+        route.fulfill({
+          path:
+            "dist/geometry-objects" + new URL(route.request().url()).pathname,
+        }),
+      );
+      await page.goto("http://objects.localhost/index.html");
+      await page.waitForSelector('body[data-ready="9/entry.door"]');
+      assert.equal(Object.keys(study.rooms).length, 14);
+      for (const id of Object.keys(study.rooms)) {
+        await page.selectOption("#room", id);
+        await page.waitForSelector('body[data-ready^="' + id + '/"]');
+        assert.equal(
+          await page.locator("#piece option").count(),
+          study.rows.filter((r) => r.view === id).length,
+        );
+        assert.ok(study.after[id] <= study.before[id]);
+        assert.ok(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        );
+      }
+      await page.selectOption("#room", "8");
+      await page.selectOption("#piece", "dining.print2");
+      await page.waitForSelector('body[data-ready="8/dining.print2"]');
+      await page.click("#outline");
+      await page.waitForSelector('body[data-ready="8/dining.print2"]');
+      assert.equal(await page.getAttribute("#outline", "aria-pressed"), "true");
+      await page.click("#whole");
+      await page.waitForSelector('body[data-ready="8/dining.print2"]');
+      assert.ok(
+        await page
+          .locator("canvas")
+          .first()
+          .evaluate((c) => c.width > 600),
+      );
+      await page.locator("canvas").last().click();
+      await page.waitForSelector("dialog[open]");
+      await page.click("#close");
+      await page.selectOption("#filter", "held");
+      await page.waitForSelector('#notes[data-status="held"]');
+      await page.click("#next");
+      assert.deepEqual(errors, []);
+    }
     const stageAvailable = existsSync("dist/geometry-stages/shell/stages.json");
     if (process.env.SHELL_ONLY) assert.ok(stageAvailable);
     if (stageAvailable) {
