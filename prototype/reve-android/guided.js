@@ -116,7 +116,7 @@ function guidedLibrary(scene) {
   const translate = text => previewLanguages[root.lang]?.[text] ?? text;
   function languagePicker() {
     const options = { system: { name: translate("Follow system language") }, ...previewLanguages };
-    return `<label>${translate("Language")} · <bdi>${previewLanguages[root.lang].name}</bdi>
+    return `<label><span>${translate("Language")} · <bdi>${previewLanguages[root.lang].name}</bdi></span>
       <select data-language>${Object.entries(options).map(([tag, item]) =>
         `<option value="${tag}" dir="auto" ${tag === preference ? "selected" : ""}>${item.name}</option>`).join("")}</select></label>`;
   }
@@ -202,7 +202,7 @@ function guidedLibrary(scene) {
       `<div class="form">
       ${languagePicker()}
       <button class="button secondary" data-action="theme">${translate(root.dataset.theme === "dark" ? "Use light appearance" : "Use dark appearance")}</button>
-      ${available.includes("configure") ? action("go:configure", "Configure with assistant") : ""}
+      ${available.includes("configure") ? action("go:configure", translate("Configure with assistant")) : ""}
       <h2>${translate("Favorites")} · ${data.pins.length}/3</h2>
       ${[...data.pins, ...available.filter((k) => !data.pins.includes(k))]
         .map(

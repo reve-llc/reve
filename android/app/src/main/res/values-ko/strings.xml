@@ -352,7 +352,7 @@
     <string name="msg_complete_the_readiness_blocking_supply_or_repair_claim_befor">"계속하기 전에 준비 차단 공급 또는 수리 요구 사항을 완료하십시오."</string>
     <string name="msg_complete_the_requested_preparation_fields">"요청된 준비 필드를 완료합니다."</string>
     <string name="msg_complete_the_technician_s_checklist_before_confirming_the_re">"수리 확인 전에 기술자의 체크리스트를 완료하십시오."</string>
-    <string name="msg_configure">"설정하기"</string>
+    <string name="msg_configure">"설정"</string>
     <string name="msg_configure_an_authorized_calendar_for_this_mapping_first">"먼저 이 지도에 대한 권한을 부여된 일정을 설정합니다."</string>
     <string name="msg_configure_and_authorize_the_calendar_before_retrying">"퇴직하기 전에 일정을 설정하고 승인합니다."</string>
     <string name="msg_configure_stock">"스토어 설정"</string>
@@ -1131,7 +1131,7 @@
     <string name="ui_after_management_fees">"관리 수수료 후"</string>
     <string name="ui_agreement">"계약 "</string>
     <string name="ui_agreement_from">"계약서에서 "</string>
-    <string name="ui_alerts">"경고"</string>
+    <string name="ui_alerts">"알림"</string>
     <string name="ui_all">"전체"</string>
     <string name="ui_all_properties">"모든 재산"</string>
     <string name="ui_all_sections">"모든 섹션"</string>
@@ -1149,7 +1149,7 @@
     <string name="ui_approvals">"승인"</string>
     <string name="ui_approve_charge">"승인 청구서"</string>
     <string name="ui_approve_request">"요청 승인"</string>
-    <string name="ui_approved">"승인된"</string>
+    <string name="ui_approved">"승인됨"</string>
     <string name="ui_arrival">"도착"</string>
     <string name="ui_arrival_at">"도착한 에 "</string>
     <string name="ui_assign_job">"일자리 할당"</string>
@@ -1221,7 +1221,7 @@
     <string name="ui_checkout">"체크인"</string>
     <string name="ui_checkout_access_method">"체크인 접근 방법"</string>
     <string name="ui_checkout_verified">"체크인 확인"</string>
-    <string name="ui_checks">"체크인"</string>
+    <string name="ui_checks">"점검"</string>
     <string name="ui_choose">"선택"</string>
     <string name="ui_choose_a_check_in_mode">"체크인 모드를 선택합니다"</string>
     <string name="ui_choose_a_checkout_after_check_in">"체크인 후 체크인을 선택합니다."</string>
@@ -1256,7 +1256,7 @@
     <string name="ui_confirm_that_the_guest_has_left_and_cleaning_can_access_the_prope">"손님이 떠났다는 것을 확인하고 청소가 부동산에 액세스 할 수 있습니다."</string>
     <string name="ui_confirmed">"확인된"</string>
     <string name="ui_confirmed_by_reve">"Reve에 의해 확인되었습니다."</string>
-    <string name="ui_continue">"계속해서"</string>
+    <string name="ui_continue">"계속"</string>
     <string name="ui_copy_code">"코드 복사"</string>
     <string name="ui_correct_receipt">"올바른 수신"</string>
     <string name="ui_corrected">"수정"</string>
@@ -1289,7 +1289,7 @@
     <string name="ui_day_of_month">"달의 날"</string>
     <string name="ui_decision_note_optional">"선택적 결정 (Optional Decision))"</string>
     <string name="ui_decline_request">"퇴원 요청"</string>
-    <string name="ui_declined">"퇴보"</string>
+    <string name="ui_declined">"거절됨"</string>
     <string name="ui_default">"가상"</string>
     <string name="ui_default_storage_for_unlisted_items">"불가피한 항목에 대한 기본 저장"</string>
     <string name="ui_delivered">"배달"</string>
@@ -1305,7 +1305,7 @@
     <string name="ui_discuss_request">"요청 논의"</string>
     <string name="ui_discuss_this_entry">"이 입력에 대해 논의하십시오"</string>
     <string name="ui_discuss_with_owner">"소유자와의 대화"</string>
-    <string name="ui_done">"도나"</string>
+    <string name="ui_done">"완료"</string>
     <string name="ui_download_an_available_job_before_using_offline_work">"offline 작업을 사용하기 전에 사용할 수 있는 직업을 다운로드합니다."</string>
     <string name="ui_download_job">"다운로드 작업"</string>
     <string name="ui_download_reference_examples">"다운로드 참조 예제"</string>
@@ -1374,7 +1374,7 @@
     <string name="ui_income_receipt">"수입 수신"</string>
     <string name="ui_income_received">"수입 받는"</string>
     <string name="ui_incorrect_email_or_password">"이메일 또는 비밀번호가 올바르지 않습니다."</string>
-    <string name="ui_inspection">"검사"</string>
+    <string name="ui_inspection">"점검"</string>
     <string name="ui_inspection_evidence">"검사 증거"</string>
     <string name="ui_inspection_message">"검사 메시지"</string>
     <string name="ui_inspections">"점검"</string>
@@ -1434,7 +1434,7 @@
     <string name="ui_move_up">"위로 이동"</string>
     <string name="ui_my_jobs">"내 작업"</string>
     <string name="ui_my_statement">"내 발언"</string>
-    <string name="ui_my_work">"내 일"</string>
+    <string name="ui_my_work">"내 작업"</string>
     <string name="ui_name">"이름"</string>
     <string name="ui_name_new_accounts">"이름 (새 계정))"</string>
     <string name="ui_needs_attention">"주의를 필요로 하는"</string>
@@ -1496,7 +1496,7 @@
     <string name="ui_pass_inspection">"점검 승인"</string>
     <string name="ui_passed">"지나간"</string>
     <string name="ui_password">"비밀번호"</string>
-    <string name="ui_pending">"⁇ 기"</string>
+    <string name="ui_pending">"대기 중"</string>
     <string name="ui_pending_sync">"%1$s 싱크 싱크"</string>
     <string name="ui_pending_sync2">"동기화 대기 중"</string>
     <string name="ui_photo">"사진"</string>
@@ -1543,7 +1543,7 @@
     <string name="ui_received_date2">"받는 날짜 · %1$s"</string>
     <string name="ui_received_income_and_completed_services_will_appear_here">"수입 및 완료 서비스는 여기에서 표시됩니다."</string>
     <string name="ui_reconnect_to_load_your_sections">"다시 연결하여 섹션을 충전합니다."</string>
-    <string name="ui_record_arrival">"기록 도착"</string>
+    <string name="ui_record_arrival">"도착 기록"</string>
     <string name="ui_record_departure">"출발 기록"</string>
     <string name="ui_record_exception">"기록 예외"</string>
     <string name="ui_record_exception_and_release_cleaning">"기록 예외 및 풀 청소"</string>
@@ -1551,7 +1551,7 @@
     <string name="ui_record_receipt">"기록 수신"</string>
     <string name="ui_record_received_income">"수입 기록을 받았습니다"</string>
     <string name="ui_record_repayment_made">"기록된 환불"</string>
-    <string name="ui_record_video">"레코드 비디오"</string>
+    <string name="ui_record_video">"동영상 녹화"</string>
     <string name="ui_recorded">"기록된"</string>
     <string name="ui_recording_20_seconds_maximum">"녹음 · 최대 20초"</string>
     <string name="ui_recurring_problem_spots">"반복되는 문제점"</string>
@@ -1607,7 +1607,7 @@
     <string name="ui_resolve_claim">"청구서 해결"</string>
     <string name="ui_resolved">"해결된"</string>
     <string name="ui_resume_work">"일자리 리스본"</string>
-    <string name="ui_retake">"반환"</string>
+    <string name="ui_retake">"다시 촬영"</string>
     <string name="ui_retry_reference">"리트리 참조"</string>
     <string name="ui_retry_sync">"동기화 다시 시도"</string>
     <string name="ui_returned">"돌아온"</string>
@@ -1728,7 +1728,7 @@
     <string name="ui_sync_pending">" · 싱크 펜션"</string>
     <string name="ui_sync_pending_refresh_before_relying_on_these_dates">"이 날짜에 의존하기 전에 신선하게 갱신합니다."</string>
     <string name="ui_synced">"동기화 완료"</string>
-    <string name="ui_take_photo">"사진을 찍어"</string>
+    <string name="ui_take_photo">"사진 촬영"</string>
     <string name="ui_task">"임무"</string>
     <string name="ui_task_and_evidence">"임무와 증거"</string>
     <string name="ui_task_completed">"작업 완료"</string>
@@ -1780,7 +1780,7 @@
     <string name="ui_use_reve_on_a_phone">"Reve를 휴대폰으로 사용하십시오"</string>
     <string name="ui_use_the_web_workspace_for_guest_operations_and_booking_accounting">"손님 작업 및 예약 회계를위한 웹 워크샵을 사용하십시오."</string>
     <string name="ui_use_this_walkthrough">"이 걸음을 이용해"</string>
-    <string name="ui_use_video">"비디오 사용"</string>
+    <string name="ui_use_video">"동영상 사용"</string>
     <string name="ui_uses_the_default_rules">"기본 규칙을 사용합니다."</string>
     <string name="ui_using_downloaded_job">"다운로드된 작업을 사용하여"</string>
     <string name="ui_verification">"확인"</string>

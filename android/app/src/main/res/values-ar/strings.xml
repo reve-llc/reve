@@ -352,7 +352,7 @@
     <string name="msg_complete_the_readiness_blocking_supply_or_repair_claim_befor">"إكمال طلب إمدادات أو إصلاحات التحضير قبل الاستمرار."</string>
     <string name="msg_complete_the_requested_preparation_fields">"إكمال الحقول التحضيرية المطلوبة."</string>
     <string name="msg_complete_the_technician_s_checklist_before_confirming_the_re">"إكمال قائمة التحقق من الفني قبل تأكيد الإصلاح."</string>
-    <string name="msg_configure">"تثبيت"</string>
+    <string name="msg_configure">"إعداد"</string>
     <string name="msg_configure_an_authorized_calendar_for_this_mapping_first">"قم بتعيين تقويم مسموح به لهذا الخرائط أولاً."</string>
     <string name="msg_configure_and_authorize_the_calendar_before_retrying">"إعداد وتأكيد التقويم قبل التقاعد."</string>
     <string name="msg_configure_stock">"إعداد المخزون"</string>
@@ -1131,7 +1131,7 @@
     <string name="ui_after_management_fees">"بعد رسوم الإدارة"</string>
     <string name="ui_agreement">"الاتفاق "</string>
     <string name="ui_agreement_from">"الاتفاقية من "</string>
-    <string name="ui_alerts">"تحذير"</string>
+    <string name="ui_alerts">"التنبيهات"</string>
     <string name="ui_all">"الكل"</string>
     <string name="ui_all_properties">"جميع الممتلكات"</string>
     <string name="ui_all_sections">"جميع الأقسام"</string>
@@ -1149,7 +1149,7 @@
     <string name="ui_approvals">"الموافقات"</string>
     <string name="ui_approve_charge">"الموافقة على الرسوم"</string>
     <string name="ui_approve_request">"الموافقة على الطلب"</string>
-    <string name="ui_approved">"الموافقة"</string>
+    <string name="ui_approved">"تمت الموافقة"</string>
     <string name="ui_arrival">"الوصول"</string>
     <string name="ui_arrival_at">"وصولا إلى "</string>
     <string name="ui_assign_job">"توفير وظيفة"</string>
@@ -1221,7 +1221,7 @@
     <string name="ui_checkout">"الشيكات"</string>
     <string name="ui_checkout_access_method">"طريقة الوصول إلى Checkout"</string>
     <string name="ui_checkout_verified">"التحقق من الشيكات"</string>
-    <string name="ui_checks">"التحقق"</string>
+    <string name="ui_checks">"الفحوصات"</string>
     <string name="ui_choose">"اختيار"</string>
     <string name="ui_choose_a_check_in_mode">"اختيار وضع تسجيل الدخول"</string>
     <string name="ui_choose_a_checkout_after_check_in">"اختيار التذكرة بعد تسجيل الدخول."</string>
@@ -1256,7 +1256,7 @@
     <string name="ui_confirm_that_the_guest_has_left_and_cleaning_can_access_the_prope">"تأكيد أن الضيف قد غادر ويمكن للوصول إلى الممتلكات."</string>
     <string name="ui_confirmed">"تأكيد"</string>
     <string name="ui_confirmed_by_reve">"تأكيد من قبل ريف."</string>
-    <string name="ui_continue">"مواصلة"</string>
+    <string name="ui_continue">"متابعة"</string>
     <string name="ui_copy_code">"نسخة الرمز"</string>
     <string name="ui_correct_receipt">"الاستقبال الصحيح"</string>
     <string name="ui_corrected">"تصحيح"</string>
@@ -1289,7 +1289,7 @@
     <string name="ui_day_of_month">"يوم من الشهر"</string>
     <string name="ui_decision_note_optional">"إشارة (اختياري ))"</string>
     <string name="ui_decline_request">"طلب الانهيار"</string>
-    <string name="ui_declined">"انخفاض"</string>
+    <string name="ui_declined">"مرفوض"</string>
     <string name="ui_default">"الافتراض"</string>
     <string name="ui_default_storage_for_unlisted_items">"تخزين الافتراضي للأشياء غير المذكورة"</string>
     <string name="ui_delivered">"تسليم"</string>
@@ -1305,7 +1305,7 @@
     <string name="ui_discuss_request">"بحث طلب"</string>
     <string name="ui_discuss_this_entry">"تحدث عن هذا الدخول"</string>
     <string name="ui_discuss_with_owner">"نقاش مع المالك"</string>
-    <string name="ui_done">"دوني"</string>
+    <string name="ui_done">"تم"</string>
     <string name="ui_download_an_available_job_before_using_offline_work">"قم بتنزيل وظيفة متوفرة قبل استخدام العمل غير المتصل."</string>
     <string name="ui_download_job">"تحميل وظيفة"</string>
     <string name="ui_download_reference_examples">"تحميل مثالات الإشارة"</string>
@@ -1374,7 +1374,7 @@
     <string name="ui_income_receipt">"الدخل المستقبل"</string>
     <string name="ui_income_received">"الدخل المقبول"</string>
     <string name="ui_incorrect_email_or_password">"البريد الإلكتروني أو كلمة المرور غير صحيحة."</string>
-    <string name="ui_inspection">"الفحص"</string>
+    <string name="ui_inspection">"فحص"</string>
     <string name="ui_inspection_evidence">"دليل الفحص"</string>
     <string name="ui_inspection_message">"رسالة التحقق"</string>
     <string name="ui_inspections">"عمليات التفتيش"</string>
@@ -1434,7 +1434,7 @@
     <string name="ui_move_up">"نقل لأعلى"</string>
     <string name="ui_my_jobs">"مهامي"</string>
     <string name="ui_my_statement">"بيان بلدي"</string>
-    <string name="ui_my_work">"عملنا"</string>
+    <string name="ui_my_work">"عملي"</string>
     <string name="ui_name">"الاسم"</string>
     <string name="ui_name_new_accounts">"الاسم (حسابات جديدة))"</string>
     <string name="ui_needs_attention">"يحتاج إلى الاهتمام"</string>
@@ -1496,7 +1496,7 @@
     <string name="ui_pass_inspection">"اعتماد الفحص"</string>
     <string name="ui_passed">"مرّت"</string>
     <string name="ui_password">"كلمة المرور"</string>
-    <string name="ui_pending">"طالق"</string>
+    <string name="ui_pending">"قيد الانتظار"</string>
     <string name="ui_pending_sync">"%1$s التزام المزامن"</string>
     <string name="ui_pending_sync2">"بانتظار المزامنة"</string>
     <string name="ui_photo">"صورة"</string>
@@ -1543,7 +1543,7 @@
     <string name="ui_received_date2">"تاريخ موعد · %1$s"</string>
     <string name="ui_received_income_and_completed_services_will_appear_here">"سيتم عرض الإيرادات التي تم الحصول عليها والخدمات التي تم الانتهاء منها هنا."</string>
     <string name="ui_reconnect_to_load_your_sections">"إعادة توصيلها لتحميل أقسامك."</string>
-    <string name="ui_record_arrival">"الوصول السجل"</string>
+    <string name="ui_record_arrival">"تسجيل الوصول"</string>
     <string name="ui_record_departure">"تسجيل المغادرة"</string>
     <string name="ui_record_exception">"استثناءات سجل"</string>
     <string name="ui_record_exception_and_release_cleaning">"استثناء تسجيل وإطلاق التنظيف"</string>
@@ -1551,7 +1551,7 @@
     <string name="ui_record_receipt">"تسجيل الاستقبال"</string>
     <string name="ui_record_received_income">"سجل الدخل المكتسب"</string>
     <string name="ui_record_repayment_made">"سجلات إعادة المدفوعات"</string>
-    <string name="ui_record_video">"تسجيل الفيديو"</string>
+    <string name="ui_record_video">"تسجيل فيديو"</string>
     <string name="ui_recorded">"تسجيل"</string>
     <string name="ui_recording_20_seconds_maximum">"تسجيل: 20 ثانية كحد أقصى"</string>
     <string name="ui_recurring_problem_spots">"مشاكل تكرار"</string>
@@ -1607,7 +1607,7 @@
     <string name="ui_resolve_claim">"حل المطالبة"</string>
     <string name="ui_resolved">"حل"</string>
     <string name="ui_resume_work">"إعادة العمل"</string>
-    <string name="ui_retake">"عودة"</string>
+    <string name="ui_retake">"إعادة التصوير"</string>
     <string name="ui_retry_reference">"رد المراجعة"</string>
     <string name="ui_retry_sync">"إعادة محاولة المزامنة"</string>
     <string name="ui_returned">"عودة"</string>
@@ -1728,7 +1728,7 @@
     <string name="ui_sync_pending">" · التعاقد"</string>
     <string name="ui_sync_pending_refresh_before_relying_on_these_dates">"التزامن مع التمدد.تجديد قبل الاعتماد على هذه التواريخ."</string>
     <string name="ui_synced">"تمت المزامنة"</string>
-    <string name="ui_take_photo">"أخذ صورة"</string>
+    <string name="ui_take_photo">"التقاط صورة"</string>
     <string name="ui_task">"المهمة"</string>
     <string name="ui_task_and_evidence">"المهمة والأدلة"</string>
     <string name="ui_task_completed">"المهمة كاملة"</string>
@@ -1774,7 +1774,7 @@
     <string name="ui_use_dark_appearance">"استخدام المظهر الداكن"</string>
     <string name="ui_use_device_time">"استخدام الوقت الجهاز · %1$s"</string>
     <string name="ui_use_light_appearance">"استخدام المظهر الفاتح"</string>
-    <string name="ui_use_photo">"استخدم الصورة"</string>
+    <string name="ui_use_photo">"استخدام الصورة"</string>
     <string name="ui_use_profile_time_zone">"استخدام منطقة الوقت الملف الشخصي"</string>
     <string name="ui_use_profile_workflow">"استخدام سير العمل الملف الشخصي"</string>
     <string name="ui_use_reve_on_a_phone">"استخدام الرافعة المالية على الهاتف"</string>

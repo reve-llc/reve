@@ -352,7 +352,7 @@
     <string name="msg_complete_the_readiness_blocking_supply_or_repair_claim_befor">"完成準備阻止供應或修復要求,然後繼續。."</string>
     <string name="msg_complete_the_requested_preparation_fields">"完成所需的準備領域。."</string>
     <string name="msg_complete_the_technician_s_checklist_before_confirming_the_re">"修復之前,完成技術人員的檢查列表。."</string>
-    <string name="msg_configure">"設置"</string>
+    <string name="msg_configure">"配置"</string>
     <string name="msg_configure_an_authorized_calendar_for_this_mapping_first">"首先設置此地圖的授權日曆。."</string>
     <string name="msg_configure_and_authorize_the_calendar_before_retrying">"退休前設置和授權日曆。."</string>
     <string name="msg_configure_stock">"設置庫存"</string>
@@ -1131,7 +1131,7 @@
     <string name="ui_after_management_fees">"管理費後"</string>
     <string name="ui_agreement">"協議 "</string>
     <string name="ui_agreement_from">"協議從 "</string>
-    <string name="ui_alerts">"警告"</string>
+    <string name="ui_alerts">"提醒"</string>
     <string name="ui_all">"全部"</string>
     <string name="ui_all_properties">"所有屬性"</string>
     <string name="ui_all_sections">"全部欄目"</string>
@@ -1149,7 +1149,7 @@
     <string name="ui_approvals">"審批"</string>
     <string name="ui_approve_charge">"批准收費"</string>
     <string name="ui_approve_request">"批准請求"</string>
-    <string name="ui_approved">"批准"</string>
+    <string name="ui_approved">"已批准"</string>
     <string name="ui_arrival">"到達"</string>
     <string name="ui_arrival_at">"到達 "</string>
     <string name="ui_assign_job">"任命工作"</string>
@@ -1284,12 +1284,12 @@
     <string name="ui_create_spending_request">"創建支出請求"</string>
     <string name="ui_critical">"緊急"</string>
     <string name="ui_currency_code">"貨幣代碼"</string>
-    <string name="ui_current_step">"目前步驟"</string>
+    <string name="ui_current_step">"當前步驟"</string>
     <string name="ui_daily">"每日"</string>
     <string name="ui_day_of_month">"月日的日子"</string>
     <string name="ui_decision_note_optional">"決策筆記(可選))"</string>
     <string name="ui_decline_request">"解體請求"</string>
-    <string name="ui_declined">"失敗"</string>
+    <string name="ui_declined">"已拒絕"</string>
     <string name="ui_default">"假設"</string>
     <string name="ui_default_storage_for_unlisted_items">"未列入物品的默認存儲"</string>
     <string name="ui_delivered">"交付"</string>
@@ -1305,7 +1305,7 @@
     <string name="ui_discuss_request">"討論請求"</string>
     <string name="ui_discuss_this_entry">"討論此入口"</string>
     <string name="ui_discuss_with_owner">"與主人交談"</string>
-    <string name="ui_done">"達尼"</string>
+    <string name="ui_done">"完成"</string>
     <string name="ui_download_an_available_job_before_using_offline_work">"在使用離線工作之前下載可用的工作。."</string>
     <string name="ui_download_job">"下載工作"</string>
     <string name="ui_download_reference_examples">"下載參考例子"</string>
@@ -1496,7 +1496,7 @@
     <string name="ui_pass_inspection">"通過檢查"</string>
     <string name="ui_passed">"過去"</string>
     <string name="ui_password">"密碼"</string>
-    <string name="ui_pending">"延長"</string>
+    <string name="ui_pending">"待處理"</string>
     <string name="ui_pending_sync">"%1$s 延伸Sync"</string>
     <string name="ui_pending_sync2">"等待同步"</string>
     <string name="ui_photo">"照片"</string>
@@ -1543,15 +1543,15 @@
     <string name="ui_received_date2">"收到的日期 · %1$s"</string>
     <string name="ui_received_income_and_completed_services_will_appear_here">"收到的收入和完成的服務將顯示在這裏。."</string>
     <string name="ui_reconnect_to_load_your_sections">"重新連接到您的部分。."</string>
-    <string name="ui_record_arrival">"紀錄到達"</string>
-    <string name="ui_record_departure">"紀錄出發"</string>
+    <string name="ui_record_arrival">"記錄到達"</string>
+    <string name="ui_record_departure">"記錄離開"</string>
     <string name="ui_record_exception">"記錄例外"</string>
     <string name="ui_record_exception_and_release_cleaning">"記錄例外和釋放清潔"</string>
     <string name="ui_record_not_found">"記錄未找到."</string>
     <string name="ui_record_receipt">"記錄接收"</string>
     <string name="ui_record_received_income">"收到的記錄收入"</string>
     <string name="ui_record_repayment_made">"記錄回報"</string>
-    <string name="ui_record_video">"記錄視頻"</string>
+    <string name="ui_record_video">"錄製視頻"</string>
     <string name="ui_recorded">"記錄"</string>
     <string name="ui_recording_20_seconds_maximum">"錄製 · 20 秒 最大"</string>
     <string name="ui_recurring_problem_spots">"重複問題點"</string>
@@ -1607,7 +1607,7 @@
     <string name="ui_resolve_claim">"解答索賠"</string>
     <string name="ui_resolved">"解決"</string>
     <string name="ui_resume_work">"回覆工作"</string>
-    <string name="ui_retake">"迴歸"</string>
+    <string name="ui_retake">"重拍"</string>
     <string name="ui_retry_reference">"退出參考"</string>
     <string name="ui_retry_sync">"重試同步"</string>
     <string name="ui_returned">"迴歸"</string>

@@ -352,7 +352,7 @@
     <string name="msg_complete_the_readiness_blocking_supply_or_repair_claim_befor">"Complete nan sipò ki te bloke ou rechèch anvan kontinye."</string>
     <string name="msg_complete_the_requested_preparation_fields">"Complete nan pwosesis ki te mande."</string>
     <string name="msg_complete_the_technician_s_checklist_before_confirming_the_re">"Complete nan lis an kontrol nan teknisyen yo prèske konfirmasyon reparasyon."</string>
-    <string name="msg_configure">"konfigirasyon"</string>
+    <string name="msg_configure">"Konfigire"</string>
     <string name="msg_configure_an_authorized_calendar_for_this_mapping_first">"Konfigure yon kalendar autorize pou sa a mape premye."</string>
     <string name="msg_configure_and_authorize_the_calendar_before_retrying">"Konfigure ak autorize kalendar la prèske retire."</string>
     <string name="msg_configure_stock">"konfigirasyon nan stock"</string>
@@ -775,7 +775,7 @@
     <string name="msg_start_a_company_group_here_or_add_this_property_to_an_existi">"kòmanse yon grup konpayi isit la oswa ajoute gen sa a nan yon grup egziste."</string>
     <string name="msg_start_at_the_first_missing_position">"kòmanse nan pozisyon an premye eksiste."</string>
     <string name="msg_start_the_dedicated_browser_on_the_owner_s_device_pair_again">"kòmanse nan navigatè dedye sou aparèy la nan Owner. Pauri nou si ou bezwen."</string>
-    <string name="msg_start_work">"kòmanse travay"</string>
+    <string name="msg_start_work">"Kòmanse travay"</string>
     <string name="msg_statements">"Deklarasyon"</string>
     <string name="msg_stay_recipient_or_approved_template_changed">"Reste, recipient oswa modifye modèl."</string>
     <string name="msg_stock_changed_refresh_and_check_the_remaining_quantities">"Depozisyon an te modifye. Refresh ak tcheke nan kantite yo ki ranje."</string>
@@ -1131,7 +1131,7 @@
     <string name="ui_after_management_fees">"Apre nan valè nan administrasyon"</string>
     <string name="ui_agreement">"Konpayi "</string>
     <string name="ui_agreement_from">"Konpèti nan "</string>
-    <string name="ui_alerts">"Règleman"</string>
+    <string name="ui_alerts">"Alèt"</string>
     <string name="ui_all">"Tout"</string>
     <string name="ui_all_properties">"Tout Proprièt"</string>
     <string name="ui_all_sections">"Tout seksyon yo"</string>
@@ -1149,7 +1149,7 @@
     <string name="ui_approvals">"Apwobasyon"</string>
     <string name="ui_approve_charge">"Kòmite nan"</string>
     <string name="ui_approve_request">"Pou apwopriye"</string>
-    <string name="ui_approved">"te akò"</string>
+    <string name="ui_approved">"Apwouve"</string>
     <string name="ui_arrival">"Kòm nan"</string>
     <string name="ui_arrival_at">"Nan rive "</string>
     <string name="ui_assign_job">"Pwodwi nan travay"</string>
@@ -1221,7 +1221,7 @@
     <string name="ui_checkout">"Kòmite"</string>
     <string name="ui_checkout_access_method">"Konpayi nan Checkout"</string>
     <string name="ui_checkout_verified">"Kòmite a konfirmasyon"</string>
-    <string name="ui_checks">"Kòm kontrol"</string>
+    <string name="ui_checks">"Kontwòl"</string>
     <string name="ui_choose">"Kòm"</string>
     <string name="ui_choose_a_check_in_mode">"Kòmite yon mod ki cheke"</string>
     <string name="ui_choose_a_checkout_after_check_in">"Kòm yon chèque a nan chèk-in."</string>
@@ -1256,7 +1256,7 @@
     <string name="ui_confirm_that_the_guest_has_left_and_cleaning_can_access_the_prope">"konfirmasyon ki guest te bay ak netwaye ka jwenn nan kay la."</string>
     <string name="ui_confirmed">"konfirmasyon"</string>
     <string name="ui_confirmed_by_reve">"Konfirman pa Reve."</string>
-    <string name="ui_continue">"Kontinè"</string>
+    <string name="ui_continue">"Kontinye"</string>
     <string name="ui_copy_code">"Kòd kopi"</string>
     <string name="ui_correct_receipt">"Règleman nan rechèch"</string>
     <string name="ui_corrected">"te koreksyon"</string>
@@ -1284,12 +1284,12 @@
     <string name="ui_create_spending_request">"Kreye yon demand pou chanjman"</string>
     <string name="ui_critical">"Kritik"</string>
     <string name="ui_currency_code">"Kòd lajan"</string>
-    <string name="ui_current_step">"Yon etap an"</string>
+    <string name="ui_current_step">"Etap kounye a"</string>
     <string name="ui_daily">"chak jou"</string>
     <string name="ui_day_of_month">"Nan jou nan mwa"</string>
     <string name="ui_decision_note_optional">"Konpayi (optional) nan)"</string>
     <string name="ui_decline_request">"Deskripsyon nan demand"</string>
-    <string name="ui_declined">"Ranje"</string>
+    <string name="ui_declined">"Refize"</string>
     <string name="ui_default">"Devlopman"</string>
     <string name="ui_default_storage_for_unlisted_items">"Depans default pou pwodwi yo pa list"</string>
     <string name="ui_delivered">"te livrezon"</string>
@@ -1305,7 +1305,7 @@
     <string name="ui_discuss_request">"Konvèsyon pou Pwodwi"</string>
     <string name="ui_discuss_this_entry">"Konvèsyon nan entè"</string>
     <string name="ui_discuss_with_owner">"Konvèsyon ak yon ti"</string>
-    <string name="ui_done">"nan"</string>
+    <string name="ui_done">"Fini"</string>
     <string name="ui_download_an_available_job_before_using_offline_work">"Download yon travay disponib nan prèske sèvi ak travay offline."</string>
     <string name="ui_download_job">"Download travay"</string>
     <string name="ui_download_reference_examples">"Download referans eksè"</string>
@@ -1374,7 +1374,7 @@
     <string name="ui_income_receipt">"Rèsyon nan"</string>
     <string name="ui_income_received">"Règleman an te resevwa"</string>
     <string name="ui_incorrect_email_or_password">"Imèl oswa modpas la pa kòrèk."</string>
-    <string name="ui_inspection">"Konpèti"</string>
+    <string name="ui_inspection">"Enspeksyon"</string>
     <string name="ui_inspection_evidence">"Pwovidasyon"</string>
     <string name="ui_inspection_message">"Yon mesaj nan inspeksyon"</string>
     <string name="ui_inspections">"Enspeksyon"</string>
@@ -1434,7 +1434,7 @@
     <string name="ui_move_up">"Monte"</string>
     <string name="ui_my_jobs">"Travay mwen"</string>
     <string name="ui_my_statement">"Konvèsyon mwen"</string>
-    <string name="ui_my_work">"travay mwen"</string>
+    <string name="ui_my_work">"Travay mwen"</string>
     <string name="ui_name">"Non"</string>
     <string name="ui_name_new_accounts">"Nòm (Nou Konto)"</string>
     <string name="ui_needs_attention">"Pou konsidere"</string>
@@ -1496,7 +1496,7 @@
     <string name="ui_pass_inspection">"Apwouve enspeksyon an"</string>
     <string name="ui_passed">"te pase"</string>
     <string name="ui_password">"Modpas"</string>
-    <string name="ui_pending">"Kòm"</string>
+    <string name="ui_pending">"Annatant"</string>
     <string name="ui_pending_sync">"%1$s Sinkasyon"</string>
     <string name="ui_pending_sync2">"Ap tann senkronizasyon"</string>
     <string name="ui_photo">"Foto"</string>
@@ -1543,15 +1543,15 @@
     <string name="ui_received_date2">"Date yo te resevwa · %1$s"</string>
     <string name="ui_received_income_and_completed_services_will_appear_here">"Pwodwi yo ak sèvis yo te finalize pral wè isit la."</string>
     <string name="ui_reconnect_to_load_your_sections">"Remanplike pou chanje seksyon ou."</string>
-    <string name="ui_record_arrival">"Rekòmand nan"</string>
-    <string name="ui_record_departure">"Rekòmandè"</string>
+    <string name="ui_record_arrival">"Anrejistre arive"</string>
+    <string name="ui_record_departure">"Anrejistre depa"</string>
     <string name="ui_record_exception">"Rekòmans ekspòtasyon"</string>
     <string name="ui_record_exception_and_release_cleaning">"Rekòmans ekspòtasyon ak rele netwaye"</string>
     <string name="ui_record_not_found">"Rekòmand pa jwenn."</string>
     <string name="ui_record_receipt">"Rekòmande nan"</string>
     <string name="ui_record_received_income">"Rekòmans nan rekòmans"</string>
     <string name="ui_record_repayment_made">"Rekòmand rechèch fè"</string>
-    <string name="ui_record_video">"Rekòmandasyon videyo"</string>
+    <string name="ui_record_video">"Anrejistre videyo"</string>
     <string name="ui_recorded">"Rekòmande"</string>
     <string name="ui_recording_20_seconds_maximum">"Rekòmande · 20 sekonda maksimòm"</string>
     <string name="ui_recurring_problem_spots">"Yon pwoblèm rechèch"</string>
@@ -1607,7 +1607,7 @@
     <string name="ui_resolve_claim">"Rèsolye revizyon"</string>
     <string name="ui_resolved">"Rèsolye"</string>
     <string name="ui_resume_work">"Rèsumè travay"</string>
-    <string name="ui_retake">"Rèb"</string>
+    <string name="ui_retake">"Repran"</string>
     <string name="ui_retry_reference">"Rèfans referans"</string>
     <string name="ui_retry_sync">"Eseye senkronize ankò"</string>
     <string name="ui_returned">"Retire"</string>
@@ -1728,7 +1728,7 @@
     <string name="ui_sync_pending">" · Sink ak Pandan"</string>
     <string name="ui_sync_pending_refresh_before_relying_on_these_dates">"Synchronize pending. Refresh prèske pa konfyans sou sa yo dat."</string>
     <string name="ui_synced">"Senkronize"</string>
-    <string name="ui_take_photo">"Foto yo"</string>
+    <string name="ui_take_photo">"Pran foto"</string>
     <string name="ui_task">"travay"</string>
     <string name="ui_task_and_evidence">"Twa ak dokiman"</string>
     <string name="ui_task_completed">"travay yo te fin"</string>
@@ -1774,13 +1774,13 @@
     <string name="ui_use_dark_appearance">"Sèvi ak mòd fonse"</string>
     <string name="ui_use_device_time">"Pou itilize ekipman · %1$s"</string>
     <string name="ui_use_light_appearance">"Sèvi ak mòd klè"</string>
-    <string name="ui_use_photo">"Pou foto"</string>
+    <string name="ui_use_photo">"Sèvi ak foto a"</string>
     <string name="ui_use_profile_time_zone">"Pou itilize pwopriyete zon an"</string>
     <string name="ui_use_profile_workflow">"Pou itilize pwogram travay"</string>
     <string name="ui_use_reve_on_a_phone">"Pou itilize Reve sou yon telefòn"</string>
     <string name="ui_use_the_web_workspace_for_guest_operations_and_booking_accounting">"Pou itilize nan web travay la pou operasyon an guest ak konvansyon resonans."</string>
     <string name="ui_use_this_walkthrough">"Pou itilize sa a walkthrough"</string>
-    <string name="ui_use_video">"Pou videyo"</string>
+    <string name="ui_use_video">"Sèvi ak videyo a"</string>
     <string name="ui_uses_the_default_rules">"Pou itilize règleman default."</string>
     <string name="ui_using_downloaded_job">"Pou download travay"</string>
     <string name="ui_verification">"Konvèsyon"</string>

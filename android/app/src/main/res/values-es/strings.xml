@@ -352,7 +352,7 @@
     <string name="msg_complete_the_readiness_blocking_supply_or_repair_claim_befor">"Complete la demanda de suministro o reparación de bloqueo de preparación antes de continuar."</string>
     <string name="msg_complete_the_requested_preparation_fields">"Completar los campos de preparación solicitados."</string>
     <string name="msg_complete_the_technician_s_checklist_before_confirming_the_re">"Complete la lista de comprobación del técnico antes de confirmar la reparación."</string>
-    <string name="msg_configure">"Configuración"</string>
+    <string name="msg_configure">"Configurar"</string>
     <string name="msg_configure_an_authorized_calendar_for_this_mapping_first">"Configure primero un calendario autorizado para esta asignación."</string>
     <string name="msg_configure_and_authorize_the_calendar_before_retrying">"Configure y autorice el calendario antes de volver a intentarlo."</string>
     <string name="msg_configure_stock">"Configuración de stock"</string>
@@ -775,7 +775,7 @@
     <string name="msg_start_a_company_group_here_or_add_this_property_to_an_existi">"Inicie aquí un grupo de empresas o añada esta propiedad a un grupo existente."</string>
     <string name="msg_start_at_the_first_missing_position">"Empieza en la primera posición que falta."</string>
     <string name="msg_start_the_dedicated_browser_on_the_owner_s_device_pair_again">"Inicie el navegador dedicado en el dispositivo del Propietario. Par de nuevo si es necesario."</string>
-    <string name="msg_start_work">"Comienza el trabajo"</string>
+    <string name="msg_start_work">"Empezar a trabajar"</string>
     <string name="msg_statements">"declaraciones"</string>
     <string name="msg_stay_recipient_or_approved_template_changed">"Estancia, destinatario o plantilla aprobada cambiada."</string>
     <string name="msg_stock_changed_refresh_and_check_the_remaining_quantities">"Cambio de stock. Refrescar y comprobar las cantidades restantes."</string>
@@ -1131,7 +1131,7 @@
     <string name="ui_after_management_fees">"Después de los honorarios de gestión"</string>
     <string name="ui_agreement">"Acuerdo "</string>
     <string name="ui_agreement_from">"Acuerdo entre "</string>
-    <string name="ui_alerts">"Alertas"</string>
+    <string name="ui_alerts">"Avisos"</string>
     <string name="ui_all">"Todo"</string>
     <string name="ui_all_properties">"Todas las propiedades"</string>
     <string name="ui_all_sections">"Todas las secciones"</string>
@@ -1149,7 +1149,7 @@
     <string name="ui_approvals">"Aprobaciones"</string>
     <string name="ui_approve_charge">"Aprobar la carga"</string>
     <string name="ui_approve_request">"Aprobar la solicitud"</string>
-    <string name="ui_approved">"Aprobados"</string>
+    <string name="ui_approved">"Aprobado"</string>
     <string name="ui_arrival">"Llegada"</string>
     <string name="ui_arrival_at">"Llegada a "</string>
     <string name="ui_assign_job">"Asignar trabajo"</string>
@@ -1221,7 +1221,7 @@
     <string name="ui_checkout">"Salida"</string>
     <string name="ui_checkout_access_method">"Método de acceso de salida"</string>
     <string name="ui_checkout_verified">"Verificación de la salida"</string>
-    <string name="ui_checks">"Comprobaciones"</string>
+    <string name="ui_checks">"Inspecciones"</string>
     <string name="ui_choose">"Elegir"</string>
     <string name="ui_choose_a_check_in_mode">"Elija un modo de check-in"</string>
     <string name="ui_choose_a_checkout_after_check_in">"Elija una compra después del check-in."</string>
@@ -1289,7 +1289,7 @@
     <string name="ui_day_of_month">"Día del mes"</string>
     <string name="ui_decision_note_optional">"Nota de decisión (optativa))"</string>
     <string name="ui_decline_request">"Solicitud de reducción"</string>
-    <string name="ui_declined">"Disminución"</string>
+    <string name="ui_declined">"Rechazado"</string>
     <string name="ui_default">"Predeterminado"</string>
     <string name="ui_default_storage_for_unlisted_items">"Almacenamiento predeterminado para elementos no listados"</string>
     <string name="ui_delivered">"Entregado"</string>
@@ -1305,7 +1305,7 @@
     <string name="ui_discuss_request">"Discutir la solicitud"</string>
     <string name="ui_discuss_this_entry">"Discuta esta entrada"</string>
     <string name="ui_discuss_with_owner">"Hable con el propietario"</string>
-    <string name="ui_done">"Hecho"</string>
+    <string name="ui_done">"Listo"</string>
     <string name="ui_download_an_available_job_before_using_offline_work">"Descargue un trabajo disponible antes de utilizar el trabajo fuera de línea."</string>
     <string name="ui_download_job">"Descargar trabajo"</string>
     <string name="ui_download_reference_examples">"Descargar ejemplos de referencia"</string>
@@ -1543,8 +1543,8 @@
     <string name="ui_received_date2">"Fecha de recepción · %1$s"</string>
     <string name="ui_received_income_and_completed_services_will_appear_here">"Los ingresos recibidos y los servicios completados aparecerán aquí."</string>
     <string name="ui_reconnect_to_load_your_sections">"Reconecta para cargar tus secciones."</string>
-    <string name="ui_record_arrival">"Registro de llegada"</string>
-    <string name="ui_record_departure">"Salida del registro"</string>
+    <string name="ui_record_arrival">"Registrar llegada"</string>
+    <string name="ui_record_departure">"Registrar salida"</string>
     <string name="ui_record_exception">"Excepción de registro"</string>
     <string name="ui_record_exception_and_release_cleaning">"Registro de excepción y limpieza de liberaciones"</string>
     <string name="ui_record_not_found">"No se encontró el registro."</string>
@@ -1607,7 +1607,7 @@
     <string name="ui_resolve_claim">"Reclamación resuelta"</string>
     <string name="ui_resolved">"Resuelto"</string>
     <string name="ui_resume_work">"Reanudar los trabajos"</string>
-    <string name="ui_retake">"Retoma"</string>
+    <string name="ui_retake">"Repetir"</string>
     <string name="ui_retry_reference">"Referencia de reintentar"</string>
     <string name="ui_retry_sync">"Reintentar sincronización"</string>
     <string name="ui_returned">"Devuelto"</string>
@@ -1728,7 +1728,7 @@
     <string name="ui_sync_pending">" · Sincronización pendiente"</string>
     <string name="ui_sync_pending_refresh_before_relying_on_these_dates">"Sincronizar pendiente. Actualizar antes de confiar en estas fechas."</string>
     <string name="ui_synced">"Sincronizado"</string>
-    <string name="ui_take_photo">"Toma una foto"</string>
+    <string name="ui_take_photo">"Tomar foto"</string>
     <string name="ui_task">"Tarea"</string>
     <string name="ui_task_and_evidence">"Tareas y pruebas"</string>
     <string name="ui_task_completed">"Tarea completada"</string>

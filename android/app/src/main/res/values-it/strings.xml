@@ -352,7 +352,7 @@
     <string name="msg_complete_the_readiness_blocking_supply_or_repair_claim_befor">"Completa la richiesta di fornitura o riparazione prima di continuare."</string>
     <string name="msg_complete_the_requested_preparation_fields">"Completa i campi di preparazione richiesti."</string>
     <string name="msg_complete_the_technician_s_checklist_before_confirming_the_re">"Completare la lista di controllo del tecnico prima di confermare la riparazione."</string>
-    <string name="msg_configure">"Configurazione"</string>
+    <string name="msg_configure">"Configura"</string>
     <string name="msg_configure_an_authorized_calendar_for_this_mapping_first">"Configura prima un calendario autorizzato per questa mappatura."</string>
     <string name="msg_configure_and_authorize_the_calendar_before_retrying">"Configurare e autorizzare il calendario prima di riprovare."</string>
     <string name="msg_configure_stock">"Configurare gli stock"</string>
@@ -1284,12 +1284,12 @@
     <string name="ui_create_spending_request">"Crea richiesta di spesa"</string>
     <string name="ui_critical">"Critica"</string>
     <string name="ui_currency_code">"Codice valuta"</string>
-    <string name="ui_current_step">"Passo attuale"</string>
+    <string name="ui_current_step">"Passaggio attuale"</string>
     <string name="ui_daily">"Giornaliero"</string>
     <string name="ui_day_of_month">"Giorno del mese"</string>
     <string name="ui_decision_note_optional">"Nota di decisione (facoltativo))"</string>
     <string name="ui_decline_request">"Richiedi un declino"</string>
-    <string name="ui_declined">"Declinato"</string>
+    <string name="ui_declined">"Rifiutato"</string>
     <string name="ui_default">"Predefinito"</string>
     <string name="ui_default_storage_for_unlisted_items">"Memorizzazione predefinita per elementi non elencati"</string>
     <string name="ui_delivered">"Consegnato"</string>
@@ -1543,8 +1543,8 @@
     <string name="ui_received_date2">"Data di ricezione · %1$s"</string>
     <string name="ui_received_income_and_completed_services_will_appear_here">"Il reddito ricevuto e i servizi completati appariranno qui."</string>
     <string name="ui_reconnect_to_load_your_sections">"Riconnessione per caricare le sezioni."</string>
-    <string name="ui_record_arrival">"Arrivo record"</string>
-    <string name="ui_record_departure">"Registrazione partenza"</string>
+    <string name="ui_record_arrival">"Registra arrivo"</string>
+    <string name="ui_record_departure">"Registra partenza"</string>
     <string name="ui_record_exception">"Eccezione di registrazione"</string>
     <string name="ui_record_exception_and_release_cleaning">"Registrare l'eccezione e la pulizia del rilascio"</string>
     <string name="ui_record_not_found">"Record non trovato."</string>
@@ -1607,7 +1607,7 @@
     <string name="ui_resolve_claim">"Risolvere la richiesta"</string>
     <string name="ui_resolved">"Risolto"</string>
     <string name="ui_resume_work">"Riprendere i lavori"</string>
-    <string name="ui_retake">"Riprendere"</string>
+    <string name="ui_retake">"Ripeti"</string>
     <string name="ui_retry_reference">"Riprova riferimento"</string>
     <string name="ui_retry_sync">"Riprova sincronizzazione"</string>
     <string name="ui_returned">"Restituzione"</string>

@@ -775,7 +775,7 @@
     <string name="msg_start_a_company_group_here_or_add_this_property_to_an_existi">"Inicie um grupo de empresas aqui ou adicione esta propriedade a um grupo existente."</string>
     <string name="msg_start_at_the_first_missing_position">"Comece na primeira posição em falta."</string>
     <string name="msg_start_the_dedicated_browser_on_the_owner_s_device_pair_again">"Inicie o navegador dedicado no dispositivo do proprietário. Emparelhar novamente, se necessário."</string>
-    <string name="msg_start_work">"Iniciar o trabalho"</string>
+    <string name="msg_start_work">"Iniciar trabalho"</string>
     <string name="msg_statements">"Declarações"</string>
     <string name="msg_stay_recipient_or_approved_template_changed">"Modelo de estadia, destinatário ou aprovado alterado."</string>
     <string name="msg_stock_changed_refresh_and_check_the_remaining_quantities">"O estoque mudou. Refresque e verifique as quantidades restantes."</string>
@@ -1221,7 +1221,7 @@
     <string name="ui_checkout">"Checkout"</string>
     <string name="ui_checkout_access_method">"Método de acesso de checkout"</string>
     <string name="ui_checkout_verified">"Checkout verificado"</string>
-    <string name="ui_checks">"Verificações"</string>
+    <string name="ui_checks">"Inspeções"</string>
     <string name="ui_choose">"Escolha"</string>
     <string name="ui_choose_a_check_in_mode">"Escolha um modo de check-in"</string>
     <string name="ui_choose_a_checkout_after_check_in">"Escolha um check-out após o check-in."</string>
@@ -1284,12 +1284,12 @@
     <string name="ui_create_spending_request">"Criar pedido de gastos"</string>
     <string name="ui_critical">"Crítica"</string>
     <string name="ui_currency_code">"Código da moeda"</string>
-    <string name="ui_current_step">"Passo actual"</string>
+    <string name="ui_current_step">"Etapa atual"</string>
     <string name="ui_daily">"Diariamente"</string>
     <string name="ui_day_of_month">"Dia do mês"</string>
     <string name="ui_decision_note_optional">"Nota de decisão (opcional)"</string>
     <string name="ui_decline_request">"Recusa pedido"</string>
-    <string name="ui_declined">"Declinado"</string>
+    <string name="ui_declined">"Recusado"</string>
     <string name="ui_default">"Padrão"</string>
     <string name="ui_default_storage_for_unlisted_items">"Armazenamento padrão para itens não listados"</string>
     <string name="ui_delivered">"Entregue"</string>
@@ -1305,7 +1305,7 @@
     <string name="ui_discuss_request">"Pedido de discussão"</string>
     <string name="ui_discuss_this_entry">"Discuta esta entrada"</string>
     <string name="ui_discuss_with_owner">"Discutir com o proprietário"</string>
-    <string name="ui_done">"Feito"</string>
+    <string name="ui_done">"Concluído"</string>
     <string name="ui_download_an_available_job_before_using_offline_work">"Baixe um trabalho disponível antes de usar o trabalho off-line."</string>
     <string name="ui_download_job">"Baixar trabalho"</string>
     <string name="ui_download_reference_examples">"Download de exemplos de referência"</string>
@@ -1543,8 +1543,8 @@
     <string name="ui_received_date2">"Data de recepção · %1$s"</string>
     <string name="ui_received_income_and_completed_services_will_appear_here">"A renda recebida e os serviços concluídos aparecerão aqui."</string>
     <string name="ui_reconnect_to_load_your_sections">"Reconecte-se para carregar suas seções."</string>
-    <string name="ui_record_arrival">"Chegada recorde"</string>
-    <string name="ui_record_departure">"Partida recorde"</string>
+    <string name="ui_record_arrival">"Registrar chegada"</string>
+    <string name="ui_record_departure">"Registrar saída"</string>
     <string name="ui_record_exception">"Exceção recorde"</string>
     <string name="ui_record_exception_and_release_cleaning">"Gravar exceção e liberar limpeza"</string>
     <string name="ui_record_not_found">"Página não encontrada."</string>
@@ -1607,7 +1607,7 @@
     <string name="ui_resolve_claim">"Resolver alegação"</string>
     <string name="ui_resolved">"Resolvido"</string>
     <string name="ui_resume_work">"retomar trabalho"</string>
-    <string name="ui_retake">"Retomada"</string>
+    <string name="ui_retake">"Refazer"</string>
     <string name="ui_retry_reference">"Repetir referência"</string>
     <string name="ui_retry_sync">"Tentar sincronizar novamente"</string>
     <string name="ui_returned">"Devolvido"</string>
@@ -1774,7 +1774,7 @@
     <string name="ui_use_dark_appearance">"Usar tema escuro"</string>
     <string name="ui_use_device_time">"Tempo de uso do dispositivo · %1$s"</string>
     <string name="ui_use_light_appearance">"Usar tema claro"</string>
-    <string name="ui_use_photo">"Foto de uso"</string>
+    <string name="ui_use_photo">"Usar foto"</string>
     <string name="ui_use_profile_time_zone">"Use o fuso horário do perfil"</string>
     <string name="ui_use_profile_workflow">"Usar o fluxo de trabalho do perfil"</string>
     <string name="ui_use_reve_on_a_phone">"Usar Reve em um telefone"</string>

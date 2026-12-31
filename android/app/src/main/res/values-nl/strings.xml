@@ -352,7 +352,7 @@
     <string name="msg_complete_the_readiness_blocking_supply_or_repair_claim_befor">"Voltooi de leverings- of reparatieaanvraag voordat u doorgaat."</string>
     <string name="msg_complete_the_requested_preparation_fields">"Vul de gevraagde voorbereidingsvelden in."</string>
     <string name="msg_complete_the_technician_s_checklist_before_confirming_the_re">"Voltooi de checklist van de technicus alvorens de reparatie te bevestigen."</string>
-    <string name="msg_configure">"Configureer"</string>
+    <string name="msg_configure">"Instellen"</string>
     <string name="msg_configure_an_authorized_calendar_for_this_mapping_first">"Configureer eerst een toegestane agenda voor deze mapping."</string>
     <string name="msg_configure_and_authorize_the_calendar_before_retrying">"Configureren en goedkeuren van de agenda voor het opnieuw proberen."</string>
     <string name="msg_configure_stock">"Configureren van stock"</string>
@@ -775,7 +775,7 @@
     <string name="msg_start_a_company_group_here_or_add_this_property_to_an_existi">"Start hier een bedrijfsgroep of voeg deze eigenschap toe aan een bestaande groep."</string>
     <string name="msg_start_at_the_first_missing_position">"Begin bij de eerste ontbrekende positie."</string>
     <string name="msg_start_the_dedicated_browser_on_the_owner_s_device_pair_again">"Start de dedicated browser op het apparaat Eigenaar. Paar opnieuw indien nodig."</string>
-    <string name="msg_start_work">"Start werk"</string>
+    <string name="msg_start_work">"Werk starten"</string>
     <string name="msg_statements">"Statementen"</string>
     <string name="msg_stay_recipient_or_approved_template_changed">"Blijf, ontvanger of goedgekeurd sjabloon gewijzigd."</string>
     <string name="msg_stock_changed_refresh_and_check_the_remaining_quantities">"Voorraad gewijzigd. Verversen en controleer de resterende hoeveelheden."</string>
@@ -1131,7 +1131,7 @@
     <string name="ui_after_management_fees">"Na beheerskosten"</string>
     <string name="ui_agreement">"Overeenkomst "</string>
     <string name="ui_agreement_from">"Overeenkomst van "</string>
-    <string name="ui_alerts">"Waarschuwingen"</string>
+    <string name="ui_alerts">"Meldingen"</string>
     <string name="ui_all">"Alles"</string>
     <string name="ui_all_properties">"Alle eigenschappen"</string>
     <string name="ui_all_sections">"Alle onderdelen"</string>
@@ -1496,7 +1496,7 @@
     <string name="ui_pass_inspection">"Inspectie goedkeuren"</string>
     <string name="ui_passed">"Gepasseerd"</string>
     <string name="ui_password">"Wachtwoord"</string>
-    <string name="ui_pending">"In afwachting"</string>
+    <string name="ui_pending">"In behandeling"</string>
     <string name="ui_pending_sync">"%1$s synchroniseren"</string>
     <string name="ui_pending_sync2">"Wacht op synchronisatie"</string>
     <string name="ui_photo">"Foto"</string>
@@ -1543,8 +1543,8 @@
     <string name="ui_received_date2">"Ontvangen datum · %1$s"</string>
     <string name="ui_received_income_and_completed_services_will_appear_here">"Ontvangen inkomsten en ingevulde diensten zullen hier verschijnen."</string>
     <string name="ui_reconnect_to_load_your_sections">"Verbinding maken om uw secties te laden."</string>
-    <string name="ui_record_arrival">"Record aankomst"</string>
-    <string name="ui_record_departure">"Record vertrek"</string>
+    <string name="ui_record_arrival">"Aankomst registreren"</string>
+    <string name="ui_record_departure">"Vertrek registreren"</string>
     <string name="ui_record_exception">"Uitzondering voor registratie"</string>
     <string name="ui_record_exception_and_release_cleaning">"Uitzondering van registratie en reiniging van de vrijgave"</string>
     <string name="ui_record_not_found">"Niet gevonden."</string>
@@ -1607,7 +1607,7 @@
     <string name="ui_resolve_claim">"claim op te lossen"</string>
     <string name="ui_resolved">"Opgelost"</string>
     <string name="ui_resume_work">"Hervatten"</string>
-    <string name="ui_retake">"Herhalen"</string>
+    <string name="ui_retake">"Opnieuw opnemen"</string>
     <string name="ui_retry_reference">"Referentie opnieuw proberen"</string>
     <string name="ui_retry_sync">"Opnieuw synchroniseren"</string>
     <string name="ui_returned">"Teruggekeerd"</string>

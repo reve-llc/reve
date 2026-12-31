@@ -775,7 +775,7 @@
     <string name="msg_start_a_company_group_here_or_add_this_property_to_an_existi">"ここで会社グループを開始するか、既存のグループにこの所有物を追加します。."</string>
     <string name="msg_start_at_the_first_missing_position">"最初の欠席の位置から始まります。."</string>
     <string name="msg_start_the_dedicated_browser_on_the_owner_s_device_pair_again">"オーナーのデバイスで専用ブラウザを起動します。必要に応じて再度カップルします。."</string>
-    <string name="msg_start_work">"スタート作業"</string>
+    <string name="msg_start_work">"作業開始"</string>
     <string name="msg_statements">"発言"</string>
     <string name="msg_stay_recipient_or_approved_template_changed">"残り、受信または承認されたテンプレートが変更されました。."</string>
     <string name="msg_stock_changed_refresh_and_check_the_remaining_quantities">"収納量が変更され、残りの量をチェックする。."</string>
@@ -1131,7 +1131,7 @@
     <string name="ui_after_management_fees">"管理料金の後"</string>
     <string name="ui_agreement">"合意 "</string>
     <string name="ui_agreement_from">"合意から "</string>
-    <string name="ui_alerts">"警告"</string>
+    <string name="ui_alerts">"通知"</string>
     <string name="ui_all">"すべて"</string>
     <string name="ui_all_properties">"すべての財産"</string>
     <string name="ui_all_sections">"すべてのセクション"</string>
@@ -1149,7 +1149,7 @@
     <string name="ui_approvals">"承認"</string>
     <string name="ui_approve_charge">"承認料金"</string>
     <string name="ui_approve_request">"承認申請"</string>
-    <string name="ui_approved">"承認"</string>
+    <string name="ui_approved">"承認済み"</string>
     <string name="ui_arrival">"到着"</string>
     <string name="ui_arrival_at">"到着 "</string>
     <string name="ui_assign_job">"任命仕事"</string>
@@ -1221,7 +1221,7 @@
     <string name="ui_checkout">"チェックアウト"</string>
     <string name="ui_checkout_access_method">"チェックアウト方法"</string>
     <string name="ui_checkout_verified">"チェックイン確認"</string>
-    <string name="ui_checks">"チェック"</string>
+    <string name="ui_checks">"検査"</string>
     <string name="ui_choose">"選択"</string>
     <string name="ui_choose_a_check_in_mode">"チェックインモードを選択"</string>
     <string name="ui_choose_a_checkout_after_check_in">"チェックイン後チェックインを選択します。."</string>
@@ -1256,7 +1256,7 @@
     <string name="ui_confirm_that_the_guest_has_left_and_cleaning_can_access_the_prope">"ゲストが離れ、掃除は不動産にアクセスできることを確認します。."</string>
     <string name="ui_confirmed">"確認"</string>
     <string name="ui_confirmed_by_reve">"レイヴによって確認された。."</string>
-    <string name="ui_continue">"続く"</string>
+    <string name="ui_continue">"続ける"</string>
     <string name="ui_copy_code">"コードコピー"</string>
     <string name="ui_correct_receipt">"正しい受付"</string>
     <string name="ui_corrected">"修正"</string>
@@ -1289,7 +1289,7 @@
     <string name="ui_day_of_month">"月の日"</string>
     <string name="ui_decision_note_optional">"決断の記録(選択肢))"</string>
     <string name="ui_decline_request">"デカリの要請"</string>
-    <string name="ui_declined">"デクル"</string>
+    <string name="ui_declined">"却下済み"</string>
     <string name="ui_default">"デフォルト"</string>
     <string name="ui_default_storage_for_unlisted_items">"未分類のアイテムのデフォルトストレージ"</string>
     <string name="ui_delivered">"配達"</string>
@@ -1305,7 +1305,7 @@
     <string name="ui_discuss_request">"議論の要請"</string>
     <string name="ui_discuss_this_entry">"入力についてお話しします。"</string>
     <string name="ui_discuss_with_owner">"オーナーとの会話"</string>
-    <string name="ui_done">"ダン"</string>
+    <string name="ui_done">"完了"</string>
     <string name="ui_download_an_available_job_before_using_offline_work">"オフライン作業を使用する前に利用可能な仕事をダウンロードします。."</string>
     <string name="ui_download_job">"ダウンロード 仕事"</string>
     <string name="ui_download_reference_examples">"参考例をダウンロード"</string>
@@ -1434,7 +1434,7 @@
     <string name="ui_move_up">"上に移動"</string>
     <string name="ui_my_jobs">"自分の作業"</string>
     <string name="ui_my_statement">"わたしの発言"</string>
-    <string name="ui_my_work">"僕の仕事"</string>
+    <string name="ui_my_work">"自分の作業"</string>
     <string name="ui_name">"名前"</string>
     <string name="ui_name_new_accounts">"名称(新規アカウント))"</string>
     <string name="ui_needs_attention">"注意が必要"</string>
@@ -1496,7 +1496,7 @@
     <string name="ui_pass_inspection">"検査を合格にする"</string>
     <string name="ui_passed">"過去"</string>
     <string name="ui_password">"パスワード"</string>
-    <string name="ui_pending">"ペンギン"</string>
+    <string name="ui_pending">"保留中"</string>
     <string name="ui_pending_sync">"%1$s シンクス シンコ"</string>
     <string name="ui_pending_sync2">"同期待ち"</string>
     <string name="ui_photo">"写真"</string>
@@ -1543,15 +1543,15 @@
     <string name="ui_received_date2">"受付日付 · %1$s"</string>
     <string name="ui_received_income_and_completed_services_will_appear_here">"収入と完成したサービスはこちらからご覧いただけます。."</string>
     <string name="ui_reconnect_to_load_your_sections">"再びセクションを充電するために接続します。."</string>
-    <string name="ui_record_arrival">"記録到着"</string>
-    <string name="ui_record_departure">"出発記録"</string>
+    <string name="ui_record_arrival">"到着を記録"</string>
+    <string name="ui_record_departure">"出発を記録"</string>
     <string name="ui_record_exception">"レコード例外"</string>
     <string name="ui_record_exception_and_release_cleaning">"レコード例外とリリースクリーニング"</string>
     <string name="ui_record_not_found">"記録が見つかりません。."</string>
     <string name="ui_record_receipt">"レコード受信"</string>
     <string name="ui_record_received_income">"収入記録"</string>
     <string name="ui_record_repayment_made">"記録返済"</string>
-    <string name="ui_record_video">"レコード動画"</string>
+    <string name="ui_record_video">"動画を撮る"</string>
     <string name="ui_recorded">"記録"</string>
     <string name="ui_recording_20_seconds_maximum">"レコーディング · 20秒 最大"</string>
     <string name="ui_recurring_problem_spots">"繰り返しの問題点"</string>
@@ -1607,7 +1607,7 @@
     <string name="ui_resolve_claim">"請求解決"</string>
     <string name="ui_resolved">"解決"</string>
     <string name="ui_resume_work">"リズム作業"</string>
-    <string name="ui_retake">"返品"</string>
+    <string name="ui_retake">"撮り直す"</string>
     <string name="ui_retry_reference">"リリース参考"</string>
     <string name="ui_retry_sync">"同期を再試行"</string>
     <string name="ui_returned">"返品"</string>
@@ -1774,13 +1774,13 @@
     <string name="ui_use_dark_appearance">"ダークモードを使用"</string>
     <string name="ui_use_device_time">"デバイスタイムの使い方 · %1$s"</string>
     <string name="ui_use_light_appearance">"ライトモードを使用"</string>
-    <string name="ui_use_photo">"写真使用"</string>
+    <string name="ui_use_photo">"写真を使用"</string>
     <string name="ui_use_profile_time_zone">"プロフィールタイムゾーン使用"</string>
     <string name="ui_use_profile_workflow">"プロフィールワークフローの使用"</string>
     <string name="ui_use_reve_on_a_phone">"電話でリヴァを使用する"</string>
     <string name="ui_use_the_web_workspace_for_guest_operations_and_booking_accounting">"ゲスト・オペレーションと予約会計のためのウェブワークスペースを使用します。."</string>
     <string name="ui_use_this_walkthrough">"この歩道を利用する"</string>
-    <string name="ui_use_video">"動画使用"</string>
+    <string name="ui_use_video">"動画を使用"</string>
     <string name="ui_uses_the_default_rules">"デフォルトルールを用いる。."</string>
     <string name="ui_using_downloaded_job">"ダウンロードされた仕事"</string>
     <string name="ui_verification">"検証"</string>

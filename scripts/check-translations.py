@@ -67,7 +67,7 @@ for unit in ("bedroom", "bath", "property", "guest", "night", "half bath", "park
         assert "{{number}}" in english["public"][f"{unit} count_{form}"]
 preview_keys = re.findall(r': "([^"]+)"', (PROTOTYPE / "guided.js").read_text().split("const titles = {")[1].split("};")[0])
 preview_keys += ["Language", "Follow system language", "Favorites", "Use dark appearance",
-                 "Use light appearance", "Move up", "Remove", "Add"]
+                 "Use light appearance", "Move up", "Remove", "Add", "Configure with assistant"]
 preview = {}
 for tag, name in languages.items():
     bundle = load(WEB / f"i18n/catalog/{tag}.json")

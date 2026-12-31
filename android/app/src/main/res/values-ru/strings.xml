@@ -352,7 +352,7 @@
     <string name="msg_complete_the_readiness_blocking_supply_or_repair_claim_befor">"Прежде чем продолжать, завершить рассмотрение требования о блокировании поставок или ремонте."</string>
     <string name="msg_complete_the_requested_preparation_fields">"Заполните запрошенные подготовительные поля."</string>
     <string name="msg_complete_the_technician_s_checklist_before_confirming_the_re">"Заполните список техников, прежде чем подтвердить ремонт."</string>
-    <string name="msg_configure">"Конфигурировать"</string>
+    <string name="msg_configure">"Настроить"</string>
     <string name="msg_configure_an_authorized_calendar_for_this_mapping_first">"Настроить санкционированный календарь для этого отображения."</string>
     <string name="msg_configure_and_authorize_the_calendar_before_retrying">"Настроить и утвердить календарь до повторного судебного разбирательства."</string>
     <string name="msg_configure_stock">"Конфигурировать запасы"</string>
@@ -775,7 +775,7 @@
     <string name="msg_start_a_company_group_here_or_add_this_property_to_an_existi">"Начать группу компаний здесь или добавить эту собственность в существующую группу."</string>
     <string name="msg_start_at_the_first_missing_position">"Начните с первой пропавшей позиции."</string>
     <string name="msg_start_the_dedicated_browser_on_the_owner_s_device_pair_again">"Запуск специального браузера на устройстве \"Владелец\"."</string>
-    <string name="msg_start_work">"Начало работы"</string>
+    <string name="msg_start_work">"Начать работу"</string>
     <string name="msg_statements">"заявления"</string>
     <string name="msg_stay_recipient_or_approved_template_changed">"Оставайтесь, получатель или утвержденный шаблон изменены."</string>
     <string name="msg_stock_changed_refresh_and_check_the_remaining_quantities">"Обновить и проверить остающиеся количества."</string>
@@ -1149,7 +1149,7 @@
     <string name="ui_approvals">"Согласования"</string>
     <string name="ui_approve_charge">"Одобрить зарядку"</string>
     <string name="ui_approve_request">"Утвердить просьбу"</string>
-    <string name="ui_approved">"Утверждено"</string>
+    <string name="ui_approved">"Одобрено"</string>
     <string name="ui_arrival">"Прибытие"</string>
     <string name="ui_arrival_at">"Прибытие в "</string>
     <string name="ui_assign_job">"Назначить работу"</string>
@@ -1221,7 +1221,7 @@
     <string name="ui_checkout">"Проверка"</string>
     <string name="ui_checkout_access_method">"Метод доступа к выписке"</string>
     <string name="ui_checkout_verified">"Проверка убытия"</string>
-    <string name="ui_checks">"Контроль"</string>
+    <string name="ui_checks">"Проверки"</string>
     <string name="ui_choose">"Выберите"</string>
     <string name="ui_choose_a_check_in_mode">"Выбрать режим регистрации"</string>
     <string name="ui_choose_a_checkout_after_check_in">"Выбери выписку после регистрации."</string>
@@ -1284,12 +1284,12 @@
     <string name="ui_create_spending_request">"Создать запрос о расходовании средств"</string>
     <string name="ui_critical">"Критическая"</string>
     <string name="ui_currency_code">"Валютный код"</string>
-    <string name="ui_current_step">"Текущий этап"</string>
+    <string name="ui_current_step">"Текущий шаг"</string>
     <string name="ui_daily">"Ежедневный"</string>
     <string name="ui_day_of_month">"День месяца"</string>
     <string name="ui_decision_note_optional">"Записка для принятия решения (факультативно))"</string>
     <string name="ui_decline_request">"Устранение просьбы"</string>
-    <string name="ui_declined">"Сокращение"</string>
+    <string name="ui_declined">"Отклонено"</string>
     <string name="ui_default">"По умолчанию"</string>
     <string name="ui_default_storage_for_unlisted_items">"По умолчанию хранение не включенных в перечень предметов"</string>
     <string name="ui_delivered">"Выполнено"</string>
@@ -1305,7 +1305,7 @@
     <string name="ui_discuss_request">"Обсуждение просьбы"</string>
     <string name="ui_discuss_this_entry">"Обсудим эту позицию"</string>
     <string name="ui_discuss_with_owner">"Обсудим с владельцем"</string>
-    <string name="ui_done">"Сделано"</string>
+    <string name="ui_done">"Готово"</string>
     <string name="ui_download_an_available_job_before_using_offline_work">"Загрузить доступную работу до использования офлайновой работы."</string>
     <string name="ui_download_job">"Загрузка"</string>
     <string name="ui_download_reference_examples">"Загрузка справочных примеров"</string>
@@ -1374,7 +1374,7 @@
     <string name="ui_income_receipt">"Получение поступлений"</string>
     <string name="ui_income_received">"Полученные поступления"</string>
     <string name="ui_incorrect_email_or_password">"Неверный адрес почты или пароль."</string>
-    <string name="ui_inspection">"Инспекция"</string>
+    <string name="ui_inspection">"Проверка"</string>
     <string name="ui_inspection_evidence">"Инспекции"</string>
     <string name="ui_inspection_message">"Сообщение об осмотре"</string>
     <string name="ui_inspections">"Проверки"</string>
@@ -1496,7 +1496,7 @@
     <string name="ui_pass_inspection">"Одобрить проверку"</string>
     <string name="ui_passed">"Прошедший"</string>
     <string name="ui_password">"Пароль"</string>
-    <string name="ui_pending">"Ожидается"</string>
+    <string name="ui_pending">"В ожидании"</string>
     <string name="ui_pending_sync">"%1$s В ожидании синхронизации"</string>
     <string name="ui_pending_sync2">"Ожидает синхронизации"</string>
     <string name="ui_photo">"Фото"</string>
@@ -1543,15 +1543,15 @@
     <string name="ui_received_date2">"Дата получения · %1$s"</string>
     <string name="ui_received_income_and_completed_services_will_appear_here">"В настоящем документе будут указаны полученные поступления и завершенные услуги."</string>
     <string name="ui_reconnect_to_load_your_sections">"Возвращайтесь, чтобы загрузить свои секции."</string>
-    <string name="ui_record_arrival">"Регистрация прибытия"</string>
-    <string name="ui_record_departure">"Отбытие записи"</string>
+    <string name="ui_record_arrival">"Отметить прибытие"</string>
+    <string name="ui_record_departure">"Отметить отъезд"</string>
     <string name="ui_record_exception">"Исключения из правил регистрации"</string>
     <string name="ui_record_exception_and_release_cleaning">"Исключения из правил регистрации и очистка выпусков"</string>
     <string name="ui_record_not_found">"Запись не найдена."</string>
     <string name="ui_record_receipt">"Регистрация получения"</string>
     <string name="ui_record_received_income">"Полученные поступления"</string>
     <string name="ui_record_repayment_made">"Зарегистрированные выплаты"</string>
-    <string name="ui_record_video">"Видеозапись"</string>
+    <string name="ui_record_video">"Записать видео"</string>
     <string name="ui_recorded">"Записано"</string>
     <string name="ui_recording_20_seconds_maximum">"Регистрация максимум 20 секунд"</string>
     <string name="ui_recurring_problem_spots">"Постоянные проблемные точки"</string>
@@ -1607,7 +1607,7 @@
     <string name="ui_resolve_claim">"Решение по претензии"</string>
     <string name="ui_resolved">"Постановлено"</string>
     <string name="ui_resume_work">"Возобновить работу"</string>
-    <string name="ui_retake">"Повторить"</string>
+    <string name="ui_retake">"Переснять"</string>
     <string name="ui_retry_reference">"Повторная ссылка"</string>
     <string name="ui_retry_sync">"Повторить синхронизацию"</string>
     <string name="ui_returned">"Возвращение"</string>
@@ -1728,7 +1728,7 @@
     <string name="ui_sync_pending">" · Разбивка еще не завершена"</string>
     <string name="ui_sync_pending_refresh_before_relying_on_these_dates">"Обновить, прежде чем полагаться на эти даты."</string>
     <string name="ui_synced">"Синхронизировано"</string>
-    <string name="ui_take_photo">"Сфотографируйте"</string>
+    <string name="ui_take_photo">"Сделать фото"</string>
     <string name="ui_task">"Задача"</string>
     <string name="ui_task_and_evidence">"Задача и доказательства"</string>
     <string name="ui_task_completed">"Выполнение задачи"</string>
@@ -1774,7 +1774,7 @@
     <string name="ui_use_dark_appearance">"Включить тёмную тему"</string>
     <string name="ui_use_device_time">"Время использования устройства · %1$s"</string>
     <string name="ui_use_light_appearance">"Включить светлую тему"</string>
-    <string name="ui_use_photo">"Использовать фотографию"</string>
+    <string name="ui_use_photo">"Использовать фото"</string>
     <string name="ui_use_profile_time_zone">"Использование часового пояса профиля"</string>
     <string name="ui_use_profile_workflow">"Использовать рабочий процесс профиля"</string>
     <string name="ui_use_reve_on_a_phone">"Позвони Риве"</string>
