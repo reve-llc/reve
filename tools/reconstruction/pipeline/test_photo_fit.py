@@ -117,3 +117,103 @@ class PhotoFit(TestCase):
         self.assertEqual(result[1]["after"], 0)
         with self.assertRaises(ValueError):
             compare(target, test[:-1])
+
+
+class PairedViews(TestCase):
+    def test_projected_dispute_requires_both_views_to_be_within_a_pixel(self):
+        from photo_match import agreement
+
+        a, _ = fixture()
+        b = deepcopy(a)
+        b["photo"] = 4
+        b["objects"]["table"][1] += 0.018
+        rows = agreement(a, b)
+        self.assertEqual({r["key"] for r in rows}, {"cup", "table"})
+        self.assertFalse(rows[0]["disputed"])
+        b["pose"][5] = 0.45
+        result = agreement(a, b)[0]
+        self.assertTrue(result["disputed"])
+        self.assertAlmostEqual(result["offset"], 0.018)
+        self.assertGreater(result["pixels"]["4"], 1)
+        self.assertLess(result["pixels"]["8"], 1)
+        self.assertEqual(agreement(b, a)[0]["pixels"], result["pixels"])
+
+    def test_behind_camera_is_not_a_projection_agreement(self):
+        from photo_match import agreement
+
+        a, _ = fixture()
+        b = deepcopy(a)
+        b["photo"] = 4
+        b["objects"]["table"][3] = 1
+        r = agreement(a, b)[0]
+        self.assertTrue(r["disputed"])
+        self.assertIsNone(r["pixels"]["4"])
+
+    def test_same_centre_does_not_hide_different_dimensions(self):
+        from photo_match import agreement
+
+        a, _ = fixture()
+        b = deepcopy(a)
+        b["photo"] = 4
+        b["objects"]["table"][4] *= 0.5
+        r = agreement(a, b)[0]
+        self.assertTrue(r["disputed"])
+        self.assertEqual(r["offset"], 0)
+        self.assertAlmostEqual(r["maxDistance"], 0.25)
+
+    def test_beam_attachment_sets_both_depth_and_height(self):
+        view, group = fixture()
+        view["objects"]["beam"] = ["beam", 0, 2, -2.1, 2, 0.2, 0.1, 0, 20]
+        out = next(candidates(view, group | {"beam": "beam"}))[0]
+        row = out["table"]
+        self.assertEqual(row[3], -2.1)
+        angle = np.deg2rad(20)
+        self.assertAlmostEqual(
+            row[2] + row[5], 2.1 + row[1] * np.tan(angle) - 0.1 / np.cos(angle)
+        )
+
+    def test_bookshelf_stops_before_side_wall_and_its_contents_follow(self):
+        view, group = fixture()
+        view["objects"]["wall"] = ["panel", 0.65, 0, -2, 2, 2, 0.1, 90, 0]
+        out = next(candidates(view, group | {"clearance": "wall"}))[0]
+        self.assertAlmostEqual(out["table"][1], 0.1)
+        self.assertAlmostEqual(out["cup"][1], 0.2)
+
+    def test_counter_run_stays_connected_and_does_not_change_source(self):
+        view, group = fixture()
+        v = view["objects"]
+        v["kitchen.ovenface"] = ["oven", 0, 0.7, -2, 0.6, 0.58, 0.05, -90, 0]
+        v["kitchen.tall"] = ["box", 0, 0, -3, 0.4, 1, 0.5, -90, 0]
+        v["kitchen.return"] = ["drawers", 0, 0, 0, 1, 0.8, 0.5, -90, 0]
+        v["kitchen.siderack"] = ["panel", 0, 1, 0, 1, 0.03, 0.3, -90, 0]
+        v["kitchen.sidemixer"] = ["mixer", 0, 0.8, 0, 0.23, 0.21, 0.26, 0, 0]
+        view["parents"].update(
+            {"kitchen.ovenface": "table", "kitchen.sidemixer": "kitchen.return"}
+        )
+        group.update(
+            cabinet=True,
+            companions=["kitchen.tall", "kitchen.return", "kitchen.siderack"],
+        )
+        original = deepcopy(view)
+        out = next(candidates(view, group))[0]
+        counter = out["kitchen.return"]
+        self.assertAlmostEqual(
+            counter[3] - counter[4] / 2, out["table"][3] + out["table"][4] / 2
+        )
+        self.assertEqual(out["kitchen.sidemixer"][2], counter[2] + counter[5])
+        self.assertEqual(view, original)
+
+    def test_drawers_do_not_extend_above_worktop(self):
+        from photo_fit import rebuild
+
+        objects = {"base": ["box", 9, 0.11, 4, 2, 0.8, 0.75, 0, 0]}
+        for k in ("top", "hob", "drawers", "drawerfront"):
+            objects["kitchen." + k] = ["panel", 0, 0, 0, 1, 0.04, 0.05, 0, 0]
+        rebuild(objects, "base", {"fronts": True})
+        drawer = objects["kitchen.drawers"]
+        top = objects["kitchen.top"]
+        front = objects["kitchen.drawerfront"]
+        self.assertLessEqual(drawer[2] + drawer[5], top[2])
+        self.assertLessEqual(front[2] + front[5], top[2])
+        self.assertAlmostEqual(top[2] + top[5], objects["kitchen.hob"][2])
+        self.assertAlmostEqual(drawer[3] - drawer[6] / 2, 4 + 0.75 / 2)

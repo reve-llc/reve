@@ -2,7 +2,7 @@
 <html lang="en">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Villa Jambo · Kitchen photo study</title>
+  <title>Villa Jambo · Dining and Kitchen photo study</title>
   <style>
     * {
       box-sizing: border-box;
@@ -16,9 +16,29 @@
       font: 16px/1.45 system-ui;
     }
     h1,
+    #room {
+      font: inherit;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid #c9c9bf;
+      padding: 0 16px 0 0;
+    }
+    .measurements {
+      overflow: auto;
+    }
     h2 {
       font: normal 2rem Georgia;
       margin: 0.25em 0;
+    }
+    #room {
+      font: inherit;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid #c9c9bf;
+      padding: 0 16px 0 0;
+    }
+    .measurements {
+      overflow: auto;
     }
     h2 {
       font-size: 1.5rem;
@@ -61,7 +81,7 @@
     figure {
       margin: 12px 0;
       position: relative;
-      aspect-ratio: 1280/853;
+      aspect-ratio: 1.4;
       overflow: hidden;
       background: #dedbd4;
     }
@@ -172,7 +192,7 @@
   <header>
     <div>
       <small>Villa Jambo · Independent study</small>
-      <h1>08 / Kitchen</h1>
+      <h1><select aria-label="Photograph" id="room"></select></h1>
     </div>
     <nav aria-label="Compare views">
       <button id="split">Split</button><button id="photo">Photo</button
@@ -180,8 +200,8 @@
     </nav>
   </header>
   <figure>
-    <img src="render.png" alt="Kitchen rendered with Cycles" id="base" />
-    <img src="1018-08.webp" alt="Original kitchen photograph" id="over" />
+    <img alt="Room rendered with Cycles" id="base" />
+    <img alt="Original room photograph" id="over" />
     <div id="line"><span id="grip">↔</span></div>
     <div id="focus" hidden></div>
     <input
@@ -202,11 +222,37 @@
   <h2>What remains open</h2>
   <p id="status"></p>
   <p>
-    The passage returns, door, ceiling above the passage and daylight are
-    estimates for this camera. The curtain folds, shelf contents and appliance
-    details are approximate. The framed prints use the photographed artwork.
-    This trial leaves the shared model and earlier reviews unchanged.
+    <span id="notes"></span> Daylight, curtain folds, shelf contents and
+    appliance details are estimates for this camera. This trial leaves the
+    shared model and earlier reviews unchanged.
   </p>
+  <details open>
+    <summary id="conflicts"></summary>
+    <p>
+      Each row compares the same object in the two independent fits. The offset
+      is the distance between their base centres. Pixel values show the largest
+      corner mismatch when both bounding boxes are projected through each
+      camera. These are estimates, not surveyed dimensions.
+    </p>
+    <div class="measurements">
+      <table>
+        <thead>
+          <tr>
+            <th>Object</th>
+            <th>Offset</th>
+            <th>04</th>
+            <th>08</th>
+          </tr>
+        </thead>
+        <tbody id="cross"></tbody>
+      </table>
+    </div>
+    <p>
+      We flag differences over 1% of the object’s longest dimension unless they
+      project within one pixel in both views. A dash means a corner lies behind
+      the camera.
+    </p>
+  </details>
   <details>
     <summary>Landmark fits in pixels</summary>
     <table>
@@ -225,107 +271,158 @@
     <ul id="issues"></ul>
   </details>
   <p>
-    <a href="render.png" target="_blank">Full-size render</a> ·
+    <a id="full" target="_blank">Full-size render</a> ·
     <a href="comparison.json" target="_blank">Measurements and trial history</a>
   </p>
   <script type="module">
     const el = (id) => document.getElementById(id);
-    const data = await (await fetch("comparison.json")).json();
-    const slider = el("divider");
-    function slide() {
-      el("over").style.clipPath = "inset(0 " + (100 - slider.value) + "% 0 0)";
-      el("line").style.left = slider.value + "%";
-    }
-    slider.oninput = slide;
-    function mode(id) {
-      document
-        .querySelectorAll("button")
-        .forEach((b) => b.setAttribute("aria-pressed", b.id === id));
-      slider.hidden = el("line").hidden = id !== "split";
-      el("base").src = id === "old" ? "after-8.webp" : "render.png";
-      if (id === "split") slide();
-      else el("over").style.clipPath = id === "photo" ? "none" : "inset(100%)";
-      el("caption").textContent = {
-        split:
-          "Drag to compare the photo on the left with Cycles on the right.",
-        photo: "Source photograph",
-        new: "Cycles · " + data.samples + " samples",
-        old: "Previous 3D preview",
-      }[id];
-    }
-    for (const b of document.querySelectorAll("button"))
-      b.onclick = () => mode(b.id);
-    mode("split");
-    const rows = data.rows
-      .filter((r) => r.box)
-      .sort((a, b) => b.after - b.before - (a.after - a.before));
-    for (const row of rows)
-      el("region").add(
-        new Option(
-          row.name +
-            " · " +
-            (row.after - row.before > 0 ? "+" : "") +
-            (row.after - row.before).toFixed(1),
-          row.number,
-        ),
-      );
-    el("region").onchange = () => {
-      const r = rows.find((v) => String(v.number) === el("region").value);
-      const box = el("focus");
-      box.hidden = !r;
-      if (r) {
-        const [x, y, w, h] = r.box;
-        Object.assign(box.style, {
-          left: x / 12.8 + "%",
-          top: y / 8.53 + "%",
-          width: w / 12.8 + "%",
-          height: h / 8.53 + "%",
-        });
-      }
-      el("readout").textContent = r
-        ? "Mean colour error in this photographed region went from " +
-          r.before.toFixed(2) +
-          " to " +
-          r.after.toFixed(2) +
-          "."
-        : "Previous preview → Cycles · Full frame at 1280 × 853";
-    };
-    el("region").onchange();
-    for (const [key, name, n] of [
-      ["mae", "RGB error ↓", 2],
-      ["ssim", "Structural similarity ↑", 3],
-      ["edge", "Edge agreement ↑", 3],
-    ]) {
-      const a = document.createElement("article"),
-        v = document.createElement("strong");
-      a.textContent = name;
-      v.textContent =
-        data.control[key].toFixed(n) + " → " + data.trial[key].toFixed(n);
-      a.append(v);
-      el("metrics").append(a);
-    }
-    const regressed = rows.filter((r) => r.after > r.before);
-    el("status").textContent =
-      regressed.length +
+    const { rooms, agreement } = await (await fetch("comparison.json")).json();
+    const disputes = agreement.filter((row) => row.disputed);
+    el("conflicts").textContent =
+      disputes.length +
       " of " +
-      rows.length +
-      " measured regions have higher colour error than before. The region menu lists the largest increases first. Regions can overlap and include shadows or other objects.";
-    for (const row of data.fit) {
-      const tr = el("fits").insertRow();
-      for (const s of [
-        row.assembly,
-        row.attempts[0].before,
-        row.accepted ? row.attempts.at(-1).after : "Held",
-      ])
-        tr.insertCell().textContent = s;
+      agreement.length +
+      " matched objects disagree across cameras";
+    for (const row of disputes) {
+      const tr = el("cross").insertRow();
+      const name =
+        rooms["4"].rows.find((m) => m.key === row.key)?.name || row.key;
+      for (const text of [
+        name,
+        (row.offset * 100).toFixed(1) + " cm",
+        ...["4", "8"].map((i) =>
+          row.pixels[i] === null ? "—" : row.pixels[i].toFixed(1) + " px",
+        ),
+      ]) {
+        tr.insertCell().textContent = text;
+      }
     }
-    for (const stage of Object.values(data.deferred))
-      for (const issue of stage.pieces)
-        for (const reason of issue.reasons) {
-          const item = document.createElement("li");
-          item.textContent = reason;
-          el("issues").append(item);
+    const menu = el("room");
+    for (const [key, r] of Object.entries(rooms))
+      menu.add(new Option(key.padStart(2, "0") + " / " + r.room, key));
+    let data,
+      selectedMode = "split";
+    const slider = el("divider");
+    function selectRoom() {
+      delete document.body.dataset.ready;
+      data = rooms[menu.value];
+      const i = data.photo;
+      for (const id of ["fits", "metrics", "issues"]) el(id).replaceChildren();
+      el("region").length = 1;
+      el("region").selectedIndex = 0;
+      document.querySelector("figure").style.aspectRatio =
+        data.width + "/" + data.height;
+      el("notes").textContent =
+        i === 4
+          ? "The wall above the side door and the entry transom are inferred."
+          : "The passage enclosure is inferred. The framed prints use photographed artwork.";
+      el("full").href = "render-" + i + ".png";
+      el("over").src = "1018-" + String(i).padStart(2, "0") + ".webp";
+
+      function slide() {
+        el("over").style.clipPath =
+          "inset(0 " + (100 - slider.value) + "% 0 0)";
+        el("line").style.left = slider.value + "%";
+      }
+      slider.oninput = slide;
+      function mode(id) {
+        document
+          .querySelectorAll("button")
+          .forEach((b) => b.setAttribute("aria-pressed", b.id === id));
+        slider.hidden = el("line").hidden = id !== "split";
+        selectedMode = id;
+        el("base").src =
+          id === "old" ? "after-" + i + ".webp" : "render-" + i + ".png";
+        if (id === "split") slide();
+        else
+          el("over").style.clipPath = id === "photo" ? "none" : "inset(100%)";
+        el("caption").textContent = {
+          split:
+            "Drag to compare the photo on the left with Cycles on the right.",
+          photo: "Source photograph",
+          new: "Cycles · " + data.samples + " samples",
+          old: "Previous 3D preview",
+        }[id];
+      }
+      for (const b of document.querySelectorAll("button"))
+        b.onclick = () => mode(b.id);
+      mode(selectedMode);
+      const rows = data.rows
+        .filter((r) => r.box)
+        .sort((a, b) => b.after - b.before - (a.after - a.before));
+      for (const row of rows)
+        el("region").add(
+          new Option(
+            row.name +
+              " · " +
+              (row.after - row.before > 0 ? "+" : "") +
+              (row.after - row.before).toFixed(1),
+            row.number,
+          ),
+        );
+      el("region").onchange = () => {
+        const r = rows.find((v) => String(v.number) === el("region").value);
+        const box = el("focus");
+        box.hidden = !r;
+        if (r) {
+          const [x, y, w, h] = r.box;
+          Object.assign(box.style, {
+            left: (x * 100) / data.width + "%",
+            top: (y * 100) / data.height + "%",
+            width: (w * 100) / data.width + "%",
+            height: (h * 100) / data.height + "%",
+          });
         }
-    document.body.dataset.ready = "8";
+        el("readout").textContent = r
+          ? "Mean colour error in this photographed region went from " +
+            r.before.toFixed(2) +
+            " to " +
+            r.after.toFixed(2) +
+            "."
+          : "Previous preview → Cycles · Full frame at " +
+            data.width +
+            " × " +
+            data.height;
+      };
+      el("region").onchange();
+      for (const [key, name, n] of [
+        ["mae", "RGB error ↓", 2],
+        ["ssim", "Structural similarity ↑", 3],
+        ["edge", "Edge agreement ↑", 3],
+      ]) {
+        const a = document.createElement("article"),
+          v = document.createElement("strong");
+        a.textContent = name;
+        v.textContent =
+          data.control[key].toFixed(n) + " → " + data.trial[key].toFixed(n);
+        a.append(v);
+        el("metrics").append(a);
+      }
+      const regressed = rows.filter((r) => r.after > r.before);
+      el("status").textContent =
+        regressed.length +
+        " of " +
+        rows.length +
+        " measured regions have higher colour error than before. The region menu lists the largest increases first. Regions can overlap and include shadows or other objects.";
+      for (const row of data.fit) {
+        const tr = el("fits").insertRow();
+        for (const s of [
+          row.assembly,
+          row.attempts[0].before,
+          row.accepted ? row.attempts.at(-1).after : "Held",
+        ])
+          tr.insertCell().textContent = s;
+      }
+      for (const stage of Object.values(data.deferred))
+        for (const issue of stage.pieces)
+          for (const reason of issue.reasons) {
+            const item = document.createElement("li");
+            item.textContent = reason;
+            el("issues").append(item);
+          }
+      document.body.dataset.ready = String(i);
+    }
+    menu.onchange = selectRoom;
+    selectRoom();
   </script>
 </html>

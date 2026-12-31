@@ -27,6 +27,57 @@ try {
     });
     if (
       !process.env.SHELL_ONLY &&
+      existsSync("dist/geometry-photo/comparison.json")
+    ) {
+      const study = JSON.parse(
+        readFileSync("dist/geometry-photo/comparison.json", "utf8"),
+      );
+      await page.route("http://pair.localhost/**", (route) =>
+        route.fulfill({
+          path: "dist/geometry-photo" + new URL(route.request().url()).pathname,
+        }),
+      );
+      await page.goto("http://pair.localhost/index.html");
+      await page.waitForSelector('body[data-ready="4"]');
+      assert.equal(
+        await page.locator("#cross tr").count(),
+        study.agreement.filter((r) => r.disputed).length,
+      );
+      for (const id of ["4", "8", "4"]) {
+        await page.selectOption("#room", id);
+        await page.waitForSelector('body[data-ready="' + id + '"]');
+        const r = study.rooms[id];
+        assert.equal(await page.locator("#metrics article").count(), 3);
+        assert.equal(
+          await page.locator("#region option").count(),
+          r.rows.filter((o) => o.box).length + 1,
+        );
+        assert.ok(await page.isHidden("#focus"));
+        for (const mode of ["old", "photo", "new", "split"]) {
+          await page.click("#" + mode);
+          assert.equal(await page.isVisible("#divider"), mode === "split");
+          for (const image of ["#base", "#over"]) {
+            assert.deepEqual(
+              await page.locator(image).evaluate(async (img) => {
+                await img.decode();
+                return [img.naturalWidth, img.naturalHeight];
+              }),
+              [r.width, r.height],
+            );
+          }
+        }
+        await page.selectOption("#region", { index: 1 });
+        assert.ok(await page.isVisible("#focus"));
+        assert.ok(
+          await page.evaluate(
+            () => document.body.scrollWidth <= innerWidth + 1,
+          ),
+        );
+      }
+      assert.deepEqual(errors, []);
+    }
+    if (
+      !process.env.SHELL_ONLY &&
       existsSync("dist/geometry-objects/study.json")
     ) {
       const study = JSON.parse(

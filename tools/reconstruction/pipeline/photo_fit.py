@@ -14,13 +14,61 @@ from scipy.optimize import least_squares
 from solid import Camera
 
 
+def rebuild(rows, key, group):
+    # Preserve real joints when the base dimensions change. An attached panel
+    # may change height or thickness while a hob keeps its own dimensions.
+    if group.get("fronts"):
+        _, x, y, z, w, h, d, *_ = rows[key]
+        top = rows["kitchen.top"]
+        top[1:4] = [x, y + h, z - 0.105]
+        top[4] = w + 0.08
+        top[6] = d + 0.27
+        hob = rows["kitchen.hob"]
+        hob[1:4] = [x + 0.025, y + h + top[5], z - 0.055]
+        drawers = rows["kitchen.drawers"]
+        drawers[1:7] = [x, y + 0.065, z + d / 2 + 0.01, w, h - 0.068, 0.02]
+        inset = rows["kitchen.drawerfront"]
+        inset[1:7] = [
+            x - w / 3,
+            y + h - drawers[5] / 3,
+            z + d / 2 + 0.024,
+            w * 0.325,
+            drawers[5] * 0.313,
+            0.008,
+        ]
+    if group.get("cabinet"):
+        _, x, y, z, w, h, d, *_ = rows[key]
+        oven = rows["kitchen.ovenface"]
+        oven[2] = y + 0.50
+        oven[5] = min(0.64, h - 0.50)
+        tall = rows["kitchen.tall"]
+        tall[3] = z - (w + tall[4]) / 2
+        tall[5] = h * 0.95
+        counter = rows["kitchen.return"]
+        counter[3] = z + (w + counter[4]) / 2
+        counter[5] = 0.762
+        rack = rows["kitchen.siderack"]
+        rack[3] = counter[3]
+        rack[2] = y + h - 0.21
+        mixer = rows["kitchen.sidemixer"]
+        mixer[2:4] = [y + counter[5], z + w / 2 + 0.18]
+
+
 def candidates(view, group):
     objects = view["objects"]
     key = group["root"]
     axes = group["axes"]
     members = group.get("repeat", [key])
     targets = group["anchors"]
-    bounds = {"x": 0.75, "z": 0.75, "yaw": 25, "spacing": 0.14, "height": 0.18}
+    bounds = {
+        "x": 0.75,
+        "z": 0.75,
+        "yaw": 25,
+        "spacing": 0.14,
+        "height": 0.18,
+        "depth": 0.39,
+        "width": 0.20,
+    }
     if "y" in axes:
         # Only slide a mounted shelf along the face of its surveyed support.
         wall = objects[group["mounted"]]
@@ -31,6 +79,8 @@ def candidates(view, group):
         bounds["y"] = min(
             0.24, shelf[2] - wall[2], wall[2] + wall[5] - shelf[2] - shelf[5]
         )
+    if group.get("travel"):
+        bounds.update(group["travel"])
     limits = np.array([bounds[a] for a in axes])
     spacing = (objects[members[0]][1] - objects[members[-1]][1]) / max(
         1, len(members) - 1
@@ -49,8 +99,41 @@ def candidates(view, group):
             row[2] += changes.get("y", 0)
             row[3] = objects[key][3] + changes.get("z", 0)
             row[5] += changes.get("height", 0)
+            row[4] += changes.get("width", 0)
+            row[6] += changes.get("depth", 0)
             row[7] += changes.get("yaw", 0)
+            if "clearance" in group:
+                wall = objects[group["clearance"]]
+                if wall[7] % 180 != 90 or row[7] % 180:
+                    raise ValueError("Only an axis-aligned side clearance is supported")
+                row[1] = min(row[1], wall[1] - (wall[6] + row[4]) / 2)
+            if "beam" in group:
+                _, bx, by, bz, _, bh, _, _, tilt, *_ = objects[group["beam"]]
+                if (
+                    abs(row[1] - bx)
+                    > objects[group["beam"]][4] * np.cos(np.deg2rad(tilt)) / 2
+                ):
+                    raise ValueError("Fan outside its supporting beam")
+                angle = np.deg2rad(tilt)
+                row[3] = bz
+                row[2] = (
+                    by
+                    + bh / 2
+                    + (row[1] - bx) * np.tan(angle)
+                    - bh / (2 * np.cos(angle))
+                    - row[5]
+                )
             out = moved(out, view["parents"], owner, row)
+            for k in group.get("companions", []):
+                obj = objects[k].copy()
+                obj[1] += changes.get("x", 0)
+                obj[3] += changes.get("z", 0)
+                out = moved(out, view["parents"], k, obj)
+            # The dependency graph must own every part changed by a recipe.
+            # Work on private rows even if a parent declaration is missing.
+            if group.get("fronts") or group.get("cabinet"):
+                assembly = {k: r for k, r in out.items() if r is not objects[k]}
+                rebuild(assembly, owner, group)
         return out
 
     def errors(rows):

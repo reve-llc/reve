@@ -1,8 +1,9 @@
-"""Separate full-frame renderer for the independent kitchen. Never promote a trial."""
+"""Separate full-frame renderer for independent views. Never promote a trial."""
 
 import argparse
 import shutil
 import subprocess
+from itertools import product
 from pathlib import Path
 
 import cv2 as cv
@@ -13,44 +14,54 @@ from material_recipes import textures
 from metrics import appearance, photo, polygon
 from object_quality import DEST as CONTROL
 from object_quality import load_study
-from perspective import project
+from perspective import project, rotation
 from photo_fit import fit_assemblies
+from roof_joints import frame
+from scipy.spatial.distance import cdist
 from solid import primitives
+from survey_tolerance import PIXEL_ERROR, allowance
 from visual_review import fingerprint
 
 ROOT = WORK / "geometry-first/photo-match"
 DEST = OUT / "geometry-photo"
 
 
-def prepare(data, view, target):
+CHECKS = {
+    4: (
+        "entry.benchwall",
+        "office.window",
+        "kitchen.fan",
+        "kitchen.oven",
+        "dining.south",
+    ),
+    8: ("kitchen.pier", "kitchen.fridge", "kitchen.fan", "dining.north", "dining.wall"),
+}
+
+
+def prepare(data, view, target, root):
     # Pass only meshes, camera parameters and surface maps into Blender.
+    i = view["photo"]
     maps = {}
-    for k, texture in textures(view, target).items():
+    for k, texture in textures(view, target).items() if i == 8 else ():
         if not k.startswith("dining.print") and k != "steel":
             continue
-        path = ROOT / f"{k}.png"
+        path = root / f"{k}.png"
         if not cv.imwrite(str(path), np.clip(texture, 0, 255).astype("uint8")):
             raise OSError(path)
         maps[k] = str(path)
     scene = {k: view[k] for k in ("photo", "pose", "width", "height", "objects")}
     checks = []
-    for key in (
-        "kitchen.pier",
-        "kitchen.fridge",
-        "kitchen.fan",
-        "dining.north",
-        "dining.wall",
-    ):
+    for key in CHECKS[i]:
         row = scene["objects"][key]
         xyz = row[1:4]
         for point in (xyz, [xyz[0], xyz[1] + row[5], xyz[2]]):
             checks.append([point, project(scene["pose"], target.shape, point).tolist()])
     save(
-        ROOT / "scene.json",
+        root / "scene.json",
         {
             "view": scene,
             "parts": data["parts"],
-            "cuts": data["cutMeshes"]["8"],
+            "cuts": data["cutMeshes"][str(i)],
             "finishes": data["finishes"],
             "checks": checks,
             "prints": maps,
@@ -94,28 +105,77 @@ def regions(marks, target, before, after):
     return rows
 
 
-def run(python, samples):
-    data, _ = load_study(OUT / "geometry-draft")
-    source = data["views"]["8"]
-    target = photo(8)
-    before = CONTROL / "after-8.webp"
-    if fingerprint(CONTROL / "photo-8.webp") != fingerprint(
-        OUT / "photos/1018-08.webp"
-    ):
+def corners(row):
+    centre, axes = frame(row)
+    return centre + np.array(list(product([-0.5, 0.5], repeat=3))) * row[4:7] @ axes
+
+
+def distance(a, b):
+    # Bidirectional so a smaller volume inside the other cannot hide a discrepancy.
+    d = cdist(a, b)
+    return float(max(d.min(axis=0).max(), d.min(axis=1).max()))
+
+
+def projected_miss(view, a, b):
+    pose = view["pose"]
+    if np.any(((np.vstack((a, b)) - pose[:3]) @ rotation(pose))[:, 2] >= -0.025):
+        return None
+    shape = view["height"], view["width"]
+    return distance(project(pose, shape, a), project(pose, shape, b))
+
+
+def agreement(first, second):
+    """Compare independent oriented envelopes without promoting either solution."""
+
+    def marked(view):
+        return {
+            m["id"]
+            for m in view["marks"]
+            if m.get("id") and m["phase"] in ("furniture", "details") and m["outline"]
+        }
+
+    rows = []
+    for key in sorted(marked(first) & marked(second)):
+        a, b = first["objects"][key], second["objects"][key]
+        ca, cb = corners(a), corners(b)
+        delta = distance(ca, cb)
+        limit = allowance(max(a[4:7]), max(b[4:7]))
+        misses = {str(v["photo"]): projected_miss(v, ca, cb) for v in (first, second)}
+        rows.append(
+            {
+                "key": key,
+                "offset": float(np.linalg.norm(np.subtract(a[1:4], b[1:4]))),
+                "maxDistance": delta,
+                "allowance": limit,
+                "pixels": misses,
+                "disputed": delta > limit
+                and any(v is None or v > PIXEL_ERROR for v in misses.values()),
+            }
+        )
+    return sorted(rows, key=lambda r: -r["maxDistance"])
+
+
+def capture(data, python, samples, i):
+    source = data["views"][str(i)]
+    root = ROOT / str(i)
+    root.mkdir(parents=True, exist_ok=True)
+    target = photo(i)
+    before = CONTROL / f"after-{i}.webp"
+    reference = OUT / f"photos/1018-{i:02}.webp"
+    if fingerprint(CONTROL / f"photo-{i}.webp") != fingerprint(reference):
         raise ValueError("Mismatched object study")
     control = cv.imread(str(before))
     original = compare(target, control)
-    ROOT.mkdir(parents=True, exist_ok=True)
     view, records = fit_assemblies(source)
-    save(ROOT / "attempts.json", records)
-    prepare(data, view, target)
-    frame = ROOT / "render.png"
+    save(root / "attempts.json", records)
+    prepare(data, view, target, root)
+    frame = root / "render.png"
     subprocess.run(
         [
             str(python),
             "-I",
             "pipeline/cycles_render.py",
-            str(ROOT / "scene.json"),
+            str(root / "scene.json"),
             str(frame),
             "--samples",
             str(samples),
@@ -125,41 +185,51 @@ def run(python, samples):
     image = cv.imread(str(frame))
     trial = compare(target, image)
     rows = regions(view["marks"], target, control, image)
+    files = [
+        root / "scene.json",
+        before,
+        reference,
+        frame,
+        Path("pipeline/cycles_render.py"),
+        Path("pipeline/photo_fit.py"),
+        Path("properties/1018/architecture/photo-fit.yaml"),
+        Path("engine/assets/wood_floor.webp"),
+        *sorted(p for p in root.glob("*.png") if p != frame),
+    ]
     report = {
-        "photo": 8,
+        "photo": i,
         "room": view["room"],
+        "width": view["width"],
+        "height": view["height"],
         "samples": samples,
         "control": original,
         "trial": trial,
         "rows": rows,
         "fit": records,
         "deferred": source["deferred"],
-        "hashes": {
-            p.name: fingerprint(p)
-            for p in (
-                ROOT / "scene.json",
-                before,
-                OUT / "photos/1018-08.webp",
-                frame,
-                Path("pipeline/cycles_render.py"),
-            )
-        },
+        "hashes": {p.name: fingerprint(p) for p in files},
     }
-    save(ROOT / "comparison.json", report)
-    print(original, trial, flush=True)
-    export(report)
+    save(root / "comparison.json", report)
+    print(i, original, trial, flush=True)
+    return view, report
 
 
-def export(report):
+def run(python, samples):
+    data, _ = load_study(OUT / "geometry-draft")
+    results = [capture(data, python, samples, i) for i in CHECKS]
+    first, second = (view for view, _ in results)
+    summary = {
+        "rooms": {str(v["photo"]): report for v, report in results},
+        "agreement": agreement(first, second),
+    }
+    save(ROOT / "comparison.json", summary)
     DEST.mkdir(parents=True, exist_ok=True)
-    for src in (
-        OUT / "photos/1018-08.webp",
-        CONTROL / "after-8.webp",
-        ROOT / "render.png",
-        ROOT / "comparison.json",
-    ):
-        shutil.copy(src, DEST / src.name)
+    for i in CHECKS:
+        for src in (OUT / f"photos/1018-{i:02}.webp", CONTROL / f"after-{i}.webp"):
+            shutil.copy(src, DEST / src.name)
+        shutil.copy(ROOT / str(i) / "render.png", DEST / f"render-{i}.png")
     shutil.copy(STUDIO / "photo.html", DEST / "index.html")
+    save(DEST / "comparison.json", summary)
 
 
 if __name__ == "__main__":

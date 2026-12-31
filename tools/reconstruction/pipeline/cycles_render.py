@@ -122,6 +122,26 @@ def surface(color, rough=0.62, metal=0, texture=None, scale=(1, 1, 1), emit=0):
     return m
 
 
+def oak():
+    m = surface(0xCEAB8C, 0.46).copy()
+    tree = m.node_tree
+    nodes = tree.nodes
+    mapping = nodes.new("ShaderNodeMapping")
+    mapping.inputs["Scale"].default_value = (15, 0.78, 19)
+    tree.links.new(
+        nodes.new("ShaderNodeTexCoord").outputs["Object"], mapping.inputs["Vector"]
+    )
+    tex = nodes.new("ShaderNodeTexNoise")
+    tex.inputs["Detail"].default_value = 4
+    tree.links.new(mapping.outputs["Vector"], tex.inputs["Vector"])
+    mix = nodes.new("ShaderNodeMixRGB")
+    mix.inputs[1].default_value = rgb(0xAE825D)
+    mix.inputs[2].default_value = rgb(0xEECDB0)
+    tree.links.new(tex.outputs[0], mix.inputs[0])
+    tree.links.new(mix.outputs[0], nodes.get("Principled BSDF").inputs["Base Color"])
+    return m
+
+
 def planks():
     m = surface(0xF7F5F2).copy()
     tree = m.node_tree
@@ -174,6 +194,31 @@ def look(key, kind, index, color, tone):
         return surface(0xCEC7C0, 0.48)
     if key == "kitchen.return":
         return surface(0xBDB6B1, 0.48)
+    if key == "office.shelves":
+        return surface(0x27201E, 0.39, 0.38)
+    if key == "office.window":
+        return surface(0xE3D2AA)
+    if key in (
+        "entry.partition",
+        "entry.header",
+        "entry.upper",
+        "entry.return",
+        "p04.officeCrown",
+        "p04.officereturn",
+    ):
+        return surface(0xB3ADA1)
+    if key.startswith("entry.") and kind in ("door", "panel", "gable"):
+        return surface(0xFFFBF7, emit=0.30)
+    if key == "entry.pull":
+        return surface(0x45423C, 0.16, 0.84)
+    if kind == "sofa":
+        return surface(0x343237 if index < 8 else 0x413E43, 0.82)
+    if kind == "islandfront":
+        return surface(0x968575 if index == 0 else 0xB8AB9E, 0.45)
+    if key == "kitchen.drawerfront":
+        return surface(0xB8AB9E, 0.45)
+    if key == "kitchen.tall":
+        return surface(0x767685, 0.42, 0.24)
     if key == "kitchen.passage.edge":
         return surface(0xCFA766)
     if kind == "roof":
@@ -259,12 +304,21 @@ def look(key, kind, index, color, tone):
     return surface(color)
 
 
-def curtain(name, row):
+def curtain(name, row, photo):
     from math import pi, sin
 
     _, x, y, z, w, h, d, *_ = row
     front = name.endswith("front")
-    if not front:
+    if photo == 4:
+        front = True
+        h = 2.415
+        if name.endswith("north"):
+            w -= 0.33
+            z -= 0.047
+            d *= 1.12
+        else:
+            x += 0.068
+    elif not front:
         w += 0.28
         h -= 0.255
     else:
@@ -295,9 +349,27 @@ def curtain(name, row):
             )
             vertices.extend((a, b, c, a, c, e))
     ob = mesh_for(
-        name, vertices, surface(0xFDFCFB, 0.85, emit=0.065 if front else 6.5), "cloth"
+        name,
+        vertices,
+        surface(
+            0xFDFCFB,
+            0.85,
+            emit=(3.2 if name.endswith("north") else 0.015)
+            if photo == 4
+            else (0.065 if front else 6.5),
+        ),
+        "cloth",
     )
     ob.modifiers.new("Linen", "SOLIDIFY").thickness = 0.001
+
+
+def pillow(data, x, y, z, w, h, d, color, angle):
+    tr = matrix(x, y, z, w, h, d, angle, 9)
+    vertices = []
+    for v in data["primitives"]["sphere"]:
+        q = Vector([math.copysign(0.5 * abs(2 * c) ** 0.47, c) for c in v])
+        vertices.append(tr @ q)
+    mesh_for("Throw pillow", vertices, surface(color, 0.89), "cloth")
 
 
 def build(data):
@@ -312,6 +384,27 @@ def build(data):
             bevel=0.003,
         )
 
+    if v["photo"] == 4:
+        # Rear reveals are localized estimates. Leave the prior wall cuts intact.
+        box("Voile", 6.99, 1.69, -6.986, 0.755, 1.37, 0.008, 0xFFFFFF)
+        box("Side door head", 10.50, 2.325, -1.155, 0.128, 0.07, 0.95, 0xF3EDE7)
+        box("Side door frame", 10.432, 1.258, -1.62, 0.025, 2.296, 0.044, 0xF8F8F6)
+        box("Side door frame", 10.432, 1.258, -0.69, 0.025, 2.296, 0.044, 0xF8F8F6)
+        box("Side door casing", 10.432, 2.38, -1.155, 0.025, 0.055, 0.963, 0xF8F8F6)
+        box("Entry transom", 13, 2.9925, 1.274, 0.10, 1.175, 1.808, 0xF3EDE7)
+        # Fill only the triangle over the existing gable, up to its crown.
+        points = [
+            (
+                10.5 + x * 0.13,
+                3.963 if y > 0 else 3.963 - 1.289 * (z + 0.5),
+                -1.524 + 3.575 * z,
+            )
+            for x, y, z in data["primitives"]["box"]
+        ]
+        mesh_for("Office return infill", points, surface(0xB3ADA1))
+        box("Voile", 5.982, 1.314, -1.23, 0.012, 2.41, 5.86, 0xFDF9F3)
+        box("Voile", 5.982, 1.314, 2.69, 0.012, 2.41, 1.96, 0xFDF9F3)
+        box("Voile", 5.982, 1.314, 6.53, 0.012, 2.41, 2.58, 0xFDF9F3)
     if v["photo"] == 8:
         box("Voile", 5.984, 1.32, 6.51, 0.016, 2.44, 2.58, 0xFBF8F4)
         box("Passage soffit", 8.29, 3.45, 9.03, 1.24, 0.05, 1.9, 0xEFE9DD)
@@ -338,6 +431,136 @@ def build(data):
     for k, r in v["objects"].items():
         kind, x, y, z, w, h, d, yaw, roll = r[:9]
         base = matrix(x, y + h / 2, z, w, h, d, yaw, roll)
+        if v["photo"] == 4 and k == "office.chair":
+            pillow(data, x, y + 0.49, z, w, 0.158, d, 0x161416, 0)
+            pillow(data, x, y + 0.85, z - d * 0.32, 0.51, 0.57, 0.175, 0x161416, 0)
+            box(
+                "Desk chair back",
+                x,
+                y + 0.88,
+                z - d * 0.29,
+                0.378,
+                0.193,
+                0.092,
+                0xFAF8EF,
+            )
+            for side in [-1, 1]:
+                box(
+                    "Arm", x + side * 0.276, y + 0.675, z, 0.064, 0.059, 0.385, 0x191619
+                )
+                box(
+                    "Elbow",
+                    x + side * 0.276,
+                    y + 0.574,
+                    z - 0.075,
+                    0.06,
+                    0.173,
+                    0.06,
+                    0x191619,
+                )
+        if v["photo"] == 4 and k == "kitchen.island":
+            top = v["objects"]["kitchen.top"]
+            for sign in (-1, 1):
+                tr = matrix(
+                    x + sign * (w + 0.04) / 2, y + h / 2, top[3], 0.04, h, top[6], 0, 0
+                )
+                mesh_for(
+                    "Island cheek",
+                    [tr @ Vector(point) for point in data["primitives"]["box"]],
+                    oak(),
+                    bevel=0.003,
+                )
+        if v["photo"] == 4 and k == "dining.table":
+            box("Runner", x, y + h + 0.001, z, 0.32, 0.002, d - 0.044, 0x938780)
+        if v["photo"] == 4 and k == "kitchen.tall":
+            for j in range(1, 4):
+                box(
+                    "Reveal",
+                    x - d / 2 - 0.002,
+                    y + h * j / 4,
+                    z,
+                    0.004,
+                    0.011,
+                    w,
+                    0x232128,
+                )
+                box(
+                    "Handle",
+                    x - d / 2 - 0.012,
+                    y + h * (j + 0.45) / 4,
+                    z - w * 0.35,
+                    0.024,
+                    0.114,
+                    0.024,
+                    0x27272F,
+                    0.4,
+                    0.53,
+                )
+        if v["photo"] == 4 and k == "office.shelves":
+            for j, level in enumerate([0.024, 0.264, 0.506, 0.75]):
+                for col in range(3):
+                    if (j + col) % 3 == 1:
+                        continue
+                    box(
+                        "Shelf contents",
+                        x + w * (col - 1) / 3,
+                        y + h * level + 0.09,
+                        z,
+                        0.247,
+                        0.18,
+                        0.236,
+                        (0x735132, 0xF6EEE0, 0x2C2D2D)[(j * 2 + col) % 3],
+                    )
+        if v["photo"] == 4 and k == "kitchen.fan":
+            base = base @ rotation(53, 0)
+        if v["photo"] == 4 and k == "office.desk":
+            box("Desk mat", x + 0.13, y + h + 0.003, z, 0.638, 0.006, 0.372, 0x202121)
+            box(
+                "Desktop",
+                x + 0.115,
+                y + h + 0.14,
+                z - 0.036,
+                0.393,
+                0.292,
+                0.033,
+                0x2C2D33,
+            )
+            box(
+                "Screen",
+                x + 0.115,
+                y + h + 0.14,
+                z - 0.018,
+                0.347,
+                0.222,
+                0.006,
+                0x6E6D83,
+            )
+        if v["photo"] == 4 and k == "entry.bench":
+            for j in range(3):
+                pillow(
+                    data,
+                    x - w * 0.32 + j * 0.37,
+                    y + h + 0.16,
+                    z - 0.03,
+                    0.34,
+                    0.34,
+                    0.245,
+                    0xF6F2EC if j else 0xB4A197,
+                    j * 7,
+                )
+        if v["photo"] == 4 and k == "living.sofa":
+            for j in range(5):
+                pillow(
+                    data,
+                    x + 0.015,
+                    y + h * 0.735,
+                    z - 0.99 + j * 0.431,
+                    0.265,
+                    0.418,
+                    0.435,
+                    (0x2B2A2B, 0xA89B8E, 0x706E6B, 0xD0CCC6, 0x353333)[j],
+                    (j - 2) * 8,
+                )
         if k == "kitchen.fridge.upper":
             lower = v["objects"]["kitchen.fridge.lower"]
             bottom = lower[2] + lower[5]
@@ -376,7 +599,7 @@ def build(data):
                 0.23,
                 0.6,
             )
-        if k == "kitchen.fan":
+        if k == "kitchen.fan" and v["photo"] == 8:
             # The stem extends up to the sloped soffit of the supporting beam.
             _, rx, ry, rz, _, rh, rd, _, slope, *_ = v["objects"]["kitchen.rafter3"]
             angle = math.radians(slope)
@@ -412,7 +635,7 @@ def build(data):
                     "sphere",
                 )
         if kind == "curtain":
-            curtain(k, r)
+            curtain(k, r, v["photo"])
             continue
         if k == "kitchen.espresso":
             box(
@@ -591,6 +814,14 @@ def build(data):
         for idx, (shape, u, t, s, width, height, depth, a, b, tone) in enumerate(
             data["parts"][kind]
         ):
+            if v["photo"] == 4:
+                if kind == "meshchair" and idx == len(data["parts"][kind]) - 2:
+                    # The horizontal tie crosses the upper back below the rim.
+                    t -= 0.057
+                    s += 0.019
+                if kind == "table" and idx >= 3 and height > 0.85:
+                    width *= 0.90
+                    depth *= 0.85
             if kind == "hob" and idx > 0:
                 t += 0.38 * (t + 0.32)
                 height *= 1.38
@@ -604,7 +835,59 @@ def build(data):
                 if shape == "box"
                 else 0
             )
-            mesh_for(k, verts, look(k, kind, idx, color, tone), shape, radius)
+            mat = look(k, kind, idx, color, tone)
+            if v["photo"] == 4:
+                if k == "main.floor":
+                    mat = surface(
+                        0xFFFFFF,
+                        0.46,
+                        texture="engine/assets/wood_floor.webp",
+                        scale=(0.46, 0.54, 1),
+                    )
+                    gamma = next(n for n in mat.node_tree.nodes if n.type == "GAMMA")
+                    gamma.inputs[1].default_value = 1.08
+                if k == "dining.bowl":
+                    tr = (
+                        base
+                        @ Matrix.Diagonal((0.76, 0.85, 0.69, 1))
+                        @ matrix(u, t, s, width, height, depth, a, b)
+                    )
+                    verts = [tr @ Vector(vec) for vec in data["primitives"][shape]]
+                if k == "kitchen.top":
+                    mat = surface(0xA99178, 0.49)
+                if k == "dining.table":
+                    mat = surface(0xD7D5D3, 0.54)
+                if k in ("living.fan", "office.fan", "kitchen.fan"):
+                    mat = surface(
+                        0xF9F7F6 if idx != 3 else 0xB8B8B8, 0.37, 0.12, emit=0.8
+                    )
+                if k.startswith("entry.leg"):
+                    mat = surface(0xD2AE8F, 0.55)
+                if k == "kitchen.siderack":
+                    mat = surface(0x9E8169, 0.52)
+                if k == "kitchen.east":
+                    mat = surface(0xF4F0EC, emit=0.32)
+                if k == "dining.west" and tone >= 0.3:
+                    mat = surface(0x302F32, 0.64)
+                if k == "office.musicstand":
+                    mat = surface(0x201C1E)
+                if k.startswith("office.") and kind == "plant" and idx < 3:
+                    mat = surface(0x7C4834)
+                if k == "office.guitar":
+                    mat = surface(0x713412)
+                if k == "entry.door":
+                    mat = surface(
+                        0xFFFBF4 if idx else 0xBAB8B3, 0.48, emit=2.8 if idx else 1.2
+                    )
+                if k == "dining.south" and tone > 0.30:
+                    mat = surface(0x464347, 0.58, 0.22)
+                if k == "dining.bowl":
+                    mat = surface(0xAEACA8, 0.14, 0.97)
+                if kind == "sofa":
+                    radius = 0.045
+                    if k == "living.chaise" and idx in (5, 6, 7):
+                        continue
+            mesh_for(k, verts, mat, shape, radius)
 
 
 def area(name, location, target, width, height, power):
@@ -660,8 +943,8 @@ def main():
     ap.add_argument("--exposure", type=float, default=-1)
     args = ap.parse_args()
     data = json.loads(args.input.read_text())
-    if data["view"]["photo"] != 8 or args.samples < 1:
-        raise ValueError("Only the calibrated kitchen rig is available")
+    if data["view"]["photo"] not in (4, 8) or args.samples < 1:
+        raise ValueError("Unsupported room or sample count")
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
@@ -685,14 +968,31 @@ def main():
     check_camera(scene, data["checks"])
     print_maps.update(data["prints"])
     build(data)
+    if data["view"]["photo"] == 4:
+        area("Floor wash", (6.31, 1.55, 2.54), (8.53, 0.11, 2.75), 2.24, 1.21, 246)
+        area("Hall fill", (11.25, 2.48, 1.62), (10.8, 1.04, 0.37), 1.86, 1.0, 95)
+        area("Door spill", (8.9, 2.15, -1.86), (8.0, 0.14, -4), 1.74, 1.35, 90)
+        area("Living windows", (6.26, 1.46, -1.24), (9, 1.4, -1.24), 2.25, 4.45, 285)
+        area(
+            "Kitchen daylight", (6.33, 1.48, 5.78), (9.48, 1.33, 4.78), 2.26, 2.46, 168
+        )
+        area("Terrace daylight", (6.32, 1.48, 2.85), (9.8, 1.76, 2.85), 2.25, 1.55, 102)
+        area("Hall", (10.2, 2.64, 2.28), (11, 1.6, 0.42), 2.3, 1.8, 98)
+        area("Kitchen bounce", (9.64, 2.75, 6.72), (9.68, 1.54, 4.42), 3.35, 2.18, 125)
+        area("Office", (7.0, 1.78, -6.76), (7, 1.45, -4.45), 0.74, 1.34, 100)
+    else:
+        lighting_kitchen()
+    scene.render.filepath = str(args.output.absolute())
+    bpy.ops.render.render(write_still=True)
+
+
+def lighting_kitchen():
     area("Narrow window", (10.02, 1.6, 2.4), (9.3, 1.7, 7.34), 0.24, 2.5, 19)
     area("Kitchen bounce", (10, 2.15, 4.42), (10, 4, 4.42), 4.5, 3, 54)
     area("Terrace", (6.27, 1.61, 6.53), (10, 1.5, 6.53), 2.45, 2.26, 183)
     area("Dining", (6.49, 1.54, 2.17), (10, 1.6, 3), 2.4, 1.6, 117)
     area("Passage", (8.3, 3.3, 8.6), (8.3, 0.1, 9.3), 0.8, 0.8, 23)
     area("Hall", (8.6, 2.48, 1.35), (9, 1.55, 5), 4, 2.2, 160)
-    scene.render.filepath = str(args.output.absolute())
-    bpy.ops.render.render(write_still=True)
 
 
 if __name__ == "__main__":
