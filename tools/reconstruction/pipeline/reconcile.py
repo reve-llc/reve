@@ -60,6 +60,16 @@ def blend(rows):
     return [ref[0], *np.average(values, axis=0, weights=weights).tolist()]
 
 
+def supported_cap(options, objects):
+    """Keep the gable from the observation that supplied its bearing wall."""
+    wall, cap = "entry.benchwall", "entry.gable"
+    caps = {i: row for _, i, row in options[cap]}
+    for _, i, row in options[wall]:
+        if row == objects[wall] and i in caps:
+            return caps[i]
+    return objects[cap]
+
+
 def scene(lock, i):
     return lock["objects"] | (lock["open"] if i == 7 else {})
 
@@ -92,6 +102,7 @@ def reconcile(views):
         ("weighted consensus", blend),
     ]:
         objects = {k: choose(rows) for k, rows in options.items()}
+        objects["entry.gable"] = supported_cap(options, objects)
         # The independent return crosses camera 13. Restore the mapped doorway.
         objects["bedroom.rightReturn"] = [
             "panel",

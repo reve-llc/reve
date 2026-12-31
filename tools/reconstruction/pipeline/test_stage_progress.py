@@ -179,6 +179,32 @@ class Progress(unittest.TestCase):
                 else:
                     check_visibility(self.view, self.view)
 
+    def test_merge_does_not_create_rafters_or_infill(self):
+        from geometry_quality import physical_errors
+        from roof_fit import return_fit, roof_fit
+
+        objects = {
+            k: r for i in range(1, 15) for k, r in observations(i)["objects"].items()
+        }
+        self.assertGreater(len(objects["roof.east-2"]), 9)
+        # Extra coordinates are cut planes. Reading them as rotations used
+        # to crash a cross-camera trial with a trimmed return rafter.
+        physical_errors(objects)
+        patch = roof_fit(objects) | return_fit(objects)
+        self.assertFalse(patch.keys() - objects.keys())
+        self.assertNotIn("entry.gable", patch)
+
+    def test_entrance_cap_follows_the_same_measured_wall(self):
+        from reconcile import supported_cap
+
+        wall, cap = "entry.benchwall", "entry.gable"
+        photos = {i: observations(i)["objects"] for i in [4, 7]}
+        options = {k: [(1, i, photos[i][k]) for i in photos] for k in (wall, cap)}
+        combined = {wall: photos[7][wall], cap: photos[4][cap]}
+        result = supported_cap(options, combined)
+        self.assertEqual(result, photos[7][cap])
+        self.assertAlmostEqual(result[2], combined[wall][2] + combined[wall][5])
+
     def test_draft_cannot_replace_last_studio(self):
         from stage_progress import publish_verified
 

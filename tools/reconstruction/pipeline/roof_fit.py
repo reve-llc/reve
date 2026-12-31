@@ -28,6 +28,8 @@ def roof_fit(objects):
         left = names[index + 15] if index >= -15 else f"roof.west{index}"
         right = {0: "p04.rafter", -7: "entry.rafter"}.get(index, f"roof.east{index}")
         for key, roof in [(left, west), (right, east)]:
+            if key not in objects:
+                continue
             x = roof[1]
             height = 0.14
             y = underside(roof, x) - height / 2 / cos(radians(roof[8]))
@@ -76,28 +78,9 @@ def roof_fit(objects):
         0,
     ]
 
-    # The entrance wall meets the east pitch. Use narrow infill panels
-    # extending just into the roof thickness to avoid gaps at the slope.
+    # Keep the surveyed gable intact. Its bearing and slope are fitted
+    # together with the bench wall in the independent views.
     wall = objects["entry.benchwall"]
-    bottom = wall[2] + wall[5]
-    left_edge = wall[1] - wall[4] / 2
-    count = 20
-    width = wall[4] / count
-    for i in range(count):
-        x = left_edge + (i + 0.5) * width
-        y = min(underside(r, x) for r in (west, east))
-        key = "entry.gable" if i == 0 else f"entry.gable.{i}"
-        updates[key] = [
-            "panel",
-            x,
-            bottom,
-            wall[3],
-            width,
-            max(0.01, y + 0.04 - bottom),
-            wall[6],
-            0,
-            0,
-        ]
 
     # Seat the beam inside both returns instead of leaving an unbound end.
     beam = objects["entry.beam"]
@@ -122,8 +105,7 @@ def roof_fit(objects):
 
 
 def return_fit(objects):
-    # The two sides of the return meet the same east pitch. Trim the pier,
-    # then close the wedge above the console after each proposed wall move.
+    # Trim only the surveyed pier. A missing wedge requires a shell review.
     roof = objects["main.roof2"]
     angle = radians(roof[8])
 
@@ -132,21 +114,4 @@ def return_fit(objects):
 
     pier = objects["kitchen.pier"]
     updates = {"kitchen.pier": [*pier[:5], contact(pier[1]) - pier[2], *pier[6:]]}
-    wall = objects["view10.consolewall"]
-    width = wall[4] / 20
-    for j in range(20):
-        x = wall[1] - wall[4] / 2 + (j + 0.5) * width
-        base = wall[2] + wall[5]
-        if contact(x) > base:
-            updates[f"view10.infill{j}"] = [
-                "panel",
-                x,
-                base,
-                wall[3],
-                width,
-                contact(x) + 0.03 - base,
-                wall[6],
-                0,
-                0,
-            ]
     return updates

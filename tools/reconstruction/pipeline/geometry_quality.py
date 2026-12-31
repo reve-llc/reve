@@ -460,7 +460,7 @@ def physical_errors(objects):
             if key not in objects:
                 continue
             beam = objects[key]
-            axis = Rotation.from_euler("YZ", beam[7:], degrees=True).as_matrix()[2]
+            axis = Rotation.from_euler("YZ", beam[7:9], degrees=True).as_matrix()[2]
             span = np.abs(axis) @ beam[4:7]
             if side * (beam[3] - gable[3]) < (span + gable[6]) / 2 - 1e-7:
                 flag(key, "Rafter crosses kitchen return")

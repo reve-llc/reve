@@ -46,6 +46,7 @@ def rank(rows):
 
 def compare_trials(views, lock):
     # A raw merge is a proposal. Never promote it just for scoring highest.
+    inventory = set(lock["objects"])
     log = []
     lock["objects"] = contact_fit(lock["objects"])
     lock["objects"].update(roof_fit(lock["objects"]))
@@ -94,22 +95,13 @@ def compare_trials(views, lock):
         leaf[1] - (leaf[6] + rack[4]) / 2 - 0.03,
         *rack[2:],
     ]
-    # Cap the passage visible through the kitchen gable in 8 and 10.
-    passage = objects["kitchen.passage"]
-    gable = objects["kitchen.gable"]
-    objects["kitchen.passage.ceiling"] = [
-        "roof",
-        passage[1],
-        passage[2] + passage[5],
-        (passage[3] + gable[3]) / 2,
-        passage[4],
-        0.08,
-        passage[3] - gable[3] + 0.12,
-        0,
-        0,
-    ]
+    # Leave missing surfaces visible. Guessed ceiling caps can mask
+    # disagreement between surveyed openings and their roof supports.
     base = test_views(lock, views, views)
-    opened = lock | {"open": lock["open"] | hardware_fit(lock["open"])}
+    hardware = hardware_fit(lock["open"])
+    opened = lock | {
+        "open": {k: hardware.get(k, row) for k, row in lock["open"].items()}
+    }
     result = test_views(opened, views, [7])
     if not losses(base, result) and overlap(result[7]) > overlap(base[7]):
         lock = opened
@@ -129,6 +121,17 @@ def compare_trials(views, lock):
         best = rank(base)
         choice = None
         for index, patch in enumerate(generate(lock["objects"], lock["cameras"])):
+            if additions := patch.keys() - inventory:
+                log.append(
+                    {
+                        "assembly": name,
+                        "trial": index,
+                        "selected": False,
+                        "veto": {"unreviewed": sorted(additions)},
+                        "changes": {},
+                    }
+                )
+                continue
             candidate = lock | {"objects": contact_fit(lock["objects"] | patch)}
             if name == "entry":
                 candidate["objects"].update(return_fit(candidate["objects"]))
@@ -163,6 +166,8 @@ def compare_trials(views, lock):
         if choice:
             lock, base, record = choice
             record["selected"] = True
+    if set(lock["objects"]) != inventory:
+        raise ValueError("Merge changed the reviewed inventory")
     lock["trials"] = log
     lock["physical"] = physical_errors(lock["objects"])
     return lock, {
