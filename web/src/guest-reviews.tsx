@@ -68,7 +68,7 @@ function ImportReview({ directory }: { directory: Directory }) {
 }
 
 function summary(r: Review) {
-  return r.withdrawn ? "Withdrawn" : r.rating + "/" + r.scale + " · " + (r.outcome === "confirmed" ? "Published" : serviceName(r.outcome));
+  return r.withdrawn ? tr("Withdrawn") : r.rating + "/" + r.scale + " · " + (r.outcome === "confirmed" ? tr("Published") : serviceName(r.outcome));
 }
 
 function ReviewList({ items }: { items: Review[] }) {
@@ -128,13 +128,13 @@ function ReviewDetail({ initial, path }: { initial: Detail; path: string }) {
           <p>{r.published.response}</p>
           <p>{tr("Published by")} {r.published.actor} · {scheduleDate(r.published.at)} {tr("· Revision")} {r.published.revision} · {r.published.reference}</p>
         </> : <>
-          {r.reason && <p role="status">{r.reason}</p>}
+          {r.reason && <p role="status">{labelFor(r.reason)}</p>}
           {r.controller && <Link to={accounts}>{tr("Booking accounts")}</Link>}
           {r.draft && <p>{tr("Saved response ·")} {r.draft}</p>}
           {editable && <details><summary>{tr("Compose response")}</summary>
             <div className="task-form">
               <p>{tr("Choose approved phrases. Guest details, evidence and internal notes stay private.")}</p>
-              {r.options.map((group, i) => <label key={i}>{["Opening", "Response", "Closing"][i]}
+              {r.options.map((group, i) => <label key={i}>{labelFor(["Opening", "Response", "Closing"][i])}
                 <select value={parts[i]} onChange={e => choose(parts.map((v, n) => i === n ? Number(e.target.value) : v))}>
                   {group.map((option, j) => <option key={j} value={j}>{option || tr("Omit")}</option>)}
                 </select>

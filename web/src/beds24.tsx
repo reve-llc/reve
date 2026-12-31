@@ -2,7 +2,7 @@ import { tr, labelFor, locale } from "./i18n";
 import { useState } from "react";
 import { useApi } from "./api";
 import { RecordView } from "./records";
-import { useSave } from "./scheduling";
+import { bookingDate, useSave } from "./scheduling";
 
 type Price = { version: string; amount: number; currency: string; basis: string; limitations: string };
 type Decision = { version: number; enabled: boolean; operations: string[] | null; reason: string };
@@ -17,10 +17,10 @@ type View = Decision & {
 
 const reads = "reservation.read", events = "event.receive", block = "availability.block", check = "operation.status";
 const date = (s: string) => new Date(s).toLocaleString(locale());
-const price = (p: Price) => [p.currency, (p.amount / 100).toFixed(2), p.basis].join(" ");
+const price = (p: Price) => [p.currency, (p.amount / 100).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }), p.basis].join(" ");
 const coverage = (ops: string[] | null) => [
-  ops?.includes(reads) && "Booking checks", ops?.includes(events) && "Webhooks",
-  ops?.includes(block) && "Automatic closure and verification",
+  ops?.includes(reads) && tr("Booking checks"), ops?.includes(events) && tr("Webhooks"),
+  ops?.includes(block) && tr("Automatic closure and verification"),
 ].filter(Boolean).join(" · ");
 
 type Props = { connection: string; property: string; mapping: string; label: string };
@@ -50,9 +50,9 @@ function Controls({ initial, path, label }: { initial: View; path: string; label
     });
   };
   return <details>
-    <summary>{tr("Beds24 ·")} {state} · {label}</summary>
+    <summary>{tr("Beds24 ·")} {labelFor(state)} · {label}</summary>
     <p>{tr("Optional paid connector. Calendar and verified email run independently. No automatic fallback.")}</p>
-    {v.reason && <p role="status">{v.reason}</p>}
+    {v.reason && <p role="status">{labelFor(v.reason)}</p>}
     {offer ? <>
       <h3>{price(offer)}</h3>
       <p>{tr("Offer")} {offer.version} · {v.destination}</p>
@@ -93,10 +93,10 @@ function Controls({ initial, path, label }: { initial: View; path: string; label
     </p>}
     {status.closures.length > 0 && <details>
       <summary>{tr("Check closures in the reservation calendar · First 20 nights")}</summary>
-      {status.closures.map(c => <p key={c.night}>{c.night} · {c.confirmed ? tr("Beds24 confirmed") : tr("Beds24 result uncertain")} {tr("· Verify on channel")}</p>)}
+      {status.closures.map(c => <p key={c.night}>{bookingDate(c.night)} · {c.confirmed ? tr("Beds24 confirmed") : tr("Beds24 result uncertain")} {tr("· Verify on channel")}</p>)}
     </details>}
     {status.stopped.map(d => <details key={d.delivery}>
-      <summary>{tr("Stopped notification ·")} {d.reference} · {d.arrival} {tr("to")} {d.departure}</summary>
+      <summary>{tr("Stopped notification ·")} {d.reference} · {bookingDate(d.arrival)} {tr("to")} {bookingDate(d.departure)}</summary>
       {d.evidence ? <form className="task-form" key={d.evidence} onSubmit={e => {
         e.preventDefault();
         const data = new FormData(e.currentTarget);
@@ -114,7 +114,7 @@ function Controls({ initial, path, label }: { initial: View; path: string; label
       <summary>{tr("Recent approval history")}</summary>
       {v.history.map(d => <article key={d.version}>
         <strong>{d.enabled ? tr("Enabled") : tr("Disabled")} · {date(d.at)}</strong>
-        <p>{d.actor} · {d.reason}</p>
+        <p>{d.actor} · {labelFor(d.reason)}</p>
         <p>{price(d.offer)} {tr("· Offer")} {d.offer.version}<br/>{coverage(d.operations)}</p>
       </article>)}
     </details>}

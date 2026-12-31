@@ -56,7 +56,8 @@ export type Connection = {
 };
 type Preview = { id: string; dates: string[] };
 type Directory = { preview?: Preview; properties: Property[]; connections: Connection[] };
-type Change = (body: object, notice: string) => void;
+type Notice = string | { property: string } | { method: string; state: string };
+type Change = (body: object, notice: Notice) => void;
 
 function fields(event: FormEvent<HTMLFormElement>) {
   event.preventDefault();
@@ -79,7 +80,7 @@ function Accounts({ initial }: { initial: Directory }) {
   const linked = new URLSearchParams(location.search).get("account");
   const [selected, select] = useState(initial.connections.find(c => c.id === linked)?.id ?? initial.connections[0]?.id ?? "");
   const [production, setProduction] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<Notice>("");
   const { save, saving, error } = useSave();
   const current = connections.find(c => c.id === selected);
   function refresh() {
@@ -109,7 +110,9 @@ function Accounts({ initial }: { initial: Directory }) {
       </select></label>
     </form>}
     {error && <p className="error" role="alert">{labelFor(error)}</p>}
-    {notice && <p role="status">{labelFor(notice)}</p>}
+    {notice && <p role="status">{typeof notice === "string" ? labelFor(notice) :
+      "property" in notice ? tr("Mapping confirmed for ") + notice.property + "." :
+      labelFor(notice.method) + " · " + labelFor(notice.state)}</p>}
     {current ? <Account key={current.id + current.revision} account={current} properties={unitsFor(properties, current.mode === "production")} saving={saving} refresh={refresh}
       change={(body, message) => change({ ...body, connectionId: current.id, revision: current.revision }, message)} />
       : <>
@@ -210,13 +213,13 @@ function Account({ account, properties, saving, change, refresh }: {
               <p>{tr("Ask the operator to approve the sender, forwarding domain and relay signing key. Then create a new forwarding address below.")}</p>}
             {access && <details><summary>{tr("Permissions")}</summary>
               {access.capabilities.map(cap => <p key={cap.operation}>
-                {permissions[cap.operation]} ({cap.requiredGrant}) · {cap.available ? tr("Allowed") : cap.limitation}
+                {labelFor(permissions[cap.operation])} ({cap.requiredGrant}) · {cap.available ? tr("Allowed") : labelFor(cap.limitation ?? "")}
               </p>)}
             </details>}
           </div>
           <button disabled={saving || (!supported && !enabled)} className="secondary" onClick={() => change(
             { action: enabled ? "revoke" : "authorize", method },
-            enabled ? label + " access revoked." : label + (production ? " access enabled." : " access enabled in the simulator."),
+            { method: label, state: enabled ? "revoked" : production ? "Enabled" : "Enabled in the simulator" },
           )}>{enabled ? tr("Revoke") : access ? tr("Reconnect") : tr("Add")} {labelFor(label)}</button>
         </li>;
       })}</ul>
@@ -226,7 +229,7 @@ function Account({ account, properties, saving, change, refresh }: {
       <p>{tr("New records wait for a confirmed mapping. Multiple listings can share one Reve unit. Reassigning a listing keeps past stays at their original property.")}</p>
       {production && active.filter(m => ["calendar","email"].includes(m.method)).map(m =>
         <button key={m.method} disabled={saving} className="secondary" onClick={() => change({ action: "discover", method: m.method },
-          "Checked operator records. Verify pending IDs and review held evidence.")}>{tr("Check verified")} {methods[m.method]} {tr("IDs")}</button>)}
+          "Checked operator records. Verify pending IDs and review held evidence.")}>{tr("Check verified")} {labelFor(methods[m.method])} {tr("IDs")}</button>)}
       {account.waiting.map(row => {
         const item = account.listings.find(l => l.listingId === row.listingId && l.externalUnitId === row.externalUnitId);
         return <form className="task-form" key={JSON.stringify([row.method,row.listingId,row.externalUnitId])} onSubmit={event => {
@@ -236,7 +239,7 @@ function Account({ account, properties, saving, change, refresh }: {
           else change({ action: "identify", method: row.method, listingId: row.listingId, externalUnitId: row.externalUnitId,
             propertyId: get("propertyId"), title: row.listingId, unitName: row.externalUnitId }, "Check the physical unit before confirming.");
         }}>
-          <strong>{methods[row.method] ?? row.method} · {row.listingId} / {row.externalUnitId} · {row.count} {tr("waiting for review or replay")}</strong>
+          <strong>{labelFor(methods[row.method] ?? row.method)} · {row.listingId} / {row.externalUnitId} · {row.count} {tr("waiting for review or replay")}</strong>
           {!item && <label>{tr("Property to review")}<select name="propertyId" required defaultValue="">
             <option value="" disabled>{tr("Choose a property")}</option>
             {properties.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -319,7 +322,7 @@ function Mapping({ item, properties, saving, change, account }: {
         setPreview(result.preview);
       });
     } else {
-      change({ action: "confirm", ...target, previewId: preview?.id }, "Mapping confirmed for " + property.name + ".");
+      change({ action: "confirm", ...target, previewId: preview?.id }, { property: property.name });
       setPreview(undefined);
     }
   }}>
@@ -327,10 +330,10 @@ function Mapping({ item, properties, saving, change, account }: {
       <legend><strong>{item.title} · {item.unitName}</strong></legend>
       <p>{tr("Listing")} {item.listingId} {tr("· Unit")} {item.externalUnitId}<br/>{item.amenities.join(", ")}</p>
       {current && <p>{tr("Mapped to")} {current.name} · {current.units.find(u => u.id === item.unitId)?.name}</p>}
-      {item.gaps?.length && <p role="alert">{tr("Ask the operator to verify")} {item.gaps.map(g => methods[g]).join(" and ")} {tr("access for mapping")} {item.mappingId} {tr("before retrying.")}</p>}
+      {item.gaps?.length && <p role="alert">{tr("Ask the operator to verify")} {new Intl.ListFormat(locale()).format(item.gaps.map(g => labelFor(methods[g] ?? g)))} {tr("access for mapping")} {item.mappingId} {tr("before retrying.")}</p>}
       {item.matched && item.state === "confirmed" && <p>{tr("Matched automatically from the verified channel, account, listing and unit IDs. Capacity is unchanged.")}</p>}
       {item.state === "pending" && <p>{tr("Check the physical unit. A similar title or address cannot confirm a match.")}</p>}
-      {item.check && <p className="error" role="alert">{item.check}</p>}
+      {item.check && <p className="error" role="alert">{labelFor(item.check)}</p>}
       {item.state === "conflict" && <p role="alert" className="error">{tr("Conflicting assignment. Verify this listing before processing new records.")}</p>}
       <details open={item.state !== "confirmed"}>
         <summary>{item.state === "confirmed" ? tr("Reassign unit") : tr("Pending confirmation")}</summary>
@@ -345,7 +348,7 @@ function Mapping({ item, properties, saving, change, account }: {
         </select></label>
         {unitId === "new" && <label>{tr("New unit name")}<input name="newUnit" required maxLength={160} value={newUnit} onChange={e => setNewUnit(e.target.value)}/></label>}
         {account.account.channel === "booking.com" && <p>{tr("Check quantity in the Extranet. Resolve pooled rooms to a single physical allocation before confirming.")}</p>}
-        {review.error && <p className="error" role="alert">{review.error}</p>}
+        {review.error && <p className="error" role="alert">{labelFor(review.error)}</p>}
         {moving && preview && <div role="status">
           <strong>{current.name} → {property.name} · {unitId === "new" ? newUnit : property.units.find(u => u.id === unitId)?.name}</strong>
           <p>{unitId === "new" ? tr("Creates one physical unit.") : tr("Reuses inventory without adding capacity.")} {tr("Prior stays and guest history remain at the original unit. Old calendar links, browser access and webhook keys stop. Verify permissions again and reconcile both units.")}</p>

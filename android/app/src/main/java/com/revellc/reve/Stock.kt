@@ -11,7 +11,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import java.text.NumberFormat
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
@@ -30,6 +32,40 @@ internal fun offlineStockAction(action: String) = action in setOf("collect", "de
 private data class StockRecord(val actor: String, val path: String, val data: JSONObject) {
     val section = data.getString("section")
     val id = listOf(section, data.getString("subject"), data.getString("title"))
+}
+
+// Keep server-provided notes and names verbatim, even when they match a label.
+@Composable
+private fun JSONObject.stockDescription(key: String): String {
+    val parts = rows(key + "Parts")
+    if (parts.isEmpty()) return optString(key)
+    val locale = LocalConfiguration.current.locales[0]
+    return parts.map { part ->
+        val raw = part.optString("number")
+        val amount = raw.toBigDecimalOrNull()?.let {
+            NumberFormat.getNumberInstance(locale).apply {
+                minimumFractionDigits = it.scale()
+            }.format(it)
+        }.orEmpty()
+        listOf(systemLabel(part.optString("label")), amount, part.optString("currency"), part.optString("text"))
+            .filter { it.isNotEmpty() }.joinToString(" ")
+    }.filter { it.isNotEmpty() }.joinToString(" · ")
+}
+
+@Composable
+private fun stockLabel(value: String): String {
+    val split = value.indexOf(" · ")
+    return if (split < 0 || value == "Automatic purchase limit · 0 requires approval" || value == "Approved issue · keep together")
+        systemLabel(value) else systemLabel(value.take(split)) + value.drop(split)
+}
+
+@Composable
+private fun JSONObject.choiceName(name: String): String = when {
+    optBoolean("systemChoices") -> systemLabel(name)
+    getString("key") == "method" -> stockLabel(name)
+    getString("key") == "actor" && " · " in name ->
+        name.substringBeforeLast(" · ") + " · " + systemLabel(name.substringAfterLast(" · "))
+    else -> name
 }
 
 @Composable
@@ -111,12 +147,18 @@ internal fun StockScreen(model: WorkspaceModel, job: String? = null, opening: Bo
     if (standalone || error.isNotEmpty()) {
         TextButton(onClick = { reload++ }, enabled = !busy) { Text(stringResource(R.string.ui_refresh_supplies)) }
     }
-    if (error.isNotEmpty()) PhoneNotice(error, NoticeKind.Blocked)
-    if (notice.isNotEmpty()) PhoneNotice(notice, NoticeKind.Ready)
+    if (error.isNotEmpty()) PhoneNotice(systemLabel(error), NoticeKind.Blocked)
+    if (notice.isNotEmpty()) PhoneNotice(systemLabel(notice), NoticeKind.Ready)
     if (busy || rows == null && error.isBlank()) LinearProgressIndicator(Modifier.fillMaxWidth())
     pending?.let { draft ->
         val saved = JSONObject(draft)
-        PhoneNotice(stringResource(R.string.ui_saved_on_this_device_reconnect_to_confirm) + saved.getJSONObject("body").getString("action") + ".", NoticeKind.Info)
+        val action = when (saved.getJSONObject("body").getString("action")) {
+            "collect" -> "Collect"
+            "depart" -> "In transit"
+            "deliver" -> "Confirm delivery"
+            else -> "Confirm placement"
+        }
+        PhoneNotice(stringResource(R.string.ui_saved_on_this_device_reconnect_to_confirm).trimEnd() + " " + systemLabel(action) + ".", NoticeKind.Info)
         Button(enabled = !busy, onClick = { send(saved.getString("actor"), "/fulfillment", saved.getJSONObject("body")) }) { Text(stringResource(R.string.ui_retry_sync)) }
         TextButton(enabled = !busy, onClick = {
             if (discard) {
@@ -131,14 +173,15 @@ internal fun StockScreen(model: WorkspaceModel, job: String? = null, opening: Bo
     shown.forEach { row ->
         key(row.id, row.actor, row.data.getLong("revision")) {
             HorizontalDivider()
-            Text(row.data.getString("title"), style = MaterialTheme.typography.titleMedium)
-            row.data.optString("detail").takeIf { it.isNotEmpty() }?.let { Text(it) }
+            val title = row.data.stockDescription("title")
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            row.data.stockDescription("detail").takeIf { it.isNotEmpty() }?.let { Text(it) }
             row.data.optString("photo").takeIf { it.isNotEmpty() }?.let { photo ->
                 var image by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
                 LaunchedEffect(photo) {
                     try { image = model.stockPhoto(row.actor, photo) } catch (_: IOException) { error = "Photo unavailable. Refresh to retry." }
                 }
-                image?.let { Image(it.asImageBitmap(), row.data.getString("title"), Modifier.fillMaxWidth().heightIn(max = 320.dp)) }
+                image?.let { Image(it.asImageBitmap(), title, Modifier.fillMaxWidth().heightIn(max = 320.dp)) }
             }
             StockActions(row.data, !busy && (pending == null || needsCash)) { body -> send(row.actor, row.path, body) }
         }
@@ -166,7 +209,7 @@ private fun StockActions(row: JSONObject, enabled: Boolean, send: (JSONObject) -
         actions.forEach { a ->
             OutlinedButton(enabled = enabled, onClick = {
                 if (a.rows("fields").isEmpty()) submit(a) else selected = a
-            }) { Text(systemLabel(a.getString("label"))) }
+            }) { Text(stockLabel(a.getString("label"))) }
         }
         return
     }
@@ -182,7 +225,7 @@ private fun StockActions(row: JSONObject, enabled: Boolean, send: (JSONObject) -
         }
     }
     Button(enabled = enabled && fields.all { it.optBoolean("optional") || value(it).isNotBlank() },
-        onClick = { submit(active) }) { Text(systemLabel(active.getString("label"))) }
+        onClick = { submit(active) }) { Text(stockLabel(active.getString("label"))) }
     if (active.getString("action") != "count") TextButton(enabled = enabled, onClick = {
         values.clear()
         selected = null
@@ -192,11 +235,18 @@ private fun StockActions(row: JSONObject, enabled: Boolean, send: (JSONObject) -
 
 @Composable
 private fun StockInput(f: JSONObject, value: String, enabled: Boolean, change: (String) -> Unit) {
-    val label = systemLabel(f.getString("label"))
+    val label = when {
+        f.has("labelParts") -> f.stockDescription("label")
+        "-" in f.getString("key") -> f.getString("label")
+        else -> stockLabel(f.getString("label"))
+    }
     val choices = f.rows("choices")
     when (f.getString("type")) {
-        "select" -> Choice(label, value, choices.map { it.getString("id") },
-            { id -> choices.find { it.getString("id") == id }?.getString("name") ?: "Choose" }, select = change)
+        "select" -> {
+            val prompt = systemLabel("Choose")
+            val names = choices.associate { it.getString("id") to f.choiceName(it.getString("name")) }
+            Choice(label, value, names.keys.toList(), { id -> names[id] ?: prompt }, select = change)
+        }
         "multi" -> {
             Text(label)
             val ids = value.split(",").filter { it.isNotBlank() }

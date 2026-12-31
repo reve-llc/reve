@@ -1,4 +1,4 @@
-import { tr, labelFor } from "./i18n";
+import { tr, labelFor, locale, calendarDay } from "./i18n";
 import { useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useApi, operationFor } from "./api";
@@ -25,16 +25,7 @@ type Book = {
   items: (Money & { id: string; posted: boolean; historical: boolean; account: string; kind: string; review: string })[];
 };
 
-const format = (amount: number, currency: string) => currency + " " + (amount / 100).toFixed(2);
-const currency = <label>{tr("Currency")}<select name="currency"><option>USD</option><option>DOP</option></select></label>;
-const date = <label>{tr("Business date")}<input name="date" type="date" required /></label>;
-const account = <label>{tr("Financial account")}<input name="account" required maxLength={150} /></label>;
-const fields = <>
-  <label>{tr("Source reference")}<input name="reference" required maxLength={160} /></label>
-  {date}{currency}
-  <label>{tr("Signed amount in cents")}<input name="amount" type="number" required /></label>
-</>;
-
+const format = (amount: number, currency: string) => currency + " " + (amount / 100).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 function Entries({ data, book, saved }: { data: Account; book: Book; saved: () => void }) {
   const api = useApi();
   const [stay, choose] = useState(data.stays[0]?.id);
@@ -84,6 +75,15 @@ function Entries({ data, book, saved }: { data: Account; book: Book; saved: () =
           mode: get("mode"), rule: { currency: get("currency"), limit: num("limit") } });
     }
   }
+  const currency = <label>{tr("Currency")}<select name="currency"><option>USD</option><option>DOP</option></select></label>;
+  const date = <label>{tr("Business date")}<input name="date" type="date" required /></label>;
+  const account = <label>{tr("Financial account")}<input name="account" required maxLength={150} /></label>;
+  const fields = <>
+    <label>{tr("Source reference")}<input name="reference" required maxLength={160} /></label>
+    {date}{currency}
+    <label>{tr("Signed amount in cents")}<input name="amount" type="number" required /></label>
+  </>;
+
   const feedback = error && <p role="alert" className="error">{labelFor(error)}</p>;
   return <>
     {data.projections?.length > 0 && <details>
@@ -91,7 +91,7 @@ function Entries({ data, book, saved }: { data: Account; book: Book; saved: () =
       <p>{tr("Compare each revision with the provider or Direct quote. A cancellation removes expected rent. Check penalties and refunds separately before recording any money.")}</p>
       {data.projections.map(r => <article key={r.stayId + "/" + r.revision}>
         <strong>{r.label}</strong>
-        <p>{r.arrival} {tr("to")} {r.departure} {tr("· Revision")} {r.revision} · {serviceName(r.kind)}</p>
+        <p>{calendarDay(r.arrival)} {tr("to")} {calendarDay(r.departure)} {tr("· Revision")} {r.revision} · {serviceName(r.kind)}</p>
         <p>{tr("Quote")} {format(r.quoted, r.currency)} {tr("· Expected")} {format(r.projected, r.currency)}<br/>
           {r.delta === null ? tr("Currency changed. Compare both quotes separately.") : tr("Change") + " " + format(r.delta, r.currency)}</p>
       </article>)}
@@ -162,7 +162,7 @@ function Entries({ data, book, saved }: { data: Account; book: Book; saved: () =
     {!data.payouts.length && <p>{tr("No payouts yet.")}</p>}
     {data.payouts.map(p => <details key={p.id}>
       <summary>{p.reference} · {format(p.amount,p.currency)} · {p.confirmed ? format(p.outstanding,p.currency) + " " + tr("outstanding") : tr("Awaiting confirmation")}</summary>
-      <p>{p.account}{p.conversion && " " + tr("· Rate") + " " + p.conversion.numerator + "/" + p.conversion.denominator + " · " + p.conversion.date + " · " + p.conversion.evidence}</p>
+      <p>{p.account}{p.conversion && " " + tr("· Rate") + " " + p.conversion.numerator + "/" + p.conversion.denominator + " · " + calendarDay(p.conversion.date) + " · " + p.conversion.evidence}</p>
       {data.rows.filter(r => r.payoutId === p.id && r.stage !== "received").map(r => <p key={r.id}>{label(r)} · {format(r.amount,r.currency)}</p>)}
       {!p.confirmed ? <>
         <form className="task-form" onSubmit={e => submit(e, "confirm", p.id)}>
@@ -181,14 +181,14 @@ function Entries({ data, book, saved }: { data: Account; book: Book; saved: () =
       </> : p.outstanding !== 0 && (!canMatch(p.id) ? <p>{tr("Check settlement access on every stay.")}</p> : <form className="task-form" onSubmit={e => submit(e, "match", p.id)}>
         <label>{tr("Bank receipt")}<select required name="item"><option value="">{tr("Choose a receipt")}</option>
           {book.items.filter(i => !i.posted && !i.historical && i.account === p.account && i.currency === p.currency && ["booking","refund"].includes(i.kind))
-            .map(i => <option key={i.id} value={i.id}>{i.reference} · {format(i.amount,i.currency)} · {i.review}</option>)}
+            .map(i => <option key={i.id} value={i.id}>{i.reference} · {format(i.amount,i.currency)} · {labelFor(i.review)}</option>)}
         </select></label>
         <button disabled={saving}>{tr("Match receipt")}</button>
       </form>)}
     </details>)}
     <h2>{tr("History")}</h2>
     {data.rows.map(r => <details key={r.id}>
-      <summary>{r.date} · {serviceName(r.stage)} · {format(r.amount,r.currency)} · {serviceName(r.kind)}</summary>
+      <summary>{calendarDay(r.date)} · {serviceName(r.stage)} · {format(r.amount,r.currency)} · {serviceName(r.kind)}</summary>
       <p>{label(r)} · <Link to={"/workspace/bookings/" + r.stayId}>{tr("View reservation")}</Link></p>
       {r.evidence && <p>{tr("Checked at revision")} {r.revision} · {r.evidence}</p>}
       {r.stage === "received" && <>

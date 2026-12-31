@@ -80,7 +80,8 @@ private fun JSONObject.timing(): String {
 private fun ZoneField(zone: String, inherited: String? = null, change: (String) -> Unit) {
     var search by remember { mutableStateOf("") }
     var editing by remember { mutableStateOf(false) }
-    val title = if (zone.isEmpty()) "Profile time zone · $inherited" else "Time zone · $zone"
+    val timeZone = stringResource(R.string.ui_time_zone)
+    val title = if (zone.isEmpty()) "${stringResource(R.string.ui_profile)} · $timeZone · $inherited" else "$timeZone · $zone"
     OutlinedButton(onClick = { editing = !editing }) { Text(title) }
     if (editing) {
         fun select(value: String) {
@@ -194,7 +195,11 @@ private fun RuleEditor(model: WorkspaceModel, profile: JobProfile, rule: JSONObj
     Choice(stringResource(R.string.ui_job_type), task, listOf(false, true), { if (it) "Task" else "Workflow" }, true) { task = it }
     if (task) NotesField(stringResource(R.string.ui_task_instructions), instructions) { instructions = it.take(2000) }
     else if (template == null) PhoneLink(stringResource(R.string.ui_create_a_workflow)) { model.open(Page.ChecklistTemplates, rememberCurrent = true) }
-    else Choice(stringResource(R.string.ui_workflow), checkNotNull(template), model.templates, { "${serviceName(it.serviceType)} · ${it.title}" }) { template = it }
+    else {
+        val services = model.templates.associate { it.serviceType to systemLabel(serviceName(it.serviceType)) }
+        Choice(stringResource(R.string.ui_workflow), checkNotNull(template), model.templates,
+            { "${services.getValue(it.serviceType)} · ${it.title}" }) { template = it }
+    }
     if (service == "guest_checkin") Choice(stringResource(R.string.ui_check_in), checkin, listOf("staffed", "self"), ::serviceName, true) { checkin = it }
     if (service == "guest_checkout") Choice(stringResource(R.string.ui_access), checkout, listOf("concierge", "lockbox"), ::serviceName, true) { checkout = it }
 
@@ -311,16 +316,18 @@ internal fun PropertyAutomationScreen(model: WorkspaceModel) {
             rules.forEach { Text("${it.getString("title")} · ${it.timing()}") }
             val assignment = assignments[service] ?: Assignment()
             if (rules.any { it.getString("assignment") == "property" }) {
+                val unassigned = stringResource(R.string.ui_unassigned)
                 Choice(stringResource(R.string.ui_property_worker), assignment.worker, listOf("") + model.workers.map { it.id },
-                    { id -> model.workers.find { it.id == id }?.name ?: "Unassigned" }) {
+                    { id -> model.workers.find { it.id == id }?.name ?: unassigned }) {
                     assignments = assignments + (service to assignment.copy(worker = it))
                 }
                 if (assignment.worker.isBlank()) Text(stringResource(R.string.ui_jobs_using_the_property_worker_will_need_manual_assignment))
             }
             if (service != TASK) {
                 val options = model.templates.filter { it.serviceType == service }
+                val useProfile = stringResource(R.string.ui_use_profile_workflow)
                 Choice(stringResource(R.string.ui_workflow), assignment.workflow, listOf("") + options.map { it.templateId },
-                    { id -> options.find { it.templateId == id }?.title ?: "Use profile workflow" }) {
+                    { id -> options.find { it.templateId == id }?.title ?: useProfile }) {
                     assignments = assignments + (service to assignment.copy(workflow = it))
                 }
             }

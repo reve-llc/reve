@@ -154,7 +154,7 @@ function ThreadDetail({ initial, path }: { initial: Conversation; path: string }
         {m.files.map((f, index) => <p key={f.id}><a download href={api.media("/api/v1" + path + "/files/" + f.id)}>
           {tr("Download attachment")} {index + 1} · {f.mediaType}
         </a></p>)}
-        <small className="muted">{m.method || m.source} · {m.externalId} {tr("· Revision")} {m.revision}</small>
+        <small className="muted">{methodLabel(m.method || m.source)} · {m.externalId} {tr("· Revision")} {m.revision}</small>
         {m.operationId && <>
           <p role="status">{serviceName(m.delivery)} {labelFor(m.reason)}</p>
           {t.production && m.delivery === "checking" && <form className="task-form" onSubmit={e => {

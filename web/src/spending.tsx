@@ -9,10 +9,10 @@ import { scheduleDate } from "./scheduling";
 const statusLabel = {
   pending: "Awaiting approval", approved: "Approved", declined: "Declined",
   submitted: "Submitted", automatically_approved: "Automatically approved",
-};
+} as const;
 
 function spendingStatus(request: SpendingRequest) {
-  return statusLabel[request.approvalEvaluation?.outcome === "automatic" ? "automatically_approved" : request.status];
+  return tr(statusLabel[request.approvalEvaluation?.outcome === "automatic" ? "automatically_approved" : request.status]);
 }
 
 export function SpendingList({ role, canCreate }: { role: Role; canCreate:boolean }) {
@@ -190,7 +190,7 @@ function SpendingRecord({ initial, role }: { initial: SpendingRequest; role: Rol
       <div><dt>{tr("Status")}</dt><dd>{spendingStatus(request)}</dd></div>
       {evaluation && <div><dt>{tr("Approval rule at submission")}</dt><dd>
         {evaluation.outcome === "automatic" ? tr("Below") : tr("At or above")} {tr("the")}{" "}
-        {evaluation.category ? `${evaluation.category} category` : tr("general")} {tr("limit of")} {evaluation.limit} {request.currency}.
+        {evaluation.category ? tr("Category") + " · " + evaluation.category + " ·" : tr("general")} {tr("limit of")} {evaluation.limit} {request.currency}.
       </dd></div>}
       <div><dt>{tr("Amount")}</dt><dd>{request.amount} {request.currency}</dd></div>
       <div><dt>{tr("Property")}</dt><dd>{request.propertyName}</dd></div>
@@ -218,7 +218,7 @@ function SpendingRecord({ initial, role }: { initial: SpendingRequest; role: Rol
       <h2>{tr("History")}</h2>
       <ul className="work-history">
         {request.history.map((event) => <li key={event.kind}>
-          <strong>{statusLabel[event.kind]}</strong>
+          <strong>{tr(statusLabel[event.kind])}</strong>
           <small>{event.actor} · {scheduleDate(event.at)}</small>
           {event.note && <p>{event.note}</p>}
         </li>)}

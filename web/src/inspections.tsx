@@ -123,7 +123,7 @@ export function Inspections({ profiles, findings=false }: { profiles:Profile[];f
           {i.history.map((h) => (
             <details key={h.operation}>
               <summary>
-                {h.author} · {labelFor(h.action)} · {labelFor(h.severity)} · {h.at.slice(0, 16)}
+                {h.author} · {labelFor(h.action)} · {labelFor(h.severity)} · {scheduleDate(h.at)}
               </summary>
               <p>{h.note}</p>
               {h.photo && <Evidence data={h.photo} />}

@@ -118,7 +118,13 @@ internal fun LanguagePicker() {
 // Only server feedback and application-owned labels use this lookup. Never
 // pass a job title, message body, checklist instructions or notes through it.
 @Composable
-internal fun systemLabel(value: String): String {
-    val labels = LocalSystemLabels.current
-    return labels[value] ?: labels[value.replace('_', ' ').replaceFirstChar { it.uppercase() }] ?: value
+internal fun systemLabel(value: String): String = localizeSystemLabel(value, LocalSystemLabels.current)
+
+internal fun localizeSystemLabel(value: String, labels: Map<String, String>): String {
+    val key = when (value) {
+        "manager" -> "Admin"
+        "guest_checkin" -> "Guest check-in"
+        else -> value.replace('_', ' ').replaceFirstChar { it.uppercase() }
+    }
+    return labels[value] ?: labels[key] ?: value
 }

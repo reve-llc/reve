@@ -92,7 +92,7 @@ function RuleEditor({ path, initial }: { path: string; initial: ApprovalRule[] }
 
   return <>
     {rules.length > 0 && <ul className="work-history">{rules.map((rule) => <li key={rule.id}>
-      <strong>{rule.category ? `${rule.category} category` : tr("General limit")}</strong>
+      <strong>{rule.category ? tr("Category") + " · " + rule.category : tr("General limit")}</strong>
       <p>{tr("Below")} {rule.limit} {rule.currency}</p>
       <div className="work-actions">
         <button type="button" className="secondary" disabled={busy} onClick={() => edit(rule)}>{tr("Edit rule")}</button>

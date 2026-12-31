@@ -77,6 +77,7 @@ func (s *stockSession) settings(name string) error {
 			return err
 		}
 		r := s.add("Storage", room.ID, room.Name, fmt.Sprintf("%d properties · %d staff", len(props), len(staff)))
+		r.DetailParts = []stockPart{stockCount("Properties", len(props)), stockCount("Staff", len(staff))}
 		access(r, room.ID, room.Name, props, staff)
 		if len(items) > 0 {
 			r.offer("bin", "Configure stock", func() error {
@@ -123,6 +124,7 @@ func (s *stockSession) settings(name string) error {
 			state = "Inventory enabled"
 		}
 		r := s.add("Property targets", site.ID, site.Name, state)
+		r.DetailParts = []stockPart{stockLabel(state)}
 		eligible, err := stockQuery[stockChoice](s, `SELECT DISTINCT c.id,c.name FROM stock_catalog c JOIN stock_bins b ON b.item=c.id JOIN storerooms r ON r.id=b.room WHERE $1=ANY(r.properties) ORDER BY 2`, site.ID)
 		if err != nil {
 			return err
@@ -141,6 +143,7 @@ func (s *stockSession) settings(name string) error {
 		}
 		for _, t := range targets {
 			r := s.add("Property targets", t.ID, site.Name+" · "+t.label(), t.detail())
+			r.DetailParts = t.detailParts()
 			r.Photo = t.Photo
 			hold := "Warn"
 			if t.Hold {
@@ -173,12 +176,13 @@ func (s *stockSession) settings(name string) error {
 	if err = s.claimRows(); err != nil {
 		return err
 	}
-	history, err := stockQuery[stockChoice](s, `SELECT m.operation,to_char(m.recorded AT TIME ZONE $2,'YYYY-MM-DD HH24:MI')||' · '||u.name||' · '||m.action||' · '||(details->>'title')||' '||coalesce(details->>'quantity',details->>'found','')||' '||coalesce(details->>'reason','') FROM stock_movements m JOIN users u ON u.id=m.actor WHERE company=$1 ORDER BY revision DESC LIMIT 100`, s.Company, s.zone)
+	history, err := stockQuery[struct{ ID, WhenActor, Action, Record string }](s, `SELECT m.operation,to_char(m.recorded AT TIME ZONE $2,'YYYY-MM-DD HH24:MI')||' · '||u.name,m.action,(details->>'title')||' '||coalesce(details->>'quantity',details->>'found','')||' '||coalesce(details->>'reason','') FROM stock_movements m JOIN users u ON u.id=m.actor WHERE company=$1 ORDER BY revision DESC LIMIT 100`, s.Company, s.zone)
 	if err != nil {
 		return err
 	}
 	for _, e := range history {
-		s.add("History", e.ID, e.Name, "")
+		r := s.add("History", e.ID, e.WhenActor+" · "+e.Action+" · "+e.Record, "")
+		r.TitleParts = []stockPart{stockText(e.WhenActor), stockLabel(stockActionLabels[e.Action]), stockText(e.Record)}
 	}
 	return nil
 }
@@ -193,7 +197,7 @@ func (s *stockSession) targets(property string) ([]stockTarget, error) {
 	return stockQuery[stockTarget](s, `SELECT t.id,c.name,t.location,c.unit,t.deadline,coalesce(to_char(t.effective_due AT TIME ZONE $2,'YYYY-MM-DD HH24:MI'),''),coalesce(to_char(t.due AT TIME ZONE $2,'YYYY-MM-DD HH24:MI'),''),coalesce(c.photo::text,''),t.expected,t.found,t.hold,t.exception IS NOT NULL FROM stock_schedule t JOIN stock_catalog c ON c.id=t.item WHERE t.property=$1 ORDER BY t.location,c.name`, property, s.zone)
 }
 func (t stockTarget) label() string { return t.Location + " · " + t.Name + " (" + t.Unit + ")" }
-func (t stockTarget) detail() string {
+func (t stockTarget) readiness() string {
 	state := "Warning"
 	if t.Hold {
 		state = "Holds readiness"
@@ -201,6 +205,13 @@ func (t stockTarget) detail() string {
 	if t.Exception {
 		state = "Admin exception"
 	}
+	return state
+}
+func (t stockTarget) detailParts() []stockPart {
+	return append([]stockPart{stockCount("Expected", t.Expected), stockCount("Found", t.Found), stockLabel(t.readiness())}, stockTiming(t.Deadline, t.Due)...)
+}
+func (t stockTarget) detail() string {
+	state := t.readiness()
 	if t.Deadline == "urgent" && t.Due == "" {
 		t.Due = "Schedule arrival"
 	}
@@ -234,15 +245,20 @@ func (s *stockSession) countRows() error {
 				return err
 			}
 			if !counted {
-				fields = append(fields, quantity(t.ID, t.label()+" · Expected "+fmt.Sprint(t.Expected), t.Expected, 10000))
+				f := quantity(t.ID, t.label()+" · Expected "+fmt.Sprint(t.Expected), t.Expected, 10000)
+				f.LabelParts = []stockPart{stockText(t.label()), stockCount("Expected", t.Expected)}
+				fields = append(fields, f)
 			}
 			if t.Found < t.Expected || counted {
 				r := s.add("Visit stock", t.ID, t.label(), t.detail())
+				r.DetailParts = t.detailParts()
 				r.Photo = t.Photo
 			}
 		}
 		if len(fields) > 0 && !j.Done && s.actor.Role == "worker" {
 			r := s.add("Visit stock", s.job, j.Name+" · Count supplies", "Confirm expected quantities or change what you found.")
+			r.TitleParts = []stockPart{stockText(j.Name), stockLabel("Count supplies")}
+			r.DetailParts = []stockPart{stockLabel(r.Detail)}
 			r.offer("count", "Confirm count", func() error {
 				var current int
 				if err := s.row(`SELECT coalesce(w.attempt,1) FROM jobs j LEFT JOIN job_work w ON w.job_id=j.id WHERE j.id=$1 AND j.worker_id=$2 AND j.withdrawn_at IS NULL AND coalesce(w.state,'in_progress')='in_progress' FOR UPDATE OF j`, s.job, s.actor.ID).Scan(&current); err != nil {
@@ -283,7 +299,9 @@ func (s *stockSession) claimRows() error {
 		if len(c.Targets) == 0 {
 			continue
 		}
-		s.add("Supply claims", c.ID, c.Title, fmt.Sprintf("%d requested", c.Quantity)).offer("link", "Fulfill from inventory", func() error {
+		r := s.add("Supply claims", c.ID, c.Title, fmt.Sprintf("%d requested", c.Quantity))
+		r.DetailParts = []stockPart{stockCount("Requested", c.Quantity)}
+		r.offer("link", "Fulfill from inventory", func() error {
 			var found int
 			if err := s.row("SELECT 1 FROM worker_claims WHERE id=$1 AND resolution IS NULL AND spending_request_id IS NULL AND follow_up_job_id IS NULL AND picked IS NULL FOR UPDATE", c.ID).Scan(&found); err != nil {
 				return err

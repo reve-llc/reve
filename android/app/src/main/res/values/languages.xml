@@ -1565,5 +1565,57 @@
         <item>@string/msg_stay_cancellation</item>
         <item>@string/ui_fee</item>
         <item>@string/msg_stay_reversal</item>
+        <item>@string/ui_unread</item>
+        <item>@string/ui_purchased</item>
+        <item>@string/ui_repaid</item>
+        <item>@string/ui_time_zone</item>
+        <item>@string/ui_inactive</item>
+        <item>@string/ui_expired</item>
+        <item>@string/ui_checklist_changes</item>
+        <item>@string/ui_supply_and_claim_changes</item>
+        <item>@string/msg_reply_window_closed</item>
+        <item>@string/msg_stock_adjusted</item>
+        <item>@string/msg_stock_admin_exception</item>
+        <item>@string/msg_stock_admin_spending_request_needed</item>
+        <item>@string/msg_stock_approved_issue_keep_together</item>
+        <item>@string/msg_stock_ask_admin_for_a_payment_method_or_authorization</item>
+        <item>@string/msg_stock_assigned_work</item>
+        <item>@string/msg_stock_automatic_adjustment</item>
+        <item>@string/msg_stock_buy</item>
+        <item>@string/msg_stock_card</item>
+        <item>@string/msg_stock_collected</item>
+        <item>@string/msg_stock_count_supplies</item>
+        <item>@string/msg_stock_deliver</item>
+        <item>@string/msg_stock_expected_pocket_money</item>
+        <item>@string/msg_stock_explain</item>
+        <item>@string/msg_stock_hold</item>
+        <item>@string/msg_stock_holds_readiness</item>
+        <item>@string/msg_stock_independent_review</item>
+        <item>@string/msg_stock_inventory_enabled</item>
+        <item>@string/msg_stock_kept_expected_balance</item>
+        <item>@string/msg_stock_optional</item>
+        <item>@string/msg_stock_owner_approval</item>
+        <item>@string/msg_stock_place_install</item>
+        <item>@string/msg_stock_reported</item>
+        <item>@string/msg_stock_reserved</item>
+        <item>@string/msg_stock_restock</item>
+        <item>@string/msg_stock_restrict_spending</item>
+        <item>@string/msg_stock_review_pending</item>
+        <item>@string/msg_stock_schedule_arrival</item>
+        <item>@string/msg_stock_setup_counts_inactive</item>
+        <item>@string/msg_stock_staff</item>
+        <item>@string/msg_stock_suspend_work</item>
+        <item>@string/msg_stock_warn</item>
+        <item>@string/msg_stock_warning</item>
+        <item>@string/msg_stock_flexible</item>
+        <item>@string/msg_stock_strict</item>
+        <item>@string/msg_stock_available</item>
+        <item>@string/msg_stock_difference</item>
+        <item>@string/ui_limit</item>
+        <item>@string/msg_stock_matched</item>
+        <item>@string/msg_stock_no</item>
+        <item>@string/msg_stock_review</item>
+        <item>@string/msg_stock_yes</item>
+        <item>@string/msg_stock_urgent</item>
     </array>
 </resources>

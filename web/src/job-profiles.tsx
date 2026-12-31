@@ -3,7 +3,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useApi, type ChecklistVersion, type Job, type Property, type PropertyWorker } from "./api";
 import { RecordView } from "./records";
-import { serviceName, useSave } from "./scheduling";
+import { localTime, serviceName, useSave } from "./scheduling";
 
 type Rule = {
   id: string; title: string; kind: "workflow" | "task"; templateId?: string; instructions?: string;
@@ -32,9 +32,10 @@ const assignments: Record<string, string> = {property: "Property worker", worker
 const triggers: Record<string, string> = {checkin: "Guest check-in", checkout: "Guest checkout", daily: "Daily", weekly: "Weekly", monthly: "Monthly"};
 
 function when(rule: Rule) {
-  if (rule.trigger === "daily") return tr("Every day at {{time}}", { time: rule.time! });
-  if (rule.trigger === "weekly") return tr("Every {{day}} at {{time}}", { day: weekdays()[rule.day! - 1], time: rule.time! });
-  if (rule.trigger === "monthly") return tr("Day {{day}} of each month at {{time}}", { day: rule.day!, time: rule.time! });
+  const time = rule.time ? localTime(rule.time) : "";
+  if (rule.trigger === "daily") return tr("Every day at {{time}}", { time });
+  if (rule.trigger === "weekly") return tr("Every {{day}} at {{time}}", { day: weekdays()[rule.day! - 1], time });
+  if (rule.trigger === "monthly") return tr("Day {{day}} of each month at {{time}}", { day: rule.day!.toLocaleString(locale()), time });
   const n = rule.offsetMinutes ?? 0;
   const event = labelFor(triggers[rule.trigger]);
   if (!n) return event;
@@ -188,7 +189,7 @@ function RuleEditor({rule, templates, workers, saving, submit, cancel}: Options 
       {relation !== 0 && <label>{tr("Minutes")}<input required type="number" name="offset" min="1" max="525600" defaultValue={Math.abs(rule?.offsetMinutes ?? 0) || 30}/></label>}
     </> : <>
       {trigger === "weekly" && <label>{tr("Weekday")}<select name="day" defaultValue={rule?.day}>
-        {weekdays().map((day,i) => <option value={i+1} key={day}>{day}</option>)}
+        {weekdays().map((day,i) => <option value={i+1} key={i}>{day}</option>)}
       </select></label>}
       {trigger === "monthly" && <label>{tr("Day of month (last day if shorter)")}<input name="day" type="number" required min="1" max="31" defaultValue={rule?.day ?? 1}/></label>}
       <label>{tr("Local time")}<input name="time" type="time" required defaultValue={rule?.time ?? "09:00"}/></label>

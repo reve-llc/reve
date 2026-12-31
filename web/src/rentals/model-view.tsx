@@ -30,7 +30,7 @@ export function ModelView({ name, url }: { name: string; url: string }) {
 
   return <>
     <div className="model-stage">
-      <canvas key={attempt} ref={canvas} aria-label={tr("3D view of") + " " + name} />
+      <canvas key={attempt} ref={canvas} aria-label={tr("3D view of {{name}}", { name })} />
       {!controls && <div role="status">
         {failed ? <>
           <span>{tr("Couldn’t display this 3D view. You can still browse the photos.")}</span>

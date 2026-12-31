@@ -1,13 +1,16 @@
-import { tr, labelFor } from "./i18n";
+import { tr, labelFor, locale } from "./i18n";
 import { useContext, useEffect, useState, type ReactNode } from "react";
 import { Actor, api, APIError, type Access } from "./api";
 
+type Part = { label?: string; text?: string; number?: string; currency?: string };
 type Field = {
+  labelParts?: Part[]; systemChoices?: boolean;
   key: string; label: string; type: string; value: string; optional?: boolean;
   choices?: { id: string; name: string }[]; max?: number;
 };
 type Action = { action: string; label: string; fields: Field[] };
 type Row = {
+  titleParts?: Part[]; detailParts?: Part[];
   company: string; subject: string; revision: number; title: string; section: string;
   detail: string; photo?: string; actions: Action[]; actor: string; path: string;
 };
@@ -24,10 +27,40 @@ const day = "Start your working day";
 const offline = ["collect", "depart", "deliver", "place"];
 const message = (e: unknown) => e instanceof Error ? e.message : "Refresh and try again.";
 
+// Free text can itself contain a separator or a complete system label.
+function description(parts: Part[] | undefined, original: string) {
+  if (!parts?.length) return original;
+  return parts.map(({label, number, currency, text}) => {
+    const amount = number && Number(number).toLocaleString(locale(), {
+      minimumFractionDigits: number.includes(".") ? 2 : 0,
+    });
+    return [label && labelFor(label), amount, currency, text].filter(Boolean).join(" ");
+  }).filter(Boolean).join(" · ");
+}
+
+function stockLabel(value: string) {
+  const split = value.indexOf(" · ");
+  return split < 0 || value === "Automatic purchase limit · 0 requires approval" || value === "Approved issue · keep together"
+    ? labelFor(value) : labelFor(value.slice(0, split)) + value.slice(split);
+}
+
+function choiceName(field: Field, name: string) {
+  if (field.systemChoices) return labelFor(name);
+  if (field.key === "method") return stockLabel(name);
+  if (field.key !== "actor") return name;
+  const split = name.lastIndexOf(" · ");
+  return split < 0 ? name : name.slice(0, split + 3) + labelFor(name.slice(split + 3));
+}
+
+const offlineLabels: Record<string, string> = {
+  collect: "Collect", depart: "In transit", deliver: "Confirm delivery", place: "Confirm placement",
+};
+
 function Input({field, change, value}: { field: Field; change: (v:string) => void; value:string }) {
   const [error, setError] = useState("");
   const { choices, type, optional } = field;
-  const label = field.label.split(" · ").map(labelFor).join(" · ");
+  const label = field.labelParts ? description(field.labelParts, field.label)
+    : field.key.includes("-") ? field.label : stockLabel(field.label);
   if (type === "multi") {
     const ids = value.split(",").filter(Boolean);
     return <fieldset><legend>{label}</legend>{choices?.map(c =>
@@ -47,7 +80,7 @@ function Input({field, change, value}: { field: Field; change: (v:string) => voi
       reader.readAsDataURL(file);
     }} />{error && <span role="alert">{labelFor(error)}</span>}</label>;
   if (type === "select") return <label>{label}<select required={!optional} value={value} onChange={e => change(e.target.value)}>
-    <option value="">{tr("Choose")}</option>{choices?.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+    <option value="">{tr("Choose")}</option>{choices?.map(c => <option key={c.id} value={c.id}>{choiceName(field, c.name)}</option>)}
   </select></label>;
   const counter = type === "number";
   return <label>{label}
@@ -76,20 +109,21 @@ function StockRecord({row, busy, submit}: {row:Row; busy:boolean; submit:(comman
       choose();
     } catch (e) { setError(message(e)); }
   }
+  const title = description(row.titleParts, row.title);
   return <li>
-    <h3>{row.title}</h3>
-    <p>{row.detail}</p>
-    {row.photo && <img loading="lazy" alt={row.title} src={"/api/v1/stock/photos/"+row.photo+"?workspaceProfile="+row.actor} />}
+    <h3>{title}</h3>
+    <p>{description(row.detailParts, row.detail)}</p>
+    {row.photo && <img loading="lazy" alt={title} src={"/api/v1/stock/photos/"+row.photo+"?workspaceProfile="+row.actor} />}
     {selected ? <form onSubmit={e => { e.preventDefault(); void send(selected); }}>
       {selected.fields.map(f => <Input key={f.key} field={f} value={values[f.key] ?? f.value} change={v => {
         setOperation(crypto.randomUUID()); update(old => ({...old,[f.key]:v}));
       }} />)}
-      <div className="page-actions"><button disabled={busy}>{labelFor(selected.label)}</button>
+      <div className="page-actions"><button disabled={busy}>{stockLabel(selected.label)}</button>
         {selected.action !== "count" && <button className="secondary" type="button" onClick={() => choose()}>{tr("Cancel")}</button>}
       </div>
     </form> : <div className="page-actions">{row.actions.map((a,i) =>
       <button key={a.action} className={i ? "secondary" : ""} disabled={busy}
-        onClick={() => a.fields.length ? choose(a) : void send(a)}>{labelFor(a.label)}</button>)}</div>}
+        onClick={() => a.fields.length ? choose(a) : void send(a)}>{stockLabel(a.label)}</button>)}</div>}
     {error && <p role="alert" className="error">{labelFor(error)}</p>}
   </li>;
 }
@@ -144,12 +178,12 @@ export function Stock({access,job,opening=false,loading}: {access?:Access;job?:s
   const list = rows?.filter(r=>r.section===current);
   return <section className="stock">
     {!job && !opening && <h1>{tr("Supplies")}</h1>}
-    {blocked || job ? <h2>{current}</h2> :
+    {blocked || job ? <h2>{labelFor(current)}</h2> :
       <label>{tr("View")}<select value={section} onChange={e=>setSection(e.target.value)}>
         {groups.map(g=><option key={g} value={g}>{labelFor(g)}</option>)}
       </select></label>}
     {!opening && <button className="secondary" disabled={busy} onClick={()=>refresh(v=>v+1)}>{tr("Refresh")}</button>}
-    {pending && <div role="status">{tr("Saved on this device. Reconnect to confirm")} {labelFor(pending.body.action)}.
+    {pending && <div role="status">{tr("Saved on this device. Reconnect to confirm")} {labelFor(offlineLabels[pending.body.action] ?? pending.body.action)}.
       <button disabled={busy} onClick={()=>void submit(pending).catch(e=>fail(message(e)))}>{tr("Retry sync")}</button>
       <button className="secondary" onClick={()=>{if(confirm(tr("Discard this unsynced action?"))){localStorage.removeItem(storage);keep(null);}}}>{tr("Discard")}</button>
     </div>}

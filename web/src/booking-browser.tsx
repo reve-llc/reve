@@ -46,8 +46,8 @@ function Controls({initial, path, owner, connection}: {initial: BrowserState; pa
   }
   return <>
     <p>{tr("Isolated simulation ·")} {state.account.channel} · {state.account.externalId}</p>
-    <p role="status"><strong>{state.health}</strong> · {state.guidance}</p>
-    {state.lastSuccess && <p>{tr("Last success ·")} {state.lastAction} · {new Date(state.lastSuccess).toLocaleString(locale())}</p>}
+    <p role="status"><strong>{labelFor(state.health)}</strong> · {labelFor(state.guidance)}</p>
+    {state.lastSuccess && <p>{tr("Last success ·")} {labelFor(state.lastAction)} · {new Date(state.lastSuccess).toLocaleString(locale())}</p>}
     {state.evidence && state.expires && <p>{tr("Permission record")} {state.evidence} {tr("· expires")} {new Date(state.expires).toLocaleString(locale())}</p>}
     {state.readAllowed && state.replyAllowed && <p>{tr("Sample replies ·")} {state.replies && ["healthy", "offline"].includes(state.health) ? tr("Owner authorized sending and verifying") : tr("Owner authorization required")}</p>}
     {state.readAllowed && !state.replyAllowed && <p>{tr("Replies need separate provider permission for sending and checking delivery.")}</p>}

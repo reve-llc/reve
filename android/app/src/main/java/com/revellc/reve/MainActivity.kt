@@ -332,7 +332,7 @@ private fun InvitationResult(invitation: Invitation, properties: List<Property>)
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(invitation.account?.name ?: stringResource(R.string.ui_invitation_created), style = MaterialTheme.typography.titleLarge)
             invitation.account?.let { account ->
-                Text(listOfNotNull(workspaceName(account.role),
+                Text(listOfNotNull(systemLabel(workspaceName(account.role)),
                     properties.find { it.id == account.propertyId }?.name).joinToString(" · "))
                 ShareDeviceCode(invitation.token)
             }

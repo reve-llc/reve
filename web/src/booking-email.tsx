@@ -32,7 +32,7 @@ function EmailReview({ path, connection, initial, production }: { path: string; 
   });
   return <>
     {!production && <p>{tr("Synthetic only. Use the test relay with sample notifications. This address cannot receive real mail.")}</p>}
-    {view.problem && <p className="error" role="alert">{view.problem}</p>}
+    {view.problem && <p className="error" role="alert">{labelFor(view.problem)}</p>}
     {view.address && <>
       <p style={{ overflowWrap: "anywhere" }}>{tr("Forwarding address")}<br/><strong>{view.address}</strong></p>
       <p role="status">{view.testedAt ? tr("Test received ·") + " " + new Date(view.testedAt).toLocaleString(locale()) : tr("Waiting for a test delivery")}
@@ -80,7 +80,7 @@ function EmailReview({ path, connection, initial, production }: { path: string; 
       <p><strong>{d.outcome === "review" ? tr("Needs review") : labelFor(d.kind) + " · " + labelFor(d.outcome)}</strong>
         {" · "}{new Date(d.received).toLocaleString(locale())} · {d.parser}<br/>{d.messageId}</p>
       {d.reason ? <>
-        <p>{d.reason} {tr("Attempts ·")} {d.attempts}</p>
+        <p>{labelFor(d.reason)} {tr("Attempts ·")} {d.attempts}</p>
         {d.retryable ? <button className="secondary" disabled={saving} onClick={() => submit({ action: "retry", delivery: d.id })}>{tr("Retry import")}</button>
           : <p>{tr("The address changed or the original expired. Forward again with a new Message-ID.")}</p>}
       </> : <p>{d.record} {tr("· revision")} {d.revision}</p>}

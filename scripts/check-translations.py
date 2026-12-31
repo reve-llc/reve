@@ -12,6 +12,8 @@ RES = ROOT / "android/app/src/main/res"
 PROTOTYPE = ROOT / "prototype/reve-android"
 QUANTITIES = {"zero", "one", "two", "few", "many", "other"}
 SHARED_PHRASES = {"Agoda YCS", "Direct Reve", "Partner Central", "YYYY-MM-DD HH:MM"}
+LITERAL_NAMES = ("Direct Reve", "Rêve Tropical", "Booking.com", "Beds24", "Agoda", "Agoda YCS",
+                 "Airbnb", "Vrbo", "Expedia", "Partner Central", "report.html")
 
 
 def load(path):
@@ -20,9 +22,13 @@ def load(path):
 
 def check_text(key, original, value):
     assert isinstance(value, str) and value.strip(' "'), f"{key} is empty"
+    assert not re.search(r"[�⁇]|&(?:quot|lt|gt|amp);", value), (key, "broken text", value)
     # Single words can be identical across languages (e.g. "Photo" in French).
     tag = key[0]
     source = original.strip(' "')
+    for brand in LITERAL_NAMES:
+        if brand in source:
+            assert brand in value, (key, "missing product name", brand)
     if tag != "en" and len(re.findall(r"[a-zA-Z]{2,}", source)) >= 2:
         shared = source in SHARED_PHRASES or (source == "via API" and tag in {"fr", "nl", "pt"})
         assert shared or value.strip(' "').casefold() != source.casefold(), (key, "unchanged English", source)
@@ -73,6 +79,15 @@ descriptions = re.findall(r'description: "([^"]+)"', rentals)
 features = re.findall(r'amenities: (\[.+\])', rentals)
 assert len(descriptions) == len(features) == 5
 keys = set(english["public"]) | set(english["workspace"]) | set(english["feedback"])
+# These messages arrive as API data and aren't checked by TypeScript's tr() keys.
+server = ROOT / "server"
+source = "\n".join(path.read_text() for path in server.rglob("*.go") if not path.name.endswith("_test.go"))
+feedback = set(re.findall(r'(?:writeError\(\w+, [^,\n]+, |invalidBooking\()"([^"\n]+)"\)', source))
+assert feedback and feedback <= keys, ("Missing API feedback", feedback - keys)
+guides = "\n".join(path.read_text() for path in (server / "integration/channel").glob("*guide.go"))
+host_features = {s for pair in re.findall(r'\{\d+, "([^"]+)", "([^"]+)"', guides) for s in pair}
+host_features.update(re.findall(r'\.(?:Instruction|Name) = "([^"]+)"', guides))
+assert host_features and host_features <= keys, ("Missing host guide text", host_features - keys)
 cases = (ROOT / "server/guest_cases.go").read_text().split("var caseCategories = ")[1].split("\n}")[0]
 categories = {s.replace("_", " ").capitalize() for s in re.findall(r'"([a-z_]+)"(?!:)', cases)}
 stages = set(re.findall(r'\{"[a-z]+", "([A-Z][a-z ]+)"\}', (ROOT / "server/stay_workspace.go").read_text()))
@@ -101,6 +116,9 @@ for tag, name in languages.items():
         source = originals[code]
         assert item["name"].strip() and len(item["amenities"]) == len(source["amenities"]), (tag, code)
         assert all(s.strip() for s in item["amenities"]), (tag, code)
+        if tag not in ("en", "es"):
+            for value, original in zip(item["amenities"], english["sales"][code]["amenities"]):
+                check_text((tag, code, "amenity"), original, value)
         assert len(item["description"]) == len(source["description"]), (tag, code)
         if code in ("1021", "1014"):
             assert item["headline"].strip(), (tag, code)

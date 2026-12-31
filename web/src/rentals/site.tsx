@@ -114,7 +114,7 @@ function Filters({ section, destinations }: { section: Section; destinations: st
       <label>{tr("Check-out")}<input type="date" name="end" min={today} defaultValue={search.get("end") ?? ""} /></label>
       <label>{tr("Guests")}<select name="guests" defaultValue={search.get("guests") ?? ""}>
         <option value="">{tr("Any group size")}</option>
-        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(count => <option key={count} value={count}>{count}</option>)}
+        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(count => <option key={count} value={count}>{count.toLocaleString(locale())}</option>)}
       </select></label>
     </>}
     <button type="submit">{section === "stays" ? tr("Find your stay") : tr("Find properties")}</button>
@@ -151,7 +151,7 @@ export function RentalListings({ section, signedIn }: { section: Section; signed
           </div>
           {loading || pending ? <p role="status">{tr("Checking availability…")}</p> : error || problem ? <p role="alert">{labelFor(error || problem || "")}</p> : listingsToShow.length ? <div className="rentals-grid">
             {listingsToShow.map(localHome).map(listing => <article key={listing.id}>
-              <Link aria-label={tr("View") + " " + listing.name} to={{ pathname: `/${section}/property/${listing.id}`, search: search.toString() }}>
+              <Link aria-label={tr("View {{name}}", { name: listing.name })} to={{ pathname: `/${section}/property/${listing.id}`, search: search.toString() }}>
                 <img src={listing.image} alt="" loading="lazy" width="720" height="480" />
                 <div className="rentals-listing-copy">
                   <p className="rentals-place">{listing.location} · {listing.id.startsWith("live-") ? "Direct Reve" : tr("Demo")}</p>
@@ -190,7 +190,7 @@ export function RentalDetails({ section, signedIn }: { section: Section; signedI
         <h1>{listing.name}</h1>
         <p className="rentals-place">{listing.location} · {listing.id.startsWith("live-") ? "Direct Reve" : tr("Demo")}</p>
         <div className="rentals-detail-grid">
-          <div>{(listing.photos??[listing.image]).map((src,i)=><img key={src} src={src} alt={listing.name+" · "+(i+1)} width="720" height="480" />)}</div>
+          <div>{(listing.photos??[listing.image]).map((src,i)=><img key={src} src={src} alt={listing.name+" "+tr("· Photo")+" "+(i+1).toLocaleString(locale())} width="720" height="480" />)}</div>
           <div>
             <p className="rentals-price">{quote ? quantity("night", nights) + " · " + total(quote) : priceLabel(listing, section)}</p>
             {source && (original === source.id || listing.name !== source.name ||
@@ -206,7 +206,7 @@ export function RentalDetails({ section, signedIn }: { section: Section; signedI
             <ul>{listing.amenities.map(amenity => <li key={amenity}>{amenity}</li>)}</ul>
             {section !== "stays" ? <p className="rentals-place">{tr("Demo listing. Rates and dates are for illustration.")}</p> :
               quote ? <StartTrip listing={listing.id} search={search} quote={quote} /> :
-              <p>{error || (start ? tr("Direct requests are unavailable for these dates.") : tr("Check availability for a stay."))}{" "}
+              <p>{error ? labelFor(error) : start ? tr("Direct requests are unavailable for these dates.") : tr("Check availability for a stay.")}{" "}
                 <Link to={"/stays?location=" + encodeURIComponent(listing.location)}>{tr("Choose dates")}</Link></p>}
           </div>
         </div>

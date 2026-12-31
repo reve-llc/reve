@@ -87,7 +87,7 @@ internal fun StayWorkspace(model: WorkspaceModel, page: Page) {
     }
     val admin = data.getBoolean("admin")
     val stays = data.rows("stays")
-    val info = if (admin) "Simulated amounts" else "Simulated amounts · Your share only"
+    val info = stringResource(if (admin) R.string.ui_simulated_amounts else R.string.ui_simulated_amounts_your_share_only)
     if (page is Page.Stays) {
         val focus = LocalFocusManager.current
         var query by remember { mutableStateOf(page.query) }

@@ -29,6 +29,8 @@ export type Trip = {
 export const path = "/direct/trips";
 export const problem = (e: unknown) => e instanceof Error ? e.message : "Try again in a moment.";
 export const total = (q: Quote) => (q.amount / 100).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + q.currency + " " + tr("total");
+export const stayDates = (arrival: string, departure: string) =>
+  tr("{{arrival}} to {{departure}}", { arrival: calendarDay(arrival), departure: calendarDay(departure) });
 
 export function useQuotes(section: string, search: URLSearchParams): { loading?: boolean; quotes?: Record<string, Quote>; error?: string } {
   const arrival = search.get("start");
@@ -78,7 +80,7 @@ export function useGuestAction(id = "") {
 export function StartTrip({ listing, search, quote }: { listing: string; search: URLSearchParams; quote: Quote }) {
   const navigate = useNavigate();
   const { send, busy, error } = useGuestAction();
-  const arrival = search.get("start"), departure = search.get("end"), guests = Number(search.get("guests") || 1);
+  const arrival = search.get("start") ?? "", departure = search.get("end") ?? "", guests = Number(search.get("guests") || 1);
   return <form className="direct-form" onSubmit={e => {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
@@ -88,7 +90,7 @@ export function StartTrip({ listing, search, quote }: { listing: string; search:
       body: String(data.get("body")).trim() }, trip => navigate("/trips/" + trip.id));
   }}>
     <h2>{tr("Request a stay")}</h2>
-    <p>{arrival} {tr("to")} {departure} · {quantity("guest", guests)}</p>
+    <p>{stayDates(arrival, departure)} · {quantity("guest", guests)}</p>
     <strong>{total(quote)}</strong>
     {quote.nights && <NightlyQuote title={tr("Rates and fees by night")} nights={quote.nights} currency={quote.currency} />}
     {quote.expiresAt ? <p><strong>Direct Reve</strong> {tr("· Quote expires")} {new Date(quote.expiresAt).toLocaleString(locale())}{tr(". Refresh to check the latest price.")}</p> :

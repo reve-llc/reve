@@ -109,7 +109,7 @@ export function LiveCapture({ kind, busy, onUse }: {
       }
     } catch {
       end();
-      setError("Cannot capture this " + kind + " on this device. Try another camera.");
+      setError(photo ? "Cannot capture a photo on this device. Try another camera." : "Cannot record a video on this device. Try another camera.");
     }
   }
 

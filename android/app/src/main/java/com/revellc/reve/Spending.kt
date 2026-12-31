@@ -124,11 +124,12 @@ internal fun NewSpendingScreen(model: WorkspaceModel, target: Page.NewSpendingRe
     Field(stringResource(R.string.ui_currency_code), currency, { currency = it.uppercase().take(3) })
     NotesField(stringResource(R.string.ui_reason), reason) { reason = it.take(2000) }
     if (target.workerPurchase) Text(stringResource(R.string.ui_the_worker_can_buy_eligible_items_once_this_proposal_is_approved))
-    NotesField(if (target.repair) "Technician quote" else "Quote (optional)", quote) { quote = it.take(2000) }
+    NotesField(stringResource(if (target.repair) R.string.ui_technician_quote else R.string.ui_quote_optional), quote) { quote = it.take(2000) }
     if (target.sourceClaimId == null) {
+        val noJob = stringResource(R.string.ui_no_related_job)
         val jobs = model.jobs.filter { it.propertyId == property.id }
         Choice(stringResource(R.string.ui_related_job_optional), jobs.find { it.id == selectedJob }, listOf(null) + jobs,
-            { it?.title ?: "No related job" }) { selectedJob = it?.id }
+            { it?.title ?: noJob }) { selectedJob = it?.id }
     } else {
         Text(stringResource(R.string.ui_linked_to_the_original_worker_claim))
     }
@@ -165,9 +166,9 @@ internal fun SpendingDetailsScreen(model: WorkspaceModel) {
         }
     }
     request.approvalEvaluation?.let {
-        val threshold = if (it.outcome == "automatic") "Below" else "At or above"
-        val scope = if (it.category.isEmpty()) "general" else "${it.category} category"
-        Detail(stringResource(R.string.ui_approval_rule_at_submission), "$threshold the $scope limit of ${it.limit} ${request.currency}.")
+        val threshold = stringResource(if (it.outcome == "automatic") R.string.ui_below2 else R.string.ui_at_or_above)
+        Detail(stringResource(R.string.ui_approval_rule_at_submission),
+            "${approvalScope(it.category)} · $threshold ${it.limit} ${request.currency}")
     }
     if (request.workerPurchase) Detail(stringResource(R.string.ui_fulfillment), stringResource(R.string.ui_worker_purchase))
     if (request.quote.isNotBlank()) Detail(stringResource(R.string.ui_quote), request.quote)

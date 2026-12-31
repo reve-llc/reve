@@ -1,4 +1,4 @@
-import { tr, labelFor } from "./i18n";
+import { tr, labelFor, locale } from "./i18n";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useApi, APIError, operationFor } from "./api";
@@ -97,7 +97,7 @@ export function ChatInbox() {
         <Link to={thread.id}>
           <strong>{thread.subject}</strong>
           <span className="muted">{thread.jobId ? `${tr("Job chat")} · ${thread.propertyName}` : tr("Property chat")}</span>
-          {thread.unreadCount > 0 && <span>{thread.unreadCount} {tr("unread")}</span>}
+          {thread.unreadCount > 0 && <span>{thread.unreadCount.toLocaleString(locale())} {tr("unread")}</span>}
         </Link>
       </li>)}</ul>
       : threads ? <p className="muted">{tr("Open a property or job to start a conversation.")}</p>
@@ -115,6 +115,15 @@ export function ChatDetails({ viewerId }: { viewerId: string }) {
       <ChatThread thread={thread} viewerId={viewerId} initialReference={state?.reference} path={path} />
     }</RecordView>
   </>;
+}
+
+function referenceLabel({ kind, label }: Reference) {
+  if (kind === "claim" || kind === "income") return labelFor(label);
+  const suffix = " · Spending request";
+  if (kind === "spending" && label.endsWith(suffix)) {
+    return label.slice(0, -suffix.length) + " · " + tr("Spending request");
+  }
+  return label;
 }
 
 function referencePath(reference: Reference) {
@@ -298,12 +307,12 @@ function ChatThread({ thread, viewerId, initialReference, path }: {
           <div className="chat-message-meta"><strong>{message.author}</strong>
             <time dateTime={message.createdAt}>{scheduleDate(message.createdAt)}</time></div>
           <p>{message.text}</p>
-          {message.reference && <Link to={referencePath(message.reference)}>{message.reference.label}</Link>}
+          {message.reference && <Link to={referencePath(message.reference)}>{referenceLabel(message.reference)}</Link>}
         </li>)}</ol>
         : <p className="muted">{tr("Send the first message.")}</p>}
       <form className="task-form chat-composer" onSubmit={(event) => void submit(event)}>
         {reference && <div className="chat-composer-reference">
-          <Link to={referencePath(reference)}>{reference.label}</Link>
+          <Link to={referencePath(reference)}>{referenceLabel(reference)}</Link>
           <button type="button" className="secondary" disabled={sending} onClick={() => setReference(undefined)}>{tr("Remove reference")}</button>
         </div>}
         <label>{tr("Message")}<textarea rows={3} maxLength={4000} value={draft} disabled={sending}

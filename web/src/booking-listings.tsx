@@ -1,4 +1,4 @@
-import { labelFor, languages, tr } from "./i18n";
+import { labelFor, languages, locale, tr } from "./i18n";
 import { useState } from "react";
 import { useApi } from "./api";
 import type { Connection, Property } from "./booking-accounts";
@@ -112,7 +112,7 @@ export function PropertyListings({
   ];
   for (const c of connections) {
     if (!c.hostGuide) continue;
-    const label = channels[c.account.channel] + " · " + c.account.externalId + " · " + c.mode;
+    const label = channels[c.account.channel] + " · " + c.account.externalId + " · " + labelFor(c.mode);
     for (const item of c.listings.filter((l) => l.state === "confirmed" && l.propertyId === id)) {
       options.push({
         id: item.mappingId,
@@ -121,7 +121,7 @@ export function PropertyListings({
       });
     }
     for (const unit of property.units.filter((u) => u.production === (c.mode === "production") && !c.listings.some((l) => l.unitId === u.id))) {
-      options.push({ id: "new." + c.id + "." + unit.id, label: label + " · Create for " + unit.name, account: c });
+      options.push({ id: "new." + c.id + "." + unit.id, label: label + " · " + labelFor("Create for") + " " + unit.name, account: c });
     }
   }
   const selected = options.find((o) => o.id === target);
@@ -320,8 +320,8 @@ function ListingDraft({
           )}
           {view.receipt && <p>{tr("Last check ·")} {view.receipt}</p>}
           {native && <p>{tr("Direct Reve requests reserve the selected production unit across channels. Use an approved unit and upload a public property photo. Payments are simulated.")}</p>}
-          {native && view.problems.unitId && <p>{view.problems.unitId}</p>}
-          {view.warning && <p>{view.warning}</p>}
+          {native && view.problems.unitId && <p>{labelFor(view.problems.unitId)}</p>}
+          {view.warning && <p>{labelFor(view.warning)}</p>}
           {!direct && <p>{tr("No listing write grant. Use the manual checklist with the authorized host. No browser automation runs.")}</p>}
         </>
       )}
@@ -551,7 +551,7 @@ function ListingDraft({
                 <input type="checkbox" required />{tr("I checked the current listing, dates, permissions, public content and photo rights.")}
                 {create && " " + tr("I searched this account and found no existing listing for this unit.")}
               </label>
-              <button>{direct ? tr("Confirm") + " " + actions[action].toLowerCase() : tr("Start manual action")}</button>
+              <button>{direct ? tr("Confirm") + " " + (locale() === "en" ? actions[action].toLowerCase() : labelFor(actions[action])) : tr("Start manual action")}</button>
             </form>
           )}
         </fieldset>
@@ -644,7 +644,7 @@ function Readback({
           <select name="state" required defaultValue="">
             <option value="">{tr("Choose status")}</option>
             {["unknown", "draft", "published", "paused", "unlisted"].map((s) => (
-              <option key={s}>{s}</option>
+              <option key={s} value={s}>{labelFor(s)}</option>
             ))}
           </select>
         </label>

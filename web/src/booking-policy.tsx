@@ -37,7 +37,7 @@ const modes: Record<string, string> = {
   manual: "Manual · Admin decides", observation: "Observation · record only",
   assisted: "Assisted · require approval", automatic: "Automatic · apply daily limit",
 };
-const price = (offer: Offer) => offer.currency + " " + (offer.amount / 100).toFixed(2) + " " + offer.basis;
+const price = (offer: Offer) => offer.currency + " " + (offer.amount / 100).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + offer.basis;
 type Change = (input: object, notice: string) => void;
 
 export function BookingPolicy({ connection, properties }: {
@@ -67,15 +67,15 @@ function ProviderAccess({ provider, operation, choices }: {
   const requirement = provider.operations[operation];
   return <>
     <h3>{provider.name} {tr("· Live access blocked")}</h3>
-    <p>{provider.onboarding} <a href={provider.evidence} target="_blank" rel="noreferrer">{tr("Check provider access")}</a></p>
-    <p><strong>{tr("Still required")}</strong> · {requirement.approval}</p>
-    <p>{requirement.next} <a href={requirement.evidence} target="_blank" rel="noreferrer">{tr("Provider guidance")}</a></p>
+    <p>{labelFor(provider.onboarding)} <a href={provider.evidence} target="_blank" rel="noreferrer">{tr("Check provider access")}</a></p>
+    <p><strong>{tr("Still required")}</strong> · {labelFor(requirement.approval)}</p>
+    <p>{labelFor(requirement.next)} <a href={requirement.evidence} target="_blank" rel="noreferrer">{tr("Provider guidance")}</a></p>
     <details><summary>{tr("Pilot permissions for")} {operation}</summary>
       <p>{tr("Pilot grants apply only to synthetic records. No live account, fee or payment is enabled.")}</p>
       {choices.map(c => {
         const cap = c.capabilities?.find(item => item.operation === operation);
         return <p key={c.method}><strong>{methodLabel(c.method)}</strong> · {cap?.available ? tr("Granted") :
-          cap?.limitation ?? tr("Unsupported in pilot")} · {cap?.requiredGrant ?? operation}
+          labelFor(cap?.limitation ?? "Unsupported in pilot")} · {cap?.requiredGrant ?? operation}
           {!cap?.available && <><br/>{labelFor(c.restriction)}</>}
         </p>;
       })}
@@ -171,7 +171,7 @@ function Rule({ operation, route, choices, saving, change }: {
     </select></label>
     {route.direction === "write" && <>
       <label>{tr("Decision mode")}<select value={mode} onChange={e => setMode(e.target.value)}>
-        {Object.entries(modes).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+        {Object.entries(modes).map(([key, name]) => <option key={key} value={key}>{labelFor(name)}</option>)}
       </select></label>
       {mode === "automatic" && <label>{tr("Maximum actions per UTC day")}<input type="number" name="dailyLimit" required min={1} max={10000} defaultValue={route.dailyLimit || 1}/></label>}
     </>}

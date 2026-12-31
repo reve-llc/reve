@@ -1,4 +1,4 @@
-import { tr, labelFor } from "./i18n";
+import { tr, labelFor, locale } from "./i18n";
 import { useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useApi, type ChecklistStep, type EvidenceKind, type Job, type JobWork, type Role, type WorkAction, type WorkState } from "./api";
@@ -16,7 +16,7 @@ export const workStateLabel: Record<WorkState, string> = {
   exception: "Resolved by exception",
 };
 
-const actionLabel: Record<WorkAction, string> = {
+export const actionLabel: Record<WorkAction, string> = {
   step: "Complete step",
   block: "Report a blocker",
   flag: "Flag for review",
@@ -154,7 +154,7 @@ function JobWorkPanel({ path, work, setWork, job, steps, role, refresh }: {
             {step.preEntry && " " + tr("· Before entry")}</p>
           {step.position && <p>{tr("Where to stand ·")} {step.position}</p>}
           {step.instructions && <p>{step.instructions}</p>}
-          {!!step.requiredEvidence?.length && <p>{tr("Required evidence ·")} {step.requiredEvidence.join(" and ")}</p>}
+          {!!step.requiredEvidence?.length && <p>{tr("Required evidence ·")} {evidenceList(step.requiredEvidence)}</p>}
           {work.evidence.filter(item => item.step === index && item.attempt === work.attempt)
             .map(item => <EvidenceLink key={item.mediaId} item={item} />)}
         </li>)}
@@ -184,6 +184,10 @@ function JobWorkPanel({ path, work, setWork, job, steps, role, refresh }: {
         <div key={item.mediaId}>{tr("Attempt")} {item.attempt} · {steps[item.step]?.title} · <EvidenceLink item={item} /></div>)}
     </details>}
   </section>;
+}
+
+function evidenceList(kinds: EvidenceKind[]) {
+  return new Intl.ListFormat(locale()).format(kinds.map(labelFor));
 }
 
 function EvidenceLink({ item }: { item: JobWork["evidence"][number] }) {
@@ -230,23 +234,23 @@ function CurrentStop({ step, index, count, work, path, job, busy, complete, capt
   const kind = requested && !captured.includes(requested) ? requested : undefined;
   const reference = examples.find(item => item.kind === kind);
   const position = work.reference?.positions[index] || step.position ||
-    (step.preEntry ? "Stay outside the entrance and face the door. Include the whole doorway."
-      : "Stand facing the area named in this step. Step back until the whole area fits in view.");
+    (step.preEntry ? tr("Stay outside the entrance and face the door. Include the whole doorway.")
+      : tr("Stand facing the area named in this step. Step back until the whole area fits in view."));
   return <section className="current-stop">
     {job.kind === "task" ? <p>{tr("Photo or video evidence is optional.")}</p> : <>
     <p role="status">{tr("Step")} {index + 1} {tr("of")} {count}{step.preEntry && " " + tr("· Before entry")}</p>
     <h3>{step.title}</h3>
     <p><strong>{tr("Where to stand")}</strong><br />{position}</p></>}
     {step.instructions && <p>{step.instructions}</p>}
-    {!!captured.length && <p>{tr("Captured ·")} {[...new Set(captured)].join(", ")}</p>}
+    {!!captured.length && <p>{tr("Captured ·")} {evidenceList([...new Set(captured)])}</p>}
     {kind ? <>
       <div className="capture-pair">
         {reference ? <div>
-          <strong>{tr("Match this")} {kind}</strong>
+          <strong>{tr("Match this")} {labelFor(kind)}</strong>
           {unavailable ? <p>{tr("Reference unavailable. Check your connection and refresh.")}</p> :
             kind === "photo" ? <img src={api.media(`/api/v1${path}/reference/${reference.mediaId}`)} onLoad={() => setLoaded(reference.mediaId)} onError={() => setUnavailable(true)} alt={tr("Reference photo")} /> :
               <video src={api.media(`/api/v1${path}/reference/${reference.mediaId}`)} onLoadedMetadata={() => setLoaded(reference.mediaId)} onError={() => setUnavailable(true)} aria-label={tr("Reference video")} playsInline controls />}
-        </div> : job.kind !== "task" && <p>{tr("No reference")} {kind} {tr("yet. Follow the position above.")}</p>}
+        </div> : job.kind !== "task" && <p>{tr("No reference")} {labelFor(kind)} {tr("yet. Follow the position above.")}</p>}
         <LiveCapture key={kind} kind={kind} busy={busy || !!reference && (unavailable || loaded !== reference.mediaId)} onUse={async (file, id) => {
           const accepted = await capture(id, file);
           if (accepted) { setExtra(undefined); setUnavailable(false); }
@@ -259,7 +263,7 @@ function CurrentStop({ step, index, count, work, path, job, busy, complete, capt
       {task && captured.length < 2 && <details>
         <summary>{tr("Add evidence")}</summary>
         {(["photo","video"] as const).filter(k => !captured.includes(k)).map(k =>
-          <button key={k} type="button" className="secondary" onClick={() => setExtra(k)}>{tr("Add")} {k}</button>)}
+          <button key={k} type="button" className="secondary" onClick={() => setExtra(k)}>{tr("Add")} {labelFor(k)}</button>)}
       </details>}
     </>}
   </section>;

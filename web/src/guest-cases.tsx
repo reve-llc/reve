@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useApi, operationFor } from "./api";
 import { RecordView } from "./records";
-import { scheduleDate, serviceName, useSave } from "./scheduling";
+import { bookingDate, scheduleDate, serviceName, useSave } from "./scheduling";
 
 const endpoint = "/booking/cases";
 const cases = "/workspace/guest-cases";
@@ -153,9 +153,9 @@ function CaseDetail({ initial }: { initial: Detail }) {
       <p>{tr("Settlement")} {labelFor(k.settlement)}. {k.mappingId ? tr("Manual channel checks only.") : k.production ? tr("Direct Reve · local decision.") : tr("Simulated channel actions.")} {tr("No payments are issued.")}</p>
       {k.mappingId && <p>{tr("Listing")} {k.listing} {tr("· Room")} {k.room}. <a href={k.destination} target="_blank" rel="noreferrer">{tr("Check channel case")}</a></p>}
       <p>{k.mappingId ? tr("Channel terms · deadlines in your time zone") : k.production ? tr("Direct Reve terms") : tr("Synthetic rules ·") + " " + k.ruleVersion}{deadline && " · " + (k.state === "open" ? tr("Submit") : k.state === "submitted" ? tr("Respond") : tr("Escalate")) + " " + tr("before") + " " + scheduleDate(deadline)}</p>
-      {remote && !pending && <p role="status">{tr("Claim")} {remote} · {k.mappingId ? route.effective ? tr("Manual check") : route.reason : labelFor(route.mode) + " · " + (route.effective || route.reason)} {k.restriction}</p>}
+      {remote && !pending && <p role="status">{tr("Claim")} {labelFor(remote)} · {k.mappingId ? route.effective ? tr("Manual check") : labelFor(route.reason) : labelFor(route.mode) + " · " + labelFor(route.effective || route.reason)} {labelFor(k.restriction)}</p>}
       {pending ? <>
-        <p>{pending.operation} · {serviceName(pending.outcome)} · {pending.request.note}</p>
+        <p>{labelFor(pending.operation)} · {serviceName(pending.outcome)} · {pending.request.note}</p>
         {k.mappingId ? <form className="task-form" onSubmit={e => {
           e.preventDefault();
           const data = Object.fromEntries(new FormData(e.currentTarget));
@@ -167,7 +167,7 @@ function CaseDetail({ initial }: { initial: Detail }) {
             <ChannelReceipt/>
             {remote === "submit" && <label>{tr("Verified response deadline, if available")}<input type="datetime-local" name="deadline"/></label>}
             <button disabled={saving}>{tr("Record channel receipt")}</button>
-          </> : <p role="status">{route.reason} {k.receiptRestriction}</p>}
+          </> : <p role="status">{labelFor(route.reason)} {labelFor(k.receiptRestriction ?? "")}</p>}
           <button disabled={saving} type="button" className="secondary" onClick={() => submit({action:"decline",proposalId:pending.id})}>{tr("Discard unsent action")}</button>
         </form> : <div className="work-actions">
           {pending.outcome === "pending" ?
@@ -200,7 +200,7 @@ function CaseDetail({ initial }: { initial: Detail }) {
           {k.production && !k.mappingId && <p>{tr("Link the Direct stay for any refund or recovery.")}</p>}
           <label>{tr("Stay")}<select name="stayId" required={!!k.mappingId} value={stay} onChange={e => selectStay(e.target.value)}>
             <option value="">{tr("No stay")}</option>
-            {k.stays.map(s => <option key={s.id} value={s.id}>{s.name} · {s.arrival} · {labelFor(s.state)}</option>)}
+            {k.stays.map(s => <option key={s.id} value={s.id}>{s.name} · {bookingDate(s.arrival)} · {labelFor(s.state)}</option>)}
           </select></label>
           {deposit && k.mappingId && stay && (damage ? <>
             <p>{damage.arrangement} {tr("· Limit")} {money(damage.limitMinor,damage.currency)} {tr("· Checkout")} {scheduleDate(damage.checkout)}</p>

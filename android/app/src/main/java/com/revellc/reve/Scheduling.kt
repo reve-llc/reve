@@ -175,7 +175,7 @@ private fun ChecklistStepsEditor(
                     if (step.preEntry) listOf("photo") else listOf("photo", "video"), ::serviceName, true) { kind ->
                     edit(step.copy(requiredEvidence = listOf(kind)))
                 }
-                if (index == 0) EvidenceCheckbox("Exterior photo before entry", step.preEntry) { checked ->
+                if (index == 0) EvidenceCheckbox(stringResource(R.string.ui_exterior_photo_before_entry), step.preEntry) { checked ->
                     edit(step.copy(preEntry = checked, requiredEvidence = listOf("photo")))
                 }
                 if (rows.size > minimum) TextButton(onClick = { update(rows.filterNot { it.id == row.id }) }) {
@@ -246,7 +246,7 @@ private fun PropertyInstructionsForm(
     SupplyRows(supplies, { supplies = it }, storage = true)
     SectionHeading(stringResource(R.string.ui_supply_fulfillment_for_this_property))
     Choice(stringResource(R.string.ui_fulfillment_policy), mode, listOf("storage_only", "capped_purchase"),
-        { if (it == "storage_only") "Storage only" else "Storage + capped purchases" }) { mode = it }
+        { if (it == "storage_only") "Storage only" else "Storage + capped purchases" }, true) { mode = it }
     Field(stringResource(R.string.ui_default_storage_for_unlisted_items), storage, { storage = it.take(160) })
     if (capped) {
         NotesField(stringResource(R.string.ui_eligible_items_one_item_name_per_line), eligible) { eligible = it }
@@ -319,7 +319,11 @@ private fun ScheduleJobForm(
     if (task) {
         NotesField(stringResource(R.string.ui_task_instructions), instructions) { instructions = it.take(2000) }
         Text(stringResource(R.string.ui_workers_can_add_a_live_photo_or_video_before_marking_the_task_don))
-    } else Choice(stringResource(R.string.ui_workflow), checkNotNull(template), templates, { "${it.title}, version ${it.version}" }) { selected = it }
+    } else {
+        val resources = androidx.compose.ui.platform.LocalResources.current
+        Choice(stringResource(R.string.ui_workflow), checkNotNull(template), templates,
+            { resources.getString(R.string.ui_version, it.title, it.version) }) { selected = it }
+    }
     if (isCheckout) {
         Choice(stringResource(R.string.ui_checkout_access_method), checkoutAccess, listOf(null, "concierge", "lockbox"),
             { it?.let(::serviceName) ?: "Choose an access method" }, true, { checkoutAccess = it })

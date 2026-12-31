@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { BookingRecovery, type Recovery } from "./booking-recovery";
 import { useApi } from "./api";
 import { RecordView } from "./records";
-import { useSave } from "./scheduling";
+import { bookingDate, useSave } from "./scheduling";
 
 type Stream = {
   lastAttempt: string | null; connector: string; nextPollAt: string | null; pollFailures: number;
@@ -39,12 +39,12 @@ function Activity({ monitor: m }: { monitor: Monitor }) {
     const remaining = Date.parse(at) - asOf;
     const due = remaining <= leadMinutes * 60000;
     return <p role={due ? "alert" : undefined}>
-      {label} · {new Date(at).toLocaleString(locale())}
-      {due && <><br/><strong>{remaining <= 0 ? tr("Past due.") : tr("Due soon.")}</strong> {action}</>}
+      {labelFor(label)} · {new Date(at).toLocaleString(locale())}
+      {due && <><br/><strong>{remaining <= 0 ? tr("Past due.") : tr("Due soon.")}</strong> {labelFor(action)}</>}
     </p>;
   }
   return <>
-    <p>{tr("Checked")} {new Date(m.asOf).toLocaleString(locale())} {tr("· Oldest queued work")} {minutes ? minutes + " " + tr("min") : m.queueSeconds + " s"}</p>
+    <p>{tr("Checked")} {new Date(m.asOf).toLocaleString(locale())} {tr("· Oldest queued work")} {new Intl.NumberFormat(locale(), { style: "unit", unit: minutes ? "minute" : "second" }).format(minutes || m.queueSeconds)}</p>
     {minutes >= 5 && <p role="alert">{tr("Work has waited at least five minutes. Check the feed, permissions and pending deliveries.")}</p>}
     {m.uncertain > 0 && <p role="alert"><strong>{tr("Unconfirmed operations ·")} {m.uncertain}.</strong> {tr("Check original receipts before retrying.")}</p>}
     {deadline(m.accessUntil, 1440, "Browser permission ends", "Check provider permission and pair with the Owner again.")}
@@ -84,15 +84,15 @@ export function BookingSync({ connection, active, methods, direct }: Props) {
             direct ? tr("Direct stays and holds checked") : check.sources + (check.sources === 1 ? " " + tr("source record") : " " + tr("source records"))}</p>
           {check.checkedAt && (!check.findings.length ? <p>{tr("No differences found.")}</p> :
             <ul>{check.findings.map((item, j) => <li key={j}>
-              {item.unit && <strong>{item.unit} · </strong>}{methods[item.source] || item.source} · {reasons[item.reason] || item.reason}
-              {item.arrival && <><br/>{item.arrival} {tr("to")} {item.departure} {tr("(checkout)")}</>}
+              {item.unit && <strong>{item.unit} · </strong>}{labelFor(methods[item.source] || item.source)} · {labelFor(reasons[item.reason] || item.reason)}
+              {item.arrival && <><br/>{bookingDate(item.arrival)} {tr("to")} {bookingDate(item.departure)} {tr("(checkout)")}</>}
             </li>)}</ul>)}
         </div>)}
       </>}
       <button className="secondary" disabled={saving} onClick={() => send({ action: "reconcile" })}>{tr("Reconcile now")}</button>
       {!direct && !streams.length && <p>{tr("No reservation or availability feed started yet.")}</p>}
       {streams.map(s => <div key={s.id}>
-        <h3>{methods[s.method]} · {s.kind === "reservation.read" ? tr("Reservations") : tr("Availability")}</h3>
+        <h3>{labelFor(methods[s.method])} · {s.kind === "reservation.read" ? tr("Reservations") : tr("Availability")}</h3>
         {s.connector === "beds24" && <p>{tr("See Beds24 below for the current assignment, quota and approval.")}</p>}
         {s.connector === "production" && <p>{s.method === "calendar" ? tr("Scheduled every 15 minutes. Check each mapped feed below.") :
           s.method === "email" ? tr("On delivery from the authorized relay.") : tr("On webhook delivery and every 5 minutes, subject to quota.")}</p>}

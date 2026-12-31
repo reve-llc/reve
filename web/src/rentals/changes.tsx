@@ -1,7 +1,7 @@
 import { calendarDay, tr, labelFor, locale } from "../i18n";
 import { useState } from "react";
 import { api } from "../api";
-import { NightlyQuote, path, problem, total, useGuestAction, type Trip } from "./direct";
+import { NightlyQuote, path, problem, stayDates, total, useGuestAction, type Trip } from "./direct";
 
 export type Change = {
   kind: "modify" | "cancel";
@@ -40,7 +40,7 @@ export function TripChanges({ trip, update }: { trip: Trip; update: (t: Trip) =>
   }
   return <section>
     {change && <p role="status"><strong>{change.kind === "cancel" ? tr("Cancellation") : tr("Date change")}</strong>
-      {change.arrival && change.departure && " · " + calendarDay(change.arrival) + " " + tr("to") + " " + calendarDay(change.departure)}<br/>
+      {change.arrival && change.departure && " · " + stayDates(change.arrival, change.departure)}<br/>
       {labelFor(progress[change.status])}
       {change.status === "review" && change.until && " " + tr("Offer expires") + " " + new Date(change.until).toLocaleString(locale()) + tr(". Use Refresh to check.")}
     </p>}
@@ -68,7 +68,7 @@ export function TripChanges({ trip, update }: { trip: Trip; update: (t: Trip) =>
             }}/>
           </label>)}
           <button disabled={checking || busy}>{tr("Check new dates")}</button>
-          {issue && <p role="alert" className="error">{issue}</p>}
+          {issue && <p role="alert" className="error">{labelFor(issue)}</p>}
         </form>
         {offer && <>
           <p><strong>{total(offer)}</strong> {tr("· Offer expires")} {new Date(offer.expiresAt).toLocaleString(locale())}</p>
@@ -83,7 +83,9 @@ export function TripChanges({ trip, update }: { trip: Trip; update: (t: Trip) =>
         <summary>{tr("Cancel stay")}</summary>
         <p>{tr("The property may confirm immediately. Cancellation does not issue a refund. Check your terms with the property.")}</p>
         <button className="secondary" disabled={busy || checking} onClick={() => {
-          if (window.confirm(tr("Request cancellation of this stay from") + " " + calendarDay(trip.arrival) + " " + tr("to") + " " + calendarDay(trip.departure) + "?")) {
+          if (window.confirm(tr("Request cancellation of this stay from {{arrival}} to {{departure}}?", {
+            arrival: calendarDay(trip.arrival), departure: calendarDay(trip.departure),
+          }))) {
             void send({ action: "cancel", revision: trip.revision }, done);
           }
         }}>{tr("Request cancellation")}</button>

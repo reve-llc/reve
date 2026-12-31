@@ -250,7 +250,7 @@ internal fun GuestHandoverScreen(model: WorkspaceModel) {
     val checkin = model.handoverJobs.lastOrNull() ?: return
     val arrival = checkin.schedule?.guestArrivalAt?.let(::apiInstant) ?: checkin.startTime
     Text(listOfNotNull(checkin.propertyName, arrival?.let {
-        "Arrival at " + clockLabel.withZone(ZoneId.systemDefault()).format(it)
+        stringResource(R.string.ui_arrival_at) + clockLabel.withZone(ZoneId.systemDefault()).format(it)
     }).joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant)
     val gate = checkin.entryGate ?: return
     val blocked = gate.state == "blocked"
@@ -331,7 +331,7 @@ private fun JobOverview(model: WorkspaceModel, job: Job, chatKind: String) {
     StatusText(job.listStatus())
     val gate = model.work?.readEntryGate() ?: job.entryGate
     if (gate?.state == "blocked") {
-        val waiting = if (gate.requirement == "cleaning") "turnover readiness" else "guest checkout"
+        val waiting = stringResource(if (gate.requirement == "cleaning") R.string.msg_guest_readiness else R.string.ui_guest_checkout)
         PhoneNotice(stringResource(R.string.ui_waiting_for, waiting), NoticeKind.Blocked)
     }
     if (job.checkinMode != null && gate != null) {
@@ -366,7 +366,7 @@ private fun JobOverview(model: WorkspaceModel, job: Job, chatKind: String) {
         if (model.account?.role != "owner") ChatAction(model, stringResource(R.string.ui_open_job_chat), "job", chatKind, job.id)
         if (model.account?.role != "worker") {
             val label = if (model.account?.role == "manager") "Discuss with owner" else "Discuss job"
-            ChatAction(model, label, "property", chatKind, job.id)
+            ChatAction(model, systemLabel(label), "property", chatKind, job.id)
         }
         if (model.account?.role == "owner" || model.account?.role == "manager") {
             PhoneLink(stringResource(R.string.ui_find_linked_stays)) { model.open(Page.Stays(job = job.id), rememberCurrent = true) }

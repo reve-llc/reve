@@ -93,7 +93,7 @@ function Featured({ openPhoto }: { openPhoto: OpenPhoto }) {
   const slide = useOutletContext<SlideState>();
   const { index, setIndex, move, strip } = useCarousel(featured.length, slide);
   const { property, title, photo: number } = featured[index];
-  const count = (n: number) => String(n).padStart(2, "0");
+  const count = (n: number) => n.toLocaleString(locale(), { minimumIntegerDigits: 2 });
 
   return <div className="scene" onDoubleClick={event => {
     if (!(event.target as Element).closest("a, button")) openPhoto(property, number);
@@ -109,7 +109,7 @@ function Featured({ openPhoto }: { openPhoto: OpenPhoto }) {
       </div>
       <div className="reel">
         <div className="slides" ref={strip}>
-          {featured.map((item, i) => <button key={item.code} aria-label={tr("Show") + " " + (translatedSale(item.code)?.headline ?? item.title)}
+          {featured.map((item, i) => <button key={item.code} aria-label={tr("Show {{name}}", { name: translatedSale(item.code)?.headline ?? item.title })}
             aria-pressed={i === index} onClick={() => setIndex(i)} onDoubleClick={() => openPhoto(item.property, item.photo)}>
             <img src={photo(item.property, item.photo, thumbnails)} fetchPriority="low" alt="" />
           </button>)}
@@ -133,7 +133,7 @@ function GalleryPhoto({ property, number, move, fullScreen = false }: {
 
   return <picture className="photo-frame">
     {!fullScreen && mobile && <source media="(max-width: 440px)" srcSet={mobile} />}
-    <img ref={image} style={style} src={photo(property, number)} alt={localSale(property).name + " " + tr("· Photo") + " " + number}
+    <img ref={image} style={style} src={photo(property, number)} alt={localSale(property).name + " " + tr("· Photo") + " " + number.toLocaleString(locale())}
       onTouchStart={event => { touch.current = event.touches.length === 1 ? event.touches[0] : null; }}
       onTouchEnd={event => {
         const start = touch.current;
@@ -152,7 +152,7 @@ function GalleryPhoto({ property, number, move, fullScreen = false }: {
 function PhotoControls({ number, count, move }: { number: number; count: number; move: (step: number) => void }) {
   return <div className="row">
     <Arrow direction="left" label={tr("Previous photo")} move={move} />
-    <span aria-live="polite">{number} / {count}</span>
+    <span aria-live="polite">{number.toLocaleString(locale())} / {count.toLocaleString(locale())}</span>
     <Arrow direction="right" label={tr("Next photo")} move={move} />
   </div>;
 }
@@ -195,7 +195,7 @@ function Gallery({ property: p }: { property: Property }) {
   const controls = <PhotoControls number={number} count={p.photoCount} move={move} />;
   return <div className="gallery" role="group" aria-label={tr("Property photos")}>
     <button type="button" className="main-photo" aria-haspopup="dialog"
-      aria-label={localSale(p).name + " " + tr("· Photo") + " " + number + " " + tr("(open full screen)")}
+      aria-label={localSale(p).name + " " + tr("· Photo") + " " + number.toLocaleString(locale()) + " " + tr("(open full screen)")}
       onClick={() => navigate(location, { state: { ...location.state, photoViewer: true } })}>
       <GalleryPhoto key={number} property={p} number={number} move={move} />
     </button>
@@ -207,14 +207,14 @@ function Gallery({ property: p }: { property: Property }) {
       </button>
     </div> : controls}
     <div ref={strip} className="strip">
-      {Array.from({ length: p.photoCount }, (_, i) => <button key={i} aria-label={tr("Photo") + " " + (i + 1)}
+      {Array.from({ length: p.photoCount }, (_, i) => <button key={i} aria-label={tr("Photo") + " " + (i + 1).toLocaleString(locale())}
         aria-pressed={number === i + 1} onClick={() => setIndex(i)}>
         <img src={photo(p, i + 1, thumbnails)} fetchPriority="low" loading="lazy" alt="" />
       </button>)}
     </div>
     {location.state?.photoViewer && <PhotoViewer property={p} slide={slide} />}
     {model && location.state?.modelViewer === p.code &&
-      <GalleryDialog label={tr("3D view of") + " " + localSale(p).name} close={tr("Close 3D view")}>
+      <GalleryDialog label={tr("3D view of {{name}}", { name: localSale(p).name })} close={tr("Close 3D view")}>
         <ModelView name={localSale(p).name} url={model} />
       </GalleryDialog>}
   </div>;

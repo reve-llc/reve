@@ -25,7 +25,7 @@ export function AgencyHeader({ contact = false }: { contact?: boolean }) {
       <NavLink to={{ pathname: "/properties", search }}>{tr("For sale")}</NavLink>
       <NavLink to={{ pathname: "/contacto", search }}>{tr("Contact")}</NavLink>
     </nav>
-    <a className="call" href={"tel:" + office.tel}><Icon name="phone" />{contact ? tr("Call the office") : office.phone}</a>
+    <a className="call" href={"tel:" + office.tel}><Icon name="phone" />{contact ? tr("Call the office") : <bdi dir="ltr">{office.phone}</bdi>}</a>
     <LanguagePicker />
   </header>;
 }
@@ -35,7 +35,7 @@ export function Contact({ agent, code }: { agent: string; code?: number }) {
   const subject = code ? tr("Property code") + " #" + code : "";
   return <section className="agent">
     <h3>{person.name}</h3>
-    <a href={"tel:" + person.tel}>{person.phone}</a>
+    <a href={"tel:" + person.tel} dir="ltr">{person.phone}</a>
     <a href={"mailto:" + person.email + (subject ? "?subject=" + encodeURIComponent(subject) : "")}>{person.email}</a>
     {person === andrea && <a target="_blank" rel="noreferrer" href={whatsapp + (code ? "?text=" + encodeURIComponent(tr("Hello Andrea, I’m interested in property") + " #" + code) : "")}>
       WhatsApp
@@ -49,7 +49,7 @@ function AgencyLinks({ sales = false }: { sales?: boolean }) {
   return <>
     {pathname.replace(/\/$/, "") === "/contacto" ? <Link to={{ pathname: "/properties", search }}>{tr("Back to properties")} <Icon name="right" /></Link> : <>
       <Link to={{ pathname: "/contacto", search: sales ? search : "" }}>Rêve Tropical · Las Terrenas{sales && <Icon name="open" />}</Link>
-      <a href={"tel:" + office.tel}>{office.phone}</a>
+      <a href={"tel:" + office.tel} dir="ltr">{office.phone}</a>
       <a href={"mailto:" + office.email}>{office.email}</a>
     </>}
     <a target="_blank" rel="noreferrer" href="https://www.instagram.com/revetropical_lt/">Instagram</a>
@@ -87,7 +87,11 @@ export function SalesLayout({ signedIn }: { signedIn: boolean | null }) {
 function InquiryForm() {
   const [state, setState] = useState<"ready" | "sending" | "sent" | "failed" | "limited">("ready");
   const [draft, setDraft] = useState("");
+  const emailLink = (body: string) => "mailto:" + office.email + "?subject=" + encodeURIComponent(tr("Website inquiry")) + "&body=" + encodeURIComponent(body);
   const [enabled, setEnabled] = useState<boolean | null>(null);
+  function validateMessage(field: HTMLTextAreaElement | null) {
+    if (field) field.setCustomValidity(field.value.trim() ? "" : tr("Enter a message."));
+  }
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/v1/contact", { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]) })
@@ -103,12 +107,12 @@ function InquiryForm() {
     const name = String(data.get("name")).trim();
     const email = String(data.get("email")).trim();
     const message = String(data.get("message")).trim();
-    const link = "mailto:" + office.email + "?subject=" + encodeURIComponent(tr("Website inquiry")) + "&body=" + encodeURIComponent(message + "\n\n" + name + "\n" + email);
+    const text = message + "\n\n" + name + "\n" + email;
     if (!enabled) {
-      window.location.href = link;
+      window.location.href = emailLink(text);
       return;
     }
-    setDraft(link);
+    setDraft(text);
     setState("sending");
     try {
       const response = await fetch("/api/v1/contact", {
@@ -137,7 +141,7 @@ function InquiryForm() {
       </div>
       <label>{tr("Message")}<textarea name="message" rows={5} required maxLength={2000} readOnly={sending}
         placeholder={tr("If you’re asking about a property, include its name or code.")}
-        onChange={e => e.target.setCustomValidity(e.target.value.trim() ? "" : "Enter a message.")} /></label>
+        ref={validateMessage} onChange={e => validateMessage(e.target)} /></label>
       <button className="filter" disabled={sending || enabled === null}>
         <span className="label-options">
           <span aria-hidden={enabled !== false}>{tr("Continue in email")}</span>
@@ -148,7 +152,7 @@ function InquiryForm() {
       </button>
       {(state === "failed" || state === "limited") && <p role="alert">
         {state === "limited" ? tr("Please wait a few minutes before trying again.") : tr("We couldn’t confirm delivery.")}{" "}
-        <a href={draft}>{tr("Open your message in email")}</a> {tr("to send it directly.")}
+        <a href={emailLink(draft)}>{tr("Open your message in email")}</a> {tr("to send it directly.")}
       </p>}
     </form>}
   </section>;
@@ -156,7 +160,7 @@ function InquiryForm() {
 
 function ContactDetails({ person }: { person: typeof office }) {
   return <div className="contact-details">
-    <a href={"tel:" + person.tel}><Icon name="phone" />{person.phone}</a>
+    <a href={"tel:" + person.tel}><Icon name="phone" /><bdi dir="ltr">{person.phone}</bdi></a>
     <a href={"mailto:" + person.email}><Icon name="mail" />{person.email}</a>
   </div>;
 }

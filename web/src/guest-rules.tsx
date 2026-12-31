@@ -67,7 +67,7 @@ function Rules({ initial, path }: { initial: View; path: string }) {
       <strong>{serviceName(item.workflow)} v{item.version} · {item.unit} · {serviceName(item.outcome)}</strong>
       <p>{item.admin} {tr("· Scheduled")} {date(item.due)} {tr("· Respond by")} {date(item.deadline)}</p>
       {item.escalated && <p>{tr("Escalated to")} {item.admin} {tr("on")} {date(item.escalated)}</p>}
-      {item.reason && <p>{item.reason}</p>}
+      {item.reason && <p>{labelFor(item.reason)}</p>}
       <div className="work-actions">
         <Link to={"/workspace/guest-inbox/" + item.thread}>{tr("Review in guest inbox")}</Link>
         {item.outcome === "blocked" && <button className="secondary" disabled={saving}

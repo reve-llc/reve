@@ -44,7 +44,7 @@ function Results({ stays, receipts, admin }: View) {
   return <>
     {receipts?.map((r, i) => <article key={i}>
       <h2>{tr("Received")} {r.received}</h2>
-      <p>{r.date} {tr("· Matching stays")}</p>
+      <p>{calendarDay(r.date)} {tr("· Matching stays")}</p>
       {r.shares.map(share => {
         const s = byId.get(share.stayId)!;
         return <p key={s.id}><Link to={home + "/" + s.id + (admin ? "" : "?statement")}>{s.property} · {dates(s)}</Link> · {share.amount}</p>;

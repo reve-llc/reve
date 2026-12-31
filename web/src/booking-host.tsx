@@ -1,8 +1,9 @@
-import { tr, labelFor, locale } from "./i18n";
+import { calendarDay, tr, labelFor, locale } from "./i18n";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useApi } from "./api";
 import { RecordView } from "./records";
+import { methodLabel } from "./booking-policy";
 import { useSave } from "./scheduling";
 
 type Listing = { guestService?:string[]; key: string; listingId: string; externalUnitId: string; propertyId: string; unitId: string; label: string };
@@ -37,6 +38,22 @@ const choices: Record<string,string[]> = {
   currency:["USD","DOP"], sales:["pause","resume"], inventory:["block","release"], checkin:["allowed","closed"],
   checkout:["allowed","closed"], decision:["accept","decline","create"], status:["active","no_show","completed"], type:["JPEG","PNG","PDF"],
 };
+// Host feedback names the invalid form field by its stable wire identifier.
+// Keep submitted text, channel references and receipts out of this lookup.
+function hostError(message: string) {
+  const match = /^Check the (\w+) field, dates and any deadline\.$/.exec(message);
+  if (!match || !Object.hasOwn(labels, match[1])) return labelFor(message);
+  return tr("Check the {{field}} field, dates and any deadline.", { field: labelFor(labels[match[1]]) });
+}
+
+function instruction(feature: Feature) {
+  const claim = /^Verify eligibility and amount\. File manually in the (.+) and save the provider case reference\.$/.exec(feature.instruction);
+  if (!claim) return labelFor(feature.instruction);
+  return tr("Verify eligibility and amount. File manually in the {{provider}} and save the provider case reference.", {
+    provider: labelFor(claim[1]),
+  });
+}
+
 function field(name: string, view: View) {
   const label = labelFor(labels[name]);
   if (["requestChecked","checked","private","rights","content","licensed"].includes(name)) return <label key={name}>
@@ -52,8 +69,8 @@ function field(name: string, view: View) {
       {view.room.ratePlans.map(p => <option key={p.id} value={p.id}>{p.id} · {p.occupancy} · {p.currency}</option>)}
     </select></label>;
   if (name === "thread" || name === "reference" || choices[name]) {
-    const options = name === "thread" ? view.threads.map(t => [t.thread, t.thread + (t.reference ? " · " + t.reference : " · inquiry")])
-      : name === "reference" ? view.stays.map(s => [s.reference, [s.reference,s.arrival,s.departure,s.state].join(" · ")])
+    const options = name === "thread" ? view.threads.map(t => [t.thread, t.thread + " · " + (t.reference || tr("Inquiry"))])
+      : name === "reference" ? view.stays.map(s => [s.reference, [s.reference,calendarDay(s.arrival),calendarDay(s.departure),labelFor(s.state)].join(" · ")])
       : choices[name].map(s => [s, labelFor(s)]);
     return <label key={name}>{label}<select name={name} required defaultValue="">
       <option disabled value="">{options.length ? tr("Choose…") : tr("No matching record. Check the source first.")}</option>
@@ -104,7 +121,7 @@ function DamageFields({view,fields,saving}: {view:View; fields:string[]; saving:
   return <>
     <label>{tr("Vrbo reservation ID")}<select name="reference" value={reference} required onChange={e => setReference(e.target.value)}>
       <option disabled value="">{tr("Choose a rental…")}</option>
-      {view.stays.map(s => <option key={s.reference} value={s.reference}>{s.reference} · {s.departure} · {labelFor(s.state)}</option>)}
+      {view.stays.map(s => <option key={s.reference} value={s.reference}>{s.reference} · {calendarDay(s.departure)} · {labelFor(s.state)}</option>)}
     </select></label>
     {reference && (d ? <>
       <p>{d.arrangement} {tr("· Limit")} {(d.limitMinor/100).toFixed(2)} {d.currency} {tr("· Checkout")} {d.checkout}</p>
@@ -188,7 +205,7 @@ function Guide({initial,path,listing,provider,production,refreshCalendar}: {
       <summary>{tr("Agoda property")} {listing.listingId} {tr("· Room")} {listing.externalUnitId}</summary>
       {!view.agoda.mapped && <p role="alert">{tr("Confirm this room and property in Agoda YCS before enabling access.")}</p>}
       <p>{tr("Rate plans ·")} {view.agoda.ratePlans?.map(p => p.id+" · "+p.currency).join(", ") || tr("Check plans and currency in Agoda YCS")}</p>
-      <p>{tr("Booking retrieval ·")} {view.methods["reservation.read"]?.join(", ") || tr("Check bookings in Agoda YCS")}</p>
+      <p>{tr("Booking retrieval ·")} {view.methods["reservation.read"]?.map(methodLabel).join(", ") || tr("Check bookings in Agoda YCS")}</p>
       <p>{tr("Room calendar ·")} {view.methods["availability.read"]?.includes("calendar") ? tr("Connected") : tr("Verify availability in Agoda YCS")}</p>
       <p>{tr("Messaging ·")} {view.agoda.messaging && view.methods["message.read"] ? tr("Enrolled. Check each conversation.") : tr("Unavailable. Continue in Agoda YCS.")}</p>
     </details>}
@@ -212,23 +229,23 @@ function Guide({initial,path,listing,provider,production,refreshCalendar}: {
       <p>{tr("Rate plans ·")} {view.room.ratePlans?.map(p => [p.id,p.occupancy,p.currency].join(" · ")).join(", ") || tr("Check plans, occupancy and currency in the Extranet.")}</p>
     </details>}
     {pending.length > 0 && <p role="status">{tr("Check status before repeating an action.")} {pending.map(a =>
-      <button key={a.id} className="secondary" disabled={saving} onClick={() => choose(a.feature)}>{view.features[a.feature-1].name}</button>)}</p>}
+      <button key={a.id} className="secondary" disabled={saving} onClick={() => choose(a.feature)}>{labelFor(view.features[a.feature-1].name)}</button>)}</p>}
     <div className="task-form">
       <label>{tr("Host task")}<select disabled={saving} value={number} onChange={e => {choose(Number(e.target.value));setNotice("");}}>
-        {view.features.filter(item => !refreshCalendar || item.number >= 18 && item.number <= 21).map(item => <option key={item.number} value={item.number}>{item.number}. {item.name}</option>)}
+        {view.features.filter(item => !refreshCalendar || item.number >= 18 && item.number <= 21).map(item => <option key={item.number} value={item.number}>{item.number}. {labelFor(item.name)}</option>)}
       </select></label>
-      <p>{f.instruction}</p>
+      <p>{instruction(f)}</p>
       <details><summary>{tr("Permissions for this listing")}</summary>
-        {f.operations.map(op => <p key={op}>{op} · {view.methods[op]?.join(", ") || tr("Remote route unavailable")}
+        {f.operations.map(op => <p key={op}>{op} · {view.methods[op]?.map(methodLabel).join(", ") || tr("Remote route unavailable")}
           {service && (listing.guestService?.includes(op) ? " " + tr("· Manual permission checked") : " " + tr("· Manual access unavailable"))}
           {!service && permission && f.fields && op !== "operation.status" && (permission.manual?.includes(op) ? " " + tr("· Manual permission checked") : " " + tr("· Verify manual permission with the owner"))}
-          {!view.methods[op]?.length && view.requirements?.[op] && <> · {view.requirements[op].approval}. {view.requirements[op].next}</>}
+          {!view.methods[op]?.length && view.requirements?.[op] && <> · {labelFor(view.requirements[op].approval)}. {labelFor(view.requirements[op].next)}</>}
         </p>)}
         <p>{tr("Provider program, host consent and each operation scope require separate approval. Manual checks never grant automation.")}</p>
       </details>
       <button className="secondary" disabled={saving} onClick={() => act("refresh",{},"Status refreshed.")}>{tr("Refresh status")}</button>
     </div>
-    {error && <p role="alert" className="error">{labelFor(error)}</p>}
+    {error && <p role="alert" className="error">{hostError(error)}</p>}
     {notice && <p role="status">{labelFor(notice)}</p>}
     {!f.fields && production && <p>{destination}</p>}
     {(view.lodging || view.agoda) && f.fields && <p>{tr("Check restricted actions with the authorized owner in")} {partner}. {pending.some(a => a.feature === number) ? null : destination}</p>}
@@ -267,7 +284,7 @@ function Guide({initial,path,listing,provider,production,refreshCalendar}: {
     </p>}
     {number >= 23 && number <= 27 && <details open><summary>{tr("Guest history")}</summary>
       {!view.threads.length && <p>{tr("No permitted messages yet.")}</p>}
-      {view.threads.map(t => <details key={t.thread}><summary>{t.thread} · {t.reference || t.stage || tr("Inquiry")} · {t.state || tr("No linked stay")}</summary>
+      {view.threads.map(t => <details key={t.thread}><summary>{t.thread} · {t.reference || (t.stage && labelFor(t.stage)) || tr("Inquiry")} · {labelFor(t.state) || tr("No linked stay")}</summary>
         {production && <Link to={"/workspace/guest-inbox/" + t.id}>{tr("Open conversation in Guest inbox")}</Link>}
         {view.agoda && <p>{t.writable ? tr("Writable conversation") : tr("Read only")} · {t.files ? tr("Files eligible") : tr("Omit files")}</p>}
         {t.messages.map((m,i) => <p key={i}>{m}</p>)}
@@ -280,8 +297,8 @@ function Guide({initial,path,listing,provider,production,refreshCalendar}: {
       {!(view.rental && number === 32) && <button disabled={saving}>{tr("Save preparation")}</button>}
     </form>}
     {history.map(a => <details key={a.id} open={!a.checked}>
-      <summary>{a.outcome || (a.started ? tr("Awaiting status check") : tr("Prepared locally"))} · {new Date(a.prepared).toLocaleString(locale())}</summary>
-      {Object.entries(a.fields).map(([name,value]) => <p key={name}><strong>{name === "request" && a.fields.decision === "create" ? tr("Creation reference") : labelFor(labels[name])}</strong> · {value}</p>)}
+      <summary>{labelFor(a.outcome) || (a.started ? tr("Awaiting status check") : tr("Prepared locally"))} · {new Date(a.prepared).toLocaleString(locale())}</summary>
+      {Object.entries(a.fields).map(([name,value]) => <p key={name}><strong>{name === "request" && a.fields.decision === "create" ? tr("Creation reference") : labelFor(labels[name])}</strong> · {choices[name] ? labelFor(value) : value}</p>)}
       {a.checked ? <p>{a.receipt} · {new Date(a.checked).toLocaleString(locale())}</p> : a.started ? <>
         {a.bridge && status && <button disabled={saving} onClick={() => act("check",{id:a.id},"Check the result below. An outstanding action still needs verification.")}>{tr("Check API receipt")}</button>}
         <p>{tr("Check the exact listing and result. Do not repeat an uncertain change.")} {production && destination}</p>

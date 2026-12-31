@@ -1,4 +1,4 @@
-import { calendarDay, tr, labelFor, locale, quantity } from "../i18n";
+import { tr, labelFor, locale, quantity } from "../i18n";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api";
@@ -6,10 +6,10 @@ import { encodeGuestFile } from "../guest-file";
 import { RecoverTrip, TripAccess } from "./access";
 import { TripChanges } from "./changes";
 import { listings } from "./catalog";
-import { NightlyQuote, path, problem, total, useGuestAction, type Trip } from "./direct";
+import { NightlyQuote, path, problem, stayDates, total, useGuestAction, type Trip } from "./direct";
 
 const label = (s: string) => labelFor(s.replaceAll("_", " "));
-const property = (t: Trip) => t.translations?.[locale()]?.title || t.title || listings.find(l => l.id === t.listing)?.name || "Direct stay";
+const property = (t: Trip) => t.translations?.[locale()]?.title || t.title || listings.find(l => l.id === t.listing)?.name || tr("Direct stay");
 
 export function GuestTrips() {
   const { id } = useParams();
@@ -49,7 +49,7 @@ function TripView({ id, refresh }: { id?: string; refresh: () => void }) {
     {!view.length && <p>{tr("No trips here yet.")} <Link to="/stays">{tr("Search dates")}</Link></p>}
     {view.map(t => <article key={t.id}>
       <h2><Link to={"/trips/" + t.id}>{property(t)}</Link></h2>
-      <p>{t.native ? "Direct Reve" : tr("Demo")} · {calendarDay(t.arrival)} {tr("to")} {calendarDay(t.departure)} · {label(t.state)}</p>
+      <p>{t.native ? "Direct Reve" : tr("Demo")} · {stayDates(t.arrival, t.departure)} · {label(t.state)}</p>
     </article>)}
     {view.length > 0 && <button className="secondary" onClick={() => {
       if (window.confirm(tr("End guest access on this browser? Save recovery codes for Direct Reve trips first. Demo access will be lost. Your reservations will remain."))) {
@@ -62,7 +62,8 @@ function TripView({ id, refresh }: { id?: string; refresh: () => void }) {
 function TripDetails({ trip: t, update, refresh }: { trip: Trip; update: (t: Trip) => void; refresh: () => void }) {
   const { send, busy, error } = useGuestAction(t.id);
   const [original, setOriginal] = useState(false);
-  const translated = t.translations?.[locale()]?.policies;
+  const translated = t.translations?.[locale()]?.policies ??
+    (!t.native && t.policies === "Demo stay only. No payment is taken." ? tr(t.policies) : undefined);
   const [fileIssue, setFileIssue] = useState("");
   const base = "/api/v1" + path + "/" + t.id;
   useEffect(() => {
@@ -88,10 +89,10 @@ function TripDetails({ trip: t, update, refresh }: { trip: Trip; update: (t: Tri
   }
   return <>
     <h1>{property(t)}</h1>
-    <p>{calendarDay(t.arrival)} {tr("to")} {calendarDay(t.departure)} · {quantity("guest", t.guests)}</p>
+    <p>{stayDates(t.arrival, t.departure)} · {quantity("guest", t.guests)}</p>
     <p>{t.native ? "Direct Reve" : tr("Demo")} · {total(t.quote)} {tr("· No payment taken.")}</p>
     {t.policies && <details><summary>{tr("Guest policies at booking")}</summary><p dir="auto">{original ? t.policies : translated || t.policies}</p>
-      {translated && <button className="secondary" onClick={() => setOriginal(!original)}>{original ? tr("View translation") : tr("View original")}</button>}</details>}
+      {translated && translated !== t.policies && <button className="secondary" onClick={() => setOriginal(!original)}>{original ? tr("View translation") : tr("View original")}</button>}</details>}
     {t.state === "inquiry" && t.quoteExpiry && <p>{tr("Quote expires")} {new Date(t.quoteExpiry).toLocaleString(locale())}. <Link to="/stays">{tr("Search for a new quote")}</Link></p>}
     <p role="status"><strong>{t.state === "request" && t.until ? tr("Awaiting a decision · Held until") + " " +
       new Date(t.until).toLocaleString(locale()) : label(t.state)}</strong></p>
@@ -104,16 +105,16 @@ function TripDetails({ trip: t, update, refresh }: { trip: Trip; update: (t: Tri
     {t.history && <details>
       <summary>{tr("Trip history")}</summary>
       <ol>{t.history.map((event, i) => <li key={i}>
-        <strong>{label(event.kind)}</strong> · {calendarDay(event.arrival)} {tr("to")} {calendarDay(event.departure)}<br/>
+        <strong>{label(event.kind)}</strong> · {stayDates(event.arrival, event.departure)}<br/>
         {new Date(event.at).toLocaleString(locale())}
       </li>)}</ol>
     </details>}
     {t.native && <TripChanges trip={t} update={update} />}
     {t.native && <TripAccess tripId={t.id} />}
     {t.review && (t.review.rating ? <article>
-      <h2>{tr("Your review ·")} {t.review.rating}/5</h2>
-      <p>{t.review.body}</p>
-      {t.review.response && <p><strong>{tr("Property response")}</strong><br/>{t.review.response}</p>}
+      <h2>{tr("Your review ·")} <bdi>{t.review.rating.toLocaleString(locale())}/{(5).toLocaleString(locale())}</bdi></h2>
+      <p dir="auto">{t.review.body}</p>
+      {t.review.response && <p><strong>{tr("Property response")}</strong><br/><bdi>{t.review.response}</bdi></p>}
     </article> : <details>
       <summary>{tr("Review your stay")}</summary>
       <p>{tr("Share feedback privately with the property. You can submit one review for this trip.")}</p>
@@ -124,7 +125,7 @@ function TripDetails({ trip: t, update, refresh }: { trip: Trip; update: (t: Tri
       }}>
         <label>{tr("Stay rating")}<select name="rating" required defaultValue="">
           <option value="" disabled>{tr("Choose a rating")}</option>
-          {[5,4,3,2,1].map(n => <option key={n} value={n}>{n} {tr("out of 5")}</option>)}
+          {[5,4,3,2,1].map(n => <option key={n} value={n}>{tr("{{rating}} out of {{max}}", { rating: n.toLocaleString(locale()), max: (5).toLocaleString(locale()) })}</option>)}
         </select></label>
         <label>{tr("Your feedback")}<textarea name="body" maxLength={1000} required/></label>
         <button disabled={busy}>{tr("Submit review")}</button>
@@ -133,8 +134,8 @@ function TripDetails({ trip: t, update, refresh }: { trip: Trip; update: (t: Tri
     <h2>{tr("Conversation")}</h2>
     {t.messages?.map((m, i) => <article key={i}>
       <strong>{m.guest ? tr("You") : tr("Property")}</strong> · {new Date(m.sentAt).toLocaleString(locale())}
-      <p>{m.body}</p>
-      {m.files.map((file, n) => <p key={file}><a href={base + "/files/" + file}>{tr("Download attachment")} {n + 1}</a></p>)}
+      <p dir="auto">{m.body}</p>
+      {m.files.map((file, n) => <p key={file}><a href={base + "/files/" + file}>{tr("Download attachment")} {(n + 1).toLocaleString(locale())}</a></p>)}
     </article>)}
     <form className="direct-form" onSubmit={e => submit(e, "message")}>
       <label>{tr("Message the property")}<textarea required name="body" maxLength={1000} /></label>
@@ -144,7 +145,7 @@ function TripDetails({ trip: t, update, refresh }: { trip: Trip; update: (t: Tri
     </form>
     {t.cases?.map(c => <article role="status" key={c.id}>
       <strong>{label(c.category)} · {label(c.state)}</strong>
-      {c.photos.map((p, n) => <p key={p.id}><a href={base + "/cases/" + c.id + "/" + p.kind + "/" + p.id}>{tr("Shared photo")} {n + 1}</a></p>)}
+      {c.photos.map((p, n) => <p key={p.id}><a href={base + "/cases/" + c.id + "/" + p.kind + "/" + p.id}>{tr("Shared photo")} {(n + 1).toLocaleString(locale())}</a></p>)}
     </article>)}
     {["confirmed", "active", "completed", "cancelled", "no_show"].includes(t.state) && <details>
       <summary>{tr("Report an issue or request a refund")}</summary>

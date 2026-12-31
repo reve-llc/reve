@@ -84,7 +84,7 @@ internal fun JobOfflineControls(model: WorkspaceModel, job: Job) {
     }
     val failed = model.pendingWork.filter { it.error != null }.distinctBy { it.group }
     failed.forEach { operation ->
-        Text(operation.error.orEmpty(), color = MaterialTheme.colorScheme.error)
+        Text(systemLabel(operation.error.orEmpty()), color = MaterialTheme.colorScheme.error)
         TextButton(onClick = { discardGroup = operation.group }) {
             Text(stringResource(R.string.ui_discard_unsynced, discardDescription(operation.group)))
         }
@@ -103,12 +103,13 @@ internal fun JobOfflineControls(model: WorkspaceModel, job: Job) {
     }
 }
 
-private fun discardDescription(group: WorkGroup) = when (group) {
-    WorkGroup.Checklist -> "checklist changes"
-    WorkGroup.Supplies -> "supply and claim changes"
-    WorkGroup.Arrival -> "arrival"
-    WorkGroup.Departure -> "departure"
-}
+@Composable
+private fun discardDescription(group: WorkGroup) = stringResource(when (group) {
+    WorkGroup.Checklist -> R.string.ui_checklist_changes
+    WorkGroup.Supplies -> R.string.ui_supply_and_claim_changes
+    WorkGroup.Arrival -> R.string.ui_arrival
+    WorkGroup.Departure -> R.string.ui_departure
+})
 
 @Composable
 internal fun JobSuppliesScreen(model: WorkspaceModel, job: Job) {
@@ -289,7 +290,7 @@ private fun ClaimRecord(
             val storage = item.storageLocation.takeIf(String::isNotBlank)?.let { " · $it" }.orEmpty()
             Text("${item.quantity} × ${item.name}$storage")
             if (tracked) {
-                val purchasedText = if (purchased.quantity(index) > 0) " · ${systemLabel("Purchased")} ${purchased.quantity(index)}" else ""
+                val purchasedText = if (purchased.quantity(index) > 0) " · ${stringResource(R.string.ui_purchased)} ${purchased.quantity(index)}" else ""
                 Text("${systemLabel("Picked")} ${picked.quantity(index)}$purchasedText · ${systemLabel("Delivered")} ${delivered.quantity(index)}")
             }
         }
@@ -330,7 +331,7 @@ private fun ClaimRecord(
         if (reimbursement != null) {
             val paid = reimbursement.cleanString("paidAt")
             val reviewed = reimbursement.cleanString("reviewedAt").isNotEmpty()
-            val status = if (paid.isNotEmpty()) "${systemLabel("Repaid")} ${scheduleDate(paid)}"
+            val status = if (paid.isNotEmpty()) "${stringResource(R.string.ui_repaid)} ${scheduleDate(paid)}"
                 else systemLabel(if (reviewed) "Awaiting repayment" else "Receipt awaiting review")
             Text("${reimbursement.getString("amount")} ${reimbursement.getString("currency")} · $status")
             ClaimPhoto(model, reimbursement.cleanString("receiptId"), "View receipt photo")

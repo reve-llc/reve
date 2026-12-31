@@ -72,8 +72,13 @@ internal fun ChatInbox(model: WorkspaceModel) {
     val threads = model.conversations ?: return
     if (threads.isEmpty()) Text(stringResource(R.string.ui_open_a_property_or_job_to_start_a_conversation))
     threads.forEach { thread ->
-        val subtitle = if (thread.jobId == null) "Property chat" else "Job chat · ${thread.propertyName}"
-        val unread = if (thread.unreadCount > 0) " · ${thread.unreadCount} unread" else ""
+        val subtitle = if (thread.jobId == null) stringResource(R.string.ui_property_chat)
+            else stringResource(R.string.ui_job_chat, thread.propertyName)
+        val unread = if (thread.unreadCount > 0) {
+            val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+            val count = java.text.NumberFormat.getIntegerInstance(locale).format(thread.unreadCount)
+            " · ${stringResource(R.string.ui_unread)} ($count)"
+        } else ""
         RecordRow(thread.subject, subtitle + unread) { model.open(Page.ChatThread(thread.id), rememberCurrent = true) }
     }
 }
@@ -184,5 +189,18 @@ private fun RefreshChat(model: WorkspaceModel) {
 @Composable
 private fun ReferenceButton(model: WorkspaceModel, reference: ChatReference, modifier: Modifier = Modifier) {
     val destination = reference.destination() ?: return
-    TextButton(onClick = { model.open(destination, rememberCurrent = true) }, modifier) { Text(reference.label) }
+    // Job titles and the category before the spending suffix belong to the author.
+    val label = when (reference.kind) {
+        "claim" -> when (reference.label) {
+            "Supplies claim" -> stringResource(R.string.ui_supply_claim)
+            "Service claim" -> stringResource(R.string.ui_service_claim)
+            else -> reference.label
+        }
+        "income" -> stringResource(R.string.ui_income_receipt)
+        "spending" -> if (reference.label.endsWith(" · Spending request")) {
+            reference.label.removeSuffix("Spending request") + stringResource(R.string.ui_spending_request)
+        } else reference.label
+        else -> reference.label
+    }
+    TextButton(onClick = { model.open(destination, rememberCurrent = true) }, modifier) { Text(label) }
 }

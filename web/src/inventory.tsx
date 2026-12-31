@@ -1,4 +1,4 @@
-import { tr, labelFor } from "./i18n";
+import { tr, labelFor, locale, calendarDay } from "./i18n";
 import { useState } from "react";
 import { useApi } from "./api";
 import { RecordView } from "./records";
@@ -30,13 +30,17 @@ const labels: Record<string, string> = {
   maintenance: "Maintenance", hold: "Temporary hold",
 };
 
+function fieldLabel(key: string) {
+  return locale() === "en" ? labels[key].toLowerCase() : labelFor(labels[key]);
+}
+
 function format(key: string, value?: string) {
-  if (!value) return "Unset";
+  if (!value) return tr("Unset");
   if (key === "rate" || key === "fee") {
     const [code, amount] = value.split(" ");
-    return code + " " + (Number(amount) / 100).toFixed(2);
+    return code + " " + (Number(amount) / 100).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
-  return value === "true" ? "Yes" : value === "false" ? "No" : value;
+  return value === "true" ? tr("Yes") : value === "false" ? tr("No") : value;
 }
 
 function ProviderField({ item, mappingId, remaining, send }: {
@@ -72,7 +76,7 @@ function ProviderField({ item, mappingId, remaining, send }: {
         send(action.value, { ...identity, id: pending ? latest : crypto.randomUUID(), value,
           listing: form.get("listing"), room: form.get("room"), evidence: form.get("evidence") });
       }}>
-        <label>{compare ? tr("Observed") : tr("Proposed")} {labels[field].toLowerCase()} {plan.currency && money && " · " + plan.currency}
+        <label>{compare ? tr("Observed") : tr("Proposed")} {fieldLabel(field)} {plan.currency && money && " · " + plan.currency}
           {money ? <input name="value" type="number" required min={field === "fee" ? 0 : 0.01} max="9999999999.99" step="0.01" /> :
             field === "minimum" ? <input name="value" type="number" required min="1" max="365" /> :
             field === "remaining" ? <input name="value" type="number" required min="0" max="1" readOnly={!compare} defaultValue={compare ? "" : remaining} /> :
@@ -87,7 +91,7 @@ function ProviderField({ item, mappingId, remaining, send }: {
           <button value={pending ? "readback" : "observe"}>{pending ? tr("Record readback") : tr("Save observation")}</button>
         </> : <>
           {item.manual && <button className="secondary" value="manual">{tr("Start manual change")}</button>}
-          {item.api && <button value="dispatch">{tr("Send")} {labels[field].toLowerCase()} {tr("via API")}</button>}
+          {item.api && <button value="dispatch">{tr("Send")} {fieldLabel(field)} {tr("via API")}</button>}
         </>}
       </form>}
     </>}
@@ -118,7 +122,7 @@ function NightControls({ initial, path, refresh, production }: { initial: Night;
     <div className="work-actions">
       {(["hold", "maintenance"] as const).map(key => <button className="secondary" key={key}
         onClick={() => send("edit", { settings: { [key]: !data.settings[key] } })}>
-        {data.settings[key] ? tr("End") + " " : tr("Add") + " "}{labels[key].toLowerCase()}
+        {data.settings[key] ? tr("End") + " " : tr("Add") + " "}{fieldLabel(key)}
       </button>)}
     </div>
     {(!production || native) && <details>
@@ -146,7 +150,7 @@ function NightControls({ initial, path, refresh, production }: { initial: Night;
           <label>{labelFor(labels[field])}<select name="value" key={field} defaultValue={value ? "yes" : "no"}>
             <option value="yes">{tr("Yes")}</option><option value="no">{tr("No")}</option>
           </select></label>}
-        <button>{tr("Save for")} {data.night}</button>
+        <button>{tr("Save for")} {calendarDay(data.night)}</button>
       </form>
     </details>}
     <div className="work-actions">
@@ -161,12 +165,12 @@ function NightControls({ initial, path, refresh, production }: { initial: Night;
         <p><strong>{labelFor(labels[f.field])} · {format(f.field, f.desired)}</strong> · {serviceName(f.status)}</p>
         {f.observed && <p>{tr("Channel value ·")} {format(f.field, f.observed)} {tr("· revision")} {f.revision} {f.at && scheduleDate(f.at)}</p>}
         {f.closure && <p><strong>{tr("Closure ·")} {serviceName(f.closure)}</strong></p>}
-        {f.reason && <p>{f.reason}</p>}
+        {f.reason && <p>{labelFor(f.reason)}</p>}
         {f.verification && <>
           <p className="error">{tr("External instant bookings are still possible. A calendar export does not confirm closure.")}</p>
           <details>
             <summary>{tr("Verify a manual closure")}</summary>
-            <p>{tr("Check the listing on the channel. Close")} {data.night} {tr("if needed and confirm it is unavailable. Keep guest details out of the reference.")}</p>
+            <p>{tr("Check the listing on the channel. Close")} {calendarDay(data.night)} {tr("if needed and confirm it is unavailable. Keep guest details out of the reference.")}</p>
             <form className="task-form" key={f.verification} onSubmit={e => {
               e.preventDefault();
               const evidence = String(new FormData(e.currentTarget).get("evidence")).trim();
@@ -177,7 +181,7 @@ function NightControls({ initial, path, refresh, production }: { initial: Night;
             </form>
           </details>
         </>}
-        {f.readReason && !["source", "free", "unsynchronized"].includes(f.status) && <p className="muted">{f.readReason}</p>}
+        {f.readReason && !["source", "free", "unsynchronized"].includes(f.status) && <p className="muted">{labelFor(f.readReason)}</p>}
         {f.decision && ["approval", "manual"].includes(f.status) && <div className="work-actions">
           <button onClick={() => send(f.status === "approval" ? "approve" : "decide", { decision: f.decision })}>
             {f.status === "approval" ? tr("Approve") : tr("Confirm decision")}
@@ -206,7 +210,7 @@ export function Inventory({ path, unit, day, refresh, production = false }: {
 }) {
   const url = path.replace(/\/reservations$/, "/inventory") + "?unitId=" + unit + "&night=" + day;
   return <section>
-    <h2>{tr("Availability and prices ·")} {day}</h2>
+    <h2>{tr("Availability and prices ·")} {calendarDay(day)}</h2>
     {production ? <p>{tr("Production · Holds affect this unit across listings. Verify each external change on its channel. Manual changes send nothing.")}</p> :
       <p>{tr("Use synthetic data. Each channel follows its own routing and approval rules.")}</p>}
     <RecordView<Night> key={url} path={url}>

@@ -160,7 +160,7 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job, guide: Walkthrough?)
         evidence.filter { it.getInt("attempt") == attempt }.forEach { item ->
             val title = steps[item.getInt("step")].title
             TextButton(onClick = { selectedEvidence = item.getString("mediaId") }) {
-                Text("${systemLabel("View")} ${systemLabel(item.getString("kind"))} · $title")
+                Text(stringResource(R.string.ui_view, systemLabel(item.getString("kind"))) + " · $title")
             }
         }
         val actions = when {
@@ -186,8 +186,10 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job, guide: Walkthrough?)
         if (earlier.isNotEmpty()) SectionHeading(stringResource(R.string.ui_evidence_from_earlier_attempts))
         earlier.forEach { item ->
             TextButton(onClick = { selectedEvidence = item.getString("mediaId") }) {
-                val suffix = if (job.task) "" else ", step ${item.getInt("step") + 1}"
-                Text("${systemLabel("View")} ${systemLabel(item.getString("kind"))} · ${systemLabel("Attempt")} ${item.getInt("attempt")}$suffix")
+                val view = stringResource(R.string.ui_view, systemLabel(item.getString("kind")))
+                val attemptLabel = stringResource(R.string.ui_attempt, item.getInt("attempt"))
+                val step = if (job.task) null else stringResource(R.string.ui_step2, item.getInt("step") + 1)
+                Text(listOfNotNull(view, attemptLabel, step).joinToString(" · "))
             }
         }
         if (history.isNotEmpty()) SectionHeading(stringResource(R.string.ui_work_history))
@@ -347,9 +349,10 @@ internal fun WalkthroughActions(model: WorkspaceModel, guide: Walkthrough) {
                 else -> Button(enabled = !model.busy, modifier = Modifier.weight(1f),
                     onClick = { model.submitWork("step", guide.index) }) { Text(systemLabel(guide.completeLabel)) }
             }
+            val optionsLabel = stringResource(R.string.ui_job_options)
             if (model.work != null) IconButton(
                 onClick = { guide.options = true },
-                modifier = Modifier.semantics { contentDescription = "Job options" }
+                modifier = Modifier.semantics { contentDescription = optionsLabel }
             ) { PhoneIcon(R.drawable.workspace_more, 24, MaterialTheme.colorScheme.primary) }
         }
     }
@@ -360,7 +363,7 @@ private fun WorkerStop(guide: Walkthrough, step: ChecklistStep) {
     if (guide.task) {
         if (step.instructions.isNotBlank()) Text(step.instructions)
         Text(stringResource(R.string.ui_photo_or_video_evidence_is_optional), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (guide.captured.isNotEmpty()) Text(stringResource(R.string.ui_captured, guide.captured.joinToString()))
+        if (guide.captured.isNotEmpty()) Text(stringResource(R.string.ui_captured, guide.captured.map { systemLabel(it) }.joinToString()))
         if (guide.kind == null) {
             listOf("photo", "video").filterNot { it in guide.captured }.forEach { kind ->
                 OutlinedButton(onClick = { guide.chooseExtra(kind) }) { Text(stringResource(R.string.ui_add, systemLabel(kind))) }
@@ -374,7 +377,7 @@ private fun WorkerStop(guide: Walkthrough, step: ChecklistStep) {
     if (step.preEntry) Text(stringResource(R.string.ui_before_entry), color = LocalPhoneColors.current.blocked)
     Detail(stringResource(R.string.ui_where_to_stand), guide.position)
     if (step.instructions.isNotBlank()) Text(step.instructions)
-    if (guide.captured.isNotEmpty()) Text(stringResource(R.string.ui_captured, guide.captured.joinToString()))
+    if (guide.captured.isNotEmpty()) Text(stringResource(R.string.ui_captured, guide.captured.map { systemLabel(it) }.joinToString()))
     val kind = guide.kind
     if (kind != null) key(kind) {
         val file = guide.example
@@ -406,7 +409,7 @@ private fun ReferenceEditor(model: WorkspaceModel, jobId: String, steps: List<Ch
     var positions by rememberSaveable(jobId) { mutableStateOf(steps.mapIndexed { i, step -> reference?.optJSONArray("positions")?.optString(i).orEmpty().ifBlank { step.position } }) }
     Text(stringResource(R.string.ui_workers_assigned_this_property_and_checklist_will_see_the_last_ph))
     steps.forEachIndexed { index, step ->
-        NotesField("${index + 1}. ${step.title} · Where to stand", positions[index]) { text ->
+        NotesField("${index + 1}. ${step.title} · ${stringResource(R.string.ui_where_to_stand)}", positions[index]) { text ->
             positions = positions.toMutableList().apply { set(index, text.take(300)) }
         }
     }

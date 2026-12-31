@@ -2,7 +2,7 @@ import { tr, labelFor, locale } from "./i18n";
 import { useState } from "react";
 import { useApi } from "./api";
 import { RecordView } from "./records";
-import { useSave } from "./scheduling";
+import { bookingDate, useSave } from "./scheduling";
 
 type Calendar = {
   mapping: string; title: string; unit: string; configured: boolean; enabled: boolean; exporting: boolean;
@@ -34,17 +34,17 @@ export function BookingCalendars({ connection }: { connection: string }) {
       {!calendars.length && <p>{tr("Confirm a listing and unit to start sharing dates.")}</p>}
       {calendars.map(c => <div key={c.mapping} className="task-form">
         <h3>{c.title} · {c.unit}</h3>
-        <p><strong>{tr("Feed ·")} {{ pending: "Waiting for a check", paused: "Imports off", current: "Current", incomplete: "Incomplete", inconsistent: "Inconsistent", stale: "Stale" }[c.health]}</strong><br/>
+        <p><strong>{tr("Feed ·")} {labelFor({ pending: "Waiting for a check", paused: "Imports off", current: "Current", incomplete: "Incomplete", inconsistent: "Inconsistent", stale: "Stale" }[c.health])}</strong><br/>
           {tr("Last check ·")} {c.lastFetch ? new Date(c.lastFetch).toLocaleString(locale()) : tr("Never")}<br/>
           {tr("Last valid import ·")} {c.lastSuccess ? new Date(c.lastSuccess).toLocaleString(locale()) : tr("Never")}
-          {c.lastFetch && <><br/>{tr("Last check covered ·")} {c.coverageStart} {tr("to")} {c.coverageEnd}</>}
+          {c.lastFetch && <><br/>{tr("Last check covered ·")} {bookingDate(c.coverageStart)} {tr("to")} {bookingDate(c.coverageEnd)}</>}
           {c.enabled && c.next && <><br/>{tr("Next check ·")} {new Date(c.next).toLocaleString(locale())}</>}</p>
-        {c.problem && !c.review.some(f => f.message === c.problem) && <p className="error" role="alert">{c.problem}</p>}
+        {c.problem && !c.review.some(f => f.message === c.problem) && <p className="error" role="alert">{labelFor(c.problem)}</p>}
         {c.review.length > 0 && <div role="alert">
           <strong className="error">{tr("Unit needs review")}</strong>
           <p>{tr("Keep disputed nights closed until you verify them with the channel and reconcile the records.")}</p>
           <ul>{c.review.map(f => <li key={f.reason + f.arrival + f.departure}>
-            {f.arrival && <strong>{f.arrival} {tr("to")} {f.departure} · </strong>}{f.message}
+            {f.arrival && <strong>{bookingDate(f.arrival)} {tr("to")} {bookingDate(f.departure)} · </strong>}{labelFor(f.message)}
           </li>)}</ul>
         </div>}
         {!c.configured && <p>{tr("To import dates, have the operator configure an authorized iCal feed for mapping")} <code style={{ overflowWrap: "anywhere" }}>{c.mapping}</code>.</p>}
@@ -65,7 +65,7 @@ export function BookingCalendars({ connection }: { connection: string }) {
         </label>}
         <strong>{tr("Occupied nights")}</strong>
         {!c.blocks.length && <p>{tr("No blocks or stays recorded.")}</p>}
-        {c.blocks.map((b, i) => <p key={i}>{b.source} · {b.arrival} {tr("to")} {b.departure}
+        {c.blocks.map((b, i) => <p key={i}>{labelFor(b.source)} · {bookingDate(b.arrival)} {tr("to")} {bookingDate(b.departure)}
           {b.conflict && <strong className="error"> {tr("· Overlap — review both sources")}</strong>}</p>)}
       </div>)}
     </>}</RecordView>

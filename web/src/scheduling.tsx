@@ -1,4 +1,4 @@
-import { tr, labelFor, locale } from "./i18n";
+import { tr, labelFor, locale, calendarDay } from "./i18n";
 import { useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useApi, type ChecklistStep, type EvidenceKind, type FulfillmentPolicy, type ChecklistVersion, type Job, type Property, type PropertyChecklistSettings, type PropertyWorker } from "./api";
@@ -9,6 +9,16 @@ const dateTime = () => new Intl.DateTimeFormat(locale(), {
   dateStyle: "medium", timeStyle: "short",
 });
 
+// Keep the workspace’s ISO convention for English booking records.
+export function bookingDate(value: string) {
+  return locale() === "en" ? value : calendarDay(value);
+}
+
+// These are wall-clock times at the property, independent of the device time zone.
+export function localTime(value: string) {
+  return new Date("2000-01-01T" + value + "Z").toLocaleTimeString(locale(), { timeZone: "UTC", timeStyle: "short" });
+}
+
 export function scheduleDate(value: string) {
   return dateTime().format(new Date(value));
 }
@@ -16,7 +26,9 @@ export function scheduleDate(value: string) {
 export function serviceName(value: string) {
   if (value === "guest_checkin") return labelFor("Guest check-in");
   const words = value.replaceAll("_", " ");
-  return labelFor(words.charAt(0).toUpperCase() + words.slice(1));
+  const caption = words.charAt(0).toUpperCase() + words.slice(1);
+  const translated = labelFor(value);
+  return translated === value ? caption : translated;
 }
 
 export function useSave() {

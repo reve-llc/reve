@@ -19,6 +19,10 @@ import org.json.JSONObject
 
 internal data class ApprovalRule(val id: String, val currency: String, val category: String, val limit: String)
 
+@Composable
+internal fun approvalScope(category: String): String = if (category.isEmpty()) stringResource(R.string.ui_general_limit)
+    else stringResource(R.string.ui_category_rule) + " · " + category
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ApprovalRulesScreen(model: WorkspaceModel) {
@@ -47,7 +51,7 @@ internal fun ApprovalRulesScreen(model: WorkspaceModel) {
     }
 
     model.approvalRules.forEach { rule ->
-        val label = if (rule.category.isEmpty()) "General limit" else "${rule.category} category"
+        val label = approvalScope(rule.category)
         Detail(label, stringResource(R.string.ui_below, rule.limit, rule.currency))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(enabled = !model.busy, onClick = { edit(rule) }) { Text(stringResource(R.string.ui_edit_rule)) }
@@ -63,7 +67,7 @@ internal fun ApprovalRulesScreen(model: WorkspaceModel) {
         Field(stringResource(R.string.ui_currency_code), currency, { currency = it.uppercase().take(3) })
         if (byCategory) Field(stringResource(R.string.ui_category), category, { category = it.take(80) })
     } else {
-        Detail(stringResource(R.string.ui_rule_type), label(byCategory))
+        Detail(stringResource(R.string.ui_rule_type), systemLabel(label(byCategory)))
         Detail(stringResource(R.string.ui_currency_code), currency)
         if (byCategory) Detail(stringResource(R.string.ui_category), category)
     }

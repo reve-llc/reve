@@ -47,7 +47,7 @@ internal fun NotificationInbox(model: WorkspaceModel) {
     AndroidPushControl(model)
     if (!model.busy && model.error == null && model.notifications.isEmpty()) Text(stringResource(R.string.ui_no_notifications_yet))
     model.notifications.forEach { item ->
-        val unread = if (item.read) "" else " · Unread"
+        val unread = if (item.read) "" else " · ${stringResource(R.string.ui_unread)}"
         RecordRow(systemLabel(item.title), "${item.propertyName} · ${scheduleDate(item.createdAt)}$unread") {
             model.open(Page.NotificationTarget(item.id), rememberCurrent = true)
         }

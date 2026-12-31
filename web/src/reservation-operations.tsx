@@ -1,9 +1,9 @@
-import { tr, labelFor } from "./i18n";
+import { tr, labelFor, locale } from "./i18n";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useApi, type ChecklistVersion, type Role } from "./api";
 import { RecordView } from "./records";
-import { scheduleDate, serviceName, useSave } from "./scheduling";
+import { bookingDate, localTime, scheduleDate, serviceName, useSave } from "./scheduling";
 
 type Person = { id: string; name: string; role: Role };
 type Rule = { workerId: string; templateId?: string; at: string; minutes: number };
@@ -17,6 +17,30 @@ type Decision = {
 };
 type View = { revision: number; zone: string; rules: Rules; decisions: Decision[]; people: Person[] };
 const times = { guest_checkin: "15:00", guest_checkout: "10:00", cleaning: "11:00", inspection: "13:00", housekeeping: "09:00" };
+
+// server/reservation_jobs.go supplies these decisions as English sentences.
+// Parse only its fixed service titles, never the title or instructions of a custom job.
+function decisionText(message: string) {
+  const match = /^(?:(Create|Move|Withdraw|Keep completed) )?(Guest check-in|Guest checkout|Turnover cleaning|Readiness inspection|Housekeeping visit (\d+))(?: · (\d{4}-\d\d-\d\d) (\d\d:\d\d))?(.*)$/.exec(message);
+  if (!match) return labelFor(message);
+  const [, action, title, visit, date, time, suffix] = match;
+  let job = visit ? tr("Housekeeping visit {{number}}", { number: Number(visit).toLocaleString(locale()) }) : labelFor(title);
+  if (date) job += " · " + bookingDate(date) + " " + localTime(time);
+  switch ((action ?? "") + suffix) {
+    case "Create": return tr("Create {{job}}", { job });
+    case "Move": return tr("Move {{job}}", { job });
+    case "Withdraw": return tr("Withdraw {{job}}", { job });
+    case "Keep completed": return tr("Keep completed {{job}}", { job });
+    case " needs a scheduled prerequisite.": return tr("{{job}} needs a scheduled prerequisite.", { job });
+    case " is required by a manually scheduled job.": return tr("{{job}} is required by a manually scheduled job.", { job });
+    case " has a manual override.": return tr("{{job}} has a manual override.", { job });
+    case " may be in progress or awaiting offline sync.": return tr("{{job}} may be in progress or awaiting offline sync.", { job });
+    case " has no matching local time on the scheduled date.": return tr("{{job}} has no matching local time on the scheduled date.", { job });
+    case " has already started.": return tr("{{job}} has already started.", { job });
+    case " has a conflicting or unavailable assignment.": return tr("{{job}} has a conflicting or unavailable assignment.", { job });
+    default: return message;
+  }
+}
 
 export function ReservationOperations({ connection, properties }: {
   connection: string; properties: { id: string; name: string }[];
@@ -125,9 +149,9 @@ function Controls({ initial, path, property, templates }: {
     {notice && <p role="status">{labelFor(notice)}</p>}
     {error && <p className="error" role="alert">{labelFor(error)}</p>}
     {view.decisions.map(d => <details key={d.event} open={["exception", "proposed"].includes(d.outcome)}>
-      <summary>{d.unit} · {d.arrival} {tr("to")} {d.departure} · {labelFor(d.kind)} · {labelFor(d.outcome)}</summary>
-      <ul>{d.changes.map((message, i) => <li key={i}>{message}</li>)}</ul>
-      {d.exceptions.map(message => <p className="error" key={message}>{message}</p>)}
+      <summary>{d.unit} · {bookingDate(d.arrival)} {tr("to")} {bookingDate(d.departure)} · {labelFor(d.kind)} · {labelFor(d.outcome)}</summary>
+      <ul>{d.changes.map((message, i) => <li key={i}>{decisionText(message)}</li>)}</ul>
+      {d.exceptions.map(message => <p className="error" key={message}>{decisionText(message)}</p>)}
       {["exception", "proposed"].includes(d.outcome) && <div className="page-actions">
         <button disabled={saving} onClick={() => change({ action: "apply", event: d.event }, "Schedule checked.")}>
           {d.outcome === "proposed" ? tr("Approve eligible changes") : tr("Retry after correction")}
@@ -147,7 +171,7 @@ export function ScheduleNotifications({ role, loading }: { role: Role; loading: 
   const destination = role === "manager" ? "properties/booking-accounts" : role === "inspector" ? "inspections" : "jobs";
   return <RecordView<ScheduleNotice[]> path="/schedule-notifications" loading={loading}>{items => <>
     {items.filter(n => !read.includes(n.id)).map(n => <div key={n.id} className="page-actions">
-      <Link to={"/workspace/" + (n.kind.startsWith("stock_") ? "stock" : destination)}>{n.propertyName} · {n.kind.startsWith("stock_") ? n.title : role === "manager" ? tr("Review scheduling decisions") : tr("Check schedule changes")} · {scheduleDate(n.createdAt)}</Link>
+      <Link to={"/workspace/" + (n.kind.startsWith("stock_") ? "stock" : destination)}>{n.propertyName} · {n.kind.startsWith("stock_") ? labelFor(n.title) : role === "manager" ? tr("Review scheduling decisions") : tr("Check schedule changes")} · {scheduleDate(n.createdAt)}</Link>
       <button className="secondary" disabled={saving} onClick={() => void save(async () => {
         await api("/notifications/" + n.id + "/read", { method: "PUT" });
         mark(previous => [...previous, n.id]);

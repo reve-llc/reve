@@ -59,7 +59,7 @@ try {
     await page.getByRole("button", {name:"Refresh Beds24"}).click();
     for (const width of [1280, 390]) {
       await page.setViewportSize({width,height:840});
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),width);
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
     await page.getByRole("button", {name:"Disable Beds24"}).click();
     await enable.waitFor();

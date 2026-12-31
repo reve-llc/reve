@@ -1,7 +1,7 @@
-import { tr, locale } from "./i18n";
+import { tr, labelFor, locale } from "./i18n";
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
-import { serviceName } from "./scheduling";
+import { bookingDate, serviceName } from "./scheduling";
 
 type Alert = {
   id: string; reason: string; channel: string; local: boolean; arrival: string; departure: string;
@@ -37,7 +37,7 @@ const actions: Record<string, [string, string]> = {
   overlap: ["Overlapping stays", "Check both stays before correcting dates."],
   dispute: ["Disputed dates", "Verify the dates with each source and import corrections."],
 };
-const when = (value: string | null) => value ? new Date(value).toLocaleString(locale()) : "Never";
+const when = (value: string | null) => value ? new Date(value).toLocaleString(locale()) : tr("Never");
 type Props = { data: Recovery; calendar: boolean; saving: boolean; send: (body: object) => void };
 
 export function BookingRecovery({ data, calendar, saving, send }: Props) {
@@ -51,7 +51,7 @@ export function BookingRecovery({ data, calendar, saving, send }: Props) {
       {u.approval ? <p role="alert" className="error"><strong>{tr("Admin approval required")}</strong> {tr("for new bookings. Keep disputed nights closed until all accounts reconcile.")}</p> :
         <p role="status"><strong>{u.recovered ? tr("Recovered ·") + " " + when(u.recovered) : tr("No active alerts")}</strong> {tr("· Configured booking policy applies.")}</p>}
       {u.channels.map(c => <div key={c.mapping}>
-        <strong>{channels[c.channel]}</strong> · {closures[c.closure]}
+        <strong>{channels[c.channel]}</strong> · {labelFor(closures[c.closure])}
         {["pending", "unsupported", "failed", "unmapped"].includes(c.closure) &&
           <p className="error">{tr("External instant bookings are still possible.")}</p>}
         {c.receipt && <p className="muted">{tr("Last closure receipt ·")} {c.receipt}</p>}
@@ -63,13 +63,13 @@ export function BookingRecovery({ data, calendar, saving, send }: Props) {
         const target = { propertyId: u.propertyId, unitId: u.id, alertId: a.id };
         const feed = a.reason === "calendar" && a.local && calendar && !a.verified;
         return <div key={a.id} className="sync-alert">
-          <strong>{a.verified && a.reason !== "comparison" ? tr("Awaiting reconciliation") : a.arrival ? tr("Urgent") : tr("Needs attention")} · {label}</strong>
+          <strong>{a.verified && a.reason !== "comparison" ? tr("Awaiting reconciliation") : a.arrival ? tr("Urgent") : tr("Needs attention")} · {labelFor(label)}</strong>
           {a.channel && <> · {channels[a.channel]}</>}
           {a.causes.map(c => <p key={c}>{c === "empty" || c === "missing" ? tr("Missing calendar booking") :
             c.split(" · ").map(v => channels[v] ?? serviceName(v)).join(" · ")}</p>)}
-          {a.arrival && <p>{a.arrival} {tr("to")} {a.departure} {tr("(checkout) ·")} <Link to={"/workspace/properties/" + u.propertyId +
+          {a.arrival && <p>{bookingDate(a.arrival)} {tr("to")} {bookingDate(a.departure)} {tr("(checkout) ·")} <Link to={"/workspace/properties/" + u.propertyId +
             "/reservations?unit=" + u.id + "&night=" + a.arrival}>{tr("Review nights and closures")}</Link></p>}
-          <p>{a.verified && a.reason !== "comparison" ? tr("Reconcile each linked account before resuming.") : help}</p>
+          <p>{a.verified && a.reason !== "comparison" ? tr("Reconcile each linked account before resuming.") : labelFor(help)}</p>
           <p className="muted">{tr("Opened")} {when(a.opened)}{a.acknowledged && " " + tr("· Acknowledged") + " " + when(a.acknowledged)}</p>
           {!a.local && <p>{tr("Choose the")} {channels[a.channel]} {tr("account to act on this alert.")}</p>}
           <div className="work-actions">
@@ -95,7 +95,7 @@ export function BookingRecovery({ data, calendar, saving, send }: Props) {
       {!data.history.length && <p>{tr("No recovery activity recorded.")}</p>}
       {data.history.map((h, index) => <p key={index}>
         <strong>{serviceName(h.action)}</strong>{h.unit && " · " + h.unit} · {h.actor} · {when(h.at)}<br/>
-        {h.before && h.before + " → "}{h.after}{h.receipt && <><br/>{tr("Reference ·")} {h.receipt}</>}
+        {h.before && labelFor(h.before) + " → "}{labelFor(h.after)}{h.receipt && <><br/>{tr("Reference ·")} {h.receipt}</>}
       </p>)}
     </details>
   </div>;

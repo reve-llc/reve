@@ -54,10 +54,10 @@ internal fun PropertyActivityScreen(model: WorkspaceModel) {
         when (entry) {
             is PropertyActivityEntry.Receipt -> {
                 val value = entry.values
-                val corrected = if (entry.version > 1) " · Corrected" else ""
+                val corrected = if (entry.version > 1) " · ${stringResource(R.string.ui_corrected)}" else ""
                 RecordRow(
                     "${value.amount} ${value.currency}",
-                    "Income received · ${receivedDate(value.receivedDate)}\n${value.reference}$corrected"
+                    "${stringResource(R.string.ui_income_received)} · ${receivedDate(value.receivedDate)}\n${value.reference}$corrected"
                 ) { model.open(Page.IncomeDetails(entry.id), rememberCurrent = true) }
             }
             is PropertyActivityEntry.CompletedService -> {
@@ -106,7 +106,7 @@ internal fun IncomeDetailsScreen(model: WorkspaceModel) {
     SectionHeading(stringResource(R.string.ui_receipt_history))
     record.history.forEachIndexed { index, revision ->
         val value = revision.values
-        val kind = if (index == 0) "Recorded" else "Corrected"
+        val kind = stringResource(if (index == 0) R.string.ui_recorded else R.string.ui_corrected)
         Detail(
             "$kind · ${revision.actor} · ${scheduleDate(revision.recordedAt)}",
             "${value.amount} ${value.currency} · ${receivedDate(value.receivedDate)} · ${value.reference}"
