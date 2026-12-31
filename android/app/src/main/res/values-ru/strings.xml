@@ -1588,12 +1588,12 @@
     <string name="ui_replaces_the_default_rules_for_this_property">"Заменяет стандартные правила в отношении этой собственности."</string>
     <string name="ui_report_a_repair">"Сообщите о ремонте"</string>
     <string name="ui_report_blocker">"Блокировщик отчетов"</string>
-    <string name="ui_report_maintenance">"Ведение отчетности"</string>
-    <string name="ui_request_correction">"Просьба о внесении исправления"</string>
+    <string name="ui_report_maintenance">"Сообщить о необходимости ремонта"</string>
+    <string name="ui_request_correction">"Запросить исправление"</string>
     <string name="ui_request_extra_service">"Запрашивать дополнительную услугу"</string>
     <string name="ui_request_rework">"Запрашиваю переработку"</string>
     <string name="ui_request_supplies">"Запрашиваемые предметы снабжения"</string>
-    <string name="ui_request_verification">"Запрос о проверке"</string>
+    <string name="ui_request_verification">"Запросить проверку"</string>
     <string name="ui_requested">"Запрошена"</string>
     <string name="ui_required">"Требуемо"</string>
     <string name="ui_required2">"%1$s · Требуемо %2$s"</string>
@@ -1849,6 +1849,7 @@
     <string name="msg_reference_walkthrough_saved">"Образец обхода сохранён."</string>
     <string name="msg_could_not_save_this_file">"Не удалось сохранить файл."</string>
     <string name="msg_sign_in_to_view_evidence">"Войдите для просмотра подтверждений."</string>
+    <string name="ui_saved_assignments_offline">"Офлайн · Сохранённые задания"</string>
     <plurals name="open_claims">
         <item quantity="zero">"%1$d открытых заявок"</item>
         <item quantity="one">"%1$d открытая заявка"</item>

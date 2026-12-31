@@ -1588,8 +1588,8 @@
     <string name="ui_replaces_the_default_rules_for_this_property">"استبدال قواعد الافتراضية لهذا الممتلكات."</string>
     <string name="ui_report_a_repair">"إبلاغ عن إصلاح"</string>
     <string name="ui_report_blocker">"تقرير الكتلة"</string>
-    <string name="ui_report_maintenance">"تقرير الصيانة"</string>
-    <string name="ui_request_correction">"طلب التصحيح"</string>
+    <string name="ui_report_maintenance">"الإبلاغ عن حاجة للصيانة"</string>
+    <string name="ui_request_correction">"طلب تصحيح"</string>
     <string name="ui_request_extra_service">"طلب خدمة إضافية"</string>
     <string name="ui_request_rework">"طلب إعادة العمل"</string>
     <string name="ui_request_supplies">"طلب المورد"</string>
@@ -1849,6 +1849,7 @@
     <string name="msg_reference_walkthrough_saved">"تم حفظ الجولة المرجعية."</string>
     <string name="msg_could_not_save_this_file">"تعذر حفظ هذا الملف."</string>
     <string name="msg_sign_in_to_view_evidence">"سجّل الدخول لعرض الأدلة."</string>
+    <string name="ui_saved_assignments_offline">"دون اتصال · عرض المهام المحفوظة"</string>
     <plurals name="open_claims">
         <item quantity="zero">"%1$d طلب مفتوح"</item>
         <item quantity="one">"%1$d طلب مفتوح"</item>

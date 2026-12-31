@@ -1588,12 +1588,12 @@
     <string name="ui_replaces_the_default_rules_for_this_property">"इस संपत्ति के लिए डिफ़ॉल्ट नियमों को बदलता है।."</string>
     <string name="ui_report_a_repair">"एक मरम्मत की रिपोर्ट"</string>
     <string name="ui_report_blocker">"रिपोर्ट ब्लॉक"</string>
-    <string name="ui_report_maintenance">"रिपोर्ट रखरखाव"</string>
-    <string name="ui_request_correction">"सुधार की मांग"</string>
+    <string name="ui_report_maintenance">"रखरखाव की ज़रूरत बताएँ"</string>
+    <string name="ui_request_correction">"सुधार का अनुरोध करें"</string>
     <string name="ui_request_extra_service">"अतिरिक्त सेवा के लिए अनुरोध"</string>
     <string name="ui_request_rework">"अनुरोध पुनर्निर्माण"</string>
     <string name="ui_request_supplies">"आपूर्ति की मांग"</string>
-    <string name="ui_request_verification">"अनुरोध की जांच"</string>
+    <string name="ui_request_verification">"सत्यापन का अनुरोध करें"</string>
     <string name="ui_requested">"मांग"</string>
     <string name="ui_required">"जरूरत"</string>
     <string name="ui_required2">"%1$s · जरूरत %2$s"</string>
@@ -1849,6 +1849,7 @@
     <string name="msg_reference_walkthrough_saved">"संदर्भ के लिए दौरा सहेजा गया।"</string>
     <string name="msg_could_not_save_this_file">"फ़ाइल सहेजी नहीं जा सकी।"</string>
     <string name="msg_sign_in_to_view_evidence">"प्रमाण देखने के लिए साइन इन करें।"</string>
+    <string name="ui_saved_assignments_offline">"ऑफ़लाइन · सहेजे गए काम दिख रहे हैं"</string>
     <plurals name="open_claims">
         <item quantity="zero">"%1$d खुले अनुरोध"</item>
         <item quantity="one">"%1$d खुला अनुरोध"</item>

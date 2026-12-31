@@ -1588,12 +1588,12 @@
     <string name="ui_replaces_the_default_rules_for_this_property">"取代本属的默认规则。."</string>
     <string name="ui_report_a_repair">"报告修复"</string>
     <string name="ui_report_blocker">"报告区块"</string>
-    <string name="ui_report_maintenance">"报告维护"</string>
-    <string name="ui_request_correction">"请求纠正"</string>
+    <string name="ui_report_maintenance">"报告维修需求"</string>
+    <string name="ui_request_correction">"要求整改"</string>
     <string name="ui_request_extra_service">"请求额外服务"</string>
     <string name="ui_request_rework">"请求重新处理"</string>
     <string name="ui_request_supplies">"要求供应"</string>
-    <string name="ui_request_verification">"请求验证"</string>
+    <string name="ui_request_verification">"请求复核"</string>
     <string name="ui_requested">"要求"</string>
     <string name="ui_required">"需要"</string>
     <string name="ui_required2">"%1$s · 需要 %2$s"</string>
@@ -1849,6 +1849,7 @@
     <string name="msg_reference_walkthrough_saved">"已保存参考流程。"</string>
     <string name="msg_could_not_save_this_file">"无法保存此文件。"</string>
     <string name="msg_sign_in_to_view_evidence">"请登录查看凭证。"</string>
+    <string name="ui_saved_assignments_offline">"离线 · 正在显示已保存的任务"</string>
     <plurals name="open_claims">
         <item quantity="zero">"%1$d 项待处理申请"</item>
         <item quantity="one">"%1$d 项待处理申请"</item>

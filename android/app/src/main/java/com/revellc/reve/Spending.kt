@@ -122,7 +122,7 @@ internal fun NewSpendingScreen(model: WorkspaceModel, target: Page.NewSpendingRe
     Field(stringResource(R.string.ui_category), category, { category = it.take(80) })
     Field(stringResource(R.string.ui_amount), amount, { amount = it.take(19) }, KeyboardType.Decimal)
     Field(stringResource(R.string.ui_currency_code), currency, { currency = it.uppercase().take(3) })
-    NotesField("Reason", reason) { reason = it.take(2000) }
+    NotesField(stringResource(R.string.ui_reason), reason) { reason = it.take(2000) }
     if (target.workerPurchase) Text(stringResource(R.string.ui_the_worker_can_buy_eligible_items_once_this_proposal_is_approved))
     NotesField(if (target.repair) "Technician quote" else "Quote (optional)", quote) { quote = it.take(2000) }
     if (target.sourceClaimId == null) {
@@ -207,7 +207,7 @@ private fun SpendingDecisionButtons(model: WorkspaceModel, requestId: String) {
         model.decideSpending(requestId, draft.put("operationId", operationId))
     }
 
-    NotesField("Decision note (optional)", note) { note = it.take(2000) }
+    NotesField(stringResource(R.string.ui_decision_note_optional), note) { note = it.take(2000) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(enabled = !model.busy, onClick = { decide("approved") }) { Text(stringResource(R.string.ui_approve_request)) }
         OutlinedButton(

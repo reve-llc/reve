@@ -1588,12 +1588,12 @@
     <string name="ui_replaces_the_default_rules_for_this_property">"Ersetzt die Standardregeln für diese Eigenschaft."</string>
     <string name="ui_report_a_repair">"Reparatur melden"</string>
     <string name="ui_report_blocker">"Blocker für Berichte"</string>
-    <string name="ui_report_maintenance">"Instandhaltung von Berichten"</string>
-    <string name="ui_request_correction">"Berichtigung beantragen"</string>
+    <string name="ui_report_maintenance">"Wartungsbedarf melden"</string>
+    <string name="ui_request_correction">"Korrektur anfordern"</string>
     <string name="ui_request_extra_service">"Fordern Sie zusätzlichen Service"</string>
     <string name="ui_request_rework">"Nachbesserung beantragen"</string>
     <string name="ui_request_supplies">"Nach Lieferungen fragen"</string>
-    <string name="ui_request_verification">"Überprüfung beantragen"</string>
+    <string name="ui_request_verification">"Prüfung anfordern"</string>
     <string name="ui_requested">"Gefordert"</string>
     <string name="ui_required">"Erforderlich"</string>
     <string name="ui_required2">"%1$s · Erforderlich %2$s"</string>
@@ -1849,6 +1849,7 @@
     <string name="msg_reference_walkthrough_saved">"Referenzrundgang gespeichert."</string>
     <string name="msg_could_not_save_this_file">"Datei konnte nicht gespeichert werden."</string>
     <string name="msg_sign_in_to_view_evidence">"Zum Anzeigen der Nachweise anmelden."</string>
+    <string name="ui_saved_assignments_offline">"Offline · Gespeicherte Aufträge"</string>
     <plurals name="open_claims">
         <item quantity="zero">"%1$d offene Anträge"</item>
         <item quantity="one">"%1$d offener Antrag"</item>

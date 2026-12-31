@@ -1588,12 +1588,12 @@
     <string name="ui_replaces_the_default_rules_for_this_property">"Repliye règleman default pou sa a."</string>
     <string name="ui_report_a_repair">"Reparasyon nan yon"</string>
     <string name="ui_report_blocker">"Yon bloke"</string>
-    <string name="ui_report_maintenance">"Reportaj nan manti"</string>
-    <string name="ui_request_correction">"Pou koreksyon"</string>
+    <string name="ui_report_maintenance">"Siyale bezwen antretyen"</string>
+    <string name="ui_request_correction">"Mande koreksyon"</string>
     <string name="ui_request_extra_service">"Pou sèvis ekstra"</string>
     <string name="ui_request_rework">"Rechèch rechèch"</string>
     <string name="ui_request_supplies">"Pou bezwen nan livrezon"</string>
-    <string name="ui_request_verification">"Pou konfirmasyon"</string>
+    <string name="ui_request_verification">"Mande verifikasyon"</string>
     <string name="ui_requested">"te mande"</string>
     <string name="ui_required">"Pou bezwen"</string>
     <string name="ui_required2">"%1$s · Pou bezwen %2$s"</string>
@@ -1849,6 +1849,7 @@
     <string name="msg_reference_walkthrough_saved">"Vizit referans lan anrejistre."</string>
     <string name="msg_could_not_save_this_file">"Nou pa t kapab anrejistre fichye sa a."</string>
     <string name="msg_sign_in_to_view_evidence">"Konekte pou wè prèv yo."</string>
+    <string name="ui_saved_assignments_offline">"San koneksyon · Travay ki anrejistre yo"</string>
     <plurals name="open_claims">
         <item quantity="zero">"%1$d demann ouvè"</item>
         <item quantity="one">"%1$d demann ouvè"</item>

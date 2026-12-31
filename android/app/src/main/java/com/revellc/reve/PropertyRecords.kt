@@ -137,7 +137,7 @@ internal fun InspectionScreen(model: WorkspaceModel) {
     val account = model.account ?: return
     if (account.role != "inspector") PhoneBack(model, Page.More)
     val data = model.records ?: return
-    if (data.optBoolean("offline")) PhoneNotice("Offline · Showing saved assignments", NoticeKind.Info)
+    if (data.optBoolean("offline")) PhoneNotice(stringResource(R.string.ui_saved_assignments_offline), NoticeKind.Info)
     val files = LocalContext.current.noBackupFilesDir
     fun pendingFile(row: JSONObject) = File(File(files, "findings-" + row.optString("actorId", account.id)), row.getString("id"))
     val assignments = data.rows("people")

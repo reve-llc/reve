@@ -1588,7 +1588,7 @@
     <string name="ui_replaces_the_default_rules_for_this_property">"이 재산에 대한 기본 규칙을 대체합니다."</string>
     <string name="ui_report_a_repair">"수리 보고서"</string>
     <string name="ui_report_blocker">"블록체인 보고서"</string>
-    <string name="ui_report_maintenance">"유지 보수 보고서"</string>
+    <string name="ui_report_maintenance">"유지보수 필요 사항 보고"</string>
     <string name="ui_request_correction">"수정 요청"</string>
     <string name="ui_request_extra_service">"추가 서비스 요청"</string>
     <string name="ui_request_rework">"재구성 요청"</string>
@@ -1849,6 +1849,7 @@
     <string name="msg_reference_walkthrough_saved">"참고 절차를 저장했습니다."</string>
     <string name="msg_could_not_save_this_file">"파일을 저장할 수 없습니다."</string>
     <string name="msg_sign_in_to_view_evidence">"증빙 자료를 보려면 로그인하세요."</string>
+    <string name="ui_saved_assignments_offline">"오프라인 · 저장된 배정 작업 표시 중"</string>
     <plurals name="open_claims">
         <item quantity="zero">"%1$d 건의 미처리 요청"</item>
         <item quantity="one">"%1$d 건의 미처리 요청"</item>

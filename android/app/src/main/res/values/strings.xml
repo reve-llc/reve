@@ -1849,6 +1849,7 @@
     <string name="msg_reference_walkthrough_saved">"Reference walkthrough saved."</string>
     <string name="msg_could_not_save_this_file">"Could not save this file."</string>
     <string name="msg_sign_in_to_view_evidence">"Sign in to view evidence."</string>
+    <string name="ui_saved_assignments_offline">"Offline · Showing saved assignments"</string>
     <plurals name="open_claims">
         <item quantity="zero">"%1$d open claims"</item>
         <item quantity="one">"%1$d open claim"</item>

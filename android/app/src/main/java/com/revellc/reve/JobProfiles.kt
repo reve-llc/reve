@@ -182,7 +182,7 @@ private fun RuleEditor(model: WorkspaceModel, profile: JobProfile, rule: JSONObj
     SectionHeading(if (existing) stringResource(R.string.ui_edit_rule2, profile.name) else stringResource(R.string.ui_new_rule, profile.name))
     Field(stringResource(R.string.ui_job_title), title, { title = it.take(120) })
     Choice(stringResource(R.string.ui_job_type), task, listOf(false, true), { if (it) "Task" else "Workflow" }, true) { task = it }
-    if (task) NotesField("Task instructions", instructions) { instructions = it.take(2000) }
+    if (task) NotesField(stringResource(R.string.ui_task_instructions), instructions) { instructions = it.take(2000) }
     else if (template == null) PhoneLink(stringResource(R.string.ui_create_a_workflow)) { model.open(Page.ChecklistTemplates, rememberCurrent = true) }
     else Choice(stringResource(R.string.ui_workflow), checkNotNull(template), model.templates, { "${serviceName(it.serviceType)} · ${it.title}" }) { template = it }
     if (service == "guest_checkin") Choice(stringResource(R.string.ui_check_in), checkin, listOf("staffed", "self"), ::serviceName, true) { checkin = it }
@@ -208,7 +208,8 @@ private fun RuleEditor(model: WorkspaceModel, profile: JobProfile, rule: JSONObj
     Text(stringResource(R.string.ui_access_starts_when_the_job_is_scheduled))
     SectionHeading(stringResource(R.string.ui_assignment))
     Choice(stringResource(R.string.ui_assign_to), assignment, assignmentModes.keys.toList(), assignmentModes::getValue, true) { assignment = it }
-    if (assignment == "worker") Choice(stringResource(R.string.ui_worker), worker, listOf(null) + model.workers, { it?.name ?: "Choose a worker" }) { worker = it }
+    val prompt = stringResource(R.string.ui_choose_a_worker)
+    if (assignment == "worker") Choice(stringResource(R.string.ui_worker), worker, listOf(null) + model.workers, { it?.name ?: prompt }) { worker = it }
     if (assignment != "unassigned") Text(stringResource(R.string.ui_without_an_eligible_worker_the_job_appears_in_needs_attention))
     val validOffset = !guest || relation == "At" || offset.toIntOrNull() in 1..525600
     if (!validOffset) Text(stringResource(R.string.ui_enter_1_to_525600_minutes))
@@ -278,8 +279,8 @@ internal fun PropertyAutomationScreen(model: WorkspaceModel) {
             key(stay.id) {
                 fun update(next: Stay) { stays = stays.map { if (it.id == stay.id) next else it } }
                 HorizontalDivider()
-                DateTimeField("Check-in", stay.checkin, { update(stay.copy(checkin = it)) }, local)
-                DateTimeField("Checkout", stay.checkout, { update(stay.copy(checkout = it)) }, local)
+                DateTimeField(stringResource(R.string.ui_check_in), stay.checkin, { update(stay.copy(checkin = it)) }, local)
+                DateTimeField(stringResource(R.string.ui_checkout), stay.checkout, { update(stay.copy(checkout = it)) }, local)
                 if (stay.checkin != null && stay.checkout != null && !stay.valid) {
                     PhoneNotice(stringResource(R.string.ui_choose_a_checkout_after_check_in), NoticeKind.Blocked)
                 }

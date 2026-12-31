@@ -169,8 +169,8 @@ private fun ChecklistStepsEditor(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.ui_step2, index + 1), fontWeight = FontWeight.SemiBold)
                 Field(stringResource(R.string.ui_step_title), step.title, { edit(step.copy(title = it.take(120))) })
-                NotesField("Where to stand and what to frame", step.position) { edit(step.copy(position = it.take(300))) }
-                NotesField("Step instructions", step.instructions) { edit(step.copy(instructions = it.take(600))) }
+                NotesField(stringResource(R.string.ui_where_to_stand_and_what_to_frame), step.position) { edit(step.copy(position = it.take(300))) }
+                NotesField(stringResource(R.string.ui_step_instructions), step.instructions) { edit(step.copy(instructions = it.take(600))) }
                 Choice(stringResource(R.string.ui_capture), step.requiredEvidence.firstOrNull() ?: "photo",
                     if (step.preEntry) listOf("photo") else listOf("photo", "video"), ::serviceName, true) { kind ->
                     edit(step.copy(requiredEvidence = listOf(kind)))
@@ -237,9 +237,9 @@ private fun PropertyInstructionsForm(
     var currency by remember { mutableStateOf(policy.currency) }
     val capped = mode == "capped_purchase"
 
-    NotesField("Property entry instructions", entry, { entry = it.take(2000) })
-    NotesField("Checklist instructions", instructions, { instructions = it.take(2000) })
-    NotesField("Recurring problem spots (one per line)", spots, { spots = it })
+    NotesField(stringResource(R.string.ui_property_entry_instructions), entry, { entry = it.take(2000) })
+    NotesField(stringResource(R.string.ui_checklist_instructions), instructions, { instructions = it.take(2000) })
+    NotesField(stringResource(R.string.ui_recurring_problem_spots_one_per_line), spots, { spots = it })
     SectionHeading(stringResource(R.string.ui_property_evidence_steps))
     ChecklistStepsEditor(evidenceSteps, minimum = 0, maximum = 32) { evidenceSteps = it }
     SectionHeading(stringResource(R.string.ui_storage_pick_list))
@@ -249,7 +249,7 @@ private fun PropertyInstructionsForm(
         { if (it == "storage_only") "Storage only" else "Storage + capped purchases" }) { mode = it }
     Field(stringResource(R.string.ui_default_storage_for_unlisted_items), storage, { storage = it.take(160) })
     if (capped) {
-        NotesField("Eligible items (one item name per line)", eligible) { eligible = it }
+        NotesField(stringResource(R.string.ui_eligible_items_one_item_name_per_line), eligible) { eligible = it }
         Field(stringResource(R.string.ui_purchase_cap_per_shortage_claim), cap, { cap = it.take(19) }, KeyboardType.Decimal)
         Field(stringResource(R.string.ui_currency_code), currency, { currency = it.uppercase().take(3) })
     }
@@ -317,7 +317,7 @@ private fun ScheduleJobForm(
     Field(stringResource(R.string.ui_job_title), title, { title = it.take(120) })
     Choice(stringResource(R.string.ui_assigned_worker), worker, workers, PropertyWorker::name) { worker = it }
     if (task) {
-        NotesField("Task instructions", instructions) { instructions = it.take(2000) }
+        NotesField(stringResource(R.string.ui_task_instructions), instructions) { instructions = it.take(2000) }
         Text(stringResource(R.string.ui_workers_can_add_a_live_photo_or_video_before_marking_the_task_don))
     } else Choice(stringResource(R.string.ui_workflow), checkNotNull(template), templates, { "${it.title}, version ${it.version}" }) { selected = it }
     if (isCheckout) {
@@ -350,13 +350,13 @@ private fun ScheduleJobForm(
     Text(stringResource(R.string.ui_times_use_your_device_time_zone, ZoneId.systemDefault().id))
     Choice(stringResource(R.string.ui_scheduling_method), relative, listOf(false, true), { if (it) "Before guest arrival" else "Manual" }, true) { relative = it }
     if (relative) {
-        DateTimeField("Guest arrival", guestArrivalAt, { guestArrivalAt = it })
+        DateTimeField(stringResource(R.string.ui_guest_arrival), guestArrivalAt, { guestArrivalAt = it })
         Field(stringResource(R.string.ui_minutes_before_guest_arrival), lead, { lead = it.filter(Char::isDigit).take(10) }, KeyboardType.Number)
     } else {
-        DateTimeField("Scheduled time", scheduledAt, { scheduledAt = it })
+        DateTimeField(stringResource(R.string.ui_scheduled_time), scheduledAt, { scheduledAt = it })
     }
-    DateTimeField("Access window start", accessStart, { accessStart = it })
-    DateTimeField("Access window end", accessEnd, { accessEnd = it })
+    DateTimeField(stringResource(R.string.ui_access_window_start), accessStart, { accessStart = it })
+    DateTimeField(stringResource(R.string.ui_access_window_end), accessEnd, { accessEnd = it })
     Button(
         enabled = !model.busy && title.isNotBlank() && validTime && accessStart != null && accessEnd != null &&
             (!isCheckout || checkoutAccess != null) && (!isCheckin || checkinMode != null),

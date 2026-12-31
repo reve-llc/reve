@@ -1588,12 +1588,12 @@
     <string name="ui_replaces_the_default_rules_for_this_property">"取代本屬的默認規則。."</string>
     <string name="ui_report_a_repair">"報告修復"</string>
     <string name="ui_report_blocker">"報告區塊"</string>
-    <string name="ui_report_maintenance">"報告維護"</string>
-    <string name="ui_request_correction">"請求糾正"</string>
+    <string name="ui_report_maintenance">"回報維修需求"</string>
+    <string name="ui_request_correction">"要求修正"</string>
     <string name="ui_request_extra_service">"請求額外服務"</string>
     <string name="ui_request_rework">"請求重新處理"</string>
     <string name="ui_request_supplies">"要求供應"</string>
-    <string name="ui_request_verification">"請求驗證"</string>
+    <string name="ui_request_verification">"請求複核"</string>
     <string name="ui_requested">"要求"</string>
     <string name="ui_required">"需要"</string>
     <string name="ui_required2">"%1$s · 需要 %2$s"</string>
@@ -1849,6 +1849,7 @@
     <string name="msg_reference_walkthrough_saved">"已儲存參考流程。"</string>
     <string name="msg_could_not_save_this_file">"無法儲存此檔案。"</string>
     <string name="msg_sign_in_to_view_evidence">"請登入查看憑證。"</string>
+    <string name="ui_saved_assignments_offline">"離線 · 正在顯示已儲存的任務"</string>
     <plurals name="open_claims">
         <item quantity="zero">"%1$d 項待處理申請"</item>
         <item quantity="one">"%1$d 項待處理申請"</item>

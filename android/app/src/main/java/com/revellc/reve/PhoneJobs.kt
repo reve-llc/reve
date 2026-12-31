@@ -195,7 +195,7 @@ internal fun JobsPage(model: WorkspaceModel, propertyName: String? = null) {
                 val claims = job.openClaims.takeIf { it > 0 }?.let { androidx.compose.ui.res.pluralStringResource(R.plurals.open_claims, it, it) }
                 PhoneJobRow(
                     job = job, time = time, status = status, showProperty = root,
-                    context = listOfNotNull("Task".takeIf { job.task }, "Automatic".takeIf { job.automatic }, "Downloaded".takeIf { job.id in downloaded }, claims).joinToString(" · "),
+                    context = listOfNotNull(stringResource(R.string.ui_task).takeIf { job.task }, stringResource(R.string.ui_automatic).takeIf { job.automatic }, stringResource(R.string.ui_downloaded).takeIf { job.id in downloaded }, claims).joinToString(" · "),
                     onOpen = {
                         val section = if (model.account?.access?.actor("worker")?.jobs?.contains(job.id) == true && job.checklist != null && job.checkinMode == null) {
                             JobSection.Checklist
@@ -343,7 +343,8 @@ private fun JobOverview(model: WorkspaceModel, job: Job, chatKind: String) {
         if (model.workers.isEmpty()) PhoneNotice(stringResource(R.string.ui_invite_a_worker_to_this_property_to_assign_the_job), NoticeKind.Blocked)
         else {
             var selected by remember { mutableStateOf<PropertyWorker?>(null) }
-            Choice(stringResource(R.string.ui_worker), selected, listOf(null) + model.workers, { it?.name ?: "Choose a worker" }) { selected = it }
+            val prompt = stringResource(R.string.ui_choose_a_worker)
+            Choice(stringResource(R.string.ui_worker), selected, listOf(null) + model.workers, { it?.name ?: prompt }) { selected = it }
             Button(enabled = !model.busy && selected != null, onClick = { selected?.let(model::assignJob) }) { Text(stringResource(R.string.ui_assign_job)) }
         }
     } else Detail(stringResource(R.string.ui_assigned_worker), job.workerName)

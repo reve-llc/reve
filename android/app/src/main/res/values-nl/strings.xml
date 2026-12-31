@@ -1588,12 +1588,12 @@
     <string name="ui_replaces_the_default_rules_for_this_property">"Vervangt de standaardregels voor deze eigenschap."</string>
     <string name="ui_report_a_repair">"Rapporteer een reparatie"</string>
     <string name="ui_report_blocker">"Verslagblokker"</string>
-    <string name="ui_report_maintenance">"Rapportering van onderhoud"</string>
-    <string name="ui_request_correction">"Verzoek om correctie"</string>
+    <string name="ui_report_maintenance">"Onderhoud melden"</string>
+    <string name="ui_request_correction">"Correctie aanvragen"</string>
     <string name="ui_request_extra_service">"Verzoek om extra service"</string>
     <string name="ui_request_rework">"Herwerken verzoeken"</string>
     <string name="ui_request_supplies">"Leveringen aanvragen"</string>
-    <string name="ui_request_verification">"Verzoek om verificatie"</string>
+    <string name="ui_request_verification">"Controle aanvragen"</string>
     <string name="ui_requested">"Verzoek"</string>
     <string name="ui_required">"Vereist"</string>
     <string name="ui_required2">"%1$s · Vereist %2$s"</string>
@@ -1849,6 +1849,7 @@
     <string name="msg_reference_walkthrough_saved">"Referentierondgang opgeslagen."</string>
     <string name="msg_could_not_save_this_file">"Opslaan van dit bestand is mislukt."</string>
     <string name="msg_sign_in_to_view_evidence">"Meld je aan om bewijs te bekijken."</string>
+    <string name="ui_saved_assignments_offline">"Offline · Opgeslagen opdrachten"</string>
     <plurals name="open_claims">
         <item quantity="zero">"%1$d open aanvragen"</item>
         <item quantity="one">"%1$d open aanvraag"</item>

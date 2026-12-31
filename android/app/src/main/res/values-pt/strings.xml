@@ -1588,12 +1588,12 @@
     <string name="ui_replaces_the_default_rules_for_this_property">"Substitui as regras padrão para esta propriedade."</string>
     <string name="ui_report_a_repair">"Reportar um reparo"</string>
     <string name="ui_report_blocker">"Bloqueador de relatórios"</string>
-    <string name="ui_report_maintenance">"Manutenção do relatório"</string>
-    <string name="ui_request_correction">"Correção do pedido"</string>
+    <string name="ui_report_maintenance">"Informar necessidade de manutenção"</string>
+    <string name="ui_request_correction">"Solicitar correção"</string>
     <string name="ui_request_extra_service">"Pedido de serviço extra"</string>
     <string name="ui_request_rework">"Pedido de retrabalho"</string>
     <string name="ui_request_supplies">"Pedido de fornecimentos"</string>
-    <string name="ui_request_verification">"Verificação do pedido"</string>
+    <string name="ui_request_verification">"Solicitar verificação"</string>
     <string name="ui_requested">"Pedidos"</string>
     <string name="ui_required">"Necessário"</string>
     <string name="ui_required2">"%1$s · Necessário %2$s"</string>
@@ -1849,6 +1849,7 @@
     <string name="msg_reference_walkthrough_saved">"Percurso de referência salvo."</string>
     <string name="msg_could_not_save_this_file">"Não foi possível salvar este arquivo."</string>
     <string name="msg_sign_in_to_view_evidence">"Entre para ver as evidências."</string>
+    <string name="ui_saved_assignments_offline">"Sem conexão · Tarefas salvas"</string>
     <plurals name="open_claims">
         <item quantity="zero">"%1$d solicitações abertas"</item>
         <item quantity="one">"%1$d solicitação aberta"</item>
