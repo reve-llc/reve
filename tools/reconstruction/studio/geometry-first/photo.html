@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Villa Jambo · Kitchen photo study</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #f6f4ef;
+      color: #262d26;
+      max-width: 1320px;
+      margin: auto;
+      padding: 20px;
+      font: 16px/1.45 system-ui;
+    }
+    h1,
+    h2 {
+      font: normal 2rem Georgia;
+      margin: 0.25em 0;
+    }
+    h2 {
+      font-size: 1.5rem;
+    }
+    header,
+    nav,
+    section {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: space-between;
+    }
+    nav {
+      gap: 4px;
+      justify-content: start;
+    }
+    small {
+      color: #515f54;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      font-size: 0.72rem;
+    }
+    button,
+    select {
+      font: inherit;
+      min-height: 42px;
+      border: 1px solid #c9c9bf;
+      background: #fffefa;
+      color: inherit;
+      border-radius: 5px;
+      padding: 6px 12px;
+      cursor: pointer;
+    }
+    button[aria-pressed="true"] {
+      background: #224c3d;
+      border-color: #224c3d;
+      color: white;
+    }
+    figure {
+      margin: 12px 0;
+      position: relative;
+      aspect-ratio: 1280/853;
+      overflow: hidden;
+      background: #dedbd4;
+    }
+    img,
+    #line,
+    #focus {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    #line {
+      width: 2px;
+      box-shadow: 0 0 2px #222;
+      background: white;
+    }
+    #focus {
+      outline: 2px solid #f7a53d;
+      box-shadow: 0 0 0 2000px #11211555;
+      pointer-events: none;
+    }
+    input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      margin: 0;
+      height: 100%;
+      width: 100%;
+      cursor: ew-resize;
+    }
+    figure:focus-within {
+      outline: 3px solid #416753;
+    }
+    #grip {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: white;
+      border-radius: 50%;
+      color: #182e24;
+      text-align: center;
+      width: 42px;
+      line-height: 42px;
+      box-shadow: 0 2px 12px #0002;
+    }
+    article {
+      border-top: 1px solid #d0cfc8;
+      flex: 1 1 180px;
+      padding-top: 12px;
+    }
+    strong {
+      display: block;
+      font-size: 1.3em;
+      font-variant-numeric: tabular-nums;
+    }
+    p {
+      max-width: 88ch;
+    }
+    select {
+      max-width: 100%;
+    }
+    summary {
+      cursor: pointer;
+      padding: 12px 0;
+    }
+    details {
+      border-top: 1px solid #d0cfc8;
+    }
+    a {
+      color: #215541;
+    }
+    td,
+    th {
+      text-align: left;
+      padding: 5px 14px 5px 0;
+    }
+    table {
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+    }
+    tr + tr {
+      border-top: 1px solid #ddd;
+    }
+    #readout {
+      min-height: 1.5em;
+    }
+    @media (max-width: 620px) {
+      body {
+        padding: 12px;
+        font-size: 14px;
+      }
+      button {
+        padding: 4px 9px;
+      }
+      article {
+        flex-basis: 40%;
+      }
+      h1 {
+        font-size: 1.75rem;
+      }
+      #grip {
+        width: 32px;
+        line-height: 32px;
+      }
+    }
+  </style>
+  <header>
+    <div>
+      <small>Villa Jambo · Independent study</small>
+      <h1>08 / Kitchen</h1>
+    </div>
+    <nav aria-label="Compare views">
+      <button id="split">Split</button><button id="photo">Photo</button
+      ><button id="new">Cycles</button><button id="old">Previous</button>
+    </nav>
+  </header>
+  <figure>
+    <img src="render.png" alt="Kitchen rendered with Cycles" id="base" />
+    <img src="1018-08.webp" alt="Original kitchen photograph" id="over" />
+    <div id="line"><span id="grip">↔</span></div>
+    <div id="focus" hidden></div>
+    <input
+      id="divider"
+      aria-label="Percentage of photograph visible"
+      type="range"
+      value="50"
+    />
+  </figure>
+  <section>
+    <span id="caption"></span
+    ><select id="region" aria-label="Highlight a measured region">
+      <option value="">Whole frame</option>
+    </select>
+  </section>
+  <p id="readout"></p>
+  <section id="metrics"></section>
+  <h2>What remains open</h2>
+  <p id="status"></p>
+  <p>
+    The passage returns, door, ceiling above the passage and daylight are
+    estimates for this camera. The curtain folds, shelf contents and appliance
+    details are approximate. The framed prints use the photographed artwork.
+    This trial leaves the shared model and earlier reviews unchanged.
+  </p>
+  <details>
+    <summary>Landmark fits in pixels</summary>
+    <table>
+      <thead>
+        <tr>
+          <th>Assembly</th>
+          <th>Previous</th>
+          <th>Trial</th>
+        </tr>
+      </thead>
+      <tbody id="fits"></tbody>
+    </table>
+  </details>
+  <details>
+    <summary>Earlier unresolved observations</summary>
+    <ul id="issues"></ul>
+  </details>
+  <p>
+    <a href="render.png" target="_blank">Full-size render</a> ·
+    <a href="comparison.json" target="_blank">Measurements and trial history</a>
+  </p>
+  <script type="module">
+    const el = (id) => document.getElementById(id);
+    const data = await (await fetch("comparison.json")).json();
+    const slider = el("divider");
+    function slide() {
+      el("over").style.clipPath = "inset(0 " + (100 - slider.value) + "% 0 0)";
+      el("line").style.left = slider.value + "%";
+    }
+    slider.oninput = slide;
+    function mode(id) {
+      document
+        .querySelectorAll("button")
+        .forEach((b) => b.setAttribute("aria-pressed", b.id === id));
+      slider.hidden = el("line").hidden = id !== "split";
+      el("base").src = id === "old" ? "after-8.webp" : "render.png";
+      if (id === "split") slide();
+      else el("over").style.clipPath = id === "photo" ? "none" : "inset(100%)";
+      el("caption").textContent = {
+        split:
+          "Drag to compare the photo on the left with Cycles on the right.",
+        photo: "Source photograph",
+        new: "Cycles · " + data.samples + " samples",
+        old: "Previous 3D preview",
+      }[id];
+    }
+    for (const b of document.querySelectorAll("button"))
+      b.onclick = () => mode(b.id);
+    mode("split");
+    const rows = data.rows
+      .filter((r) => r.box)
+      .sort((a, b) => b.after - b.before - (a.after - a.before));
+    for (const row of rows)
+      el("region").add(
+        new Option(
+          row.name +
+            " · " +
+            (row.after - row.before > 0 ? "+" : "") +
+            (row.after - row.before).toFixed(1),
+          row.number,
+        ),
+      );
+    el("region").onchange = () => {
+      const r = rows.find((v) => String(v.number) === el("region").value);
+      const box = el("focus");
+      box.hidden = !r;
+      if (r) {
+        const [x, y, w, h] = r.box;
+        Object.assign(box.style, {
+          left: x / 12.8 + "%",
+          top: y / 8.53 + "%",
+          width: w / 12.8 + "%",
+          height: h / 8.53 + "%",
+        });
+      }
+      el("readout").textContent = r
+        ? "Mean colour error in this photographed region went from " +
+          r.before.toFixed(2) +
+          " to " +
+          r.after.toFixed(2) +
+          "."
+        : "Previous preview → Cycles · Full frame at 1280 × 853";
+    };
+    el("region").onchange();
+    for (const [key, name, n] of [
+      ["mae", "RGB error ↓", 2],
+      ["ssim", "Structural similarity ↑", 3],
+      ["edge", "Edge agreement ↑", 3],
+    ]) {
+      const a = document.createElement("article"),
+        v = document.createElement("strong");
+      a.textContent = name;
+      v.textContent =
+        data.control[key].toFixed(n) + " → " + data.trial[key].toFixed(n);
+      a.append(v);
+      el("metrics").append(a);
+    }
+    const regressed = rows.filter((r) => r.after > r.before);
+    el("status").textContent =
+      regressed.length +
+      " of " +
+      rows.length +
+      " measured regions have higher colour error than before. The region menu lists the largest increases first. Regions can overlap and include shadows or other objects.";
+    for (const row of data.fit) {
+      const tr = el("fits").insertRow();
+      for (const s of [
+        row.assembly,
+        row.attempts[0].before,
+        row.accepted ? row.attempts.at(-1).after : "Held",
+      ])
+        tr.insertCell().textContent = s;
+    }
+    for (const stage of Object.values(data.deferred))
+      for (const issue of stage.pieces)
+        for (const reason of issue.reasons) {
+          const item = document.createElement("li");
+          item.textContent = reason;
+          el("issues").append(item);
+        }
+    document.body.dataset.ready = "8";
+  </script>
+</html>

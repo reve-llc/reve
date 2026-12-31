@@ -151,6 +151,25 @@ The pass tests a role-specific material, a corrected tint of that material and a
 
 The selected settings, per-view scores and geometry follow-ups are in `.work/geometry-first/object-quality/{materials,results,geometry-requests}.json`. Review each geometry request in its owning layer. The object study cannot grant approval or replace a geometry checkpoint.
 
+### Path-traced comparison for 08 / Kitchen
+
+After the object comparison, install the Blender Python module in a separate environment. The scene builder uses the existing reconstruction environment. Only the CPU renderer uses Blender.
+
+```sh
+uv venv --python 3.13 .work/real/venv
+uv pip install --python .work/real/venv/bin/python bpy==5.3.1
+npm run photo:match
+npm run studio
+```
+
+Open the [kitchen comparison](http://127.0.0.1:8087/geometry-photo/). Drag the divider, or switch among the photograph, the new render and the previous object preview. The region menu ranks increases in mean absolute RGB error first. Select a region to see its bounds. The score uses the original polygon inside those bounds, including occlusions. The full-frame scores also measure structural similarity and edge agreement within two pixels. Only identical decoded RGB values count as an exact match.
+
+The experiment copies the checked independent scene and keeps the camera, shell and openings fixed. It fits measured points in [photo-fit.yaml](properties/1018/architecture/photo-fit.yaml) against the native photograph. Each assembly gets up to five steps. A step must improve landmark error and net silhouette overlap, preserve visible marks, limit overlap loss to 0.025 against the starting scene and introduce no new reported physical errors. When a wall annotation overlaps its mounted shelf and plants, the visible wall target excludes their photographed outlines in both comparisons. They retain separate scores.
+
+Blender checks ten projected points against the survey camera before rendering. The renderer receives construction meshes, surface maps and camera data. Only the three framed prints use photographed artwork. The physically based lighting, inferred passage enclosure, curtain folds, fan support and accessory details are local estimates for this view. The placement checks use the construction primitives. Inspect the rendered details and any higher region errors separately. This study cannot approve a stage or change a previous scene.
+
+The default render uses 32 samples. Use `npm run photo:match -- --samples 8` for a draft or pass `--python PATH` to select another Blender environment. The scene, attempt log, render and measurements stay in `.work/geometry-first/photo-match/`. The viewer in `dist/geometry-photo/` includes the measurements, image fingerprints and unresolved issues from earlier layers.
+
 ### Revisions and assumptions
 
 The command `.venv/bin/python pipeline/cli.py geometry-first --rounds N` stops at a **total** of N rounds. The default is ten. Repeating the command reuses matching checkpoints and regenerates the inspection export. Independent revisions and six-object wave checkpoints live under `.work/geometry-first/NN/<input digest>/`. The shared directory contains the round 8 lock, round 9 finishes and round 10 scores. The old optimizer's resume command and checkpoint are separate.

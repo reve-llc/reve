@@ -1,0 +1,119 @@
+"""The path-tracing experiment respects previous decisions even on a rejected fit."""
+
+from copy import deepcopy
+from unittest import TestCase
+from unittest.mock import patch
+
+import numpy as np
+from photo_fit import candidates, fit_assemblies, targets
+from photo_match import compare, regions
+
+
+def fixture():
+    view = {
+        "photo": 8,
+        "pose": [0, 0, 0, 0, 0, np.pi / 2, 0],
+        "width": 200,
+        "height": 100,
+        "objects": {
+            "table": ["table", 0, 0, -2, 1, 1, 1, 0, 0],
+            "cup": ["cylinder", 0.1, 1, -2, 0.05, 0.1, 0.05, 0, 0],
+            "wall": ["panel", 0, 0, -2.56, 2, 3, 0.12, 180, 0],
+        },
+        "parents": {"cup": "table"},
+        "marks": [
+            {"number": j, "id": k, "name": k, "phase": phase, "outline": box}
+            for j, (k, phase, box) in enumerate(
+                [
+                    ("table", "furniture", [180, 80, 200, 90]),
+                    ("cup", "details", [182, 75, 185, 80]),
+                    ("wall", "shell", [120, 40, 300, 100]),
+                ]
+            )
+        ],
+    }
+    group = {
+        "root": "table",
+        "axes": ["x"],
+        "anchors": {"table": [[[0, -0.5, 0], [110, 50]]]},
+    }
+    return view, group
+
+
+def metrics(iou, wall=0.8):
+    return {i: {"iou": v, "missing": v == 0} for i, v in enumerate((iou, 0.55, wall))}
+
+
+class PhotoFit(TestCase):
+    def test_local_landmarks_and_support(self):
+        source, group = fixture()
+        snapshot = deepcopy(source)
+        trials = list(candidates(source, group))
+        objects, before, after = trials[0]
+        self.assertEqual(len(trials), 5)
+        self.assertLess(after, before)
+        self.assertAlmostEqual(objects["cup"][1] - objects["table"][1], 0.1)
+        self.assertEqual(source, snapshot)
+
+    def test_dont_count_an_annotated_plant_as_exposed_wall(self):
+        view, group = fixture()
+        masks = targets(view, {"test": group | {"mounted": "wall"}})
+        self.assertFalse((masks[0] & masks[2]).any())
+        self.assertFalse((masks[1] & masks[2]).any())
+        self.assertTrue(masks[2].any())
+        self.assertTrue((targets(view, {})[2] & masks[0]).any())
+
+    def test_reject_detached_shelf(self):
+        view, group = fixture()
+        view["objects"]["wall"][3] -= 0.07
+        with self.assertRaisesRegex(ValueError, "support"):
+            next(candidates(view, group | {"mounted": "wall", "axes": ["x", "y"]}))
+
+    def run_fixture(self, view, group, results):
+        with (
+            patch("photo_fit.yaml.safe_load", return_value={8: {"assembly": group}}),
+            patch("photo_fit.evaluate", side_effect=results),
+            patch("photo_fit.physical_errors", return_value={}),
+        ):
+            return fit_assemblies(view)
+
+    def test_five_unsafe_trials_keep_previous_state(self):
+        view, group = fixture()
+        output, log = self.run_fixture(
+            view, group, [metrics(0.5)] + [metrics(0.7, 0.76)] * 5
+        )
+        self.assertEqual(output, view)
+        self.assertEqual(len(log[0]["attempts"]), 5)
+        self.assertNotIn("accepted", log[0])
+        self.assertEqual(log[0]["attempts"][0]["lost"], [2])
+
+    def test_first_safe_step_keeps_prior_camera_and_wall(self):
+        view, group = fixture()
+        initial = deepcopy(view)
+        output, log = self.run_fixture(
+            view, group, [metrics(0.5), metrics(0.7, 0), metrics(0.62)]
+        )
+        self.assertEqual(len(log[0]["attempts"]), 2)
+        self.assertNotEqual(output, view)
+        self.assertEqual(output["pose"], view["pose"])
+        self.assertEqual(output["objects"]["wall"], view["objects"]["wall"])
+        self.assertEqual(initial, view)
+
+    def test_protected_child_cannot_follow_parent(self):
+        view, group = fixture()
+        view["marks"][1]["phase"] = "openings"
+        with self.assertRaisesRegex(ValueError, "structural"):
+            self.run_fixture(view, group, [metrics(0.5)])
+
+    def test_single_pixel_difference_is_reported_even_when_mean_rounds_to_zero(self):
+        target = np.zeros((300, 400, 3), np.uint8)
+        test = target.copy()
+        test[82, 190, 1] = 1
+        self.assertTrue(compare(target, target)["exact"])
+        self.assertFalse(compare(target, test)["exact"])
+        view, _ = fixture()
+        result = regions(view["marks"], target, target, test)
+        self.assertGreater(result[0]["after"], result[0]["before"])
+        self.assertEqual(result[1]["after"], 0)
+        with self.assertRaises(ValueError):
+            compare(target, test[:-1])

@@ -17,6 +17,7 @@
     "test:geometry-first": ".venv/bin/python -m unittest discover -s pipeline && node pipeline/geometry_browser.mjs",
     "studio": ".venv/bin/python -m http.server --directory dist --bind 127.0.0.1 8087",
     "build": ".venv/bin/python pipeline/cli.py build",
-    "test": ".venv/bin/python -m unittest discover -s pipeline && node pipeline/browser.mjs"
+    "test": ".venv/bin/python -m unittest discover -s pipeline && node pipeline/browser.mjs",
+    "photo:match": ".venv/bin/python pipeline/photo_match.py"
   }
 }
