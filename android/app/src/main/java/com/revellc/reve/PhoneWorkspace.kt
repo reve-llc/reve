@@ -141,7 +141,12 @@ internal fun WorkspaceApp(
                     model.error?.let {
                         PhoneNotice(systemLabel(it), NoticeKind.Blocked)
                     }
-                    model.status?.let { PhoneNotice(systemLabel(it), NoticeKind.Info) }
+                    model.status?.let { status ->
+                        val name = if (status.message == R.string.ui_saved_profile && status.name == "Default")
+                            stringResource(R.string.ui_default) else status.name
+                        PhoneNotice(if (name == null) stringResource(status.message)
+                            else stringResource(status.message, name), NoticeKind.Info)
+                    }
                     when {
                         account == null -> AuthForm(model, accepting = model.page == Page.AcceptInvitation)
                         guide != null -> FocusedJobScreen(model, guide.page, guide)

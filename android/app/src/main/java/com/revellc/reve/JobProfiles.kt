@@ -1,6 +1,7 @@
 package com.revellc.reve
 
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalConfiguration
 import android.app.TimePickerDialog
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.Button
@@ -36,7 +37,14 @@ private val assignmentModes = mapOf("property" to "Property worker", "worker" to
 
 private fun JSONArray.objects() = List(length()) { getJSONObject(it) }
 private fun id() = UUID.randomUUID().toString()
-private fun weekday(day: Int) = DayOfWeek.of(day).getDisplayName(TextStyle.FULL, Locale.getDefault())
+private fun weekday(day: Int, locale: Locale) = DayOfWeek.of(day).getDisplayName(TextStyle.FULL, locale)
+
+@Composable
+private fun profileLabel(): (JobProfile) -> String {
+    val default = stringResource(R.string.ui_default)
+    return { if (it.name == DEFAULT_PROFILE) default else it.name }
+}
+
 private fun localZone() = ZoneId.systemDefault().id.takeIf { it in zones } ?: "UTC"
 
 internal data class JobProfile(
@@ -49,19 +57,20 @@ internal data class JobProfile(
         .put("zone", zone).put("rules", JSONArray(rules))
 }
 
+@Composable
 private fun JSONObject.timing(): String {
     val time = optString("time")
     return when (val trigger = getString("trigger")) {
-        "daily" -> "Every day at $time"
-        "weekly" -> "Every ${weekday(getInt("day"))} at $time"
-        "monthly" -> "Day ${getInt("day")} of each month at $time"
+        "daily" -> stringResource(R.string.ui_daily_at, time)
+        "weekly" -> stringResource(R.string.ui_weekly_at, weekday(getInt("day"), LocalConfiguration.current.locales[0]), time)
+        "monthly" -> stringResource(R.string.ui_monthly_at, getInt("day"), time)
         else -> {
             val offset = optInt("offsetMinutes")
-            val event = triggers.getValue(trigger).lowercase()
+            val event = systemLabel(triggers.getValue(trigger))
             when {
-                offset < 0 -> "${-offset} min before $event"
-                offset > 0 -> "$offset min after $event"
-                else -> "At $event"
+                offset < 0 -> stringResource(R.string.ui_minutes_before, -offset, event)
+                offset > 0 -> stringResource(R.string.ui_minutes_after, offset, event)
+                else -> event
             }
         }
     }
@@ -129,7 +138,7 @@ internal fun JobProfilesScreen(model: WorkspaceModel) {
             RuleEditor(model, current, rule) { editing = null }
         } else {
             PhoneBack(model, Page.More)
-            Choice(stringResource(R.string.ui_profile), current, model.profiles.sortedBy { it.name != DEFAULT_PROFILE }, JobProfile::name) {
+            Choice(stringResource(R.string.ui_profile), current, model.profiles.sortedBy { it.name != DEFAULT_PROFILE }, profileLabel()) {
                 selected = it.name
             }
             Text(if (current.name == DEFAULT_PROFILE) stringResource(R.string.ui_applies_to_every_property_without_its_own_profile)
@@ -143,11 +152,11 @@ internal fun JobProfilesScreen(model: WorkspaceModel) {
                 if (current.rules.isEmpty()) Text(stringResource(R.string.ui_add_a_rule_to_create_jobs_during_a_stay_or_on_a_repeating_schedul))
                 current.rules.forEach { item ->
                     val who = when (item.getString("assignment")) {
-                        "worker" -> model.workers.find { it.id == item.optString("workerId") }?.name ?: "Worker unavailable"
-                        "property" -> "Property worker"
-                        else -> "Unassigned"
+                        "worker" -> model.workers.find { it.id == item.optString("workerId") }?.name ?: stringResource(R.string.ui_worker_unavailable)
+                        "property" -> stringResource(R.string.ui_property_worker)
+                        else -> stringResource(R.string.ui_unassigned)
                     }
-                    val kind = if (item.optString("kind") == "task") "Task" else "Workflow"
+                    val kind = stringResource(if (item.optString("kind") == "task") R.string.ui_task else R.string.ui_workflow)
                     RecordRow(item.getString("title"), "${item.timing()}\n$kind · $who") { editing = item }
                 }
                 Button(enabled = !model.busy && current.rules.size < 64, onClick = { editing = JSONObject() }) { Text(stringResource(R.string.ui_add_rule)) }
@@ -179,7 +188,8 @@ private fun RuleEditor(model: WorkspaceModel, profile: JobProfile, rule: JSONObj
     val service = template?.serviceType.takeUnless { task }
     val guest = trigger == "checkin" || trigger == "checkout"
     val context = LocalContext.current
-    SectionHeading(if (existing) stringResource(R.string.ui_edit_rule2, profile.name) else stringResource(R.string.ui_new_rule, profile.name))
+    val profileName = profileLabel()(profile)
+    SectionHeading(if (existing) stringResource(R.string.ui_edit_rule2, profileName) else stringResource(R.string.ui_new_rule, profileName))
     Field(stringResource(R.string.ui_job_title), title, { title = it.take(120) })
     Choice(stringResource(R.string.ui_job_type), task, listOf(false, true), { if (it) "Task" else "Workflow" }, true) { task = it }
     if (task) NotesField(stringResource(R.string.ui_task_instructions), instructions) { instructions = it.take(2000) }
@@ -192,10 +202,13 @@ private fun RuleEditor(model: WorkspaceModel, profile: JobProfile, rule: JSONObj
     Choice(stringResource(R.string.ui_trigger), trigger, triggers.keys.toList(), triggers::getValue, true) { trigger = it }
     if (guest) {
         Choice(stringResource(R.string.ui_timing), relation, listOf("Before", "At", "After"), { it }, true) { relation = it }
-        if (relation != "At") Field(stringResource(R.string.ui_minutes, relation.lowercase(), triggers.getValue(trigger).lowercase()), offset,
+        if (relation != "At") Field(stringResource(R.string.ui_minutes, systemLabel(relation), systemLabel(triggers.getValue(trigger))), offset,
             { offset = it.filter(Char::isDigit).take(6) }, KeyboardType.Number)
     } else {
-        if (trigger == "weekly") Choice(stringResource(R.string.ui_weekday), day, (1..7).toList(), ::weekday) { day = it }
+        if (trigger == "weekly") {
+            val locale = LocalConfiguration.current.locales[0]
+            Choice(stringResource(R.string.ui_weekday), day, (1..7).toList(), { weekday(it, locale) }) { day = it }
+        }
         if (trigger == "monthly") {
             Choice(stringResource(R.string.ui_day_of_month), day, (1..31).toList(), Int::toString) { day = it }
             if (day > 28) Text(stringResource(R.string.ui_shorter_months_use_their_last_day))
@@ -234,7 +247,7 @@ private fun RuleEditor(model: WorkspaceModel, profile: JobProfile, rule: JSONObj
         var confirm by remember { mutableStateOf(false) }
         TextButton(enabled = !model.busy, onClick = {
             if (confirm) model.saveProfile(profile.copy(rules = profile.rules - rule)) else confirm = true
-        }) { Text(if (confirm) stringResource(R.string.ui_confirm_removal_from, profile.name) else stringResource(R.string.ui_remove_rule)) }
+        }) { Text(if (confirm) stringResource(R.string.ui_confirm_removal_from, profileName) else stringResource(R.string.ui_remove_rule)) }
     }
 }
 
@@ -267,7 +280,7 @@ internal fun PropertyAutomationScreen(model: WorkspaceModel) {
             }
         }) }
         SectionHeading(property.name)
-        Choice(stringResource(R.string.ui_profile), profile, model.profiles, JobProfile::name) { profile = it }
+        Choice(stringResource(R.string.ui_profile), profile, model.profiles, profileLabel()) { profile = it }
         Text(if (profile.name == DEFAULT_PROFILE) stringResource(R.string.ui_uses_the_default_rules) else stringResource(R.string.ui_replaces_the_default_rules_for_this_property))
         ZoneField(zone, profile.zone) { zone = it }
         if (profile.rules.isEmpty()) {

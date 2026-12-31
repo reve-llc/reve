@@ -18,12 +18,12 @@ import { AssignJob, JobProfiles, PropertySchedule } from "./job-profiles";
 import { ChecklistTemplates, JobPlanDetails, PropertyChecklistPage, ScheduleJobPage, scheduleDate } from "./scheduling";
 
 const Finance = lazyPage("finance", () => import("./finance").then(m => m.Finance));
-const DeviceAccounts = lazyPage("device accounts", () => import("./device-invitations").then(m => m.DeviceAccounts));
+const DeviceAccounts = lazyPage("Invitation accounts", () => import("./device-invitations").then(m => m.DeviceAccounts));
 const GuestInbox = lazyPage("guest inbox", () => import("./guest-inbox").then(m => m.GuestInbox));
-const OwnerBrowser = lazyPage("booking browser", () => import("./booking-browser").then(m => m.OwnerBrowser));
+const OwnerBrowser = lazyPage("Browser authorization", () => import("./booking-browser").then(m => m.OwnerBrowser));
 const ReservationCalendar = lazyPage("reservation calendar", () => import("./reservations").then(m => m.ReservationCalendar));
 const Inspections = lazyPage("inspections", () => import("./inspections").then(m => m.Inspections));
-const ApprovalRules = lazyPage("approval rules", () => import("./approval-rules").then(m => m.ApprovalRules));
+const ApprovalRules = lazyPage("Rules", () => import("./approval-rules").then(m => m.ApprovalRules));
 const BookingAccounts = lazyPage("Booking accounts", () => import("./booking-accounts").then(m => m.BookingAccounts));
 const BookingAccounting = lazyPage("Booking accounting", () => import("./booking-accounting").then(m => m.BookingAccounting));
 const GuestCases = lazyPage("Guest cases", () => import("./guest-cases").then(m => m.GuestCases));

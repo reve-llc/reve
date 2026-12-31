@@ -121,7 +121,6 @@
     "Guests": "손님들",
     "Hide code": "숨겨진 코드",
     "Highest price": "높은 가격순",
-    "Hola Andrea, me interesa la propiedad #": "안녕하세요, 안드레아, 나는 소유에 관심이 있습니다 #",
     "House": "주택",
     "If you’re asking about a property, include its name or code.": "재산에 대해 질문하는 경우, 이름이나 코드를 포함합니다.",
     "In Reve, choose": "리브에서 선택",
@@ -204,7 +203,6 @@
     "Property response": "부동산 응답",
     "Property sales & viewings": "부동산 판매 및 시청",
     "Property type": "매물 유형",
-    "Propiedad #": "소유권 #",
     "Question or note": "질문 또는 메모",
     "Questions leave dates open. Requests hold dates for 15 minutes while the property decides. No payment is taken.": "질문은 날짜를 열어주고 요청은 15 분 동안 날짜를 유지하고 재산이 결정합니다.",
     "Quote expires": "헌금이 끝나고",
@@ -368,7 +366,8 @@
     "parking space count_many": "{{number}} 대 주차 가능",
     "parking space count_other": "{{number}} 대 주차 가능",
     "Hello Andrea, I’m interested in property": "안녕하세요 Andrea님, 관심 있는 매물 번호는 다음과 같습니다",
-    "Website inquiry": "웹사이트 문의"
+    "Website inquiry": "웹사이트 문의",
+    "Dominican Republic": "도미니카 공화국"
   },
   "workspace": {
     "% fee": "% 값",
@@ -439,7 +438,7 @@
     "Admin approval required for this unit. Instant bookings remain possible until closure is verified.": "이 단위에 대한 관리자 승인이 필요합니다. 즉시 예약은 폐쇄가 확인 될 때까지 가능합니다.",
     "After": "후에",
     "After management fees ·": "관리 수수료 후 ·",
-    "Agoda YCS": "아고다 YCS",
+    "Agoda YCS": "Agoda YCS",
     "Agoda property": "아고다 부동산",
     "Agreement": "계약",
     "Agreements": "계약",
@@ -492,8 +491,6 @@
     "Approved ·": "승인된 ·",
     "Arrival": "도착",
     "Arrivals": "도착",
-    "ArrowDown": "아로우다운",
-    "ArrowUp": "아로우프",
     "Ask about this charge": "이 부담에 대해서 물어보세요",
     "Ask the operator to approve the sender and relay for this account.": "운영자에게 보내는 사람을 승인하고 이 계정에 대한 리레를 요청하십시오.",
     "Ask the operator to approve the sender, forwarding domain and relay signing key. Then create a new forwarding address below.": "운영자에게 보내기, 전송 도메인 및 리레이 서명 키를 승인하도록 요청합니다.",
@@ -933,7 +930,7 @@
     "Details": "세부 사항",
     "Device time (": "장치 시간 (",
     "Difference": "차이점",
-    "Direct Reve ": "직접 리브 ",
+    "Direct Reve ": "Direct Reve ",
     "Direct Reve delivery": "직접 배달 리브",
     "Direct Reve requests reserve the selected production unit across channels. Use an approved unit and upload a public property photo. Payments are simulated.": "Direct Reve 요청은 채널을 통해 선택한 생산 단위를 예약합니다. 승인된 단위를 사용하고 공공 재산 사진을 업로드합니다.",
     "Direct Reve sales": "직접 판매를 반환",
@@ -1481,7 +1478,7 @@
     "Owner transfers": "소유자 송금",
     "Page": "페이지",
     "Partial refund": "부분적인 환불",
-    "Partner Central": "중앙 파트너",
+    "Partner Central": "Partner Central",
     "Pass inspection": "점검 승인",
     "Past decisions (": "과거의 결정 (",
     "Past due.": "과거의 빚.",
@@ -2329,7 +2326,6 @@
     "need review": "검토가 필요하다",
     "notes": "노트",
     "notifications to this endpoint as message/rfc822.": "이 마지막 지점에 대한 통지 메시지/rfc822로.",
-    "npm --prefix scripts/owner-browser start --": "npm --prefix scripts/owners-browser 시작 --",
     "of": "에서",
     "of 3": "3의",
     "on": "에",
@@ -2354,7 +2350,6 @@
     "quoted": "인용",
     "read": "읽기",
     "reconcile before reopening": "다시 열기 전에 조화",
-    "report.html": "보고서.html",
     "requested · Settlement": "요청 · 해결",
     "requests per hour across this Beds24 account. Provider limits may delay checks.": "이 Beds24 계정에 걸쳐 시간당 요청. 공급자 제한은 체크를 지연시킬 수 있습니다.",
     "reservations ·": "예약 ·",
@@ -2480,7 +2475,60 @@
     "Contribution": "출자",
     "Distribution": "분배",
     "Card repayment": "카드 대금 상환",
-    "Refund": "환불"
+    "Refund": "환불",
+    "Entry blocked · awaiting {{step}}": "입장 불가 · {{step}} 대기 중",
+    "Entry released · {{step}} verified": "입장 가능 · {{step}} 확인 완료",
+    "Every day at {{time}}": "매일 {{time}}",
+    "Every {{day}} at {{time}}": "매주 {{day}} {{time}}",
+    "Day {{day}} of each month at {{time}}": "매월 {{day}}일 {{time}}",
+    "{{minutes}} min after {{event}}": "{{event}} {{minutes}}분 후",
+    "{{minutes}} min before {{event}}": "{{event}} {{minutes}}분 전",
+    "Saved {{name}}. Changes apply to future jobs.": "{{name}} 저장 완료. 변경 사항은 향후 작업에 적용됩니다.",
+    "Access revoked for {{name}}.": "{{name}}의 접근 권한을 취소했습니다.",
+    "Repaid": "상환 완료",
+    "This signs out the device and cancels any existing invitation.": "이 기기에서 로그아웃되고 기존 초대가 모두 취소됩니다.",
+    "Do not post a new reply. Record only a verified response to revision {{revision}}.": "새 답글을 게시하지 마세요. 수정본 {{revision}}에 대한 확인된 답글만 기록하세요.",
+    "Reimbursement submitted": "경비 정산 신청 완료",
+    "Reimbursement reviewed": "경비 정산 검토 완료",
+    "Reimbursement paid": "경비 지급 완료",
+    "Inspection assigned": "점검 배정 완료",
+    "Agreement proposed": "계약 제안 완료",
+    "Agreement confirmed": "계약 확인 완료",
+    "Rule": "규칙",
+    "Invoice": "청구서",
+    "Reversed": "취소됨",
+    "Charge discussion": "요금 논의",
+    "Statement published": "명세서 게시 완료",
+    "Incorrect listing": "잘못된 숙소 정보",
+    "Missing amenities": "편의시설 누락",
+    "Cancellation dispute": "취소 분쟁",
+    "Payment dispute": "결제 분쟁",
+    "Damage": "파손",
+    "Missing equipment": "장비 분실",
+    "Excessive cleaning": "과도한 청소",
+    "Unauthorized guests": "허가받지 않은 투숙객",
+    "Late checkout": "늦은 퇴실",
+    "House rule violation": "숙소 이용규칙 위반",
+    "Additional services": "추가 서비스",
+    "Damage deposit": "파손 보증금",
+    "Decided": "결정 완료",
+    "Disputed": "분쟁 중",
+    "Escalated": "담당자에게 이관됨",
+    "Partial": "부분 정산",
+    "Settled": "정산 완료",
+    "No show": "미입실",
+    "Modified": "수정됨",
+    "Checked in": "체크인 완료",
+    "Checked out": "체크아웃 완료",
+    "Projected revenue": "예상 수익",
+    "Confirmed charges": "확정 요금",
+    "Earned revenue": "발생 수익",
+    "Proposed payout": "제안된 지급액",
+    "Provider payout": "제공업체 지급액",
+    "Bank receipts": "은행 입금액",
+    "Direct": "직접",
+    "Commission": "수수료",
+    "Tax": "세금"
   },
   "feedback": {
     "A Direct stay can be reviewed once after checkout.": "직접 숙박은 체크인 후 한 번 검토할 수 있습니다.",
@@ -2955,7 +3003,7 @@
     "Enter a scheduled time or a guest arrival with a positive lead time in whole minutes.": "일정 시간 또는 긍정적 인 리드 시간으로 손님 도착을 입력합니다.",
     "Enter a short synthetic reply.": "짧은 합성적인 답변을 입력합니다.",
     "Enter a shorter search.": "짧은 검색을 입력합니다.",
-    "Enter a template up to 4000 bytes. Use double braces around each variable.": "4,000 바이트까지의 템플릿을 입력하십시오. 각 변수 주위에 두 배 팔을 사용합니다.",
+    "Enter a template up to 4000 bytes. Use double braces around each variable.": "서식은 4000바이트 이내로 입력하세요. 각 변수를 이중 중괄호로 감싸세요.",
     "Enter a title up to 160 bytes.": "160 바이트까지의 제목을 입력합니다.",
     "Enter a title, a service type such as Cleaning, and 1 to 32 named steps. Choose one photo or video per step and put exterior photos first.": "제목, 청소와 같은 서비스 유형 및 1 ~ 32 단계 이름을 입력합니다.단계별 사진 또는 비디오를 선택하고 외부 사진을 먼저 넣으십시오.",
     "Enter a valid fulfillment mode, eligible item names, currency, and positive purchase cap.": "유효한 성취 모드, 적절한 항목 이름, 통화 및 긍정적 인 구매 캡을 입력합니다.",
@@ -3751,7 +3799,7 @@
         "바다 근처의 전략적 위치는 상업 개발, 비즈니스 또는 부동산 투자에 가장 매력적인 지역 중 하나인 Las Terrenas에 이상적입니다."
       ],
       "amenities": [
-        "개인 테라스"
+        "전용 테라스"
       ]
     },
     "1021": {
@@ -3768,20 +3816,20 @@
       ],
       "amenities": [
         "에어컨",
-        "어린이 놀이 공간",
-        "바베큐",
+        "어린이 놀이터",
+        "바비큐 시설",
         "보안 카메라",
-        "클럽집",
-        "아침 식사 바가 있는 부엌",
-        "가스 공급 공유",
-        "Jacuzzi",
+        "클럽하우스",
+        "아침 식사 카운터가 있는 주방",
+        "공용 가스 공급",
+        "월풀 욕조",
         "정원",
         "수영장",
-        "백업 발전기",
+        "비상 발전기",
         "도어맨",
-        "전기 문",
-        "개인 테라스",
-        "24시간 보안",
+        "전동 출입문",
+        "전용 테라스",
+        "24시간 경비",
         "바다 전망"
       ],
       "headline": "펜트하우스 Cosón"
@@ -3794,15 +3842,15 @@
         "복합체에는 지붕 수영장, 열린 전망 및 휴식을 취할 수있는 거실 공간이 있습니다."
       ],
       "amenities": [
-        "바베큐",
+        "바비큐 시설",
         "보안 카메라",
-        "아침 식사 바가 있는 부엌",
-        "가스 공급 공유",
+        "아침 식사 카운터가 있는 주방",
+        "공용 가스 공급",
         "수영장",
-        "백업 발전기",
-        "전기 문",
-        "개인 테라스",
-        "24시간 보안"
+        "비상 발전기",
+        "전동 출입문",
+        "전용 테라스",
+        "24시간 경비"
       ]
     },
     "1019": {
@@ -3814,12 +3862,12 @@
       ],
       "amenities": [
         "보안 카메라",
-        "아침 식사 바가 있는 부엌",
-        "가스 공급 공유",
+        "아침 식사 카운터가 있는 주방",
+        "공용 가스 공급",
         "수영장",
-        "전기 문",
-        "개인 테라스",
-        "24시간 보안"
+        "전동 출입문",
+        "전용 테라스",
+        "24시간 경비"
       ]
     },
     "1018": {
@@ -3830,12 +3878,12 @@
         "해변, 레스토랑, 상점 및 Las Terrenas의 모든 서비스에 즉시 접근 할 수있는 조용한 환경에서 하루 1을 즐길 준비가되어 있습니다."
       ],
       "amenities": [
-        "바베큐",
-        "아침 식사 바가 있는 부엌",
-        "전원 변환기",
+        "바비큐 시설",
+        "아침 식사 카운터가 있는 주방",
+        "전력 인버터",
         "수영장",
-        "백업 발전기",
-        "24시간 보안"
+        "비상 발전기",
+        "24시간 경비"
       ]
     },
     "1017": {
@@ -3846,14 +3894,14 @@
       ],
       "amenities": [
         "에어컨",
-        "물 탱크",
-        "아침 식사 바가 있는 부엌",
-        "짐",
+        "물탱크",
+        "아침 식사 카운터가 있는 주방",
+        "헬스장",
         "정원",
-        "패티오",
+        "안뜰",
         "수영장",
-        "전기 문",
-        "멀티 룸",
+        "전동 출입문",
+        "다목적실",
         "바다 전망"
       ]
     },
@@ -3865,13 +3913,13 @@
       ],
       "amenities": [
         "에어컨",
-        "바베큐",
-        "물 탱크",
+        "바비큐 시설",
+        "물탱크",
         "수영장",
-        "백업 발전기",
-        "전기 문",
-        "개인 테라스",
-        "24시간 보안"
+        "비상 발전기",
+        "전동 출입문",
+        "전용 테라스",
+        "24시간 경비"
       ]
     },
     "1015": {
@@ -3883,13 +3931,13 @@
       "amenities": [
         "보안 카메라",
         "정원",
-        "Parallel 주차",
+        "평행 주차 공간",
         "수영장",
-        "백업 발전기",
+        "비상 발전기",
         "도어맨",
-        "전기 문",
-        "개인 테라스",
-        "24시간 보안"
+        "전동 출입문",
+        "전용 테라스",
+        "24시간 경비"
       ]
     },
     "1014": {
@@ -3902,18 +3950,18 @@
       ],
       "amenities": [
         "에어컨",
-        "바베큐",
+        "바비큐 시설",
         "보안 카메라",
-        "물 탱크",
-        "아침 식사 바가 있는 부엌",
-        "전원 변환기",
-        "Jacuzzi",
+        "물탱크",
+        "아침 식사 카운터가 있는 주방",
+        "전력 인버터",
+        "월풀 욕조",
         "정원",
-        "패티오",
+        "안뜰",
         "수영장",
-        "전기 문",
-        "멀티 룸",
-        "개인 테라스"
+        "전동 출입문",
+        "다목적실",
+        "전용 테라스"
       ],
       "headline": "빌라 에서 La Ballena"
     },
@@ -3938,17 +3986,17 @@
         "빌라에는 장비된 부엌과 개인 주차장이 있습니다."
       ],
       "amenities": [
-        "2층 테라스",
-        "Airbnb 친화적 인",
+        "테라스가 있는 2층",
+        "Airbnb 임대 가능",
         "에어컨",
         "발코니",
-        "바베큐",
-        "물 탱크",
+        "바비큐 시설",
+        "물탱크",
         "차고",
-        "전원 변환기",
-        "애완 동물 허용",
-        "흡연 허용",
-        "24시간 보안",
+        "전력 인버터",
+        "반려동물 허용",
+        "흡연 가능",
+        "24시간 경비",
         "바다 전망"
       ]
     },
@@ -3960,7 +4008,7 @@
       ],
       "amenities": [
         "에어컨",
-        "아침 식사 바가 있는 부엌",
+        "아침 식사 카운터가 있는 주방",
         "수영장",
         "바다 전망"
       ]
@@ -3975,11 +4023,11 @@
       ],
       "amenities": [
         "에어컨",
-        "아침 식사 바가 있는 부엌",
+        "아침 식사 카운터가 있는 주방",
         "정원",
         "수영장",
-        "개인 테라스",
-        "물 탱크"
+        "전용 테라스",
+        "물탱크"
       ]
     },
     "1006": {
@@ -3990,16 +4038,16 @@
         "가족 즐거움이나 휴가 투자를위한 이상적인, Las Terrenas에서 가장 매력적인 해변 중 하나에서 몇 분 거리에 있습니다."
       ],
       "amenities": [
-        "Airbnb 친화적 인",
+        "Airbnb 임대 가능",
         "에어컨",
-        "바베큐",
+        "바비큐 시설",
         "보안 카메라",
-        "아침 식사 바가 있는 부엌",
-        "전원 변환기",
+        "아침 식사 카운터가 있는 주방",
+        "전력 인버터",
         "정원",
         "수영장",
-        "개인 테라스",
-        "24시간 보안"
+        "전용 테라스",
+        "24시간 경비"
       ]
     },
     "1005": {
@@ -4010,17 +4058,17 @@
       "amenities": [
         "에어컨",
         "보안 카메라",
-        "아침 식사 바가 있는 부엌",
-        "가스 공급 공유",
+        "아침 식사 카운터가 있는 주방",
+        "공용 가스 공급",
         "정원",
-        "부엌 장비",
-        "Parallel 주차",
+        "주방 가전",
+        "평행 주차 공간",
         "수영장",
-        "백업 발전기",
+        "비상 발전기",
         "도어맨",
-        "전기 문",
-        "개인 테라스",
-        "24시간 보안"
+        "전동 출입문",
+        "전용 테라스",
+        "24시간 경비"
       ]
     },
     "1004": {
@@ -4030,17 +4078,17 @@
       ],
       "amenities": [
         "에어컨",
-        "통합 발코니",
-        "아침 식사 바가 있는 부엌",
-        "가스 공급 공유",
+        "일체형 발코니",
+        "아침 식사 카운터가 있는 주방",
+        "공용 가스 공급",
         "정원",
-        "Parallel 주차",
+        "평행 주차 공간",
         "수영장",
-        "백업 발전기",
+        "비상 발전기",
         "도어맨",
-        "전기 문",
-        "개인 테라스",
-        "24시간 보안"
+        "전동 출입문",
+        "전용 테라스",
+        "24시간 경비"
       ]
     },
     "1003": {
@@ -4050,13 +4098,13 @@
       ],
       "amenities": [
         "에어컨",
-        "물 탱크",
-        "아침 식사 바가 있는 부엌",
+        "물탱크",
+        "아침 식사 카운터가 있는 주방",
         "정원",
-        "패티오",
+        "안뜰",
         "수영장",
-        "전기 문",
-        "개인 테라스",
+        "전동 출입문",
+        "전용 테라스",
         "바다 전망"
       ]
     },
@@ -4066,17 +4114,17 @@
         "Punta Popy, Las Terrenas, Samaná에 있는 이 2개의 침실 아파트를 찾아보세요."
       ],
       "amenities": [
-        "어린이 놀이 공간",
+        "어린이 놀이터",
         "보안 카메라",
-        "아침 식사 바가 있는 부엌",
+        "아침 식사 카운터가 있는 주방",
         "정원",
-        "Parallel 주차",
+        "평행 주차 공간",
         "수영장",
-        "백업 발전기",
-        "전기 문",
-        "게이트 커뮤니티",
-        "개인 테라스",
-        "24시간 보안"
+        "비상 발전기",
+        "전동 출입문",
+        "출입 통제 주거 단지",
+        "전용 테라스",
+        "24시간 경비"
       ]
     }
   }

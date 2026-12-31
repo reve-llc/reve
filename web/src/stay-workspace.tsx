@@ -1,4 +1,4 @@
-import { tr, labelFor } from "./i18n";
+import { tr, labelFor, calendarDay } from "./i18n";
 import { useApi } from "./api";
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -26,8 +26,17 @@ type Detail = {
 type View = { admin: boolean; stays: Stay[]; receipts?: Receipt[]; detail?: Detail };
 
 const home = "/workspace/bookings";
-const dates = (s: Dates) => s.arrival + " to " + s.departure;
-const caption = (s: Stay) => [s.unit, s.channel, s.production ? "Production" : "Demo", s.state.replaceAll("_", " "), s.guest, s.reference].filter(Boolean).join(" · ");
+const dates = (s: Dates) => calendarDay(s.arrival) + " – " + calendarDay(s.departure);
+const caption = (s: Stay) => [s.unit, s.channel, s.production ? tr("Production") : tr("Demo"), labelFor(s.state), s.guest, s.reference].filter(Boolean).join(" · ");
+
+function lineLabel(value: string) {
+  const [date, kind] = value.split(" · ");
+  if (!kind) return value;
+  const label = kind.startsWith("reversal of ")
+    ? tr("Reversal") + " · " + labelFor(kind.slice("reversal of ".length))
+    : labelFor(kind);
+  return calendarDay(date) + " · " + label;
+}
 
 function Results({ stays, receipts, admin }: View) {
   if (!stays.length) return <p role="status">{tr("No matching stays. Try a different property or date.")}</p>;
@@ -61,11 +70,11 @@ function Reservation({ stay, detail, admin }: { stay: Stay; detail: Detail; admi
     </div>
     {!detail.stages?.length && <p>{tr("No matched earnings yet. Check the booking with the Admin.")}</p>}
     {detail.stages?.map((stage, index) => <article key={index}>
-      <h2>{stage.label} · {stage.total}</h2>
+      <h2>{labelFor(stage.label)} · {stage.total}</h2>
       {stage.net && <p>{tr("After management fees ·")} <strong>{stage.net}</strong></p>}
       {stage.outstanding && <p className="error">{tr("Unmatched")} {stage.outstanding}{tr(". Check the payout and receipt.")}</p>}
       {stage.lines.map((line, i) => <p key={i}>
-        {line.label} · <strong>{line.amount}</strong>{line.reference && " · " + line.reference}
+        {lineLabel(line.label)} · <strong>{line.amount}</strong>{line.reference && " · " + line.reference}
         {line.net && <><br/>{tr("Fee")} {line.fee} {tr("· Owner allocation")} {line.net}</>}
         {detail.cases?.some(c => c.id === line.caseId) && <> · <a href={"#case-" + line.caseId}>{tr("Case decision")}</a></>}
         {line.journalId && <> · <Link to={"/workspace/finance/Accounting" + (admin ? "" : "?statement") + "#entry-" + line.journalId}>{tr("Statement entry")}</Link></>}
@@ -73,7 +82,7 @@ function Reservation({ stay, detail, admin }: { stay: Stay; detail: Detail; admi
     </article>)}
     {detail.cases?.map(c => <article key={c.id} id={"case-" + c.id}>
       <h2>{labelFor(c.category.replaceAll("_", " "))} · {labelFor(c.state)}</h2>
-      <p>{labelFor(c.remedy.replaceAll("_", " "))}{c.approved && " " + tr("· Approved") + " " + c.approved} {tr("· Settlement")} {c.settlement}</p>
+      <p>{labelFor(c.remedy.replaceAll("_", " "))}{c.approved && " " + tr("· Approved") + " " + c.approved} {tr("· Settlement")} {labelFor(c.settlement)}</p>
       <div className="page-actions">
         {admin && <Link to={"/workspace/guest-cases/" + c.id}>{tr("Review case")}</Link>}
         {c.photos?.map((photo, i) => <a key={photo.id} href={api.media("/api/v1/booking/cases/" + c.id +

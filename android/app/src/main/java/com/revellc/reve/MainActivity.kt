@@ -337,10 +337,11 @@ private fun InvitationResult(invitation: Invitation, properties: List<Property>)
                 ShareDeviceCode(invitation.token)
             }
             Text(stringResource(R.string.ui_share_this_code_privately_with_the_invited_person_it_can_be_used, expires))
+            val codeLabel = stringResource(R.string.ui_invitation_code)
             OutlinedTextField(invitation.token, onValueChange = {}, readOnly = true,
-                modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.ui_invitation_code)) })
+                modifier = Modifier.fillMaxWidth(), label = { Text(codeLabel) })
             OutlinedButton(onClick = {
-                val clip = ClipData.newPlainText("Invitation code", invitation.token)
+                val clip = ClipData.newPlainText(codeLabel, invitation.token)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     clip.description.extras = PersistableBundle().apply {
                         putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)

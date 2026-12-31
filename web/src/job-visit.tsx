@@ -43,9 +43,9 @@ export function JobVisitPanel({ jobId, initial, worker }: { jobId: string; initi
       {events.map(({ kind, title, action }) => {
         const at = visit[kind];
         return <div key={kind}>
-          <dt>{title}</dt>
+          <dt>{tr(title)}</dt>
           <dd>{at ? <time dateTime={at}>{scheduleDate(at)}</time> :
-            worker ? <button type="button" disabled={busy} onClick={() => void record(kind)}>{action}</button> :
+            worker ? <button type="button" disabled={busy} onClick={() => void record(kind)}>{tr(action)}</button> :
             tr("Not recorded")}</dd>
         </div>;
       })}

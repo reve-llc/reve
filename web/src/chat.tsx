@@ -96,7 +96,7 @@ export function ChatInbox() {
       ? <ul className="records">{threads.map((thread) => <li key={thread.id}>
         <Link to={thread.id}>
           <strong>{thread.subject}</strong>
-          <span className="muted">{thread.jobId ? `Job chat · ${thread.propertyName}` : tr("Property chat")}</span>
+          <span className="muted">{thread.jobId ? `${tr("Job chat")} · ${thread.propertyName}` : tr("Property chat")}</span>
           {thread.unreadCount > 0 && <span>{thread.unreadCount} {tr("unread")}</span>}
         </Link>
       </li>)}</ul>
@@ -283,7 +283,7 @@ function ChatThread({ thread, viewerId, initialReference, path }: {
 
   return <>
     <h1>{thread.subject}</h1>
-    <p className="chat-scope muted">{thread.jobId ? `Job chat · ${thread.propertyName}` : tr("Property chat")}</p>
+    <p className="chat-scope muted">{thread.jobId ? `${tr("Job chat")} · ${thread.propertyName}` : tr("Property chat")}</p>
     {loadError && <p className="error" role="alert">{labelFor(loadError)} {!denied &&
       <button type="button" className="secondary" onClick={() => setRefresh((value) => value + 1)}>{tr("Try again")}</button>}
     </p>}

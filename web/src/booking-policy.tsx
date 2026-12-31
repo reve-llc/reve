@@ -29,6 +29,10 @@ const labels: Record<string, string> = {
   api: "Official API", delegated_api: "Delegated API", calendar: "Calendar", email: "Email",
   native: "Direct Reve", browser: "Owner browser", channel_manager: "Mock channel manager", simulator: "Simulator",
 };
+export function methodLabel(method: string) {
+  return labelFor(labels[method] ?? method);
+}
+
 const modes: Record<string, string> = {
   manual: "Manual · Admin decides", observation: "Observation · record only",
   assisted: "Assisted · require approval", automatic: "Automatic · apply daily limit",
@@ -70,9 +74,9 @@ function ProviderAccess({ provider, operation, choices }: {
       <p>{tr("Pilot grants apply only to synthetic records. No live account, fee or payment is enabled.")}</p>
       {choices.map(c => {
         const cap = c.capabilities?.find(item => item.operation === operation);
-        return <p key={c.method}><strong>{labelFor(labels[c.method])}</strong> · {cap?.available ? tr("Granted") :
+        return <p key={c.method}><strong>{methodLabel(c.method)}</strong> · {cap?.available ? tr("Granted") :
           cap?.limitation ?? tr("Unsupported in pilot")} · {cap?.requiredGrant ?? operation}
-          {!cap?.available && <><br/>{c.restriction}</>}
+          {!cap?.available && <><br/>{labelFor(c.restriction)}</>}
         </p>;
       })}
     </details>
@@ -102,9 +106,9 @@ function Controls({ initial, path }: { initial: Policy; path: string }) {
     <p>{tr("Routine reads use free methods unless you choose a specific route. If a chosen method loses access, the action stops. No real payments are made.")}</p>
     <details><summary>{tr("Compare methods and permissions")}</summary>
       {policy.choices.map(c => <div key={c.method}>
-        <h3>{labelFor(labels[c.method])} · {c.revoked ? tr("revoked") : c.health}</h3>
-        <p>{c.method === "channel_manager" ? price(offer) : tr("No pilot fee")}. {c.restriction}</p>
-        {c.capabilities?.map(cap => <p key={cap.operation}>{cap.operation} · {cap.available ? policy.native ? tr("Granted") : tr("Pilot grant") : cap.limitation}</p>)}
+        <h3>{methodLabel(c.method)} · {c.revoked ? tr("revoked") : labelFor(c.health)}</h3>
+        <p>{c.method === "channel_manager" ? price(offer) : tr("No pilot fee")}. {labelFor(c.restriction)}</p>
+        {c.capabilities?.map(cap => <p key={cap.operation}>{cap.operation} · {cap.available ? policy.native ? tr("Granted") : tr("Pilot grant") : labelFor(cap.limitation ?? "")}</p>)}
       </div>)}
     </details>
     {!policy.native && <>
@@ -130,9 +134,9 @@ function Controls({ initial, path }: { initial: Policy; path: string }) {
     </>}
     <h3>{tr("Operations")}</h3>
     <div className="task-form"><label>{tr("Operation")}<select disabled={saving} value={operation} onChange={e => setOperation(e.target.value)}>
-      {Object.entries(policy.routes).map(([op, r]) => <option key={op} value={op}>{op} · {labels[r.effective] ?? tr("Unavailable")}</option>)}
+      {Object.entries(policy.routes).map(([op, r]) => <option key={op} value={op}>{op} · {labelFor(labels[r.effective] ?? "Unavailable")}</option>)}
     </select></label></div>
-    <p>{route.direction === "read" ? tr("Read") : tr("Write")} · {labels[route.effective] ?? route.reason}</p>
+    <p>{route.direction === "read" ? tr("Read") : tr("Write")} · {labelFor(labels[route.effective] ?? route.reason)}</p>
     {policy.provider && <ProviderAccess provider={policy.provider} operation={operation} choices={policy.choices} />}
     {!(["event.acknowledge", "connection.connect", "connection.disconnect"].includes(operation)) &&
       <Rule key={operation + policy.revision} {...{ operation, route, choices: policy.choices, saving, change }} />}
@@ -141,7 +145,8 @@ function Controls({ initial, path }: { initial: Policy; path: string }) {
       {!policy.history.length && <p>{tr("No changes yet.")}</p>}
       {policy.history.map(({ action, at, detail: d, actor }, index) => <p key={index}>
         {new Date(at).toLocaleString(locale())} · {labelFor(action.replaceAll("_", " "))}<br/>
-        {[labels[d.method ?? ""], d.operation, d.mode, d.outcome, d.revoked ? "revoked" : d.health,
+        {[d.method && methodLabel(d.method), d.operation, d.mode && labelFor(d.mode), d.outcome && labelFor(d.outcome),
+          d.revoked ? tr("revoked") : d.health && labelFor(d.health),
           d.version && d.currency && d.amount && d.basis && d.version + " · " + price(d as Offer)].filter(Boolean).join(" · ")}
         <br/>{action === "access" ? tr("Connection Admin") : tr("Admin")} {actor}
       </p>)}
@@ -162,7 +167,7 @@ function Rule({ operation, route, choices, saving, change }: {
     <label>{tr("Method")}<select name="method" defaultValue={route.method}>
       <option value="">{route.direction === "read" ? tr("Automatic · free only") : tr("No writes")}</option>
       {choices.map(c => <option key={c.method} value={c.method}
-        disabled={!c.capabilities?.some(cap => cap.operation === operation && cap.available)}>{labelFor(labels[c.method])}</option>)}
+        disabled={!c.capabilities?.some(cap => cap.operation === operation && cap.available)}>{methodLabel(c.method)}</option>)}
     </select></label>
     {route.direction === "write" && <>
       <label>{tr("Decision mode")}<select value={mode} onChange={e => setMode(e.target.value)}>
@@ -190,7 +195,7 @@ function Replies({ policy, saving, change }: { policy: Policy; saving: boolean; 
         : <button disabled={saving}>{tr("Apply saved rule")}</button>}
     </form>
     {policy.proposals.map(p => <div key={p.id}>
-      <p><strong>{labelFor(p.outcome)}</strong> · {labels[p.method] ?? tr("No route")}<br/>{p.request.body} {p.reason}</p>
+      <p><strong>{labelFor(p.outcome)}</strong> · {labelFor(labels[p.method] ?? "No route")}<br/>{p.request.body} {labelFor(p.reason)}</p>
       {(p.outcome === "manual" || p.outcome === "approval") && <div className="work-actions">
         <button disabled={saving} onClick={() => change({ action: p.outcome === "manual" ? "decide" : "approve", id: p.id }, "Decision recorded.")}>
           {p.outcome === "manual" ? tr("Send test reply") : tr("Approve test reply")}</button>

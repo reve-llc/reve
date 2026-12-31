@@ -121,7 +121,6 @@
     "Guests": "Invités",
     "Hide code": "Masquer le code",
     "Highest price": "Prix décroissant",
-    "Hola Andrea, me interesa la propiedad #": "Hola Andrea, moi interesa la propiedad #",
     "House": "Maison",
     "If you’re asking about a property, include its name or code.": "Si vous demandez à propos d'une propriété, indiquez son nom ou son code.",
     "In Reve, choose": "Dans Reve, choisissez",
@@ -204,7 +203,6 @@
     "Property response": "Réponse concernant les biens",
     "Property sales & viewings": "Ventes et visites immobilières",
     "Property type": "Type de bien",
-    "Propiedad #": "Propiedad #",
     "Question or note": "Question ou note",
     "Questions leave dates open. Requests hold dates for 15 minutes while the property decides. No payment is taken.": "Questions les dates de congé sont ouvertes. Les demandes sont maintenues pendant 15 minutes pendant que la propriété décide. Aucun paiement n'est pris.",
     "Quote expires": "La citation expire",
@@ -368,7 +366,8 @@
     "parking space count_many": "{{number}} places de parking",
     "parking space count_other": "{{number}} places de parking",
     "Hello Andrea, I’m interested in property": "Bonjour Andrea, le bien qui m’intéresse porte le numéro",
-    "Website inquiry": "Demande depuis le site web"
+    "Website inquiry": "Demande depuis le site web",
+    "Dominican Republic": "République dominicaine"
   },
   "workspace": {
     "% fee": "% Taxe",
@@ -492,8 +491,6 @@
     "Approved ·": "Approuvé ·",
     "Arrival": "Arrivée",
     "Arrivals": "Arrivées",
-    "ArrowDown": "ArrowDown",
-    "ArrowUp": "ArrowUp",
     "Ask about this charge": "Demande pour cette charge",
     "Ask the operator to approve the sender and relay for this account.": "Demandez à l'opérateur d'approuver l'expéditeur et de relayer pour ce compte.",
     "Ask the operator to approve the sender, forwarding domain and relay signing key. Then create a new forwarding address below.": "Demandez à l'opérateur d'approuver l'expéditeur, le domaine de transfert et la clé de signature de relais. Créez ensuite une nouvelle adresse de transfert ci-dessous.",
@@ -620,7 +617,7 @@
     "Cancelled": "Annulé",
     "Cannot capture this ": "Je ne peux pas capturer ça ",
     "Capture": "Capture",
-    "Captured ·": "Captured ·",
+    "Captured ·": "Enregistré ·",
     "Case decision": "Décision de la Cour",
     "Case decisions and original inspection or claim links appear in the case history.": "Les décisions de cas et les liens originaux d'inspection ou de réclamation apparaissent dans l'historique du cas.",
     "Case history": "Historique de l'affaire",
@@ -1303,10 +1300,10 @@
     "Mock channel manager": "Gestionnaire de canaux Mock",
     "Mock payment approval revoked.": "L'approbation de paiement de masse est révoquée.",
     "Mock terms approved for this property and connection.": "Mock conditions approuvées pour ce bien et la connexion.",
-    "Mock ·": "Mock ·",
-    "Mock · ": "Mock · ",
+    "Mock ·": "Simulation ·",
+    "Mock · ": "Simulation · ",
     "Mode": "Mode",
-    "Mon": "Mon",
+    "Mon": "Lun",
     "Monday": "Lundi",
     "Month": "Mois",
     "Monthly": "Mensuel",
@@ -1481,7 +1478,7 @@
     "Owner transfers": "Transferts du propriétaire",
     "Page": "Page",
     "Partial refund": "Remboursement partiel",
-    "Partner Central": "Partenaire Central",
+    "Partner Central": "Partner Central",
     "Pass inspection": "Valider l’inspection",
     "Past decisions (": "Décisions antérieures (",
     "Past due.": "C'est du passé.",
@@ -1874,7 +1871,7 @@
     "Sample guest reply": "Exemple de réponse de l'invité",
     "Sample replies ·": "Exemples de réponses ·",
     "Sample reply": "Exemple de réponse",
-    "Sat": "Sat",
+    "Sat": "Sam",
     "Saturday": "Samedi",
     "Save": "Enregistrer",
     "Save case update": "Enregistrer la mise à jour des cas",
@@ -1984,7 +1981,7 @@
     "Simulated ·": "Simulé ·",
     "Simulated · ": "Simulé · ",
     "Simulation": "Simulation",
-    "Simulator": "Simulator",
+    "Simulator": "Simulateur",
     "Simulator access updated.": "L'accès au simulateur est mis à jour.",
     "Something went wrong. Try again.": "Quelque chose s'est mal passé.",
     "Source": "Source",
@@ -2004,7 +2001,7 @@
     "Staffed": "Effectifs",
     "Staffed check-in": "Enregistrement du personnel",
     "Stage": "Étape",
-    "Stale": "Stale",
+    "Stale": "Obsolète",
     "Stand facing the area named in this step. Step back until the whole area fits in view.": "Reculez jusqu'à ce que toute la zone soit en vue.",
     "Standards": "Normes",
     "Start a direct request on the": "Démarrer une demande directe sur le",
@@ -2329,7 +2326,6 @@
     "need review": "nécessité d ' une révision",
     "notes": "Remarques",
     "notifications to this endpoint as message/rfc822.": "les notifications de ce paramètre comme message/rfc822.",
-    "npm --prefix scripts/owner-browser start --": "npm --prefix scripts/owner-browser start --",
     "of": "des",
     "of 3": "de 3",
     "on": "le",
@@ -2354,7 +2350,6 @@
     "quoted": "cité",
     "read": "lire",
     "reconcile before reopening": "réconciliation avant la réouverture",
-    "report.html": "Rapport.html",
     "requested · Settlement": "demandé · Règlement",
     "requests per hour across this Beds24 account. Provider limits may delay checks.": "demandes par heure sur ce compte Beds24. Limites des fournisseurs peuvent retarder les vérifications.",
     "reservations ·": "réserves ·",
@@ -2480,7 +2475,60 @@
     "Contribution": "Apport",
     "Distribution": "Distribution",
     "Card repayment": "Remboursement de carte",
-    "Refund": "Restitution"
+    "Refund": "Restitution",
+    "Entry blocked · awaiting {{step}}": "Accès bloqué · en attente de {{step}}",
+    "Entry released · {{step}} verified": "Accès autorisé · vérification effectuée : {{step}}",
+    "Every day at {{time}}": "Tous les jours à {{time}}",
+    "Every {{day}} at {{time}}": "Chaque {{day}} à {{time}}",
+    "Day {{day}} of each month at {{time}}": "Le {{day}} de chaque mois à {{time}}",
+    "{{minutes}} min after {{event}}": "{{minutes}} min après {{event}}",
+    "{{minutes}} min before {{event}}": "{{minutes}} min avant {{event}}",
+    "Saved {{name}}. Changes apply to future jobs.": "Profil {{name}} enregistré. Les modifications s’appliqueront aux prochaines missions.",
+    "Access revoked for {{name}}.": "Accès révoqué pour {{name}}.",
+    "Repaid": "Remboursé",
+    "This signs out the device and cancels any existing invitation.": "L’appareil sera déconnecté et toute invitation en cours sera annulée.",
+    "Do not post a new reply. Record only a verified response to revision {{revision}}.": "Ne publiez pas de nouvelle réponse. Enregistrez uniquement une réponse vérifiée à la révision {{revision}}.",
+    "Reimbursement submitted": "Demande de remboursement envoyée",
+    "Reimbursement reviewed": "Remboursement vérifié",
+    "Reimbursement paid": "Remboursement effectué",
+    "Inspection assigned": "Inspection attribuée",
+    "Agreement proposed": "Accord proposé",
+    "Agreement confirmed": "Accord confirmé",
+    "Rule": "Règle",
+    "Invoice": "Facture",
+    "Reversed": "Écriture contrepassée",
+    "Charge discussion": "Discussion sur les frais",
+    "Statement published": "Relevé publié",
+    "Incorrect listing": "Annonce inexacte",
+    "Missing amenities": "Équipements manquants",
+    "Cancellation dispute": "Contestation d’annulation",
+    "Payment dispute": "Litige de paiement",
+    "Damage": "Dégâts",
+    "Missing equipment": "Matériel manquant",
+    "Excessive cleaning": "Nettoyage excessif",
+    "Unauthorized guests": "Voyageurs non autorisés",
+    "Late checkout": "Départ tardif",
+    "House rule violation": "Non-respect du règlement",
+    "Additional services": "Services supplémentaires",
+    "Damage deposit": "Dépôt de garantie",
+    "Decided": "Décision prise",
+    "Disputed": "Contesté",
+    "Escalated": "Transmis au responsable",
+    "Partial": "Partiel",
+    "Settled": "Réglé",
+    "No show": "Non-présentation",
+    "Modified": "Modifié",
+    "Checked in": "Arrivée enregistrée",
+    "Checked out": "Départ enregistré",
+    "Projected revenue": "Revenus prévisionnels",
+    "Confirmed charges": "Frais confirmés",
+    "Earned revenue": "Revenus acquis",
+    "Proposed payout": "Versement proposé",
+    "Provider payout": "Versement du prestataire",
+    "Bank receipts": "Encaissements bancaires",
+    "Direct": "En direct",
+    "Commission": "Commission",
+    "Tax": "Taxe"
   },
   "feedback": {
     "A Direct stay can be reviewed once after checkout.": "Un séjour direct peut être revu une fois après la caisse.",
@@ -3770,18 +3818,18 @@
         "Climatisation",
         "Aire de jeux pour enfants",
         "Barbecue",
-        "Caméras de sécurité",
-        "Clubhouse",
-        "Cuisine avec bar petit déjeuner",
-        "Approvisionnement en gaz partagé",
-        "Jacuzzi",
+        "Caméras de surveillance",
+        "Pavillon communautaire",
+        "Cuisine avec comptoir repas",
+        "Alimentation en gaz collective",
+        "Bain à remous",
         "Jardin",
-        "Pool",
-        "Générateur de sauvegarde",
-        "Porte-portes",
+        "Piscine",
+        "Groupe électrogène de secours",
+        "Portier",
         "Portail électrique",
         "Terrasse privée",
-        "Sécurité 24 heures sur 24",
+        "Sécurité 24 h/24",
         "Vue sur la mer"
       ],
       "headline": "Penthouse en Cosón"
@@ -3795,14 +3843,14 @@
       ],
       "amenities": [
         "Barbecue",
-        "Caméras de sécurité",
-        "Cuisine avec bar petit déjeuner",
-        "Approvisionnement en gaz partagé",
-        "Pool",
-        "Générateur de sauvegarde",
+        "Caméras de surveillance",
+        "Cuisine avec comptoir repas",
+        "Alimentation en gaz collective",
+        "Piscine",
+        "Groupe électrogène de secours",
         "Portail électrique",
         "Terrasse privée",
-        "Sécurité 24 heures sur 24"
+        "Sécurité 24 h/24"
       ]
     },
     "1019": {
@@ -3813,13 +3861,13 @@
         "Les deux chambres ont une salle de bains privée. L'appartement est vendu meublé."
       ],
       "amenities": [
-        "Caméras de sécurité",
-        "Cuisine avec bar petit déjeuner",
-        "Approvisionnement en gaz partagé",
-        "Pool",
+        "Caméras de surveillance",
+        "Cuisine avec comptoir repas",
+        "Alimentation en gaz collective",
+        "Piscine",
         "Portail électrique",
         "Terrasse privée",
-        "Sécurité 24 heures sur 24"
+        "Sécurité 24 h/24"
       ]
     },
     "1018": {
@@ -3831,11 +3879,11 @@
       ],
       "amenities": [
         "Barbecue",
-        "Cuisine avec bar petit déjeuner",
-        "Onduleur de puissance",
-        "Pool",
-        "Générateur de sauvegarde",
-        "Sécurité 24 heures sur 24"
+        "Cuisine avec comptoir repas",
+        "Onduleur",
+        "Piscine",
+        "Groupe électrogène de secours",
+        "Sécurité 24 h/24"
       ]
     },
     "1017": {
@@ -3846,12 +3894,12 @@
       ],
       "amenities": [
         "Climatisation",
-        "Réservoir d'eau",
-        "Cuisine avec bar petit déjeuner",
-        "Gymnase",
+        "Réservoir d’eau",
+        "Cuisine avec comptoir repas",
+        "Salle de sport",
         "Jardin",
         "Patio",
-        "Pool",
+        "Piscine",
         "Portail électrique",
         "Salle polyvalente",
         "Vue sur la mer"
@@ -3866,12 +3914,12 @@
       "amenities": [
         "Climatisation",
         "Barbecue",
-        "Réservoir d'eau",
-        "Pool",
-        "Générateur de sauvegarde",
+        "Réservoir d’eau",
+        "Piscine",
+        "Groupe électrogène de secours",
         "Portail électrique",
         "Terrasse privée",
-        "Sécurité 24 heures sur 24"
+        "Sécurité 24 h/24"
       ]
     },
     "1015": {
@@ -3881,15 +3929,15 @@
         "Le complexe résidentiel complet dispose d'une piscine, d'une sécurité et d'un parking. L'appartement est prêt à vivre ou à louer en saison."
       ],
       "amenities": [
-        "Caméras de sécurité",
+        "Caméras de surveillance",
         "Jardin",
-        "Stationnement parallèle",
-        "Pool",
-        "Générateur de sauvegarde",
-        "Porte-portes",
+        "Stationnement en parallèle",
+        "Piscine",
+        "Groupe électrogène de secours",
+        "Portier",
         "Portail électrique",
         "Terrasse privée",
-        "Sécurité 24 heures sur 24"
+        "Sécurité 24 h/24"
       ]
     },
     "1014": {
@@ -3903,14 +3951,14 @@
       "amenities": [
         "Climatisation",
         "Barbecue",
-        "Caméras de sécurité",
-        "Réservoir d'eau",
-        "Cuisine avec bar petit déjeuner",
-        "Onduleur de puissance",
-        "Jacuzzi",
+        "Caméras de surveillance",
+        "Réservoir d’eau",
+        "Cuisine avec comptoir repas",
+        "Onduleur",
+        "Bain à remous",
         "Jardin",
         "Patio",
-        "Pool",
+        "Piscine",
         "Portail électrique",
         "Salle polyvalente",
         "Terrasse privée"
@@ -3939,16 +3987,16 @@
       ],
       "amenities": [
         "Deuxième étage avec terrasse",
-        "Airbnb amical",
+        "Locations Airbnb autorisées",
         "Climatisation",
         "Balcon",
         "Barbecue",
-        "Réservoir d'eau",
+        "Réservoir d’eau",
         "Garage",
-        "Onduleur de puissance",
-        "Animaux de compagnie admis",
+        "Onduleur",
+        "Animaux admis",
         "Fumeurs autorisés",
-        "Sécurité 24 heures sur 24",
+        "Sécurité 24 h/24",
         "Vue sur la mer"
       ]
     },
@@ -3960,8 +4008,8 @@
       ],
       "amenities": [
         "Climatisation",
-        "Cuisine avec bar petit déjeuner",
-        "Pool",
+        "Cuisine avec comptoir repas",
+        "Piscine",
         "Vue sur la mer"
       ]
     },
@@ -3975,11 +4023,11 @@
       ],
       "amenities": [
         "Climatisation",
-        "Cuisine avec bar petit déjeuner",
+        "Cuisine avec comptoir repas",
         "Jardin",
-        "Pool",
+        "Piscine",
         "Terrasse privée",
-        "Réservoir d'eau"
+        "Réservoir d’eau"
       ]
     },
     "1006": {
@@ -3990,16 +4038,16 @@
         "Idéal pour un séjour en famille ou en vacances, à quelques minutes de l'une des plages les plus charmantes de Las Terrenas."
       ],
       "amenities": [
-        "Airbnb amical",
+        "Locations Airbnb autorisées",
         "Climatisation",
         "Barbecue",
-        "Caméras de sécurité",
-        "Cuisine avec bar petit déjeuner",
-        "Onduleur de puissance",
+        "Caméras de surveillance",
+        "Cuisine avec comptoir repas",
+        "Onduleur",
         "Jardin",
-        "Pool",
+        "Piscine",
         "Terrasse privée",
-        "Sécurité 24 heures sur 24"
+        "Sécurité 24 h/24"
       ]
     },
     "1005": {
@@ -4009,18 +4057,18 @@
       ],
       "amenities": [
         "Climatisation",
-        "Caméras de sécurité",
-        "Cuisine avec bar petit déjeuner",
-        "Approvisionnement en gaz partagé",
+        "Caméras de surveillance",
+        "Cuisine avec comptoir repas",
+        "Alimentation en gaz collective",
         "Jardin",
-        "Appareils de cuisine",
-        "Stationnement parallèle",
-        "Pool",
-        "Générateur de sauvegarde",
-        "Porte-portes",
+        "Électroménager",
+        "Stationnement en parallèle",
+        "Piscine",
+        "Groupe électrogène de secours",
+        "Portier",
         "Portail électrique",
         "Terrasse privée",
-        "Sécurité 24 heures sur 24"
+        "Sécurité 24 h/24"
       ]
     },
     "1004": {
@@ -4031,16 +4079,16 @@
       "amenities": [
         "Climatisation",
         "Balcon intégré",
-        "Cuisine avec bar petit déjeuner",
-        "Approvisionnement en gaz partagé",
+        "Cuisine avec comptoir repas",
+        "Alimentation en gaz collective",
         "Jardin",
-        "Stationnement parallèle",
-        "Pool",
-        "Générateur de sauvegarde",
-        "Porte-portes",
+        "Stationnement en parallèle",
+        "Piscine",
+        "Groupe électrogène de secours",
+        "Portier",
         "Portail électrique",
         "Terrasse privée",
-        "Sécurité 24 heures sur 24"
+        "Sécurité 24 h/24"
       ]
     },
     "1003": {
@@ -4050,11 +4098,11 @@
       ],
       "amenities": [
         "Climatisation",
-        "Réservoir d'eau",
-        "Cuisine avec bar petit déjeuner",
+        "Réservoir d’eau",
+        "Cuisine avec comptoir repas",
         "Jardin",
         "Patio",
-        "Pool",
+        "Piscine",
         "Portail électrique",
         "Terrasse privée",
         "Vue sur la mer"
@@ -4067,16 +4115,16 @@
       ],
       "amenities": [
         "Aire de jeux pour enfants",
-        "Caméras de sécurité",
-        "Cuisine avec bar petit déjeuner",
+        "Caméras de surveillance",
+        "Cuisine avec comptoir repas",
         "Jardin",
-        "Stationnement parallèle",
-        "Pool",
-        "Générateur de sauvegarde",
+        "Stationnement en parallèle",
+        "Piscine",
+        "Groupe électrogène de secours",
         "Portail électrique",
-        "Communauté fermée",
+        "Résidence sécurisée",
         "Terrasse privée",
-        "Sécurité 24 heures sur 24"
+        "Sécurité 24 h/24"
       ]
     }
   }

@@ -16,7 +16,7 @@
     "About Rêve Tropical": "О тропической реке",
     "Accept an invitation": "Принять приглашение",
     "Accept invitation": "Принять приглашение",
-    "Air conditioning": "Кондиционирование воздуха",
+    "Air conditioning": "Кондиционер",
     "All destinations": "Все пункты назначения",
     "All neighborhoods": "Все районы",
     "All types": "Все типы",
@@ -111,7 +111,7 @@
     "From": "От",
     "Fully furnished": "Полностью укомплектованные",
     "Furnished": "С мебелью",
-    "Genesis Reyes founded Rêve Tropical in Las Terrenas in 2021. We guide buyers and sellers from the first viewing through signing and manage homes and condominiums for owners.": "В 2021 году в Лас-Терреннасе был основан Rève Trookray.",
+    "Genesis Reyes founded Rêve Tropical in Las Terrenas in 2021. We guide buyers and sellers from the first viewing through signing and manage homes and condominiums for owners.": "Хенесис Рейес основала Rêve Tropical в Лас-Терренасе в 2021 году. Мы сопровождаем покупателей и продавцов от первого просмотра до подписания договора, а также управляем домами и кондоминиумами от имени владельцев.",
     "Get directions": "Найти направление",
     "Google sign-in failed. Use the Google account for your invited email address, or sign in with your Reve password.": "Ошибка записи в Google. Используйте аккаунт GoogL для вашего приглашенного адреса электронной почты, или подпишитесь с паролем Reve.",
     "Google sign-in was cancelled.": "Запись в Google была отменена.",
@@ -121,7 +121,6 @@
     "Guests": "Гости",
     "Hide code": "Скрыть код",
     "Highest price": "Сначала дороже",
-    "Hola Andrea, me interesa la propiedad #": "Хола Андреа, мой интерса ла пропиад #",
     "House": "Дом",
     "If you’re asking about a property, include its name or code.": "Если вы спрашиваете о собственности, включите ее название или код.",
     "In Reve, choose": "В Реве выбери",
@@ -204,7 +203,6 @@
     "Property response": "Ответные меры в отношении имущества",
     "Property sales & viewings": "Продажа и просмотр имущества",
     "Property type": "Тип объекта",
-    "Propiedad #": "Пропиедад #",
     "Question or note": "Вопрос или примечание",
     "Questions leave dates open. Requests hold dates for 15 minutes while the property decides. No payment is taken.": "Запрашиваемые вопросы остаются открытыми. Запрашиваются 15-минутные сроки до принятия решения по имуществу.",
     "Quote expires": "Срок годности истекает",
@@ -233,7 +231,7 @@
     "Review your stay": "Проверьте ваше пребывание",
     "Revoke": "Отмена",
     "Revoke code": "Код отвращения",
-    "Revoke the recovery code? You will still have access in this browser.": "Отменить код восстановления?",
+    "Revoke the recovery code? You will still have access in this browser.": "Аннулировать код восстановления? Доступ в этом браузере сохранится.",
     "Rotate left": "Повернуть налево",
     "Rotate right": "Вращение справа",
     "Save QR code": "Сохранить QR код",
@@ -368,7 +366,8 @@
     "parking space count_many": "{{number}} парковочных мест",
     "parking space count_other": "{{number}} парковочных мест",
     "Hello Andrea, I’m interested in property": "Здравствуйте, Андреа! Меня интересует объект",
-    "Website inquiry": "Запрос с сайта"
+    "Website inquiry": "Запрос с сайта",
+    "Dominican Republic": "Доминиканская Республика"
   },
   "workspace": {
     "% fee": "% гонорары",
@@ -439,7 +438,7 @@
     "Admin approval required for this unit. Instant bookings remain possible until closure is verified.": "Для этого подразделения требуется официальное утверждение.",
     "After": "После",
     "After management fees ·": "После оплаты управленческих услуг ·",
-    "Agoda YCS": "Agoda YSS",
+    "Agoda YCS": "Agoda YCS",
     "Agoda property": "Имущество &quot; Агода &quot",
     "Agreement": "Соглашение",
     "Agreements": "Соглашения",
@@ -492,8 +491,6 @@
     "Approved ·": "Утверждено ·",
     "Arrival": "Прибытие",
     "Arrivals": "Прибытие",
-    "ArrowDown": "Стрелка",
-    "ArrowUp": "Стрелка",
     "Ask about this charge": "Спроси об этом обвинении",
     "Ask the operator to approve the sender and relay for this account.": "Попросите оператора утвердить отправителя и ретранслятор для этого счета.",
     "Ask the operator to approve the sender, forwarding domain and relay signing key. Then create a new forwarding address below.": "Попросите оператора утвердить отправитель, передать домен и ключ передачи. Затем создайте новый адрес передачи внизу.",
@@ -703,7 +700,7 @@
     "Check the physical unit before confirming.": "Проверьте физический блок, прежде чем подтвердить.",
     "Check the physical unit. A similar title or address cannot confirm a match.": "Проверьте физическую единицу. Аналогичное название или адрес не могут подтвердить совпадение.",
     "Check the reservation reference": "Проверить ссылку на оговорку",
-    "Check the result below. An outstanding action still needs verification.": "Проверьте результат ниже.",
+    "Check the result below. An outstanding action still needs verification.": "Проверьте результат ниже. Одно из незавершённых действий всё ещё требует проверки.",
     "Check the result below. Verify outstanding actions before retrying.": "Проверьте результат ниже. Проверьте остающиеся дела перед повторным судебным разбирательством.",
     "Check the sent message in the original conversation before recording delivery.": "Проверьте отправленное сообщение в оригинальном разговоре перед записью доставки.",
     "Check the source and reconcile the account.": "Проверь источник и выверь счет.",
@@ -711,7 +708,7 @@
     "Check-in mode": "Режим регистрации",
     "Checked": "Проверено",
     "Checked at revision": "Проверка при пересмотре",
-    "Checked held evidence. If records remain, check permissions and source history before retrying.": "Проверили имеющиеся улики.",
+    "Checked held evidence. If records remain, check permissions and source history before retrying.": "Отложенные материалы проверены. Если записи остались, перед повторной попыткой проверьте разрешения и историю источника.",
     "Checked operator records. Verify pending IDs and review held evidence.": "Проверили записи оператора. Проверили в ожидании удостоверений личности и проверили имеющиеся доказательства.",
     "Checked the original delivery. No reply was resent.": "Проверил первоначальную доставку.",
     "Checked through": "Проверили",
@@ -933,7 +930,7 @@
     "Details": "Подробности",
     "Device time (": "Время устройства (",
     "Difference": "Разница",
-    "Direct Reve ": "Прямой просмотр ",
+    "Direct Reve ": "Direct Reve ",
     "Direct Reve delivery": "Прямая доставка",
     "Direct Reve requests reserve the selected production unit across channels. Use an approved unit and upload a public property photo. Payments are simulated.": "Запросы прямого просмотра резервируют выбранную производственную единицу через каналы. Используйте утвержденную единицу и загрузите фотографию. Платежи моделируются.",
     "Direct Reve sales": "Прямая продажа",
@@ -1114,7 +1111,7 @@
     "Host recovery": "Взыскание с принимающей стороны",
     "Host task": "Задача принимающей страны",
     "Host verification reference": "Ссылка на проверку принимающей страны",
-    "Housekeeping every how many days? Enter 0 to skip.": "Домашнее хозяйство каждые несколько дней?",
+    "Housekeeping every how many days? Enter 0 to skip.": "Через сколько дней повторять уборку? Введите 0, чтобы пропустить.",
     "I approve": "Я одобряю",
     "I checked the current listing, dates, permissions, public content and photo rights.": "Я проверил текущий список, даты, разрешения, публичное содержание и права на фотографию.",
     "I checked the original operation and compared every affected field.": "Я проверил первоначальную операцию и сравнил все затронутые поля.",
@@ -1438,7 +1435,7 @@
     "On webhook delivery and every 5 minutes, subject to quota.": "При доставке веб-каука и каждые 5 минут, при условии квоты.",
     "One independently mapped room": "Одна самостоятельно спланированная комната",
     "Only properties selecting this profile use these rules.": "Только свойства, выбравшие этот профиль, используют эти правила.",
-    "Only share this private export link with an authorized calendar. Replacing or disabling it stops access through the old link.": "Замена или прекращение доступа через старую линию.",
+    "Only share this private export link with an authorized calendar. Replacing or disabling it stops access through the old link.": "Передавайте эту закрытую ссылку для экспорта только авторизованному календарю. При замене или отключении ссылки доступ по старой ссылке прекратится.",
     "Open": "Открыто",
     "Open ": "Открыто ",
     "Open a case": "Откройте дело",
@@ -1481,7 +1478,7 @@
     "Owner transfers": "Передача владельца",
     "Page": "Стр",
     "Partial refund": "Частичное возмещение",
-    "Partner Central": "Партнер",
+    "Partner Central": "Partner Central",
     "Pass inspection": "Одобрить проверку",
     "Past decisions (": "Решения, принятые ранее (",
     "Past due.": "Прошлое.",
@@ -1754,7 +1751,7 @@
     "Replace private link": "Заменить частную связь",
     "Replace reference": "Заменить ссылку",
     "Replace the current private link? The old link will stop working immediately.": "Старое звено немедленно прекратит работать.",
-    "Replace the forwarding address and relay key? Old deliveries awaiting review will need to be forwarded again.": "Заменить адрес отправления и ключ передачи?",
+    "Replace the forwarding address and relay key? Old deliveries awaiting review will need to be forwarded again.": "Заменить адрес пересылки и ключ ретрансляции? Старые сообщения, ожидающие проверки, придётся переслать заново.",
     "Replaces the default rules for this property.": "Заменяет стандартные правила в отношении этой собственности.",
     "Replay changes and check deliveries": "Повторить изменения и проверить доставку",
     "Replay held evidence": "Повторяю улики",
@@ -1929,7 +1926,7 @@
     "See Beds24 below for the current assignment, quota and approval.": "Текущее назначение, квота и утверждение см. в разделе Beds24 ниже.",
     "Select a property record": "Выбрать запись о собственности",
     "Select a unit and night to manage availability, prices and restrictions.": "Выбрать единицу и ночь для управления наличием, ценами и ограничениями.",
-    "Select one supplier, account and currency. This records payment outside Reve and posts all selected items in the order shown.": "Выберите одного поставщика, счет и валюту.",
+    "Select one supplier, account and currency. This records payment outside Reve and posts all selected items in the order shown.": "Выберите одного поставщика, один счёт и одну валюту. Будет зарегистрирована оплата вне Reve и проведены все выбранные позиции в указанном порядке.",
     "Selected service types": "Отдельные типы услуг",
     "Selected transaction": "Отдельные операции",
     "Self": "Себе",
@@ -2329,7 +2326,6 @@
     "need review": "Необходимость в пересмотре",
     "notes": "Примечания",
     "notifications to this endpoint as message/rfc822.": "уведомления по этой конечной точке в качестве сообщения/rfc822.",
-    "npm --prefix scripts/owner-browser start --": "npm -- prefix-сценарии/запуск владельца-разведчика --",
     "of": "В процентах",
     "of 3": "из 3",
     "on": "В",
@@ -2354,7 +2350,6 @@
     "quoted": "цитируется",
     "read": "читать:",
     "reconcile before reopening": ":: согласование до повторного открытия",
-    "report.html": "отчет.html",
     "requested · Settlement": "- урегулирование;",
     "requests per hour across this Beds24 account. Provider limits may delay checks.": "По этому счету \"Бедс24\" запросы в час могут задерживаться.",
     "reservations ·": "оговорки ·",
@@ -2480,7 +2475,60 @@
     "Contribution": "Взнос",
     "Distribution": "Распределение",
     "Card repayment": "Погашение по карте",
-    "Refund": "Возврат"
+    "Refund": "Возврат",
+    "Entry blocked · awaiting {{step}}": "Вход закрыт · ожидается {{step}}",
+    "Entry released · {{step}} verified": "Вход разрешён · проверено: {{step}}",
+    "Every day at {{time}}": "Ежедневно в {{time}}",
+    "Every {{day}} at {{time}}": "Каждую неделю: {{day}} в {{time}}",
+    "Day {{day}} of each month at {{time}}": "{{day}}-го числа каждого месяца в {{time}}",
+    "{{minutes}} min after {{event}}": "Через {{minutes}} мин после события «{{event}}»",
+    "{{minutes}} min before {{event}}": "За {{minutes}} мин до события «{{event}}»",
+    "Saved {{name}}. Changes apply to future jobs.": "Профиль «{{name}}» сохранён. Изменения применятся к будущим заданиям.",
+    "Access revoked for {{name}}.": "Доступ отозван для {{name}}.",
+    "Repaid": "Возмещено",
+    "This signs out the device and cancels any existing invitation.": "Сеанс на устройстве завершится, а все действующие приглашения будут отменены.",
+    "Do not post a new reply. Record only a verified response to revision {{revision}}.": "Не публикуйте новый ответ. Запишите только проверенный ответ на редакцию {{revision}}.",
+    "Reimbursement submitted": "Запрос на возмещение отправлен",
+    "Reimbursement reviewed": "Возмещение проверено",
+    "Reimbursement paid": "Возмещение выплачено",
+    "Inspection assigned": "Проверка назначена",
+    "Agreement proposed": "Соглашение предложено",
+    "Agreement confirmed": "Соглашение подтверждено",
+    "Rule": "Правило",
+    "Invoice": "Счёт",
+    "Reversed": "Сторнировано",
+    "Charge discussion": "Обсуждение начисления",
+    "Statement published": "Выписка опубликована",
+    "Incorrect listing": "Неточное объявление",
+    "Missing amenities": "Отсутствуют удобства",
+    "Cancellation dispute": "Спор об отмене",
+    "Payment dispute": "Спор об оплате",
+    "Damage": "Ущерб",
+    "Missing equipment": "Отсутствует оборудование",
+    "Excessive cleaning": "Чрезмерный объём уборки",
+    "Unauthorized guests": "Незаявленные гости",
+    "Late checkout": "Поздний выезд",
+    "House rule violation": "Нарушение правил проживания",
+    "Additional services": "Дополнительные услуги",
+    "Damage deposit": "Залог за ущерб",
+    "Decided": "Решение принято",
+    "Disputed": "Оспорено",
+    "Escalated": "Передано руководителю",
+    "Partial": "Частично",
+    "Settled": "Урегулировано",
+    "No show": "Неявка",
+    "Modified": "Изменено",
+    "Checked in": "Заезд оформлен",
+    "Checked out": "Выезд оформлен",
+    "Projected revenue": "Прогноз доходов",
+    "Confirmed charges": "Подтверждённые начисления",
+    "Earned revenue": "Начисленный доход",
+    "Proposed payout": "Предложенная выплата",
+    "Provider payout": "Выплата поставщика",
+    "Bank receipts": "Банковские поступления",
+    "Direct": "Напрямую",
+    "Commission": "Комиссия",
+    "Tax": "Налог"
   },
   "feedback": {
     "A Direct stay can be reviewed once after checkout.": "Прямое пребывание может быть пересмотрено один раз после выписки.",
@@ -2744,7 +2792,7 @@
     "Choose a departure after arrival.": "Выберите отъезд после прибытия.",
     "Choose a different Inspector.": "Выбери другого инспектора.",
     "Choose a different destination and preview again.": "Выберите другой пункт назначения и снова просмотрите.",
-    "Choose a different worker. This person is assigned to inspect the job.": "Выбирайте другого работника.",
+    "Choose a different worker. This person is assigned to inspect the job.": "Выберите другого сотрудника. Этот человек назначен проверять выполнение задания.",
     "Choose a guest action.": "Выбери гостевое действие.",
     "Choose a host action.": "Выбрать носителя.",
     "Choose a linked job.": "Выбери соединенную работу.",
@@ -2886,7 +2934,7 @@
     "Confirm the reference and provide the channel receipt.": "Подтверждаю ссылку и передаю квитанцию по каналу.",
     "Confirm the traveler thread after checking the Vrbo inbox.": "Подтвердите нитку путешественника после проверки в ящике Vrbo.",
     "Confirm this operation with Expedia Group. Use Partner Central manually while blocked.": "Подтвердите эту операцию в Expedia Group. Используйте партнер Central вручную при блокировке.",
-    "Conflicting income receipt and payout. Verify the source manually.": "Проверять источник вручную.",
+    "Conflicting income receipt and payout. Verify the source manually.": "Данные о поступлении дохода и выплате противоречат друг другу. Проверьте источник вручную.",
     "Conflicting statement reference. Check the original before importing.": "Проверьте оригинал перед импортом.",
     "Contact the property about changes on or after arrival day.": "Свяжитесь с собственностью по поводу изменений в день прибытия или после него.",
     "Coordinate readiness with the Inspector. Record corrections in Inspections.": "Зарегистрируйте изменения в инспекциях.",
@@ -3006,7 +3054,7 @@
     "Guest check-in": "Заезд гостей",
     "Guest handover": "Передача приглашенных",
     "Guest readiness": "Гостевая готовность",
-    "Guest requested cancellation. Review the terms and any refund separately.": "Просьба об отмене.",
+    "Guest requested cancellation. Review the terms and any refund separately.": "Гость запросил отмену. Отдельно проверьте условия и возможную сумму возврата.",
     "Guest service": "Гостевой сервис",
     "Handled before job navigation": "Работал до начала работы",
     "High": "Высокая",
@@ -3084,7 +3132,7 @@
     "Minor": "Незначительная",
     "Missing inspection photo": "Пропущенная фотография",
     "Mock channel manager. Requires approval of the current price and explicit route selection. No real fees or deliveries.": "Менеджер канала Mock требует утверждения текущей цены и прямого выбора маршрута. Никаких реальных сборов или поставок.",
-    "More than 512 visits. Increase the housekeeping interval.": "Больше 512 посещений.",
+    "More than 512 visits. Increase the housekeeping interval.": "Более 512 визитов. Увеличьте интервал между уборками.",
     "Move up": "Вверх",
     "Multiple records use these IDs. Ask the operator to verify one property and unit.": "В нескольких записях используются эти документы. Попросите оператора проверить одно имущество и единицу.",
     "My jobs": "Мои задания",
@@ -3270,7 +3318,7 @@
     "Requires provider permission, owner pairing and a recent heartbeat. Replies require an Admin decision.": "Для получения разрешения от поставщика, спаривания владельца и недавнего сердечного ритма требуется решение администратора.",
     "Requires supported owner delegation. No delegated adapter is connected.": "Требует поддержки делегации владельца. Никакого делегирования адаптатора не связано.",
     "Reservation polling is active.": "Голосование по резервации проводится.",
-    "Reservation reads and replies disabled. Obtain documented provider permission for this account and ask the operator to register it.": "Резервация читается и отвечает ненадлежащим образом.",
+    "Reservation reads and replies disabled. Obtain documented provider permission for this account and ask the operator to register it.": "Чтение бронирований и отправка ответов отключены. Получите письменное разрешение поставщика для этой учётной записи и попросите оператора зарегистрировать его.",
     "Reservations": "Бронирования",
     "Reservations are available to Admins and Owners.": "Административные органы и владельцы могут забронировать столики.",
     "Resolve the gap in calendar synchronization before importing new dates.": "Устранить пробел в синхронизации календарей до импорта новых дат.",
@@ -3551,7 +3599,7 @@
     "This preparation already has a recorded outcome.": "Эта подготовка уже привела к записанным результатам.",
     "This profile cannot perform that reservation action.": "Этот профиль не может выполнять это действие по резервированию.",
     "This profile changed or its name is taken. Reload before saving.": "Этот профиль изменился или его имя взято. Перезагрузить перед сохранением.",
-    "This quote expired or changed. Check dates and prices again.": "Проверьте даты и цены.",
+    "This quote expired or changed. Check dates and prices again.": "Срок действия предложения истёк или условия изменились. Проверьте даты и цены ещё раз.",
     "This receipt has already been matched.": "Эта квитанция уже была сверена.",
     "This receipt has changed. Reload it before making a correction.": "Этот чек изменился. Перезагрузите его перед внесением исправления.",
     "This record already exists or changed. Refresh to continue.": "Этот рекорд уже существует или изменяется.",
@@ -3674,7 +3722,7 @@
     "Verify the conversation and stay. Record a manual follow-up if the thread expired.": "Проверьте беседу и оставайтесь. Запишите ручной контроль, если нить просрочена.",
     "Verify the damage arrangement, checkout deadline and inspection evidence. File manually in Vrbo unless submission is authorized.": "Проверьте порядок повреждения, предельный срок выписки и доказательства проверки. Файл в Vrbo вручную, если не разрешено представление.",
     "Verify the event UID, listing, confirmation code and host evidence.": "Проверьте УИД, список, код подтверждения и улики у хоста.",
-    "Verify the exact reservation. A no-show requires an independent channel update.": "Проверьте точный резерв.",
+    "Verify the exact reservation. A no-show requires an independent channel update.": "Проверьте, что выбрали нужное бронирование. При неявке отдельно обновите данные в канале.",
     "Verify the fee component and basis separately from nightly rates.": "Проверка компонента и базы сборов отдельно от ставок в ночное время.",
     "Verify the guest and conversation with the provider before replying.": "Проверьте гостя и беседу с провайдером, прежде чем ответить.",
     "Verify the listing, unit and reservation reference before retrying.": "Проверить ссылку на перечень, единицу и резервацию перед повторным судебным разбирательством.",
@@ -3751,7 +3799,7 @@
         "Стратегическое местоположение вблизи моря идеально подходит для коммерческого развития, бизнеса или инвестиций в недвижимость в одном из самых привлекательных районов Las Terrenas ."
       ],
       "amenities": [
-        "Частные террасы"
+        "Собственная терраса"
       ]
     },
     "1021": {
@@ -3767,21 +3815,21 @@
         "Продаётся без мебели. О покупке мебели можно договориться с владельцем отдельно."
       ],
       "amenities": [
-        "Кондиционирование воздуха",
-        "Детские игры",
+        "Кондиционер",
+        "Детская площадка",
         "Барбекю",
-        "Камеры безопасности",
-        "Кружок",
-        "Кухня с завтраком",
-        "Общие поставки газа",
-        "Jacuzzi",
-        "Рай",
-        "Объединение",
+        "Камеры видеонаблюдения",
+        "Клуб для жильцов",
+        "Кухня с барной стойкой",
+        "Общее газоснабжение",
+        "Гидромассажная ванна",
+        "Сад",
+        "Бассейн",
         "Резервный генератор",
         "Швейцар",
-        "Электрические ворота",
-        "Частные террасы",
-        "24 часа безопасности",
+        "Ворота с электроприводом",
+        "Собственная терраса",
+        "Круглосуточная охрана",
         "Вид на море"
       ],
       "headline": "Пентхаус в Cosón году"
@@ -3795,14 +3843,14 @@
       ],
       "amenities": [
         "Барбекю",
-        "Камеры безопасности",
-        "Кухня с завтраком",
-        "Общие поставки газа",
-        "Объединение",
+        "Камеры видеонаблюдения",
+        "Кухня с барной стойкой",
+        "Общее газоснабжение",
+        "Бассейн",
         "Резервный генератор",
-        "Электрические ворота",
-        "Частные террасы",
-        "24 часа безопасности"
+        "Ворота с электроприводом",
+        "Собственная терраса",
+        "Круглосуточная охрана"
       ]
     },
     "1019": {
@@ -3813,13 +3861,13 @@
         "В обеих спальнях есть частные туалеты."
       ],
       "amenities": [
-        "Камеры безопасности",
-        "Кухня с завтраком",
-        "Общие поставки газа",
-        "Объединение",
-        "Электрические ворота",
-        "Частные террасы",
-        "24 часа безопасности"
+        "Камеры видеонаблюдения",
+        "Кухня с барной стойкой",
+        "Общее газоснабжение",
+        "Бассейн",
+        "Ворота с электроприводом",
+        "Собственная терраса",
+        "Круглосуточная охрана"
       ]
     },
     "1018": {
@@ -3831,11 +3879,11 @@
       ],
       "amenities": [
         "Барбекю",
-        "Кухня с завтраком",
-        "Инвертор мощности",
-        "Объединение",
+        "Кухня с барной стойкой",
+        "Инвертор",
+        "Бассейн",
         "Резервный генератор",
-        "24 часа безопасности"
+        "Круглосуточная охрана"
       ]
     },
     "1017": {
@@ -3845,15 +3893,15 @@
         "Во всех четырех спальнях имеются частные туалеты. Вилла включает в себя вечный бассейн с видом на море, оборудованную кухню, спортзал, офис, террасу, сады и три закрытые парковочные места. В том числе инвертер, частный колодец и электрические ворота."
       ],
       "amenities": [
-        "Кондиционирование воздуха",
-        "Бак для воды",
-        "Кухня с завтраком",
-        "Спортзал",
-        "Рай",
-        "Патио",
-        "Объединение",
-        "Электрические ворота",
-        "Многоцелевая комната",
+        "Кондиционер",
+        "Резервуар для воды",
+        "Кухня с барной стойкой",
+        "Тренажёрный зал",
+        "Сад",
+        "Внутренний дворик",
+        "Бассейн",
+        "Ворота с электроприводом",
+        "Многофункциональный зал",
         "Вид на море"
       ]
     },
@@ -3864,14 +3912,14 @@
         "Продано на стоянку для одного автомобиля и для каникул."
       ],
       "amenities": [
-        "Кондиционирование воздуха",
+        "Кондиционер",
         "Барбекю",
-        "Бак для воды",
-        "Объединение",
+        "Резервуар для воды",
+        "Бассейн",
         "Резервный генератор",
-        "Электрические ворота",
-        "Частные террасы",
-        "24 часа безопасности"
+        "Ворота с электроприводом",
+        "Собственная терраса",
+        "Круглосуточная охрана"
       ]
     },
     "1015": {
@@ -3881,15 +3929,15 @@
         "Завершенный жилой комплекс имеет бассейн, охрану и парковку."
       ],
       "amenities": [
-        "Камеры безопасности",
-        "Рай",
-        "Параллельная стоянка",
-        "Объединение",
+        "Камеры видеонаблюдения",
+        "Сад",
+        "Параллельная парковка",
+        "Бассейн",
         "Резервный генератор",
         "Швейцар",
-        "Электрические ворота",
-        "Частные террасы",
-        "24 часа безопасности"
+        "Ворота с электроприводом",
+        "Собственная терраса",
+        "Круглосуточная охрана"
       ]
     },
     "1014": {
@@ -3901,19 +3949,19 @@
         "Дом для проживания, отдыха или инвестирования в одну из самых привлекательных направлений в Samaná ."
       ],
       "amenities": [
-        "Кондиционирование воздуха",
+        "Кондиционер",
         "Барбекю",
-        "Камеры безопасности",
-        "Бак для воды",
-        "Кухня с завтраком",
-        "Инвертор мощности",
-        "Jacuzzi",
-        "Рай",
-        "Патио",
-        "Объединение",
-        "Электрические ворота",
-        "Многоцелевая комната",
-        "Частные террасы"
+        "Камеры видеонаблюдения",
+        "Резервуар для воды",
+        "Кухня с барной стойкой",
+        "Инвертор",
+        "Гидромассажная ванна",
+        "Сад",
+        "Внутренний дворик",
+        "Бассейн",
+        "Ворота с электроприводом",
+        "Многофункциональный зал",
+        "Собственная терраса"
       ],
       "headline": "Вилла в La Ballena"
     },
@@ -3939,16 +3987,16 @@
       ],
       "amenities": [
         "Второй этаж с террасой",
-        "Дружелюбный воздух",
-        "Кондиционирование воздуха",
+        "Разрешена аренда через Airbnb",
+        "Кондиционер",
         "Балкон",
         "Барбекю",
-        "Бак для воды",
+        "Резервуар для воды",
         "Гараж",
-        "Инвертор мощности",
-        "Разрешенные животные",
+        "Инвертор",
+        "Можно с питомцами",
         "Курение разрешено",
-        "24 часа безопасности",
+        "Круглосуточная охрана",
         "Вид на море"
       ]
     },
@@ -3959,9 +4007,9 @@
         "В ней есть комплексная гостиная, столовая и кухня, терраса, которая смотрит на сад, частный бассейн и просторные наружу места."
       ],
       "amenities": [
-        "Кондиционирование воздуха",
-        "Кухня с завтраком",
-        "Объединение",
+        "Кондиционер",
+        "Кухня с барной стойкой",
+        "Бассейн",
         "Вид на море"
       ]
     },
@@ -3974,12 +4022,12 @@
         "Вилла оснащена премиум-финишами, тропическим ландшафтом и 24-часовой безопасностью."
       ],
       "amenities": [
-        "Кондиционирование воздуха",
-        "Кухня с завтраком",
-        "Рай",
-        "Объединение",
-        "Частные террасы",
-        "Бак для воды"
+        "Кондиционер",
+        "Кухня с барной стойкой",
+        "Сад",
+        "Бассейн",
+        "Собственная терраса",
+        "Резервуар для воды"
       ]
     },
     "1006": {
@@ -3990,16 +4038,16 @@
         "Идеально подходит для семейного удовольствия или инвестиции в отдых, в минутах от одной из самых очаровательных пляжей в Las Terrenas ."
       ],
       "amenities": [
-        "Дружелюбный воздух",
-        "Кондиционирование воздуха",
+        "Разрешена аренда через Airbnb",
+        "Кондиционер",
         "Барбекю",
-        "Камеры безопасности",
-        "Кухня с завтраком",
-        "Инвертор мощности",
-        "Рай",
-        "Объединение",
-        "Частные террасы",
-        "24 часа безопасности"
+        "Камеры видеонаблюдения",
+        "Кухня с барной стойкой",
+        "Инвертор",
+        "Сад",
+        "Бассейн",
+        "Собственная терраса",
+        "Круглосуточная охрана"
       ]
     },
     "1005": {
@@ -4008,19 +4056,19 @@
         "Квартира с односпальной комнатой в Las Terrenas ."
       ],
       "amenities": [
-        "Кондиционирование воздуха",
-        "Камеры безопасности",
-        "Кухня с завтраком",
-        "Общие поставки газа",
-        "Рай",
-        "Кухонное оборудование",
-        "Параллельная стоянка",
-        "Объединение",
+        "Кондиционер",
+        "Камеры видеонаблюдения",
+        "Кухня с барной стойкой",
+        "Общее газоснабжение",
+        "Сад",
+        "Кухонная техника",
+        "Параллельная парковка",
+        "Бассейн",
         "Резервный генератор",
         "Швейцар",
-        "Электрические ворота",
-        "Частные террасы",
-        "24 часа безопасности"
+        "Ворота с электроприводом",
+        "Собственная терраса",
+        "Круглосуточная охрана"
       ]
     },
     "1004": {
@@ -4029,18 +4077,18 @@
         "Апартамент всего в 30 метрах от пляжа в Las Terrenas ."
       ],
       "amenities": [
-        "Кондиционирование воздуха",
-        "Комплексный балкон",
-        "Кухня с завтраком",
-        "Общие поставки газа",
-        "Рай",
-        "Параллельная стоянка",
-        "Объединение",
+        "Кондиционер",
+        "Встроенный балкон",
+        "Кухня с барной стойкой",
+        "Общее газоснабжение",
+        "Сад",
+        "Параллельная парковка",
+        "Бассейн",
         "Резервный генератор",
         "Швейцар",
-        "Электрические ворота",
-        "Частные террасы",
-        "24 часа безопасности"
+        "Ворота с электроприводом",
+        "Собственная терраса",
+        "Круглосуточная охрана"
       ]
     },
     "1003": {
@@ -4049,14 +4097,14 @@
         "Вилла на продажу с видом на море в Las Terrenas ."
       ],
       "amenities": [
-        "Кондиционирование воздуха",
-        "Бак для воды",
-        "Кухня с завтраком",
-        "Рай",
-        "Патио",
-        "Объединение",
-        "Электрические ворота",
-        "Частные террасы",
+        "Кондиционер",
+        "Резервуар для воды",
+        "Кухня с барной стойкой",
+        "Сад",
+        "Внутренний дворик",
+        "Бассейн",
+        "Ворота с электроприводом",
+        "Собственная терраса",
         "Вид на море"
       ]
     },
@@ -4066,17 +4114,17 @@
         "Откройте этот двухкомнатный апартамент в Punta Popy , Las Terrenas , Samaná ."
       ],
       "amenities": [
-        "Детские игры",
-        "Камеры безопасности",
-        "Кухня с завтраком",
-        "Рай",
-        "Параллельная стоянка",
-        "Объединение",
+        "Детская площадка",
+        "Камеры видеонаблюдения",
+        "Кухня с барной стойкой",
+        "Сад",
+        "Параллельная парковка",
+        "Бассейн",
         "Резервный генератор",
-        "Электрические ворота",
-        "Община овдовевших",
-        "Частные террасы",
-        "24 часа безопасности"
+        "Ворота с электроприводом",
+        "Закрытый жилой комплекс",
+        "Собственная терраса",
+        "Круглосуточная охрана"
       ]
     }
   }

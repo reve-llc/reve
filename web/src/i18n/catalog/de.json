@@ -121,7 +121,6 @@
     "Guests": "Gäste",
     "Hide code": "Code ausblenden",
     "Highest price": "Höchster Preis",
-    "Hola Andrea, me interesa la propiedad #": "Hola Andrea, ich interesa la propiedad #",
     "House": "Haus",
     "If you’re asking about a property, include its name or code.": "Wenn Sie nach einer Eigenschaft fragen, geben Sie ihren Namen oder Code an.",
     "In Reve, choose": "Wählen Sie in Reve",
@@ -204,7 +203,6 @@
     "Property response": "Antwort auf das Eigentum",
     "Property sales & viewings": "Immobilienverkäufe und -besichtigungen",
     "Property type": "Immobilientyp",
-    "Propiedad #": "Propiedad #",
     "Question or note": "Frage oder Anmerkung",
     "Questions leave dates open. Requests hold dates for 15 minutes while the property decides. No payment is taken.": "Fragen lassen Termine offen. Anfragen halten Termine für 15 Minuten, während die Unterkunft entscheidet. Keine Zahlung erfolgt.",
     "Quote expires": "Angebot läuft ab",
@@ -368,7 +366,8 @@
     "parking space count_many": "{{number}} Stellplätze",
     "parking space count_other": "{{number}} Stellplätze",
     "Hello Andrea, I’m interested in property": "Hallo Andrea, ich interessiere mich für die Immobilie",
-    "Website inquiry": "Anfrage über die Website"
+    "Website inquiry": "Anfrage über die Website",
+    "Dominican Republic": "Dominikanische Republik"
   },
   "workspace": {
     "% fee": "% Gebühr",
@@ -492,8 +491,6 @@
     "Approved ·": "Genehmigt ·",
     "Arrival": "Ankunft",
     "Arrivals": "Ankünfte",
-    "ArrowDown": "Pfeilabwärts",
-    "ArrowUp": "Pfeil nach oben",
     "Ask about this charge": "Fragen Sie nach dieser Gebühr",
     "Ask the operator to approve the sender and relay for this account.": "Bitten Sie den Betreiber, den Absender und Relais für dieses Konto zu genehmigen.",
     "Ask the operator to approve the sender, forwarding domain and relay signing key. Then create a new forwarding address below.": "Bitten Sie den Betreiber, den Absender, die Weiterleitungsdomain und den Relaissignierschlüssel zu genehmigen. Dann erstellen Sie eine neue Weiterleitungsadresse unten.",
@@ -933,7 +930,7 @@
     "Details": "Einzelheiten",
     "Device time (": "Gerätezeit (",
     "Difference": "Veränderung",
-    "Direct Reve ": "Direkte Offenbarung ",
+    "Direct Reve ": "Direct Reve ",
     "Direct Reve delivery": "Direkte Reve Lieferung",
     "Direct Reve requests reserve the selected production unit across channels. Use an approved unit and upload a public property photo. Payments are simulated.": "Direkte Reve-Anfragen behalten die ausgewählte Produktionseinheit kanalübergreifend vor. Verwenden Sie eine zugelassene Einheit und laden Sie ein öffentliches Objektfoto hoch. Zahlungen werden simuliert.",
     "Direct Reve sales": "Direkte Reve Verkäufe",
@@ -1274,7 +1271,7 @@
     "Mark no-show": "No-Show markieren",
     "Mark read": "Markieren gelesen",
     "Mark receipt reviewed": "Überprüfung des Markerbes",
-    "Markup %": "Markup %",
+    "Markup %": "Aufschlag %",
     "Match external payments to invoices": "Externe Zahlungen mit Rechnungen vereinbaren",
     "Match receipt": "Empfang anpassen",
     "Match simulated receipt": "Simulierte Empfangsbestätigung anpassen",
@@ -1300,11 +1297,11 @@
     "Missing booking": "Fehlende Buchung",
     "Missing calendar booking": "Fehlende Kalenderbuchung",
     "Missing evidence": "Belege fehlen",
-    "Mock channel manager": "Mock Channel Manager",
+    "Mock channel manager": "Simulierter Channel-Manager",
     "Mock payment approval revoked.": "Mock-Zahlungsgenehmigung widerrufen.",
     "Mock terms approved for this property and connection.": "Mock Bedingungen für diese Eigenschaft und Verbindung genehmigt.",
-    "Mock ·": "Mock ·",
-    "Mock · ": "Mock · ",
+    "Mock ·": "Test ·",
+    "Mock · ": "Test · ",
     "Mode": "Modus",
     "Mon": "Insgesamt",
     "Monday": "Montag",
@@ -1481,7 +1478,7 @@
     "Owner transfers": "Übertragungen von Eigentümern",
     "Page": "Seite",
     "Partial refund": "Teilweise Erstattung",
-    "Partner Central": "Partner Zentral",
+    "Partner Central": "Partner Central",
     "Pass inspection": "Inspektion abnehmen",
     "Past decisions (": "Frühere Entscheidungen (",
     "Past due.": "Vorher fällig.",
@@ -1874,7 +1871,7 @@
     "Sample guest reply": "Antwort des Gastes",
     "Sample replies ·": "Antworten auf die Stichprobe ·",
     "Sample reply": "Antwort der Stichprobe",
-    "Sat": "Sat",
+    "Sat": "Sa",
     "Saturday": "Samstag",
     "Save": "Speichern",
     "Save case update": "Fallaktualisierung speichern",
@@ -2004,7 +2001,7 @@
     "Staffed": "Besetzt",
     "Staffed check-in": "Personalierter Check-in",
     "Stage": "Stufe",
-    "Stale": "Stale",
+    "Stale": "Veraltet",
     "Stand facing the area named in this step. Step back until the whole area fits in view.": "Stehen Sie mit Blick auf die in diesem Schritt benannte Fläche. Treten Sie zurück, bis der gesamte Bereich in Sicht passt.",
     "Standards": "Normen",
     "Start a direct request on the": "Starten Sie eine direkte Anfrage auf der",
@@ -2329,7 +2326,6 @@
     "need review": "Notwendigkeit einer Überprüfung",
     "notes": "Anmerkungen",
     "notifications to this endpoint as message/rfc822.": "Benachrichtigungen zu diesem Endpunkt als Meldung/rfc822.",
-    "npm --prefix scripts/owner-browser start --": "npm --prefix scripts/owner-browser start --",
     "of": "von",
     "of 3": "von 3",
     "on": "am",
@@ -2354,7 +2350,6 @@
     "quoted": "zitiert",
     "read": "gelesen",
     "reconcile before reopening": "vor der Wiedereröffnung versöhnen",
-    "report.html": "bericht.html",
     "requested · Settlement": "erbeten · Abwicklung",
     "requests per hour across this Beds24 account. Provider limits may delay checks.": "Anfragen pro Stunde über dieses Beds24-Konto. Anbieter Limits können die Überprüfungen verzögern.",
     "reservations ·": "Reservierungen ·",
@@ -2480,7 +2475,60 @@
     "Contribution": "Einlage",
     "Distribution": "Ausschüttung",
     "Card repayment": "Kreditkartenrückzahlung",
-    "Refund": "Rückerstattung"
+    "Refund": "Rückerstattung",
+    "Entry blocked · awaiting {{step}}": "Zutritt gesperrt · ausstehend: {{step}}",
+    "Entry released · {{step}} verified": "Zutritt freigegeben · bestätigt: {{step}}",
+    "Every day at {{time}}": "Täglich um {{time}}",
+    "Every {{day}} at {{time}}": "Jeden {{day}} um {{time}}",
+    "Day {{day}} of each month at {{time}}": "Am {{day}}. jedes Monats um {{time}}",
+    "{{minutes}} min after {{event}}": "{{minutes}} Min. nach {{event}}",
+    "{{minutes}} min before {{event}}": "{{minutes}} Min. vor {{event}}",
+    "Saved {{name}}. Changes apply to future jobs.": "{{name}} gespeichert. Änderungen gelten für zukünftige Aufträge.",
+    "Access revoked for {{name}}.": "Zugriff für {{name}} entzogen.",
+    "Repaid": "Erstattet",
+    "This signs out the device and cancels any existing invitation.": "Das Gerät wird abgemeldet und bestehende Einladungen werden ungültig.",
+    "Do not post a new reply. Record only a verified response to revision {{revision}}.": "Keine neue Antwort veröffentlichen. Nur eine bestätigte Antwort auf Revision {{revision}} erfassen.",
+    "Reimbursement submitted": "Erstattung beantragt",
+    "Reimbursement reviewed": "Erstattung geprüft",
+    "Reimbursement paid": "Erstattung ausgezahlt",
+    "Inspection assigned": "Inspektion zugewiesen",
+    "Agreement proposed": "Vereinbarung vorgeschlagen",
+    "Agreement confirmed": "Vereinbarung bestätigt",
+    "Rule": "Regel",
+    "Invoice": "Rechnung",
+    "Reversed": "Storniert",
+    "Charge discussion": "Rücksprache zur Belastung",
+    "Statement published": "Abrechnung veröffentlicht",
+    "Incorrect listing": "Fehlerhaftes Inserat",
+    "Missing amenities": "Fehlende Ausstattung",
+    "Cancellation dispute": "Streitfall zur Stornierung",
+    "Payment dispute": "Zahlungsstreit",
+    "Damage": "Schaden",
+    "Missing equipment": "Fehlende Geräte",
+    "Excessive cleaning": "Übermäßiger Reinigungsaufwand",
+    "Unauthorized guests": "Nicht autorisierte Gäste",
+    "Late checkout": "Späte Abreise",
+    "House rule violation": "Verstoß gegen die Hausordnung",
+    "Additional services": "Zusatzleistungen",
+    "Damage deposit": "Kaution",
+    "Decided": "Entschieden",
+    "Disputed": "Angefochten",
+    "Escalated": "Weitergeleitet",
+    "Partial": "Teilweise",
+    "Settled": "Abgerechnet",
+    "No show": "Nicht erschienen",
+    "Modified": "Geändert",
+    "Checked in": "Eingecheckt",
+    "Checked out": "Ausgecheckt",
+    "Projected revenue": "Erwartete Einnahmen",
+    "Confirmed charges": "Bestätigte Gebühren",
+    "Earned revenue": "Erzielte Einnahmen",
+    "Proposed payout": "Vorgeschlagene Auszahlung",
+    "Provider payout": "Anbieterauszahlung",
+    "Bank receipts": "Bankeingänge",
+    "Direct": "Direkt",
+    "Commission": "Provision",
+    "Tax": "Steuer"
   },
   "feedback": {
     "A Direct stay can be reviewed once after checkout.": "Ein direkter Aufenthalt kann einmal nach dem Checkout überprüft werden.",
@@ -3001,7 +3049,7 @@
     "From (absolute difference)": "von (absolute Differenz)",
     "Fulfill from inventory": "Erfüllung aus dem Inventor",
     "Gardening": "Gärten",
-    "General": "General",
+    "General": "Allgemein",
     "Give each stay a check-in and a later checkout.": "Geben Sie jedem Aufenthalt einen Check-in und eine spätere Kasse.",
     "Guest check-in": "Anreise der Gäste",
     "Guest handover": "Gastübergabe",
@@ -3069,7 +3117,7 @@
     "Major": "Schwer",
     "Management fee %": "Verwaltungsgebühr %",
     "Manager exception recorded": "Ausgenommen von Managern erfasst",
-    "Markup %": "Markup %",
+    "Markup %": "Aufschlag %",
     "Match deductions and refunds against the lodging statement and verified settlement model in Partner Central. Keep entries simulated.": "Match Abzüge und Rückerstattungen mit der Beherbergungserklärung und verifizierten Vergleichsmodell in Partner Central. Halten Sie Einträge simuliert.",
     "Match each adjustment to its original charge in simulated Booking accounting.": "Passen Sie jede Anpassung an ihre ursprüngliche Ladung in simulierten Buchungsrechnung.",
     "Match each externally paid invoice to its recorded bank reference. Check the selection order.": "Passen Sie jede externe bezahlte Rechnung zu seiner aufgezeichneten Bankreferenz. Überprüfen Sie die Auswahlreihenfolge.",
@@ -3178,7 +3226,7 @@
     "Place or install": "Platzieren oder installieren",
     "Please contact us through the booking channel if you need further help.": "Bitte kontaktieren Sie uns über den Buchungskanal, wenn Sie weitere Hilfe benötigen.",
     "Pocket money": "Pocket Geld",
-    "Pool service": "Pool Service",
+    "Pool service": "Poolpflege",
     "Pooled or unknown quantity. Verify a single physical allocation with the provider and update the operator record.": "Gepoolte oder unbekannte Menge. Überprüfen Sie eine einzige physische Zuordnung mit dem Anbieter und aktualisieren Sie den Betreiber-Record.",
     "Post every statement row through the closing date before publishing.": "Veröffentlichen Sie vor der Veröffentlichung jede Zeile des Statements durch das Enddatum.",
     "Pre-booking replies are held. Check request-to-book messaging in the Booking.com Extranet.": "Vorbuchung Antworten gehalten werden. Überprüfen Sie Request-to-Book-Messaging in der Booking.com Extranet.",
@@ -3346,7 +3394,7 @@
     "Set an automatic limit of 1 to 10,000 actions per UTC day.": "Setzen Sie eine automatische Grenze von 1 bis 10.000 Aktionen pro UTC-Tag.",
     "Set target and initial count": "Zielsatz und Erstzahlen",
     "Set up storage": "Installation der Speicherung",
-    "Setup": "Setup",
+    "Setup": "Einrichtung",
     "Severity": "Schweregrad",
     "Share QR code privately": "Teilen Sie QR-Code privat",
     "Share invitation privately": "Private Einladung teilen",
@@ -3388,7 +3436,7 @@
     "Stay, recipient or approved template changed.": "Bleiben Sie, Empfänger oder genehmigte Vorlage geändert.",
     "Stock changed. Refresh and check the remaining quantities.": "Der Bestand hat sich geändert. Erfrischen und überprüfen Sie die restlichen Mengen.",
     "Storage": "Lagerung",
-    "Storeroom name": "Storeroom Name",
+    "Storeroom name": "Name des Lagerraums",
     "Submission cutoff passed. Record manual follow-up.": "Die Einsende-Beschneidung ist passiert.",
     "Submit receipt": "Empfang übermitteln",
     "Submit the cancellation separately from a change of dates.": "Senden Sie die Stornierung getrennt von einer Änderung der Daten.",
@@ -3580,7 +3628,7 @@
     "Transactions": "Transaktionen",
     "Transfer": "Überweisung",
     "Transfer stock": "Übertragungsbestand",
-    "Turnover": "Turnover",
+    "Turnover": "Gästewechsel",
     "Unexpected page. Stop automation until the operator verifies the page and the Owner pairs again.": "Unerwartete Seite. Stoppen Sie die Automatisierung, bis der Bediener die Seite und die Owner-Paare erneut überprüft.",
     "Unique payment reference": "Einzigartige Zahlungsreferenz",
     "Unit": "Einheit",
@@ -3769,20 +3817,20 @@
       "amenities": [
         "Klimaanlage",
         "Kinderspielplatz",
-        "Grillen",
+        "Grill",
         "Überwachungskameras",
         "Clubhaus",
-        "Küche mit Frühstücksbar",
+        "Küche mit Frühstückstheke",
         "Gemeinsame Gasversorgung",
-        "Jacuzzi",
+        "Whirlpool",
         "Garten",
-        "Pool",
-        "Sicherungsgenerator",
-        "Türsteher",
+        "Schwimmbad",
+        "Notstromaggregat",
+        "Pförtner",
         "Elektrisches Tor",
         "Private Terrasse",
-        "24-Stunden-Sicherheit",
-        "Blick aufs Meer"
+        "Sicherheitsdienst rund um die Uhr",
+        "Meerblick"
       ],
       "headline": "Penthouse in Cosón"
     },
@@ -3794,15 +3842,15 @@
         "Der Komplex verfügt über einen Pool auf dem Dach, einen offenen Blick und einen Loungebereich zum Entspannen."
       ],
       "amenities": [
-        "Grillen",
+        "Grill",
         "Überwachungskameras",
-        "Küche mit Frühstücksbar",
+        "Küche mit Frühstückstheke",
         "Gemeinsame Gasversorgung",
-        "Pool",
-        "Sicherungsgenerator",
+        "Schwimmbad",
+        "Notstromaggregat",
         "Elektrisches Tor",
         "Private Terrasse",
-        "24-Stunden-Sicherheit"
+        "Sicherheitsdienst rund um die Uhr"
       ]
     },
     "1019": {
@@ -3814,12 +3862,12 @@
       ],
       "amenities": [
         "Überwachungskameras",
-        "Küche mit Frühstücksbar",
+        "Küche mit Frühstückstheke",
         "Gemeinsame Gasversorgung",
-        "Pool",
+        "Schwimmbad",
         "Elektrisches Tor",
         "Private Terrasse",
-        "24-Stunden-Sicherheit"
+        "Sicherheitsdienst rund um die Uhr"
       ]
     },
     "1018": {
@@ -3830,12 +3878,12 @@
         "Bereit, vom ersten Tag an in einer ruhigen Umgebung mit direktem Zugang zum Strand, Restaurants, Geschäften und allen Dienstleistungen von Las Terrenas zu genießen."
       ],
       "amenities": [
-        "Grillen",
-        "Küche mit Frühstücksbar",
+        "Grill",
+        "Küche mit Frühstückstheke",
         "Wechselrichter",
-        "Pool",
-        "Sicherungsgenerator",
-        "24-Stunden-Sicherheit"
+        "Schwimmbad",
+        "Notstromaggregat",
+        "Sicherheitsdienst rund um die Uhr"
       ]
     },
     "1017": {
@@ -3847,14 +3895,14 @@
       "amenities": [
         "Klimaanlage",
         "Wassertank",
-        "Küche mit Frühstücksbar",
-        "Gym",
+        "Küche mit Frühstückstheke",
+        "Fitnessraum",
         "Garten",
-        "Patio",
-        "Pool",
+        "Innenhof",
+        "Schwimmbad",
         "Elektrisches Tor",
         "Mehrzweckraum",
-        "Blick aufs Meer"
+        "Meerblick"
       ]
     },
     "1016": {
@@ -3865,13 +3913,13 @@
       ],
       "amenities": [
         "Klimaanlage",
-        "Grillen",
+        "Grill",
         "Wassertank",
-        "Pool",
-        "Sicherungsgenerator",
+        "Schwimmbad",
+        "Notstromaggregat",
         "Elektrisches Tor",
         "Private Terrasse",
-        "24-Stunden-Sicherheit"
+        "Sicherheitsdienst rund um die Uhr"
       ]
     },
     "1015": {
@@ -3883,13 +3931,13 @@
       "amenities": [
         "Überwachungskameras",
         "Garten",
-        "Parallelparken",
-        "Pool",
-        "Sicherungsgenerator",
-        "Türsteher",
+        "Längsparkplatz",
+        "Schwimmbad",
+        "Notstromaggregat",
+        "Pförtner",
         "Elektrisches Tor",
         "Private Terrasse",
-        "24-Stunden-Sicherheit"
+        "Sicherheitsdienst rund um die Uhr"
       ]
     },
     "1014": {
@@ -3902,15 +3950,15 @@
       ],
       "amenities": [
         "Klimaanlage",
-        "Grillen",
+        "Grill",
         "Überwachungskameras",
         "Wassertank",
-        "Küche mit Frühstücksbar",
+        "Küche mit Frühstückstheke",
         "Wechselrichter",
-        "Jacuzzi",
+        "Whirlpool",
         "Garten",
-        "Patio",
-        "Pool",
+        "Innenhof",
+        "Schwimmbad",
         "Elektrisches Tor",
         "Mehrzweckraum",
         "Private Terrasse"
@@ -3939,17 +3987,17 @@
       ],
       "amenities": [
         "Zweiter Stock mit Terrasse",
-        "Airbnb freundlich",
+        "Vermietung über Airbnb erlaubt",
         "Klimaanlage",
         "Balkon",
-        "Grillen",
+        "Grill",
         "Wassertank",
         "Garage",
         "Wechselrichter",
         "Haustiere erlaubt",
         "Rauchen erlaubt",
-        "24-Stunden-Sicherheit",
-        "Blick aufs Meer"
+        "Sicherheitsdienst rund um die Uhr",
+        "Meerblick"
       ]
     },
     "1010": {
@@ -3960,9 +4008,9 @@
       ],
       "amenities": [
         "Klimaanlage",
-        "Küche mit Frühstücksbar",
-        "Pool",
-        "Blick aufs Meer"
+        "Küche mit Frühstückstheke",
+        "Schwimmbad",
+        "Meerblick"
       ]
     },
     "1009": {
@@ -3975,9 +4023,9 @@
       ],
       "amenities": [
         "Klimaanlage",
-        "Küche mit Frühstücksbar",
+        "Küche mit Frühstückstheke",
         "Garten",
-        "Pool",
+        "Schwimmbad",
         "Private Terrasse",
         "Wassertank"
       ]
@@ -3990,16 +4038,16 @@
         "Ideal für Familienurlaub oder eine Urlaubsinvestition, nur wenige Minuten von einem der schönsten Strände von Las Terrenas entfernt."
       ],
       "amenities": [
-        "Airbnb freundlich",
+        "Vermietung über Airbnb erlaubt",
         "Klimaanlage",
-        "Grillen",
+        "Grill",
         "Überwachungskameras",
-        "Küche mit Frühstücksbar",
+        "Küche mit Frühstückstheke",
         "Wechselrichter",
         "Garten",
-        "Pool",
+        "Schwimmbad",
         "Private Terrasse",
-        "24-Stunden-Sicherheit"
+        "Sicherheitsdienst rund um die Uhr"
       ]
     },
     "1005": {
@@ -4010,17 +4058,17 @@
       "amenities": [
         "Klimaanlage",
         "Überwachungskameras",
-        "Küche mit Frühstücksbar",
+        "Küche mit Frühstückstheke",
         "Gemeinsame Gasversorgung",
         "Garten",
         "Küchengeräte",
-        "Parallelparken",
-        "Pool",
-        "Sicherungsgenerator",
-        "Türsteher",
+        "Längsparkplatz",
+        "Schwimmbad",
+        "Notstromaggregat",
+        "Pförtner",
         "Elektrisches Tor",
         "Private Terrasse",
-        "24-Stunden-Sicherheit"
+        "Sicherheitsdienst rund um die Uhr"
       ]
     },
     "1004": {
@@ -4031,16 +4079,16 @@
       "amenities": [
         "Klimaanlage",
         "Integrierter Balkon",
-        "Küche mit Frühstücksbar",
+        "Küche mit Frühstückstheke",
         "Gemeinsame Gasversorgung",
         "Garten",
-        "Parallelparken",
-        "Pool",
-        "Sicherungsgenerator",
-        "Türsteher",
+        "Längsparkplatz",
+        "Schwimmbad",
+        "Notstromaggregat",
+        "Pförtner",
         "Elektrisches Tor",
         "Private Terrasse",
-        "24-Stunden-Sicherheit"
+        "Sicherheitsdienst rund um die Uhr"
       ]
     },
     "1003": {
@@ -4051,13 +4099,13 @@
       "amenities": [
         "Klimaanlage",
         "Wassertank",
-        "Küche mit Frühstücksbar",
+        "Küche mit Frühstückstheke",
         "Garten",
-        "Patio",
-        "Pool",
+        "Innenhof",
+        "Schwimmbad",
         "Elektrisches Tor",
         "Private Terrasse",
-        "Blick aufs Meer"
+        "Meerblick"
       ]
     },
     "1002": {
@@ -4068,15 +4116,15 @@
       "amenities": [
         "Kinderspielplatz",
         "Überwachungskameras",
-        "Küche mit Frühstücksbar",
+        "Küche mit Frühstückstheke",
         "Garten",
-        "Parallelparken",
-        "Pool",
-        "Sicherungsgenerator",
+        "Längsparkplatz",
+        "Schwimmbad",
+        "Notstromaggregat",
         "Elektrisches Tor",
-        "Geschützte Gemeinschaft",
+        "Wohnanlage mit Zugangskontrolle",
         "Private Terrasse",
-        "24-Stunden-Sicherheit"
+        "Sicherheitsdienst rund um die Uhr"
       ]
     }
   }

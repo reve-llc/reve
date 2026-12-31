@@ -67,7 +67,7 @@ function ChecklistStepsEditor({ label, steps, onChange, allowEmpty = false }: {
         {tr("Exterior photo before entry")}
       </label>}
       {(steps.length > 1 || allowEmpty) && <button className="secondary" type="button"
-        aria-label={`Remove step ${index + 1}`} onClick={() => onChange(steps.filter((_, i) => i !== index))}>{tr("Remove step")}</button>}
+        aria-label={`${tr("Remove step")} ${index + 1}`} onClick={() => onChange(steps.filter((_, i) => i !== index))}>{tr("Remove step")}</button>}
     </fieldset>)}
     <button className="secondary" type="button" disabled={steps.length >= 32}
       onClick={() => onChange([...steps, { title: "", instructions: "", requiredEvidence: ["photo"] }])}>{tr("Add step")}</button>
@@ -120,7 +120,7 @@ export function ChecklistTemplates() {
       {templates.length > 0 && <ul className="template-list">
         {templates.map((template) => <li key={template.id}>
           <span><strong>{template.title}</strong><span className="muted"> {serviceName(template.serviceType)}{tr(", version")} {template.version}</span></span>
-          <button type="button" className="secondary" aria-label={`Update ${template.title}`}
+          <button type="button" className="secondary" aria-label={`${tr("Update")} ${template.title}`}
             onClick={() => setSelected(template)}>{tr("Update")}</button>
         </li>)}
       </ul>}

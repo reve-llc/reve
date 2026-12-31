@@ -121,7 +121,6 @@
     "Guests": "ゲスト",
     "Hide code": "隠しコード",
     "Highest price": "価格が高い順",
-    "Hola Andrea, me interesa la propiedad #": "こんにちは、アンドレア、私には所有権が興味があります。 #",
     "House": "一戸建て",
     "If you’re asking about a property, include its name or code.": "財産について尋ねる場合は、その名前またはコードを含む。.",
     "In Reve, choose": "リビアで選択",
@@ -204,7 +203,6 @@
     "Property response": "不動産対応",
     "Property sales & viewings": "不動産販売&視聴",
     "Property type": "物件の種類",
-    "Propiedad #": "所有権 #",
     "Question or note": "質問または注記",
     "Questions leave dates open. Requests hold dates for 15 minutes while the property decides. No payment is taken.": "質問は日付を開きます. 請求は15分間の日付を保持し、財産が決定します. 支払いは行われません。.",
     "Quote expires": "引用終了",
@@ -368,7 +366,8 @@
     "parking space count_many": "{{number}} 台分の駐車場",
     "parking space count_other": "{{number}} 台分の駐車場",
     "Hello Andrea, I’m interested in property": "Andreaさん、こんにちは。こちらの物件に興味があります。物件番号",
-    "Website inquiry": "ウェブサイトからのお問い合わせ"
+    "Website inquiry": "ウェブサイトからのお問い合わせ",
+    "Dominican Republic": "ドミニカ共和国"
   },
   "workspace": {
     "% fee": "% 料金",
@@ -439,7 +438,7 @@
     "Admin approval required for this unit. Instant bookings remain possible until closure is verified.": "このユニットに必要な管理者の承認. 閉鎖が確認されるまで、即時予約は可能となります。.",
     "After": "後",
     "After management fees ·": "管理料金の後 ·",
-    "Agoda YCS": "エグダ YCS",
+    "Agoda YCS": "Agoda YCS",
     "Agoda property": "エゴダの不動産",
     "Agreement": "合意",
     "Agreements": "契約",
@@ -492,8 +491,6 @@
     "Approved ·": "承認 ·",
     "Arrival": "到着",
     "Arrivals": "到着",
-    "ArrowDown": "トップ > ArrowDown",
-    "ArrowUp": "発射",
     "Ask about this charge": "この請求についてお尋ねします。",
     "Ask the operator to approve the sender and relay for this account.": "オペレーターに送信者を承認し、このアカウントにリリースするよう求めます。.",
     "Ask the operator to approve the sender, forwarding domain and relay signing key. Then create a new forwarding address below.": "オペレーターに送信者、送信ドメイン、リリースサインキーを承認するよう求めます。.",
@@ -754,7 +751,7 @@
     "Choose the simulator for this operation in Booking accounts.": "予約アカウントでこの操作のためのシミュレーターを選択します。.",
     "Choose up to three shortcuts. All and Settings stay in place.": "最長3つの短縮を選択します. All and Settings は、その場所に留まります。.",
     "Choose…": "選択…",
-    "Claim": "主張",
+    "Claim": "申請",
     "Claim resolved.": "訴訟解決.",
     "Claim sent.": "請求書送付.",
     "Claims": "申請",
@@ -933,7 +930,7 @@
     "Details": "詳細",
     "Device time (": "デバイスタイム (",
     "Difference": "違い",
-    "Direct Reve ": "直行リビュー ",
+    "Direct Reve ": "Direct Reve ",
     "Direct Reve delivery": "直接配達",
     "Direct Reve requests reserve the selected production unit across channels. Use an approved unit and upload a public property photo. Payments are simulated.": "Direct Reve リクエストは、選択した生産ユニットをチャンネルを通して予約します. 承認されたユニットを使用して、公共の財産の写真をアップロードします. 支払いがシミュレートされます。.",
     "Direct Reve sales": "直接販売",
@@ -1172,7 +1169,7 @@
     "Item name": "アイテム名",
     "Job and inspector": "仕事と監査員",
     "Job automation": "仕事自動化",
-    "Job chat": "仕事チャット",
+    "Job chat": "作業チャット",
     "Job checklist": "仕事チェックリスト",
     "Job details and chat": "仕事の詳細とチャット",
     "Job options": "仕事の選択肢",
@@ -1481,7 +1478,7 @@
     "Owner transfers": "オーナー転送",
     "Page": "ページ",
     "Partial refund": "部分返済",
-    "Partner Central": "中央パートナー",
+    "Partner Central": "Partner Central",
     "Pass inspection": "検査を合格にする",
     "Past decisions (": "過去の決定 (",
     "Past due.": "過去のドゥー.",
@@ -1767,15 +1764,15 @@
     "Reply to guest": "ゲストへの回答",
     "Reply until": "答えまで",
     "Report a blocker": "ブロックを報告",
-    "Report a repair": "修理報告",
+    "Report a repair": "修理を依頼",
     "Report maintenance": "メンテナンスの必要性を報告",
     "Reports": "レポート",
     "Request correction": "修正を依頼",
     "Request expires in your time zone": "リクエストはタイムゾーンで終了します。",
-    "Request extra service": "追加サービスの要求",
+    "Request extra service": "追加サービスを依頼",
     "Request repair spending": "修理費の要求",
     "Request rework": "リクエスト再編",
-    "Request supplies": "供給の要求",
+    "Request supplies": "備品を依頼",
     "Request verification": "確認を依頼",
     "Request-to-book messaging checked. Verify the reply window and recipient.": "リクエスト・トゥ・ブック・メッセージングチェック 返信ウィンドウと受信者を確認.",
     "Requested": "要求",
@@ -2064,7 +2061,7 @@
     "Supplies and claims": "供給と請求",
     "Supply claim": "供給請求",
     "Supply fulfillment for this property": "この不動産の供給を満たす",
-    "Supply item": "供給項目",
+    "Supply item": "備品",
     "Supply the missing feed starting at position": "欠落した食材を位置から始める",
     "Supporting communication": "コミュニケーション支援",
     "Sync": "シンク",
@@ -2170,7 +2167,7 @@
     "Use synthetic guests only. Changes stay in the pilot. Set each action’s routing and approval mode in Booking accounts.": "合成ゲストのみを使用します. パイロットでの滞在を変更します. 予約アカウントで各アクションのルーティングと承認モードを設定します。.",
     "Use synthetic text only. This uses the saved rule. Browser replies go to the paired pilot thread. A queued reply still needs confirmation.": "単なる合成テキストを使用します. これは保存されたルールを使用します. ブラウザの回答はパイロットテープに移動します. クエウッドの回答はまだ確認が必要です。.",
     "Use the": "利用する",
-    "Use the Owner browser tool within five minutes. Enter the key only at its hidden prompt. Use your approved report file in place of report.html.": "オーナーブラウザツールを5分以内に使用します. キーを入力するだけで隠されたスピードに。.",
+    "Use the Owner browser tool within five minutes. Enter the key only at its hidden prompt. Use your approved report file in place of report.html.": "5分以内にオーナー用ブラウザーツールを使用してください。キーは非表示の入力欄にのみ入力し、report.html は承認済みのレポートファイルに置き換えてください。",
     "Use the original gross once per stage. Enter channel fees separately as deductions. Keep guest and bank details private.": "ステージごとに最初のグローバルを使用します. 割引として別々にチャンネル料金を入力します. ゲストと銀行の詳細をプライベートに保管してください。.",
     "Use this walkthrough": "この歩道を利用する",
     "Use {{guest}}, {{property}}, {{arrival}} or {{departure}}. Private unit and reference fields stop delivery.": "{{guest}}, {{property}}, {{arrival}}, {{departure}} · 非公開のユニットや参照番号の項目があると送信できません。",
@@ -2329,7 +2326,6 @@
     "need review": "レビューが必要",
     "notes": "ノート",
     "notifications to this endpoint as message/rfc822.": "この端点への通知はメッセージ/rfc822として.",
-    "npm --prefix scripts/owner-browser start --": "npm --prefix scripts/オーナーブラウザのスタート --",
     "of": "から",
     "of 3": "3 から",
     "on": "で",
@@ -2354,7 +2350,6 @@
     "quoted": "引用",
     "read": "読む",
     "reconcile before reopening": "再開前に和解",
-    "report.html": "レポート.html",
     "requested · Settlement": "求める · 解決",
     "requests per hour across this Beds24 account. Provider limits may delay checks.": "このBeds24アカウントを通じて1時間ごとにリクエストします プロバイダーの制限はチェックを遅らせることができます.",
     "reservations ·": "予約 ·",
@@ -2480,7 +2475,60 @@
     "Contribution": "出資",
     "Distribution": "分配",
     "Card repayment": "カード返済",
-    "Refund": "返金"
+    "Refund": "返金",
+    "Entry blocked · awaiting {{step}}": "入室不可 · {{step}}待ち",
+    "Entry released · {{step}} verified": "入室可 · {{step}}を確認済み",
+    "Every day at {{time}}": "毎日 {{time}}",
+    "Every {{day}} at {{time}}": "毎週{{day}} {{time}}",
+    "Day {{day}} of each month at {{time}}": "毎月{{day}}日 {{time}}",
+    "{{minutes}} min after {{event}}": "{{event}}の{{minutes}}分後",
+    "{{minutes}} min before {{event}}": "{{event}}の{{minutes}}分前",
+    "Saved {{name}}. Changes apply to future jobs.": "「{{name}}」を保存しました。変更は今後の作業に適用されます。",
+    "Access revoked for {{name}}.": "{{name}}のアクセス権を取り消しました。",
+    "Repaid": "返金済み",
+    "This signs out the device and cancels any existing invitation.": "端末からログアウトし、既存の招待をすべて取り消します。",
+    "Do not post a new reply. Record only a verified response to revision {{revision}}.": "新しい返信は投稿しないでください。改訂版 {{revision}} への確認済みの返信のみ記録してください。",
+    "Reimbursement submitted": "精算申請済み",
+    "Reimbursement reviewed": "精算確認済み",
+    "Reimbursement paid": "精算済み",
+    "Inspection assigned": "点検を割り当てました",
+    "Agreement proposed": "契約を提案しました",
+    "Agreement confirmed": "契約を確認しました",
+    "Rule": "ルール",
+    "Invoice": "請求書",
+    "Reversed": "取消済み",
+    "Charge discussion": "請求に関する相談",
+    "Statement published": "明細書を公開しました",
+    "Incorrect listing": "掲載内容の誤り",
+    "Missing amenities": "設備の不足",
+    "Cancellation dispute": "キャンセルに関する異議",
+    "Payment dispute": "支払いに関する異議",
+    "Damage": "破損",
+    "Missing equipment": "備品の紛失",
+    "Excessive cleaning": "通常以上の清掃",
+    "Unauthorized guests": "無許可の宿泊者",
+    "Late checkout": "レイトチェックアウト",
+    "House rule violation": "ハウスルール違反",
+    "Additional services": "追加サービス",
+    "Damage deposit": "損害保証金",
+    "Decided": "決定済み",
+    "Disputed": "異議申立て中",
+    "Escalated": "責任者に転送済み",
+    "Partial": "一部精算",
+    "Settled": "精算済み",
+    "No show": "無断不泊",
+    "Modified": "変更済み",
+    "Checked in": "チェックイン済み",
+    "Checked out": "チェックアウト済み",
+    "Projected revenue": "見込み収益",
+    "Confirmed charges": "確定した請求額",
+    "Earned revenue": "獲得収益",
+    "Proposed payout": "支払予定額",
+    "Provider payout": "事業者からの入金",
+    "Bank receipts": "銀行入金",
+    "Direct": "直接",
+    "Commission": "仲介手数料",
+    "Tax": "税金"
   },
   "feedback": {
     "A Direct stay can be reviewed once after checkout.": "直接滞在はチェックアウト後1回確認できます。.",
@@ -2775,7 +2823,7 @@
     "Choose a supported message.send method.": "サポートされた message.send メソッドを選択します。.",
     "Choose a synthetic or production account.": "合成または生産アカウントを選択します。.",
     "Choose a template or blocked message.": "テンプレートまたはブロックされたメッセージを選択します。.",
-    "Choose a trigger, approval mode and a response time of 1 to 10080 minutes.": "発射器、承認モード、および1〜1080分の反応時間を選択します。.",
+    "Choose a trigger, approval mode and a response time of 1 to 10080 minutes.": "トリガーと承認方法を選び、応答時間を1～10080分の範囲で設定してください。",
     "Choose a unit or name a new unit.": "ユニットを選択するか、新しいユニットを指定します。.",
     "Choose a valid checklist action and include a note for any report or decision.": "有効なチェックリストアクションを選択し、レポートや決定のノートを含みます。.",
     "Choose a valid first night.": "正当な夜を選ぶ。.",
@@ -2839,7 +2887,7 @@
     "Choose up to three favorites.": "3 ファミリーまで選べます。.",
     "Choose valid dates within 60 days and a group of 1 to 10.": "60日以内に有効な日付と1から10のグループを選択します。.",
     "Choose whether to create or revoke a recovery code.": "復元コードを作成または撤回するかどうかを選択します。.",
-    "Claim": "主張",
+    "Claim": "申請",
     "Cleaning": "清掃",
     "Close or release only this room under Rates & availability in the Extranet. Verify the new quantity and each affected night before confirming closure.": "エクストラネットの価格&利用可能性に基づいてこの部屋のみを閉鎖またはリリースします。.",
     "Collect": "収集",
@@ -2887,7 +2935,7 @@
     "Confirm the traveler thread after checking the Vrbo inbox.": "旅行者テープを確認して、Vrboの入力ボックスをチェックします。.",
     "Confirm this operation with Expedia Group. Use Partner Central manually while blocked.": "プロフィールをExpedia Groupで確認します. ブロックされている間にパートナーセンターを手動で使用します。.",
     "Conflicting income receipt and payout. Verify the source manually.": "収入の受付と支払いの紛争. 手動で源を確認します。.",
-    "Conflicting statement reference. Check the original before importing.": "原文を確認する前に輸入。.",
+    "Conflicting statement reference. Check the original before importing.": "明細書の参照番号が一致しません。インポートする前に原本を確認してください。",
     "Contact the property about changes on or after arrival day.": "到着日またはその後の変更について、不動産に連絡してください。.",
     "Coordinate readiness with the Inspector. Record corrections in Inspections.": "監査員との準備を調整し、検査の修正を記録する。.",
     "Correct balance": "正しいバランス",
@@ -3751,7 +3799,7 @@
         "海の近くの戦略的な位置は、商業開発、ビジネス、または不動産投資に最適です Las Terrenas の最も魅力的な地域の1つ。"
       ],
       "amenities": [
-        "プライベートテラス"
+        "専用テラス"
       ]
     },
     "1021": {
@@ -3769,20 +3817,20 @@
       "amenities": [
         "エアコン",
         "子どもの遊び場",
-        "バーベキュー",
-        "セキュリティカメラ",
+        "バーベキュー設備",
+        "防犯カメラ",
         "クラブハウス",
-        "朝食バー付きのキッチン",
-        "共通ガス供給",
-        "Jacuzzi",
-        "庭園",
+        "朝食カウンター付きキッチン",
+        "共用ガス設備",
+        "ジェットバス",
+        "庭",
         "プール",
-        "バックアップジェネレーター",
+        "非常用発電機",
         "ドアマン",
-        "電気ゲート",
-        "プライベートテラス",
-        "24時間安全",
-        "海の視点"
+        "電動ゲート",
+        "専用テラス",
+        "24時間警備",
+        "海が見える"
       ],
       "headline": "ペントハウス Cosón"
     },
@@ -3794,15 +3842,15 @@
         "複合体には屋根プール、オープンビュー、リラックスするためのリゾートエリアがあります。"
       ],
       "amenities": [
-        "バーベキュー",
-        "セキュリティカメラ",
-        "朝食バー付きのキッチン",
-        "共通ガス供給",
+        "バーベキュー設備",
+        "防犯カメラ",
+        "朝食カウンター付きキッチン",
+        "共用ガス設備",
         "プール",
-        "バックアップジェネレーター",
-        "電気ゲート",
-        "プライベートテラス",
-        "24時間安全"
+        "非常用発電機",
+        "電動ゲート",
+        "専用テラス",
+        "24時間警備"
       ]
     },
     "1019": {
@@ -3813,13 +3861,13 @@
         "両方のベッドルームにはプライベートバスルームがあります。アパートは装飾されている販売されています。"
       ],
       "amenities": [
-        "セキュリティカメラ",
-        "朝食バー付きのキッチン",
-        "共通ガス供給",
+        "防犯カメラ",
+        "朝食カウンター付きキッチン",
+        "共用ガス設備",
         "プール",
-        "電気ゲート",
-        "プライベートテラス",
-        "24時間安全"
+        "電動ゲート",
+        "専用テラス",
+        "24時間警備"
       ]
     },
     "1018": {
@@ -3830,12 +3878,12 @@
         "ビーチ、レストラン、ショップ、およびLas Terrenasのすべてのサービスへの即時アクセスと静かな環境で1日から楽しむ準備ができています。"
       ],
       "amenities": [
-        "バーベキュー",
-        "朝食バー付きのキッチン",
-        "パワーインバーター",
+        "バーベキュー設備",
+        "朝食カウンター付きキッチン",
+        "インバーター",
         "プール",
-        "バックアップジェネレーター",
-        "24時間安全"
+        "非常用発電機",
+        "24時間警備"
       ]
     },
     "1017": {
@@ -3846,15 +3894,15 @@
       ],
       "amenities": [
         "エアコン",
-        "水タンク",
-        "朝食バー付きのキッチン",
+        "貯水タンク",
+        "朝食カウンター付きキッチン",
         "ジム",
-        "庭園",
-        "パティオ",
+        "庭",
+        "中庭",
         "プール",
-        "電気ゲート",
-        "多用途部屋",
-        "海の視点"
+        "電動ゲート",
+        "多目的室",
+        "海が見える"
       ]
     },
     "1016": {
@@ -3865,13 +3913,13 @@
       ],
       "amenities": [
         "エアコン",
-        "バーベキュー",
-        "水タンク",
+        "バーベキュー設備",
+        "貯水タンク",
         "プール",
-        "バックアップジェネレーター",
-        "電気ゲート",
-        "プライベートテラス",
-        "24時間安全"
+        "非常用発電機",
+        "電動ゲート",
+        "専用テラス",
+        "24時間警備"
       ]
     },
     "1015": {
@@ -3881,15 +3929,15 @@
         "完成した住宅複合体にはプール、セキュリティ、駐車場があります。 アパートは季節的に宿泊または賃貸する準備ができています。"
       ],
       "amenities": [
-        "セキュリティカメラ",
-        "庭園",
-        "平行駐車場",
+        "防犯カメラ",
+        "庭",
+        "縦列駐車スペース",
         "プール",
-        "バックアップジェネレーター",
+        "非常用発電機",
         "ドアマン",
-        "電気ゲート",
-        "プライベートテラス",
-        "24時間安全"
+        "電動ゲート",
+        "専用テラス",
+        "24時間警備"
       ]
     },
     "1014": {
@@ -3902,18 +3950,18 @@
       ],
       "amenities": [
         "エアコン",
-        "バーベキュー",
-        "セキュリティカメラ",
-        "水タンク",
-        "朝食バー付きのキッチン",
-        "パワーインバーター",
-        "Jacuzzi",
-        "庭園",
-        "パティオ",
+        "バーベキュー設備",
+        "防犯カメラ",
+        "貯水タンク",
+        "朝食カウンター付きキッチン",
+        "インバーター",
+        "ジェットバス",
+        "庭",
+        "中庭",
         "プール",
-        "電気ゲート",
-        "多用途部屋",
-        "プライベートテラス"
+        "電動ゲート",
+        "多目的室",
+        "専用テラス"
       ],
       "headline": "ヴィラ La Ballena"
     },
@@ -3938,18 +3986,18 @@
         "ヴィラには設備されたキッチンとプライベート駐車場があります。"
       ],
       "amenities": [
-        "テラス付き2階",
-        "Airbnb フレンドリー",
+        "テラス付きの2階",
+        "Airbnbでの貸し出し可",
         "エアコン",
         "バルコニー",
-        "バーベキュー",
-        "水タンク",
+        "バーベキュー設備",
+        "貯水タンク",
         "ガレージ",
-        "パワーインバーター",
-        "ペット許可",
-        "喫煙許可",
-        "24時間安全",
-        "海の視点"
+        "インバーター",
+        "ペット可",
+        "喫煙可",
+        "24時間警備",
+        "海が見える"
       ]
     },
     "1010": {
@@ -3960,9 +4008,9 @@
       ],
       "amenities": [
         "エアコン",
-        "朝食バー付きのキッチン",
+        "朝食カウンター付きキッチン",
         "プール",
-        "海の視点"
+        "海が見える"
       ]
     },
     "1009": {
@@ -3975,11 +4023,11 @@
       ],
       "amenities": [
         "エアコン",
-        "朝食バー付きのキッチン",
-        "庭園",
+        "朝食カウンター付きキッチン",
+        "庭",
         "プール",
-        "プライベートテラス",
-        "水タンク"
+        "専用テラス",
+        "貯水タンク"
       ]
     },
     "1006": {
@@ -3990,16 +4038,16 @@
         "家族の楽しみや休暇投資に最適で、Las Terrenasで最も魅力的なビーチの一つから数分です。"
       ],
       "amenities": [
-        "Airbnb フレンドリー",
+        "Airbnbでの貸し出し可",
         "エアコン",
-        "バーベキュー",
-        "セキュリティカメラ",
-        "朝食バー付きのキッチン",
-        "パワーインバーター",
-        "庭園",
+        "バーベキュー設備",
+        "防犯カメラ",
+        "朝食カウンター付きキッチン",
+        "インバーター",
+        "庭",
         "プール",
-        "プライベートテラス",
-        "24時間安全"
+        "専用テラス",
+        "24時間警備"
       ]
     },
     "1005": {
@@ -4009,18 +4057,18 @@
       ],
       "amenities": [
         "エアコン",
-        "セキュリティカメラ",
-        "朝食バー付きのキッチン",
-        "共通ガス供給",
-        "庭園",
-        "キッチン用品",
-        "平行駐車場",
+        "防犯カメラ",
+        "朝食カウンター付きキッチン",
+        "共用ガス設備",
+        "庭",
+        "キッチン家電",
+        "縦列駐車スペース",
         "プール",
-        "バックアップジェネレーター",
+        "非常用発電機",
         "ドアマン",
-        "電気ゲート",
-        "プライベートテラス",
-        "24時間安全"
+        "電動ゲート",
+        "専用テラス",
+        "24時間警備"
       ]
     },
     "1004": {
@@ -4030,17 +4078,17 @@
       ],
       "amenities": [
         "エアコン",
-        "統合バルコニー",
-        "朝食バー付きのキッチン",
-        "共通ガス供給",
-        "庭園",
-        "平行駐車場",
+        "一体型バルコニー",
+        "朝食カウンター付きキッチン",
+        "共用ガス設備",
+        "庭",
+        "縦列駐車スペース",
         "プール",
-        "バックアップジェネレーター",
+        "非常用発電機",
         "ドアマン",
-        "電気ゲート",
-        "プライベートテラス",
-        "24時間安全"
+        "電動ゲート",
+        "専用テラス",
+        "24時間警備"
       ]
     },
     "1003": {
@@ -4050,14 +4098,14 @@
       ],
       "amenities": [
         "エアコン",
-        "水タンク",
-        "朝食バー付きのキッチン",
-        "庭園",
-        "パティオ",
+        "貯水タンク",
+        "朝食カウンター付きキッチン",
+        "庭",
+        "中庭",
         "プール",
-        "電気ゲート",
-        "プライベートテラス",
-        "海の視点"
+        "電動ゲート",
+        "専用テラス",
+        "海が見える"
       ]
     },
     "1002": {
@@ -4067,16 +4115,16 @@
       ],
       "amenities": [
         "子どもの遊び場",
-        "セキュリティカメラ",
-        "朝食バー付きのキッチン",
-        "庭園",
-        "平行駐車場",
+        "防犯カメラ",
+        "朝食カウンター付きキッチン",
+        "庭",
+        "縦列駐車スペース",
         "プール",
-        "バックアップジェネレーター",
-        "電気ゲート",
-        "ゲートコミュニティ",
-        "プライベートテラス",
-        "24時間安全"
+        "非常用発電機",
+        "電動ゲート",
+        "ゲート付き住宅地",
+        "専用テラス",
+        "24時間警備"
       ]
     }
   }

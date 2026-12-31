@@ -11,7 +11,7 @@ async function check(browser) {
   let roles = [];
   const user = { id: "test", name: "Settings", role: "manager", email: "test@example.org" };
   const profiles = () => roles.map(role => ({
-    id: role, role, properties: [], jobs: [], spending: [], income: [], conversations: [],
+    id: role, role, properties: [], jobs: ["visit"], spending: [], income: [], conversations: [],
   }));
   await page.route("**/api/v1/**", async route => {
     const {pathname} = new URL(route.request().url());
@@ -25,6 +25,12 @@ async function check(browser) {
       })[role]))];
       return route.fulfill({json:{loginId:user.id,profiles:profiles(),sections,favorites:sections.slice(0,3)}});
     }
+    if (pathname.endsWith("/jobs/visit")) return route.fulfill({json:{
+      id: "visit", title: "Arrival", propertyName: "Sunrise", workerName: "Ari", propertyId: "home",
+    }});
+    if (pathname.endsWith("/jobs/visit/work")) return route.fulfill({json:{
+      visit: {}, supplies: {claims: []},
+    }});
     if (pathname.endsWith("/finance")) return route.fulfill({json:{
       properties: [], items: [], entries: [], events: [], sources: [], bills: [], lines: [], terms: [], rules: [],
     }});
@@ -115,6 +121,22 @@ async function check(browser) {
   await filters.nth(1).click();
   await choose("ar");
   assert.equal(await filters.nth(1).getAttribute("aria-pressed"), "true");
+  roles = ["worker"];
+  await page.goto("/workspace/jobs/visit");
+  await choose("en");
+  await page.getByRole("button", { name: "Request extra service" }).click();
+  const draft = page.locator('#worker-claims textarea[name="note"]');
+  await draft.fill("Record departure");
+  for (const id of Object.keys(languages)) {
+    await choose(id);
+    const {workspace} = require(`../web/src/i18n/catalog/${id}.json`);
+    for (const key of ["Record arrival", "Record departure", "Report a repair", "Request supplies", "Request extra service"]) {
+      assert.equal(await page.getByRole("button", {name: workspace[key], exact: true}).count(), 1, id + " " + key);
+    }
+    assert.equal(await page.getByLabel(workspace["Service description"], {exact:true}).inputValue(), "Record departure");
+    assert.equal(await page.locator("main h1").innerText(), "Arrival");
+  }
+  await choose("ar");
   await page.locator(".account button").click();
   await page.waitForURL(url => ["/sign-in", "/properties"].includes(url.pathname));
   await page.reload();

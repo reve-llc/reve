@@ -127,12 +127,12 @@ export function JobSupplies({ job, work, role, onChange }: { job: Job; work: Job
       {worker && <div className="work-actions">
         {(["supplies", "repair", "service"] as const).map((kind) => <button key={kind}
           className="secondary" type="button" disabled={busy} aria-expanded={form === kind} onClick={() => { setRepairPhoto(undefined); setForm(kind); }}>
-          {{ supplies: "Request supplies", repair: "Report a repair", service: "Request extra service" }[kind]}
+          {{ supplies: tr("Request supplies"), repair: tr("Report a repair"), service: tr("Request extra service") }[kind]}
         </button>)}
       </div>}
       {form && <form key={form} className="task-form" onSubmit={submitClaim}>
         {form === "supplies" && <SupplyRows rows={rows} setRows={setRows} />}
-        <label>{{ supplies: "Notes (optional)", service: "Service description", repair: "Repair description" }[form]}
+        <label>{{ supplies: tr("Notes (optional)"), service: tr("Service description"), repair: tr("Repair description") }[form]}
           <textarea name="note" rows={2} maxLength={2000} required={form !== "supplies"} />
         </label>
         {form === "repair" && <div>
@@ -154,30 +154,30 @@ export function JobSupplies({ job, work, role, onChange }: { job: Job; work: Job
           const pendingSpending = claim.spendingStatus && claim.spendingStatus !== "declined";
           const newSpending = `/workspace/spending/new?propertyId=${job.propertyId}&jobId=${job.id}&claim=${claim.id}`;
           return <li key={claim.id} id={`claim-${claim.id}`}>
-            <strong>{claimLabel[claim.kind]}</strong>
+            <strong>{labelFor(claimLabel[claim.kind])}</strong>
             <small className="claim-meta">{claim.worker} · {scheduleDate(claim.createdAt)}</small>
             {!!claim.items.length && <ul>{claim.items.map((item, index) => <li key={index}>
               {item.quantity} × {item.name}{item.storageLocation && ` · ${item.storageLocation}`}
               {claim.tracked && <> {tr("· Picked")} {claim.picked?.[index] ?? 0}
-                {!!claim.purchased?.[index] && ` · Purchased ${claim.purchased[index]}`}
+                {!!claim.purchased?.[index] && ` · ${tr("Purchased")} ${claim.purchased[index]}`}
                 {" " + tr("· Delivered") + " "}{claim.delivered?.[index] ?? 0}</>}
             </li>)}</ul>}
             {claim.note && <p>{claim.note}</p>}
             {claim.problemPhotoId && <PhotoLink id={claim.problemPhotoId} label={tr("View problem photo")} />}
-            <p>{claim.resolution ? resolutionLabel[claim.resolution] : tr("Open")}
-              {claim.resolvedBy && ` by ${claim.resolvedBy}`}
+            <p>{claim.resolution ? labelFor(resolutionLabel[claim.resolution]) : tr("Open")}
+              {claim.resolvedBy && ` · ${claim.resolvedBy}`}
               {claim.resolvedAt && ` · ${scheduleDate(claim.resolvedAt)}`}
               {claim.resolutionNote && ` · ${claim.resolutionNote}`}
               {open && claim.inventoryLinked && " " + tr("· Handled in Supplies")}
               {open && claim.blocksReadiness && " " + tr("· Blocks guest readiness")}
-              {claim.spendingStatus && ` · ${spendingLabel[claim.spendingStatus]}`}
+              {claim.spendingStatus && ` · ${labelFor(spendingLabel[claim.spendingStatus])}`}
             </p>
             {claim.purchase?.status === "authorized" && !claim.reimbursement &&
               <p>{tr("Purchase authorized up to")} {claim.purchase.limit} {claim.purchase.currency}.</p>}
             {claim.purchase?.status === "unavailable" && !claim.reimbursement && <p>{tr("Worker purchase unavailable. Check with your manager.")}</p>}
             {claim.reimbursement && <div>
               <p>{claim.reimbursement.amount} {claim.reimbursement.currency} · {claim.reimbursement.paidAt
-                ? `Repaid ${scheduleDate(claim.reimbursement.paidAt)}`
+                ? `${tr("Repaid")} ${scheduleDate(claim.reimbursement.paidAt)}`
                 : claim.reimbursement.reviewedAt ? tr("Awaiting repayment") : tr("Receipt awaiting review")}</p>
               <PhotoLink id={claim.reimbursement.receiptId} label={tr("View receipt photo")} />
               {manager && source && !claim.reimbursement.paidAt && <div className="work-actions">

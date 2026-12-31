@@ -115,8 +115,12 @@ export function DeviceAccounts({ properties }: { properties: Property[] }) {
     return () => abort.abort();
   }, []);
 
+  function confirmation(device: Device, action: string) {
+    return `${action} · ${device.name} · ${propertyName(device)}?\n${tr("This signs out the device and cancels any existing invitation.")}`;
+  }
+
   async function issue(device?: Device, body?: object) {
-    if (device && !window.confirm(`Invite ${device.name} again at ${propertyName(device)}? This signs out their device and cancels the old invitation.`)) return;
+    if (device && !window.confirm(confirmation(device, tr("New invitation")))) return;
     setError("");
     setNotice("");
     setBusy(true);
@@ -130,14 +134,14 @@ export function DeviceAccounts({ properties }: { properties: Property[] }) {
   }
 
   async function revoke(device: Device) {
-    if (!window.confirm(`Revoke access for ${device.name} at ${propertyName(device)}? This signs out their device and cancels any invitation.`)) return;
+    if (!window.confirm(confirmation(device, tr("Revoke")))) return;
     setError("");
     setNotice("");
     setBusy(true);
     try {
       await api(`/device-accounts/${device.id}/access`, { method: "DELETE" });
       setDevices(current => current.map(d => d.id === device.id ? { ...d, status: "inactive" } : d));
-      setNotice(`Access revoked for ${device.name}.`);
+      setNotice(device.name);
     } catch (error) { setError(message(error)); }
     finally { setBusy(false); }
   }
@@ -155,7 +159,7 @@ export function DeviceAccounts({ properties }: { properties: Property[] }) {
       <button disabled={busy}>{tr("Create account")}</button>
     </form>
     {error && <p className="error" role="alert">{labelFor(error)}</p>}
-    {notice && <p role="status">{labelFor(notice)}</p>}
+    {notice && <p role="status">{tr("Access revoked for {{name}}.", { name: notice })}</p>}
     {!!devices.length && <h2>{tr("Invitation accounts")}</h2>}
     {devices.map(d => <section className="details invite-form" key={d.id}>
       <h3>{d.name}</h3>

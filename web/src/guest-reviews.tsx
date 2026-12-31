@@ -155,7 +155,7 @@ function ReviewDetail({ initial, path }: { initial: Detail; path: string }) {
           }}>
             {r.canRecord && <>
               <p>{r.reason || r.proposalRevision !== r.revision
-                ? `Do not post a new reply. Record only a verified response to revision ${r.proposalRevision}.`
+                ? tr("Do not post a new reply. Record only a verified response to revision {{revision}}.", { revision: r.proposalRevision ?? "—" })
                 : tr("Check for an existing reply before posting the approved response manually.")} <a href={r.destination} target="_blank" rel="noreferrer">{tr("Open channel")}</a></p>
               <ChannelReceipt review/>
               <button>{tr("Record verified response")}</button>

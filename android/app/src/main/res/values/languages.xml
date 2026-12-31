@@ -1524,5 +1524,46 @@
         <item>@string/msg_reference_walkthrough_saved</item>
         <item>@string/msg_could_not_save_this_file</item>
         <item>@string/msg_sign_in_to_view_evidence</item>
+        <item>@string/msg_stay_incorrect_listing</item>
+        <item>@string/msg_stay_missing_amenities</item>
+        <item>@string/msg_stay_cancellation_dispute</item>
+        <item>@string/msg_stay_payment_dispute</item>
+        <item>@string/msg_stay_damage</item>
+        <item>@string/msg_stay_missing_equipment</item>
+        <item>@string/msg_stay_excessive_cleaning</item>
+        <item>@string/msg_stay_unauthorized_guests</item>
+        <item>@string/msg_stay_late_checkout</item>
+        <item>@string/msg_stay_house_rule_violation</item>
+        <item>@string/msg_stay_additional_services</item>
+        <item>@string/msg_stay_damage_deposit</item>
+        <item>@string/msg_stay_decided</item>
+        <item>@string/msg_stay_disputed</item>
+        <item>@string/msg_stay_escalated</item>
+        <item>@string/msg_stay_partial</item>
+        <item>@string/msg_stay_settled</item>
+        <item>@string/msg_stay_no_show</item>
+        <item>@string/msg_stay_modified</item>
+        <item>@string/msg_stay_checked_in</item>
+        <item>@string/msg_stay_checked_out</item>
+        <item>@string/msg_stay_projected_revenue</item>
+        <item>@string/msg_stay_confirmed_charges</item>
+        <item>@string/msg_stay_earned_revenue</item>
+        <item>@string/msg_stay_proposed_payout</item>
+        <item>@string/msg_stay_provider_payout</item>
+        <item>@string/msg_stay_bank_receipts</item>
+        <item>@string/msg_stay_direct</item>
+        <item>@string/msg_stay_commission</item>
+        <item>@string/msg_stay_tax</item>
+        <item>@string/msg_stay_none</item>
+        <item>@string/msg_stay_partial_refund</item>
+        <item>@string/msg_stay_full_refund</item>
+        <item>@string/msg_stay_recovery</item>
+        <item>@string/ui_access</item>
+        <item>@string/msg_stay_gross</item>
+        <item>@string/msg_stay_invoice</item>
+        <item>@string/msg_stay_refund</item>
+        <item>@string/msg_stay_cancellation</item>
+        <item>@string/ui_fee</item>
+        <item>@string/msg_stay_reversal</item>
     </array>
 </resources>

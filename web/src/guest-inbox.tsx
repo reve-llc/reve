@@ -1,3 +1,4 @@
+import { methodLabel } from "./booking-policy";
 import { tr, labelFor } from "./i18n";
 import { encodeGuestFile } from "./guest-file";
 import { useEffect, useRef, useState } from "react";
@@ -155,7 +156,7 @@ function ThreadDetail({ initial, path }: { initial: Conversation; path: string }
         </a></p>)}
         <small className="muted">{m.method || m.source} · {m.externalId} {tr("· Revision")} {m.revision}</small>
         {m.operationId && <>
-          <p role="status">{serviceName(m.delivery)} {m.reason}</p>
+          <p role="status">{serviceName(m.delivery)} {labelFor(m.reason)}</p>
           {t.production && m.delivery === "checking" && <form className="task-form" onSubmit={e => {
             e.preventDefault();
             const values = Object.fromEntries(new FormData(e.currentTarget));
@@ -188,7 +189,7 @@ function ThreadDetail({ initial, path }: { initial: Conversation; path: string }
     </section>
     <section>
       <h2>{tr("Reply to guest")}</h2>
-      {replyReason && <p role="status">{replyReason}</p>}
+      {replyReason && <p role="status">{labelFor(replyReason)}</p>}
       {pending && <p role="status">{tr("Verify the outstanding reply before sending another message.")}</p>}
       {!pending && (t.production || !replyReason) && <form className="task-form" onSubmit={e => {
         e.preventDefault();
@@ -202,10 +203,10 @@ function ThreadDetail({ initial, path }: { initial: Conversation; path: string }
           form.reset();
         });
       }}>
-        <p>{t.native ? tr("Direct Reve delivery") : t.production ? t.method === "api" ? tr("Authorized API") : tr("Local draft") : tr("Simulated delivery ·") + " " + t.method} · {serviceName(t.mode)} {tr("mode")}
+        <p>{t.native ? tr("Direct Reve delivery") : t.production ? t.method === "api" ? tr("Authorized API") : tr("Local draft") : tr("Simulated delivery ·") + " " + methodLabel(t.method)} · {serviceName(t.mode)} {tr("mode")}
           {t.mode === "automatic" && t.dailyLimit && " " + tr("· Up to") + " " + t.dailyLimit + " " + tr("per UTC day")}</p>
         <label>{tr("Message")}<textarea name="body" required maxLength={4000} disabled={saving}/></label>
-        {t.fileReason ? <p className="muted">{t.fileReason}</p> :
+        {t.fileReason ? <p className="muted">{labelFor(t.fileReason)}</p> :
           <label>{tr("JPEG, PNG or PDF up to 1 MiB")}<input name="file" type="file" disabled={saving} accept="image/jpeg,image/png,application/pdf"/></label>}
         <button disabled={saving || (t.production && t.method === "api" && deadline <= now)}>
           {!t.production ? tr("Propose reply") : t.mode === "automatic" ? tr("Send reply via API") : t.mode === "assisted" ? tr("Prepare for approval") : tr("Save draft")}

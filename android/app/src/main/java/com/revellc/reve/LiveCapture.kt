@@ -107,7 +107,7 @@ private inline fun sampledPhoto(rotation: () -> Int, decode: (BitmapFactory.Opti
 internal fun ShotPreview(file: File, kind: String, label: String, modifier: Modifier) {
     var failed by remember(file) { mutableStateOf(false) }
     if (failed) {
-        Text(stringResource(R.string.ui_this_cannot_open_on_this_phone, kind))
+        Text(stringResource(R.string.ui_this_cannot_open_on_this_phone, systemLabel(kind)))
     } else if (kind == "photo") {
         val bitmap by produceState<Bitmap?>(null, file) {
             value = withContext(Dispatchers.IO) { runCatching { readPhoto(file) }.getOrNull() }
@@ -191,7 +191,7 @@ private fun CaptureScreen(kind: String, position: String, example: File?, close:
         else {
             file.delete()
             output = null
-            error = "The camera could not save this $kind. Try again."
+            error = "Could not save this file."
         }
     }
 

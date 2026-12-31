@@ -20,7 +20,7 @@ export function SupplyRows({ rows, setRows, storage = false }: {
       <label>{storage ? tr("Required quantity") : tr("Quantity")}<input type="number" min={1} max={10000} required value={row.quantity}
         onChange={(event) => update(index, "quantity", event.currentTarget.value)} /></label>
       {(storage || rows.length > 1) && <button type="button" className="secondary"
-        aria-label={`Remove supply item ${index + 1}`}
+        aria-label={`${tr("Remove")} · ${tr("Supply item")} ${index + 1}`}
         onClick={() => setRows(rows.filter((_, i) => i !== index))}>{tr("Remove item")}</button>}
     </fieldset>)}
     <button type="button" className="secondary" disabled={rows.length >= 32}

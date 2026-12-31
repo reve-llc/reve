@@ -13,7 +13,7 @@ import "./style.css";
 
 const loadWorkspace = () => import("./workspace-routes").then(m => m.WorkspacePage);
 const WorkspacePage = lazyPage("workspace", loadWorkspace);
-const Join = lazyPage("invitation", () => import("./device-invitations").then(m => m.Join));
+const Join = lazyPage("Accept an invitation", () => import("./device-invitations").then(m => m.Join));
 const Sales = lazyComponent("Properties", () => import("./rentals/sales").then(m => m.Sales));
 const GuestTrips = lazyPage("My trips", () => import("./rentals/trips").then(m => m.GuestTrips));
 

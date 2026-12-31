@@ -105,7 +105,7 @@ function CaseIndex({ index }: { index: Index }) {
         <strong>{k.property} · {serviceName(k.category)}</strong>
         <span>{k.production ? tr("Production") : tr("Simulator")} · {k.unit} · {k.channel} · {labelFor(k.severity)} · {serviceName(k.state)}</span>
         <span>{k.summary}</span>
-        {k.requested > 0 && <span>{money(k.requested, k.currency)} {tr("requested · Settlement")} {k.settlement}</span>}
+        {k.requested > 0 && <span>{money(k.requested, k.currency)} {tr("requested · Settlement")} {labelFor(k.settlement)}</span>}
       </Link>
     </li>)}</ul>
   </>;
@@ -137,7 +137,7 @@ function CaseDetail({ initial }: { initial: Detail }) {
     <p>{k.unit} · {k.channel} · {k.kind === "host" ? tr("Host claim") : tr("Guest complaint")} · {labelFor(k.severity)}</p>
     <p>{k.summary}</p>
     {k.received && <p>{tr("Received channel complaint ·")} {k.externalId}</p>}
-    <p>{tr("Admin")} {k.admin} {tr("· Responsible party")} {k.responsible}</p>
+    <p>{tr("Admin")} {k.admin} {tr("· Responsible party")} {labelFor(k.responsible)}</p>
     <div className="page-actions">
       {k.threadId && <Link to={"/workspace/guest-inbox/" + k.threadId}>{tr("Guest conversation")}</Link>}
       {k.stayId && <Link to={"/workspace/bookings/" + k.stayId}>{tr("Stay earnings")}</Link>}
@@ -150,7 +150,7 @@ function CaseDetail({ initial }: { initial: Detail }) {
       <p>{serviceName(k.remedy)} {tr("· Requested")} {money(k.requested,k.currency)}
         {k.approved !== null && " " + tr("· Approved") + " " + money(k.approved,k.currency)}</p>
       {k.basis && <p>{deposit ? tr("Deposit arrangement") : tr("Alternative basis")} · {k.basis}</p>}
-      <p>{tr("Settlement")} {k.settlement}. {k.mappingId ? tr("Manual channel checks only.") : k.production ? tr("Direct Reve · local decision.") : tr("Simulated channel actions.")} {tr("No payments are issued.")}</p>
+      <p>{tr("Settlement")} {labelFor(k.settlement)}. {k.mappingId ? tr("Manual channel checks only.") : k.production ? tr("Direct Reve · local decision.") : tr("Simulated channel actions.")} {tr("No payments are issued.")}</p>
       {k.mappingId && <p>{tr("Listing")} {k.listing} {tr("· Room")} {k.room}. <a href={k.destination} target="_blank" rel="noreferrer">{tr("Check channel case")}</a></p>}
       <p>{k.mappingId ? tr("Channel terms · deadlines in your time zone") : k.production ? tr("Direct Reve terms") : tr("Synthetic rules ·") + " " + k.ruleVersion}{deadline && " · " + (k.state === "open" ? tr("Submit") : k.state === "submitted" ? tr("Respond") : tr("Escalate")) + " " + tr("before") + " " + scheduleDate(deadline)}</p>
       {remote && !pending && <p role="status">{tr("Claim")} {remote} · {k.mappingId ? route.effective ? tr("Manual check") : route.reason : labelFor(route.mode) + " · " + (route.effective || route.reason)} {k.restriction}</p>}

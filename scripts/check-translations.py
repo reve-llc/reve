@@ -11,6 +11,7 @@ WEB = ROOT / "web/src"
 RES = ROOT / "android/app/src/main/res"
 PROTOTYPE = ROOT / "prototype/reve-android"
 QUANTITIES = {"zero", "one", "two", "few", "many", "other"}
+SHARED_PHRASES = {"Agoda YCS", "Direct Reve", "Partner Central", "YYYY-MM-DD HH:MM"}
 
 
 def load(path):
@@ -19,6 +20,12 @@ def load(path):
 
 def check_text(key, original, value):
     assert isinstance(value, str) and value.strip(' "'), f"{key} is empty"
+    # Single words can be identical across languages (e.g. "Photo" in French).
+    tag = key[0]
+    source = original.strip(' "')
+    if tag != "en" and len(re.findall(r"[a-zA-Z]{2,}", source)) >= 2:
+        shared = source in SHARED_PHRASES or (source == "via API" and tag in {"fr", "nl", "pt"})
+        assert shared or value.strip(' "').casefold() != source.casefold(), (key, "unchanged English", source)
     pattern = r"\{\{[^{}]+\}\}|%\d+\$[sd]"
     expected = Counter(re.findall(pattern, original))
     found = Counter(re.findall(pattern, value))
@@ -66,6 +73,12 @@ descriptions = re.findall(r'description: "([^"]+)"', rentals)
 features = re.findall(r'amenities: (\[.+\])', rentals)
 assert len(descriptions) == len(features) == 5
 keys = set(english["public"]) | set(english["workspace"]) | set(english["feedback"])
+cases = (ROOT / "server/guest_cases.go").read_text().split("var caseCategories = ")[1].split("\n}")[0]
+categories = {s.replace("_", " ").capitalize() for s in re.findall(r'"([a-z_]+)"(?!:)', cases)}
+stages = set(re.findall(r'\{"[a-z]+", "([A-Z][a-z ]+)"\}', (ROOT / "server/stay_workspace.go").read_text()))
+assert categories and stages
+for label in categories | stages:
+    assert label in keys and label in system_messages, f"Missing stay label: {label}"
 assert set(descriptions) <= keys and all(set(json.loads(items)) <= keys for items in features)
 for unit in ("bedroom", "bath", "property", "guest", "night", "half bath", "parking space"):
     for form in QUANTITIES:
@@ -95,6 +108,8 @@ for tag, name in languages.items():
             assert all(item[k] == source[k] for k in ("name", "amenities", "description")), code
         for i, paragraph in enumerate(item["description"]):
             assert paragraph.strip(), (tag, code, i)
+            if tag != "en":
+                assert paragraph != english["sales"][code]["description"][i], (tag, code, i, "unchanged English")
             for price in re.findall(r"US\$\d+(?:,\d{3})*", source["description"][i]):
                 assert price in paragraph, (tag, code, i, price)
             if tag != "es":

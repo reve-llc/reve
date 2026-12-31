@@ -207,7 +207,7 @@ export function Agency() {
           <h2>{tr("Visit our Las Terrenas office")}</h2>
           <p>{tr("Monday to Friday, 8 am to 7 pm local time")}</p>
           <a className="address" href={directions} target="_blank" rel="noreferrer">
-            Plaza Colonial, Local A2<br />Las Terrenas, Samaná, Dominican Republic
+            Plaza Colonial, Local A2<br />Las Terrenas, Samaná, {tr("Dominican Republic")}
             <span>{tr("Get directions")} <Icon name="open" /></span>
           </a>
         </section>

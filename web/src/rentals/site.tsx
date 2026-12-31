@@ -22,7 +22,7 @@ const androidDownload = "https://github.com/reve-llc/reve/releases/download/andr
 export function RentalsHeader({ signedIn, pilot = false }: { signedIn?: boolean | null; pilot?: boolean }) {
   return <header className="rentals-header">
     <div className="rentals-width rentals-navigation">
-      <Link to="/" className="rentals-logo" aria-label="Rêve Tropical home">rêve tropical</Link>
+      <Link to="/" className="rentals-logo" aria-label={`Rêve Tropical · ${tr("Home")}`}>rêve tropical</Link>
       <nav aria-label={tr("Main")}>
         <NavLink to="/properties">{tr("For sale")}</NavLink>
         {pilot && <>

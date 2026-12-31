@@ -1,4 +1,4 @@
-import { tr, labelFor } from "./i18n";
+import { tr, labelFor, locale } from "./i18n";
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useApi, type ChecklistVersion, type Job, type Property, type PropertyWorker } from "./api";
@@ -18,16 +18,29 @@ type Automation = {
 };
 type Options = { templates: ChecklistVersion[]; workers: PropertyWorker[] };
 const deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+function weekdays() {
+  const format = new Intl.DateTimeFormat(locale(), { weekday: "long", timeZone: "UTC" });
+  // The scheduler numbers Monday through Sunday from 1 to 7.
+  return Array.from({ length: 7 }, (_, i) => format.format(Date.UTC(2024, 0, i + 1)));
+}
+
+function profileLabel(name: string) {
+  return name === "Default" ? tr("Default") : name;
+}
+
 const assignments: Record<string, string> = {property: "Property worker", worker: "Specific worker", unassigned: "Leave unassigned"};
 const triggers: Record<string, string> = {checkin: "Guest check-in", checkout: "Guest checkout", daily: "Daily", weekly: "Weekly", monthly: "Monthly"};
 
 function when(rule: Rule) {
-  if (rule.trigger === "daily") return `Every day at ${rule.time}`;
-  if (rule.trigger === "weekly") return `Every ${weekdays[rule.day! - 1]} at ${rule.time}`;
-  if (rule.trigger === "monthly") return `Day ${rule.day} of each month at ${rule.time}`;
+  if (rule.trigger === "daily") return tr("Every day at {{time}}", { time: rule.time! });
+  if (rule.trigger === "weekly") return tr("Every {{day}} at {{time}}", { day: weekdays()[rule.day! - 1], time: rule.time! });
+  if (rule.trigger === "monthly") return tr("Day {{day}} of each month at {{time}}", { day: rule.day!, time: rule.time! });
   const n = rule.offsetMinutes ?? 0;
-  return (n ? `${Math.abs(n)} min ${n > 0 ? "after" : "before"}` : "At") + " " + triggers[rule.trigger].toLowerCase();
+  const event = labelFor(triggers[rule.trigger]);
+  if (!n) return event;
+  return tr(n > 0 ? "{{minutes}} min after {{event}}" : "{{minutes}} min before {{event}}", {
+    minutes: Math.abs(n).toLocaleString(locale()), event,
+  });
 }
 
 function WorkerOptions({ workers }: {workers: PropertyWorker[]}) {
@@ -84,12 +97,12 @@ function Profiles({initial, templates, workers}: Options & {initial: Profile[]})
       setProfiles(selected ? profiles.map(p => p.name === name ? updated : p) : [...profiles, updated]);
       setName(updated.name);
       edit(undefined);
-      setNotice(`Saved ${updated.name}. Changes apply to future jobs.`);
+      setNotice(updated.name);
     });
   }
   return <>
     {error && <p role="alert">{labelFor(error)}</p>}
-    {notice && <p role="status">{labelFor(notice)}</p>}
+    {notice && <p role="status">{tr("Saved {{name}}. Changes apply to future jobs.", { name: profileLabel(notice) })}</p>}
     {editing !== undefined ? <RuleEditor rule={editing} templates={templates} workers={workers} saving={saving}
       cancel={() => edit(undefined)} submit={rule => {
         const remaining = profile.rules.filter(item => item.id !== editing?.id);
@@ -102,7 +115,7 @@ function Profiles({initial, templates, workers}: Options & {initial: Profile[]})
         put({...profile, name:name || String(values.get("name")).trim(), zone:String(values.get("zone"))});
       }}>
         <label>{tr("Profile")}<select value={name} disabled={saving} onChange={e => {setName(e.target.value); setNotice("");}}>
-          {profiles.map(p => <option key={p.name}>{p.name}</option>)}
+          {profiles.map(p => <option key={p.name} value={p.name}>{profileLabel(p.name)}</option>)}
           <option value="">{tr("Create another profile")}</option>
         </select></label>
         {!selected && <label>{tr("New profile name")}<input name="name" required maxLength={80}/></label>}
@@ -114,7 +127,7 @@ function Profiles({initial, templates, workers}: Options & {initial: Profile[]})
       {selected && <section>
         <h2>{tr("Automatic jobs")}</h2>
         <ul className="records">{profile.rules.map(rule => <li key={rule.id}>
-          <strong>{rule.title}</strong><p>{when(rule)} · {rule.kind === "task" ? tr("Task") : tr("Workflow")} · {workers.find(w => w.id === rule.workerId)?.name ?? assignments[rule.assignment]}</p>
+          <strong>{rule.title}</strong><p>{when(rule)} · {rule.kind === "task" ? tr("Task") : tr("Workflow")} · {workers.find(w => w.id === rule.workerId)?.name ?? labelFor(assignments[rule.assignment])}</p>
           <button disabled={saving} className="secondary" onClick={() => edit(rule)}>{tr("Edit")} {rule.title}</button>
         </li>)}</ul>
         <button disabled={saving || profile.rules.length >= 64} onClick={() => {edit(null); setNotice("");}}>{tr("Add rule")}</button>
@@ -175,7 +188,7 @@ function RuleEditor({rule, templates, workers, saving, submit, cancel}: Options 
       {relation !== 0 && <label>{tr("Minutes")}<input required type="number" name="offset" min="1" max="525600" defaultValue={Math.abs(rule?.offsetMinutes ?? 0) || 30}/></label>}
     </> : <>
       {trigger === "weekly" && <label>{tr("Weekday")}<select name="day" defaultValue={rule?.day}>
-        {weekdays.map((day,i) => <option value={i+1} key={day}>{day}</option>)}
+        {weekdays().map((day,i) => <option value={i+1} key={day}>{day}</option>)}
       </select></label>}
       {trigger === "monthly" && <label>{tr("Day of month (last day if shorter)")}<input name="day" type="number" required min="1" max="31" defaultValue={rule?.day ?? 1}/></label>}
       <label>{tr("Local time")}<input name="time" type="time" required defaultValue={rule?.time ?? "09:00"}/></label>
@@ -263,7 +276,7 @@ function ScheduleSettings({property, initial, profiles, templates, workers}: Opt
   return <form className="task-form" onSubmit={submit} onChange={() => setNotice("")}>
     <h2>{property.name}</h2>
     <label>{tr("Profile")}<select value={profile} onChange={e => setProfile(e.target.value)}>
-      {profiles.map(p => <option key={p.name}>{p.name}</option>)}
+      {profiles.map(p => <option key={p.name} value={p.name}>{profileLabel(p.name)}</option>)}
     </select></label>
     <p>{profile === "Default" ? tr("Uses the default rules.") : tr("Replaces the default rules for this property.")}</p>
     <Link to="/workspace/jobs/profiles">{tr("Manage job profiles")}</Link>

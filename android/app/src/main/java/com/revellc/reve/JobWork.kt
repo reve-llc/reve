@@ -95,16 +95,16 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job, guide: Walkthrough?)
         Text(stringResource(R.string.ui_step_progress, done, steps.size), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     if (gate != null) {
-        val prerequisiteLabel = if (gate.requirement == "cleaning") "cleaning" else "guest checkout"
+        val prerequisiteLabel = stringResource(if (gate.requirement == "cleaning") R.string.ui_cleaning else R.string.ui_guest_checkout)
         val entryStatus = when {
-            entryBlocked -> "Entry blocked · awaiting $prerequisiteLabel"
-            gate.releasedBy == "exception" -> "Entry released by manager exception"
-            else -> "Entry released · $prerequisiteLabel verified"
+            entryBlocked -> stringResource(R.string.ui_gate_waiting, prerequisiteLabel)
+            gate.releasedBy == "exception" -> stringResource(R.string.ui_entry_released_by_manager_exception)
+            else -> stringResource(R.string.ui_gate_verified, prerequisiteLabel)
         }
-        PhoneNotice(systemLabel(entryStatus), if (entryBlocked) NoticeKind.Blocked else NoticeKind.Ready)
+        PhoneNotice(entryStatus, if (entryBlocked) NoticeKind.Blocked else NoticeKind.Ready)
         if (!worker) gate.prerequisiteJobId?.let { prerequisite ->
             TextButton(onClick = { model.open(Page.JobDetails(prerequisite), rememberCurrent = true) }) {
-                Text(stringResource(R.string.ui_view, systemLabel(prerequisiteLabel)))
+                Text(stringResource(R.string.ui_view, prerequisiteLabel))
             }
         }
         if (entryBlocked && !worker) OutlinedButton(enabled = !model.busy, border = controlBorder(!model.busy), onClick = model::reload) { Text(stringResource(R.string.ui_refresh_checklist)) }
@@ -363,7 +363,7 @@ private fun WorkerStop(guide: Walkthrough, step: ChecklistStep) {
         if (guide.captured.isNotEmpty()) Text(stringResource(R.string.ui_captured, guide.captured.joinToString()))
         if (guide.kind == null) {
             listOf("photo", "video").filterNot { it in guide.captured }.forEach { kind ->
-                OutlinedButton(onClick = { guide.chooseExtra(kind) }) { Text(stringResource(R.string.ui_add, kind)) }
+                OutlinedButton(onClick = { guide.chooseExtra(kind) }) { Text(stringResource(R.string.ui_add, systemLabel(kind))) }
             }
         } else TextButton(onClick = { guide.chooseExtra(null) }) { Text(stringResource(R.string.ui_cancel_extra_capture)) }
         return
@@ -379,13 +379,13 @@ private fun WorkerStop(guide: Walkthrough, step: ChecklistStep) {
     if (kind != null) key(kind) {
         val file = guide.example
         when {
-            guide.exampleId == null -> Text(stringResource(R.string.ui_no_reference_yet_follow_the_position_above, kind))
+            guide.exampleId == null -> Text(stringResource(R.string.ui_no_reference_yet_follow_the_position_above, systemLabel(kind)))
             guide.failed -> Text(stringResource(R.string.ui_reference_unavailable_check_your_connection_and_try_again))
-            file == null -> Text(stringResource(R.string.ui_loading_reference, kind))
+            file == null -> Text(stringResource(R.string.ui_loading_reference, systemLabel(kind)))
             else -> {
                 Text(if (kind == "photo") stringResource(R.string.ui_match_this_photo) else stringResource(R.string.ui_match_this_video_tap_to_play),
                     style = MaterialTheme.typography.titleMedium)
-                ShotPreview(file, kind, "Reference $kind", Modifier.fillMaxWidth().height(176.dp))
+                ShotPreview(file, kind, "${stringResource(R.string.ui_reference)} · ${systemLabel(kind)}", Modifier.fillMaxWidth().height(176.dp))
             }
         }
     }
@@ -440,7 +440,7 @@ internal fun EvidencePreview(model: WorkspaceModel, mediaId: String, photo: Bool
             val media = file
             when {
                 loadError -> Text(stringResource(R.string.ui_could_not_open_this_evidence_check_your_connection_and_try_again))
-                media != null -> ShotPreview(media, if (photo) "photo" else "video", "Checklist evidence",
+                media != null -> ShotPreview(media, if (photo) "photo" else "video", stringResource(R.string.ui_checklist_evidence),
                     Modifier.fillMaxWidth().height(240.dp))
                 else -> Text(stringResource(R.string.ui_loading_evidence))
             }

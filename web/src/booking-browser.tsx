@@ -124,7 +124,7 @@ export function ListingExport({ connection, owner = false }: { connection: strin
       {key && <>
         <label>{tr("Private one-time key")}<input readOnly value={key}/></label>
         <p>{tr("Use the Owner browser tool within five minutes. Enter the key only at its hidden prompt. Use your approved report file in place of report.html.")}</p>
-        <code style={{overflowWrap:"anywhere"}}>{tr("npm --prefix scripts/owner-browser start --")} {location.origin} {connection} {tr("report.html")}</code>
+        <code style={{overflowWrap:"anywhere"}}>npm --prefix scripts/owner-browser start -- {location.origin} {connection} report.html</code>
       </>}
       <div className="work-actions"><button className="secondary" disabled={saving} onClick={() => submit(scope,"revoke")}>{tr("Revoke listing import")}</button></div>
       {stopped && <p role="status">{tr("Import permission revoked.")}</p>}

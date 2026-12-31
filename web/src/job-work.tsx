@@ -67,7 +67,7 @@ function JobWorkPanel({ path, work, setWork, job, steps, role, refresh }: {
   const [action, setAction] = useState<WorkAction>();
   const outstanding = useRef({ key: "", id: "" });
   const gate = work.entryGate;
-  const prerequisite = gate?.requirement === "cleaning" ? "cleaning" : "guest checkout";
+  const prerequisite = gate?.requirement === "cleaning" ? tr("Cleaning") : tr("Guest checkout");
   const active = work.state === "in_progress";
   const reviewing = work.state === "blocked" || work.state === "flagged";
   const current = work.completedSteps;
@@ -114,8 +114,8 @@ function JobWorkPanel({ path, work, setWork, job, steps, role, refresh }: {
 
   return <section className="job-work" aria-label={job.kind === "task" ? tr("Task") : tr("Job checklist")}>
     {gate && <div>
-      <p role="status">{gate.state === "blocked" ? `Entry blocked · awaiting ${prerequisite}` :
-        gate.releasedBy === "exception" ? tr("Entry released by manager exception") : `Entry released · ${prerequisite} verified`}</p>
+      <p role="status">{gate.state === "blocked" ? tr("Entry blocked · awaiting {{step}}", { step: prerequisite }) :
+        gate.releasedBy === "exception" ? tr("Entry released by manager exception") : tr("Entry released · {{step}} verified", { step: prerequisite })}</p>
       {gate.prerequisiteJobId && <Link to={`/workspace/jobs/${gate.prerequisiteJobId}`}>{tr("View")} {prerequisite}</Link>}
     </div>}
     <div className="work-summary">
@@ -137,7 +137,7 @@ function JobWorkPanel({ path, work, setWork, job, steps, role, refresh }: {
         <div className="work-actions">
           <button type="button" className="secondary" onClick={refresh} disabled={busy}>{tr("Refresh")}</button>
           {active && (["block", "flag"] as const).map(kind =>
-            <button type="button" key={kind} className="secondary" disabled={busy} onClick={() => setAction(kind)}>{actionLabel[kind]}</button>)}
+            <button type="button" key={kind} className="secondary" disabled={busy} onClick={() => setAction(kind)}>{labelFor(actionLabel[kind])}</button>)}
         </div>
         {work.evidence.filter(item => item.attempt === work.attempt).map(item =>
           <p key={item.mediaId}>{steps[item.step]?.title} · <EvidenceLink item={item} /></p>)}
@@ -161,19 +161,19 @@ function JobWorkPanel({ path, work, setWork, job, steps, role, refresh }: {
       </ol>}
       {role === "manager" && reviewing && <div className="work-actions">
         {managerActions.map(kind => <button key={kind} type="button" className="secondary" disabled={busy}
-          aria-expanded={action === kind} onClick={() => setAction(kind)}>{actionLabel[kind]}</button>)}
+          aria-expanded={action === kind} onClick={() => setAction(kind)}>{labelFor(actionLabel[kind])}</button>)}
       </div>}
     </>}
     {action && <form className="task-form" onSubmit={report}>
       {action === "exception_release" && <p>{tr("Confirm that the guest has left and cleaning can access the property.")}</p>}
-      <label>{actionLabel[action]} {tr("notes")}<textarea key={action} name="note" rows={3} maxLength={2000} required /></label>
-      <button disabled={busy}>{actionLabel[action]}</button>
+      <label>{labelFor(actionLabel[action])} {tr("notes")}<textarea key={action} name="note" rows={3} maxLength={2000} required /></label>
+      <button disabled={busy}>{labelFor(actionLabel[action])}</button>
     </form>}
     {(role !== "worker" || options) && work.history.length > 0 && <section>
       <h3>{tr("Review history")}</h3>
       <ul className="work-history">
         {work.history.map((event, index) => <li key={index}>
-          <strong>{actionLabel[event.kind]}</strong><p>{event.note}</p>
+          <strong>{labelFor(actionLabel[event.kind])}</strong><p>{event.note}</p>
           <small>{event.actor} · {scheduleDate(event.at)} {tr("· Attempt")} {event.attempt}</small>
         </li>)}
       </ul>
