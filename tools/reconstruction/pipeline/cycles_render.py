@@ -75,8 +75,10 @@ def mesh_for(name, vertices, mat, shape="box", bevel=0):
     return ob
 
 
-def surface(color, rough=0.62, metal=0, texture=None, scale=(1, 1, 1), emit=0):
-    spec = str((color, rough, metal, texture, scale, emit))
+def surface(
+    color, rough=0.62, metal=0, texture=None, scale=(1, 1, 1), emit=0, floor_view=None
+):
+    spec = str((color, rough, metal, texture, scale, emit, floor_view))
     if spec in materials:
         return materials[spec]
     m = bpy.data.materials.new(str(len(materials)))
@@ -102,13 +104,28 @@ def surface(color, rough=0.62, metal=0, texture=None, scale=(1, 1, 1), emit=0):
         )
         tree.links.new(coord.outputs["UV"], mapping.inputs["Vector"])
         tree.links.new(mapping.outputs["Vector"], tex.inputs["Vector"])
-        if "wood_floor" in texture or metal:
+        if floor_view or metal:
             mix = nodes.new("ShaderNodeMixRGB")
             mix.blend_type = "MULTIPLY"
             mix.inputs[0].default_value = 1
-            mix.inputs[2].default_value = rgb(color) if metal else (0.68, 0.65, 0.67, 1)
+            if metal:
+                gamma, tint = 1.58, rgb(color)
+            else:
+                # Approximate the different exposure of the same boards under each light rig.
+                gamma, tint = (
+                    (1.17, (0.795, 0.75, 0.785, 1))
+                    if floor_view == 4
+                    else (1.54, (1.23, 1.35, 1.32, 1))
+                )
+                finish = nodes.new("ShaderNodeMapRange")
+                finish.inputs["From Max"].default_value = 0.5
+                finish.inputs["To Min"].default_value = rough + 0.08
+                finish.inputs["To Max"].default_value = rough - 0.11
+                tree.links.new(tex.outputs["Color"], finish.inputs[0])
+                tree.links.new(finish.outputs[0], p.inputs["Roughness"])
+            mix.inputs[2].default_value = tint
             contrast = nodes.new("ShaderNodeGamma")
-            contrast.inputs[1].default_value = 1.58 if metal else 1.45
+            contrast.inputs[1].default_value = gamma
             tree.links.new(tex.outputs["Color"], contrast.inputs[0])
             tree.links.new(contrast.outputs[0], mix.inputs[1])
             tree.links.new(mix.outputs[0], p.inputs["Base Color"])
@@ -116,7 +133,7 @@ def surface(color, rough=0.62, metal=0, texture=None, scale=(1, 1, 1), emit=0):
             tree.links.new(tex.outputs["Color"], p.inputs["Base Color"])
         bump = nodes.new("ShaderNodeBump")
         bump.inputs["Distance"].default_value = 0.0012
-        bump.inputs["Strength"].default_value = 0.36
+        bump.inputs["Strength"].default_value = 0.53 if floor_view else 0.36
         tree.links.new(tex.outputs["Color"], bump.inputs["Height"])
         tree.links.new(bump.outputs["Normal"], p.inputs["Normal"])
     return m
@@ -180,13 +197,14 @@ materials = {}
 print_maps = {}
 
 
-def look(key, kind, index, color, tone):
+def look(key, kind, index, color, tone, photo):
     if key in ("main.floor", "kitchen.passage.floor"):
         return surface(
             0xFFFFFF,
-            0.6,
+            0.47 if photo == 4 else 0.6,
             texture="engine/assets/wood_floor.webp",
             scale=(0.53, 0.46, 1),
+            floor_view=photo,
         )
     if key == "kitchen.island":
         return surface(0xC4BEB4, 0.6)
@@ -842,7 +860,7 @@ def build(data):
             mesh_for(
                 k,
                 [tuple(a[j : j + 3]) for j in range(0, len(a), 3)],
-                look(k, kind, 0, color, 1),
+                look(k, kind, 0, color, 1, v["photo"]),
             )
             continue
         for idx, (shape, u, t, s, width, height, depth, a, b, tone) in enumerate(
@@ -869,17 +887,8 @@ def build(data):
                 if shape == "box"
                 else 0
             )
-            mat = look(k, kind, idx, color, tone)
+            mat = look(k, kind, idx, color, tone, v["photo"])
             if v["photo"] == 4:
-                if k == "main.floor":
-                    mat = surface(
-                        0xFFFFFF,
-                        0.46,
-                        texture="engine/assets/wood_floor.webp",
-                        scale=(0.46, 0.54, 1),
-                    )
-                    gamma = next(n for n in mat.node_tree.nodes if n.type == "GAMMA")
-                    gamma.inputs[1].default_value = 1.08
                 if not joint and k == "dining.bowl":
                     tr = (
                         base

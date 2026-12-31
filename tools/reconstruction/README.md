@@ -176,6 +176,8 @@ In this mode, the independent Cycles render is the baseline for image scores and
 
 Choose a region to compare mean brightness and fine contrast in the photograph and render. Fine contrast measures mean absolute grayscale difference from a Gaussian blur with a 1.5 pixel standard deviation. A four-pixel inset keeps the filter inside the annotation. Fewer than 64 interior pixels give no estimate. Use this to locate flat surfaces, then inspect the lighting, texture and edge placement directly. Shadows, noise and overlapping objects also affect this measure.
 
+The floor texture uses the same scale and world coordinates in both rooms. Grain affects the surface normal and roughness. Each lighting setup still has an estimated tint, brightness curve and average roughness. Keep the geometry fixed during material trials and compare the full frame as well as the surface. A closer colour match can come with weaker edge or structural similarity.
+
 The default render uses 32 samples. Use `npm run photo:match -- --samples 8` for a draft or pass `--python PATH` to select another Blender environment. Each scene, attempt log, render and measurements stay in `.work/geometry-first/photo-match/<photo>/`. The viewer in `dist/geometry-photo/` includes the measurements, image fingerprints and unresolved issues from earlier layers.
 
 ### Revisions and assumptions
