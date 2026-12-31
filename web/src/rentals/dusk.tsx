@@ -1,6 +1,7 @@
 import "./dusk.css";
 
 const paths = {
+  cube: "m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10",
   plus: "M4 12h16M12 4v16",
   minus: "M4 12h16",
   right: "M3 12h18m-7-7 7 7-7 7",

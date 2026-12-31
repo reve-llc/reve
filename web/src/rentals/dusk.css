@@ -110,6 +110,17 @@ html:has(.dusk) { --page: #191b19; background: var(--page); }
 .dusk .strip img { height: 100%; object-fit: contain; background: color-mix(in srgb, var(--ink) 5%, var(--page)); }
 .dusk .detail h2 { color: var(--btn); }
 .dusk .gallery > .row { margin-top: 14px; }
+.dusk .media-controls { flex-wrap: wrap; }
+.dusk .media-controls .row { flex: 1 1 auto; max-width: 260px; }
+.dusk .model-stage { min-height: 0; position: relative; background: radial-gradient(ellipse, #3c403b, var(--page) 75%); }
+.dusk .model-stage canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+.dusk .model-stage canvas:active { cursor: grabbing; }
+.dusk .model-stage [role=status] { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; gap: 20px; padding: 24px; }
+.dusk .model-tools { display: grid; justify-items: center; gap: 10px; padding: 12px 8px max(16px, env(safe-area-inset-bottom)); }
+.dusk .model-tools span { color: var(--muted); font-size: 14px; }
+.dusk .model-tools > div { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.dusk .model-tools .clear { color: var(--btn); padding: 0 4px; }
+@media (max-width: 350px) { .dusk .model-tools > div { gap: 6px; } }
 .dusk .main-photo img { height: clamp(360px, 42vw, 72vh); max-height: 55vh; object-fit: contain; background: color-mix(in srgb, var(--ink) 5%, var(--page)); }
 html:has(.dusk .photo-viewer[open]) { overflow: hidden; }
 .dusk .photo-viewer { width: 100%; height: 100dvh; max-width: none; max-height: none; padding: 0; margin: 0; }
