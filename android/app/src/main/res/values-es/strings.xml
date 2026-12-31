@@ -593,7 +593,7 @@
     <string name="msg_owner_statements">"Declaraciones del propietario"</string>
     <string name="msg_partial_calendar_response">"Respuesta parcial al calendario."</string>
     <string name="msg_payment_total">"pago total"</string>
-    <string name="msg_payments">"pagos"</string>
+    <string name="msg_payments">"Pagos"</string>
     <string name="msg_per_payment">"Por pago"</string>
     <string name="msg_permission_or_assignment_changed_review_it_again">"Permiso o asignación cambiado. Revíselo de nuevo."</string>
     <string name="msg_photo_storage_is_unavailable">"El almacenamiento de fotos no está disponible."</string>
@@ -776,7 +776,7 @@
     <string name="msg_start_at_the_first_missing_position">"Empieza en la primera posición que falta."</string>
     <string name="msg_start_the_dedicated_browser_on_the_owner_s_device_pair_again">"Inicie el navegador dedicado en el dispositivo del Propietario. Par de nuevo si es necesario."</string>
     <string name="msg_start_work">"Empezar a trabajar"</string>
-    <string name="msg_statements">"declaraciones"</string>
+    <string name="msg_statements">"Estados de cuenta"</string>
     <string name="msg_stay_recipient_or_approved_template_changed">"Estancia, destinatario o plantilla aprobada cambiada."</string>
     <string name="msg_stock_changed_refresh_and_check_the_remaining_quantities">"Cambio de stock. Refrescar y comprobar las cantidades restantes."</string>
     <string name="msg_storage">"almacenamiento"</string>
@@ -1629,7 +1629,7 @@
     <string name="ui_save_time_zone">"Guardar huso horario"</string>
     <string name="ui_saved_on_this_device_reconnect_to_confirm">"Guardado en este dispositivo. Reconectar para confirmar "</string>
     <string name="ui_saved_on_this_phone">"Guardado en este teléfono"</string>
-    <string name="ui_saved_on_this_phone_sync_will_retry_when_connected">"Guardado en este teléfono. Sync volverá a intentarlo cuando esté conectado."</string>
+    <string name="ui_saved_on_this_phone_sync_will_retry_when_connected">"Guardado en este teléfono. Se volverá a intentar la sincronización cuando haya conexión."</string>
     <string name="ui_saved_on_this_phone_waiting_to_sync">"Guardado en este teléfono, esperando a sincronizarse."</string>
     <string name="ui_saving">"Guardar…"</string>
     <string name="ui_scan_qr_code">"Escanear código QR"</string>

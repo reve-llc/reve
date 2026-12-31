@@ -776,7 +776,7 @@
     <string name="msg_start_at_the_first_missing_position">"Comece na primeira posição em falta."</string>
     <string name="msg_start_the_dedicated_browser_on_the_owner_s_device_pair_again">"Inicie o navegador dedicado no dispositivo do proprietário. Emparelhar novamente, se necessário."</string>
     <string name="msg_start_work">"Iniciar trabalho"</string>
-    <string name="msg_statements">"Declarações"</string>
+    <string name="msg_statements">"Extratos"</string>
     <string name="msg_stay_recipient_or_approved_template_changed">"Modelo de estadia, destinatário ou aprovado alterado."</string>
     <string name="msg_stock_changed_refresh_and_check_the_remaining_quantities">"O estoque mudou. Refresque e verifique as quantidades restantes."</string>
     <string name="msg_storage">"Armazenamento"</string>
@@ -1629,7 +1629,7 @@
     <string name="ui_save_time_zone">"Salvar fuso horário"</string>
     <string name="ui_saved_on_this_device_reconnect_to_confirm">"Gravado neste dispositivo. Reconecte-se para confirmar "</string>
     <string name="ui_saved_on_this_phone">"Salvo neste telefone"</string>
-    <string name="ui_saved_on_this_phone_sync_will_retry_when_connected">"Gravado neste telefone. Sync irá tentar novamente quando conectado."</string>
+    <string name="ui_saved_on_this_phone_sync_will_retry_when_connected">"Salvo neste telefone. A sincronização será retomada quando houver conexão."</string>
     <string name="ui_saved_on_this_phone_waiting_to_sync">"Salvo neste telefone, à espera de sincronizar."</string>
     <string name="ui_saving">"Poup…"</string>
     <string name="ui_scan_qr_code">"Ler código QR"</string>

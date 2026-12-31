@@ -545,7 +545,7 @@ export function Reconciliation({
           <div className="actions">
             {["Needs review", "Missing evidence", "Matched", "Posted"].map((x) => (
               <button className="secondary" aria-pressed={filter === x} key={x} onClick={() => choose(x)}>
-                {x}
+                {labelFor(x)}
               </button>
             ))}
           </div>
@@ -574,7 +574,7 @@ export function Reconciliation({
                 </span>
                 <span>
                   {money(t.amount, t.currency)}
-                  <small>{t.review}</small>
+                  <small>{labelFor(t.review)}</small>
                 </span>
               </button>
             ))}
@@ -815,7 +815,7 @@ function EntryForm({ section, book, send }: { section: string; book: Book; send:
               {tr("Workflow")}
               <select value={workflow} onChange={(e) => set(e.target.value)}>
                 {["bank", "expenses", "payments", "markups", "statements", "accounting"].map((x) => (
-                  <option key={x}>{x}</option>
+                  <option key={x} value={x}>{labelFor(x)}</option>
                 ))}
               </select>
             </label>
@@ -823,7 +823,7 @@ function EntryForm({ section, book, send }: { section: string; book: Book; send:
               {tr("Mode")}
               <select name="mode">
                 {["manual", "observe", "assisted", "automatic"].map((x) => (
-                  <option key={x}>{x}</option>
+                  <option key={x} value={x}>{labelFor(x)}</option>
                 ))}
               </select>
             </label>
@@ -900,7 +900,7 @@ function EntryForm({ section, book, send }: { section: string; book: Book; send:
                               "card repayment",
                               "refund",
                             ].map((x) => (
-                              <option key={x}>{x}</option>
+                              <option key={x} value={x}>{labelFor(x)}</option>
                             ))}
                           </select>
                         </label>
@@ -1248,7 +1248,7 @@ export function Finance({ section, admin }: { section: string; admin: boolean })
           {labelFor(error)}
         </p>
       )}
-      <p role="status">{busy ? tr("Saving…") : done}</p>
+      <p role="status">{busy ? tr("Saving…") : labelFor(done)}</p>
       {!book ? (
         !error && <p>{tr("Loading records…")}</p>
       ) : (
@@ -1319,7 +1319,7 @@ export function Finance({ section, admin }: { section: string; admin: boolean })
           {section === "Automation" &&
             book.rules.map((r) => (
               <p key={[r.property_id, r.workflow, r.account, r.version].join("/")}>
-                {property(r.property_id)} · {r.account} · {r.workflow} v{r.version} · {labelFor(r.mode)}
+                {property(r.property_id)} · {r.account} · {labelFor(r.workflow)} v{r.version} · {labelFor(r.mode)}
               </p>
             ))}
           {section === "Bills and payments" && (

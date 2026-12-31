@@ -132,7 +132,7 @@ function JobContext({ job, role }: { job: Job; role: User["role"] }) {
       ["Linked cleaning jobs", job.linkedCleaningJobs],
       ["Linked check-in jobs", job.linkedCheckinJobs],
     ] as const).map(([heading, jobs]) => !!jobs?.length && <section key={heading} className="details">
-      <h2>{heading}</h2>
+      <h2>{labelFor(heading)}</h2>
       <ul>{jobs.map((linked) =>
         <li key={linked.id}><Link to={`/workspace/jobs/${linked.id}`}>{linked.title}</Link></li>
       )}</ul>

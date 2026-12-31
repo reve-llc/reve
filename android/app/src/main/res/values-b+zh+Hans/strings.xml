@@ -776,7 +776,7 @@
     <string name="msg_start_at_the_first_missing_position">"开始在第一位失踪的位置。."</string>
     <string name="msg_start_the_dedicated_browser_on_the_owner_s_device_pair_again">"在所有者的设备上启动专门的浏览器,如果需要的话再加倍。."</string>
     <string name="msg_start_work">"开始工作"</string>
-    <string name="msg_statements">"陈述"</string>
+    <string name="msg_statements">"对账单"</string>
     <string name="msg_stay_recipient_or_approved_template_changed">"留下,接收或批准的模板改变。."</string>
     <string name="msg_stock_changed_refresh_and_check_the_remaining_quantities">"存款变更,重新清理并检查剩余的数量。."</string>
     <string name="msg_storage">"存储"</string>
@@ -962,7 +962,7 @@
     <string name="msg_total_limit">"总限"</string>
     <string name="msg_track_inspection_evidence_decisions_and_deadlines_separately">"跟踪检查证据、决策和截止日期单独,在实际的Vrbo提交窗口关闭之前警告主机。."</string>
     <string name="msg_transactions">"交易"</string>
-    <string name="msg_transfer">"转移"</string>
+    <string name="msg_transfer">"转账"</string>
     <string name="msg_transfer_stock">"转让库存"</string>
     <string name="msg_turnover">"转换"</string>
     <string name="msg_unexpected_page_stop_automation_until_the_operator_verifies">"停止自动化,直到运营商检查页面并主持人再次对。."</string>
@@ -1419,7 +1419,7 @@
     <string name="ui_lockbox">"锁箱"</string>
     <string name="ui_major">"严重"</string>
     <string name="ui_manager_exception_recorded">"管理员记录"</string>
-    <string name="ui_manual">"手册"</string>
+    <string name="ui_manual">"手动"</string>
     <string name="ui_mark_receipt_reviewed">"马克接收评论"</string>
     <string name="ui_markup_management">"标签 %1$s%% · 管理 %2$s%%"</string>
     <string name="ui_match_this_photo">"相匹配此图片"</string>
@@ -1629,7 +1629,7 @@
     <string name="ui_save_time_zone">"节省时间区"</string>
     <string name="ui_saved_on_this_device_reconnect_to_confirm">"此装置上存储. 重新连接确认 "</string>
     <string name="ui_saved_on_this_phone">"此电话中保存"</string>
-    <string name="ui_saved_on_this_phone_sync_will_retry_when_connected">"存储在此手机上. Sync 将退出,当连接时。."</string>
+    <string name="ui_saved_on_this_phone_sync_will_retry_when_connected">"已保存在此手机上。恢复连接后将重试同步。"</string>
     <string name="ui_saved_on_this_phone_waiting_to_sync">"已存储在此电话上. 等待同步。."</string>
     <string name="ui_saving">"节省…"</string>
     <string name="ui_scan_qr_code">"扫描二维码"</string>

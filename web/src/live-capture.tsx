@@ -135,7 +135,7 @@ export function LiveCapture({ kind, busy, onUse }: {
           setSaving(true);
           try { if (await onUse(take.file, take.id)) setTake(undefined); }
           finally { setSaving(false); }
-        }}>{tr("Use")} {kind}</button>
+        }}>{tr("Use")} {labelFor(kind)}</button>
         <button type="button" className="secondary" disabled={busy || saving} onClick={() => {
           setTake(undefined); setOpen(true);
         }}>{tr("Retake")}</button>

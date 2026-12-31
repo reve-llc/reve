@@ -593,7 +593,7 @@
     <string name="msg_owner_statements">"Deklarasyon nan Owner"</string>
     <string name="msg_partial_calendar_response">"Yon nan yon rezilta nan chak jou."</string>
     <string name="msg_payment_total">"Pwodwi total"</string>
-    <string name="msg_payments">"Pwodwi"</string>
+    <string name="msg_payments">"Peman"</string>
     <string name="msg_per_payment">"pa bay"</string>
     <string name="msg_permission_or_assignment_changed_review_it_again">"Permisyon oswa ajoute yo te modifye. revize li nan re."</string>
     <string name="msg_photo_storage_is_unavailable">"Foto magazen se pa disponib."</string>
@@ -776,7 +776,7 @@
     <string name="msg_start_at_the_first_missing_position">"kòmanse nan pozisyon an premye eksiste."</string>
     <string name="msg_start_the_dedicated_browser_on_the_owner_s_device_pair_again">"kòmanse nan navigatè dedye sou aparèy la nan Owner. Pauri nou si ou bezwen."</string>
     <string name="msg_start_work">"Kòmanse travay"</string>
-    <string name="msg_statements">"Deklarasyon"</string>
+    <string name="msg_statements">"Relve kont"</string>
     <string name="msg_stay_recipient_or_approved_template_changed">"Reste, recipient oswa modifye modèl."</string>
     <string name="msg_stock_changed_refresh_and_check_the_remaining_quantities">"Depozisyon an te modifye. Refresh ak tcheke nan kantite yo ki ranje."</string>
     <string name="msg_storage">"Depozite"</string>
@@ -962,7 +962,7 @@
     <string name="msg_total_limit">"Total limit"</string>
     <string name="msg_track_inspection_evidence_decisions_and_deadlines_separately">"Pwodwi inspeksyon, konfyans ak tanm separasyon. Alerte host la lè jan kalite faktè Vrbo se tanpe."</string>
     <string name="msg_transactions">"Transaksyon"</string>
-    <string name="msg_transfer">"transfè"</string>
+    <string name="msg_transfer">"Transfè"</string>
     <string name="msg_transfer_stock">"transfè akwònman"</string>
     <string name="msg_turnover">"Konvèsyon"</string>
     <string name="msg_unexpected_page_stop_automation_until_the_operator_verifies">"Pwen ou pa otomatikasyon lè operatè verifye sit la ak Owner pa pa re-par."</string>
@@ -1163,7 +1163,7 @@
     <string name="ui_attached">"%1$s Konpayi"</string>
     <string name="ui_attempt">"Pou yo %1$s"</string>
     <string name="ui_authorize_worker_purchase">"Pwodwi pou achte travayè"</string>
-    <string name="ui_automatic">"Automatik"</string>
+    <string name="ui_automatic">"Otomatik"</string>
     <string name="ui_automatic_approvals">"Automatik aktifika"</string>
     <string name="ui_automatic_jobs">"Automatik travay"</string>
     <string name="ui_automatic_jobs_and_stays">"Otomatik travay ak rezèv"</string>
@@ -1329,7 +1329,7 @@
     <string name="ui_exception">"Ekspès"</string>
     <string name="ui_exception_recorded">"Ekspòtasyon an te rekòmande"</string>
     <string name="ui_exception_recorded_and_cleaning_released">"Ekspòtasyon rekòmande ak lavant lan"</string>
-    <string name="ui_expenses">"Pwodwi"</string>
+    <string name="ui_expenses">"Depans"</string>
     <string name="ui_exterior_photo_before_entry">"Foto nan ekstèn anvan entè"</string>
     <string name="ui_extra_service_claim">"Ekstrem sèvis revizyon"</string>
     <string name="ui_failed">"te ka"</string>
@@ -1419,7 +1419,7 @@
     <string name="ui_lockbox">"Kòm nan Lockbox"</string>
     <string name="ui_major">"Grav"</string>
     <string name="ui_manager_exception_recorded">"Menadè ekspòtasyon rekòmande"</string>
-    <string name="ui_manual">"Manual"</string>
+    <string name="ui_manual">"Manyèl"</string>
     <string name="ui_mark_receipt_reviewed">"Mark ak yon revizyon"</string>
     <string name="ui_markup_management">"Marke %1$s%% · Gwayaj %2$s%%"</string>
     <string name="ui_match_this_photo">"Kòmite foto sa a"</string>
@@ -1629,7 +1629,7 @@
     <string name="ui_save_time_zone">"Pou yon zon tan"</string>
     <string name="ui_saved_on_this_device_reconnect_to_confirm">"Depan sou aparèy sa a. Remanèt pou konfirmasyon "</string>
     <string name="ui_saved_on_this_phone">"Pou yon telefòn sa a"</string>
-    <string name="ui_saved_on_this_phone_sync_will_retry_when_connected">"Pou kayb sou telefòn sa a. Sync pral retire lè li konekte."</string>
+    <string name="ui_saved_on_this_phone_sync_will_retry_when_connected">"Sa anrejistre sou telefòn sa a. Senkronizasyon an ap rekòmanse lè gen koneksyon."</string>
     <string name="ui_saved_on_this_phone_waiting_to_sync">"Pou yon telefòn sa a. Espere nan synchronizasyon."</string>
     <string name="ui_saving">"Pou pou…"</string>
     <string name="ui_scan_qr_code">"Eskane kòd QR la"</string>

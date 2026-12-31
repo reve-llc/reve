@@ -251,7 +251,7 @@ function QuantityForm({ items, limits, label, action, busy, pickup, children, on
     </label>)}
     {pickup && <ReadinessCheckbox />}
     {children}
-    <button disabled={busy}>{action}</button>
+    <button disabled={busy}>{labelFor(action)}</button>
   </form>;
 }
 

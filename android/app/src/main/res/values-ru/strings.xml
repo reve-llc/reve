@@ -593,7 +593,7 @@
     <string name="msg_owner_statements">"Заявления владельца"</string>
     <string name="msg_partial_calendar_response">"Частичный календарь."</string>
     <string name="msg_payment_total">"Общая оплата"</string>
-    <string name="msg_payments">"выплаты"</string>
+    <string name="msg_payments">"Платежи"</string>
     <string name="msg_per_payment">"За оплату"</string>
     <string name="msg_permission_or_assignment_changed_review_it_again">"Разрешите или переоденьтесь."</string>
     <string name="msg_photo_storage_is_unavailable">"Фотохранилище недоступно."</string>
@@ -776,7 +776,7 @@
     <string name="msg_start_at_the_first_missing_position">"Начните с первой пропавшей позиции."</string>
     <string name="msg_start_the_dedicated_browser_on_the_owner_s_device_pair_again">"Запуск специального браузера на устройстве \"Владелец\"."</string>
     <string name="msg_start_work">"Начать работу"</string>
-    <string name="msg_statements">"заявления"</string>
+    <string name="msg_statements">"Выписки"</string>
     <string name="msg_stay_recipient_or_approved_template_changed">"Оставайтесь, получатель или утвержденный шаблон изменены."</string>
     <string name="msg_stock_changed_refresh_and_check_the_remaining_quantities">"Обновить и проверить остающиеся количества."</string>
     <string name="msg_storage">"хранение"</string>
@@ -962,7 +962,7 @@
     <string name="msg_total_limit">"Общий предел"</string>
     <string name="msg_track_inspection_evidence_decisions_and_deadlines_separately">"Отследить доказательства, решения и сроки проверки отдельно."</string>
     <string name="msg_transactions">"Транзакции"</string>
-    <string name="msg_transfer">"Трансфер"</string>
+    <string name="msg_transfer">"Перевод"</string>
     <string name="msg_transfer_stock">"Трансферные запасы"</string>
     <string name="msg_turnover">"Перевернулся"</string>
     <string name="msg_unexpected_page_stop_automation_until_the_operator_verifies">"Неожиданная страница. Остановите автоматизацию до тех пор, пока оператор не проверит страницу и Владелец снова спаривается."</string>
@@ -1163,7 +1163,7 @@
     <string name="ui_attached">"%1$s прилагается"</string>
     <string name="ui_attempt">"Попытка %1$s"</string>
     <string name="ui_authorize_worker_purchase">"Санкционировать покупку рабочих"</string>
-    <string name="ui_automatic">"Автоматическое"</string>
+    <string name="ui_automatic">"Автоматически"</string>
     <string name="ui_automatic_approvals">"Автоматические официальные утверждения"</string>
     <string name="ui_automatic_jobs">"Автоматические работы"</string>
     <string name="ui_automatic_jobs_and_stays">"Автоматические работы и остановка"</string>
@@ -1419,7 +1419,7 @@
     <string name="ui_lockbox">"Блокировка"</string>
     <string name="ui_major">"Значительная"</string>
     <string name="ui_manager_exception_recorded">"Зарегистрировано исключение для менеджера"</string>
-    <string name="ui_manual">"Ручной"</string>
+    <string name="ui_manual">"Вручную"</string>
     <string name="ui_mark_receipt_reviewed">"Проверенные квитанции"</string>
     <string name="ui_markup_management">"Разметка %1$s%% · Руководство %2$s%%"</string>
     <string name="ui_match_this_photo">"Сопоставь это фото"</string>
@@ -1629,7 +1629,7 @@
     <string name="ui_save_time_zone">"Сохранить часовой пояс"</string>
     <string name="ui_saved_on_this_device_reconnect_to_confirm">"Сохранено на этом устройстве. "</string>
     <string name="ui_saved_on_this_phone">"Спасённый на этом телефоне"</string>
-    <string name="ui_saved_on_this_phone_sync_will_retry_when_connected">"Синк перепробует, когда подключится."</string>
+    <string name="ui_saved_on_this_phone_sync_will_retry_when_connected">"Сохранено на телефоне. Синхронизация повторится при подключении."</string>
     <string name="ui_saved_on_this_phone_waiting_to_sync">"Спасён на этом телефоне, жду синхронизации."</string>
     <string name="ui_saving">"Сохранить…"</string>
     <string name="ui_scan_qr_code">"Сканировать QR-код"</string>

@@ -593,7 +593,7 @@
     <string name="msg_owner_statements">"소유자 발언"</string>
     <string name="msg_partial_calendar_response">"일시적인 응답 일정."</string>
     <string name="msg_payment_total">"전체 지불"</string>
-    <string name="msg_payments">"지불"</string>
+    <string name="msg_payments">"지급"</string>
     <string name="msg_per_payment">"지불에 따라"</string>
     <string name="msg_permission_or_assignment_changed_review_it_again">"변경된 옵션 또는 옵션을 확인하십시오. 다시 확인합니다."</string>
     <string name="msg_photo_storage_is_unavailable">"사진 저장소는 사용할 수 없습니다."</string>
@@ -776,7 +776,7 @@
     <string name="msg_start_at_the_first_missing_position">"첫 번째 실종된 위치에서 시작합니다."</string>
     <string name="msg_start_the_dedicated_browser_on_the_owner_s_device_pair_again">"소유자의 장치에서 전용 브라우저를 시작합니다.필요한 경우 다시 쌍을 눌러주세요."</string>
     <string name="msg_start_work">"작업 시작"</string>
-    <string name="msg_statements">"성명서"</string>
+    <string name="msg_statements">"명세서"</string>
     <string name="msg_stay_recipient_or_approved_template_changed">"유지, 수신 또는 승인 된 템플릿 변경."</string>
     <string name="msg_stock_changed_refresh_and_check_the_remaining_quantities">"주식이 변경되었습니다.새롭게하고 나머지 양을 확인하십시오."</string>
     <string name="msg_storage">"스토리지"</string>
@@ -962,7 +962,7 @@
     <string name="msg_total_limit">"전체 제한"</string>
     <string name="msg_track_inspection_evidence_decisions_and_deadlines_separately">"검사 증거, 결정 및 기간을 별도로 추적하십시오. 실제 Vrbo 입금 창이 닫히기 전에 호스트를 경고합니다."</string>
     <string name="msg_transactions">"트랜잭션"</string>
-    <string name="msg_transfer">"전송"</string>
+    <string name="msg_transfer">"이체"</string>
     <string name="msg_transfer_stock">"Transfer 주식"</string>
     <string name="msg_turnover">"회전"</string>
     <string name="msg_unexpected_page_stop_automation_until_the_operator_verifies">"예기치 않은 페이지: 운영자가 페이지를 확인하고 소유자가 다시 쌍을 맺을 때까지 자동화를 중지합니다."</string>
@@ -1163,7 +1163,7 @@
     <string name="ui_attached">"%1$s 첨부된"</string>
     <string name="ui_attempt">"시도 %1$s"</string>
     <string name="ui_authorize_worker_purchase">"노동자 구매를 허용하는"</string>
-    <string name="ui_automatic">"자동화"</string>
+    <string name="ui_automatic">"자동"</string>
     <string name="ui_automatic_approvals">"자동 승인"</string>
     <string name="ui_automatic_jobs">"자동 작업"</string>
     <string name="ui_automatic_jobs_and_stays">"자동 작업 및 숙박"</string>
@@ -1329,7 +1329,7 @@
     <string name="ui_exception">"예외"</string>
     <string name="ui_exception_recorded">"기록된 예외"</string>
     <string name="ui_exception_recorded_and_cleaning_released">"녹음된 예외 및 청소가 풀려"</string>
-    <string name="ui_expenses">"비용"</string>
+    <string name="ui_expenses">"지출"</string>
     <string name="ui_exterior_photo_before_entry">"출입 전에 사진 밖으로"</string>
     <string name="ui_extra_service_claim">"추가 서비스 요구 사항"</string>
     <string name="ui_failed">"실패한"</string>
@@ -1419,7 +1419,7 @@
     <string name="ui_lockbox">"록박스"</string>
     <string name="ui_major">"중대"</string>
     <string name="ui_manager_exception_recorded">"관리자 예외 기록"</string>
-    <string name="ui_manual">"매뉴얼"</string>
+    <string name="ui_manual">"수동"</string>
     <string name="ui_mark_receipt_reviewed">"마크 수신 검토"</string>
     <string name="ui_markup_management">"마크업 %1$s%% · 관리 %2$s%%"</string>
     <string name="ui_match_this_photo">"이 사진을 맞추고"</string>
@@ -1629,7 +1629,7 @@
     <string name="ui_save_time_zone">"시간지대 저장"</string>
     <string name="ui_saved_on_this_device_reconnect_to_confirm">"이 장치에 저장. 다시 연결 확인 "</string>
     <string name="ui_saved_on_this_phone">"이 전화에서 저장된"</string>
-    <string name="ui_saved_on_this_phone_sync_will_retry_when_connected">"이 전화에 저장.Sync 연결할 때 회복됩니다."</string>
+    <string name="ui_saved_on_this_phone_sync_will_retry_when_connected">"이 휴대전화에 저장했습니다. 연결되면 동기화를 다시 시도합니다."</string>
     <string name="ui_saved_on_this_phone_waiting_to_sync">"이 전화에 저장.Sync 기다리고 있습니다."</string>
     <string name="ui_saving">"저축…"</string>
     <string name="ui_scan_qr_code">"QR 코드 스캔"</string>

@@ -776,7 +776,7 @@
     <string name="msg_start_at_the_first_missing_position">"पहली स्थिति में खो जाने से पहले।."</string>
     <string name="msg_start_the_dedicated_browser_on_the_owner_s_device_pair_again">"मालिक के डिवाइस पर समर्पित ब्राउज़र शुरू करें. यदि आवश्यक हो तो फिर से जोड़ें."</string>
     <string name="msg_start_work">"काम शुरू करें"</string>
-    <string name="msg_statements">"बयान"</string>
+    <string name="msg_statements">"विवरणियाँ"</string>
     <string name="msg_stay_recipient_or_approved_template_changed">"रहें, प्राप्त करें या अनुमोदित टेम्पलेट बदल दिया गया है।."</string>
     <string name="msg_stock_changed_refresh_and_check_the_remaining_quantities">"शेष राशि को पुनर्जीवित करें और शेष राशि की जांच करें।."</string>
     <string name="msg_storage">"भंडारण"</string>
@@ -962,7 +962,7 @@
     <string name="msg_total_limit">"कुल सीमा"</string>
     <string name="msg_track_inspection_evidence_decisions_and_deadlines_separately">"निरीक्षण सबूत, निर्णय और समय सीमा को अलग से ट्रैक करें. वास्तविक Vrbo जमा विंडो बंद होने से पहले होस्ट को चेतावनी दें."</string>
     <string name="msg_transactions">"लेनदेन"</string>
-    <string name="msg_transfer">"स्थानांतरण"</string>
+    <string name="msg_transfer">"हस्तांतरण"</string>
     <string name="msg_transfer_stock">"स्थानांतरण स्टॉक"</string>
     <string name="msg_turnover">"रूपांतरण"</string>
     <string name="msg_unexpected_page_stop_automation_until_the_operator_verifies">"अप्रत्याशित पृष्ठ. ऑपरेटर पृष्ठ की पुष्टि करने और मालिक फिर से जोड़ने तक स्वचालित करना बंद कर दें."</string>
@@ -1419,7 +1419,7 @@
     <string name="ui_lockbox">"लॉकबॉक्स"</string>
     <string name="ui_major">"गंभीर"</string>
     <string name="ui_manager_exception_recorded">"प्रबंधक के लिए रिकॉर्ड"</string>
-    <string name="ui_manual">"मैनुअल"</string>
+    <string name="ui_manual">"मैन्युअल"</string>
     <string name="ui_mark_receipt_reviewed">"Mark रिसेप्शन समीक्षा"</string>
     <string name="ui_markup_management">"मार्कअप %1$s%% · प्रबंधन %2$s%%"</string>
     <string name="ui_match_this_photo">"इस तस्वीर को मिलाएं"</string>
@@ -1629,7 +1629,7 @@
     <string name="ui_save_time_zone">"समय क्षेत्र बचाएं"</string>
     <string name="ui_saved_on_this_device_reconnect_to_confirm">"इस डिवाइस पर संग्रहीत. पुनः कनेक्ट करने के लिए पुष्टि "</string>
     <string name="ui_saved_on_this_phone">"इस फोन पर बचाया"</string>
-    <string name="ui_saved_on_this_phone_sync_will_retry_when_connected">"इस फोन पर सहेजा. Sync कनेक्ट होने पर वापस लौट जाएगा."</string>
+    <string name="ui_saved_on_this_phone_sync_will_retry_when_connected">"इस फ़ोन पर सहेजा गया। कनेक्शन मिलने पर सिंक फिर से किया जाएगा।"</string>
     <string name="ui_saved_on_this_phone_waiting_to_sync">"इस फोन पर सहेजा गया. सिंक्रनाइज़ करने के लिए इंतजार कर रहा है."</string>
     <string name="ui_saving">"बचत…"</string>
     <string name="ui_scan_qr_code">"क्यूआर कोड स्कैन करें"</string>

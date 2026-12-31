@@ -2467,7 +2467,20 @@
     "· revision": "· revision",
     "· source revision": "· source revision",
     "· unavailable": "· unavailable",
-    "Configure with assistant": "Configure with assistant"
+    "Configure with assistant": "Configure with assistant",
+    "Download job": "Download job",
+    "Sync now": "Sync now",
+    "Markups": "Markups",
+    "Observe": "Observe",
+    "Assisted": "Assisted",
+    "Expense": "Expense",
+    "Income": "Income",
+    "Booking": "Booking",
+    "Reimbursement": "Reimbursement",
+    "Contribution": "Contribution",
+    "Distribution": "Distribution",
+    "Card repayment": "Card repayment",
+    "Refund": "Refund"
   },
   "feedback": {
     "A Direct stay can be reviewed once after checkout.": "A Direct stay can be reviewed once after checkout.",

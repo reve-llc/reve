@@ -593,7 +593,7 @@
     <string name="msg_owner_statements">"Déclaration du propriétaire"</string>
     <string name="msg_partial_calendar_response">"Réponse partielle au calendrier."</string>
     <string name="msg_payment_total">"Le paiement total"</string>
-    <string name="msg_payments">"Les paiements"</string>
+    <string name="msg_payments">"Paiements"</string>
     <string name="msg_per_payment">"Par paiement"</string>
     <string name="msg_permission_or_assignment_changed_review_it_again">"La permission ou l'affectation a changé."</string>
     <string name="msg_photo_storage_is_unavailable">"Le stockage de photos n'est pas disponible."</string>
@@ -776,7 +776,7 @@
     <string name="msg_start_at_the_first_missing_position">"Commencez par la première position manquante."</string>
     <string name="msg_start_the_dedicated_browser_on_the_owner_s_device_pair_again">"Démarrez le navigateur dédié sur l'appareil propriétaire. Pairez à nouveau si nécessaire."</string>
     <string name="msg_start_work">"Commencer le travail"</string>
-    <string name="msg_statements">"Les déclarations"</string>
+    <string name="msg_statements">"Relevés"</string>
     <string name="msg_stay_recipient_or_approved_template_changed">"Changement de modèle de séjour, de bénéficiaire ou d'approbation."</string>
     <string name="msg_stock_changed_refresh_and_check_the_remaining_quantities">"Le stock a changé. Rafraîchir et vérifier les quantités restantes."</string>
     <string name="msg_storage">"stockage"</string>
@@ -962,7 +962,7 @@
     <string name="msg_total_limit">"Montant total"</string>
     <string name="msg_track_inspection_evidence_decisions_and_deadlines_separately">"Suivre séparément les preuves d'inspection, les décisions et les délais. Alerter l'hôte avant que la fenêtre Vrbo ne se ferme."</string>
     <string name="msg_transactions">"Transactions"</string>
-    <string name="msg_transfer">"Transfert"</string>
+    <string name="msg_transfer">"Virement"</string>
     <string name="msg_transfer_stock">"Stock de transfert"</string>
     <string name="msg_turnover">"tourner"</string>
     <string name="msg_unexpected_page_stop_automation_until_the_operator_verifies">"Page inattendue. Arrêtez l'automatisation jusqu'à ce que l'opérateur vérifie la page et que le propriétaire se recoupe."</string>
@@ -1629,7 +1629,7 @@
     <string name="ui_save_time_zone">"Economisez un fuseau horaire"</string>
     <string name="ui_saved_on_this_device_reconnect_to_confirm">"Enregistré sur cet appareil. Reconnecter pour confirmer "</string>
     <string name="ui_saved_on_this_phone">"Enregistré sur ce téléphone"</string>
-    <string name="ui_saved_on_this_phone_sync_will_retry_when_connected">"Enregistré sur ce téléphone. Sync réessayera une fois connecté."</string>
+    <string name="ui_saved_on_this_phone_sync_will_retry_when_connected">"Enregistré sur ce téléphone. La synchronisation reprendra dès le retour de la connexion."</string>
     <string name="ui_saved_on_this_phone_waiting_to_sync">"En attente de synchronisation."</string>
     <string name="ui_saving">"Sauver…"</string>
     <string name="ui_scan_qr_code">"Scanner le code QR"</string>

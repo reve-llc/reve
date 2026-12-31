@@ -776,7 +776,7 @@
     <string name="msg_start_at_the_first_missing_position">"بدءا من الموقف المفقود الأول."</string>
     <string name="msg_start_the_dedicated_browser_on_the_owner_s_device_pair_again">"ابدأ متصفح الخصم على جهاز المالك.إعادة تشغيلها إذا لزم الأمر."</string>
     <string name="msg_start_work">"بدء العمل"</string>
-    <string name="msg_statements">"تصريحات"</string>
+    <string name="msg_statements">"كشوف الحساب"</string>
     <string name="msg_stay_recipient_or_approved_template_changed">"إما أن يكون مستلمًا أو معتمدًا أو تم تعديل نموذج."</string>
     <string name="msg_stock_changed_refresh_and_check_the_remaining_quantities">"تغيرت الأوراق.تجديد وتفحص الكميات المتبقية."</string>
     <string name="msg_storage">"التخزين"</string>
@@ -962,7 +962,7 @@
     <string name="msg_total_limit">"الحد الكامل"</string>
     <string name="msg_track_inspection_evidence_decisions_and_deadlines_separately">"تتبع أدلة الفحص والقرارات والوقت المحدد بشكل منفصل. تحذير المضيف قبل أن يغلق نافذة تسجيل Vrbo الحقيقية."</string>
     <string name="msg_transactions">"المعاملات"</string>
-    <string name="msg_transfer">"نقل"</string>
+    <string name="msg_transfer">"تحويل"</string>
     <string name="msg_transfer_stock">"نقل الأوراق المالية"</string>
     <string name="msg_turnover">"تحويل"</string>
     <string name="msg_unexpected_page_stop_automation_until_the_operator_verifies">"توقف التشغيل حتى يثبت المشغل الصفحة ويجمع المالك مرة أخرى."</string>
@@ -1329,7 +1329,7 @@
     <string name="ui_exception">"الاستثناء"</string>
     <string name="ui_exception_recorded">"استثناء مسجل"</string>
     <string name="ui_exception_recorded_and_cleaning_released">"استثناء مسجل وتنظيف إطلاق سراح"</string>
-    <string name="ui_expenses">"النفقات"</string>
+    <string name="ui_expenses">"المصروفات"</string>
     <string name="ui_exterior_photo_before_entry">"صورة خارجية قبل الدخول"</string>
     <string name="ui_extra_service_claim">"مطالبة الخدمة الإضافية"</string>
     <string name="ui_failed">"فشل"</string>
@@ -1419,7 +1419,7 @@
     <string name="ui_lockbox">"لوك بوكس"</string>
     <string name="ui_major">"كبيرة"</string>
     <string name="ui_manager_exception_recorded">"مدير الاستثناء المسجل"</string>
-    <string name="ui_manual">"اليدوي"</string>
+    <string name="ui_manual">"يدوي"</string>
     <string name="ui_mark_receipt_reviewed">"مارك استقبال مراجعة"</string>
     <string name="ui_markup_management">"ماركوب %1$s%% · إدارة %2$s%%"</string>
     <string name="ui_match_this_photo">"يلعب هذا الصورة"</string>
@@ -1629,7 +1629,7 @@
     <string name="ui_save_time_zone">"حفظ المنطقة الزمنية"</string>
     <string name="ui_saved_on_this_device_reconnect_to_confirm">"تم حفظه على هذا الجهاز.إعادة الاتصال لتأكيد "</string>
     <string name="ui_saved_on_this_phone">"تم حفظه على هذا الهاتف"</string>
-    <string name="ui_saved_on_this_phone_sync_will_retry_when_connected">"يتم حفظها على هذا الهاتف.سيتم سحب Sync عند الاتصال."</string>
+    <string name="ui_saved_on_this_phone_sync_will_retry_when_connected">"تم الحفظ على هذا الهاتف. ستتم إعادة محاولة المزامنة عند الاتصال."</string>
     <string name="ui_saved_on_this_phone_waiting_to_sync">"تم حفظه على هذا الهاتف.انتظر المزامنة."</string>
     <string name="ui_saving">"الادخار…"</string>
     <string name="ui_scan_qr_code">"مسح رمز QR"</string>

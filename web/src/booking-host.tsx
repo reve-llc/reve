@@ -38,7 +38,7 @@ const choices: Record<string,string[]> = {
   checkout:["allowed","closed"], decision:["accept","decline","create"], status:["active","no_show","completed"], type:["JPEG","PNG","PDF"],
 };
 function field(name: string, view: View) {
-  const label = labels[name];
+  const label = labelFor(labels[name]);
   if (["requestChecked","checked","private","rights","content","licensed"].includes(name)) return <label key={name}>
     <input name={name} type="checkbox" required value="yes" /> {label}</label>;
   if (name === "roomType" && view.lodging?.roomTypeId) return <label key={name}>{label}
@@ -54,7 +54,7 @@ function field(name: string, view: View) {
   if (name === "thread" || name === "reference" || choices[name]) {
     const options = name === "thread" ? view.threads.map(t => [t.thread, t.thread + (t.reference ? " · " + t.reference : " · inquiry")])
       : name === "reference" ? view.stays.map(s => [s.reference, [s.reference,s.arrival,s.departure,s.state].join(" · ")])
-      : choices[name].map(s => [s,s]);
+      : choices[name].map(s => [s, labelFor(s)]);
     return <label key={name}>{label}<select name={name} required defaultValue="">
       <option disabled value="">{options.length ? tr("Choose…") : tr("No matching record. Check the source first.")}</option>
       {options.map(([value,text]) => <option key={value} value={value}>{text}</option>)}
@@ -90,7 +90,7 @@ function PreparationFields({view,fields}: {view:View; fields:string[]}) {
   if (view.rental && fields.includes("requestChecked")) return <>
     <label>{labels.decision}<select name="decision" required value={decision} onChange={e => setDecision(e.target.value)}>
       <option value="" disabled>{tr("Choose…")}</option>
-      {choices.decision.map(value => <option key={value}>{value}</option>)}
+      {choices.decision.map(value => <option key={value} value={value}>{labelFor(value)}</option>)}
     </select></label>
     <label>{decision === "create" ? tr("Creation reference") : labels.request}<input name="request" required maxLength={160}/></label>
     {fields.filter(n => n !== "request" && n !== "decision" && !(n === "requestChecked" && decision === "create")).map(n => field(n,view))}

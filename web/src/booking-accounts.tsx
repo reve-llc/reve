@@ -142,7 +142,7 @@ function Accounts({ initial }: { initial: Directory }) {
         {production && <p>{tr("Start with an approved free calendar or verified email route. Add the other after connecting. Paid services stay off.")}</p>}
         <label>{tr("Channel")}<select name="channel">{Object.entries(channels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
         <label>{production ? tr("Channel account ID") : tr("Sample account ID")}<input key={String(production)} name="externalId" required maxLength={160}/></label>
-        <label>{tr("Initial method")}<select key={String(production)} name="method" defaultValue={production ? "calendar" : "api"}>{Object.entries(methods).filter(([id]) => !production || id !== "api").map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+        <label>{tr("Initial method")}<select key={String(production)} name="method" defaultValue={production ? "calendar" : "api"}>{Object.entries(methods).filter(([id]) => !production || id !== "api").map(([id, label]) => <option key={id} value={id}>{labelFor(label)}</option>)}</select></label>
         <button disabled={saving}>{production ? tr("Connect production account") : tr("Connect simulated account")}</button>
       </form></>}
   </>;
@@ -203,7 +203,7 @@ function Account({ account, properties, saving, change, refresh }: {
         const enabled = access && !access.revoked;
         const supported = account.setup.available.includes(method);
         return <li key={method}>
-          <div><strong>{label}</strong> · {access?.health ?? (supported ? tr("Available · Free") : tr("Unavailable"))}
+          <div><strong>{labelFor(label)}</strong> · {access?.health ? labelFor(access.health) : (supported ? tr("Available · Free") : tr("Unavailable"))}
             {!supported && <p>{method === "api" ? tr("Optional. No approved free adapter for these mappings.") :
               method === "calendar" ? tr("Ask the operator to verify calendar access for this account.") : tr("Ask the operator to approve the sender and relay for this account.")}</p>}
             {production && method === "email" && access?.health === "operator approval missing" &&
@@ -217,7 +217,7 @@ function Account({ account, properties, saving, change, refresh }: {
           <button disabled={saving || (!supported && !enabled)} className="secondary" onClick={() => change(
             { action: enabled ? "revoke" : "authorize", method },
             enabled ? label + " access revoked." : label + (production ? " access enabled." : " access enabled in the simulator."),
-          )}>{enabled ? tr("Revoke") : access ? tr("Reconnect") : tr("Add")} {label}</button>
+          )}>{enabled ? tr("Revoke") : access ? tr("Reconnect") : tr("Add")} {labelFor(label)}</button>
         </li>;
       })}</ul>
     </section>

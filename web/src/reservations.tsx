@@ -115,7 +115,7 @@ function NewEntry({ view, send }: { view: Calendar; send: Send }) {
       <label>{tr("Type")}<select value={kind} onChange={e => setKind(e.target.value)}>
         <option value="inquire">{tr("Inquiry")}</option><option value="create">{tr("Direct reservation")}</option>
       </select></label>
-      {reason ? <p className="muted">{reason}</p> : <>
+      {reason ? <p className="muted">{labelFor(reason)}</p> : <>
         <label>{tr("Synthetic guest")}<input name="guest" required maxLength={160} /></label>
         <label>{tr("Conversation ID")}<input name="thread" required maxLength={160} /></label>
         <label>{tr("Booking reference")}<input name="reference" required maxLength={160} /></label>
@@ -135,8 +135,8 @@ function EntryActions({ entry, account, send }: { entry: Entry; account?: Accoun
   });
   const button = (kind: string, title: string) => {
     const reason = restriction(account, kind);
-    return reason ? <p className="muted">{reason}</p> :
-      <button className="secondary" onClick={() => command(kind)}>{title}</button>;
+    return reason ? <p className="muted">{labelFor(reason)}</p> :
+      <button className="secondary" onClick={() => command(kind)}>{labelFor(title)}</button>;
   };
   if (entry.state === "inquiry" && account.direct) return <p>{tr("The guest can request a hold in My trips.")}</p>;
   if (entry.state === "inquiry") return !account.simulator ? <p>{restriction(account, "request")}</p> :
@@ -154,7 +154,7 @@ function EntryActions({ entry, account, send }: { entry: Entry; account?: Accoun
   const reason = restriction(account, "modify");
   return <details>
     <summary>{tr("Manage stay")}</summary>
-    {reason ? <p>{reason}</p> : <>
+    {reason ? <p>{labelFor(reason)}</p> : <>
       <form className="task-form" onSubmit={event => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
@@ -189,7 +189,7 @@ function Decisions({ view, send }: { view: Calendar; send: Send }) {
       <p>{view.accounts?.find(a => a.id === connectionId)?.name} · {view.units.find(u => u.id === request.unitId)?.name}
         {" · "}{request.arrival ?? entry?.arrival} {tr("to")} {request.departure ?? entry?.departure}</p>
       {request.guest && <p>{request.guest} · {request.thread}</p>}
-      {reason && <p>{reason}</p>}
+      {reason && <p>{labelFor(reason)}</p>}
       {["manual", "approval"].includes(outcome) && <div className="work-actions">
         <button disabled={stale} onClick={() => respond(outcome === "approval" ? "approve" : "decide")}>
           {outcome === "approval" ? tr("Approve") : tr("Confirm decision")}

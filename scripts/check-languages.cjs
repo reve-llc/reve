@@ -25,6 +25,9 @@ async function check(browser) {
       })[role]))];
       return route.fulfill({json:{loginId:user.id,profiles:profiles(),sections,favorites:sections.slice(0,3)}});
     }
+    if (pathname.endsWith("/finance")) return route.fulfill({json:{
+      properties: [], items: [], entries: [], events: [], sources: [], bills: [], lines: [], terms: [], rules: [],
+    }});
     if (pathname.endsWith("/direct/listings")) return route.fulfill({json:{
       published: {fields:{title:"Case",description:"Private pool",location:"Test",capacity:"2",nightly:"300",currency:"USD",amenities:"Pool"},
         translations:{es:{description:{text:"Piscina privada."}}},photos:["test"]},
@@ -104,6 +107,14 @@ async function check(browser) {
     await choose("ar");
     assert.deepEqual(await destinations(),before);
   }
+  await page.goto("/workspace/finance/Reconciliation");
+  await choose("es");
+  const filters = page.locator(".review .actions button");
+  await filters.first().waitFor();
+  assert.deepEqual(await filters.allTextContents(), ["Por revisar", "Faltan justificantes", "Conciliadas", "Contabilizadas"]);
+  await filters.nth(1).click();
+  await choose("ar");
+  assert.equal(await filters.nth(1).getAttribute("aria-pressed"), "true");
   await page.locator(".account button").click();
   await page.waitForURL(url => ["/sign-in", "/properties"].includes(url.pathname));
   await page.reload();

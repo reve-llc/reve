@@ -776,7 +776,7 @@
     <string name="msg_start_at_the_first_missing_position">"最初の欠席の位置から始まります。."</string>
     <string name="msg_start_the_dedicated_browser_on_the_owner_s_device_pair_again">"オーナーのデバイスで専用ブラウザを起動します。必要に応じて再度カップルします。."</string>
     <string name="msg_start_work">"作業開始"</string>
-    <string name="msg_statements">"発言"</string>
+    <string name="msg_statements">"明細書"</string>
     <string name="msg_stay_recipient_or_approved_template_changed">"残り、受信または承認されたテンプレートが変更されました。."</string>
     <string name="msg_stock_changed_refresh_and_check_the_remaining_quantities">"収納量が変更され、残りの量をチェックする。."</string>
     <string name="msg_storage">"保管"</string>
@@ -962,7 +962,7 @@
     <string name="msg_total_limit">"総限"</string>
     <string name="msg_track_inspection_evidence_decisions_and_deadlines_separately">"検査証明書、決定及び期限を別々に追跡し、実際の Vrbo 申請ウィンドウが閉じる前にホストに警告する。."</string>
     <string name="msg_transactions">"トランザクション"</string>
-    <string name="msg_transfer">"転送"</string>
+    <string name="msg_transfer">"振替"</string>
     <string name="msg_transfer_stock">"トランスポート"</string>
     <string name="msg_turnover">"転換"</string>
     <string name="msg_unexpected_page_stop_automation_until_the_operator_verifies">"オペレーターがページを確認し、オーナーが再びカップルになるまで自動化を停止します。."</string>
@@ -1329,7 +1329,7 @@
     <string name="ui_exception">"例外"</string>
     <string name="ui_exception_recorded">"例外記録"</string>
     <string name="ui_exception_recorded_and_cleaning_released">"例外記録と清掃リリース"</string>
-    <string name="ui_expenses">"費用"</string>
+    <string name="ui_expenses">"経費"</string>
     <string name="ui_exterior_photo_before_entry">"入場前の写真"</string>
     <string name="ui_extra_service_claim">"追加サービス請求"</string>
     <string name="ui_failed">"失敗"</string>
@@ -1419,7 +1419,7 @@
     <string name="ui_lockbox">"ロックボックス"</string>
     <string name="ui_major">"重大"</string>
     <string name="ui_manager_exception_recorded">"管理者例外記録"</string>
-    <string name="ui_manual">"手順"</string>
+    <string name="ui_manual">"手動"</string>
     <string name="ui_mark_receipt_reviewed">"マーク受信 レビュー"</string>
     <string name="ui_markup_management">"マークアップ %1$s%% · 管理 %2$s%%"</string>
     <string name="ui_match_this_photo">"写真を合わせる"</string>
@@ -1629,7 +1629,7 @@
     <string name="ui_save_time_zone">"時間帯の節約"</string>
     <string name="ui_saved_on_this_device_reconnect_to_confirm">"デバイスに保存されました. 確認するために再接続 "</string>
     <string name="ui_saved_on_this_phone">"この電話で保存"</string>
-    <string name="ui_saved_on_this_phone_sync_will_retry_when_connected">"携帯電話に保存され、Syncは接続時にリセットします。."</string>
+    <string name="ui_saved_on_this_phone_sync_will_retry_when_connected">"この端末に保存しました。接続が戻ると同期を再試行します。"</string>
     <string name="ui_saved_on_this_phone_waiting_to_sync">"電話で保存して、Syncを待つ。."</string>
     <string name="ui_saving">"節約…"</string>
     <string name="ui_scan_qr_code">"QR コードを読み取る"</string>

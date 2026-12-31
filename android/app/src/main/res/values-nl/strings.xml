@@ -593,7 +593,7 @@
     <string name="msg_owner_statements">"Eigenaar verklaringen"</string>
     <string name="msg_partial_calendar_response">"Gedeeltelijke kalender reactie."</string>
     <string name="msg_payment_total">"Totale betaling"</string>
-    <string name="msg_payments">"betalingen"</string>
+    <string name="msg_payments">"Betalingen"</string>
     <string name="msg_per_payment">"Per betaling"</string>
     <string name="msg_permission_or_assignment_changed_review_it_again">"Toestemming of opdracht veranderd."</string>
     <string name="msg_photo_storage_is_unavailable">"Fotoopslag is niet beschikbaar."</string>
@@ -776,7 +776,7 @@
     <string name="msg_start_at_the_first_missing_position">"Begin bij de eerste ontbrekende positie."</string>
     <string name="msg_start_the_dedicated_browser_on_the_owner_s_device_pair_again">"Start de dedicated browser op het apparaat Eigenaar. Paar opnieuw indien nodig."</string>
     <string name="msg_start_work">"Werk starten"</string>
-    <string name="msg_statements">"Statementen"</string>
+    <string name="msg_statements">"Afschriften"</string>
     <string name="msg_stay_recipient_or_approved_template_changed">"Blijf, ontvanger of goedgekeurd sjabloon gewijzigd."</string>
     <string name="msg_stock_changed_refresh_and_check_the_remaining_quantities">"Voorraad gewijzigd. Verversen en controleer de resterende hoeveelheden."</string>
     <string name="msg_storage">"opslag"</string>
@@ -962,7 +962,7 @@
     <string name="msg_total_limit">"Totale limiet"</string>
     <string name="msg_track_inspection_evidence_decisions_and_deadlines_separately">"Track inspectie bewijs, beslissingen en deadlines afzonderlijk. Waarschuw de gastheer voordat de werkelijke Vrbo indiening venster sluit."</string>
     <string name="msg_transactions">"Transacties"</string>
-    <string name="msg_transfer">"Overdracht"</string>
+    <string name="msg_transfer">"Overschrijving"</string>
     <string name="msg_transfer_stock">"Transfer voorraad"</string>
     <string name="msg_turnover">"omgekeerd"</string>
     <string name="msg_unexpected_page_stop_automation_until_the_operator_verifies">"Onverwachte pagina. Stop de automatisering totdat de operator de pagina en de eigenaar opnieuw controleert."</string>
@@ -1329,7 +1329,7 @@
     <string name="ui_exception">"Uitzondering"</string>
     <string name="ui_exception_recorded">"Uitzondering geregistreerd"</string>
     <string name="ui_exception_recorded_and_cleaning_released">"Uitzondering geregistreerd en schoonmaak vrijgegeven"</string>
-    <string name="ui_expenses">"Kosten"</string>
+    <string name="ui_expenses">"Uitgaven"</string>
     <string name="ui_exterior_photo_before_entry">"Buitenfoto voor ingang"</string>
     <string name="ui_extra_service_claim">"Extra dienstvordering"</string>
     <string name="ui_failed">"Mislukt"</string>
@@ -1629,7 +1629,7 @@
     <string name="ui_save_time_zone">"Tijdzone opslaan"</string>
     <string name="ui_saved_on_this_device_reconnect_to_confirm">"Opgeslagen op dit apparaat. Verbinden om te bevestigen "</string>
     <string name="ui_saved_on_this_phone">"Opgeslagen op deze telefoon"</string>
-    <string name="ui_saved_on_this_phone_sync_will_retry_when_connected">"Opgeslagen op deze telefoon. Synchronisatie zal opnieuw proberen wanneer verbonden."</string>
+    <string name="ui_saved_on_this_phone_sync_will_retry_when_connected">"Op deze telefoon opgeslagen. De synchronisatie wordt opnieuw geprobeerd zodra er verbinding is."</string>
     <string name="ui_saved_on_this_phone_waiting_to_sync">"Opgeslagen op deze telefoon."</string>
     <string name="ui_saving">"Opslaan…"</string>
     <string name="ui_scan_qr_code">"QR-code scannen"</string>

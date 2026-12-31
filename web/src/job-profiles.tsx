@@ -166,7 +166,7 @@ function RuleEditor({rule, templates, workers, saving, submit, cancel}: Options 
       <option value="concierge">{tr("Concierge")}</option><option value="lockbox">{tr("Lockbox")}</option>
     </select></label>}
     <label>{tr("Trigger")}<select value={trigger} onChange={e => setTrigger(e.target.value)}>
-      {Object.entries(triggers).map(([id,label]) => <option key={id} value={id}>{label}</option>)}
+      {Object.entries(triggers).map(([id,label]) => <option key={id} value={id}>{labelFor(label)}</option>)}
     </select></label>
     {guest ? <>
       <label>{tr("Timing")}<select value={relation} onChange={e => setRelation(Number(e.target.value))}>
@@ -182,7 +182,7 @@ function RuleEditor({rule, templates, workers, saving, submit, cancel}: Options 
     </>}
     <label>{tr("Access duration in minutes")}<input required name="window" type="number" min="1" max="10080" defaultValue={rule?.windowMinutes ?? 120}/></label>
     <label>{tr("Assignment")}<select value={assignment} onChange={e => setAssignment(e.target.value)}>
-      {Object.entries(assignments).map(([id,label]) => <option key={id} value={id}>{label}</option>)}
+      {Object.entries(assignments).map(([id,label]) => <option key={id} value={id}>{labelFor(label)}</option>)}
     </select></label>
     {assignment === "worker" && <label>{tr("Worker")}<select required name="worker" defaultValue={rule?.workerId ?? ""}>
       <option value="">{tr("Choose a worker")}</option><WorkerOptions workers={workers}/>
