@@ -15,20 +15,9 @@
       padding: 20px;
       font: 16px/1.45 system-ui;
     }
-    h1,
-    #room {
-      font: inherit;
-      background: transparent;
-      border: 0;
-      border-bottom: 1px solid #c9c9bf;
-      padding: 0 16px 0 0;
-    }
-    .measurements {
-      overflow: auto;
-    }
-    h2 {
-      font: normal 2rem Georgia;
+    h1 {
       margin: 0.25em 0;
+      font: normal 2rem Georgia;
     }
     #room {
       font: inherit;
@@ -191,9 +180,13 @@
   </style>
   <header>
     <div>
-      <small>Villa Jambo · Independent study</small>
+      <small>Villa Jambo · Camera study</small>
       <h1><select aria-label="Photograph" id="room"></select></h1>
     </div>
+    <select id="variant" aria-label="Geometry">
+      <option value="render">Independent fit</option>
+      <option value="joint">Shared geometry · Trial</option>
+    </select>
     <nav aria-label="Compare views">
       <button id="split">Split</button><button id="photo">Photo</button
       ><button id="new">Cycles</button><button id="old">Previous</button>
@@ -218,7 +211,20 @@
     </select>
   </section>
   <p id="readout"></p>
+  <p id="detail" hidden></p>
   <section id="metrics"></section>
+  <h2>Shared geometry trial</h2>
+  <p id="pair"></p>
+  <p id="living"></p>
+  <details>
+    <summary id="lossCount"></summary>
+    <p>
+      The outline check uses simplified shapes. It flags overlap losses over 2.5
+      percentage points, complete loss of overlap or disappearance. Inspect the
+      actual render for small parts and fabric.
+    </p>
+    <ul id="losses"></ul>
+  </details>
   <h2>What remains open</h2>
   <p id="status"></p>
   <p>
@@ -232,7 +238,7 @@
       Each row compares the same object in the two independent fits. The offset
       is the distance between their base centres. Pixel values show the largest
       corner mismatch when both bounding boxes are projected through each
-      camera. These are estimates, not surveyed dimensions.
+      camera. These dimensions are estimates.
     </p>
     <div class="measurements">
       <table>
@@ -254,7 +260,7 @@
     </p>
   </details>
   <details>
-    <summary>Landmark fits in pixels</summary>
+    <summary>Independent landmark fits in pixels</summary>
     <table>
       <thead>
         <tr>
@@ -276,13 +282,15 @@
   </p>
   <script type="module">
     const el = (id) => document.getElementById(id);
-    const { rooms, agreement } = await (await fetch("comparison.json")).json();
+    const { rooms, agreement, joint } = await (
+      await fetch("comparison.json")
+    ).json();
     const disputes = agreement.filter((row) => row.disputed);
     el("conflicts").textContent =
       disputes.length +
       " of " +
       agreement.length +
-      " matched objects disagree across cameras";
+      " matched objects disagree in the independent fits";
     for (const row of disputes) {
       const tr = el("cross").insertRow();
       const name =
@@ -300,13 +308,68 @@
     const menu = el("room");
     for (const [key, r] of Object.entries(rooms))
       menu.add(new Option(key.padStart(2, "0") + " / " + r.room, key));
+    const variant = el("variant");
+    const check = joint.holdout;
+    el("living").textContent =
+      "We reserved " +
+      check.joint.count +
+      " points in 10 / Living to test the result. Mean distance from those points was " +
+      check[4].mean.toFixed(1) +
+      " px with the Dining fit, " +
+      check[8].mean.toFixed(1) +
+      " px with the Kitchen fit and " +
+      check.joint.mean.toFixed(1) +
+      " px with the shared objects. The fit still leaves a gap behind the oven cabinet.";
     let data,
       selectedMode = "split";
     const slider = el("divider");
     function selectRoom() {
       delete document.body.dataset.ready;
-      data = rooms[menu.value];
-      const i = data.photo;
+      const i = Number(menu.value);
+      const independent = rooms[i],
+        trial = joint.rooms[i];
+      const shared = variant.value === "joint";
+      data = shared
+        ? {
+            ...independent,
+            control: independent.trial,
+            trial: trial.trial,
+            rows: trial.rows,
+          }
+        : independent;
+      const image = variant.value + "-" + i + ".png";
+      const previous = shared ? "render-" + i + ".png" : "after-" + i + ".webp";
+      el("old").textContent = shared ? "Independent" : "Previous";
+      el("pair").textContent =
+        "The same " +
+        Object.keys(joint.shared).length +
+        " pieces appear in both trial models. The Kitchen camera stays fixed and the Dining camera is refitted. In this photo, mean error across " +
+        trial.after.count +
+        " matched points changes from " +
+        trial.before.mean.toFixed(1) +
+        " to " +
+        trial.after.mean.toFixed(1) +
+        " px. The trial remains separate from earlier stages.";
+      el("lossCount").textContent =
+        trial.losses.length + " outline warnings in the shared geometry check";
+      el("losses").replaceChildren();
+      for (const loss of [...trial.losses].sort(
+        (a, b) => a.after - a.before - (b.after - b.before),
+      )) {
+        const row = independent.rows.find((r) => r.number === loss.number);
+        const li = document.createElement("li");
+        li.textContent =
+          row.name +
+          " · " +
+          row.phase +
+          " · " +
+          (100 * loss.before).toFixed(1) +
+          "% → " +
+          (100 * loss.after).toFixed(1) +
+          "%" +
+          (loss.missing ? " · missing in the outline check" : "");
+        el("losses").append(li);
+      }
       for (const id of ["fits", "metrics", "issues"]) el(id).replaceChildren();
       el("region").length = 1;
       el("region").selectedIndex = 0;
@@ -316,7 +379,7 @@
         i === 4
           ? "The wall above the side door and the entry transom are inferred."
           : "The passage enclosure is inferred. The framed prints use photographed artwork.";
-      el("full").href = "render-" + i + ".png";
+      el("full").href = image;
       el("over").src = "1018-" + String(i).padStart(2, "0") + ".webp";
 
       function slide() {
@@ -331,8 +394,7 @@
           .forEach((b) => b.setAttribute("aria-pressed", b.id === id));
         slider.hidden = el("line").hidden = id !== "split";
         selectedMode = id;
-        el("base").src =
-          id === "old" ? "after-" + i + ".webp" : "render-" + i + ".png";
+        el("base").src = id === "old" ? previous : image;
         if (id === "split") slide();
         else
           el("over").style.clipPath = id === "photo" ? "none" : "inset(100%)";
@@ -341,7 +403,7 @@
             "Drag to compare the photo on the left with Cycles on the right.",
           photo: "Source photograph",
           new: "Cycles · " + data.samples + " samples",
-          old: "Previous 3D preview",
+          old: shared ? "Independent Cycles render" : "Previous 3D preview",
         }[id];
       }
       for (const b of document.querySelectorAll("button"))
@@ -379,10 +441,29 @@
             " to " +
             r.after.toFixed(2) +
             "."
-          : "Previous preview → Cycles · Full frame at " +
+          : (shared
+              ? "Independent → Shared trial"
+              : "Previous preview → Independent") +
+            " · Full frame at " +
             data.width +
             " × " +
             data.height;
+        const text = el("detail");
+        text.hidden = !r;
+        if (r) {
+          const m = r.interior;
+          text.textContent = m
+            ? "Photo → render inside the outline · Brightness " +
+              m.photo.brightness.toFixed(1) +
+              " → " +
+              m.after.brightness.toFixed(1) +
+              " · Fine contrast " +
+              m.photo.contrast.toFixed(2) +
+              " → " +
+              m.after.contrast.toFixed(2) +
+              ". Lower contrast can mean missing texture or shadows. Misplaced edges also affect this measure."
+            : "This region has too few interior pixels to measure fine contrast.";
+        }
       };
       el("region").onchange();
       for (const [key, name, n] of [
@@ -422,7 +503,7 @@
           }
       document.body.dataset.ready = String(i);
     }
-    menu.onchange = selectRoom;
+    menu.onchange = variant.onchange = selectRoom;
     selectRoom();
   </script>
 </html>

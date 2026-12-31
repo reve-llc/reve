@@ -374,6 +374,7 @@ def pillow(data, x, y, z, w, h, d, color, angle):
 
 def build(data):
     v = data["view"]
+    joint = data.get("joint", False)
 
     def box(name, x, y, z, w, h, d, color, rough=0.62, metal=0):
         tr = matrix(x, y, z, w, h, d, 0, 0)
@@ -423,7 +424,8 @@ def build(data):
         box("Floor trim", 8.29, 0.16, 9.85, 1.05, 0.10, 0.02, 0xCBBAA8)
 
         box("Countertop", 11.35, 1.01, 7.64, 3.21, 0.04, 0.75, 0xC2A78E)
-        box("Worktop", 12.49, 1.014, 6.67, 0.71, 0.04, 1.17, 0xC2A78E)
+        if not joint:
+            box("Worktop", 12.49, 1.014, 6.67, 0.71, 0.04, 1.17, 0xC2A78E)
         box("Backsplash", 11.35, 1.11, 7.99, 3.21, 0.16, 0.04, 0xC2A78E)
 
         box("Skirting", 6.91, 0.165, 8.005, 1.82, 0.11, 0.03, 0xFCFCFC)
@@ -458,7 +460,20 @@ def build(data):
                     0.06,
                     0x191619,
                 )
-        if v["photo"] == 4 and k == "kitchen.island":
+        if joint and k == "kitchen.return":
+            box("Worktop", x, y + h - 0.018, z, d + 0.05, 0.036, w, 0xC2A78E)
+            # Side cabinet backing terminates at the end of the rear run.
+            box(
+                "Cabinet back",
+                x + d / 2 + 0.012,
+                y + 0.956,
+                z,
+                0.024,
+                1.912,
+                w,
+                0xECE8E3,
+            )
+        if not joint and v["photo"] == 4 and k == "kitchen.island":
             top = v["objects"]["kitchen.top"]
             for sign in (-1, 1):
                 tr = matrix(
@@ -470,9 +485,9 @@ def build(data):
                     oak(),
                     bevel=0.003,
                 )
-        if v["photo"] == 4 and k == "dining.table":
+        if not joint and v["photo"] == 4 and k == "dining.table":
             box("Runner", x, y + h + 0.001, z, 0.32, 0.002, d - 0.044, 0x938780)
-        if v["photo"] == 4 and k == "kitchen.tall":
+        if k == "kitchen.tall":
             for j in range(1, 4):
                 box(
                     "Reveal",
@@ -512,7 +527,7 @@ def build(data):
                         (0x735132, 0xF6EEE0, 0x2C2D2D)[(j * 2 + col) % 3],
                     )
         if v["photo"] == 4 and k == "kitchen.fan":
-            base = base @ rotation(53, 0)
+            base = base @ rotation(20 if joint else 53, 0)
         if v["photo"] == 4 and k == "office.desk":
             box("Desk mat", x + 0.13, y + h + 0.003, z, 0.638, 0.006, 0.372, 0x202121)
             box(
@@ -599,7 +614,26 @@ def build(data):
                 0.23,
                 0.6,
             )
-        if k == "kitchen.fan" and v["photo"] == 8:
+        if joint and k == "kitchen.fan":
+            _, rx, ry, _, _, rh, _, _, tilt, *_ = v["objects"]["main.roof1"]
+            angle = math.radians(tilt)
+            ceiling = (
+                ry + rh / 2 + (x - rx) * math.tan(angle) - rh / (2 * math.cos(angle))
+            )
+            stem = ceiling - y - h
+            if stem < 0:
+                raise ValueError("Fan crosses ceiling")
+            box(
+                "Fan extension",
+                x,
+                ceiling - stem / 2,
+                z,
+                0.025,
+                stem + 0.012,
+                0.025,
+                0xF8F6F4,
+            )
+        if not joint and k == "kitchen.fan" and v["photo"] == 8:
             # The stem extends up to the sloped soffit of the supporting beam.
             _, rx, ry, rz, _, rh, rd, _, slope, *_ = v["objects"]["kitchen.rafter3"]
             angle = math.radians(slope)
@@ -814,7 +848,7 @@ def build(data):
         for idx, (shape, u, t, s, width, height, depth, a, b, tone) in enumerate(
             data["parts"][kind]
         ):
-            if v["photo"] == 4:
+            if v["photo"] == 4 or joint:
                 if kind == "meshchair" and idx == len(data["parts"][kind]) - 2:
                     # The horizontal tie crosses the upper back below the rim.
                     t -= 0.057
@@ -846,13 +880,15 @@ def build(data):
                     )
                     gamma = next(n for n in mat.node_tree.nodes if n.type == "GAMMA")
                     gamma.inputs[1].default_value = 1.08
-                if k == "dining.bowl":
+                if not joint and k == "dining.bowl":
                     tr = (
                         base
                         @ Matrix.Diagonal((0.76, 0.85, 0.69, 1))
                         @ matrix(u, t, s, width, height, depth, a, b)
                     )
                     verts = [tr @ Vector(vec) for vec in data["primitives"][shape]]
+                if k in ("kitchen.island.left", "kitchen.island.end"):
+                    mat = oak()
                 if k == "kitchen.top":
                     mat = surface(0xA99178, 0.49)
                 if k == "dining.table":

@@ -1,4 +1,4 @@
-"""Separate full-frame renderer for independent views. Never promote a trial."""
+"""Compare per-view and shared geometry in separate full frames. Never promote a trial."""
 
 import argparse
 import shutil
@@ -15,6 +15,7 @@ from metrics import appearance, photo, polygon
 from object_quality import DEST as CONTROL
 from object_quality import load_study
 from perspective import project, rotation
+from photo_bundle import fit_pair
 from photo_fit import fit_assemblies
 from roof_joints import frame
 from scipy.spatial.distance import cdist
@@ -38,7 +39,7 @@ CHECKS = {
 }
 
 
-def prepare(data, view, target, root):
+def prepare(data, view, target, root, *, joint=False):
     # Pass only meshes, camera parameters and surface maps into Blender.
     i = view["photo"]
     maps = {}
@@ -60,6 +61,7 @@ def prepare(data, view, target, root):
         root / "scene.json",
         {
             "view": scene,
+            "joint": joint,
             "parts": data["parts"],
             "cuts": data["cutMeshes"][str(i)],
             "finishes": data["finishes"],
@@ -83,9 +85,19 @@ def compare(target, image):
     }
 
 
+def detail_planes(image):
+    """Separate broad brightness changes from fine contrast at native resolution."""
+    gray = cv.cvtColor(image, cv.COLOR_BGR2GRAY).astype(np.float32)
+    return gray, cv.absdiff(gray, cv.GaussianBlur(gray, (9, 9), 1.5))
+
+
 def regions(marks, target, before, after):
     rows = []
     a, b = (cv.absdiff(target, im) for im in (before, after))
+    planes = {
+        k: detail_planes(im)
+        for k, im in (("photo", target), ("before", before), ("after", after))
+    }
     for m in marks:
         record = {
             "number": m["number"],
@@ -101,6 +113,18 @@ def regions(marks, target, before, after):
                 before=float(a[mask].mean()),
                 after=float(b[mask].mean()),
             )
+            # Keep the entire filter footprint inside the annotated polygon.
+            interior = cv.erode(mask.astype("uint8"), np.ones((9, 9), np.uint8)).astype(
+                bool
+            )
+            if interior.sum() >= 64:
+                record["interior"] = {
+                    k: {
+                        "brightness": float(gray[interior].mean()),
+                        "contrast": float(detail[interior].mean()),
+                    }
+                    for k, (gray, detail) in planes.items()
+                }
         rows.append(record)
     return rows
 
@@ -155,20 +179,8 @@ def agreement(first, second):
     return sorted(rows, key=lambda r: -r["maxDistance"])
 
 
-def capture(data, python, samples, i):
-    source = data["views"][str(i)]
-    root = ROOT / str(i)
-    root.mkdir(parents=True, exist_ok=True)
-    target = photo(i)
-    before = CONTROL / f"after-{i}.webp"
-    reference = OUT / f"photos/1018-{i:02}.webp"
-    if fingerprint(CONTROL / f"photo-{i}.webp") != fingerprint(reference):
-        raise ValueError("Mismatched object study")
-    control = cv.imread(str(before))
-    original = compare(target, control)
-    view, records = fit_assemblies(source)
-    save(root / "attempts.json", records)
-    prepare(data, view, target, root)
+def render(data, view, target, root, python, samples, *, joint=False):
+    prepare(data, view, target, root, joint=joint)
     frame = root / "render.png"
     subprocess.run(
         [
@@ -182,7 +194,24 @@ def capture(data, python, samples, i):
         ],
         check=True,
     )
-    image = cv.imread(str(frame))
+    return cv.imread(str(frame))
+
+
+def capture(data, python, samples, i):
+    source = data["views"][str(i)]
+    root = ROOT / str(i)
+    root.mkdir(parents=True, exist_ok=True)
+    target = photo(i)
+    before = CONTROL / f"after-{i}.webp"
+    reference = OUT / f"photos/1018-{i:02}.webp"
+    if fingerprint(CONTROL / f"photo-{i}.webp") != fingerprint(reference):
+        raise ValueError("Mismatched object study")
+    control = cv.imread(str(before))
+    original = compare(target, control)
+    view, records = fit_assemblies(source)
+    save(root / "attempts.json", records)
+    frame = root / "render.png"
+    image = render(data, view, target, root, python, samples)
     trial = compare(target, image)
     rows = regions(view["marks"], target, control, image)
     files = [
@@ -214,6 +243,42 @@ def capture(data, python, samples, i):
     return view, report
 
 
+def capture_pair(data, views, python, samples):
+    trial, report = fit_pair(views, data["views"]["10"])
+    for i, view in trial.items():
+        root = ROOT / "joint" / str(i)
+        root.mkdir(parents=True, exist_ok=True)
+        target = photo(i)
+        before = ROOT / str(i) / "render.png"
+        independent = cv.imread(str(before))
+        image = render(data, view, target, root, python, samples, joint=True)
+        frame = root / "render.png"
+        checks = [
+            root / "scene.json",
+            frame,
+            Path("pipeline/photo_bundle.py"),
+            Path("properties/1018/architecture/photo-bundle.yaml"),
+        ]
+        room = report["rooms"][str(i)]
+        room.update(
+            trial=compare(target, image),
+            rows=regions(view["marks"], target, independent, image),
+            inputs={p.name: fingerprint(p) for p in checks},
+            independentHash=fingerprint(before),
+        )
+        print(
+            "joint",
+            i,
+            room["trial"],
+            "landmarks",
+            room["before"]["mean"],
+            room["after"]["mean"],
+            flush=True,
+        )
+    save(ROOT / "joint" / "comparison.json", report)
+    return report
+
+
 def run(python, samples):
     data, _ = load_study(OUT / "geometry-draft")
     results = [capture(data, python, samples, i) for i in CHECKS]
@@ -221,6 +286,9 @@ def run(python, samples):
     summary = {
         "rooms": {str(v["photo"]): report for v, report in results},
         "agreement": agreement(first, second),
+        "joint": capture_pair(
+            data, {v["photo"]: v for v, _ in results}, python, samples
+        ),
     }
     save(ROOT / "comparison.json", summary)
     DEST.mkdir(parents=True, exist_ok=True)
@@ -228,6 +296,7 @@ def run(python, samples):
         for src in (OUT / f"photos/1018-{i:02}.webp", CONTROL / f"after-{i}.webp"):
             shutil.copy(src, DEST / src.name)
         shutil.copy(ROOT / str(i) / "render.png", DEST / f"render-{i}.png")
+        shutil.copy(ROOT / "joint" / str(i) / "render.png", DEST / f"joint-{i}.png")
     shutil.copy(STUDIO / "photo.html", DEST / "index.html")
     save(DEST / "comparison.json", summary)
 

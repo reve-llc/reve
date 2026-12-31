@@ -197,6 +197,17 @@ def evaluate(view, objects, masks):
     }
 
 
+def regressions(baseline, result):
+    """Check every outline against the same starting frame."""
+    return [
+        n
+        for n, r in baseline.items()
+        if (r["iou"] and not result[n]["iou"])
+        or (not r["missing"] and result[n]["missing"])
+        or r["iou"] - result[n]["iou"] > 0.025
+    ]
+
+
 def fit_assemblies(source):
     view = deepcopy(source)
     photo = view["photo"]
@@ -239,13 +250,7 @@ def fit_assemblies(source):
                 for m in view["marks"]
                 if m.get("id") in changes and m["outline"]
             }
-            lost = [
-                n
-                for n, r in baseline.items()
-                if (r["iou"] and not result[n]["iou"])
-                or (not r["missing"] and result[n]["missing"])
-                or r["iou"] - result[n]["iou"] > 0.025
-            ]
+            lost = regressions(baseline, result)
             improvement = sum(result[n]["iou"] - scores[n]["iou"] for n in observed)
             entry.update(lost=lost, gain=round(improvement, 4))
             if lost or improvement <= 0:

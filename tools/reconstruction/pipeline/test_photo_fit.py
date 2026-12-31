@@ -118,6 +118,26 @@ class PhotoFit(TestCase):
         with self.assertRaises(ValueError):
             compare(target, test[:-1])
 
+    def test_interior_contrast_is_independent_of_brightness(self):
+        marks = [
+            {
+                "number": 1,
+                "name": "surface",
+                "phase": "details",
+                "outline": [0, 0, 1280, 960],
+            }
+        ]
+        grid = np.indices((64, 64)).sum(axis=0) % 2
+        textured = np.repeat((grid * 40 + 80).astype(np.uint8)[:, :, None], 3, axis=2)
+        flat = np.full_like(textured, 100)
+        m = regions(marks, textured, textured + 20, flat)[0]["interior"]
+        self.assertAlmostEqual(m["photo"]["brightness"], m["after"]["brightness"])
+        self.assertGreater(m["photo"]["contrast"], 15)
+        self.assertAlmostEqual(
+            m["photo"]["contrast"], m["before"]["contrast"], places=3
+        )
+        self.assertAlmostEqual(m["after"]["contrast"], 0, places=4)
+
 
 class PairedViews(TestCase):
     def test_projected_dispute_requires_both_views_to_be_within_a_pixel(self):

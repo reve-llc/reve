@@ -43,36 +43,72 @@ try {
         await page.locator("#cross tr").count(),
         study.agreement.filter((r) => r.disputed).length,
       );
-      for (const id of ["4", "8", "4"]) {
-        await page.selectOption("#room", id);
-        await page.waitForSelector('body[data-ready="' + id + '"]');
-        const r = study.rooms[id];
-        assert.equal(await page.locator("#metrics article").count(), 3);
-        assert.equal(
-          await page.locator("#region option").count(),
-          r.rows.filter((o) => o.box).length + 1,
-        );
-        assert.ok(await page.isHidden("#focus"));
-        for (const mode of ["old", "photo", "new", "split"]) {
-          await page.click("#" + mode);
-          assert.equal(await page.isVisible("#divider"), mode === "split");
-          for (const image of ["#base", "#over"]) {
-            assert.deepEqual(
-              await page.locator(image).evaluate(async (img) => {
-                await img.decode();
-                return [img.naturalWidth, img.naturalHeight];
-              }),
-              [r.width, r.height],
+      for (const variant of ["render", "joint", "render"]) {
+        await page.selectOption("#variant", variant);
+        for (const id of ["4", "8", "4"]) {
+          await page.selectOption("#room", id);
+          await page.waitForSelector('body[data-ready="' + id + '"]');
+          const r = study.rooms[id];
+          const joint = study.joint.rooms[id];
+          const current = variant === "joint" ? joint : r;
+          assert.equal(
+            await page.locator("#losses li").count(),
+            joint.losses.length,
+          );
+          assert.equal(
+            await page.locator("#full").getAttribute("href"),
+            variant + "-" + id + ".png",
+          );
+          assert.ok(
+            (await page.locator("#metrics").innerText()).includes(
+              current.trial.mae.toFixed(2),
+            ),
+          );
+          assert.equal(await page.locator("#metrics article").count(), 3);
+          assert.equal(
+            await page.locator("#region option").count(),
+            r.rows.filter((o) => o.box).length + 1,
+          );
+          assert.ok(await page.isHidden("#focus"));
+          for (const mode of ["old", "photo", "new", "split"]) {
+            await page.click("#" + mode);
+            const previous =
+              variant === "joint"
+                ? "render-" + id + ".png"
+                : "after-" + id + ".webp";
+            assert.equal(
+              await page.locator("#base").getAttribute("src"),
+              mode === "old" ? previous : variant + "-" + id + ".png",
+            );
+            assert.equal(await page.isVisible("#divider"), mode === "split");
+            for (const image of ["#base", "#over"]) {
+              assert.deepEqual(
+                await page.locator(image).evaluate(async (img) => {
+                  await img.decode();
+                  return [img.naturalWidth, img.naturalHeight];
+                }),
+                [r.width, r.height],
+              );
+            }
+          }
+          await page.selectOption("#region", { index: 1 });
+          assert.ok(await page.isVisible("#focus"));
+          assert.ok(await page.isVisible("#detail"));
+          const measured = current.rows.find((m) => m.interior);
+          if (measured) {
+            await page.selectOption("#region", String(measured.number));
+            assert.ok(
+              (await page.locator("#detail").innerText()).includes(
+                measured.interior.after.contrast.toFixed(2),
+              ),
             );
           }
+          assert.ok(
+            await page.evaluate(
+              () => document.body.scrollWidth <= innerWidth + 1,
+            ),
+          );
         }
-        await page.selectOption("#region", { index: 1 });
-        assert.ok(await page.isVisible("#focus"));
-        assert.ok(
-          await page.evaluate(
-            () => document.body.scrollWidth <= innerWidth + 1,
-          ),
-        );
       }
       assert.deepEqual(errors, []);
     }
