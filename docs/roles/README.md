@@ -36,3 +36,7 @@ On web, load the current workspace section and its opening notices in parallel. 
 - **Direct stay** starts with a [Guest request](guest/FLOWS.md#request-dates) and an [Admin decision](admin/FLOWS.md#decide-a-stay). The [Owner reviews earnings](owner/FLOWS.md#trace-a-stay) for their share.
 
 Change the relevant role files together. When an action crosses roles, check both ends. Keep shared visual rules in the platform sources and detailed business rules in their linked guides.
+
+## Language preferences
+
+The browser and phone each remember a language across sign-out. Use the globe on the public site or Language in Settings. Sign-in and invitations also offer the selector. Follow system language uses the first supported preference and falls back to English. The selection applies across all roles on that device. It never grants access to another section. See [language resources and verification](../languages.md).

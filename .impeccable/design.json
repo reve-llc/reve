@@ -214,6 +214,14 @@
       "css": ".ds-control { min-height:48px; padding:6px 16px; border:1px solid var(--active,#653a98); border-radius:24px; font:inherit; font-weight:720; cursor:pointer }.ds-control { color:var(--active,#653a98);background:transparent }.ds-control:hover { background:var(--rail,#f1edf5) }.ds-control:focus-visible { outline:2px solid var(--focus,#8546ba); outline-offset:3px }"
     },
     {
+      "name": "Language selector",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Open language choices with the active name in its own script. Offer Follow system language first.",
+      "html": "<button class=\"ds-control\">Language · <bdi>العربية</bdi></button>",
+      "css": ".ds-control { min-height:48px; padding:6px 16px; border:1px solid var(--active,#653a98); border-radius:24px; font:inherit; font-weight:720; cursor:pointer }.ds-control { color:var(--active,#653a98);background:transparent }.ds-control:hover { background:var(--rail,#f1edf5) }.ds-control:focus-visible { outline:2px solid var(--focus,#8546ba); outline-offset:3px }"
+    },
+    {
       "name": "Form input",
       "kind": "input",
       "refersTo": "form-input",
@@ -273,7 +281,8 @@
     "keyCharacteristics": [
       "Use up to three account favorites, All and Settings. Combine authorized sections without a role picker. In guided workflows show step actions at the top and capture beside the image.",
       "Job status appears next to the relevant job and uses explicit words.",
-      "Property images identify the location at the point of use."
+      "Property images identify the location at the point of use.",
+      "Keep Language beside Appearance. Preserve the current task when changing languages and mirror the Arabic layout."
     ],
     "rules": [],
     "dos": [
@@ -288,6 +297,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "d7846e75804ad8944fede8da3881b2c8bf4de484d06fbb2ac621970c8d6dd99b"
+    "digest": "273276f9179a22cfb355174a8172e121632a3c84dc67b69765f0b60f8b4ec4c1"
   }
 }

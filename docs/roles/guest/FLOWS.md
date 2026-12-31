@@ -86,3 +86,7 @@ Before requesting dates, expand **Rates and fees by night** to check the total. 
 ## Review a completed Direct stay
 
 After checkout, open **My trips**, choose the completed Direct Reve stay and expand **Review your stay**. Choose a rating and enter feedback, then select **Submit review**. Check the saved review. Refresh later for the [property’s reply](../admin/FLOWS.md#resolve-a-guest-issue). Use the separate issue form for refund requests.
+
+## Language
+
+Use the globe to select a language. Open a property and choose **View original** to compare the description. Return to the translation and check the same photo. In My trips, review the saved policies and keep writing in your own words.

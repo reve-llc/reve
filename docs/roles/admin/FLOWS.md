@@ -141,3 +141,7 @@ Open All → Supplies → Setup. Configure the group, items and staff, then enab
 2. Select booking checks and any additional routes. Review the linked channels before choosing a room blackout. Accept the offer and enable the connector.
 3. Use **Refresh Beds24** to inspect quota delays, both scans, unresolved notices and the most recent approval decisions. Check each channel separately after a blackout.
 4. Disable paid access when needed. Continue free imports, [check stopped notifications](../../booking-routing.md#optional-production-routes) and reconcile the unit before restoring automatic acceptance. Manage the subscription directly in Beds24.
+
+## Language
+
+Open **Property listings** on web and select a Direct Reve draft. Choose a listing language, enter the translated title, description, amenities and policies, then save. After a source change, correct the text or mark it reviewed. Use the usual approval and publication steps. Check the guest page in that language.

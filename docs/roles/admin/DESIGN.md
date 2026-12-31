@@ -79,3 +79,7 @@ Separate **Direct Reve · production stays** and **Direct Reve · simulated stay
 ## Post-stay work on web
 
 Lead reviews and cases with property, unit, channel and mode. Show the verified deadline and permitted action beside each outstanding receipt. When the window closes or the record changes, distinguish verification of an earlier action from permission to act again. Distinguish a received complaint, a host claim and a linked Worker report. Keep internal notes away from response text. Separate provider decisions, final local outcomes and [statement matching](../../booking-accounting.md).
+
+## Language
+
+Keep the interface language separate from the Direct Reve listing language. Show missing and outdated fields beside the saved source.

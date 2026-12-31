@@ -23,3 +23,7 @@ Ask the Admin to compare the revised booking with **Reservation quote changes** 
 ## Booking statements on web
 
 Follow [Reconcile an authorized stay](../../booking-accounting.md#reconcile-an-authorized-stay). Enter the evidence reference for each charge and deduction. Check partial receipts in order. Confirm the remaining balance and each Owner allocation before closing the period.
+
+## Language
+
+Select Language in Settings, then revisit Reconciliation. Match the original payment reference, currency and amount before confirming a split.

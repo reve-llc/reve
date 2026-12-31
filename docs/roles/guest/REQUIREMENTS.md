@@ -40,3 +40,7 @@ For Direct Reve, require an unexpired itemized quote at hold time. Keep the orig
 ## Direct reviews
 
 Restrict reviews to the authorized browser for a completed Direct Reve stay. Preserve the review after unlisting and a verified trip transfer. Show one submitted rating and feedback per stay, with the confirmed reply only. Exclude staff notes and evidence.
+
+## Language
+
+Keep property codes, names, locations, dimensions and currencies intact. Show only approved translations and fall back to the published source field. Keep the terms saved for the trip, even after a new publication.

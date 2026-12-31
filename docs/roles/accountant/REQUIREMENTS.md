@@ -17,3 +17,7 @@ A change in expected rent must leave earned income, refunds, fees and payouts un
 ## Booking statements on web
 
 Recheck permission for every stay in a grouped payout. Keep statement references private. Block duplicate charges, stale revisions, excess refunds and mixed demo and production payouts. Settlement stays simulated.
+
+## Language
+
+Language changes cannot alter minor units, allocation totals, reconciliation identifiers or account access.

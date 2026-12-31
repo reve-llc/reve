@@ -166,3 +166,7 @@ Use the role masters for screen composition and actions.
 ## Supplies
 
 Keep the expected balance with its currency above the daily confirmation. Put expected quantities beside editable counts. Separate claiming from Start work and show delivery and placement as distinct actions when required.
+
+## Language
+
+Put Language beside Appearance in Settings and before the credentials on sign-in and invitation screens. Show the active language in its own script. Mark one choice, including Follow system language. Use the existing secondary control and a list with a 48 dp minimum target. Allow long names to wrap. Mirror navigation for Arabic and keep identifiers, amounts and user writing readable in their own direction. Changing language keeps the current task and drafts open.

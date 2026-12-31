@@ -42,3 +42,7 @@ Put the daily amount above its decisions. Keep expected counts beside the visit.
 ## Reservation jobs
 
 Keep the assigned job, its schedule and sync state together. Present Worker reports under **Supplies and claims** on the job. Keep guest cases and review responses in the Admin workspace.
+
+## Language
+
+Translate visit controls and sync state. Keep the assigned instructions, checklist titles and personal notes verbatim.

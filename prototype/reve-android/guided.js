@@ -103,6 +103,33 @@ function guidedLibrary(scene) {
       '<path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/>',
   });
   const key = `reve-demo-2/${name}/${root.dataset.design}/${scene}`;
+  const languageKey = "reve-demo-language/" + root.dataset.design;
+  let preference = localStorage.getItem(languageKey) || "system";
+  const detect = () => {
+    for (const tag of navigator.languages) {
+      const locale = new Intl.Locale(tag);
+      if (locale.language === "zh") return locale.maximize().script === "Hant" ? "zh-Hant" : "zh-Hans";
+      if (previewLanguages[locale.language]) return locale.language;
+    }
+    return "en";
+  };
+  const translate = text => previewLanguages[root.lang]?.[text] ?? text;
+  function languagePicker() {
+    const options = { system: { name: translate("Follow system language") }, ...previewLanguages };
+    return `<label>${translate("Language")} · <bdi>${previewLanguages[root.lang].name}</bdi>
+      <select data-language>${Object.entries(options).map(([tag, item]) =>
+        `<option value="${tag}" dir="auto" ${tag === preference ? "selected" : ""}>${item.name}</option>`).join("")}</select></label>`;
+  }
+  screen.addEventListener("change", event => {
+    if (!event.target.matches("[data-language]")) return;
+    preference = event.target.value;
+    localStorage.setItem(languageKey, preference);
+    render();
+    screen.querySelector("[data-language]").focus();
+  });
+  window.addEventListener("languagechange", () => {
+    if (preference === "system" && state.page === "settings") render();
+  });
   const data = JSON.parse(localStorage.getItem(key) || "{}");
   data.pins ??= available.slice(0, 3);
   data.policy ??= {};
@@ -171,14 +198,16 @@ function guidedLibrary(scene) {
     const target = data.target ?? available.find((k) => flows[k]);
     const p = { ...defaults, ...data.policy[target] };
     return (
-      heading("Settings") +
+      heading(translate("Settings")) +
       `<div class="form">
+      ${languagePicker()}
+      <button class="button secondary" data-action="theme">${translate(root.dataset.theme === "dark" ? "Use light appearance" : "Use dark appearance")}</button>
       ${available.includes("configure") ? action("go:configure", "Configure with assistant") : ""}
-      <h2>Favorites · ${data.pins.length} of 3</h2>
+      <h2>${translate("Favorites")} · ${data.pins.length}/3</h2>
       ${[...data.pins, ...available.filter((k) => !data.pins.includes(k))]
         .map(
-          (k) => `<div class="pair"><strong>${titles[k]}</strong>
-        ${data.pins.includes(k) ? (data.pins.indexOf(k) ? action("up:" + k, "Move up") : "") + action("pin:" + k, "Remove") : data.pins.length < 3 ? action("pin:" + k, "Add") : ""}</div>`,
+          (k) => `<div class="pair"><strong>${translate(titles[k])}</strong>
+        ${data.pins.includes(k) ? (data.pins.indexOf(k) ? action("up:" + k, translate("Move up")) : "") + action("pin:" + k, translate("Remove")) : data.pins.length < 3 ? action("pin:" + k, translate("Add")) : ""}</div>`,
         )
         .join("")}
       ${
@@ -202,7 +231,6 @@ function guidedLibrary(scene) {
         ${action("go:" + target, "Try workflow", true)}`
           : ""
       }
-        <button class="button secondary" data-action="theme">Dark appearance</button>
         ${action("reset", "Reset this example")}</div>`
     );
   }
@@ -538,8 +566,8 @@ function guidedLibrary(scene) {
     stock: () => stockPage(false),
     store: () => stockPage(true),
     all: () =>
-      heading("All", name) +
-      `<div class="form">${available.map((k) => action("go:" + k, `${icon(symbols[k] || k)}${titles[k]}${data.saved[k] ? " · Resume" : ""}`)).join("")}</div>`,
+      heading(translate("All"), name) +
+      `<div class="form">${available.map((k) => action("go:" + k, `${icon(symbols[k] || k)}${translate(titles[k])}${data.saved[k] ? " · Resume" : ""}`)).join("")}</div>`,
     settings,
     configure: ai.view,
     trips: () =>
@@ -551,6 +579,8 @@ function guidedLibrary(scene) {
   });
   for (const id in flows) renderers[id] = () => guided(id);
   function before() {
+    root.lang = previewLanguages[preference] ? preference : detect();
+    root.dir = root.lang === "ar" ? "rtl" : "ltr";
     locked = false;
   }
   function after() {
@@ -559,7 +589,7 @@ function guidedLibrary(scene) {
     navigation.innerHTML = [...data.pins, "all", "settings"]
       .map(
         (k) =>
-          `<button class="nav-item" data-demo="go:${k}" ${locked ? "disabled" : ""} ${state.page === k ? 'aria-current="page"' : ""}><span class="nav-icon">${icon(symbols[k] || k)}</span>${titles[k]}</button>`,
+          `<button class="nav-item" data-demo="go:${k}" ${locked ? "disabled" : ""} ${state.page === k ? 'aria-current="page"' : ""}><span class="nav-icon">${icon(symbols[k] || k)}</span>${translate(titles[k])}</button>`,
       )
       .join("");
     if (

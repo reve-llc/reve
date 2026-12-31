@@ -26,3 +26,7 @@ Check automatic and manual approval of a storage issue. Keep staff balances, pay
 ## Booking statements on web
 
 For a grouped receipt on web, show only the current Owner’s allocations on assigned properties. Withhold provider references, private statement evidence and other shares.
+
+## Language
+
+Changing language preserves the decision, original currency, supporting records and property access.

@@ -26,3 +26,7 @@ Check daily confirmation including zero, simultaneous claims and online start. S
 ## Reservation changes
 
 Keep completed visits and late offline uploads available on the original assignment after a stay changes. Withdraw untouched future jobs on cancellation. Preserve prerequisites selected for a manual visit and the inspection it requires. Linking a Worker report to a guest case grants no access to private guest or statement data.
+
+## Language
+
+A language switch must retain pending work, original photo bytes, visit times and retry identifiers.

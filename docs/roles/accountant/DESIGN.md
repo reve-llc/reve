@@ -23,3 +23,7 @@ Keep the Admin's **Reservation quote changes** separate from the settled lines i
 ## Booking statements on web
 
 On web, show the production assignment, revision, statement permissions and charge before the Owner split. Show the document reference and revision on the saved line.
+
+## Language
+
+Use localized headings and amount formatting. Keep currencies, references and ledger entries unchanged.
