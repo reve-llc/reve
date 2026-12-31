@@ -191,6 +191,30 @@
         color: #992b12;
         font-weight: 600;
       }
+      #issues {
+        margin: 0 0 16px;
+        padding: 10px 14px;
+        background: #f5ede1;
+        border-left: 3px solid #ad6829;
+        font-size: 14px;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+      }
+      #issues summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      #issues article {
+        padding-top: 10px;
+      }
+      #issues p {
+        margin: 6px 0;
+      }
+      #issues button {
+        margin: 2px 6px 2px 0;
+        max-width: 100%;
+        white-space: normal;
+      }
       #counts {
         color: #884720;
       }
@@ -217,6 +241,10 @@
           ><label><input id="highlight" type="checkbox" /> Show piece</label>
         </div>
       </div>
+      <details id="issues" hidden>
+        <summary></summary>
+        <div></div>
+      </details>
       <details id="calibration" hidden>
         <summary></summary>
         <select id="landmark" aria-label="Cross-camera landmark"></select>
@@ -301,16 +329,19 @@
         shell: "1 / Structural shell",
         openings: "2 / Openings and stairs",
         furniture: "3 / Large furniture",
+        details: "4 / Small objects and fittings",
       };
       const stage = data[4].phase;
       $("#phase").textContent =
         names[stage] +
-        (Object.values(data).some((v) => v.blocked)
+        (Object.values(data).some((v) => v.blocked && !v.deferred?.[stage])
           ? " · Review required"
-          : " · Verified");
+          : Object.values(data).some((v) => v.deferred)
+            ? " · Provisional"
+            : " · Verified");
       $("#caption").textContent = names[stage];
       $("#wallTool").hidden = stage !== "shell";
-      let jobs, guides, size, cameraHold, localOnly, rafterEnds, miters;
+      let infill, jobs, guides, size, cameraHold, localOnly, rafterEnds, miters;
       function measurements(v) {
         const s = v.survey;
         $("#guideBar").hidden = $("#notes").hidden = !s;
@@ -1138,7 +1169,7 @@
         }
         if ($("#walls").checked) {
           for (const [, piece] of jobs) {
-            if (!piece.owner.startsWith("shell.")) continue;
+            if (!infill.has(piece.owner)) continue;
             for (const pts of piece.visible)
               for (const svg of svgs) polygon(svg, pts, "#007c74");
           }
@@ -1453,11 +1484,95 @@
           } else display();
         };
       }
+      function showIssues(v) {
+        const records = Object.values(v.deferred ?? {});
+        $("#issues").hidden = !records.length;
+        const panel = $("#issues div");
+        panel.replaceChildren();
+        if (!records.length) return;
+        const n = records.reduce((total, row) => total + row.pieces.length, 0);
+        $("#issues summary").textContent =
+          "Deferred for this photo · " +
+          n +
+          (n === 1 ? " piece" : " pieces") +
+          " · " +
+          records.length +
+          (records.length === 1 ? " layer" : " layers");
+        for (const row of records.reverse()) {
+          const section = document.createElement("article");
+          const title = document.createElement("strong");
+          title.textContent = names[row.phase] + " · " + row.reason;
+          section.append(title);
+          if (row.phase === stage && v.cycles?.length) {
+            const log = document.createElement("details");
+            const summary = document.createElement("summary");
+            const trials = v.cycles.flatMap((c) => c.repairs);
+            const applied = trials.filter(
+              (r) => r.result === "Improved overlap",
+            ).length;
+            summary.textContent =
+              v.cycles.length +
+              (v.cycles.length === 1 ? " review cycle" : " review cycles") +
+              " · " +
+              applied +
+              " of " +
+              trials.length +
+              " proposed changes applied";
+            log.append(summary);
+            v.cycles.forEach((cycle, index) => {
+              const label = document.createElement("p");
+              const kept = Object.keys(cycle.carriedIssues ?? {}).length;
+              label.textContent =
+                "Cycle " +
+                (index + 1) +
+                (kept ? " · " + kept + " unresolved findings unchanged" : "") +
+                (cycle.repairs.length ? "" : " · No changes proposed");
+              log.append(label);
+              for (const { edits, result, evidence } of cycle.repairs) {
+                const entry = document.createElement("p");
+                const owner = document.createElement("b");
+                owner.textContent =
+                  edits.map((e) => e.owner).join(", ") + " · ";
+                entry.append(owner, result + " · " + evidence);
+                log.append(entry);
+              }
+            });
+            section.append(log);
+          }
+          for (const item of row.pieces) {
+            const p = document.createElement("p");
+            if (row.phase === stage) {
+              const button = document.createElement("button");
+              button.textContent = item.owner;
+              button.onclick = () => {
+                $("#piece").value = item.agent;
+                $("#piece").onchange();
+                $("#panes").scrollIntoView({ block: "center" });
+              };
+              p.append(button);
+            } else {
+              const name = document.createElement("b");
+              name.textContent = item.owner + " · ";
+              p.append(name);
+            }
+            p.append(item.reasons.join(" · "));
+            section.append(p);
+          }
+          for (const reason of row.evidence) {
+            const p = document.createElement("p");
+            p.textContent = reason;
+            section.append(p);
+          }
+          panel.append(section);
+        }
+      }
       function show(v) {
+        showIssues(v);
         sharedLanding(v);
         calibration(v);
         roofPanel(v);
         jobs = Object.entries(v.jobs);
+        infill = new Set(v.infill);
         localOnly = v.survey?.calibration?.localOnly;
         cameraHold = Boolean(
           v.coverage?.cameraErrors || v.survey?.calibration?.hold,
@@ -1567,7 +1682,7 @@
             ),
           );
           $("#walls").disabled = !jobs.some(
-            ([, j]) => j.owner.startsWith("shell.") && j.visible.length,
+            ([, j]) => infill.has(j.owner) && j.visible.length,
           );
         }
         $("#counts").textContent = localOnly
@@ -1610,6 +1725,8 @@
               ),
           ),
         );
+        if (stage !== "shell")
+          $("#counts").textContent += " · Current layer in teal";
         $("#next").disabled = !jobs.some(([, j]) => unresolved(j));
         display();
       }
@@ -1648,7 +1765,7 @@
           $("#trace").onchange();
         }
       };
-      show(data[4]);
+      show(data[new URLSearchParams(location.search).get("photo")] ?? data[4]);
     </script>
   </body>
 </html>

@@ -199,7 +199,8 @@ export class Viewer {
     renderer.setSize(view.width, view.height, false);
     this.edges?.dispose();
     this.edges =
-      single && view.phase === "shell"
+      single &&
+      ["shell", "openings", "furniture", "details"].includes(view.phase)
         ? shellEdges(camera, view.width, view.height)
         : null;
     renderer.toneMapping = final ? T.NeutralToneMapping : T.NoToneMapping;
@@ -209,6 +210,11 @@ export class Viewer {
     const objects = single
       ? view.objects
       : { ...data.lock.objects, ...(view.photo === 7 ? data.lock.open : {}) };
+    const active = new Set(
+      single && ["openings", "furniture", "details"].includes(view.phase)
+        ? view.marks.filter((m) => m.phase === view.phase).map((m) => m.id)
+        : [],
+    );
     const cutMeshes = data.cutMeshes?.[single ? view.photo : "lock"] ?? {};
     const groups = new Map(),
       casters = [];
@@ -216,7 +222,9 @@ export class Viewer {
       objects,
     )) {
       const base = matrix(a, b + h / 2, c, w, h, d, angle, slope);
-      const [rgb, file] = final ? data.finishes[key] : [0xd9d9d9, null];
+      const [rgb, file] = final
+        ? data.finishes[key]
+        : [active.has(key) ? 0xa1bab8 : 0xd9d9d9, null];
       const floor =
         final &&
         (key.toLowerCase().includes("floor") || kind === "rug") &&

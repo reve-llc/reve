@@ -139,6 +139,13 @@ def main():
     parser.add_argument(
         "--previous", type=Path, help="Earlier geometry studio for visual comparison"
     )
+    parser.add_argument(
+        "--review-layers",
+        type=int,
+        metavar="WORKERS",
+        default=0,
+        help="Run visual correction after the shell with this many simultaneous reviewers",
+    )
     parser.add_argument("--rounds", type=int, default=10, choices=range(1, 11))
     parser.add_argument("--continue-photo", action="store_true")
     parser.add_argument("--record", nargs="+", type=int, choices=order)
@@ -149,16 +156,22 @@ def main():
 
         if args.rounds != 10 and (args.require_verified or args.previous):
             parser.error("Visual comparison and verification require round 10")
-        status = geometry_run(args.rounds)
+        if args.review_layers < 0:
+            parser.error("--review-layers requires a nonnegative worker count")
+        status = geometry_run(args.rounds, workers=args.review_layers)
+        if status and status.get("status") == "provisional":
+            print(
+                f"Provisional · see {status.get('folder', 'dist/geometry-first')}/issues.json"
+            )
         if status and status.get("stage") and status["status"] == "blocked":
             raise SystemExit(
                 f"Stopped at {status['stage']} · {status['blocked']} pieces need work · {status['folder']}"
             )
         if args.previous:
-            from geometry_studio import DEST
             from visual_review import previous_attempt
 
-            previous_attempt(read(DEST / "comparison.json"), DEST, args.previous)
+            output = Path(status["folder"])
+            previous_attempt(read(output / "comparison.json"), output, args.previous)
         if args.require_verified and status["status"] != "verified":
             raise SystemExit(
                 "Geometry review blocked. Inspect the marked observations in the studio."

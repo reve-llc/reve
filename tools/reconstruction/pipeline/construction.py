@@ -199,6 +199,25 @@ def parts(kind):
             add(
                 0.265 * cos(a), -0.156, -0.265 * sin(a), 0.46, 0.035, 0.1, 1.06, yaw=yaw
             )
+    elif kind == "tree":
+        # Outdoor foliage grows from the ground. A scaled flowerpot would
+        # obscure the entire boundary wall in the entrance view.
+        drum(-0.165, 0.075, 0.67, 0.52)
+        for i in range(13):
+            angle = radians(i * 137.5)
+            ring = i % 3
+            radius = 0.29 - 0.102 * ring
+            add(
+                radius * cos(angle),
+                0.11 + 0.107 * ring,
+                -radius * sin(angle),
+                0.4,
+                0.35,
+                0.34,
+                0.72 + 0.075 * (i % 5),
+                shape="sphere",
+                yaw=i * 137.5,
+            )
     elif kind == "plant":
         drum(-0.35, 0.43, 0.3, 0.83)
         drum(-0.206, 0.47, 0.058, 0.96)

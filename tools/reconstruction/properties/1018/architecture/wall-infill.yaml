@@ -1,0 +1,14 @@
+# Only these surveyed temporary sections leave the active model at Stage 2.
+# A previously unknown wall stays in place until its role has been checked.
+1: [shell.terraceFar, shell.terraceMiddle, shell.terraceNear, shell.terraceEnd, shell.yardLeft, shell.yardRight]
+2: [shell.suiteEast]
+3: [shell.suiteEast]
+4: [shell.diningSouth, shell.diningNorth, shell.livingWest, shell.officeBack, shell.officeReturn, shell.entryEast]
+7: [shell.officehead, shell.officeentry, shell.entryeast, shell.grille]
+8: [shell.passage, shell.passageGable, shell.terraceN, shell.terraceM]
+9: [shell.porchFront, shell.porchNear, shell.porchFar, shell.porchHeader]
+10: [shell.passage, shell.passageGable, shell.terraceN, shell.terraceM, shell.terraceS, shell.office, shell.entry]
+11: [shell.bathUpper]
+12: [shell.bathDoorInfill, shell.bedroomWindowInfill, shell.bedroomDoorInfill]
+13: [shell.bedroomWindowInfill, shell.bathDoorInfill, shell.bedroomDoorInfill]
+14: [shell.bathCRear]

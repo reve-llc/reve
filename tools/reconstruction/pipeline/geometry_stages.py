@@ -65,10 +65,20 @@ def require_previous(previous, phase, i):
         or previous.get("phase") != parent
     ):
         raise ValueError(f"Photo {i} requires {parent} before {phase}")
-    for name in ("shell", "openings", "furniture"):
+    for name in PHASES:
         if name == phase:
             break
-        if previous.get("accepted", {}).get(name) != seal(previous, name):
+        expected_seal = seal(previous, name)
+        deferred = previous.get("deferred", {}).get(name, {})
+        if deferred:
+            if (
+                deferred.get("phase") != name
+                or deferred.get("photo") != i
+                or deferred.get("seal") != expected_seal
+                or not deferred.get("reason")
+            ):
+                raise ValueError(f"Modified provisional {name} in photo {i}")
+        elif previous.get("accepted", {}).get(name) != expected_seal:
             raise ValueError(f"Unverified or modified {name} in photo {i}")
 
 
@@ -140,6 +150,7 @@ def assess(
 ):
     phase = view["phase"]
     view.setdefault("accepted", {}).pop(phase, None)
+    view.get("deferred", {}).pop(phase, None)
     if (
         not isinstance(answers, dict)
         or answers.get("token") != token
@@ -404,7 +415,7 @@ def local_review_allowed(calibration, coverage):
     return len((controls & verified) - {failed[0]["group"]}) >= 2
 
 
-def check_stage(phase, views, cache):
+def check_stage(phase, views, cache, *, reviewed=None):
     from geometry_studio import STUDIO, prepare, render
 
     if phase == "shell":
@@ -439,7 +450,6 @@ def check_stage(phase, views, cache):
         "hanken-grotesk-latin.woff2",
     ):
         shutil.copy(folder / filename, dest / filename)
-    count = 0
     report = {}
     assignments = {i: inspect_pieces(v) for i, v in views.items()}
     if phase == "shell":
@@ -555,7 +565,7 @@ def check_stage(phase, views, cache):
         # Supplemental evidence affects only the assigned piece. Changes to
         # the local shell or images still invalidate every review for this photo.
         tokens = {}
-        mask = visible_masks(v)
+        mask = visible_masks(v) if phase == "shell" else None
         for agent, job in jobs.items():
             context = contexts.get(agent, {})
             if context and "individual" in individual[i][job["owner"]]:
@@ -677,6 +687,19 @@ def check_stage(phase, views, cache):
             ):
                 decisions["scene"] = row
             packet["scene"] = verdict(decisions.get("scene"))
+            if packet["scene"] == "revise":
+                packet["sceneEvidence"] = decisions["scene"]["evidence"]
+        if reviewed is not None:
+            audit = reviewed[i]
+            if (
+                phase == "shell"
+                or audit["token"] != token
+                or set(audit["jobs"]) != set(jobs)
+            ):
+                raise ValueError(f"Stale {phase} review for photo {i}")
+            decisions = audit
+            packet["scene"] = verdict(audit["scene"])
+            packet["cycles"] = audit["cycles"]
         blocked = assess(
             v,
             jobs,
@@ -686,7 +709,25 @@ def check_stage(phase, views, cache):
             sightlines=ranges[i] if coverage else (),
             camera_hold=held,
         )
-        count += blocked
+        if phase != "shell" and reviewed is None:
+            # Legacy individual approvals alone are insufficient even if there
+            # are no active pieces. A whole-scene check can still find omissions.
+            v["accepted"].pop(phase, None)
+            blocked = max(1, blocked)
+        if reviewed is not None:
+            scene = decisions["scene"]
+            if verdict(scene) == "pending" or any(
+                j["decision"] == "pending" for j in jobs.values()
+            ):
+                raise ValueError("Incomplete layer review")
+            if verdict(scene) != "pass":
+                v["accepted"].pop(phase, None)
+                blocked = max(1, blocked)
+            packet["terminal"] = {
+                "reason": decisions["reason"],
+                "evidence": [scene["evidence"], *(scene[k] for k in CHECKS)],
+            }
+            save(work / "reviewed.json", decisions)
         if coverage:
             paths, _ = connections(v["objects"])
             for job in jobs.values():
@@ -698,10 +739,9 @@ def check_stage(phase, views, cache):
             f"{phase} {i} · {len(jobs)} agents · {blocked} unresolved · {work}",
             flush=True,
         )
+    from stage_progress import finish_stage, index_layers
+
+    result = finish_stage(phase, views, report, cache, dest)
     save(dest / "stages.json", report)
-    return {
-        "stage": phase,
-        "blocked": count,
-        "status": "blocked" if count else "verified",
-        "folder": str(dest),
-    }
+    index_layers(dest, phase, report)
+    return result

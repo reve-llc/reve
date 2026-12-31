@@ -63,7 +63,7 @@ def finish(views, lock):
         elif key == "bedroom.coverlet":
             rgb = [192, 189, 182]
             file = "rough_linen"
-        elif kind == "plant":
+        elif kind in ("plant", "tree"):
             rgb = [92, 115, 69]
         elif (
             kind == "fan"

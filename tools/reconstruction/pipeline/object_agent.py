@@ -307,17 +307,24 @@ def masks_for(view, objects, camera):
         yield mask
 
 
+def temporary(photo_id, key):
+    return key.startswith("shell.") and key in WALL_INFILL.get(photo_id, [])
+
+
+WALL_INFILL = yaml.safe_load((PROP / "architecture/wall-infill.yaml").read_text())
+
+
 def activate(seed, previous, phase):
     """Add one layer. Earlier fits remain fixed and later pieces do not exist yet."""
     marks = [m for m in seed["marks"] if PHASES[m["phase"]] <= PHASES[phase]]
     # Keep temporary wall sections in the shell seal when openings take over.
     archive = previous.get("wall_sections", {})
     if phase != "shell":
-        marks = [m for m in marks if not m.get("id", "").startswith("shell.")]
+        marks = [m for m in marks if not temporary(seed["photo"], m.get("id", ""))]
         archive = archive | {
             k: o
             for k, o in previous.get("objects", {}).items()
-            if k.startswith("shell.")
+            if temporary(seed["photo"], k)
         }
     known = {m["number"]: m for m in previous.get("marks", [])}
     marks = [known.get(m["number"], m) for m in marks]
@@ -520,7 +527,7 @@ class Coordinator:
                     continue
                 trials += 1
                 candidate = current | {agent.key: proposal}
-                if constrained and any(
+                if any(
                     set(problems) - set(issues.get(k, []))
                     for k, problems in physical_errors(candidate).items()
                 ):

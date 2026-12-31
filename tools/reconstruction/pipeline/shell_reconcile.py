@@ -537,6 +537,10 @@ def main():
         results = combine(views, groups, reports)
         path = CACHE / "reconciliation" / "combined.json"
         save(path, results)
+        if args.review:
+            from stage_progress import record_search
+
+            record_search(CACHE, stage, reports, results)
         print(
             f"{sum(not r['rejected'] for r in results)}/{len(results)} combinations ready for review · {path}"
         )

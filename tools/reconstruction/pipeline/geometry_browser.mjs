@@ -913,6 +913,78 @@ try {
           fullPage: true,
         });
       assert.deepEqual(errors, []);
+      if (existsSync("dist/geometry-stages/layers.json")) {
+        const layers = JSON.parse(
+          readFileSync("dist/geometry-stages/layers.json", "utf8"),
+        );
+        await page.route("http://layers.localhost/**", (route) =>
+          route.fulfill({
+            path:
+              "dist/geometry-stages" + new URL(route.request().url()).pathname,
+          }),
+        );
+        await page.goto("http://layers.localhost/index.html?layer=shell");
+        const frame = page.frameLocator("iframe");
+        await frame.locator('#film button[value="7"]').click();
+        for (const phase of Object.keys(layers)) {
+          const tab = page.locator('#layers button[value="' + phase + '"]');
+          await tab.click();
+          await page.waitForFunction((name) => {
+            const doc = document.querySelector("iframe").contentDocument;
+            return (
+              doc?.URL.includes("/" + name + "/") &&
+              doc.querySelector("#heading")?.textContent.startsWith("07 /")
+            );
+          }, phase);
+          const manifest = JSON.parse(
+            readFileSync(
+              "dist/geometry-stages/" + phase + "/stages.json",
+              "utf8",
+            ),
+          );
+          for (const [number, view] of Object.entries(manifest)) {
+            await frame.locator('#film button[value="' + number + '"]').click();
+            assert.equal(
+              await frame.locator("#piece option").count(),
+              Object.keys(view.jobs).length,
+            );
+            const panel = frame.locator("#issues");
+            assert.equal(await panel.isVisible(), Boolean(view.deferred));
+            if (view.deferred) {
+              await panel.evaluate((el) => (el.open = true));
+              assert.equal(
+                await panel.locator("article").count(),
+                Object.keys(view.deferred).length,
+              );
+              if (view.deferred[phase] && view.cycles?.length) {
+                const log = panel.locator("article details");
+                await log.locator("summary").click();
+                assert.equal(
+                  await log.locator("p").count(),
+                  view.cycles.reduce((sum, c) => sum + 1 + c.repairs.length, 0),
+                );
+                await log.locator("summary").click();
+              }
+              const deferred = view.deferred[phase]?.pieces[0];
+              if (deferred) {
+                await panel.locator("button").first().click();
+                assert.equal(
+                  await frame.locator("#piece").inputValue(),
+                  deferred.agent,
+                );
+              }
+              await panel.evaluate((el) => (el.open = false));
+            }
+            assert.ok(
+              await frame
+                .locator("body")
+                .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+            );
+          }
+          await frame.locator('#film button[value="7"]').click();
+        }
+        assert.deepEqual(errors, []);
+      }
       if (
         process.env.SHELL_ONLY ||
         !existsSync("dist/geometry-first/comparison.json")
@@ -922,9 +994,10 @@ try {
         continue;
       }
     }
+    const comparison = process.env.DRAFT ? "geometry-draft" : "geometry-first";
     await page.route("http://localhost/**", (route) =>
       route.fulfill({
-        path: "dist/geometry-first" + new URL(route.request().url()).pathname,
+        path: "dist/" + comparison + new URL(route.request().url()).pathname,
       }),
     );
     await page.goto("http://localhost/index.html");

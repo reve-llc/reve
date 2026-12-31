@@ -268,6 +268,29 @@ def buried_rafter(beam, wall):
     )
 
 
+def seat_details(view):
+    """Move only newly fitted details onto their existing support surfaces."""
+    objects = view["objects"]
+    bed = objects.get("bedroom.bed")
+    island = objects.get("kitchen.island")
+    for mark in view["marks"]:
+        if (
+            mark["phase"] != "details"
+            or not (key := mark.get("id"))
+            or mark.get("fixed")
+        ):
+            continue
+        row = objects[key]
+        if bed and key in PILLOWS:
+            row[2] = bed[2] + 0.64 * bed[5]
+        elif (
+            island
+            and key.startswith("kitchen.stool")
+            and not any(island[7:9] + row[7:9])
+        ):
+            row[3] = min(row[3], island[3] - (island[6] + row[6]) / 2)
+
+
 def physical_errors(objects):
     """Check measured supports, solid intersections and rafter endpoints."""
     issues = {}

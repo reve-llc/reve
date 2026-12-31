@@ -15,7 +15,7 @@ from geometry_stages import (
     require_previous,
     seal,
 )
-from object_agent import PHASES, Coordinator, activate, observations
+from object_agent import PHASES, Coordinator, activate, observations, temporary
 from perspective import fit_camera
 from shell_reviewer import piece_token, request
 
@@ -72,7 +72,7 @@ class Stages(unittest.TestCase):
                 else:
                     self.assertEqual(seal(view, "shell"), shell_seal)
                     self.assertFalse(
-                        any(k.startswith("shell.") for k in view["objects"])
+                        any(temporary(view["photo"], k) for k in view["objects"])
                     )
                 for a in agents:
                     self.assertNotIn(a.mark["agent"], identities)
@@ -196,8 +196,7 @@ class Stages(unittest.TestCase):
             view = {}
             for phase, rounds in PHASES.items():
                 view = independent(4, rounds[-1], Path(temp), view)
-                if phase != "details":
-                    view.setdefault("accepted", {})[phase] = seal(view, phase)
+                view.setdefault("accepted", {})[phase] = seal(view, phase)
                 self.assertEqual(view["phase"], phase)
             view = independent(4, 7, Path(temp), view)
             require_previous(view, "merge", 4)

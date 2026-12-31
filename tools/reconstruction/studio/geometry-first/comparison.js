@@ -279,6 +279,9 @@ function choose(i) {
   const info = view.review;
   $("#status").textContent = [
     data.quality.status === "verified" ? "Verified" : "Review blocked",
+    ...(view.deferred
+      ? [Object.keys(view.deferred).length + " provisional layers"]
+      : []),
     info.flagged + " flagged here",
     view.marks.filter((m) => m.original && !m.final.iou).length +
       " original marks without overlap",
