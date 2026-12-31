@@ -1,3 +1,4 @@
+import { tr, labelFor, locale } from "./i18n";
 import { PropertyListings } from "./booking-listings";
 import { Beds24 } from "./beds24";
 import { BookingHost } from "./booking-host";
@@ -65,9 +66,9 @@ function fields(event: FormEvent<HTMLFormElement>) {
 
 export function BookingAccounts() {
   return <>
-    <Link className="back" to="/workspace/properties">Properties</Link>
-    <h1>Booking accounts</h1>
-    <p>Use synthetic accounts for tests. Production requires operator approval for each source. Never enter passwords, keys or guest information.</p>
+    <Link className="back" to="/workspace/properties">{tr("Properties")}</Link>
+    <h1>{tr("Booking accounts")}</h1>
+    <p>{tr("Use synthetic accounts for tests. Production requires operator approval for each source. Never enter passwords, keys or guest information.")}</p>
     <RecordView<Directory> path={path}>{initial => <Accounts initial={initial}/>}</RecordView>
   </>;
 }
@@ -99,33 +100,33 @@ function Accounts({ initial }: { initial: Directory }) {
   return <>
     <PropertyListings properties={properties} connections={connections} channels={channels} homes={directHomes} refresh={refresh}/>
     {connections.length > 0 && <form className="task-form">
-      <label>Channel account<select disabled={saving} value={selected} onChange={event => {
+      <label>{tr("Channel account")}<select disabled={saving} value={selected} onChange={event => {
         select(event.target.value);
         setNotice("");
       }}>
-        {connections.map(c => <option key={c.id} value={c.id}>{channels[c.account.channel] ?? "Direct Reve"} · {c.account.externalId} · {c.mode}</option>)}
-        <option value="">Connect another account</option>
+        {connections.map(c => <option key={c.id} value={c.id}>{channels[c.account.channel] ?? "Direct Reve"} · {c.account.externalId} · {labelFor(c.mode)}</option>)}
+        <option value="">{tr("Connect another account")}</option>
       </select></label>
     </form>}
-    {error && <p className="error" role="alert">{error}</p>}
-    {notice && <p role="status">{notice}</p>}
+    {error && <p className="error" role="alert">{labelFor(error)}</p>}
+    {notice && <p role="status">{labelFor(notice)}</p>}
     {current ? <Account key={current.id + current.revision} account={current} properties={unitsFor(properties, current.mode === "production")} saving={saving} refresh={refresh}
       change={(body, message) => change({ ...body, connectionId: current.id, revision: current.revision }, message)} />
       : <>
         {unitsFor(properties, false).filter(p => directHomes[p.id] && !connections.some(c => c.account.channel === "direct" && c.account.externalId === directHomes[p.id])).map(p =>
           <details key={p.id}>
-            <summary>Direct stays at {p.name}</summary>
+            <summary>{tr("Direct stays at")} {p.name}</summary>
             <form className="task-form" onSubmit={event => {
               const get = fields(event);
               change({ action: "publish_direct", propertyId: p.id, unitId: get("unitId") },
                 "Direct demo requests enabled. Review requests on the property calendar.");
             }}>
-              <p>Publish simulated availability and nightly prices for this demo home. Guests can hold dates for 15 minutes. Decisions start in manual mode.</p>
-              {p.units.length ? <label>Shared unit<select name="unitId" defaultValue="" required>
-                <option value="" disabled>Choose a unit</option>
+              <p>{tr("Publish simulated availability and nightly prices for this demo home. Guests can hold dates for 15 minutes. Decisions start in manual mode.")}</p>
+              {p.units.length ? <label>{tr("Shared unit")}<select name="unitId" defaultValue="" required>
+                <option value="" disabled>{tr("Choose a unit")}</option>
                 {p.units.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
-              </select></label> : <p>This creates one whole-property unit.</p>}
-              <button disabled={saving}>Enable direct demo requests</button>
+              </select></label> : <p>{tr("This creates one whole-property unit.")}</p>}
+              <button disabled={saving}>{tr("Enable direct demo requests")}</button>
             </form>
           </details>)}
         <form className="task-form" onSubmit={event => {
@@ -133,16 +134,16 @@ function Accounts({ initial }: { initial: Directory }) {
         change({ action: "connect", mode: get("mode"), account: { channel: get("channel"), externalId: get("externalId") },
           method: get("method") }, production ? "Production account connected. Confirm a listing and configure each source." : "Simulated account connected. Add a listing to review its property.");
       }}>
-        <label>Account mode<select name="mode" value={production ? "production" : "synthetic"}
+        <label>{tr("Account mode")}<select name="mode" value={production ? "production" : "synthetic"}
           onChange={e => setProduction(e.target.value === "production")}>
-          <option value="synthetic">Synthetic · test data</option>
-          <option value="production">Production · authorized sources</option>
+          <option value="synthetic">{tr("Synthetic · test data")}</option>
+          <option value="production">{tr("Production · authorized sources")}</option>
         </select></label>
-        {production && <p>Start with an approved free calendar or verified email route. Add the other after connecting. Paid services stay off.</p>}
-        <label>Channel<select name="channel">{Object.entries(channels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
-        <label>{production ? "Channel account ID" : "Sample account ID"}<input key={String(production)} name="externalId" required maxLength={160}/></label>
-        <label>Initial method<select key={String(production)} name="method" defaultValue={production ? "calendar" : "api"}>{Object.entries(methods).filter(([id]) => !production || id !== "api").map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
-        <button disabled={saving}>{production ? "Connect production account" : "Connect simulated account"}</button>
+        {production && <p>{tr("Start with an approved free calendar or verified email route. Add the other after connecting. Paid services stay off.")}</p>}
+        <label>{tr("Channel")}<select name="channel">{Object.entries(channels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+        <label>{production ? tr("Channel account ID") : tr("Sample account ID")}<input key={String(production)} name="externalId" required maxLength={160}/></label>
+        <label>{tr("Initial method")}<select key={String(production)} name="method" defaultValue={production ? "calendar" : "api"}>{Object.entries(methods).filter(([id]) => !production || id !== "api").map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+        <button disabled={saving}>{production ? tr("Connect production account") : tr("Connect simulated account")}</button>
       </form></>}
   </>;
 }
@@ -155,11 +156,11 @@ function Account({ account, properties, saving, change, refresh }: {
     const mapped = properties.filter(p => account.listings.some(l => l.propertyId === p.id));
     return <>
       {mapped.map(p => <section key={p.id}>
-        <h2>{p.name} · Direct stays</h2>
+        <h2>{p.name} {tr("· Direct stays")}</h2>
         {account.mode === "production" ?
-          <p>Direct Reve · Production. Pause or unlist in Property listings to close new sales. Existing guests keep their trips and messages.</p> :
-          <p>Use Property listings to pause or unlist new sales. Keep the simulator on to manage existing trips.</p>}
-        <Link to={"/workspace/properties/" + p.id + "/reservations"}>Review requests</Link>
+          <p>{tr("Direct Reve · Production. Pause or unlist in Property listings to close new sales. Existing guests keep their trips and messages.")}</p> :
+          <p>{tr("Use Property listings to pause or unlist new sales. Keep the simulator on to manage existing trips.")}</p>}
+        <Link to={"/workspace/properties/" + p.id + "/reservations"}>{tr("Review requests")}</Link>
       </section>)}
       <BookingSync connection={account.id} active={[]} methods={methods} direct />
       <ReservationOperations connection={account.id} properties={mapped} />
@@ -172,60 +173,60 @@ function Account({ account, properties, saving, change, refresh }: {
   const catalog = active.find(m => m.capabilities.some(c => c.operation === "listing.read" && c.available));
   return <>
     <section className="task-form-width" style={{ overflowWrap: "anywhere" }}>
-      <h2>Set up {channels[account.account.channel]}</h2>
-      <p>{account.account.externalId} · {account.mode} · Free sources run independently. Beds24 requires separate Admin approval.</p>
+      <h2>{tr("Set up")} {channels[account.account.channel]}</h2>
+      <p>{account.account.externalId} · {labelFor(account.mode)} {tr("· Free sources run independently. Beds24 requires separate Admin approval.")}</p>
       <ol>
-        <li><a href="#booking-methods">Check permissions</a> for each source. Calendar and email work independently.</li>
-        <li><a href="#booking-mappings">Verify listings and units</a> · {account.listings.filter(l => l.state === "confirmed").length} of {account.listings.length} confirmed. {account.waiting.length > 0 && <strong>Evidence awaiting review.</strong>}</li>
-        <li><a href={active.some(m => m.method === "email") ? "#booking-email" : "#booking-methods"}>Test forwarding</a> and <a href={active.some(m => m.method === "calendar") ? "#booking-calendars" : "#booking-methods"}>validate each calendar</a>.</li>
-        <li><a href="#booking-sync">Compare the first imports</a> with occupied nights on the channel before opening dates.</li>
+        <li><a href="#booking-methods">{tr("Check permissions")}</a> {tr("for each source. Calendar and email work independently.")}</li>
+        <li><a href="#booking-mappings">{tr("Verify listings and units")}</a> · {account.listings.filter(l => l.state === "confirmed").length} {tr("of")} {account.listings.length} {tr("confirmed.")} {account.waiting.length > 0 && <strong>{tr("Evidence awaiting review.")}</strong>}</li>
+        <li><a href={active.some(m => m.method === "email") ? "#booking-email" : "#booking-methods"}>{tr("Test forwarding")}</a> {tr("and")} <a href={active.some(m => m.method === "calendar") ? "#booking-calendars" : "#booking-methods"}>{tr("validate each calendar")}</a>.</li>
+        <li><a href="#booking-sync">{tr("Compare the first imports")}</a> {tr("with occupied nights on the channel before opening dates.")}</li>
       </ol>
       {account.listings.filter(l => l.state === "confirmed").map(l => {
         const property = properties.find(p => p.id === l.propertyId);
         return <p key={l.key}><strong>{property?.name} · {property?.units.find(u => u.id === l.unitId)?.name} · {l.listingId} / {l.externalUnitId}</strong><br/>
-          First valid calendar · {l.firstCalendar ? new Date(l.firstCalendar).toLocaleString() : "No import yet"}<br/>
-          First linked email · {l.firstEmail ? new Date(l.firstEmail).toLocaleString() : "No reservation yet"}
+          {tr("First valid calendar ·")} {l.firstCalendar ? new Date(l.firstCalendar).toLocaleString(locale()) : tr("No import yet")}<br/>
+          {tr("First linked email ·")} {l.firstEmail ? new Date(l.firstEmail).toLocaleString(locale()) : tr("No reservation yet")}
         </p>;
       })}
-      <button className="secondary" disabled={saving} onClick={refresh}>Refresh setup</button>
-      <details><summary>Check IDs in the host dashboard</summary>
-        {production && <a href={account.setup.dashboard} target="_blank" rel="noreferrer">Open {channels[account.account.channel]} in another tab</a>}
-        <p>Compare the account, listing and physical unit IDs. Copy only those IDs into Listings and units. Keep login details on the provider site.</p>
-        <p>Automatic browser access requires written provider permission for each action and separate Owner authorization. The production import reads only an approved offline listing report.</p>
+      <button className="secondary" disabled={saving} onClick={refresh}>{tr("Refresh setup")}</button>
+      <details><summary>{tr("Check IDs in the host dashboard")}</summary>
+        {production && <a href={account.setup.dashboard} target="_blank" rel="noreferrer">{tr("Open")} {channels[account.account.channel]} {tr("in another tab")}</a>}
+        <p>{tr("Compare the account, listing and physical unit IDs. Copy only those IDs into Listings and units. Keep login details on the provider site.")}</p>
+        <p>{tr("Automatic browser access requires written provider permission for each action and separate Owner authorization. The production import reads only an approved offline listing report.")}</p>
       </details>
     </section>
     <section>
-      <h2 id="booking-methods">Connection methods</h2>
-      {production && <p><strong>Production · approved sources only.</strong> Calendar and verified email run independently once configured. The optional API needs a free approved adapter. Check external availability before accepting a booking.</p>}
+      <h2 id="booking-methods">{tr("Connection methods")}</h2>
+      {production && <p><strong>{tr("Production · approved sources only.")}</strong> {tr("Calendar and verified email run independently once configured. The optional API needs a free approved adapter. Check external availability before accepting a booking.")}</p>}
       <ul className="template-list">{Object.entries(methods).map(([method, label]) => {
         const access = account.methods.find(m => m.method === method);
         const enabled = access && !access.revoked;
         const supported = account.setup.available.includes(method);
         return <li key={method}>
-          <div><strong>{label}</strong> · {access?.health ?? (supported ? "Available · Free" : "Unavailable")}
-            {!supported && <p>{method === "api" ? "Optional. No approved free adapter for these mappings." :
-              method === "calendar" ? "Ask the operator to verify calendar access for this account." : "Ask the operator to approve the sender and relay for this account."}</p>}
+          <div><strong>{label}</strong> · {access?.health ?? (supported ? tr("Available · Free") : tr("Unavailable"))}
+            {!supported && <p>{method === "api" ? tr("Optional. No approved free adapter for these mappings.") :
+              method === "calendar" ? tr("Ask the operator to verify calendar access for this account.") : tr("Ask the operator to approve the sender and relay for this account.")}</p>}
             {production && method === "email" && access?.health === "operator approval missing" &&
-              <p>Ask the operator to approve the sender, forwarding domain and relay signing key. Then create a new forwarding address below.</p>}
-            {access && <details><summary>Permissions</summary>
+              <p>{tr("Ask the operator to approve the sender, forwarding domain and relay signing key. Then create a new forwarding address below.")}</p>}
+            {access && <details><summary>{tr("Permissions")}</summary>
               {access.capabilities.map(cap => <p key={cap.operation}>
-                {permissions[cap.operation]} ({cap.requiredGrant}) · {cap.available ? "Allowed" : cap.limitation}
+                {permissions[cap.operation]} ({cap.requiredGrant}) · {cap.available ? tr("Allowed") : cap.limitation}
               </p>)}
             </details>}
           </div>
           <button disabled={saving || (!supported && !enabled)} className="secondary" onClick={() => change(
             { action: enabled ? "revoke" : "authorize", method },
             enabled ? label + " access revoked." : label + (production ? " access enabled." : " access enabled in the simulator."),
-          )}>{enabled ? "Revoke" : access ? "Reconnect" : "Add"} {label}</button>
+          )}>{enabled ? tr("Revoke") : access ? tr("Reconnect") : tr("Add")} {label}</button>
         </li>;
       })}</ul>
     </section>
     <section>
-      <h2 id="booking-mappings">Listings and units</h2>
-      <p>New records wait for a confirmed mapping. Multiple listings can share one Reve unit. Reassigning a listing keeps past stays at their original property.</p>
+      <h2 id="booking-mappings">{tr("Listings and units")}</h2>
+      <p>{tr("New records wait for a confirmed mapping. Multiple listings can share one Reve unit. Reassigning a listing keeps past stays at their original property.")}</p>
       {production && active.filter(m => ["calendar","email"].includes(m.method)).map(m =>
         <button key={m.method} disabled={saving} className="secondary" onClick={() => change({ action: "discover", method: m.method },
-          "Checked operator records. Verify pending IDs and review held evidence.")}>Check verified {methods[m.method]} IDs</button>)}
+          "Checked operator records. Verify pending IDs and review held evidence.")}>{tr("Check verified")} {methods[m.method]} {tr("IDs")}</button>)}
       {account.waiting.map(row => {
         const item = account.listings.find(l => l.listingId === row.listingId && l.externalUnitId === row.externalUnitId);
         return <form className="task-form" key={JSON.stringify([row.method,row.listingId,row.externalUnitId])} onSubmit={event => {
@@ -235,18 +236,18 @@ function Account({ account, properties, saving, change, refresh }: {
           else change({ action: "identify", method: row.method, listingId: row.listingId, externalUnitId: row.externalUnitId,
             propertyId: get("propertyId"), title: row.listingId, unitName: row.externalUnitId }, "Check the physical unit before confirming.");
         }}>
-          <strong>{methods[row.method] ?? row.method} · {row.listingId} / {row.externalUnitId} · {row.count} waiting for review or replay</strong>
-          {!item && <label>Property to review<select name="propertyId" required defaultValue="">
-            <option value="" disabled>Choose a property</option>
+          <strong>{methods[row.method] ?? row.method} · {row.listingId} / {row.externalUnitId} · {row.count} {tr("waiting for review or replay")}</strong>
+          {!item && <label>{tr("Property to review")}<select name="propertyId" required defaultValue="">
+            <option value="" disabled>{tr("Choose a property")}</option>
             {properties.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select></label>}
-          {item && item.state !== "confirmed" ? <p>Resolve the assignment below first.</p> :
-            <button disabled={saving}>{item ? "Replay held evidence" : "Review discovered IDs"}</button>}
+          {item && item.state !== "confirmed" ? <p>{tr("Resolve the assignment below first.")}</p> :
+            <button disabled={saving}>{item ? tr("Replay held evidence") : tr("Review discovered IDs")}</button>}
         </form>;
       })}
       {account.listings.map(item => <Mapping key={item.key} item={item} account={account} properties={properties} change={change} saving={saving}/>)}
       {active.length ? <details open={!account.listings.length}>
-        <summary>Add or update a {production ? "production" : "simulated"} listing</summary>
+        <summary>{tr("Add or update a")} {production ? tr("production") : tr("simulated")} {tr("listing")}</summary>
         <form className="task-form" onSubmit={event => {
           const get = fields(event);
           change({ action: catalog ? "import" : "identify", method: (catalog ?? active[0]).method,
@@ -254,16 +255,16 @@ function Account({ account, properties, saving, change, refresh }: {
             title: get("title"), unitName: get("unitName"), amenities: get("amenities").split(",").map(a => a.trim()).filter(Boolean),
           }, "Listing saved. Review the property and unit below.");
         }}>
-          {!catalog && <p>This connection cannot retrieve listings. Enter known identifiers manually.</p>}
-          <label>Suggested property<select name="propertyId">{properties.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-          <label>Channel listing ID<input name="listingId" required maxLength={160}/></label>
-          <label>Listing name<input name="title" required maxLength={160}/></label>
-          <label>Channel unit ID<input name="externalUnitId" required maxLength={160}/></label>
-          <label>Channel unit name<input name="unitName" required maxLength={160}/></label>
-          <label>Amenities, separated by commas<input name="amenities" maxLength={1000}/></label>
-          <button disabled={saving}>Save listing for review</button>
+          {!catalog && <p>{tr("This connection cannot retrieve listings. Enter known identifiers manually.")}</p>}
+          <label>{tr("Suggested property")}<select name="propertyId">{properties.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+          <label>{tr("Channel listing ID")}<input name="listingId" required maxLength={160}/></label>
+          <label>{tr("Listing name")}<input name="title" required maxLength={160}/></label>
+          <label>{tr("Channel unit ID")}<input name="externalUnitId" required maxLength={160}/></label>
+          <label>{tr("Channel unit name")}<input name="unitName" required maxLength={160}/></label>
+          <label>{tr("Amenities, separated by commas")}<input name="amenities" maxLength={1000}/></label>
+          <button disabled={saving}>{tr("Save listing for review")}</button>
         </form>
-      </details> : <p>Reconnect a method to add listings.</p>}
+      </details> : <p>{tr("Reconnect a method to add listings.")}</p>}
     </section>
     {active.some(m => m.method === "email") && <BookingEmail connection={account.id} production={production} />}
     {active.some(m => m.method === "calendar") && <BookingCalendars connection={account.id} />}
@@ -289,10 +290,10 @@ function Account({ account, properties, saving, change, refresh }: {
     </>}
     {account.methods.some(m => !m.revoked) && <section>
       <button className="secondary" disabled={saving} onClick={() => {
-        if (window.confirm("Revoke all methods for this " + account.mode + " account? The existing mappings will be kept.")) {
+        if (window.confirm(tr("Revoke all methods for this") + " " + labelFor(account.mode) + " " + tr("account? The existing mappings will be kept."))) {
           change({ action: "disconnect" }, "All methods disconnected. Mappings retained.");
         }
-      }}>Disconnect account</button>
+      }}>{tr("Disconnect account")}</button>
     </section>}
   </>;
 }
@@ -324,34 +325,34 @@ function Mapping({ item, properties, saving, change, account }: {
   }}>
     <fieldset disabled={saving || review.saving} style={{ overflowWrap: "anywhere" }}>
       <legend><strong>{item.title} · {item.unitName}</strong></legend>
-      <p>Listing {item.listingId} · Unit {item.externalUnitId}<br/>{item.amenities.join(", ")}</p>
-      {current && <p>Mapped to {current.name} · {current.units.find(u => u.id === item.unitId)?.name}</p>}
-      {item.gaps?.length && <p role="alert">Ask the operator to verify {item.gaps.map(g => methods[g]).join(" and ")} access for mapping {item.mappingId} before retrying.</p>}
-      {item.matched && item.state === "confirmed" && <p>Matched automatically from the verified channel, account, listing and unit IDs. Capacity is unchanged.</p>}
-      {item.state === "pending" && <p>Check the physical unit. A similar title or address cannot confirm a match.</p>}
+      <p>{tr("Listing")} {item.listingId} {tr("· Unit")} {item.externalUnitId}<br/>{item.amenities.join(", ")}</p>
+      {current && <p>{tr("Mapped to")} {current.name} · {current.units.find(u => u.id === item.unitId)?.name}</p>}
+      {item.gaps?.length && <p role="alert">{tr("Ask the operator to verify")} {item.gaps.map(g => methods[g]).join(" and ")} {tr("access for mapping")} {item.mappingId} {tr("before retrying.")}</p>}
+      {item.matched && item.state === "confirmed" && <p>{tr("Matched automatically from the verified channel, account, listing and unit IDs. Capacity is unchanged.")}</p>}
+      {item.state === "pending" && <p>{tr("Check the physical unit. A similar title or address cannot confirm a match.")}</p>}
       {item.check && <p className="error" role="alert">{item.check}</p>}
-      {item.state === "conflict" && <p role="alert" className="error">Conflicting assignment. Verify this listing before processing new records.</p>}
+      {item.state === "conflict" && <p role="alert" className="error">{tr("Conflicting assignment. Verify this listing before processing new records.")}</p>}
       <details open={item.state !== "confirmed"}>
-        <summary>{item.state === "confirmed" ? "Reassign unit" : "Pending confirmation"}</summary>
-        <label>Reve property<select value={propertyId} onChange={event => {
+        <summary>{item.state === "confirmed" ? tr("Reassign unit") : tr("Pending confirmation")}</summary>
+        <label>{tr("Reve property")}<select value={propertyId} onChange={event => {
           setProperty(event.target.value);
           setUnit(properties.find(p => p.id === event.target.value)?.units.length ? "" : "new");
         }}>{properties.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-        <label>Reve unit<select required value={unitId} onChange={event => setUnit(event.target.value)}>
-          <option value="" disabled>Choose a unit</option>
+        <label>{tr("Reve unit")}<select required value={unitId} onChange={event => setUnit(event.target.value)}>
+          <option value="" disabled>{tr("Choose a unit")}</option>
           {property.units.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
-          <option value="new">Create a new unit</option>
+          <option value="new">{tr("Create a new unit")}</option>
         </select></label>
-        {unitId === "new" && <label>New unit name<input name="newUnit" required maxLength={160} value={newUnit} onChange={e => setNewUnit(e.target.value)}/></label>}
-        {account.account.channel === "booking.com" && <p>Check quantity in the Extranet. Resolve pooled rooms to a single physical allocation before confirming.</p>}
+        {unitId === "new" && <label>{tr("New unit name")}<input name="newUnit" required maxLength={160} value={newUnit} onChange={e => setNewUnit(e.target.value)}/></label>}
+        {account.account.channel === "booking.com" && <p>{tr("Check quantity in the Extranet. Resolve pooled rooms to a single physical allocation before confirming.")}</p>}
         {review.error && <p className="error" role="alert">{review.error}</p>}
         {moving && preview && <div role="status">
           <strong>{current.name} → {property.name} · {unitId === "new" ? newUnit : property.units.find(u => u.id === unitId)?.name}</strong>
-          <p>{unitId === "new" ? "Creates one physical unit." : "Reuses inventory without adding capacity."} Prior stays and guest history remain at the original unit. Old calendar links, browser access and webhook keys stop. Verify permissions again and reconcile both units.</p>
-          <p>{preview.dates.length ? "Protect these dates on the destination until resolved or checked out" : "No open dates from this listing."}</p>
+          <p>{unitId === "new" ? tr("Creates one physical unit.") : tr("Reuses inventory without adding capacity.")} {tr("Prior stays and guest history remain at the original unit. Old calendar links, browser access and webhook keys stop. Verify permissions again and reconcile both units.")}</p>
+          <p>{preview.dates.length ? tr("Protect these dates on the destination until resolved or checked out") : tr("No open dates from this listing.")}</p>
           {preview.dates.map(date => <p key={date}>{date}</p>)}
         </div>}
-        <div className="work-actions"><button>{moving ? preview ? "Confirm reassignment" : "Preview reassignment" : "Confirm mapping"}</button></div>
+        <div className="work-actions"><button>{moving ? preview ? tr("Confirm reassignment") : tr("Preview reassignment") : tr("Confirm mapping")}</button></div>
       </details>
     </fieldset>
   </form>;

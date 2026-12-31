@@ -1,3 +1,4 @@
+import { tr, labelFor } from "./i18n";
 import { useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useApi, operationFor } from "./api";
@@ -25,13 +26,13 @@ type Book = {
 };
 
 const format = (amount: number, currency: string) => currency + " " + (amount / 100).toFixed(2);
-const currency = <label>Currency<select name="currency"><option>USD</option><option>DOP</option></select></label>;
-const date = <label>Business date<input name="date" type="date" required /></label>;
-const account = <label>Financial account<input name="account" required maxLength={150} /></label>;
+const currency = <label>{tr("Currency")}<select name="currency"><option>USD</option><option>DOP</option></select></label>;
+const date = <label>{tr("Business date")}<input name="date" type="date" required /></label>;
+const account = <label>{tr("Financial account")}<input name="account" required maxLength={150} /></label>;
 const fields = <>
-  <label>Source reference<input name="reference" required maxLength={160} /></label>
+  <label>{tr("Source reference")}<input name="reference" required maxLength={160} /></label>
   {date}{currency}
-  <label>Signed amount in cents<input name="amount" type="number" required /></label>
+  <label>{tr("Signed amount in cents")}<input name="amount" type="number" required /></label>
 </>;
 
 function Entries({ data, book, saved }: { data: Account; book: Book; saved: () => void }) {
@@ -83,121 +84,121 @@ function Entries({ data, book, saved }: { data: Account; book: Book; saved: () =
           mode: get("mode"), rule: { currency: get("currency"), limit: num("limit") } });
     }
   }
-  const feedback = error && <p role="alert" className="error">{error}</p>;
+  const feedback = error && <p role="alert" className="error">{labelFor(error)}</p>;
   return <>
     {data.projections?.length > 0 && <details>
-      <summary>Reservation quote changes</summary>
-      <p>Compare each revision with the provider or Direct quote. A cancellation removes expected rent. Check penalties and refunds separately before recording any money.</p>
+      <summary>{tr("Reservation quote changes")}</summary>
+      <p>{tr("Compare each revision with the provider or Direct quote. A cancellation removes expected rent. Check penalties and refunds separately before recording any money.")}</p>
       {data.projections.map(r => <article key={r.stayId + "/" + r.revision}>
         <strong>{r.label}</strong>
-        <p>{r.arrival} to {r.departure} · Revision {r.revision} · {serviceName(r.kind)}</p>
-        <p>Quote {format(r.quoted, r.currency)} · Expected {format(r.projected, r.currency)}<br/>
-          {r.delta === null ? "Currency changed. Compare both quotes separately." : "Change " + format(r.delta, r.currency)}</p>
+        <p>{r.arrival} {tr("to")} {r.departure} {tr("· Revision")} {r.revision} · {serviceName(r.kind)}</p>
+        <p>{tr("Quote")} {format(r.quoted, r.currency)} {tr("· Expected")} {format(r.projected, r.currency)}<br/>
+          {r.delta === null ? tr("Currency changed. Compare both quotes separately.") : tr("Change") + " " + format(r.delta, r.currency)}</p>
       </article>)}
     </details>}
-    {!selected ? <p>No eligible stays. Check the assignment and statement permission in Booking accounts.</p> : <details>
-      <summary>Add a financial line</summary>
+    {!selected ? <p>{tr("No eligible stays. Check the assignment and statement permission in Booking accounts.")}</p> : <details>
+      <summary>{tr("Add a financial line")}</summary>
       <form className="task-form" onSubmit={e => submit(e, "line")}>
-        <label>Reservation<select value={stay} onChange={e => { choose(e.target.value); setKind(byId.get(e.target.value)?.direct ? "direct" : "gross"); }}>
+        <label>{tr("Reservation")}<select value={stay} onChange={e => { choose(e.target.value); setKind(byId.get(e.target.value)?.direct ? "direct" : "gross"); }}>
           {data.stays.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
         </select></label>
         {selected.production && <div role="status">
-          <strong>{serviceName(selected.state)} · Revision {selected.revision}</strong>
-          <p>{quote ? "Latest charge to check · " + format(quote.quoted,quote.currency) : "Check the amount and currency against the authorized statement."}</p>
-          <p>{selected.payout ? "Payouts enabled" : "Payouts unavailable"} · {selected.settlement ? "Matching enabled" : "Matching unavailable"}</p>
+          <strong>{serviceName(selected.state)} {tr("· Revision")} {selected.revision}</strong>
+          <p>{quote ? tr("Latest charge to check ·") + " " + format(quote.quoted,quote.currency) : tr("Check the amount and currency against the authorized statement.")}</p>
+          <p>{selected.payout ? tr("Payouts enabled") : tr("Payouts unavailable")} · {selected.settlement ? tr("Matching enabled") : tr("Matching unavailable")}</p>
         </div>}
-        <label>Stage<select name="stage"><option>projected</option><option>confirmed</option><option>earned</option></select></label>
-        <label>Component<select value={kind} onChange={e => setKind(e.target.value)}>
+        <label>{tr("Stage")}<select name="stage"><option value="projected">{tr("projected")}</option><option value="confirmed">{tr("confirmed")}</option><option value="earned">{tr("earned")}</option></select></label>
+        <label>{tr("Component")}<select value={kind} onChange={e => setKind(e.target.value)}>
           {["gross", "direct", "commission", "fee", "invoice", "tax", "refund", "cancellation", "adjustment", "recovery"]
             .filter(k => !selected.production || k !== (selected.direct ? "gross" : "direct")).map(k =>
             <option key={k} value={k}>{serviceName(k)}</option>)}
         </select></label>
-        {["refund", "recovery"].includes(kind) && <label>Confirmed case receipt<select name="match" required={kind === "recovery"}>
-          <option value="">No case receipt</option>
+        {["refund", "recovery"].includes(kind) && <label>{tr("Confirmed case receipt")}<select name="match" required={kind === "recovery"}>
+          <option value="">{tr("No case receipt")}</option>
           {data.matches.filter(m => m.stayId === stay).map(m =>
             <option key={m.id} value={m.id}>{m.reference} · {format(m.amount, m.currency)}</option>)}
         </select></label>}
-        <p>Enter deductions and refunds as negative amounts. Use Invoice for a separately billed commission.</p>
+        <p>{tr("Enter deductions and refunds as negative amounts. Use Invoice for a separately billed commission.")}</p>
         <div key={stay} className="task-form">
           {fields}
-          {selected.production && <label>Statement evidence
-            <input name="evidence" maxLength={160} required placeholder="Document and line number"/>
-            <small>Use the original gross once per stage. Enter channel fees separately as deductions. Keep guest and bank details private.</small>
+          {selected.production && <label>{tr("Statement evidence")}
+            <input name="evidence" maxLength={160} required placeholder={tr("Document and line number")}/>
+            <small>{tr("Use the original gross once per stage. Enter channel fees separately as deductions. Keep guest and bank details private.")}</small>
           </label>}
         </div>
-        <fieldset key={"owners-" + stay}><legend>Owner shares · 10,000 basis points total</legend>
+        <fieldset key={"owners-" + stay}><legend>{tr("Owner shares · 10,000 basis points total")}</legend>
           {owners(selected.propertyId).map(o => <label key={o.owner}>{o.owner_name}
             <input type="number" min="0" max="10000" name={o.owner} defaultValue={owners(selected.propertyId).length === 1 ? 10000 : ""}/>
           </label>)}
         </fieldset>
-        <button disabled={saving}>Record line</button>
+        <button disabled={saving}>{tr("Record line")}</button>
       </form>
     </details>}
     <details>
-      <summary>Propose a payout</summary>
-      {!shares.length ? <p>No unallocated earnings with payout access.</p> : <form className="task-form" onSubmit={e => submit(e, "payout")}>
+      <summary>{tr("Propose a payout")}</summary>
+      {!shares.length ? <p>{tr("No unallocated earnings with payout access.")}</p> : <form className="task-form" onSubmit={e => submit(e, "payout")}>
         {account}{fields}
-        <p>Enter signed cents in each line’s original currency. Leave unrelated lines empty. Keep production and demo stays separate. Supply conversion evidence at confirmation.</p>
-        {shares.map(r => <label key={r.id}>{label(r)} · {format(r.outstanding, r.currency)} available
+        <p>{tr("Enter signed cents in each line’s original currency. Leave unrelated lines empty. Keep production and demo stays separate. Supply conversion evidence at confirmation.")}</p>
+        {shares.map(r => <label key={r.id}>{label(r)} · {format(r.outstanding, r.currency)} {tr("available")}
           <input type="number" name={r.id} min={Math.min(0, r.outstanding)} max={Math.max(0, r.outstanding)} /></label>)}
-        <button disabled={saving}>Propose payout</button>
+        <button disabled={saving}>{tr("Propose payout")}</button>
       </form>}
     </details>
     <details>
-      <summary>Automatic bank matching</summary>
+      <summary>{tr("Automatic bank matching")}</summary>
       <form className="task-form" onSubmit={e => submit(e, "rule")}>
-        <p>Automatic matching requires a unique reference, exact amount and approval for the whole transfer at every property.</p>
+        <p>{tr("Automatic matching requires a unique reference, exact amount and approval for the whole transfer at every property.")}</p>
         {account}{currency}
-        <label>Property<select name="property" required>{Array.from(new Map(book.properties.map(p => [p.id,p.name]))).map(([id,name]) =>
+        <label>{tr("Property")}<select name="property" required>{Array.from(new Map(book.properties.map(p => [p.id,p.name]))).map(([id,name]) =>
           <option key={id} value={id}>{name}</option>)}</select></label>
-        <label>Mode<select name="mode"><option>manual</option><option>automatic</option></select></label>
-        <label>Maximum transfer in cents<input type="number" name="limit" min="1"/></label>
-        <button disabled={saving}>Save matching rule</button>
+        <label>{tr("Mode")}<select name="mode"><option value="manual">{tr("manual")}</option><option value="automatic">{tr("automatic")}</option></select></label>
+        <label>{tr("Maximum transfer in cents")}<input type="number" name="limit" min="1"/></label>
+        <button disabled={saving}>{tr("Save matching rule")}</button>
       </form>
     </details>
     {feedback}
-    <h2>Payouts</h2>
-    <p>Use <Link to="/workspace/finance/Reconciliation">Reconciliation</Link> to record a booking or refund bank row. Match only a verified simulated receipt.</p>
-    {!data.payouts.length && <p>No payouts yet.</p>}
+    <h2>{tr("Payouts")}</h2>
+    <p>{tr("Use")} <Link to="/workspace/finance/Reconciliation">{tr("Reconciliation")}</Link> {tr("to record a booking or refund bank row. Match only a verified simulated receipt.")}</p>
+    {!data.payouts.length && <p>{tr("No payouts yet.")}</p>}
     {data.payouts.map(p => <details key={p.id}>
-      <summary>{p.reference} · {format(p.amount,p.currency)} · {p.confirmed ? format(p.outstanding,p.currency) + " outstanding" : "Awaiting confirmation"}</summary>
-      <p>{p.account}{p.conversion && " · Rate " + p.conversion.numerator + "/" + p.conversion.denominator + " · " + p.conversion.date + " · " + p.conversion.evidence}</p>
+      <summary>{p.reference} · {format(p.amount,p.currency)} · {p.confirmed ? format(p.outstanding,p.currency) + " " + tr("outstanding") : tr("Awaiting confirmation")}</summary>
+      <p>{p.account}{p.conversion && " " + tr("· Rate") + " " + p.conversion.numerator + "/" + p.conversion.denominator + " · " + p.conversion.date + " · " + p.conversion.evidence}</p>
       {data.rows.filter(r => r.payoutId === p.id && r.stage !== "received").map(r => <p key={r.id}>{label(r)} · {format(r.amount,r.currency)}</p>)}
       {!p.confirmed ? <>
         <form className="task-form" onSubmit={e => submit(e, "confirm", p.id)}>
           {data.rows.some(r => r.payoutId === p.id && r.currency !== p.currency) && <>
-            <p>Use payout minor units per original minor unit. Each share rounds to the nearest cent, ties away from zero.</p>
-            <label>Rate numerator<input type="number" name="numerator" min="1" required /></label>
-            <label>Rate denominator<input type="number" name="denominator" min="1" required /></label>
-            {date}<label>Rate source<input name="evidence" required /></label>
+            <p>{tr("Use payout minor units per original minor unit. Each share rounds to the nearest cent, ties away from zero.")}</p>
+            <label>{tr("Rate numerator")}<input type="number" name="numerator" min="1" required /></label>
+            <label>{tr("Rate denominator")}<input type="number" name="denominator" min="1" required /></label>
+            {date}<label>{tr("Rate source")}<input name="evidence" required /></label>
           </>}
-          <button disabled={saving}>Confirm simulated payout</button>
+          <button disabled={saving}>{tr("Confirm simulated payout")}</button>
         </form>
         <form className="task-form" onSubmit={e => submit(e, "withdraw", p.id)}>
-          <label>Reason for withdrawal<input name="note" required /></label>
-          <button disabled={saving} className="secondary">Withdraw proposal</button>
+          <label>{tr("Reason for withdrawal")}<input name="note" required /></label>
+          <button disabled={saving} className="secondary">{tr("Withdraw proposal")}</button>
         </form>
-      </> : p.outstanding !== 0 && (!canMatch(p.id) ? <p>Check settlement access on every stay.</p> : <form className="task-form" onSubmit={e => submit(e, "match", p.id)}>
-        <label>Bank receipt<select required name="item"><option value="">Choose a receipt</option>
+      </> : p.outstanding !== 0 && (!canMatch(p.id) ? <p>{tr("Check settlement access on every stay.")}</p> : <form className="task-form" onSubmit={e => submit(e, "match", p.id)}>
+        <label>{tr("Bank receipt")}<select required name="item"><option value="">{tr("Choose a receipt")}</option>
           {book.items.filter(i => !i.posted && !i.historical && i.account === p.account && i.currency === p.currency && ["booking","refund"].includes(i.kind))
             .map(i => <option key={i.id} value={i.id}>{i.reference} · {format(i.amount,i.currency)} · {i.review}</option>)}
         </select></label>
-        <button disabled={saving}>Match receipt</button>
+        <button disabled={saving}>{tr("Match receipt")}</button>
       </form>)}
     </details>)}
-    <h2>History</h2>
+    <h2>{tr("History")}</h2>
     {data.rows.map(r => <details key={r.id}>
       <summary>{r.date} · {serviceName(r.stage)} · {format(r.amount,r.currency)} · {serviceName(r.kind)}</summary>
-      <p>{label(r)} · <Link to={"/workspace/bookings/" + r.stayId}>View reservation</Link></p>
-      {r.evidence && <p>Checked at revision {r.revision} · {r.evidence}</p>}
+      <p>{label(r)} · <Link to={"/workspace/bookings/" + r.stayId}>{tr("View reservation")}</Link></p>
+      {r.evidence && <p>{tr("Checked at revision")} {r.revision} · {r.evidence}</p>}
       {r.stage === "received" && <>
-        <p>Management {format(r.fee,r.currency)} · Owner {format(r.ownerDelta,r.currency)}</p>
-        {r.reversalOf ? <p>Reversal</p> : byId.get(r.stayId)?.settlement && !data.rows.some(s => s.reversalOf === r.journalId) &&
+        <p>{tr("Management")} {format(r.fee,r.currency)} {tr("· Owner")} {format(r.ownerDelta,r.currency)}</p>
+        {r.reversalOf ? <p>{tr("Reversal")}</p> : byId.get(r.stayId)?.settlement && !data.rows.some(s => s.reversalOf === r.journalId) &&
           <form className="task-form" onSubmit={e => submit(e, "correct",r.id)}>
-            <label>Correct Owner<select name="owner" defaultValue={r.ownerId}>{owners(r.propertyId).map(o =>
+            <label>{tr("Correct Owner")}<select name="owner" defaultValue={r.ownerId}>{owners(r.propertyId).map(o =>
               <option key={o.owner} value={o.owner}>{o.owner_name}</option>)}</select></label>
-            <label>Correction evidence<input name="note" required /></label>
-            <button disabled={saving}>Reverse and replace allocation</button>
+            <label>{tr("Correction evidence")}<input name="note" required /></label>
+            <button disabled={saving}>{tr("Reverse and replace allocation")}</button>
           </form>}
       </>}
     </details>)}
@@ -207,10 +208,10 @@ function Entries({ data, book, saved }: { data: Account; book: Book; saved: () =
 export function BookingAccounting() {
   const [version, refresh] = useState(0);
   return <>
-    <h1>Booking accounting</h1>
-    <p>Check each production stay against its approved statement. Only authorized stays appear. Payouts and bank receipts are simulated. No money moves.</p>
-    <p>For demo stays, enable the simulator for lines, payouts and settlements in <Link to="/workspace/properties/booking-accounts">Booking accounts</Link>.</p>
-    {version > 0 && <p role="status">Saved. Review the updated amounts below.</p>}
+    <h1>{tr("Booking accounting")}</h1>
+    <p>{tr("Check each production stay against its approved statement. Only authorized stays appear. Payouts and bank receipts are simulated. No money moves.")}</p>
+    <p>{tr("For demo stays, enable the simulator for lines, payouts and settlements in")} <Link to="/workspace/properties/booking-accounts">{tr("Booking accounts")}</Link>.</p>
+    {version > 0 && <p role="status">{tr("Saved. Review the updated amounts below.")}</p>}
     <RecordView<Account> path="/booking/finance" key={version}>{data =>
       <RecordView<Book> path="/finance">{book => <Entries data={data} book={book} saved={() => refresh(v => v+1)}/>}</RecordView>
     }</RecordView>

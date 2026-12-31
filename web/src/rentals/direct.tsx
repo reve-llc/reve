@@ -1,3 +1,4 @@
+import { calendarDay, tr, labelFor, locale, quantity } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, operationFor } from "../api";
@@ -8,11 +9,12 @@ type Quote = { quoteId?: string; expiresAt?: string; currency: string; amount: n
 export function NightlyQuote({ nights, currency, title }: { nights: QuotedNight[]; currency: string; title: string }) {
   return <details>
     <summary>{title}</summary>
-    {nights.map(n => <p key={n.night}>{n.night} · Rate {(n.rate / 100).toFixed(2)} {currency} · Fee {(n.fee / 100).toFixed(2)} {currency}</p>)}
+    {nights.map(n => <p key={n.night}>{calendarDay(n.night)} {tr("· Rate")} {(n.rate / 100).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {currency} {tr("· Fee")} {(n.fee / 100).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {currency}</p>)}
   </details>;
 }
 
 export type Trip = {
+  translations?: Record<string, { title?: string; policies?: string }>;
   review?: {rating:number; body:string; response?:string};
   native?: boolean; revision?: number; change?: import("./changes").Change;
   quoteExpiry?: string; policies?: string;
@@ -26,7 +28,7 @@ export type Trip = {
 
 export const path = "/direct/trips";
 export const problem = (e: unknown) => e instanceof Error ? e.message : "Try again in a moment.";
-export const total = (q: Quote) => (q.amount / 100).toFixed(2) + " " + q.currency + " total";
+export const total = (q: Quote) => (q.amount / 100).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + q.currency + " " + tr("total");
 
 export function useQuotes(section: string, search: URLSearchParams): { loading?: boolean; quotes?: Record<string, Quote>; error?: string } {
   const arrival = search.get("start");
@@ -85,20 +87,20 @@ export function StartTrip({ listing, search, quote }: { listing: string; search:
       quote: { currency: quote.currency, amount: quote.amount }, guest: String(data.get("guest")).trim(),
       body: String(data.get("body")).trim() }, trip => navigate("/trips/" + trip.id));
   }}>
-    <h2>Request a stay</h2>
-    <p>{arrival} to {departure} · {guests} {guests === 1 ? "guest" : "guests"}</p>
+    <h2>{tr("Request a stay")}</h2>
+    <p>{arrival} {tr("to")} {departure} · {quantity("guest", guests)}</p>
     <strong>{total(quote)}</strong>
-    {quote.nights && <NightlyQuote title="Rates and fees by night" nights={quote.nights} currency={quote.currency} />}
-    {quote.expiresAt ? <p><strong>Direct Reve</strong> · Quote expires {new Date(quote.expiresAt).toLocaleString()}. Refresh to check the latest price.</p> :
-      <p>Demo only. Use sample details.</p>}
-    <p>Questions leave dates open. Requests hold dates for 15 minutes while the property decides. No payment is taken.</p>
-    <label>Guest name<input name="guest" maxLength={100} autoComplete="off" required /></label>
-    <label>Question or note<textarea name="body" maxLength={1000} /></label>
-    {error && <p role="alert" className="error">{error}</p>}
+    {quote.nights && <NightlyQuote title={tr("Rates and fees by night")} nights={quote.nights} currency={quote.currency} />}
+    {quote.expiresAt ? <p><strong>Direct Reve</strong> {tr("· Quote expires")} {new Date(quote.expiresAt).toLocaleString(locale())}{tr(". Refresh to check the latest price.")}</p> :
+      <p>{tr("Demo only. Use sample details.")}</p>}
+    <p>{tr("Questions leave dates open. Requests hold dates for 15 minutes while the property decides. No payment is taken.")}</p>
+    <label>{tr("Guest name")}<input name="guest" maxLength={100} autoComplete="off" required /></label>
+    <label>{tr("Question or note")}<textarea name="body" maxLength={1000} /></label>
+    {error && <p role="alert" className="error">{labelFor(error)}</p>}
     <div className="work-actions">
-      <button value="request" disabled={busy}>Request dates</button>
-      <button className="secondary" value="inquire" disabled={busy}>Ask a question</button>
+      <button value="request" disabled={busy}>{tr("Request dates")}</button>
+      <button className="secondary" value="inquire" disabled={busy}>{tr("Ask a question")}</button>
     </div>
-    <p className="rentals-place">Return to My trips in this browser for updates. Anyone using this browser can see your trips.</p>
+    <p className="rentals-place">{tr("Return to My trips in this browser for updates. Anyone using this browser can see your trips.")}</p>
   </form>;
 }

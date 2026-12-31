@@ -1,3 +1,4 @@
+import { LanguagePicker, labelFor, tr } from "./i18n";
 import { Link, NavLink } from "react-router-dom";
 import { useState } from "react";
 import { api, type Access, type Profile, type Role } from "./api";
@@ -117,10 +118,10 @@ export function actorFor(access: Access, pathname: string, search: string) {
 
 export function WorkspaceNav({ favorites }: { favorites: string[] }) {
   return (
-    <nav className="workspace-nav" aria-label="Workspace">
+    <nav className="workspace-nav" aria-label={tr("Workspace")}>
       {[...favorites, "all", "settings"].map((s) => (
-        <NavLink key={s} to={destination(s)} aria-label={labels[s]}>
-          {{
+        <NavLink key={s} to={destination(s)} aria-label={labelFor(labels[s])}>
+          {labelFor({
             properties: "Homes",
             inspections: "Checks",
             notifications: "Alerts",
@@ -132,7 +133,7 @@ export function WorkspaceNav({ favorites }: { favorites: string[] }) {
             "guest-reviews": "Reviews",
             "guest-inbox": "Inbox",
             "guest-cases": "Cases",
-          }[s] ?? labels[s]}
+          }[s] ?? labels[s])}
         </NavLink>
       ))}
     </nav>
@@ -144,18 +145,18 @@ export function Directory({ access }: { access: Access }) {
   const owner = access.profiles.some((p) => p.role === "owner");
   return (
     <>
-      <h1>All sections</h1>
-      <nav className="directory" aria-label="All sections">
+      <h1>{tr("All sections")}</h1>
+      <nav className="directory" aria-label={tr("All sections")}>
         {access.sections.map((s) => (
           <Link key={s} to={destination(s)}>
-            {labels[s]}
+            {labelFor(labels[s])}
           </Link>
         ))}
       </nav>
       {access.sections.includes("finance") && (
         <section>
-          <h2>Finance</h2>
-          <nav className="directory" aria-label="Financial tools">
+          <h2>{tr("Finance")}</h2>
+          <nav className="directory" aria-label={tr("Financial tools")}>
             {sections
               .filter(
                 (s) =>
@@ -166,18 +167,18 @@ export function Directory({ access }: { access: Access }) {
               )
               .map((s) => (
                 <Link key={s} to={"/workspace/finance/" + s}>
-                  {s}
+                  {labelFor(s)}
                 </Link>
               ))}
             {admin &&
               owner &&
               ["Accounting", "Agreements", "Bills and payments"].map((s) => (
                 <Link key={s} to={"/workspace/finance/" + s + "?statement"}>
-                  My {s.toLowerCase()}
+                  {tr("My")} {labelFor(s)}
                 </Link>
               ))}
             {admin && owner && (
-              <Link to="/workspace/bookings?statement">My stay earnings</Link>
+              <Link to="/workspace/bookings?statement">{tr("My stay earnings")}</Link>
             )}
           </nav>
         </section>
@@ -214,22 +215,24 @@ export function Settings({
   }
   return (
     <>
-      <h1>Settings</h1>
-      <h2>Favorites · {pins.length} of 3</h2>
-      <p>Choose up to three shortcuts. All and Settings stay in place.</p>
-      <p role="status">{message}</p>
+      <h1>{tr("Settings")}</h1>
+      <h2>{tr("Language")}</h2>
+      <LanguagePicker />
+      <h2>{tr("Favorites ·")} {pins.length} {tr("of 3")}</h2>
+      <p>{tr("Choose up to three shortcuts. All and Settings stay in place.")}</p>
+      <p role="status">{labelFor(message)}</p>
       <ul className="favorite-list">
         {[...pins, ...access.sections.filter((s) => !pins.includes(s))].map(
           (s) => {
             const i = pins.indexOf(s);
             return (
               <li key={s}>
-                <strong>{labels[s]}</strong>
+                <strong>{labelFor(labels[s])}</strong>
                 {i > 0 && (
                   <button
                     className="secondary"
                     disabled={busy}
-                    aria-label={"Move " + labels[s] + " up"}
+                    aria-label={tr("Move") + " " + labelFor(labels[s]) + " " + tr("up")}
                     onClick={() => {
                       const next = [...pins];
                       next.splice(i, 1);
@@ -237,25 +240,25 @@ export function Settings({
                       void save(next);
                     }}
                   >
-                    Move up
+                    {tr("Move up")}
                   </button>
                 )}
                 {i >= 0 ? (
                   <button
                     disabled={busy}
-                    aria-label={"Remove " + labels[s]}
+                    aria-label={tr("Remove") + " " + labelFor(labels[s])}
                     onClick={() => void save(pins.filter((p) => p !== s))}
                   >
-                    Remove
+                    {tr("Remove")}
                   </button>
                 ) : (
                   pins.length < 3 && (
                     <button
                       disabled={busy}
-                      aria-label={"Add " + labels[s]}
+                      aria-label={tr("Add") + " " + labelFor(labels[s])}
                       onClick={() => void save([...pins, s])}
                     >
-                      Add
+                      {tr("Add")}
                     </button>
                   )
                 )}

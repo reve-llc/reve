@@ -1,3 +1,4 @@
+import { labelFor, languages, tr } from "./i18n";
 import { useState } from "react";
 import { useApi } from "./api";
 import type { Connection, Property } from "./booking-accounts";
@@ -6,7 +7,46 @@ import { useSave } from "./scheduling";
 import { listings } from "./rentals/catalog";
 
 type Fields = Record<string, string>;
-type Content = { fields: Fields; photos: string[] };
+type Translations = Record<string, Record<string, { text: string; source: string }>>;
+type Content = { fields: Fields; photos: string[]; translations?: Translations };
+const translatedFields = ["title", "description", "amenities", "policies"];
+
+function TranslationFields({ content, edit }: { content: Content; edit: (next: Content) => void }) {
+  const [language, select] = useState("es");
+  const translations = content.translations ?? {};
+  const fields = translations[language] ?? {};
+  function change(key: string, text: string) {
+    const next = { ...fields };
+    if (text) next[key] = { text, source: content.fields[key] ?? "" };
+    else delete next[key];
+    edit({ ...content, translations: { ...translations, [language]: next } });
+  }
+  function status(lang: string, key: string) {
+    const value = translations[lang]?.[key];
+    return !value?.text.trim() ? "Missing" : value.source !== content.fields[key] ? "Outdated" : "Current";
+  }
+  const keys = translatedFields.filter(key => content.fields[key] || fields[key]);
+  return <details>
+    <summary>{tr("Translations")}</summary>
+    <label>{tr("Listing language")}
+      <select value={language} onChange={event => select(event.target.value)}>
+        {Object.entries(languages).map(([id, name]) => {
+          const states = translatedFields.filter(key => content.fields[key]).map(key => status(id, key));
+          return <option value={id} key={id}>{name} · {states.includes("Outdated") ? tr("Outdated") : states.includes("Missing") ? tr("Missing") : tr("Current")}</option>;
+        })}
+      </select>
+    </label>
+    {keys.map(key => <div key={key}>
+      <p dir="auto">{content.fields[key]}</p>
+      <label>{labelFor(names[key])} · {labelFor(status(language, key))}
+        <textarea rows={3} lang={language} dir="auto" value={fields[key]?.text ?? ""}
+          onChange={event => change(key, event.target.value)} />
+      </label>
+      {status(language, key) === "Outdated" && content.fields[key] &&
+        <button type="button" className="secondary" onClick={() => change(key, fields[key].text)}>{tr("Mark as reviewed")}</button>}
+    </div>)}
+  </details>;
+}
 type Editor = {
   content: Content;
   revision: number;
@@ -93,10 +133,10 @@ export function PropertyListings({
         if (e.currentTarget.open) setOpen(true);
       }}
     >
-      <summary>Property listings</summary>
+      <summary>{tr("Property listings")}</summary>
       <div className="task-form listing-editor">
         <label>
-          Listing property
+          {tr("Listing property")}
           <select
             value={id}
             disabled={locked}
@@ -113,11 +153,11 @@ export function PropertyListings({
           </select>
         </label>
         <label>
-          Publication channel
+          {tr("Publication channel")}
           <select value={target} disabled={locked} onChange={(e) => choose(e.target.value)}>
             {options.map((o) => (
               <option key={o.id} value={o.id}>
-                {o.label}
+                {o.account ? o.label : labelFor(o.label)}
               </option>
             ))}
           </select>
@@ -128,7 +168,7 @@ export function PropertyListings({
               {(initial) => <ListingDraft {...{ initial, property, path, lock, refresh }} target={selected} home={homes[id]} />}
             </RecordView>
           ) : (
-            <p role="alert">The mapping changed. Select the confirmed listing.</p>
+            <p role="alert">{tr("The mapping changed. Select the confirmed listing.")}</p>
           ))}
       </div>
     </details>
@@ -260,75 +300,75 @@ function ListingDraft({
   return (
     <>
       <h3>
-        {property.name} · {target.label}
+        {property.name} · {target.account ? target.label : labelFor(target.label)}
       </h3>
       <p>
-        Draft revision {view.revision}
-        {dirty ? " · Unsaved changes" : ""}
+        {tr("Draft revision")} {view.revision}
+        {dirty ? " " + tr("· Unsaved changes") : ""}
       </p>
       {!shared && (
         <>
           <p>
-            <strong>Verified · {view.verified}</strong>
+            <strong>{tr("Verified ·")} {labelFor(view.verified)}</strong>
             <br />
-            Requested · {pending ? actions[pending] + " · awaiting readback" : "None"}
+            {tr("Requested ·")} {pending ? labelFor(actions[pending]) + " " + tr("· awaiting readback") : tr("None")}
           </p>
           {view.listingId && (
             <p>
-              Listing {view.listingId} / {view.externalUnitId} · {view.future} upcoming or active stays
+              {tr("Listing")} {view.listingId} / {view.externalUnitId} · {view.future} {tr("upcoming or active stays")}
             </p>
           )}
-          {view.receipt && <p>Last check · {view.receipt}</p>}
-          {native && <p>Direct Reve requests reserve the selected production unit across channels. Use an approved unit and upload a public property photo. Payments are simulated.</p>}
+          {view.receipt && <p>{tr("Last check ·")} {view.receipt}</p>}
+          {native && <p>{tr("Direct Reve requests reserve the selected production unit across channels. Use an approved unit and upload a public property photo. Payments are simulated.")}</p>}
           {native && view.problems.unitId && <p>{view.problems.unitId}</p>}
           {view.warning && <p>{view.warning}</p>}
-          {!direct && <p>No listing write grant. Use the manual checklist with the authorized host. No browser automation runs.</p>}
+          {!direct && <p>{tr("No listing write grant. Use the manual checklist with the authorized host. No browser automation runs.")}</p>}
         </>
       )}
       {error && (
         <p className="error" role="alert">
-          {error}
+          {labelFor(error)}
         </p>
       )}
-      {notice && <p role="status">{notice}</p>}
+      {notice && <p role="status">{labelFor(notice)}</p>}
       <button className="secondary" disabled={saving} onClick={() => run()}>
-        Refresh listing
+        {tr("Refresh listing")}
       </button>
       {dirty && (
         <details>
-          <summary>Compare latest saved draft</summary>
+          <summary>{tr("Compare latest saved draft")}</summary>
           {Object.entries(view.content.fields).map(([k, value]) => (
             <p key={k}>
-              {names[k]} · {value}
+              {labelFor(names[k])} · {value}
               <button disabled={saving || !!pending} className="secondary" onClick={() => field(k, value)}>
-                Use saved {names[k]}
+                {tr("Use saved")} {labelFor(names[k])}
               </button>
             </p>
           ))}
-          <p>{view.content.photos.length} saved photos</p>
+          <p>{view.content.photos.length} {tr("saved photos")}</p>
           <button disabled={saving || !!pending} onClick={() => edit({ ...content, photos: view.content.photos })}>
-            Use saved photos
+            {tr("Use saved photos")}
           </button>
         </details>
       )}
       {!pending && (
         <details>
-          <summary>Preview {view.shared ? "shared draft" : "property details"}</summary>
+          <summary>{tr("Preview")} {view.shared ? tr("shared draft") : tr("property details")}</summary>
           {Object.entries(preview.fields).map(([key, value]) => (
             <p key={key}>
-              {names[key]} · {value}
-              {content.fields[key] && content.fields[key] !== value && <> · Current value · {content.fields[key]}</>}
+              {labelFor(names[key])} · {value}
+              {content.fields[key] && content.fields[key] !== value && <> {tr("· Current value ·")} {content.fields[key]}</>}
               <button className="secondary" disabled={saving} onClick={() => field(key, value)}>
-                Use {names[key]}
+                {tr("Use")} {labelFor(names[key])}
               </button>
             </p>
           ))}
-          <p>{preview.photos.length} photo candidates. Check the usage rights before publishing.</p>
+          <p>{preview.photos.length} {tr("photo candidates. Check the usage rights before publishing.")}</p>
           {preview.photos.map((photo, i) => (
             <img
               key={photo}
               width={128}
-              alt={"Preview photo " + (i + 1)}
+              alt={tr("Preview photo") + " " + (i + 1)}
               src={photo === home ? pilot?.image : api.media("/api/v1/booking/listings/photos/" + photo)}
             />
           ))}
@@ -336,23 +376,24 @@ function ListingDraft({
             disabled={saving}
             onClick={() =>
               edit({
+                ...content,
                 fields: { ...preview.fields, ...Object.fromEntries(Object.entries(content.fields).filter(([, v]) => v)) },
                 photos: content.photos.length ? content.photos : preview.photos,
               })
             }
           >
-            Fill empty fields
+            {tr("Fill empty fields")}
           </button>
         </details>
       )}
       <fieldset disabled={saving || !!pending}>
-        <legend>{pending ? "Compare with the saved revision" : "Listing details"}</legend>
-        <p>Use only public details and licensed images. Omit private addresses, access instructions and guest data.</p>
+        <legend>{pending ? tr("Compare with the saved revision") : tr("Listing details")}</legend>
+        <p>{tr("Use only public details and licensed images. Omit private addresses, access instructions and guest data.")}</p>
         {direct &&
           !view.listingId &&
           (units.length ? (
             <label>
-              Direct booking unit
+              {tr("Direct booking unit")}
               <select
                 value={unit}
                 onChange={(e) => {
@@ -360,7 +401,7 @@ function ListingDraft({
                   edit(content);
                 }}
               >
-                <option value="">Choose an existing unit</option>
+                <option value="">{tr("Choose an existing unit")}</option>
                 {units.map((u) => (
                   <option key={u.id} value={u.id}>
                     {u.name}
@@ -369,7 +410,7 @@ function ListingDraft({
               </select>
             </label>
           ) : (
-            <p>{native ? "Confirm an existing production unit before opening Direct sales." : "Publication will create a whole-property demo unit."}</p>
+            <p>{native ? tr("Confirm an existing production unit before opening Direct sales.") : tr("Publication will create a whole-property demo unit.")}</p>
           ))}
         {Object.entries(names)
           .filter(([k]) => k !== "ratePlan" || (room && !create))
@@ -378,10 +419,10 @@ function ListingDraft({
             return (
               <div key={k}>
                 <label>
-                  {label}
+                  {labelFor(label)}
                   {k === "currency" ? (
                     <select {...props}>
-                      <option value="">Choose currency</option>
+                      <option value="">{tr("Choose currency")}</option>
                       <option>USD</option>
                       <option>DOP</option>
                     </select>
@@ -391,13 +432,13 @@ function ListingDraft({
                     <input {...props} />
                   )}
                 </label>
-                {!dirty && view.revision > 0 && view.problems[k] && <span className="error">{view.problems[k]}</span>}
+                {!dirty && view.revision > 0 && view.problems[k] && <span className="error">{labelFor(view.problems[k])}</span>}
                 {view.source[k] !== undefined && (
                   <div>
-                    Channel · {view.source[k] || "Empty"}
+                    {tr("Channel ·")} {view.source[k] || tr("Empty")}
                     {conflicts.includes(k) ? (
                       <label>
-                        Changed on the channel
+                        {tr("Changed on the channel")}
                         <select
                           value={choices[k] ?? ""}
                           onChange={(e) => {
@@ -405,14 +446,14 @@ function ListingDraft({
                             field(k, e.target.value === "channel" ? view.source[k] : (content.fields[k] ?? ""));
                           }}
                         >
-                          <option value="">Resolve before saving</option>
-                          <option value="local">Keep my draft</option>
-                          <option value="channel">Use channel value</option>
+                          <option value="">{tr("Resolve before saving")}</option>
+                          <option value="local">{tr("Keep my draft")}</option>
+                          <option value="channel">{tr("Use channel value")}</option>
                         </select>
                       </label>
                     ) : (
                       <button className="secondary" onClick={() => field(k, view.source[k])}>
-                        Use channel {label}
+                        {tr("Use channel")} {labelFor(label)}
                       </button>
                     )}
                   </div>
@@ -420,28 +461,29 @@ function ListingDraft({
               </div>
             );
           })}
-        <strong>Photos · first image appears in search</strong>
+        {direct && <TranslationFields content={shown} edit={edit} />}
+        <strong>{tr("Photos · first image appears in search")}</strong>
         {shown.photos.map((id, i) => (
           <div key={id}>
             <img
               width={128}
-              alt={"Listing photo " + (i + 1)}
+              alt={tr("Listing photo") + " " + (i + 1)}
               src={id === home ? pilot?.image : api.media("/api/v1/booking/listings/photos/" + id)}
             />
             {i > 0 && (
               <button className="secondary" onClick={() => edit({ ...content, photos: [id, ...content.photos.filter((x) => x !== id)] })}>
-                Make cover
+                {tr("Make cover")}
               </button>
             )}
             <button className="secondary" onClick={() => edit({ ...content, photos: content.photos.filter((x) => x !== id) })}>
-              Remove photo {i + 1}
+              {tr("Remove photo")} {i + 1}
             </button>
           </div>
         ))}
-        {!dirty && view.revision > 0 && view.problems.photos && <span className="error">{view.problems.photos}</span>}
+        {!dirty && view.revision > 0 && view.problems.photos && <span className="error">{labelFor(view.problems.photos)}</span>}
         {content.photos.length < 8 && (
           <label>
-            Add listing photo · JPEG or PNG up to 3 MiB
+            {tr("Add listing photo · JPEG or PNG up to 3 MiB")}
             <input
               type="file"
               accept="image/png,image/jpeg"
@@ -457,7 +499,7 @@ function ListingDraft({
           disabled={conflicts.some((k) => !choices[k])}
           onClick={() => run({ action: "save", content, unitId: unit, observed: view.source, choices })}
         >
-          Save draft
+          {tr("Save draft")}
         </button>
       </fieldset>
       {dirty && (
@@ -472,13 +514,13 @@ function ListingDraft({
             resolve({});
           }}
         >
-          Discard unsaved edits
+          {tr("Discard unsaved edits")}
         </button>
       )}
       {!shared && !dirty && !pending && (
         <fieldset disabled={saving}>
-          <legend>{native ? "Direct Reve sales" : direct ? "Direct demo sales" : "Manual channel actions"}</legend>
-          <p>Pausing or unlisting stops new sales after confirmation. Keep the account connected to manage stays and guest messages.</p>
+          <legend>{native ? tr("Direct Reve sales") : direct ? tr("Direct demo sales") : tr("Manual channel actions")}</legend>
+          <p>{tr("Pausing or unlisting stops new sales after confirmation. Keep the account connected to manage stays and guest messages.")}</p>
           {possible.map((a) => (
             <button
               className="secondary"
@@ -490,8 +532,8 @@ function ListingDraft({
               }
               onClick={() => choose(a)}
             >
-              {actions[a]}
-              {!view.allowed.includes(a) ? " · unavailable" : ""}
+              {labelFor(actions[a])}
+              {!view.allowed.includes(a) ? " " + tr("· unavailable") : ""}
             </button>
           ))}
           {action && (
@@ -503,13 +545,13 @@ function ListingDraft({
               }}
             >
               <p>
-                {actions[action]} · {target.label}
+                {labelFor(actions[action])} · {target.account ? target.label : labelFor(target.label)}
               </p>
               <label className="notification-choice">
-                <input type="checkbox" required />I checked the current listing, dates, permissions, public content and photo rights.
-                {create && " I searched this account and found no existing listing for this unit."}
+                <input type="checkbox" required />{tr("I checked the current listing, dates, permissions, public content and photo rights.")}
+                {create && " " + tr("I searched this account and found no existing listing for this unit.")}
               </label>
-              <button>{direct ? "Confirm " + actions[action].toLowerCase() : "Start manual action"}</button>
+              <button>{direct ? tr("Confirm") + " " + actions[action].toLowerCase() : tr("Start manual action")}</button>
             </form>
           )}
         </fieldset>
@@ -551,34 +593,34 @@ function Readback({
       }}
     >
       <fieldset disabled={saving}>
-        <legend>Check the original action</legend>
-        <p>Operation {view.operation}</p>
+        <legend>{tr("Check the original action")}</legend>
+        <p>{tr("Operation")} {view.operation}</p>
         <ol>
-          <li>Open the matching account. Check the exact property, unit and latest content. Change only reviewed fields.</li>
-          <li>Perform the authorized action once. If the response is missing, look up this listing before any retry.</li>
-          <li>Reopen the result and compare the sales status, photos, prices and policies. Leave this check open if uncertain.</li>
+          <li>{tr("Open the matching account. Check the exact property, unit and latest content. Change only reviewed fields.")}</li>
+          <li>{tr("Perform the authorized action once. If the response is missing, look up this listing before any retry.")}</li>
+          <li>{tr("Reopen the result and compare the sales status, photos, prices and policies. Leave this check open if uncertain.")}</li>
         </ol>
         {target.account?.mode === "production" && (
           <a href={target.account.setup.dashboard} target="_blank" rel="noreferrer">
-            Open host dashboard
+            {tr("Open host dashboard")}
           </a>
         )}
         <label>
-          Lookup result
+          {tr("Lookup result")}
           <select required value={outcome} onChange={(e) => select(e.target.value)}>
-            <option value="">Choose a confirmed result</option>
-            <option value="verify">Verified change</option>
-            <option value="unchanged">{view.requested === "create" ? "Verified no listing exists" : "Verified no change"}</option>
+            <option value="">{tr("Choose a confirmed result")}</option>
+            <option value="verify">{tr("Verified change")}</option>
+            <option value="unchanged">{view.requested === "create" ? tr("Verified no listing exists") : tr("Verified no change")}</option>
           </select>
         </label>
         {(found || view.requested !== "create") && (
           <>
             <label>
-              Read back listing ID
+              {tr("Read back listing ID")}
               <input name="listing" required />
             </label>
             <label>
-              Read back unit ID
+              {tr("Read back unit ID")}
               <input name="room" required />
             </label>
           </>
@@ -586,34 +628,34 @@ function Readback({
         {content && found && (
           <>
             <label>
-              Read back title
+              {tr("Read back title")}
               <input name="title" required />
             </label>
             {view.requested !== "create" && (
               <label>
-                Read back nightly price
+                {tr("Read back nightly price")}
                 <input name="nightly" required />
               </label>
             )}
           </>
         )}
         <label>
-          Observed status
+          {tr("Observed status")}
           <select name="state" required defaultValue="">
-            <option value="">Choose status</option>
+            <option value="">{tr("Choose status")}</option>
             {["unknown", "draft", "published", "paused", "unlisted"].map((s) => (
               <option key={s}>{s}</option>
             ))}
           </select>
         </label>
         <label>
-          Status reference
+          {tr("Status reference")}
           <input name="receipt" required maxLength={160} />
         </label>
         <label className="notification-choice">
-          <input type="checkbox" required />I checked the original operation and compared every affected field.
+          <input type="checkbox" required />{tr("I checked the original operation and compared every affected field.")}
         </label>
-        <button>Record readback</button>
+        <button>{tr("Record readback")}</button>
       </fieldset>
     </form>
   );

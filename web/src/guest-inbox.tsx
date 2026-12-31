@@ -1,3 +1,4 @@
+import { tr, labelFor } from "./i18n";
 import { encodeGuestFile } from "./guest-file";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -42,8 +43,8 @@ function ImportMessage({ directory }: { directory: Directory }) {
   }));
   if (!units.length) return null;
   return <details>
-    <summary>Simulate an incoming message</summary>
-    <p>Use fictional names and the same conversation ID as the inquiry. This requires the simulated API’s message.read grant.</p>
+    <summary>{tr("Simulate an incoming message")}</summary>
+    <p>{tr("Use fictional names and the same conversation ID as the inquiry. This requires the simulated API’s message.read grant.")}</p>
     <form className="task-form" onSubmit={e => {
       e.preventDefault();
       const data = new FormData(e.currentTarget);
@@ -60,18 +61,18 @@ function ImportMessage({ directory }: { directory: Directory }) {
         navigate(inbox + "/" + result.id);
       });
     }}>
-      <label>Unit and account<select name="selection">{units.map((unit, i) =>
+      <label>{tr("Unit and account")}<select name="selection">{units.map((unit, i) =>
         <option value={i} key={i}>{unit.name}</option>)}</select></label>
-      <label>Synthetic guest<input name="author" required maxLength={160}/></label>
-      <label>Conversation ID<input name="thread" required maxLength={160}/></label>
-      <label>Booking reference, if known<input name="reference" maxLength={160}/></label>
-      <label>Message ID<input name="record" required maxLength={160}/></label>
-      <label>Revision<input name="revision" type="number" min={1} required defaultValue={1}/></label>
-      <label>Sent in your time zone<input type="datetime-local" name="sent" required/></label>
-      <label>Reply deadline in your time zone, if supplied<input type="datetime-local" name="until"/></label>
-      <label>Guest message<textarea name="body" required maxLength={4000}/></label>
-      <button disabled={saving}>Import message</button>
-      {error && <p className="error" role="alert">{error}</p>}
+      <label>{tr("Synthetic guest")}<input name="author" required maxLength={160}/></label>
+      <label>{tr("Conversation ID")}<input name="thread" required maxLength={160}/></label>
+      <label>{tr("Booking reference, if known")}<input name="reference" maxLength={160}/></label>
+      <label>{tr("Message ID")}<input name="record" required maxLength={160}/></label>
+      <label>{tr("Revision")}<input name="revision" type="number" min={1} required defaultValue={1}/></label>
+      <label>{tr("Sent in your time zone")}<input type="datetime-local" name="sent" required/></label>
+      <label>{tr("Reply deadline in your time zone, if supplied")}<input type="datetime-local" name="until"/></label>
+      <label>{tr("Guest message")}<textarea name="body" required maxLength={4000}/></label>
+      <button disabled={saving}>{tr("Import message")}</button>
+      {error && <p className="error" role="alert">{labelFor(error)}</p>}
     </form>
   </details>;
 }
@@ -80,24 +81,24 @@ function ThreadList() {
   const [q, search] = useState("");
   const [revision, refresh] = useState(0);
   return <>
-    <h1>Guest inbox</h1>
-    <p>Open a conversation to check the recipient, reply options and delivery. Use <Link to="/workspace/chat">Communications</Link> for internal notes.</p>
+    <h1>{tr("Guest inbox")}</h1>
+    <p>{tr("Open a conversation to check the recipient, reply options and delivery. Use")} <Link to="/workspace/chat">{tr("Communications")}</Link> {tr("for internal notes.")}</p>
     <RecordView<Directory> path="/booking/accounts">{d => <ImportMessage directory={d}/>}</RecordView>
     <form className="task-form" onSubmit={e => {
       e.preventDefault();
       search(String(new FormData(e.currentTarget).get("q")).trim());
       refresh(r => r + 1);
     }}>
-      <label>Search guests, properties or messages<input name="q" type="search" maxLength={200}/></label>
-      <button>Search and refresh</button>
+      <label>{tr("Search guests, properties or messages")}<input name="q" type="search" maxLength={200}/></label>
+      <button>{tr("Search and refresh")}</button>
     </form>
     <RecordView<Thread[]> key={revision} path={endpoint + "?q=" + encodeURIComponent(q)}>{threads =>
-      threads.length === 0 ? <p>No conversations found.</p> :
+      threads.length === 0 ? <p>{tr("No conversations found.")}</p> :
         <ul className="records">{threads.map(t => <li key={t.id}>
           <Link to={inbox + "/" + t.id}>
-            <strong>{t.guest || "Guest unverified"} {t.unread > 0 && " · " + t.unread + " unread"}</strong>
-            <span>{t.property} · {t.unit} · {t.channel} · {t.native ? "Direct Reve" : t.production ? "Production" : "Simulated"} · {t.externalId}</span>
-            <span className="muted">{t.ambiguous ? "Verify recipient" : serviceName(t.state || "conversation")}
+            <strong>{t.guest || tr("Guest unverified")} {t.unread > 0 && " · " + t.unread + " " + tr("unread")}</strong>
+            <span>{t.property} · {t.unit} · {t.channel} · {t.native ? "Direct Reve" : t.production ? tr("Production") : tr("Simulated")} · {t.externalId}</span>
+            <span className="muted">{t.ambiguous ? tr("Verify recipient") : serviceName(t.state || "conversation")}
               {t.latest && " · " + scheduleDate(t.latest)}</span>
           </Link>
         </li>)}</ul>
@@ -123,36 +124,36 @@ function ThreadDetail({ initial, path }: { initial: Conversation; path: string }
   const request = async (body?: object) => update(await api<Conversation>(path, body ? { method: "POST", body } : {}));
   const act = (action: string, id?: string) => save(() => request({ action, id }));
   const pending = t.production && t.messages.some(m => ["checking", "uncertain"].includes(m.delivery));
-  if (expires <= now) return <Link to={inbox}>History expired. Return to the guest inbox.</Link>;
+  if (expires <= now) return <Link to={inbox}>{tr("History expired. Return to the guest inbox.")}</Link>;
   return <>
-    <Link className="back" to={inbox}>Guest inbox</Link>
-    <h1>{t.guest || "Guest unverified"} · {t.property}</h1>
-    <p>{t.unit} · {t.channel} · {t.native ? "Direct Reve" : t.production ? "Production" : "Simulated"} · Conversation {t.externalId} · Admin {t.admin}</p>
-    {t.production && <p>Listing {t.listing} · Room or allocation {t.allocation} · {t.stayId ? serviceName(t.state) + " · " + t.reference : "No confirmed stay linked"}</p>}
-    <p>Reply until {scheduleDate(t.replyUntil)} · History until {scheduleDate(t.retainUntil)}</p>
+    <Link className="back" to={inbox}>{tr("Guest inbox")}</Link>
+    <h1>{t.guest || tr("Guest unverified")} · {t.property}</h1>
+    <p>{t.unit} · {t.channel} · {t.native ? "Direct Reve" : t.production ? tr("Production") : tr("Simulated")} {tr("· Conversation")} {t.externalId} {tr("· Admin")} {t.admin}</p>
+    {t.production && <p>{tr("Listing")} {t.listing} {tr("· Room or allocation")} {t.allocation} · {t.stayId ? serviceName(t.state) + " · " + t.reference : tr("No confirmed stay linked")}</p>}
+    <p>{tr("Reply until")} {scheduleDate(t.replyUntil)} {tr("· History until")} {scheduleDate(t.retainUntil)}</p>
     <div className="page-actions">
-      {!t.production && !t.native && t.stayId && <Link to={"/workspace/bookings/" + t.stayId}>Stay earnings</Link>}
+      {!t.production && !t.native && t.stayId && <Link to={"/workspace/bookings/" + t.stayId}>{tr("Stay earnings")}</Link>}
       {!t.production && (t.stayId || t.inquiryId) && <Link to={"/workspace/properties/" + t.propertyId + "/reservations#" + (t.stayId || t.inquiryId)}>
         {serviceName(t.state)} · {t.reference}
       </Link>}
-      <Link to={"/workspace/guest-cases?thread=" + t.id}>Guest cases</Link>
-      {t.destination && <a href={t.destination} target="_blank" rel="noopener noreferrer">Open channel inbox</a>}
-      {t.canRefresh && <button disabled={saving} onClick={() => act("refresh")}>Check channel for messages</button>}
-      <Link to={accounts}>Booking accounts</Link>
-      <button className="secondary" disabled={saving} onClick={() => save(() => request())}>Refresh</button>
-      {t.unread > 0 && <button disabled={saving} onClick={() => act("read")}>Mark {t.unread} read</button>}
+      <Link to={"/workspace/guest-cases?thread=" + t.id}>{tr("Guest cases")}</Link>
+      {t.destination && <a href={t.destination} target="_blank" rel="noopener noreferrer">{tr("Open channel inbox")}</a>}
+      {t.canRefresh && <button disabled={saving} onClick={() => act("refresh")}>{tr("Check channel for messages")}</button>}
+      <Link to={accounts}>{tr("Booking accounts")}</Link>
+      <button className="secondary" disabled={saving} onClick={() => save(() => request())}>{tr("Refresh")}</button>
+      {t.unread > 0 && <button disabled={saving} onClick={() => act("read")}>{tr("Mark")} {t.unread} {tr("read")}</button>}
     </div>
     <section>
-      <h2>Messages</h2>
-      {t.sourceMore && <p role="status">More messages are available. Check the channel again to continue reading before replying.</p>}
-      {!t.messages.length && <p>No messages yet.</p>}
+      <h2>{tr("Messages")}</h2>
+      {t.sourceMore && <p role="status">{tr("More messages are available. Check the channel again to continue reading before replying.")}</p>}
+      {!t.messages.length && <p>{tr("No messages yet.")}</p>}
       {t.messages.map(m => <article key={m.id}>
         <strong>{m.author} · {scheduleDate(m.sentAt)}</strong>
         <p style={{ whiteSpace: "pre-wrap" }}>{m.body}</p>
         {m.files.map((f, index) => <p key={f.id}><a download href={api.media("/api/v1" + path + "/files/" + f.id)}>
-          Download attachment {index + 1} · {f.mediaType}
+          {tr("Download attachment")} {index + 1} · {f.mediaType}
         </a></p>)}
-        <small className="muted">{m.method || m.source} · {m.externalId} · Revision {m.revision}</small>
+        <small className="muted">{m.method || m.source} · {m.externalId} {tr("· Revision")} {m.revision}</small>
         {m.operationId && <>
           <p role="status">{serviceName(m.delivery)} {m.reason}</p>
           {t.production && m.delivery === "checking" && <form className="task-form" onSubmit={e => {
@@ -160,35 +161,35 @@ function ThreadDetail({ initial, path }: { initial: Conversation; path: string }
             const values = Object.fromEntries(new FormData(e.currentTarget));
             void save(() => request({ ...values, id: m.operationId }));
           }}>
-            <p>Check the sent message in the original conversation before recording delivery.</p>
-            <label>Confirm listing ID<input name="listing" required maxLength={160}/></label>
-            <label>Confirm room or allocation ID<input name="allocation" required maxLength={160}/></label>
-            <label>Confirm conversation ID<input name="thread" required maxLength={160}/></label>
-            <label>Provider receipt or status reference<input name="receipt" required maxLength={160}/></label>
-            <label>Observed delivery<select name="action" required defaultValue="">
-              <option value="" disabled>Choose…</option>
-              <option value="verified">Verified sent</option>
-              <option value="unchanged">Verified unsent</option>
+            <p>{tr("Check the sent message in the original conversation before recording delivery.")}</p>
+            <label>{tr("Confirm listing ID")}<input name="listing" required maxLength={160}/></label>
+            <label>{tr("Confirm room or allocation ID")}<input name="allocation" required maxLength={160}/></label>
+            <label>{tr("Confirm conversation ID")}<input name="thread" required maxLength={160}/></label>
+            <label>{tr("Provider receipt or status reference")}<input name="receipt" required maxLength={160}/></label>
+            <label>{tr("Observed delivery")}<select name="action" required defaultValue="">
+              <option value="" disabled>{tr("Choose…")}</option>
+              <option value="verified">{tr("Verified sent")}</option>
+              <option value="unchanged">{tr("Verified unsent")}</option>
             </select></label>
-            <button disabled={saving}>Record delivery</button>
+            <button disabled={saving}>{tr("Record delivery")}</button>
           </form>}
-          {m.delivery === "queued" && <p>The scheduler checks queued replies each minute. Refresh to check delivery.</p>}
-          {m.delivery === "uncertain" && <button disabled={saving} onClick={() => act("reconcile", m.operationId)}>Check receipt</button>}
+          {m.delivery === "queued" && <p>{tr("The scheduler checks queued replies each minute. Refresh to check delivery.")}</p>}
+          {m.delivery === "uncertain" && <button disabled={saving} onClick={() => act("reconcile", m.operationId)}>{tr("Check receipt")}</button>}
           {t.production && ["draft", "observation"].includes(m.delivery) &&
-            <button disabled={saving} className="secondary" onClick={() => act("decline", m.operationId)}>Discard</button>}
+            <button disabled={saving} className="secondary" onClick={() => act("decline", m.operationId)}>{tr("Discard")}</button>}
           {["approval", "manual"].includes(m.delivery) && <div className="work-actions">
             <button disabled={saving || (t.production ? pending || deadline <= now || (m.delivery === "manual" ? t.mode !== "manual" : t.mode !== "assisted") : !!replyReason)} onClick={() => act(m.delivery === "approval" ? "approve" : "decide", m.operationId)}>
-              {m.delivery === "approval" ? "Approve reply" : t.production ? "Start manual check" : "Confirm reply"}
+              {m.delivery === "approval" ? tr("Approve reply") : t.production ? tr("Start manual check") : tr("Confirm reply")}
             </button>
-            <button disabled={saving} className="secondary" onClick={() => act("decline", m.operationId)}>Discard</button>
+            <button disabled={saving} className="secondary" onClick={() => act("decline", m.operationId)}>{tr("Discard")}</button>
           </div>}
         </>}
       </article>)}
     </section>
     <section>
-      <h2>Reply to guest</h2>
+      <h2>{tr("Reply to guest")}</h2>
       {replyReason && <p role="status">{replyReason}</p>}
-      {pending && <p role="status">Verify the outstanding reply before sending another message.</p>}
+      {pending && <p role="status">{tr("Verify the outstanding reply before sending another message.")}</p>}
       {!pending && (t.production || !replyReason) && <form className="task-form" onSubmit={e => {
         e.preventDefault();
         const form = e.currentTarget;
@@ -201,16 +202,16 @@ function ThreadDetail({ initial, path }: { initial: Conversation; path: string }
           form.reset();
         });
       }}>
-        <p>{t.native ? "Direct Reve delivery" : t.production ? t.method === "api" ? "Authorized API" : "Local draft" : "Simulated delivery · " + t.method} · {serviceName(t.mode)} mode
-          {t.mode === "automatic" && t.dailyLimit && " · Up to " + t.dailyLimit + " per UTC day"}</p>
-        <label>Message<textarea name="body" required maxLength={4000} disabled={saving}/></label>
+        <p>{t.native ? tr("Direct Reve delivery") : t.production ? t.method === "api" ? tr("Authorized API") : tr("Local draft") : tr("Simulated delivery ·") + " " + t.method} · {serviceName(t.mode)} {tr("mode")}
+          {t.mode === "automatic" && t.dailyLimit && " " + tr("· Up to") + " " + t.dailyLimit + " " + tr("per UTC day")}</p>
+        <label>{tr("Message")}<textarea name="body" required maxLength={4000} disabled={saving}/></label>
         {t.fileReason ? <p className="muted">{t.fileReason}</p> :
-          <label>JPEG, PNG or PDF up to 1 MiB<input name="file" type="file" disabled={saving} accept="image/jpeg,image/png,application/pdf"/></label>}
+          <label>{tr("JPEG, PNG or PDF up to 1 MiB")}<input name="file" type="file" disabled={saving} accept="image/jpeg,image/png,application/pdf"/></label>}
         <button disabled={saving || (t.production && t.method === "api" && deadline <= now)}>
-          {!t.production ? "Propose reply" : t.mode === "automatic" ? "Send reply via API" : t.mode === "assisted" ? "Prepare for approval" : "Save draft"}
+          {!t.production ? tr("Propose reply") : t.mode === "automatic" ? tr("Send reply via API") : t.mode === "assisted" ? tr("Prepare for approval") : tr("Save draft")}
         </button>
       </form>}
-      {error && <p className="error" role="alert">{error}</p>}
+      {error && <p className="error" role="alert">{labelFor(error)}</p>}
     </section>
   </>;
 }

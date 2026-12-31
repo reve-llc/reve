@@ -1,3 +1,4 @@
+import { tr, labelFor } from "./i18n";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useApi, APIError, operationFor } from "./api";
@@ -46,7 +47,7 @@ export function ChatAction({ context, label }: { context: Context; label: string
 
   return <div className="chat-action">
     <button type="button" className="secondary" disabled={busy} onClick={() => void open()}>{label}</button>
-    {error && <p className="error" role="alert">{error}</p>}
+    {error && <p className="error" role="alert">{labelFor(error)}</p>}
   </div>;
 }
 
@@ -86,21 +87,21 @@ export function ChatInbox() {
   }, [attempt]);
 
   return <>
-    <h1>Chat</h1>
+    <h1>{tr("Chat")}</h1>
     {error && <div>
-      <p className="error" role="alert">{error}</p>
-      <button type="button" className="secondary" onClick={() => setAttempt((value) => value + 1)}>Try again</button>
+      <p className="error" role="alert">{labelFor(error)}</p>
+      <button type="button" className="secondary" onClick={() => setAttempt((value) => value + 1)}>{tr("Try again")}</button>
     </div>}
     {threads?.length
       ? <ul className="records">{threads.map((thread) => <li key={thread.id}>
         <Link to={thread.id}>
           <strong>{thread.subject}</strong>
-          <span className="muted">{thread.jobId ? `Job chat · ${thread.propertyName}` : "Property chat"}</span>
-          {thread.unreadCount > 0 && <span>{thread.unreadCount} unread</span>}
+          <span className="muted">{thread.jobId ? `Job chat · ${thread.propertyName}` : tr("Property chat")}</span>
+          {thread.unreadCount > 0 && <span>{thread.unreadCount} {tr("unread")}</span>}
         </Link>
       </li>)}</ul>
-      : threads ? <p className="muted">Open a property or job to start a conversation.</p>
-        : !error && <p role="status" className="muted">Loading conversations…</p>}
+      : threads ? <p className="muted">{tr("Open a property or job to start a conversation.")}</p>
+        : !error && <p role="status" className="muted">{tr("Loading conversations…")}</p>}
   </>;
 }
 
@@ -109,7 +110,7 @@ export function ChatDetails({ viewerId }: { viewerId: string }) {
   const { state } = useLocation() as { state: { reference?: Reference } | null };
   const path = "/conversations/" + encodeURIComponent(id ?? "");
   return <>
-    <Link className="back" to="/workspace/chat">Back to chat</Link>
+    <Link className="back" to="/workspace/chat">{tr("Back to chat")}</Link>
     <RecordView<Conversation> key={id} path={path}>{(thread) =>
       <ChatThread thread={thread} viewerId={viewerId} initialReference={state?.reference} path={path} />
     }</RecordView>
@@ -282,14 +283,14 @@ function ChatThread({ thread, viewerId, initialReference, path }: {
 
   return <>
     <h1>{thread.subject}</h1>
-    <p className="chat-scope muted">{thread.jobId ? `Job chat · ${thread.propertyName}` : "Property chat"}</p>
-    {loadError && <p className="error" role="alert">{loadError} {!denied &&
-      <button type="button" className="secondary" onClick={() => setRefresh((value) => value + 1)}>Try again</button>}
+    <p className="chat-scope muted">{thread.jobId ? `Job chat · ${thread.propertyName}` : tr("Property chat")}</p>
+    {loadError && <p className="error" role="alert">{labelFor(loadError)} {!denied &&
+      <button type="button" className="secondary" onClick={() => setRefresh((value) => value + 1)}>{tr("Try again")}</button>}
     </p>}
     {denied ? null : page ? <>
-      {page.hasEarlier && <button type="button" className="secondary" disabled={loadingEarlier} onClick={() => void earlier()}>Load earlier messages</button>}
+      {page.hasEarlier && <button type="button" className="secondary" disabled={loadingEarlier} onClick={() => void earlier()}>{tr("Load earlier messages")}</button>}
       {page.messages.length
-        ? <ol className="chat-messages" ref={list} aria-label="Messages" onScroll={(event) => {
+        ? <ol className="chat-messages" ref={list} aria-label={tr("Messages")} onScroll={(event) => {
           const target = event.currentTarget;
           atEnd.current = target.scrollHeight - target.clientHeight - target.scrollTop < 36;
         }}>{page.messages.map((message) => <li key={message.id} data-sequence={message.sequence}
@@ -299,17 +300,17 @@ function ChatThread({ thread, viewerId, initialReference, path }: {
           <p>{message.text}</p>
           {message.reference && <Link to={referencePath(message.reference)}>{message.reference.label}</Link>}
         </li>)}</ol>
-        : <p className="muted">Send the first message.</p>}
+        : <p className="muted">{tr("Send the first message.")}</p>}
       <form className="task-form chat-composer" onSubmit={(event) => void submit(event)}>
         {reference && <div className="chat-composer-reference">
           <Link to={referencePath(reference)}>{reference.label}</Link>
-          <button type="button" className="secondary" disabled={sending} onClick={() => setReference(undefined)}>Remove reference</button>
+          <button type="button" className="secondary" disabled={sending} onClick={() => setReference(undefined)}>{tr("Remove reference")}</button>
         </div>}
-        <label>Message<textarea rows={3} maxLength={4000} value={draft} disabled={sending}
+        <label>{tr("Message")}<textarea rows={3} maxLength={4000} value={draft} disabled={sending}
           onChange={(event) => setDraft(event.target.value)} /></label>
-        {sendError && <p className="error" role="alert">{sendError}</p>}
-        <button disabled={sending || !draft.trim()}>{sending ? "Sending…" : "Send message"}</button>
+        {sendError && <p className="error" role="alert">{labelFor(sendError)}</p>}
+        <button disabled={sending || !draft.trim()}>{sending ? tr("Sending…") : tr("Send message")}</button>
       </form>
-    </> : !loadError && <p role="status" className="muted">Loading messages…</p>}
+    </> : !loadError && <p role="status" className="muted">{tr("Loading messages…")}</p>}
   </>;
 }

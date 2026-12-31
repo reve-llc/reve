@@ -1,3 +1,4 @@
+import { tr, labelFor, locale } from "./i18n";
 import { type ServiceDirectory as Directory, serviceUnits, ChannelReceipt } from "./guest-service";
 import { useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -30,7 +31,7 @@ type Index = { cases: Case[]; categories: Record<string,string[]> };
 type Thread = {id: string; connectionId: string; unitId: string; guest: string; ambiguous: boolean};
 
 function money(value: number, currency: string) {
-  return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(value / 100);
+  return new Intl.NumberFormat(locale(), { style: "currency", currency }).format(value / 100);
 }
 
 function useCaseSave() {
@@ -54,10 +55,10 @@ function Intake({ directory, categories, thread }: { directory: Directory; categ
   const [selected, selectUnit] = useState(0);
   const units = serviceUnits(directory, "claim.read", params.get("mapping")).filter(u =>
     !thread || u.connectionId === thread.connectionId && u.unitId === thread.unitId);
-  if (thread?.ambiguous) return <p>Verify the conversation before opening a case.</p>;
-  if (!units.length) return <p>Confirm a unit and claim.read permission in <Link to="/workspace/properties/booking-accounts">Booking accounts</Link> first.</p>;
+  if (thread?.ambiguous) return <p>{tr("Verify the conversation before opening a case.")}</p>;
+  if (!units.length) return <p>{tr("Confirm a unit and claim.read permission in")} <Link to="/workspace/properties/booking-accounts">{tr("Booking accounts")}</Link> {tr("first.")}</p>;
   return <details open={!!thread || params.has("mapping")}>
-    <summary>Open a case{thread && " · " + thread.guest}</summary>
+    <summary>{tr("Open a case")}{thread && " · " + thread.guest}</summary>
     <form className="task-form" onSubmit={e => {
       e.preventDefault();
       const data = new FormData(e.currentTarget);
@@ -68,20 +69,20 @@ function Intake({ directory, categories, thread }: { directory: Directory; categ
         category: get("category"), severity: get("severity"), responsible: get("responsible"), note: get("summary") },
         k => navigate(cases + "/" + k.id));
     }}>
-      <label>Property, unit and account<select name="unit" value={selected} onChange={e => selectUnit(Number(e.target.value))}>{units.map((u, i) => <option key={i} value={i}>{u.name}</option>)}</select></label>
-      <label>Type<select value={kind} onChange={e => select(e.target.value)}>
-        <option value="guest">Guest complaint</option><option value="host">Host claim</option>
+      <label>{tr("Property, unit and account")}<select name="unit" value={selected} onChange={e => selectUnit(Number(e.target.value))}>{units.map((u, i) => <option key={i} value={i}>{u.name}</option>)}</select></label>
+      <label>{tr("Type")}<select value={kind} onChange={e => select(e.target.value)}>
+        <option value="guest">{tr("Guest complaint")}</option><option value="host">{tr("Host claim")}</option>
       </select></label>
-      <label>Category<select name="category" key={kind}>{categories[kind].map(c => <option key={c} value={c}>{serviceName(c)}</option>)}</select></label>
-      <label>Severity<select name="severity"><option>minor</option><option>major</option><option>critical</option></select></label>
-      <label>Responsible party<select name="responsible"><option>admin</option><option>guest</option><option>host</option><option>channel</option></select></label>
+      <label>{tr("Category")}<select name="category" key={kind}>{categories[kind].map(c => <option key={c} value={c}>{serviceName(c)}</option>)}</select></label>
+      <label>{tr("Severity")}<select name="severity"><option value="minor">{tr("minor")}</option><option value="major">{tr("major")}</option><option value="critical">{tr("critical")}</option></select></label>
+      <label>{tr("Responsible party")}<select name="responsible"><option value="admin">{tr("admin")}</option><option value="guest">{tr("guest")}</option><option value="host">{tr("host")}</option><option value="channel">{tr("channel")}</option></select></label>
       {kind === "guest" && units[selected]?.mappingId && <>
-        <label>Existing channel complaint ID, if received<input name="externalId" maxLength={160}/></label>
-        <label>Verified response deadline, if available<input type="datetime-local" name="deadline"/></label>
+        <label>{tr("Existing channel complaint ID, if received")}<input name="externalId" maxLength={160}/></label>
+        <label>{tr("Verified response deadline, if available")}<input type="datetime-local" name="deadline"/></label>
       </>}
-      <label>Summary<textarea name="summary" maxLength={4000} required/></label>
-      <button disabled={saving}>Save local case</button>
-      {error && <p className="error" role="alert">{error}</p>}
+      <label>{tr("Summary")}<textarea name="summary" maxLength={4000} required/></label>
+      <button disabled={saving}>{tr("Save local case")}</button>
+      {error && <p className="error" role="alert">{labelFor(error)}</p>}
     </form>
   </details>;
 }
@@ -91,20 +92,20 @@ function CaseIndex({ index }: { index: Index }) {
   const id = params.get("thread");
   const list = index.cases.filter(k => (!id || k.threadId === id) && (!params.has("mapping") || params.get("mapping") === k.mappingId));
   return <>
-    <h1>Guest complaints and host claims</h1>
-    <p>Use sample details for simulated accounts. To keep a conversation linked, open the case from the <Link to="/workspace/guest-inbox">guest inbox</Link>.</p>
-    {(id || params.has("mapping")) && <Link to={cases}>All cases</Link>}
+    <h1>{tr("Guest complaints and host claims")}</h1>
+    <p>{tr("Use sample details for simulated accounts. To keep a conversation linked, open the case from the")} <Link to="/workspace/guest-inbox">{tr("guest inbox")}</Link>.</p>
+    {(id || params.has("mapping")) && <Link to={cases}>{tr("All cases")}</Link>}
     <RecordView<Directory> path="/booking/accounts">{directory => id ?
       <RecordView<Thread> key={id} path={"/booking/guest-inbox/" + encodeURIComponent(id)}>{thread =>
         <Intake directory={directory} categories={index.categories} thread={thread}/>}</RecordView> :
       <Intake directory={directory} categories={index.categories}/>}</RecordView>
-    {!list.length && <p>No cases yet.</p>}
+    {!list.length && <p>{tr("No cases yet.")}</p>}
     <ul className="records">{list.map(k => <li key={k.id}>
       <Link to={cases + "/" + k.id}>
         <strong>{k.property} · {serviceName(k.category)}</strong>
-        <span>{k.production ? "Production" : "Simulator"} · {k.unit} · {k.channel} · {k.severity} · {serviceName(k.state)}</span>
+        <span>{k.production ? tr("Production") : tr("Simulator")} · {k.unit} · {k.channel} · {labelFor(k.severity)} · {serviceName(k.state)}</span>
         <span>{k.summary}</span>
-        {k.requested > 0 && <span>{money(k.requested, k.currency)} requested · Settlement {k.settlement}</span>}
+        {k.requested > 0 && <span>{money(k.requested, k.currency)} {tr("requested · Settlement")} {k.settlement}</span>}
       </Link>
     </li>)}</ul>
   </>;
@@ -131,28 +132,28 @@ function CaseDetail({ initial }: { initial: Detail }) {
   const deadline = k.state === "open" ? k.mappingId && !k.stayId ? undefined : k.submitUntil : k.state === "submitted" ? k.respondUntil :
     ["decided","disputed"].includes(k.state) ? k.disputeUntil : undefined;
   return <>
-    <Link className="back" to={cases}>All cases</Link>
+    <Link className="back" to={cases}>{tr("All cases")}</Link>
     <h1>{k.property} · {serviceName(k.category)}</h1>
-    <p>{k.unit} · {k.channel} · {k.kind === "host" ? "Host claim" : "Guest complaint"} · {k.severity}</p>
+    <p>{k.unit} · {k.channel} · {k.kind === "host" ? tr("Host claim") : tr("Guest complaint")} · {labelFor(k.severity)}</p>
     <p>{k.summary}</p>
-    {k.received && <p>Received channel complaint · {k.externalId}</p>}
-    <p>Admin {k.admin} · Responsible party {k.responsible}</p>
+    {k.received && <p>{tr("Received channel complaint ·")} {k.externalId}</p>}
+    <p>{tr("Admin")} {k.admin} {tr("· Responsible party")} {k.responsible}</p>
     <div className="page-actions">
-      {k.threadId && <Link to={"/workspace/guest-inbox/" + k.threadId}>Guest conversation</Link>}
-      {k.stayId && <Link to={"/workspace/bookings/" + k.stayId}>Stay earnings</Link>}
-      {k.stayId && <Link to={"/workspace/properties/" + k.propertyId + "/reservations#" + k.stayId}>Linked reservation</Link>}
-      <Link to={cases + "/" + k.id + "/records"}>Evidence, repairs and settlement</Link>
-      <Link to="/workspace/properties/booking-accounts">Booking accounts</Link>
+      {k.threadId && <Link to={"/workspace/guest-inbox/" + k.threadId}>{tr("Guest conversation")}</Link>}
+      {k.stayId && <Link to={"/workspace/bookings/" + k.stayId}>{tr("Stay earnings")}</Link>}
+      {k.stayId && <Link to={"/workspace/properties/" + k.propertyId + "/reservations#" + k.stayId}>{tr("Linked reservation")}</Link>}
+      <Link to={cases + "/" + k.id + "/records"}>{tr("Evidence, repairs and settlement")}</Link>
+      <Link to="/workspace/properties/booking-accounts">{tr("Booking accounts")}</Link>
     </div>
     <section>
-      <h2>{serviceName(k.state)} · {k.externalId || "Local case"}</h2>
-      <p>{serviceName(k.remedy)} · Requested {money(k.requested,k.currency)}
-        {k.approved !== null && " · Approved " + money(k.approved,k.currency)}</p>
-      {k.basis && <p>{deposit ? "Deposit arrangement" : "Alternative basis"} · {k.basis}</p>}
-      <p>Settlement {k.settlement}. {k.mappingId ? "Manual channel checks only." : k.production ? "Direct Reve · local decision." : "Simulated channel actions."} No payments are issued.</p>
-      {k.mappingId && <p>Listing {k.listing} · Room {k.room}. <a href={k.destination} target="_blank" rel="noreferrer">Check channel case</a></p>}
-      <p>{k.mappingId ? "Channel terms · deadlines in your time zone" : k.production ? "Direct Reve terms" : "Synthetic rules · " + k.ruleVersion}{deadline && " · " + (k.state === "open" ? "Submit" : k.state === "submitted" ? "Respond" : "Escalate") + " before " + scheduleDate(deadline)}</p>
-      {remote && !pending && <p role="status">Claim {remote} · {k.mappingId ? route.effective ? "Manual check" : route.reason : route.mode + " · " + (route.effective || route.reason)} {k.restriction}</p>}
+      <h2>{serviceName(k.state)} · {k.externalId || tr("Local case")}</h2>
+      <p>{serviceName(k.remedy)} {tr("· Requested")} {money(k.requested,k.currency)}
+        {k.approved !== null && " " + tr("· Approved") + " " + money(k.approved,k.currency)}</p>
+      {k.basis && <p>{deposit ? tr("Deposit arrangement") : tr("Alternative basis")} · {k.basis}</p>}
+      <p>{tr("Settlement")} {k.settlement}. {k.mappingId ? tr("Manual channel checks only.") : k.production ? tr("Direct Reve · local decision.") : tr("Simulated channel actions.")} {tr("No payments are issued.")}</p>
+      {k.mappingId && <p>{tr("Listing")} {k.listing} {tr("· Room")} {k.room}. <a href={k.destination} target="_blank" rel="noreferrer">{tr("Check channel case")}</a></p>}
+      <p>{k.mappingId ? tr("Channel terms · deadlines in your time zone") : k.production ? tr("Direct Reve terms") : tr("Synthetic rules ·") + " " + k.ruleVersion}{deadline && " · " + (k.state === "open" ? tr("Submit") : k.state === "submitted" ? tr("Respond") : tr("Escalate")) + " " + tr("before") + " " + scheduleDate(deadline)}</p>
+      {remote && !pending && <p role="status">{tr("Claim")} {remote} · {k.mappingId ? route.effective ? tr("Manual check") : route.reason : labelFor(route.mode) + " · " + (route.effective || route.reason)} {k.restriction}</p>}
       {pending ? <>
         <p>{pending.operation} · {serviceName(pending.outcome)} · {pending.request.note}</p>
         {k.mappingId ? <form className="task-form" onSubmit={e => {
@@ -161,18 +162,18 @@ function CaseDetail({ initial }: { initial: Detail }) {
           void submit({...data, action:"decide",proposalId:pending.id,deadline:data.deadline ? new Date(String(data.deadline)).toISOString() : undefined});
         }}>
           {route.effective && !k.receiptRestriction ? <>
-            {k.restriction ? <p role="status">Do not take a new action. Record a receipt only if the channel already accepted this action.</p> :
-              <p>Check the original case before acting manually. Record the result once verified.</p>}
+            {k.restriction ? <p role="status">{tr("Do not take a new action. Record a receipt only if the channel already accepted this action.")}</p> :
+              <p>{tr("Check the original case before acting manually. Record the result once verified.")}</p>}
             <ChannelReceipt/>
-            {remote === "submit" && <label>Verified response deadline, if available<input type="datetime-local" name="deadline"/></label>}
-            <button disabled={saving}>Record channel receipt</button>
+            {remote === "submit" && <label>{tr("Verified response deadline, if available")}<input type="datetime-local" name="deadline"/></label>}
+            <button disabled={saving}>{tr("Record channel receipt")}</button>
           </> : <p role="status">{route.reason} {k.receiptRestriction}</p>}
-          <button disabled={saving} type="button" className="secondary" onClick={() => submit({action:"decline",proposalId:pending.id})}>Discard unsent action</button>
+          <button disabled={saving} type="button" className="secondary" onClick={() => submit({action:"decline",proposalId:pending.id})}>{tr("Discard unsent action")}</button>
         </form> : <div className="work-actions">
           {pending.outcome === "pending" ?
-            <button disabled={saving} onClick={() => submit({ action: "reconcile", proposalId: pending.id })}>Check receipt</button> : <>
-              <button disabled={saving} onClick={() => submit({ action: pending.outcome === "manual" ? "decide" : "approve", proposalId: pending.id })}>Confirm action</button>
-              <button className="secondary" disabled={saving} onClick={() => submit({ action: "decline", proposalId: pending.id })}>Discard</button>
+            <button disabled={saving} onClick={() => submit({ action: "reconcile", proposalId: pending.id })}>{tr("Check receipt")}</button> : <>
+              <button disabled={saving} onClick={() => submit({ action: pending.outcome === "manual" ? "decide" : "approve", proposalId: pending.id })}>{tr("Confirm action")}</button>
+              <button className="secondary" disabled={saving} onClick={() => submit({ action: "decline", proposalId: pending.id })}>{tr("Discard")}</button>
             </>}
         </div>}
       </> : k.state !== "resolved" && <form className="task-form" key={k.revision} onSubmit={e => {
@@ -185,60 +186,60 @@ function CaseDetail({ initial }: { initial: Detail }) {
           ...(action === "prepare" ? { remedy: val("remedy"), currency: val("currency"), basis: val("basis"), stayId: val("stayId") } : {}),
           ...(action === "prepare" || financial ? { amount: Number(val("amount")) } : {}) });
       }}>
-        <label>Next step<select value={action} onChange={e => choose(e.target.value)}>
-          <option value="manual">Record manual follow-up</option>
-          {(k.state === "open" || k.received && k.state === "submitted") && <option value="prepare">Prepare remedy or link stay</option>}
-          <option value="evidence">Link evidence or worker claim</option>
-          {remote && (!k.mappingId || route.effective && !k.restriction) && <option value={remote}>Propose {remote === "submit" ? "submission" : remote === "respond" ? "response" : "escalation"}</option>}
-          {["submitted","escalated"].includes(k.state) && (!k.mappingId || k.routes["claim.status"].effective) && <option value="decision">Record provider decision</option>}
-          {k.state === "decided" && <option value="dispute">Dispute decision</option>}
-          <option value="resolve">Record final local outcome</option>
+        <label>{tr("Next step")}<select value={action} onChange={e => choose(e.target.value)}>
+          <option value="manual">{tr("Record manual follow-up")}</option>
+          {(k.state === "open" || k.received && k.state === "submitted") && <option value="prepare">{tr("Prepare remedy or link stay")}</option>}
+          <option value="evidence">{tr("Link evidence or worker claim")}</option>
+          {remote && (!k.mappingId || route.effective && !k.restriction) && <option value={remote}>{tr("Propose")} {remote === "submit" ? tr("submission") : remote === "respond" ? tr("response") : tr("escalation")}</option>}
+          {["submitted","escalated"].includes(k.state) && (!k.mappingId || k.routes["claim.status"].effective) && <option value="decision">{tr("Record provider decision")}</option>}
+          {k.state === "decided" && <option value="dispute">{tr("Dispute decision")}</option>}
+          <option value="resolve">{tr("Record final local outcome")}</option>
         </select></label>
         {action === "prepare" && <>
-          {k.mappingId && !k.received && !deposit && <label>Verified submission deadline<input name="deadline" type="datetime-local" step="1" required/></label>}
-          {k.production && !k.mappingId && <p>Link the Direct stay for any refund or recovery.</p>}
-          <label>Stay<select name="stayId" required={!!k.mappingId} value={stay} onChange={e => selectStay(e.target.value)}>
-            <option value="">No stay</option>
-            {k.stays.map(s => <option key={s.id} value={s.id}>{s.name} · {s.arrival} · {s.state}</option>)}
+          {k.mappingId && !k.received && !deposit && <label>{tr("Verified submission deadline")}<input name="deadline" type="datetime-local" step="1" required/></label>}
+          {k.production && !k.mappingId && <p>{tr("Link the Direct stay for any refund or recovery.")}</p>}
+          <label>{tr("Stay")}<select name="stayId" required={!!k.mappingId} value={stay} onChange={e => selectStay(e.target.value)}>
+            <option value="">{tr("No stay")}</option>
+            {k.stays.map(s => <option key={s.id} value={s.id}>{s.name} · {s.arrival} · {labelFor(s.state)}</option>)}
           </select></label>
           {deposit && k.mappingId && stay && (damage ? <>
-            <p>{damage.arrangement} · Limit {money(damage.limitMinor,damage.currency)} · Checkout {scheduleDate(damage.checkout)}</p>
-            <p>{damage.filing ? "Filing rights verified" : "Filing unavailable"}</p>
-            <label>Verified filing deadline<input name="deadline" readOnly value={damage.deadline}/></label>
-          </> : <p role="alert">No verified deposit terms for this reservation. Check the arrangement and deadline with the owner in Vrbo.</p>)}
-          <label>{k.mappingId ? "Eligibility and verified terms" : deposit ? "Document the eligible deposit arrangement and limit" : "Document an alternative basis if needed"}<textarea name="basis" required={!!k.mappingId} defaultValue={k.basis} maxLength={4000}/></label>
-          <label>Remedy<select name="remedy" defaultValue={k.remedy}><option value="service">Service only</option>
-            {k.kind === "guest" ? <><option value="partial_refund">Partial refund</option><option value="full_refund">Full refund</option></> :
-              <option value="recovery">Recovery</option>}</select></label>
-          <label>Currency<select name="currency" defaultValue={k.currency}><option>USD</option><option>DOP</option></select></label>
+            <p>{damage.arrangement} {tr("· Limit")} {money(damage.limitMinor,damage.currency)} {tr("· Checkout")} {scheduleDate(damage.checkout)}</p>
+            <p>{damage.filing ? tr("Filing rights verified") : tr("Filing unavailable")}</p>
+            <label>{tr("Verified filing deadline")}<input name="deadline" readOnly value={damage.deadline}/></label>
+          </> : <p role="alert">{tr("No verified deposit terms for this reservation. Check the arrangement and deadline with the owner in Vrbo.")}</p>)}
+          <label>{k.mappingId ? tr("Eligibility and verified terms") : deposit ? tr("Document the eligible deposit arrangement and limit") : tr("Document an alternative basis if needed")}<textarea name="basis" required={!!k.mappingId} defaultValue={k.basis} maxLength={4000}/></label>
+          <label>{tr("Remedy")}<select name="remedy" defaultValue={k.remedy}><option value="service">{tr("Service only")}</option>
+            {k.kind === "guest" ? <><option value="partial_refund">{tr("Partial refund")}</option><option value="full_refund">{tr("Full refund")}</option></> :
+              <option value="recovery">{tr("Recovery")}</option>}</select></label>
+          <label>{tr("Currency")}<select name="currency" defaultValue={k.currency}><option>USD</option><option>DOP</option></select></label>
         </>}
-        {action === "evidence" && <label>Internal reference<select name="evidence" required>
-          <option value="">Select a property record</option>
-          {k.photos.map(p => <option key={p.id} value={"inspectionEvent/" + p.id}>Inspection · {p.name} · {scheduleDate(p.at)}</option>)}
-          {k.claims.map(c => <option key={c.id} value={"workerClaimId/" + c.id}>Worker claim · {c.name} · {scheduleDate(c.at)}</option>)}
+        {action === "evidence" && <label>{tr("Internal reference")}<select name="evidence" required>
+          <option value="">{tr("Select a property record")}</option>
+          {k.photos.map(p => <option key={p.id} value={"inspectionEvent/" + p.id}>{tr("Inspection ·")} {p.name} · {scheduleDate(p.at)}</option>)}
+          {k.claims.map(c => <option key={c.id} value={"workerClaimId/" + c.id}>{tr("Worker claim ·")} {c.name} · {scheduleDate(c.at)}</option>)}
         </select></label>}
         {action === "decision" && k.mappingId && <>
           <ChannelReceipt/>
-          <label>Verified escalation deadline, if available<input type="datetime-local" name="deadline"/></label>
+          <label>{tr("Verified escalation deadline, if available")}<input type="datetime-local" name="deadline"/></label>
         </>}
-        {(action === "prepare" || financial) && <label>{financial ? "Approved" : "Requested"} amount in cents
+        {(action === "prepare" || financial) && <label>{financial ? tr("Approved") : tr("Requested")} {tr("amount in cents")}
           <input key={action} name="amount" type="number" step={1} min={0} max={missingStay ? 0 : financial ? k.requested : 999999999999}
             required defaultValue={financial ? k.approved ?? 0 : k.requested}/></label>}
-        <label>{action === remote ? k.mappingId ? "Statement for manual review" : "Simulated provider statement" : "Internal note"}
+        <label>{action === remote ? k.mappingId ? tr("Statement for manual review") : tr("Simulated provider statement") : tr("Internal note")}
           <textarea key={action} name="note" maxLength={4000} required={!["prepare","evidence"].includes(action)}/></label>
-        <button disabled={saving || action === "prepare" && deposit && !!k.mappingId && !damage?.filing}>{action === remote ? k.mappingId ? "Prepare manual action" : "Propose simulated action" : "Save case update"}</button>
+        <button disabled={saving || action === "prepare" && deposit && !!k.mappingId && !damage?.filing}>{action === remote ? k.mappingId ? tr("Prepare manual action") : tr("Propose simulated action") : tr("Save case update")}</button>
       </form>}
-      {error && <p className="error" role="alert">{error}</p>}
+      {error && <p className="error" role="alert">{labelFor(error)}</p>}
     </section>
-    <section><h2>Case history</h2>
+    <section><h2>{tr("Case history")}</h2>
       {k.history.map(e => <article key={e.revision}>
         <strong>{serviceName(e.action)} · {serviceName(e.outcome)}</strong>
-        <p>{e.actor} · {scheduleDate(e.at)} · Revision {e.revision}</p>
+        <p>{e.actor} · {scheduleDate(e.at)} {tr("· Revision")} {e.revision}</p>
         {e.amount != null && <p>{money(e.amount,e.currency || k.currency)}</p>}
-        {e.receipt && <p>Receipt · {e.receipt}</p>}{e.deadline && <p>Deadline · {scheduleDate(e.deadline)}</p>}
+        {e.receipt && <p>{tr("Receipt ·")} {e.receipt}</p>}{e.deadline && <p>{tr("Deadline ·")} {scheduleDate(e.deadline)}</p>}
         {e.note && <p>{e.note}</p>}{e.reason && <p>{e.reason}</p>}
-        {e.inspectionEvent && <a href={api.media("/api/v1" + endpoint + "/" + k.id + "/photos/" + e.inspectionEvent)} target="_blank" rel="noreferrer">Inspection photo</a>}
-        {e.workerClaimId && <p>Worker claim · {e.workerClaimId}</p>}
+        {e.inspectionEvent && <a href={api.media("/api/v1" + endpoint + "/" + k.id + "/photos/" + e.inspectionEvent)} target="_blank" rel="noreferrer">{tr("Inspection photo")}</a>}
+        {e.workerClaimId && <p>{tr("Worker claim ·")} {e.workerClaimId}</p>}
       </article>)}
     </section>
   </>;

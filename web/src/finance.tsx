@@ -1,3 +1,4 @@
+import { tr, labelFor, locale } from "./i18n";
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import { useApi, operationFor } from "./api";
 import { Link, useLocation } from "react-router-dom";
@@ -172,7 +173,7 @@ type Command = {
 };
 type Send = (command: Command) => void;
 const money = (n: number, c: string) =>
-  (n / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + c;
+  (n / 100).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + c;
 const minor = (v: string) => Math.round(Number(v) * 100);
 const unique = (values: string[]) => [...new Set(values)];
 const sum = <T,>(rows: T[], get: (r: T) => number) => rows.reduce((s, x) => s + get(x), 0);
@@ -183,7 +184,7 @@ function selector(book: Book, value?: string, change?: (v: string) => void) {
   return (
     <select
       name="property"
-      aria-label="Property and owner"
+      aria-label={tr("Property and owner")}
       required
       value={value}
       onChange={(e) => change?.(e.target.value)}
@@ -298,20 +299,20 @@ function Allocation({ book, t, send }: { book: Book; t: Item; send: Send }) {
     result.every((r, i) => r.contract && r.cost > 0 && parts[i].category && parts[i].evidence.trim()) &&
     (percent ? sum(parts, (p) => p.percent) === 10000 : sum(parts, (p) => p.amount) === Math.abs(t.amount));
   return (
-    <section className="calc" aria-label="Selected transaction">
+    <section className="calc" aria-label={tr("Selected transaction")}>
       <h2>{t.counterparty}</h2>
       <p>
         {t.account} · {t.booked} · {t.reference}
       </p>
       <div className="frow">
         <span>
-          {t.historical ? "Historical" : "Statement"} · {t.kind}
+          {t.historical ? tr("Historical") : tr("Statement")} · {labelFor(t.kind)}
         </span>
         <strong>{money(t.amount, t.currency)}</strong>
       </div>
       {t.deduction > 0 && (
         <p>
-          Gross {money(t.amount + t.deduction, t.currency)} less {money(t.deduction, t.currency)} deductions
+          {tr("Gross")} {money(t.amount + t.deduction, t.currency)} {tr("less")} {money(t.deduction, t.currency)} {tr("deductions")}
         </p>
       )}
       {t.posted && !edit ? (
@@ -324,7 +325,7 @@ function Allocation({ book, t, send }: { book: Book; t: Item; send: Send }) {
               </p>
             ))}
           <button className="secondary" onClick={() => editing(true)}>
-            Correct allocation
+            {tr("Correct allocation")}
           </button>
         </>
       ) : (
@@ -344,11 +345,11 @@ function Allocation({ book, t, send }: { book: Book; t: Item; send: Send }) {
                 ])
               }
             >
-              Use {e.status} · {e.description}
+              {tr("Use")} {labelFor(e.status)} · {e.description}
             </button>
           ))}
           <div className="frow">
-            <h3>Property allocations</h3>
+            <h3>{tr("Property allocations")}</h3>
             <button
               className="secondary"
               onClick={() => {
@@ -366,7 +367,7 @@ function Allocation({ book, t, send }: { book: Book; t: Item; send: Send }) {
                 set(converted);
               }}
             >
-              Use {percent ? "amounts" : "percentages"}
+              {tr("Use")} {percent ? tr("amounts") : tr("percentages")}
             </button>
           </div>
           {parts.map((p, i) => {
@@ -380,13 +381,13 @@ function Allocation({ book, t, send }: { book: Book; t: Item; send: Send }) {
                   })}
                   {parts.length > 1 && (
                     <button className="secondary" onClick={() => set(parts.filter((_, n) => n !== i))}>
-                      Remove
+                      {tr("Remove")}
                     </button>
                   )}
                 </div>
                 <div className="fields">
                   <label>
-                    {percent ? "Share %" : t.currency}
+                    {percent ? tr("Share %") : t.currency}
                     <input
                       type="number"
                       min="0"
@@ -401,14 +402,14 @@ function Allocation({ book, t, send }: { book: Book; t: Item; send: Send }) {
                     />
                   </label>
                   <label>
-                    Category
+                    {tr("Category")}
                     <input value={p.category} onChange={(e) => update(i, { category: e.target.value })} />
                   </label>
                   <label>
-                    Evidence
+                    {tr("Evidence")}
                     <input
                       value={p.evidence}
-                      placeholder="Receipt ID"
+                      placeholder={tr("Receipt ID")}
                       onChange={(e) => update(i, { evidence: e.target.value })}
                     />
                   </label>
@@ -416,24 +417,24 @@ function Allocation({ book, t, send }: { book: Book; t: Item; send: Send }) {
                 {r.contract ? (
                   <>
                     <p>
-                      Terms from {r.contract.effective} · {r.rate / 100}% fee
+                      {tr("Terms from")} {r.contract.effective} · {r.rate / 100}{tr("% fee")}
                     </p>
                     <div className="frow">
                       <span>
-                        {money(r.cost, t.currency)} · fee {money(r.fee, t.currency)}
+                        {money(r.cost, t.currency)} {tr("· fee")} {money(r.fee, t.currency)}
                       </span>
                       <b>{money(r.delta, t.currency)}</b>
                     </div>
                   </>
                 ) : (
-                  <p className="error">Confirm an effective agreement first.</p>
+                  <p className="error">{tr("Confirm an effective agreement first.")}</p>
                 )}
               </div>
             );
           })}
           <div className="actions">
             <button className="secondary" onClick={() => set([...parts, blank()])}>
-              Add allocation
+              {tr("Add allocation")}
             </button>
             <button
               className="secondary"
@@ -450,12 +451,12 @@ function Allocation({ book, t, send }: { book: Book; t: Item; send: Send }) {
                 })
               }
             >
-              Create rule
+              {tr("Create rule")}
             </button>
           </div>
           {edit && (
             <label>
-              Correction reason
+              {tr("Correction reason")}
               <input value={note} onChange={(e) => setNote(e.target.value)} />
             </label>
           )}
@@ -464,11 +465,11 @@ function Allocation({ book, t, send }: { book: Book; t: Item; send: Send }) {
               disabled={!ok || (edit && !note)}
               onClick={() => send({ action: edit ? "correct" : "post", id: t.id, parts, note })}
             >
-              {edit ? "Reverse and replace" : "Confirm and post"}
+              {edit ? tr("Reverse and replace") : tr("Confirm and post")}
             </button>
             {!edit && (
               <button className="secondary" onClick={() => send({ action: "evidence", id: t.id })}>
-                Flag missing evidence
+                {tr("Flag missing evidence")}
               </button>
             )}
           </div>
@@ -510,34 +511,34 @@ export function Reconciliation({
   return (
     <>
       <div className="filters">
-        <select aria-label="Account" value={account} onChange={(e) => bank(e.target.value)}>
-          <option value="">All accounts</option>
+        <select aria-label={tr("Account")} value={account} onChange={(e) => bank(e.target.value)}>
+          <option value="">{tr("All accounts")}</option>
           {unique(book.items.map((t) => t.account)).map((a) => (
             <option key={a}>{a}</option>
           ))}
         </select>
-        <select aria-label="Property" value={property} onChange={(e) => setProperty(e.target.value)}>
-          <option value="">All properties</option>
+        <select aria-label={tr("Property")} value={property} onChange={(e) => setProperty(e.target.value)}>
+          <option value="">{tr("All properties")}</option>
           {book.properties.map((p) => (
             <option value={p.id} key={pair(p)}>
               {p.name}
             </option>
           ))}
         </select>
-        <select aria-label="Currency" value={currency} onChange={(e) => setCurrency(e.target.value)}>
-          <option value="">All currencies</option>
+        <select aria-label={tr("Currency")} value={currency} onChange={(e) => setCurrency(e.target.value)}>
+          <option value="">{tr("All currencies")}</option>
           {unique(book.items.map((t) => t.currency)).map((c) => (
             <option key={c}>{c}</option>
           ))}
         </select>
         <label>
-          Month
+          {tr("Month")}
           <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
         </label>
       </div>
       <p className="summary">
-        {items.length} transactions · {automatic} automatic ·{" "}
-        <b>{items.filter((t) => !t.posted).length} need review</b>
+        {items.length} {tr("transactions ·")} {automatic} {tr("automatic ·")}{" "}
+        <b>{items.filter((t) => !t.posted).length} {tr("need review")}</b>
       </p>
       <div className="review">
         <section>
@@ -577,7 +578,7 @@ export function Reconciliation({
                 </span>
               </button>
             ))}
-            {!visible.length && <p>No transactions in this view.</p>}
+            {!visible.length && <p>{tr("No transactions in this view.")}</p>}
           </div>
         </section>
         {current && <Allocation book={book} send={send} t={current} key={current.id + current.posted} />}
@@ -605,13 +606,13 @@ export function Statement({ book, send }: { book: Book; send: Send }) {
     <>
       <div className="filters">
         <input
-          aria-label="Statement month"
+          aria-label={tr("Statement month")}
           type="month"
           value={month}
           onChange={(e) => select(e.target.value)}
         />
-        <select aria-label="Statement property" value={property} onChange={(e) => choose(e.target.value)}>
-          <option value="">All properties</option>
+        <select aria-label={tr("Statement property")} value={property} onChange={(e) => choose(e.target.value)}>
+          <option value="">{tr("All properties")}</option>
           {book.properties.map((p) => (
             <option value={p.id} key={pair(p)}>
               {p.name}
@@ -647,36 +648,36 @@ export function Statement({ book, send }: { book: Book; send: Send }) {
         );
         return (
           <section key={c}>
-            <h2>Available · {money(balance - due, c)}</h2>
+            <h2>{tr("Available ·")} {money(balance - due, c)}</h2>
             <p>
-              {subtotal("opening") !== 0 && <>Opening balance {money(subtotal("opening"), c)} · </>}
+              {subtotal("opening") !== 0 && <>{tr("Opening balance")} {money(subtotal("opening"), c)} · </>}
               {subtotal("contribution", "distribution") !== 0 && (
-                <>Owner transfers {money(subtotal("contribution", "distribution"), c)} · </>
+                <>{tr("Owner transfers")} {money(subtotal("contribution", "distribution"), c)} · </>
               )}
-              {subtotal("refund") !== 0 && <>Refunds {money(subtotal("refund"), c)} · </>}
-              Income after deductions {money(subtotal("income", "booking"), c)} · Expenses{" "}
-              {money(subtotal("expense", "reimbursement"), c)} · Fees{" "}
+              {subtotal("refund") !== 0 && <>{tr("Refunds")} {money(subtotal("refund"), c)} · </>}
+              {tr("Income after deductions")} {money(subtotal("income", "booking"), c)} {tr("· Expenses")}{" "}
+              {money(subtotal("expense", "reimbursement"), c)} {tr("· Fees")}{" "}
               {money(
                 sum(entries, (e) => e.fee),
                 c,
               )}{" "}
-              · Outstanding today {money(due, c)}
+              {tr("· Outstanding today")} {money(due, c)}
             </p>
             {entries.map((e) => (
               <details key={e.id} id={"entry-" + e.id}>
                 <summary>
-                  {e.booked} · {e.name} · {e.booking_stay_id && "Simulated · "}{e.category} · {money(e.owner_delta, c)}
+                  {e.booked} · {e.name} · {e.booking_stay_id && tr("Simulated ·") + " "}{e.category} · {money(e.owner_delta, c)}
                 </summary>
                 <p>
-                  {e.booking_stay_id && <Link to={"/workspace/bookings/" + e.booking_stay_id}>View reservation</Link>}{" "}
-                  {e.reversal_of ? "Reversal · " : ""}
+                  {e.booking_stay_id && <Link to={"/workspace/bookings/" + e.booking_stay_id}>{tr("View reservation")}</Link>}{" "}
+                  {e.reversal_of ? tr("Reversal ·") + " " : ""}
                   {e.reference} · {e.evidence}
                 </p>
                 <p>
-                  Bank {money(e.bank, c)} · Fee {e.rate / 100}% · {money(e.fee, c)}
+                  {tr("Bank")} {money(e.bank, c)} {tr("· Fee")} {e.rate / 100}% · {money(e.fee, c)}
                 </p>
                 <p>
-                  Agreement {e.agreement} · {book.terms.find((a) => a.id === e.agreement)?.terms.support}
+                  {tr("Agreement")} {e.agreement} · {book.terms.find((a) => a.id === e.agreement)?.terms.support}
                 </p>
                 {e.discussion.map((d, i) => (
                   <p key={i}>{d}</p>
@@ -693,17 +694,17 @@ export function Statement({ book, send }: { book: Book; send: Send }) {
                   }}
                 >
                   <label>
-                    Ask about this charge
+                    {tr("Ask about this charge")}
                     <input required name="note" />
                   </label>
-                  <button>Send message</button>
+                  <button>{tr("Send message")}</button>
                 </form>
               </details>
             ))}
           </section>
         );
       })}
-      {!rows.length && <p>No entries for this period.</p>}
+      {!rows.length && <p>{tr("No entries for this period.")}</p>}
     </>
   );
 }
@@ -781,7 +782,7 @@ function EntryForm({ section, book, send }: { section: string; book: Book; send:
   function input(label: string, name: string, type = "text", required = true) {
     return (
       <label>
-        {label}
+        {labelFor(label)}
         <input
           type={type}
           required={required}
@@ -796,22 +797,22 @@ function EntryForm({ section, book, send }: { section: string; book: Book; send:
     <details>
       <summary>
         {terms
-          ? "Propose agreement"
+          ? tr("Propose agreement")
           : upload
-            ? "Register a source"
+            ? tr("Register a source")
             : bill
-              ? "Add invoice"
+              ? tr("Add invoice")
               : rule
-                ? "Configure workflow"
-                : "Record transaction"}
+                ? tr("Configure workflow")
+                : tr("Record transaction")}
       </summary>
       <form onSubmit={submit}>
-        {(terms || upload || rule || bill) && <label>Property and owner{selector(book)}</label>}
+        {(terms || upload || rule || bill) && <label>{tr("Property and owner")}{selector(book)}</label>}
         {!terms && input("Account", "account")}
         {rule && (
           <>
             <label>
-              Workflow
+              {tr("Workflow")}
               <select value={workflow} onChange={(e) => set(e.target.value)}>
                 {["bank", "expenses", "payments", "markups", "statements", "accounting"].map((x) => (
                   <option key={x}>{x}</option>
@@ -819,7 +820,7 @@ function EntryForm({ section, book, send }: { section: string; book: Book; send:
               </select>
             </label>
             <label>
-              Mode
+              {tr("Mode")}
               <select name="mode">
                 {["manual", "observe", "assisted", "automatic"].map((x) => (
                   <option key={x}>{x}</option>
@@ -845,17 +846,16 @@ function EntryForm({ section, book, send }: { section: string; book: Book; send:
                 {input("Excluded categories, separated by commas", "exclude", "text", false)}
                 {input("Supporting communication", "support")}
                 <label>
-                  <input type="checkbox" name="endTerms" /> Terminate from this date
+                  <input type="checkbox" name="endTerms" /> {tr("Terminate from this date")}
                 </label>
               </>
             ) : upload ? (
               <>
                 <label>
-                  <input type="checkbox" name="live" /> Live bank statement · apply enabled matching rules
-                  after review
+                  <input type="checkbox" name="live" /> {tr("Live bank statement · apply enabled matching rules after review")}
                 </label>
                 <label>
-                  Statement, document or conversation
+                  {tr("Statement, document or conversation")}
                   <input
                     type="file"
                     required
@@ -886,7 +886,7 @@ function EntryForm({ section, book, send }: { section: string; book: Book; send:
                     {!bill && (
                       <>
                         <label>
-                          Kind
+                          {tr("Kind")}
                           <select name="kind">
                             {[
                               "expense",
@@ -914,7 +914,7 @@ function EntryForm({ section, book, send }: { section: string; book: Book; send:
           </>
         )}
         <button>
-          {upload ? "Preview file" : terms ? "Send for confirmation" : rule ? "Save version" : "Save"}
+          {upload ? tr("Preview file") : terms ? tr("Send for confirmation") : rule ? tr("Save version") : tr("Save")}
         </button>
       </form>
     </details>
@@ -933,7 +933,7 @@ function Closing({ book, send }: { book: Book; send: Send }) {
   );
   return (
     <details>
-      <summary>Verify balance and publish statements</summary>
+      <summary>{tr("Verify balance and publish statements")}</summary>
       <form
         onSubmit={(ev) => {
           ev.preventDefault();
@@ -948,16 +948,16 @@ function Closing({ book, send }: { book: Book; send: Send }) {
         }}
       >
         <label>
-          Account
+          {tr("Account")}
           <select value={account} required onChange={(e) => pick(e.target.value)}>
-            <option value="">Choose account</option>
+            <option value="">{tr("Choose account")}</option>
             {unique(book.items.map((t) => t.account)).map((x) => (
               <option key={x}>{x}</option>
             ))}
           </select>
         </label>
         <label>
-          Currency
+          {tr("Currency")}
           <select value={currency} onChange={(e) => choose(e.target.value)}>
             {unique(["DOP", ...book.items.map((t) => t.currency)]).map((x) => (
               <option key={x}>{x}</option>
@@ -965,24 +965,24 @@ function Closing({ book, send }: { book: Book; send: Send }) {
           </select>
         </label>
         <label>
-          Close through
+          {tr("Close through")}
           <input type="date" value={date} required onChange={(e) => through(e.target.value)} />
         </label>
         <label>
-          Statement balance
+          {tr("Statement balance")}
           <input required type="number" step=".01" name="balance" />
         </label>
         <label>
-          Statement reference
+          {tr("Statement reference")}
           <input required name="note" />
         </label>
         <p>
-          Reconstructed balance{" "}
+          {tr("Reconstructed balance")}{" "}
           {money(sum(posted, (t) => t.amount) + sum(pending, (t) => t.amount), currency)} · {pending.length}{" "}
-          unposted in your queue
+          {tr("unposted in your queue")}
         </p>
-        <p>Closing locks all entries through this date. Record later adjustments in an open period.</p>
-        <button disabled={!rows.length || pending.length > 0}>Verify and publish</button>
+        <p>{tr("Closing locks all entries through this date. Record later adjustments in an open period.")}</p>
+        <button disabled={!rows.length || pending.length > 0}>{tr("Verify and publish")}</button>
       </form>
     </details>
   );
@@ -1005,7 +1005,7 @@ function Settlement({ book, send }: { book: Book; send: Send }) {
   if (!eligible.length || !debit.length) return null;
   return (
     <details>
-      <summary>Match external payments to invoices</summary>
+      <summary>{tr("Match external payments to invoices")}</summary>
       <form
         onSubmit={(ev) => {
           ev.preventDefault();
@@ -1018,17 +1018,16 @@ function Settlement({ book, send }: { book: Book; send: Send }) {
         }}
       >
         <p>
-          Select one supplier, account and currency. This records payment outside Reve and posts all selected
-          items in the order shown.
+          {tr("Select one supplier, account and currency. This records payment outside Reve and posts all selected items in the order shown.")}
         </p>
-        <h3>Bank debits</h3>
+        <h3>{tr("Bank debits")}</h3>
         {debit.map((t) => (
           <label key={t.id}>
             <input type="checkbox" checked={ids.includes(t.id)} onChange={() => pick(toggle(ids, t.id))} />{" "}
             {t.reference} · {t.counterparty} · {money(t.amount, t.currency)}
           </label>
         ))}
-        <h3>Invoices</h3>
+        <h3>{tr("Invoices")}</h3>
         {eligible.map((b) => (
           <label key={b.id}>
             <input
@@ -1039,13 +1038,13 @@ function Settlement({ book, send }: { book: Book; send: Send }) {
             {b.invoice} · {b.supplier} · {money(b.cost, b.currency)}
           </label>
         ))}
-        {currencies.length === 1 && <p>Difference {money(difference, currencies[0])}</p>}
+        {currencies.length === 1 && <p>{tr("Difference")} {money(difference, currencies[0])}</p>}
         <label>
-          External payment evidence
+          {tr("External payment evidence")}
           <input required name="note" />
         </label>
         <button disabled={currencies.length !== 1 || difference !== 0 || !invoices.length}>
-          Record settlement and post
+          {tr("Record settlement and post")}
         </button>
       </form>
     </details>
@@ -1091,7 +1090,7 @@ function SourceApproval({ source, book, send }: { source: Book["sources"][number
           const name = id === "external" ? "External participant" : members.find((m) => m.id === id)?.name;
           return (
             <p key={author}>
-              {author} · {name ?? id ?? "Unmapped"}
+              {author} · {name ?? id ?? tr("Unmapped")}
             </p>
           );
         })}
@@ -1117,20 +1116,19 @@ function SourceApproval({ source, book, send }: { source: Book["sources"][number
     >
       {groups.length > 0 && (
         <>
-          <h3>Historical allocations</h3>
+          <h3>{tr("Historical allocations")}</h3>
           <p>
-            Approval posts every new row in each mapped group using its dated agreement. Leave split payments
-            and uncertain groups for review.
+            {tr("Approval posts every new row in each mapped group using its dated agreement. Leave split payments and uncertain groups for review.")}
           </p>
           {groups.map((row, i) => (
             <fieldset key={i}>
               <legend>
-                {row.counterparty} · {row.kind}
+                {row.counterparty} · {labelFor(row.kind)}
               </legend>
               <label>
-                Property and owner
+                {tr("Property and owner")}
                 <select name={"map" + i} defaultValue="">
-                  <option value="">Review individually</option>
+                  <option value="">{tr("Review individually")}</option>
                   {book.properties.map((p) => (
                     <option key={pair(p)} value={pair(p)}>
                       {p.name} · {p.owner_name}
@@ -1139,29 +1137,29 @@ function SourceApproval({ source, book, send }: { source: Book["sources"][number
                 </select>
               </label>
               <label>
-                Category
+                {tr("Category")}
                 <input name={"category" + i} defaultValue={row.kind} />
               </label>
             </fieldset>
           ))}
         </>
       )}
-      {authors.length > 0 && <p>Confirm each author for this property. The archive stays private.</p>}
+      {authors.length > 0 && <p>{tr("Confirm each author for this property. The archive stays private.")}</p>}
       {authors.map((author, i) => (
         <label key={author}>
           {author}
           <select name={"person" + i} required defaultValue="">
-            <option value="">Identify participant</option>
-            <option value="external">External participant</option>
+            <option value="">{tr("Identify participant")}</option>
+            <option value="external">{tr("External participant")}</option>
             {members.map((m) => (
               <option value={m.id} key={m.id}>
-                {m.name} · {m.role === "manager" ? "Admin" : m.role}
+                {m.name} · {m.role === "manager" ? tr("Admin") : labelFor(m.role)}
               </option>
             ))}
           </select>
         </label>
       ))}
-      <button>{source.historical ? "Approve historical source" : "Approve live matching"}</button>
+      <button>{source.historical ? tr("Approve historical source") : tr("Approve live matching")}</button>
     </form>
   );
 }
@@ -1178,11 +1176,11 @@ function PropertyTimeline({ events }: { events: NonNullable<Book["timeline"]> })
   );
   return (
     <section>
-      <h2>Property timeline</h2>
+      <h2>{tr("Property timeline")}</h2>
       <label>
-        Property
+        {tr("Property")}
         <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-          <option value="">All properties</option>
+          <option value="">{tr("All properties")}</option>
           {Array.from(properties, ([id, name]) => (
             <option key={id} value={id}>
               {name}
@@ -1191,21 +1189,21 @@ function PropertyTimeline({ events }: { events: NonNullable<Book["timeline"]> })
         </select>
       </label>
       <label>
-        Find a person, action or reference
+        {tr("Find a person, action or reference")}
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
       </label>
-      {rows.length === 0 && <p>No matching activity.</p>}
+      {rows.length === 0 && <p>{tr("No matching activity.")}</p>}
       {rows.slice(0, count).map((e, index) => (
         <details key={[e.reference, e.recorded_at, index].join("-")}>
           <summary>
-            {new Date(e.recorded_at).toLocaleString()} · {e.property} · {e.action}
+            {new Date(e.recorded_at).toLocaleString(locale())} · {e.property} · {labelFor(e.action)}
           </summary>
           <p>
             {e.actor} · {e.reference}
           </p>
         </details>
       ))}
-      {rows.length > count && <button onClick={() => show(count + 25)}>Show earlier activity</button>}
+      {rows.length > count && <button onClick={() => show(count + 25)}>{tr("Show earlier activity")}</button>}
     </section>
   );
 }
@@ -1243,16 +1241,16 @@ export function Finance({ section, admin }: { section: string; admin: boolean })
   const property = (id: string) => book?.properties.find((p) => p.id === id)?.name;
   return (
     <div className="finance" aria-busy={busy}>
-      <h1>{section}</h1>
-      {section === "Accounting" && <Link to="/workspace/bookings">Stay earnings</Link>}
+      <h1>{labelFor(section)}</h1>
+      {section === "Accounting" && <Link to="/workspace/bookings">{tr("Stay earnings")}</Link>}
       {error && (
         <p role="alert" className="error">
-          {error}
+          {labelFor(error)}
         </p>
       )}
-      <p role="status">{busy ? "Saving…" : done}</p>
+      <p role="status">{busy ? tr("Saving…") : done}</p>
       {!book ? (
-        !error && <p>Loading records…</p>
+        !error && <p>{tr("Loading records…")}</p>
       ) : (
         <>
           {admin && !["Overview", "Accounting", "Reports"].includes(section) && (
@@ -1264,25 +1262,24 @@ export function Finance({ section, admin }: { section: string; admin: boolean })
             book.statements?.map((s) => (
               <details key={s.closing + s.property_id + s.owner_id}>
                 <summary>
-                  Published through {s.through} · {property(s.property_id)} ·{" "}
+                  {tr("Published through")} {s.through} · {property(s.property_id)} ·{" "}
                   {money(s.opening + s.movement, s.currency)}
                 </summary>
                 <p>
-                  Opening {money(s.opening, s.currency)} · Movement {money(s.movement, s.currency)} including
-                  fees of {money(s.fees, s.currency)}
+                  {tr("Opening")} {money(s.opening, s.currency)} {tr("· Movement")} {money(s.movement, s.currency)} {tr("including fees of")} {money(s.fees, s.currency)}
                 </p>
               </details>
             ))}
           {section === "Accounting" && <Statement book={book} send={send} />}
           {section === "Overview" && (
             <>
-              <h2>{book.items.filter((i) => !i.posted).length} transactions need review</h2>
-              <a href="/workspace/finance/Reconciliation">Open reconciliation</a>
+              <h2>{book.items.filter((i) => !i.posted).length} {tr("transactions need review")}</h2>
+              <a href="/workspace/finance/Reconciliation">{tr("Open reconciliation")}</a>
               <PropertyTimeline events={book.timeline ?? []} />
-              <h2>Recent decisions</h2>
+              <h2>{tr("Recent decisions")}</h2>
               {book.events.map((e) => (
                 <p key={e.id}>
-                  {e.recorded_at.slice(0, 16)} · {e.outcome} {e.version && "· Rule v" + e.version} · {e.event}
+                  {e.recorded_at.slice(0, 16)} · {labelFor(e.outcome)} {e.version && tr("· Rule v") + e.version} · {e.event}
                 </p>
               ))}
             </>
@@ -1290,7 +1287,7 @@ export function Finance({ section, admin }: { section: string; admin: boolean })
           {section === "Reports" && (
             <>
               <Closing book={book} send={send} />
-              <button onClick={() => exportJournal(book)}>Export journal CSV</button>
+              <button onClick={() => exportJournal(book)}>{tr("Export journal CSV")}</button>
               <Statement book={book} send={send} />
             </>
           )}
@@ -1302,19 +1299,19 @@ export function Finance({ section, admin }: { section: string; admin: boolean })
                 </h2>
                 <p>
                   {t.terms.terminated
-                    ? "Termination"
+                    ? tr("Termination")
                     : t.terms.markup / 100 +
-                      "% markup · " +
+                      tr("% markup ·") + " " +
                       t.terms.management / 100 +
-                      "% management fee · approval above " +
+                      tr("% management fee · approval above") + " " +
                       money(t.terms.limit, t.currency)}
                 </p>
                 <p>
-                  {t.terms.support} · {t.confirmed_at ? "Confirmed" : "Awaiting confirmation"}
+                  {t.terms.support} · {t.confirmed_at ? tr("Confirmed") : tr("Awaiting confirmation")}
                 </p>
                 {!admin && !t.confirmed_at && (
                   <button onClick={() => send({ action: "confirm", id: t.id, property: t.property_id })}>
-                    Confirm agreement
+                    {tr("Confirm agreement")}
                   </button>
                 )}
               </section>
@@ -1322,17 +1319,17 @@ export function Finance({ section, admin }: { section: string; admin: boolean })
           {section === "Automation" &&
             book.rules.map((r) => (
               <p key={[r.property_id, r.workflow, r.account, r.version].join("/")}>
-                {property(r.property_id)} · {r.account} · {r.workflow} v{r.version} · {r.mode}
+                {property(r.property_id)} · {r.account} · {r.workflow} v{r.version} · {labelFor(r.mode)}
               </p>
             ))}
           {section === "Bills and payments" && (
             <>
               {admin && (
                 <>
-                  <p>Payment execution is simulated. External payments use the bank reference.</p>
+                  <p>{tr("Payment execution is simulated. External payments use the bank reference.")}</p>
                   {batch.length > 0 && (
                     <button onClick={() => send({ action: "authorize", ids: batch })}>
-                      Authorize {batch.length} selected
+                      {tr("Authorize")} {batch.length} {tr("selected")}
                     </button>
                   )}
                 </>
@@ -1343,15 +1340,15 @@ export function Finance({ section, admin }: { section: string; admin: boolean })
                     {b.supplier} · {money(b.charge, b.currency)}
                   </h2>
                   <p>
-                    {property(b.property_id)} · {b.invoice} · {b.category} · due {b.due}
+                    {property(b.property_id)} · {b.invoice} · {b.category} {tr("· due")} {b.due}
                   </p>
                   <p>
-                    Cost {money(b.cost, b.currency)} · {b.simulated ? "Mock · " : ""}
-                    {b.state}
+                    {tr("Cost")} {money(b.cost, b.currency)} · {b.simulated ? tr("Mock ·") + " " : ""}
+                    {labelFor(b.state)}
                   </p>
                   {!admin && !b.owner_approved && (
                     <button onClick={() => send({ action: "approve", id: b.id, property: b.property_id })}>
-                      Approve charge
+                      {tr("Approve charge")}
                     </button>
                   )}
                   {admin && b.state === "validated" && (
@@ -1363,7 +1360,7 @@ export function Finance({ section, admin }: { section: string; admin: boolean })
                           check(e.target.checked ? [...batch, b.id] : batch.filter((id) => id !== b.id))
                         }
                       />{" "}
-                      Include in authorization
+                      {tr("Include in authorization")}
                     </label>
                   )}
                   {admin &&
@@ -1380,10 +1377,10 @@ export function Finance({ section, admin }: { section: string; admin: boolean })
                         }}
                       >
                         <label>
-                          Bank reference
+                          {tr("Bank reference")}
                           <input name="ref" required />
                         </label>
-                        <button>Record external payment</button>
+                        <button>{tr("Record external payment")}</button>
                       </form>
                     )}
                 </section>
@@ -1392,12 +1389,11 @@ export function Finance({ section, admin }: { section: string; admin: boolean })
           )}
           {section === "Automation" && (
             <details>
-              <summary>Bank simulator</summary>
+              <summary>{tr("Bank simulator")}</summary>
               <p>
-                Simulated rows stay outside real account balances. The first page contains a duplicate. The
-                second includes a delayed refund.
+                {tr("Simulated rows stay outside real account balances. The first page contains a duplicate. The second includes a delayed refund.")}
               </p>
-              <button onClick={() => send({ action: "simulate" })}>Sync next mock page</button>
+              <button onClick={() => send({ action: "simulate" })}>{tr("Sync next mock page")}</button>
               {book.mock?.map(({ record: r }) => (
                 <p key={r.reference}>
                   {r.date} · {r.reference} · {money(r.amount, r.currency)}
@@ -1408,30 +1404,29 @@ export function Finance({ section, admin }: { section: string; admin: boolean })
           {section === "Migration Center" && (
             <>
               <p>
-                Private previews stay here until reviewed. Historical imports only post groups you map
-                explicitly.
+                {tr("Private previews stay here until reviewed. Historical imports only post groups you map explicitly.")}
               </p>
               {book.sources.map((s) => (
                 <details key={s.id}>
                   <summary>
-                    {s.historical ? "Historical" : "Live"} · {s.filename} · {property(s.property_id)} ·{" "}
-                    {s.approved_at ? "Reviewed" : "Preview"}
+                    {s.historical ? tr("Historical") : tr("Live")} · {s.filename} · {property(s.property_id)} ·{" "}
+                    {s.approved_at ? tr("Reviewed") : tr("Preview")}
                   </summary>
                   <p>
-                    {s.account} · {s.coverage_start} to {s.coverage_end}
+                    {s.account} · {s.coverage_start} {tr("to")} {s.coverage_end}
                   </p>
-                  <a href={api.media("/api/v1/finance?source=" + s.id)}>Download original</a>
+                  <a href={api.media("/api/v1/finance?source=" + s.id)}>{tr("Download original")}</a>
                   {s.preview.rows?.map((r, i) => (
                     <p key={i}>
-                      {r.date} · {r.counterparty} · {r.kind} · {r.reference} · {money(r.amount, r.currency)}{" "}
+                      {r.date} · {r.counterparty} · {labelFor(r.kind)} · {r.reference} · {money(r.amount, r.currency)}{" "}
                       {book.items.some(
                         (t) =>
                           t.reference === r.reference && t.account === s.account && t.currency === r.currency,
-                      ) && "· Existing reference"}
+                      ) && tr("· Existing reference")}
                     </p>
                   ))}
                   {s.preview.candidates?.map((v, i) => (
-                    <p key={i}>Check terms · {v}</p>
+                    <p key={i}>{tr("Check terms ·")} {v}</p>
                   ))}
                   <p>{s.preview.text}</p>
                   {s.preview.messages?.map((m, i) => (
@@ -1439,7 +1434,7 @@ export function Finance({ section, admin }: { section: string; admin: boolean })
                       {m.Timestamp} · {m.Author} · {m.Text}
                       {m.Attachment &&
                         !s.preview.attachments?.includes(m.Attachment) &&
-                        " · File missing from archive"}
+                        " " + tr("· File missing from archive")}
                     </p>
                   ))}
                   {s.preview.attachments?.map((filename) => (
@@ -1450,7 +1445,7 @@ export function Finance({ section, admin }: { section: string; admin: boolean })
                         }
                         download={filename}
                       >
-                        Download {filename}
+                        {tr("Download")} {filename}
                       </a>
                     </p>
                   ))}

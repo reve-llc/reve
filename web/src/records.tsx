@@ -1,3 +1,4 @@
+import { tr, labelFor } from "./i18n";
 import { useEffect, useState, type ReactNode } from "react";
 import { useApi, APIError } from "./api";
 
@@ -24,9 +25,9 @@ export function RecordView<T>({ path, children, loading }: { path: string; child
   }, [path, attempt]);
 
   if (state.error) return <div>
-    <p role="alert" className="error">{state.error}</p>
-    {!state.denied && <button onClick={() => setAttempt(attempt + 1)}>Try again</button>}
+    <p role="alert" className="error">{labelFor(state.error)}</p>
+    {!state.denied && <button onClick={() => setAttempt(attempt + 1)}>{tr("Try again")}</button>}
   </div>;
-  if (state.value === undefined) return loading ?? <p role="status" className="muted">Loading…</p>;
+  if (state.value === undefined) return loading ?? <p role="status" className="muted">{tr("Loading…")}</p>;
   return children(state.value);
 }

@@ -1,3 +1,4 @@
+import { tr, labelFor, locale } from "./i18n";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useApi, operationFor } from "./api";
@@ -45,9 +46,9 @@ function Month({ stays, day, select }: { stays: Stay[]; day: string; select: (da
   }
   return <section>
     <div className="reservation-month">
-      <button className="secondary" onClick={() => shift(-1)} aria-label="Previous month">‹</button>
-      <strong>{month.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</strong>
-      <button className="secondary" onClick={() => shift(1)} aria-label="Next month">›</button>
+      <button className="secondary" onClick={() => shift(-1)} aria-label={tr("Previous month")}>‹</button>
+      <strong>{month.toLocaleDateString(locale(), { month: "long", year: "numeric" })}</strong>
+      <button className="secondary" onClick={() => shift(1)} aria-label={tr("Next month")}>›</button>
     </div>
     <div className="reservation-grid">
       {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(d => <span key={d}>{d}</span>)}
@@ -59,22 +60,22 @@ function Month({ stays, day, select }: { stays: Stay[]; day: string; select: (da
         const count = entries.length;
         const blocks = entries.filter(s => s.kind === "availability.read").length;
         return <button key={iso} aria-pressed={iso === day} className={count ? "occupied" : ""}
-          aria-label={iso + ", " + (count - blocks) + " reservations, " + blocks + " blocks" + (overlap ? ", conflict" : "")}
+          aria-label={iso + ", " + (count - blocks) + " " + tr("reservations,") + " " + blocks + " " + tr("blocks") + (overlap ? tr(", conflict") : "")}
           onClick={() => select(iso === day ? "" : iso)}>
           {n + 1}<small>{count > 0 ? (overlap ? "! " : "") + count : " "}</small>
         </button>;
       })}
     </div>
-    <p className="muted">Counts show reservations and blocks per night. An exclamation mark flags an overlap. Select a night to see details.</p>
-    {day && <button className="secondary" onClick={() => select("")}>Show all dates</button>}
+    <p className="muted">{tr("Counts show reservations and blocks per night. An exclamation mark flags an overlap. Select a night to see details.")}</p>
+    {day && <button className="secondary" onClick={() => select("")}>{tr("Show all dates")}</button>}
   </section>;
 }
 
 function History({ entry, title }: { entry: Entry; title: string }) {
   return entry.history.length > 0 ? <details>
-    <summary>{title} · revision {entry.revision}</summary>
+    <summary>{title} {tr("· revision")} {entry.revision}</summary>
     <ol>{entry.history.map(h => <li key={h.revision}>
-      {serviceName(h.kind)} {h.arrival && <>{h.arrival} to {h.departure}</>} · {scheduleDate(h.at)}
+      {serviceName(h.kind)} {h.arrival && <>{h.arrival} {tr("to")} {h.departure}</>} · {scheduleDate(h.at)}
     </li>)}</ol>
   </details> : null;
 }
@@ -93,11 +94,11 @@ function NewEntry({ view, send }: { view: Calendar; send: Send }) {
   const [kind, setKind] = useState("inquire");
   const accounts = view.accounts?.filter(a => !a.direct);
   const account = accounts?.find(a => a.id === choice) ?? accounts?.[0];
-  if (!account && view.accounts?.length) return <p>Start a direct request on the <Link to="/stays">guest page</Link>.</p>;
-  if (!account) return <p>Confirm a listing and unit in Booking accounts to add a reservation.</p>;
+  if (!account && view.accounts?.length) return <p>{tr("Start a direct request on the")} <Link to="/stays">{tr("guest page")}</Link>.</p>;
+  if (!account) return <p>{tr("Confirm a listing and unit in Booking accounts to add a reservation.")}</p>;
   const reason = restriction(account, kind);
   return <details>
-    <summary>Add an inquiry or reservation</summary>
+    <summary>{tr("Add an inquiry or reservation")}</summary>
     <form className="task-form" onSubmit={event => {
       event.preventDefault();
       const data = new FormData(event.currentTarget);
@@ -105,22 +106,22 @@ function NewEntry({ view, send }: { view: Calendar; send: Send }) {
       send(account.id, { kind, unitId: field("unit"), reference: field("reference"), thread: field("thread"),
         guest: field("guest"), arrival: field("arrival"), departure: field("departure") });
     }}>
-      <label>Booking account<select value={account.id} onChange={e => setChoice(e.target.value)}>
+      <label>{tr("Booking account")}<select value={account.id} onChange={e => setChoice(e.target.value)}>
         {accounts?.map(a => <option value={a.id} key={a.id}>{a.name}</option>)}
       </select></label>
-      <label>Unit<select key={account.id} name="unit" required>
+      <label>{tr("Unit")}<select key={account.id} name="unit" required>
         {view.units.filter(u => account.units.includes(u.id)).map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
       </select></label>
-      <label>Type<select value={kind} onChange={e => setKind(e.target.value)}>
-        <option value="inquire">Inquiry</option><option value="create">Direct reservation</option>
+      <label>{tr("Type")}<select value={kind} onChange={e => setKind(e.target.value)}>
+        <option value="inquire">{tr("Inquiry")}</option><option value="create">{tr("Direct reservation")}</option>
       </select></label>
       {reason ? <p className="muted">{reason}</p> : <>
-        <label>Synthetic guest<input name="guest" required maxLength={160} /></label>
-        <label>Conversation ID<input name="thread" required maxLength={160} /></label>
-        <label>Booking reference<input name="reference" required maxLength={160} /></label>
-        <label>Arrival<input type="date" name="arrival" required /></label>
-        <label>Departure<input type="date" name="departure" required /></label>
-        <button>{kind === "inquire" ? "Add inquiry" : "Propose reservation"}</button>
+        <label>{tr("Synthetic guest")}<input name="guest" required maxLength={160} /></label>
+        <label>{tr("Conversation ID")}<input name="thread" required maxLength={160} /></label>
+        <label>{tr("Booking reference")}<input name="reference" required maxLength={160} /></label>
+        <label>{tr("Arrival")}<input type="date" name="arrival" required /></label>
+        <label>{tr("Departure")}<input type="date" name="departure" required /></label>
+        <button>{kind === "inquire" ? tr("Add inquiry") : tr("Propose reservation")}</button>
       </>}
     </form>
   </details>;
@@ -128,7 +129,7 @@ function NewEntry({ view, send }: { view: Calendar; send: Send }) {
 
 function EntryActions({ entry, account, send }: { entry: Entry; account?: Account; send: Send }) {
   if (!["confirmed", "active", "inquiry", "request"].includes(entry.state)) return null;
-  if (!account?.units.includes(entry.unitId)) return <p>Check the current mapping and Admin access in Booking accounts.</p>;
+  if (!account?.units.includes(entry.unitId)) return <p>{tr("Check the current mapping and Admin access in Booking accounts.")}</p>;
   const command = (kind: string, fields?: Partial<Command>) => send(account.id, {
     kind, unitId: entry.unitId, target: entry.id, revision: entry.revision, ...fields,
   });
@@ -137,31 +138,31 @@ function EntryActions({ entry, account, send }: { entry: Entry; account?: Accoun
     return reason ? <p className="muted">{reason}</p> :
       <button className="secondary" onClick={() => command(kind)}>{title}</button>;
   };
-  if (entry.state === "inquiry" && account.direct) return <p>The guest can request a hold in My trips.</p>;
+  if (entry.state === "inquiry" && account.direct) return <p>{tr("The guest can request a hold in My trips.")}</p>;
   if (entry.state === "inquiry") return !account.simulator ? <p>{restriction(account, "request")}</p> :
     <form className="task-form" onSubmit={event => {
       event.preventDefault();
       const until = String(new FormData(event.currentTarget).get("expires"));
       command("request", { expiresAt: new Date(until).toISOString() });
     }}>
-      <label>Request expires in your time zone<input type="datetime-local" name="expires" required /></label>
-      <button>Record request</button>
+      <label>{tr("Request expires in your time zone")}<input type="datetime-local" name="expires" required /></label>
+      <button>{tr("Record request")}</button>
     </form>;
   if (entry.state === "request") return <div className="work-actions">
     {button("accept", "Accept request")}{button("decline", "Decline request")}
   </div>;
   const reason = restriction(account, "modify");
   return <details>
-    <summary>Manage stay</summary>
+    <summary>{tr("Manage stay")}</summary>
     {reason ? <p>{reason}</p> : <>
       <form className="task-form" onSubmit={event => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
         command("modify", { arrival: String(data.get("arrival")), departure: String(data.get("departure")) });
       }}>
-        <label>Arrival<input name="arrival" type="date" defaultValue={entry.arrival} readOnly={entry.state === "active"} required /></label>
-        <label>Departure<input name="departure" type="date" defaultValue={entry.departure} required /></label>
-        <button>Change dates</button>
+        <label>{tr("Arrival")}<input name="arrival" type="date" defaultValue={entry.arrival} readOnly={entry.state === "active"} required /></label>
+        <label>{tr("Departure")}<input name="departure" type="date" defaultValue={entry.departure} required /></label>
+        <button>{tr("Change dates")}</button>
       </form>
       <div className="work-actions">{entry.state === "active" ? button("complete", "Complete stay") :
         <>{button("check_in", "Check in")}{button("no_show", "Mark no-show")}</>}</div>
@@ -171,7 +172,7 @@ function EntryActions({ entry, account, send }: { entry: Entry; account?: Accoun
 }
 
 function DirectQuote({ direct }: Inquiry) {
-  return direct ? <p>Direct · {direct.guests} guests · {(direct.amount / 100).toFixed(2)} {direct.currency} quoted</p> : null;
+  return direct ? <p>{tr("Direct ·")} {direct.guests} {tr("guests ·")} {(direct.amount / 100).toFixed(2)} {direct.currency} {tr("quoted")}</p> : null;
 }
 
 function Decisions({ view, send }: { view: Calendar; send: Send }) {
@@ -186,23 +187,23 @@ function Decisions({ view, send }: { view: Calendar; send: Send }) {
     return <article key={id}>
       <strong>{serviceName(request.kind)} · {request.reference || entry?.reference} · {serviceName(outcome)}</strong>
       <p>{view.accounts?.find(a => a.id === connectionId)?.name} · {view.units.find(u => u.id === request.unitId)?.name}
-        {" · "}{request.arrival ?? entry?.arrival} to {request.departure ?? entry?.departure}</p>
+        {" · "}{request.arrival ?? entry?.arrival} {tr("to")} {request.departure ?? entry?.departure}</p>
       {request.guest && <p>{request.guest} · {request.thread}</p>}
       {reason && <p>{reason}</p>}
       {["manual", "approval"].includes(outcome) && <div className="work-actions">
         <button disabled={stale} onClick={() => respond(outcome === "approval" ? "approve" : "decide")}>
-          {outcome === "approval" ? "Approve" : "Confirm decision"}
+          {outcome === "approval" ? tr("Approve") : tr("Confirm decision")}
         </button>
-        <button className="secondary" onClick={() => respond("decline")}>Discard proposal</button>
-        {stale && <p>The booking changed. Discard this proposal and review the new revision.</p>}
+        <button className="secondary" onClick={() => respond("decline")}>{tr("Discard proposal")}</button>
+        {stale && <p>{tr("The booking changed. Discard this proposal and review the new revision.")}</p>}
       </div>}
-      {outcome === "pending" && <button onClick={() => respond("reconcile")}>Check provider receipt</button>}
+      {outcome === "pending" && <button onClick={() => respond("reconcile")}>{tr("Check provider receipt")}</button>}
     </article>;
   }
   return <section>
-    <h2>Reservation decisions</h2>
+    <h2>{tr("Reservation decisions")}</h2>
     {view.decisions.filter(d => !archived(d)).map(row)}
-    {past.length > 0 && <details><summary>Past decisions ({past.length})</summary>{past.map(row)}</details>}
+    {past.length > 0 && <details><summary>{tr("Past decisions (")}{past.length})</summary>{past.map(row)}</details>}
   </section>;
 }
 
@@ -240,63 +241,63 @@ function CalendarView({ initial, path }: { initial: Calendar; path: string }) {
   const visible = stays.filter(s => !day || holds(s, day));
   const inquiries = view.inquiries?.filter(e => !e.stayId && (!unit || unit === e.unitId));
   return <div className="reservations">
-    <h1>{view.name} · Reservation calendar</h1>
+    <h1>{view.name} {tr("· Reservation calendar")}</h1>
     <div className="page-actions">
-      <button className="secondary" disabled={saving} onClick={() => save(refresh)}>Refresh</button>
-      {view.admin && <Link to="/workspace/properties/booking-accounts">Booking accounts</Link>}
+      <button className="secondary" disabled={saving} onClick={() => save(refresh)}>{tr("Refresh")}</button>
+      {view.admin && <Link to="/workspace/properties/booking-accounts">{tr("Booking accounts")}</Link>}
     </div>
-    <label>Show units<select value={unit} onChange={e => setUnit(e.target.value)}>
-      <option value="">All units</option>
+    <label>{tr("Show units")}<select value={unit} onChange={e => setUnit(e.target.value)}>
+      <option value="">{tr("All units")}</option>
       {view.units.map(u => <option key={u.id} value={u.id}>{unitName(u.id)}</option>)}
     </select></label>
     <Month stays={stays} day={day} select={select} />
-    {error && <p className="error" role="alert">{error}</p>}
+    {error && <p className="error" role="alert">{labelFor(error)}</p>}
     {view.admin && (!day || !inventoryUnit ?
-      <p className="muted">Select a unit and night to manage availability, prices and restrictions.</p> :
+      <p className="muted">{tr("Select a unit and night to manage availability, prices and restrictions.")}</p> :
       production(inventoryUnit) ? <Inventory key={epoch} path={path} unit={inventoryUnit} day={day} refresh={refreshCalendar} production /> :
       view.accounts?.some(a => a.units.includes(inventoryUnit)) ?
         <Inventory key={epoch} path={path} unit={inventoryUnit} day={day} refresh={refreshCalendar} /> :
-        <p>Confirm a listing for this unit to manage inventory.</p>)}
+        <p>{tr("Confirm a listing for this unit to manage inventory.")}</p>)}
     {view.providers?.filter(l => l.unitId === inventoryUnit).map(l => <details key={l.key}>
-      <summary>Manage reservations · {serviceName(l.provider)} · {l.label}</summary>
+      <summary>{tr("Manage reservations ·")} {serviceName(l.provider)} · {l.label}</summary>
       <BookingHost connection={l.connection} provider={serviceName(l.provider)} listings={[l]} production refreshCalendar={refresh} />
     </details>)}
     <fieldset disabled={saving}>
       {view.admin && !production(inventoryUnit) && <section>
-        <h2>Booking simulator</h2>
-        <p>Use synthetic guests only. Changes stay in the pilot. Set each action’s routing and approval mode in Booking accounts.</p>
+        <h2>{tr("Booking simulator")}</h2>
+        <p>{tr("Use synthetic guests only. Changes stay in the pilot. Set each action’s routing and approval mode in Booking accounts.")}</p>
         <NewEntry key={view.inquiries?.length} view={view} send={send} />
       </section>}
       <Decisions view={view} send={send} />
       {!!inquiries?.length && <section>
-        <h2>Inquiries and requests</h2>
+        <h2>{tr("Inquiries and requests")}</h2>
         {inquiries.map(i => <article id={i.id} key={i.id}>
           <strong>{unitName(i.unitId)} · {i.guest} · {serviceName(i.state)}</strong>
-          <p>{account(i)?.name} · {i.reference} · Conversation {i.thread}</p>
-          <p>{i.arrival} to {i.departure}</p>
+          <p>{account(i)?.name} · {i.reference} {tr("· Conversation")} {i.thread}</p>
+          <p>{i.arrival} {tr("to")} {i.departure}</p>
           <DirectQuote {...i} />
-          {i.state === "request" && i.expiresAt && <p>Expires {scheduleDate(i.expiresAt)}</p>}
-          {i.conversation && <Link to={"/workspace/guest-inbox/" + i.conversation}>Open guest conversation</Link>}
-          <History entry={i} title="Inquiry history" />
+          {i.state === "request" && i.expiresAt && <p>{tr("Expires")} {scheduleDate(i.expiresAt)}</p>}
+          {i.conversation && <Link to={"/workspace/guest-inbox/" + i.conversation}>{tr("Open guest conversation")}</Link>}
+          <History entry={i} title={tr("Inquiry history")} />
           <EntryActions entry={i} account={account(i)} send={send} />
         </article>)}
       </section>}
       <section>
-        <h2>Reservations and blocks · {day || "All dates"}</h2>
-        <p className="muted">Dates are local to the property. Departure leaves that night free unless another booking or block holds it.</p>
-        {!visible.length && <p>No reservations or blocks for this selection.</p>}
+        <h2>{tr("Reservations and blocks ·")} {day || tr("All dates")}</h2>
+        <p className="muted">{tr("Dates are local to the property. Departure leaves that night free unless another booking or block holds it.")}</p>
+        {!visible.length && <p>{tr("No reservations or blocks for this selection.")}</p>}
         {visible.map(s => {
           const lead = view.inquiries?.find(i => i.stayId === s.id);
           const block = s.kind === "availability.read";
           return <article id={s.id} key={s.id + s.revision}>
-            <strong>{unitName(s.unitId)} · {s.channel} · {block ? "Block" : "Reservation"} · {serviceName(s.state)}
-              {s.upcoming && " (upcoming)"}</strong>
-            <p>{s.arrival} to {s.departure} {s.reference && " · " + s.reference}</p>
-            {s.conflict && <p className="error">Conflict · Review overlapping dates for this unit.</p>}
-            {lead && <><DirectQuote {...lead} /><p>{lead.guest} · Conversation {lead.thread}</p><History entry={lead} title="Inquiry history" /></>}
-            {lead?.conversation && <Link to={"/workspace/guest-inbox/" + lead.conversation}>Open guest conversation</Link>}
-            <History entry={s} title="Reservation history" />
-            {!block && !production(s.unitId) && <Link to={"/workspace/bookings/" + s.id}>Stay earnings</Link>}
+            <strong>{unitName(s.unitId)} · {s.channel} · {block ? tr("Block") : tr("Reservation")} · {serviceName(s.state)}
+              {s.upcoming && " " + tr("(upcoming)")}</strong>
+            <p>{s.arrival} {tr("to")} {s.departure} {s.reference && " · " + s.reference}</p>
+            {s.conflict && <p className="error">{tr("Conflict · Review overlapping dates for this unit.")}</p>}
+            {lead && <><DirectQuote {...lead} /><p>{lead.guest} {tr("· Conversation")} {lead.thread}</p><History entry={lead} title={tr("Inquiry history")} /></>}
+            {lead?.conversation && <Link to={"/workspace/guest-inbox/" + lead.conversation}>{tr("Open guest conversation")}</Link>}
+            <History entry={s} title={tr("Reservation history")} />
+            {!block && !production(s.unitId) && <Link to={"/workspace/bookings/" + s.id}>{tr("Stay earnings")}</Link>}
             {!block && (!production(s.unitId) || account(s)?.native) && view.admin && <EntryActions entry={s} account={account(s)} send={send} />}
           </article>;
         })}
@@ -310,7 +311,7 @@ export function ReservationCalendar() {
   const property = "/properties/" + encodeURIComponent(id ?? "");
   const path = property + "/reservations";
   return <>
-    <Link className="back" to={"/workspace" + property}>Property</Link>
+    <Link className="back" to={"/workspace" + property}>{tr("Property")}</Link>
     <RecordView<Calendar> key={path} path={path}>{value => <CalendarView initial={value} path={path} />}</RecordView>
   </>;
 }

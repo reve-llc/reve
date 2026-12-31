@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useApi } from "./api";
@@ -26,14 +27,14 @@ export function BookingAlerts({ loading }: { loading: ReactNode }) {
     return () => { request.abort(); clearTimeout(timer); };
   }, [api]);
   if (notices === undefined) return loading;
-  if (!notices) return <p className="error">Booking alerts unavailable. Retrying shortly.</p>;
+  if (!notices) return <p className="error">{tr("Booking alerts unavailable. Retrying shortly.")}</p>;
   if (!notices.length) return null;
-  return <aside aria-label="Booking alerts" aria-live="polite" className="booking-alerts">
+  return <aside aria-label={tr("Booking alerts")} aria-live="polite" className="booking-alerts">
     {notices.map(n => <p key={n.unitId}>
-      <strong className={n.open ? "error" : ""}>{n.open ? n.unacknowledged ? "Booking alert" : "Review in progress" : "Booking sync recovered"}</strong>
+      <strong className={n.open ? "error" : ""}>{n.open ? n.unacknowledged ? tr("Booking alert") : tr("Review in progress") : tr("Booking sync recovered")}</strong>
       {" · "}<Link to={"/workspace/properties/booking-accounts?account=" + n.connection + "#unit-" + n.unitId}>
-        {n.property} · {n.unit}</Link>{n.synthetic && " · Synthetic"}
-      {n.open > 0 && " · " + n.open + " open · Admin approval required"}
+        {n.property} · {n.unit}</Link>{n.synthetic && " " + tr("· Synthetic")}
+      {n.open > 0 && " · " + n.open + " " + tr("open · Admin approval required")}
     </p>)}
   </aside>;
 }

@@ -1,3 +1,4 @@
+import { tr, labelFor } from "./i18n";
 import { useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useApi, type ChecklistStep, type EvidenceKind, type Job, type JobWork, type Role, type WorkAction, type WorkState } from "./api";
@@ -46,7 +47,7 @@ function JobWorkContent({ initial, path, job, role, refresh }: {
   return <>
     {steps && <JobWorkPanel key={work.history.at(-1)?.reportId} path={path} work={work} setWork={setWork} job={job} steps={steps} role={role} refresh={refresh} />}
     {role === "worker" && steps ? <details open={location.hash.startsWith("#claim-")}>
-      <summary>Visit, supplies and claims</summary>
+      <summary>{tr("Visit, supplies and claims")}</summary>
       <JobVisitPanel jobId={job.id} initial={work.visit} worker />
       <JobSupplies job={job} work={work} role={role} onChange={setWork} />
     </details> : <>
@@ -111,30 +112,30 @@ function JobWorkPanel({ path, work, setWork, job, steps, role, refresh }: {
     if (action) void mutate(action, { note });
   }
 
-  return <section className="job-work" aria-label={job.kind === "task" ? "Task" : "Job checklist"}>
+  return <section className="job-work" aria-label={job.kind === "task" ? tr("Task") : tr("Job checklist")}>
     {gate && <div>
       <p role="status">{gate.state === "blocked" ? `Entry blocked · awaiting ${prerequisite}` :
-        gate.releasedBy === "exception" ? "Entry released by manager exception" : `Entry released · ${prerequisite} verified`}</p>
-      {gate.prerequisiteJobId && <Link to={`/workspace/jobs/${gate.prerequisiteJobId}`}>View {prerequisite}</Link>}
+        gate.releasedBy === "exception" ? tr("Entry released by manager exception") : `Entry released · ${prerequisite} verified`}</p>
+      {gate.prerequisiteJobId && <Link to={`/workspace/jobs/${gate.prerequisiteJobId}`}>{tr("View")} {prerequisite}</Link>}
     </div>}
     <div className="work-summary">
-      <p role="status"><strong>{status}</strong>{job.kind !== "task" && <> · {current} of {steps.length} steps verified</>}
+      <p role="status"><strong>{labelFor(status)}</strong>{job.kind !== "task" && <> · {current} {tr("of")} {steps.length} {tr("steps verified")}</>}
         {work.completedAt && <span className="muted"> · {scheduleDate(work.completedAt)}</span>}
       </p>
       {(role !== "worker" || gate?.state === "blocked" || !active) &&
-        <button type="button" className="secondary" onClick={refresh} disabled={busy}>{job.kind === "task" ? "Refresh task" : "Refresh checklist"}</button>}
+        <button type="button" className="secondary" onClick={refresh} disabled={busy}>{job.kind === "task" ? tr("Refresh task") : tr("Refresh checklist")}</button>}
     </div>
-    {error && <p role="alert" className="error">{error}</p>}
+    {error && <p role="alert" className="error">{labelFor(error)}</p>}
     {role === "worker" ? <>
       {active && gate?.state !== "blocked" && steps[current] &&
         <CurrentStop key={work.attempt + "-" + current} step={steps[current]} index={current} count={steps.length}
           work={work} busy={busy} path={path} job={job}
           capture={(id, file) => run(() => api(path + `/evidence/${id}?attempt=${work.attempt}&step=${current}${job.kind === "task" ? "" : "&advance=true"}`, { method: "PUT", body: file }))}
           complete={() => void mutate("step", { step: current })} />}
-      <button className="secondary" type="button" onClick={() => setOptions(!options)} aria-expanded={options}>Job options</button>
+      <button className="secondary" type="button" onClick={() => setOptions(!options)} aria-expanded={options}>{tr("Job options")}</button>
       {options && <>
         <div className="work-actions">
-          <button type="button" className="secondary" onClick={refresh} disabled={busy}>Refresh</button>
+          <button type="button" className="secondary" onClick={refresh} disabled={busy}>{tr("Refresh")}</button>
           {active && (["block", "flag"] as const).map(kind =>
             <button type="button" key={kind} className="secondary" disabled={busy} onClick={() => setAction(kind)}>{actionLabel[kind]}</button>)}
         </div>
@@ -149,11 +150,11 @@ function JobWorkPanel({ path, work, setWork, job, steps, role, refresh }: {
         .map(item => <EvidenceLink key={item.mediaId} item={item} />) : <ol className="work-steps">
         {steps.map((step, index) => <li key={index}>
           <h3>{step.title}</h3>
-          <p>{index < current ? "Verified" : index === current && active ? "Current step" : "Pending"}
-            {step.preEntry && " · Before entry"}</p>
-          {step.position && <p>Where to stand · {step.position}</p>}
+          <p>{index < current ? tr("Verified") : index === current && active ? tr("Current step") : tr("Pending")}
+            {step.preEntry && " " + tr("· Before entry")}</p>
+          {step.position && <p>{tr("Where to stand ·")} {step.position}</p>}
           {step.instructions && <p>{step.instructions}</p>}
-          {!!step.requiredEvidence?.length && <p>Required evidence · {step.requiredEvidence.join(" and ")}</p>}
+          {!!step.requiredEvidence?.length && <p>{tr("Required evidence ·")} {step.requiredEvidence.join(" and ")}</p>}
           {work.evidence.filter(item => item.step === index && item.attempt === work.attempt)
             .map(item => <EvidenceLink key={item.mediaId} item={item} />)}
         </li>)}
@@ -164,52 +165,52 @@ function JobWorkPanel({ path, work, setWork, job, steps, role, refresh }: {
       </div>}
     </>}
     {action && <form className="task-form" onSubmit={report}>
-      {action === "exception_release" && <p>Confirm that the guest has left and cleaning can access the property.</p>}
-      <label>{actionLabel[action]} notes<textarea key={action} name="note" rows={3} maxLength={2000} required /></label>
+      {action === "exception_release" && <p>{tr("Confirm that the guest has left and cleaning can access the property.")}</p>}
+      <label>{actionLabel[action]} {tr("notes")}<textarea key={action} name="note" rows={3} maxLength={2000} required /></label>
       <button disabled={busy}>{actionLabel[action]}</button>
     </form>}
     {(role !== "worker" || options) && work.history.length > 0 && <section>
-      <h3>Review history</h3>
+      <h3>{tr("Review history")}</h3>
       <ul className="work-history">
         {work.history.map((event, index) => <li key={index}>
           <strong>{actionLabel[event.kind]}</strong><p>{event.note}</p>
-          <small>{event.actor} · {scheduleDate(event.at)} · Attempt {event.attempt}</small>
+          <small>{event.actor} · {scheduleDate(event.at)} {tr("· Attempt")} {event.attempt}</small>
         </li>)}
       </ul>
     </section>}
     {(role !== "worker" || options) && work.evidence.some((item) => item.attempt < work.attempt) && <details>
-      <summary>Evidence from previous attempts</summary>
+      <summary>{tr("Evidence from previous attempts")}</summary>
       {work.evidence.filter((item) => item.attempt < work.attempt).map((item) =>
-        <div key={item.mediaId}>Attempt {item.attempt} · {steps[item.step]?.title} · <EvidenceLink item={item} /></div>)}
+        <div key={item.mediaId}>{tr("Attempt")} {item.attempt} · {steps[item.step]?.title} · <EvidenceLink item={item} /></div>)}
     </details>}
   </section>;
 }
 
 function EvidenceLink({ item }: { item: JobWork["evidence"][number] }) {
   const api = useApi();
-  return <a className="evidence-link" href={api.media(`/api/v1/media/${item.mediaId}`)} target="_blank" rel="noreferrer">View {item.kind}</a>;
+  return <a className="evidence-link" href={api.media(`/api/v1/media/${item.mediaId}`)} target="_blank" rel="noreferrer">{tr("View")} {labelFor(item.kind)}</a>;
 }
 
 function SelectReference({ steps, work, busy, save }: {
   steps: ChecklistStep[]; work: JobWork; busy: boolean; save: (positions: string[]) => Promise<boolean>;
 }) {
   const [editing, setEditing] = useState(false);
-  if (work.reference?.isSource) return <p role="status">This is the reference walkthrough.</p>;
+  if (work.reference?.isSource) return <p role="status">{tr("This is the reference walkthrough.")}</p>;
   if (!editing) return <button type="button" onClick={() => setEditing(true)}>
-    {work.reference ? "Replace reference" : "Set as reference"}
+    {work.reference ? tr("Replace reference") : tr("Set as reference")}
   </button>;
   return <form className="task-form" onSubmit={event => {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
     void save(steps.map((_, i) => String(fields.get("position-" + i)).trim()));
   }}>
-    <p>Workers assigned this property and checklist will see the last photo and video from each step. Check for private details before sharing.</p>
-    {steps.map((step, index) => <label key={index}>{index + 1}. {step.title} · Where to stand
+    <p>{tr("Workers assigned this property and checklist will see the last photo and video from each step. Check for private details before sharing.")}</p>
+    {steps.map((step, index) => <label key={index}>{index + 1}. {step.title} {tr("· Where to stand")}
       <textarea required maxLength={300} name={"position-" + index} defaultValue={work.reference?.positions[index] ?? step.position} />
     </label>)}
     <div className="work-actions">
-      <button disabled={busy}>{work.reference ? "Confirm replacement" : "Use this walkthrough"}</button>
-      <button type="button" className="secondary" disabled={busy} onClick={() => setEditing(false)}>Cancel</button>
+      <button disabled={busy}>{work.reference ? tr("Confirm replacement") : tr("Use this walkthrough")}</button>
+      <button type="button" className="secondary" disabled={busy} onClick={() => setEditing(false)}>{tr("Cancel")}</button>
     </div>
   </form>;
 }
@@ -232,33 +233,33 @@ function CurrentStop({ step, index, count, work, path, job, busy, complete, capt
     (step.preEntry ? "Stay outside the entrance and face the door. Include the whole doorway."
       : "Stand facing the area named in this step. Step back until the whole area fits in view.");
   return <section className="current-stop">
-    {job.kind === "task" ? <p>Photo or video evidence is optional.</p> : <>
-    <p role="status">Step {index + 1} of {count}{step.preEntry && " · Before entry"}</p>
+    {job.kind === "task" ? <p>{tr("Photo or video evidence is optional.")}</p> : <>
+    <p role="status">{tr("Step")} {index + 1} {tr("of")} {count}{step.preEntry && " " + tr("· Before entry")}</p>
     <h3>{step.title}</h3>
-    <p><strong>Where to stand</strong><br />{position}</p></>}
+    <p><strong>{tr("Where to stand")}</strong><br />{position}</p></>}
     {step.instructions && <p>{step.instructions}</p>}
-    {!!captured.length && <p>Captured · {[...new Set(captured)].join(", ")}</p>}
+    {!!captured.length && <p>{tr("Captured ·")} {[...new Set(captured)].join(", ")}</p>}
     {kind ? <>
       <div className="capture-pair">
         {reference ? <div>
-          <strong>Match this {kind}</strong>
-          {unavailable ? <p>Reference unavailable. Check your connection and refresh.</p> :
-            kind === "photo" ? <img src={api.media(`/api/v1${path}/reference/${reference.mediaId}`)} onLoad={() => setLoaded(reference.mediaId)} onError={() => setUnavailable(true)} alt="Reference photo" /> :
-              <video src={api.media(`/api/v1${path}/reference/${reference.mediaId}`)} onLoadedMetadata={() => setLoaded(reference.mediaId)} onError={() => setUnavailable(true)} aria-label="Reference video" playsInline controls />}
-        </div> : job.kind !== "task" && <p>No reference {kind} yet. Follow the position above.</p>}
+          <strong>{tr("Match this")} {kind}</strong>
+          {unavailable ? <p>{tr("Reference unavailable. Check your connection and refresh.")}</p> :
+            kind === "photo" ? <img src={api.media(`/api/v1${path}/reference/${reference.mediaId}`)} onLoad={() => setLoaded(reference.mediaId)} onError={() => setUnavailable(true)} alt={tr("Reference photo")} /> :
+              <video src={api.media(`/api/v1${path}/reference/${reference.mediaId}`)} onLoadedMetadata={() => setLoaded(reference.mediaId)} onError={() => setUnavailable(true)} aria-label={tr("Reference video")} playsInline controls />}
+        </div> : job.kind !== "task" && <p>{tr("No reference")} {kind} {tr("yet. Follow the position above.")}</p>}
         <LiveCapture key={kind} kind={kind} busy={busy || !!reference && (unavailable || loaded !== reference.mediaId)} onUse={async (file, id) => {
           const accepted = await capture(id, file);
           if (accepted) { setExtra(undefined); setUnavailable(false); }
           return accepted;
         }} />
       </div>
-      {task && <button type="button" className="secondary" onClick={() => setExtra(undefined)}>Cancel extra capture</button>}
+      {task && <button type="button" className="secondary" onClick={() => setExtra(undefined)}>{tr("Cancel extra capture")}</button>}
     </> : <>
-      <button disabled={busy} type="button" onClick={complete}>{task ? "Done" : "Continue"}</button>
+      <button disabled={busy} type="button" onClick={complete}>{task ? tr("Done") : tr("Continue")}</button>
       {task && captured.length < 2 && <details>
-        <summary>Add evidence</summary>
+        <summary>{tr("Add evidence")}</summary>
         {(["photo","video"] as const).filter(k => !captured.includes(k)).map(k =>
-          <button key={k} type="button" className="secondary" onClick={() => setExtra(k)}>Add {k}</button>)}
+          <button key={k} type="button" className="secondary" onClick={() => setExtra(k)}>{tr("Add")} {k}</button>)}
       </details>}
     </>}
   </section>;

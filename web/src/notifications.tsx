@@ -1,3 +1,4 @@
+import { tr, labelFor } from "./i18n";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useApi, type Notification, type NotificationPreferences, type Property } from "./api";
@@ -6,16 +7,16 @@ import { scheduleDate, serviceName } from "./scheduling";
 
 export function NotificationInbox() {
   return <>
-    <h1>Notifications</h1>
+    <h1>{tr("Notifications")}</h1>
     <RecordView<Notification[]> path="/notifications">{(items) => items.length
       ? <ul className="records">{items.map((item) => <li key={item.id}>
         <Link to={item.id}>
-          <strong>{item.title}</strong>
+          <strong>{labelFor(item.title)}</strong>
           <span>{item.propertyName} · {scheduleDate(item.createdAt)}</span>
-          {!item.readAt && <span>Unread</span>}
+          {!item.readAt && <span>{tr("Unread")}</span>}
         </Link>
       </li>)}</ul>
-      : <p className="muted">No notifications yet.</p>}
+      : <p className="muted">{tr("No notifications yet.")}</p>}
     </RecordView>
   </>;
 }
@@ -48,11 +49,11 @@ export function OpenNotification() {
   }, [id, attempt, navigate]);
 
   return <>
-    <Link className="back" to="/workspace/notifications">Back to notifications</Link>
+    <Link className="back" to="/workspace/notifications">{tr("Back to notifications")}</Link>
     {error ? <>
-      <p className="error" role="alert">{error}</p>
-      <button className="secondary" onClick={() => setAttempt((value) => value + 1)}>Try again</button>
-    </> : <p role="status">Opening notification…</p>}
+      <p className="error" role="alert">{labelFor(error)}</p>
+      <button className="secondary" onClick={() => setAttempt((value) => value + 1)}>{tr("Try again")}</button>
+    </> : <p role="status">{tr("Opening notification…")}</p>}
   </>;
 }
 
@@ -67,8 +68,8 @@ export function PropertyNotificationPreferences() {
   const propertyPath = "/properties/" + encodeURIComponent(id ?? "");
   const path = propertyPath + "/notification-preferences";
   return <>
-    <Link className="back" to={"/workspace" + propertyPath}>Back to property</Link>
-    <h1>Notification preferences</h1>
+    <Link className="back" to={"/workspace" + propertyPath}>{tr("Back to property")}</Link>
+    <h1>{tr("Notification preferences")}</h1>
     <RecordView<Property> key={id} path={propertyPath}>{(property) => <>
       <h2>{property.name}</h2>
       <RecordView<NotificationPreferences> path={path}>{(preferences) =>
@@ -112,16 +113,16 @@ function PreferenceForm({ path, initial }: { path: string; initial: Notification
     <label className="notification-choice">
       <input type="checkbox" checked={incomeEnabled} disabled={busy}
         onChange={(event) => setIncomeEnabled(event.target.checked)} />
-      Income received
+      {tr("Income received")}
     </label>
-    <label>Completed services
+    <label>{tr("Completed services")}
       <select value={serviceMode} disabled={busy}
         onChange={(event) => setServiceMode(event.target.value as NotificationPreferences["serviceMode"])}>
-        {Object.entries(serviceModes).map(([value, title]) => <option key={value} value={value}>{title}</option>)}
+        {Object.entries(serviceModes).map(([value, title]) => <option key={value} value={value}>{labelFor(title)}</option>)}
       </select>
     </label>
     {serviceMode === "selected" && <fieldset>
-      <legend>Service types</legend>
+      <legend>{tr("Service types")}</legend>
       {initial.availableServiceTypes.map((service) => <label className="notification-choice" key={service}>
         <input type="checkbox" checked={serviceTypes.includes(service)} disabled={busy}
           onChange={(event) => setServiceTypes((current) =>
@@ -131,9 +132,9 @@ function PreferenceForm({ path, initial }: { path: string; initial: Notification
       </label>)}
     </fieldset>}
     <div className="page-actions">
-      <button disabled={busy || (serviceMode === "selected" && !serviceTypes.length)}>Save preferences</button>
+      <button disabled={busy || (serviceMode === "selected" && !serviceTypes.length)}>{tr("Save preferences")}</button>
     </div>
-    {status && <p role="status">{status}</p>}
-    {error && <p className="error" role="alert">{error}</p>}
+    {status && <p role="status">{labelFor(status)}</p>}
+    {error && <p className="error" role="alert">{labelFor(error)}</p>}
   </form>;
 }

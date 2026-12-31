@@ -1,3 +1,4 @@
+import { tr, labelFor, translatedSale, locale, quantity } from "../i18n";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
 import mobilePhotos from "virtual:gallery-photos";
@@ -10,6 +11,7 @@ import { type Property, byCode, codes, FilterDialog, matchingPlan, readFilters, 
 import { ModelView } from "./model-view";
 import { useWheelZoom } from "./wheel-zoom";
 
+const localSale = (p: Property) => translatedSale(p.code) ?? p;
 // Only a published GLB named after the primary listing code enables the viewer.
 const models = import.meta.glob<string>("./portfolio/*.glb", {
   eager: true, import: "default", query: "?url&no-inline",
@@ -29,19 +31,19 @@ function photo(p: Property, number = covers[p.code] ?? 1, sources = images) {
 }
 
 function price(p: Property) {
-  if (!p.usd) return "Contact us for pricing";
-  return (p.startingPrice ? "From " : "") + "US$" + p.usd.toLocaleString("en-US");
+  if (!p.usd) return tr("Contact us for pricing");
+  return (p.startingPrice ? tr("From") + " " : "") + "US$" + p.usd.toLocaleString(locale());
 }
 
 function lot(p: Property) {
-  return p.land ? p.land.toLocaleString("en-US") + " m² lot" : null;
+  return p.land ? p.land.toLocaleString(locale()) + " " + tr("m² lot") : null;
 }
 
 function Facts({ property: p }: { property: Property }) {
   return <div className="facts">
-    {!!p.bedrooms && <span>{p.bedrooms} {p.bedrooms === 1 ? "bedroom" : "bedrooms"}</span>}
-    {!!p.baths && <span>{p.baths} {p.baths === 1 ? "bath" : "baths"}</span>}
-    {p.interior ? <span>{p.interior.toLocaleString("en-US")} m²</span>
+    {!!p.bedrooms && <span>{quantity("bedroom", p.bedrooms)}</span>}
+    {!!p.baths && <span>{quantity("bath", p.baths)}</span>}
+    {p.interior ? <span>{p.interior.toLocaleString(locale())} m²</span>
       : p.land ? <span>{lot(p)}</span> : null}
   </div>;
 }
@@ -98,24 +100,24 @@ function Featured({ openPhoto }: { openPhoto: OpenPhoto }) {
   }}>
     <img key={property.code} className="panorama" src={photo(property, number)} alt="" fetchPriority="high" />
     <AgencyHeader />
-    <section className="feature" aria-label="Featured properties">
+    <section className="feature" aria-label={tr("Featured properties")}>
       <div className="featuretxt" aria-live="polite">
-        <h1 lang="es">{title}</h1>
-        <p>{property.area}, Las Terrenas &nbsp; · &nbsp; {price(property)}</p>
+        <h1>{translatedSale(property.code)?.headline ?? title}</h1>
+        <p>{property.area}, Las Terrenas · {price(property)}</p>
         <Facts property={property} />
-        <Link className="primary" to={"/properties/property/" + property.code}>View property <Icon name="open" /></Link>
+        <Link className="primary" to={"/properties/property/" + property.code}>{tr("View property")} <Icon name="open" /></Link>
       </div>
       <div className="reel">
         <div className="slides" ref={strip}>
-          {featured.map((item, i) => <button key={item.code} aria-label={"Show " + item.title}
+          {featured.map((item, i) => <button key={item.code} aria-label={tr("Show") + " " + (translatedSale(item.code)?.headline ?? item.title)}
             aria-pressed={i === index} onClick={() => setIndex(i)} onDoubleClick={() => openPhoto(item.property, item.photo)}>
             <img src={photo(item.property, item.photo, thumbnails)} fetchPriority="low" alt="" />
           </button>)}
         </div>
         <div className="transport">
-          <Arrow direction="left" label="Previous property" move={move} />
+          <Arrow direction="left" label={tr("Previous property")} move={move} />
           <span>{count(index + 1)} / {count(featured.length)}</span>
-          <Arrow direction="right" label="Next property" move={move} />
+          <Arrow direction="right" label={tr("Next property")} move={move} />
         </div>
       </div>
     </section>
@@ -131,7 +133,7 @@ function GalleryPhoto({ property, number, move, fullScreen = false }: {
 
   return <picture className="photo-frame">
     {!fullScreen && mobile && <source media="(max-width: 440px)" srcSet={mobile} />}
-    <img ref={image} style={style} src={photo(property, number)} alt={property.name + " · Photo " + number}
+    <img ref={image} style={style} src={photo(property, number)} alt={localSale(property).name + " " + tr("· Photo") + " " + number}
       onTouchStart={event => { touch.current = event.touches.length === 1 ? event.touches[0] : null; }}
       onTouchEnd={event => {
         const start = touch.current;
@@ -149,9 +151,9 @@ function GalleryPhoto({ property, number, move, fullScreen = false }: {
 
 function PhotoControls({ number, count, move }: { number: number; count: number; move: (step: number) => void }) {
   return <div className="row">
-    <Arrow direction="left" label="Previous photo" move={move} />
+    <Arrow direction="left" label={tr("Previous photo")} move={move} />
     <span aria-live="polite">{number} / {count}</span>
-    <Arrow direction="right" label="Next photo" move={move} />
+    <Arrow direction="right" label={tr("Next photo")} move={move} />
   </div>;
 }
 
@@ -176,7 +178,7 @@ function GalleryDialog({ label, close, children }: {
 
 function PhotoViewer({ property, slide }: { property: Property; slide: SlideState }) {
   const { index, move } = useCarousel(property.photoCount, slide, true);
-  return <GalleryDialog label={property.name} close="Close photo viewer">
+  return <GalleryDialog label={localSale(property).name} close={tr("Close photo viewer")}>
     <GalleryPhoto key={index} property={property} number={index + 1} move={move} fullScreen />
     <PhotoControls number={index + 1} count={property.photoCount} move={move} />
   </GalleryDialog>;
@@ -191,9 +193,9 @@ function Gallery({ property: p }: { property: Property }) {
 
   const model = models["./portfolio/" + p.code + ".glb"];
   const controls = <PhotoControls number={number} count={p.photoCount} move={move} />;
-  return <div className="gallery" role="group" aria-label="Property photos">
+  return <div className="gallery" role="group" aria-label={tr("Property photos")}>
     <button type="button" className="main-photo" aria-haspopup="dialog"
-      aria-label={p.name + " · Photo " + number + " (open full screen)"}
+      aria-label={localSale(p).name + " " + tr("· Photo") + " " + number + " " + tr("(open full screen)")}
       onClick={() => navigate(location, { state: { ...location.state, photoViewer: true } })}>
       <GalleryPhoto key={number} property={p} number={number} move={move} />
     </button>
@@ -201,50 +203,56 @@ function Gallery({ property: p }: { property: Property }) {
       {controls}
       <button type="button" className="filter" aria-haspopup="dialog"
         onClick={() => navigate(location, { state: { ...location.state, modelViewer: p.code } })}>
-        <Icon name="cube" />3D view
+        <Icon name="cube" />{tr("3D view")}
       </button>
     </div> : controls}
     <div ref={strip} className="strip">
-      {Array.from({ length: p.photoCount }, (_, i) => <button key={i} aria-label={"Photo " + (i + 1)}
+      {Array.from({ length: p.photoCount }, (_, i) => <button key={i} aria-label={tr("Photo") + " " + (i + 1)}
         aria-pressed={number === i + 1} onClick={() => setIndex(i)}>
         <img src={photo(p, i + 1, thumbnails)} fetchPriority="low" loading="lazy" alt="" />
       </button>)}
     </div>
     {location.state?.photoViewer && <PhotoViewer property={p} slide={slide} />}
     {model && location.state?.modelViewer === p.code &&
-      <GalleryDialog label={"3D view of " + p.name} close="Close 3D view">
-        <ModelView name={p.name} url={model} />
+      <GalleryDialog label={tr("3D view of") + " " + localSale(p).name} close={tr("Close 3D view")}>
+        <ModelView name={localSale(p).name} url={model} />
       </GalleryDialog>}
   </div>;
 }
 
 function PropertyDetails({ property: p }: { property?: Property }) {
   const { search, state } = useLocation();
+  const [original, showOriginal] = useState<number>();
+  const copy = p && (original === p.code ? p : localSale(p));
   return <>
     <AgencyHeader />
     <main className="detail">
       <Link className="back" to={{ pathname: "/properties", search }} state={state?.lookup ? { results: true } : state}>
-        <Icon name="left" />Back to properties
+        <Icon name="left" />{tr("Back to properties")}
       </Link>
-      {!p ? <h1>Listing not found</h1> : <div className="duo">
+      {!p ? <h1>{tr("Listing not found")}</h1> : <div className="duo">
         <Gallery key={p.code} property={p} />
         <div>
-          <h1 lang="es">{p.name}</h1>
-          <p>{p.area}, Las Terrenas &nbsp; · &nbsp; #{codes(p).join(" / #")}</p>
+          <h1>{copy?.name}</h1>
+          <p>{p.area}, Las Terrenas · #{codes(p).join(" / #")}</p>
           <h2>{price(p)}</h2>
           <Facts property={p} />
           <p>{[
-            p.halfBaths && p.halfBaths + (p.halfBaths === 1 ? " half bath" : " half baths"),
+            p.halfBaths && quantity("half bath", p.halfBaths),
             p.interior && lot(p),
-            p.parking && p.parking + (p.parking === 1 ? " parking space" : " parking spaces"),
-            p.furnished && "Furnished",
-            p.underConstruction && "Under construction",
-            p.maintenanceUSD && "Maintenance fee · US$" + p.maintenanceUSD,
+            p.parking && quantity("parking space", p.parking),
+            p.furnished && tr("Furnished"),
+            p.underConstruction && tr("Under construction"),
+            p.maintenanceUSD && tr("Maintenance fee") + " · US$" + p.maintenanceUSD.toLocaleString(locale()),
           ].filter(Boolean).join(" · ")}</p>
           <Contact agent={p.agent} code={p.code} />
-          <div lang="es">
-            {p.description.map(line => <p key={line}>{line}</p>)}
-            {!!p.amenities.length && <><h3>Amenidades</h3><ul>{p.amenities.map(item => <li key={item}>{item}</li>)}</ul></>}
+          {locale() !== "es" && translatedSale(p.code) &&
+            <button type="button" className="filter" onClick={() => showOriginal(original === p.code ? undefined : p.code)}>
+              {original === p.code ? tr("View translation") : tr("View original")}
+            </button>}
+          <div lang={copy === p ? "es" : locale()} dir="auto">
+            {copy?.description.map(line => <p key={line}>{line}</p>)}
+            {!!p.amenities.length && <><h3>{tr("Amenities")}</h3><ul>{copy?.amenities.map(item => <li key={item}>{item}</li>)}</ul></>}
           </div>
         </div>
       </div>}
@@ -323,26 +331,26 @@ function SaleListings() {
     <main ref={main}>
       <div className="intro">
         <div>
-          <Heading>Properties for sale</Heading>
-          <p role="status">{matches.length} {matches.length === 1 ? "property" : "properties"} · {active || "Las Terrenas"}</p>
+          <Heading>{tr("Properties for sale")}</Heading>
+          <p role="status">{quantity("property", matches.length)} · {active || "Las Terrenas"}</p>
         </div>
         <div className="tools">
           <label className="sort"><Icon name="sort" />
-            <select aria-label="Sort properties" value={sorted ? sort : ""} onChange={event => {
+            <select aria-label={tr("Sort properties")} value={sorted ? sort : ""} onChange={event => {
               const next = new URLSearchParams(search);
               if (event.target.value) next.set("sort", event.target.value);
               else next.delete("sort");
               apply(next);
             }}>
-              <option value="">Featured</option>
-              <option value="low">Lowest price</option>
-              <option value="high">Highest price</option>
+              <option value="">{tr("Featured")}</option>
+              <option value="low">{tr("Lowest price")}</option>
+              <option value="high">{tr("Highest price")}</option>
             </select>
           </label>
-          {active && <button className="clear" aria-label="Clear filters"
-            onClick={() => applyFilters(new URLSearchParams())}>Clear</button>}
+          {active && <button className="clear" aria-label={tr("Clear filters")}
+            onClick={() => applyFilters(new URLSearchParams())}>{tr("Clear")}</button>}
           <button className="filter" aria-haspopup="dialog" onClick={() => setEditing(true)}>
-            <Icon name="filter" />Filters
+            <Icon name="filter" />{tr("Filters")}
           </button>
         </div>
       </div>
@@ -361,7 +369,7 @@ function SaleListings() {
             </div>
             <div className="caption">
               <div className="loc">{p.area} <span>#{p.code}</span></div>
-              <h2 lang="es">{p.name}</h2>
+              <h2>{localSale(p).name}</h2>
               <Facts property={p} />
               <div className="price">{price(p)}</div>
             </div>
@@ -369,8 +377,8 @@ function SaleListings() {
         </article>)}
       </div>
       {!matches.length && <div className="empty">
-        <h2>No properties match these filters.</h2>
-        <button className="primary" onClick={() => applyFilters(new URLSearchParams())}>Show all properties <Icon name="right" /></button>
+        <h2>{tr("No properties match these filters.")}</h2>
+        <button className="primary" onClick={() => applyFilters(new URLSearchParams())}>{tr("Show all properties")} <Icon name="right" /></button>
       </div>}
     </main>
   </>;
@@ -385,8 +393,8 @@ export function Sales() {
   useEffect(() => {
     if (id) window.scrollTo(0, 0);
     const previous = document.title;
-    document.title = (id ? property?.name ?? "Listing not found" : "Properties for sale in Las Terrenas") + " · Rêve Tropical";
+    document.title = (id ? property ? localSale(property).name : tr("Listing not found") : tr("Properties for sale in Las Terrenas")) + " · Rêve Tropical";
     return () => { document.title = previous; };
-  }, [id, property]);
+  }, [id, property, locale()]);
   return id ? <PropertyDetails property={plan ?? property} /> : <SaleListings />;
 }

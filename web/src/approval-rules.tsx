@@ -1,3 +1,4 @@
+import { tr, labelFor } from "./i18n";
 import { useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useApi, type ApprovalRule, type Property } from "./api";
@@ -5,19 +6,19 @@ import { RecordView } from "./records";
 
 export function ApprovalRules() {
   return <>
-    <Link className="back" to="/workspace/spending">Back to spending</Link>
-    <h1>Automatic approvals</h1>
+    <Link className="back" to="/workspace/spending">{tr("Back to spending")}</Link>
+    <h1>{tr("Automatic approvals")}</h1>
     <RecordView<Property[]> path="/properties">{(properties) => <PropertyRules properties={properties} />}</RecordView>
   </>;
 }
 
 function PropertyRules({ properties }: { properties: Property[] }) {
   const [propertyId, setPropertyId] = useState(properties[0]?.id);
-  if (!propertyId) return <p className="muted">No properties available.</p>;
+  if (!propertyId) return <p className="muted">{tr("No properties available.")}</p>;
   const path = `/properties/${propertyId}/approval-rules`;
   return <>
     <div className="task-form">
-      <label>Property<select value={propertyId} onChange={(event) => setPropertyId(event.target.value)}>
+      <label>{tr("Property")}<select value={propertyId} onChange={(event) => setPropertyId(event.target.value)}>
         {properties.map((property) => <option key={property.id} value={property.id}>{property.name}</option>)}
       </select></label>
     </div>
@@ -91,31 +92,31 @@ function RuleEditor({ path, initial }: { path: string; initial: ApprovalRule[] }
 
   return <>
     {rules.length > 0 && <ul className="work-history">{rules.map((rule) => <li key={rule.id}>
-      <strong>{rule.category ? `${rule.category} category` : "General limit"}</strong>
-      <p>Below {rule.limit} {rule.currency}</p>
+      <strong>{rule.category ? `${rule.category} category` : tr("General limit")}</strong>
+      <p>{tr("Below")} {rule.limit} {rule.currency}</p>
       <div className="work-actions">
-        <button type="button" className="secondary" disabled={busy} onClick={() => edit(rule)}>Edit rule</button>
-        <button type="button" className="secondary" disabled={busy} onClick={() => remove(rule)}>Remove rule</button>
+        <button type="button" className="secondary" disabled={busy} onClick={() => edit(rule)}>{tr("Edit rule")}</button>
+        <button type="button" className="secondary" disabled={busy} onClick={() => remove(rule)}>{tr("Remove rule")}</button>
       </div>
     </li>)}</ul>}
-    <p className="muted">A category rule takes precedence over the general limit in the same currency. Requests below the selected limit are approved automatically.</p>
+    <p className="muted">{tr("A category rule takes precedence over the general limit in the same currency. Requests below the selected limit are approved automatically.")}</p>
     <form key={editing?.id} ref={form} className="task-form" onSubmit={save}>
-      <label>Rule type<select value={byCategory ? "category" : "general"} disabled={busy || Boolean(editing)}
+      <label>{tr("Rule type")}<select value={byCategory ? "category" : "general"} disabled={busy || Boolean(editing)}
         onChange={(event) => setByCategory(event.target.value === "category")}>
-        <option value="general">General limit</option>
-        <option value="category">Category rule</option>
+        <option value="general">{tr("General limit")}</option>
+        <option value="category">{tr("Category rule")}</option>
       </select></label>
-      <label>Currency code<input name="currency" required maxLength={3} autoCapitalize="characters"
+      <label>{tr("Currency code")}<input name="currency" required maxLength={3} autoCapitalize="characters"
         defaultValue={editing?.currency ?? "DOP"} readOnly={Boolean(editing)} disabled={busy} /></label>
-      {byCategory && <label>Category<input name="category" required maxLength={80}
+      {byCategory && <label>{tr("Category")}<input name="category" required maxLength={80}
         defaultValue={editing?.category} readOnly={Boolean(editing)} disabled={busy} /></label>}
-      <label>Limit<input name="limit" required inputMode="decimal" maxLength={19} defaultValue={editing?.limit} disabled={busy} /></label>
+      <label>{tr("Limit")}<input name="limit" required inputMode="decimal" maxLength={19} defaultValue={editing?.limit} disabled={busy} /></label>
       <div className="work-actions">
-        <button disabled={busy}>Save rule</button>
-        {editing && <button type="button" className="secondary" disabled={busy} onClick={() => edit()}>Cancel editing</button>}
+        <button disabled={busy}>{tr("Save rule")}</button>
+        {editing && <button type="button" className="secondary" disabled={busy} onClick={() => edit()}>{tr("Cancel editing")}</button>}
       </div>
     </form>
-    {error && <p className="error" role="alert">{error}</p>}
-    {status && <p role="status">{status}</p>}
+    {error && <p className="error" role="alert">{labelFor(error)}</p>}
+    {status && <p role="status">{labelFor(status)}</p>}
   </>;
 }

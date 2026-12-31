@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 export type ServiceDirectory = {
   properties: { id: string; name: string; units: { id: string; name: string }[] }[];
   connections: { id: string; mode: string; account: { channel: string; externalId: string };
@@ -20,9 +21,9 @@ export function serviceUnits(directory: ServiceDirectory, operation: "claim.read
 
 export function ChannelReceipt({review = false}: {review?: boolean}) {
   return <>
-    <label>Confirm listing ID<input name="listing" required maxLength={160}/></label>
-    <label>Confirm room or rental unit ID<input name="room" required maxLength={160}/></label>
-    <label>{review ? "Confirm review ID" : "Channel case ID"}<input name="externalId" required maxLength={160}/></label>
-    <label>Channel receipt reference<input name="receipt" required maxLength={160}/></label>
+    <label>{tr("Confirm listing ID")}<input name="listing" required maxLength={160}/></label>
+    <label>{tr("Confirm room or rental unit ID")}<input name="room" required maxLength={160}/></label>
+    <label>{review ? tr("Confirm review ID") : tr("Channel case ID")}<input name="externalId" required maxLength={160}/></label>
+    <label>{tr("Channel receipt reference")}<input name="receipt" required maxLength={160}/></label>
   </>;
 }

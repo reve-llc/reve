@@ -1,0 +1,118 @@
+// Run against Vite preview with the same Chrome setup as check-photo-zoom.
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright-core");
+const languages = require("../web/src/i18n/locales.json");
+
+const baseURL = process.env.SITE || "http://127.0.0.1:4173";
+async function check(browser) {
+  const page = await browser.newPage({ baseURL, locale: "zh-TW", viewport: { width: 390, height: 844 } });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  let roles = [];
+  const user = { id: "test", name: "Settings", role: "manager", email: "test@example.org" };
+  const profiles = () => roles.map(role => ({
+    id: role, role, properties: [], jobs: [], spending: [], income: [], conversations: [],
+  }));
+  await page.route("**/api/v1/**", async route => {
+    const {pathname} = new URL(route.request().url());
+    if (pathname.endsWith("/session")) {
+      if (route.request().method() === "DELETE") { roles = []; return route.fulfill({ status: 204 }); }
+      return roles.length ? route.fulfill({json:{user}}) : route.fulfill({status:401,json:{error:"Sign in to continue."}});
+    }
+    if (pathname.endsWith("/workspace")) {
+      const sections = [...new Set(roles.flatMap(role => ({
+        manager:["jobs","finance","properties"], worker:["jobs","claims"], owner:["properties","finance"], inspector:["inspections"],
+      })[role]))];
+      return route.fulfill({json:{loginId:user.id,profiles:profiles(),sections,favorites:sections.slice(0,3)}});
+    }
+    if (pathname.endsWith("/direct/listings")) return route.fulfill({json:{
+      published: {fields:{title:"Case",description:"Private pool",location:"Test",capacity:"2",nightly:"300",currency:"USD",amenities:"Pool"},
+        translations:{es:{description:{text:"Piscina privada."}}},photos:["test"]},
+    }});
+    return route.fulfill({json:[]});
+  });
+  const picker = page.locator(".language-picker select").first();
+  async function waitForLanguage(tag) {
+    await page.waitForFunction(expected => document.documentElement.lang === expected, tag);
+    await page.waitForFunction(expected => document.querySelector(".language-picker bdi")?.textContent === expected, languages[tag]);
+    assert.equal(await page.locator("html").getAttribute("dir"), tag === "ar" ? "rtl" : "ltr");
+  }
+  async function choose(id) {
+    await picker.selectOption(id);
+    await waitForLanguage(id);
+  }
+  await page.goto("/properties?kind=Villa");
+  await waitForLanguage("zh-Hant");
+  assert.equal(await picker.inputValue(), "system");
+  assert.equal(await picker.locator("option").count(), 16);
+  const count = await page.locator('[id^="listing-"]').count();
+  assert.ok(count > 0);
+  for (const id of Object.keys(languages)) {
+    await choose(id);
+    assert.equal(await page.locator('[id^="listing-"]').count(), count);
+    assert.equal(new URL(page.url()).search, "?kind=Villa");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, id);
+  }
+  await choose("es");
+  await page.reload();
+  await waitForLanguage("es");
+  await page.goto("/properties/property/1022");
+  const gallery = page.locator(".main-photo img");
+  await page.locator(".gallery .row button").last().click();
+  const src = await gallery.getAttribute("src");
+  await choose("de");
+  assert.equal(await gallery.getAttribute("src"), src);
+  await page.getByText("Original anzeigen", {exact:true}).click();
+  assert.match(await page.locator("main h1").innerText(), /Dos locales/);
+  await page.goto("/contacto");
+  const message = page.locator('[name="message"]');
+  await message.fill("Settings");
+  await choose("ar");
+  assert.equal(await message.inputValue(), "Settings");
+  await page.goto("/stays/property/published");
+  await choose("es");
+  await page.getByText("Piscina privada.", {exact:true}).waitFor();
+  await choose("de");
+  await page.getByText("Private pool", {exact:true}).waitFor();
+  await page.goto("/sign-in");
+  await page.locator('[name="email"]').fill(user.email);
+  await choose("ja");
+  assert.equal(await page.locator('[name="email"]').inputValue(), user.email);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "languages", {value:["pl-PL"],configurable:true});
+    window.dispatchEvent(new Event("languagechange"));
+  });
+  await waitForLanguage("ja");
+  await picker.selectOption("system");
+  await waitForLanguage("en");
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "languages", {value:["pl","zh-CN"],configurable:true});
+    window.dispatchEvent(new Event("languagechange"));
+  });
+  await waitForLanguage("zh-Hans");
+  for (roles of [["manager"],["worker"],["owner"],["inspector"],["manager","worker","owner","inspector"]]) {
+    await page.goto("/workspace/all");
+    const links = page.locator(".directory a");
+    await links.first().waitFor();
+    const destinations = () => links.evaluateAll(nodes=>nodes.map(n=>n.getAttribute("href")));
+    const before = await destinations();
+    assert.equal(before.includes("/workspace/finance/Reconciliation"), roles.includes("manager"));
+    await choose("es");
+    await page.getByRole("heading", {name:require("../web/src/i18n/catalog/es.json").workspace["All sections"]}).waitFor();
+    assert.deepEqual(await destinations(),before);
+    assert.equal(await page.locator(".account span").innerText(),"Settings");
+    await choose("ar");
+    assert.deepEqual(await destinations(),before);
+  }
+  await page.locator(".account button").click();
+  await page.waitForURL(url => ["/sign-in", "/properties"].includes(url.pathname));
+  await page.reload();
+  await waitForLanguage("ar");
+  assert.deepEqual(errors,[]);
+  await page.close();
+}
+(async () => {
+  const browser = await chromium.launch({channel:"chrome"});
+  try { await check(browser); console.log("Language selection, drafts, gallery, listings, roles and sign-out passed"); }
+  finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode=1; });
