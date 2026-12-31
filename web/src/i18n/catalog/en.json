@@ -370,7 +370,20 @@
     "Dominican Republic": "Dominican Republic",
     "{{arrival}} to {{departure}}": "{{arrival}} to {{departure}}",
     "View {{name}}": "View {{name}}",
-    "Request": "Request"
+    "Request": "Request",
+    "Clear": "Clear",
+    "Houses & villas": "Houses & villas",
+    "Apartments & penthouses": "Apartments & penthouses",
+    "{{count}}+ beds": "{{count}}+ beds",
+    "Up to US${{price}}": "Up to US${{price}}",
+    "Find by code": "Find by code",
+    "e.g. 1009": "e.g. 1009",
+    "No property found. Check the code and try again.": "No property found. Check the code and try again.",
+    "Back to filters": "Back to filters",
+    "Min. bedrooms": "Min. bedrooms",
+    "Enter a positive whole amount in USD.": "Enter a positive whole amount in USD.",
+    "Check price": "Check price",
+    "No matches": "No matches"
   },
   "workspace": {
     "% fee": "% fee",

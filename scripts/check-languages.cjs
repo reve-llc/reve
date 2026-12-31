@@ -77,6 +77,16 @@ async function check(browser) {
   await choose("es");
   await page.reload();
   await waitForLanguage("es");
+  await page.getByRole("button", { name: "Filtros", exact: true }).click();
+  const kind = page.locator('.sale-search [name="kind"]');
+  assert.equal(await kind.inputValue(), "Houses & villas");
+  assert.match(await kind.locator("option:checked").innerText(), /Casas y villas/);
+  await page.locator('.sale-search [name="max"]').fill("725.000");
+  await page.locator(".sale-search .primary").click();
+  assert.equal(new URL(page.url()).searchParams.get("max"), "725000");
+  await choose("de");
+  assert.match(await page.getByRole("status").innerText(), /Häuser und Villen.*725\.000/);
+  await choose("es");
   await page.goto("/properties/property/1022");
   const gallery = page.locator(".main-photo img");
   await page.locator(".gallery .row button").last().click();

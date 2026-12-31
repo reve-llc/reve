@@ -237,8 +237,11 @@ html:has(.dusk .photo-viewer[open]) { overflow: hidden; }
 
   .dusk .intro { padding: 16px 0 10px; gap: 6px; align-items: start; flex-direction: column; }
   .dusk .intro p { text-wrap: balance; margin-top: 6px; font-size: 15px; }
-  .dusk .tools { justify-content: space-between; width: 100%; gap: 10px; flex-wrap: wrap; }
-  .dusk .tools .clear { margin-left: auto; }
+  .dusk .tools { justify-content: space-between; width: 100%; gap: 10px; }
+  .dusk .tools .clear { margin-inline-start: auto; }
+  .dusk .tools .sort { min-width: 0; }
+  .dusk .tools .sort select { min-width: 0; text-overflow: ellipsis; }
+  .dusk .tools button { flex: none; }
   .dusk .filter, .dusk .primary { padding: 0 16px; min-height: 44px; font-size: 15px; }
   .dusk .sort { gap: 2px; }
   .dusk .feature { padding: 90px var(--edge) 25px; gap: 30px; }
@@ -265,6 +268,7 @@ html:has(.dusk .photo-viewer[open]) { overflow: hidden; }
   .dusk .sale-search .limits :is(input, select) { font-size: 16px; padding: 0 8px; }
   .dusk .sale-search .primary { padding: 0 10px; }
   .dusk .tools { font-size: 14px; gap: 6px; }
+  .dusk .tools:has(.clear) .sort svg { display: none; }
   .dusk .tools .filter { padding: 0 10px; gap: 6px; }
   .dusk .brand { font-size: 19px; }
   .dusk nav { gap: 9px; }

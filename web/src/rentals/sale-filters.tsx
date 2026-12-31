@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { labelFor, locale, quantity, tr } from "../i18n";
 import { Icon } from "./dusk";
 import properties from "./portfolio.json";
 
@@ -37,8 +38,11 @@ export function readFilters(search: URLSearchParams) {
 type Filters = ReturnType<typeof readFilters>;
 
 export function summary({ kind, area, beds, max }: Filters) {
-  return [kind, area, beds && beds + "+ beds", max && "Up to US$" + max.toLocaleString("en-US")]
-    .filter(Boolean).join(" · ");
+  return [
+    labelFor(kind), area,
+    beds && tr("{{count}}+ beds", { count: beds.toLocaleString(locale()) }),
+    max && tr("Up to US${{price}}", { price: max.toLocaleString(locale()) }),
+  ].filter(Boolean).join(" · ");
 }
 
 // Use one plan for both constraints and for the displayed price and dimensions.
@@ -61,6 +65,15 @@ export function results(collection: Property[], filters: Filters) {
   return matches;
 }
 
+// Accept plain digits, the displayed local grouping, or the original US grouping.
+function parseBudget(value: string) {
+  const digits = value.replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x660));
+  const amount = Number(digits.replace(/\D/g, ""));
+  if (!Number.isSafeInteger(amount) || amount <= 0) return NaN;
+  if (/^\d+$/.test(digits) || /^\d{1,3}(,\d{3})+$/.test(digits)) return amount;
+  return value === amount.toLocaleString(locale()) ? amount : NaN;
+}
+
 export function FilterDialog({ initial, close, apply, openListing }: {
   initial: Filters; close: () => void; apply: (params: URLSearchParams) => void; openListing: (property: Property) => void;
 }) {
@@ -68,11 +81,11 @@ export function FilterDialog({ initial, close, apply, openListing }: {
   const [kind, setKind] = useState(initial.kind);
   const [area, setArea] = useState(initial.area);
   const [beds, setBeds] = useState(initial.beds);
-  const [budget, setBudget] = useState(initial.max ? initial.max.toLocaleString("en-US") : "");
+  const [budget, setBudget] = useState(initial.max ? initial.max.toLocaleString(locale()) : "");
   const [mode, setMode] = useState<"filters" | "lookup" | "missing">("filters");
   const lookup = mode !== "filters";
-  const max = Number(budget.replaceAll(",", ""));
-  const valid = !budget || (/^(\d+|\d{1,3}(,\d{3})+)$/.test(budget) && Number.isSafeInteger(max) && max > 0);
+  const max = budget ? parseBudget(budget) : 0;
+  const valid = Number.isFinite(max);
   const filters = { kind, area, beds, max: valid ? max : 0 };
   const count = results(properties, filters).length;
 
@@ -87,16 +100,18 @@ export function FilterDialog({ initial, close, apply, openListing }: {
       const next = { ...filters, [field]: value };
       if (!residential(next.kind)) next.beds = 0;
       const n = results(properties, next).length;
+      const label = typeof value === "number" ? value.toLocaleString(locale()) + "+"
+        : field === "kind" ? labelFor(value) : value;
       return <option key={value} value={value} disabled={!n && filters[field] !== value}>
-        {value}{field === "beds" && "+"} ({n})
+        {label} ({n.toLocaleString(locale())})
       </option>;
     });
   }
 
   return <dialog className="sale-search" ref={dialog} aria-labelledby="filter-title" onCancel={close}>
     <div className="row">
-      <h2 id="filter-title">{lookup ? "Find by code" : "Filter properties"}</h2>
-      <button type="button" className="circle" aria-label="Close" onClick={close}><Icon name="close" /></button>
+      <h2 id="filter-title">{lookup ? tr("Find by code") : tr("Filter properties")}</h2>
+      <button type="button" className="circle" aria-label={tr("Close")} onClick={close}><Icon name="close" /></button>
     </div>
     {lookup ? <form key="lookup" onSubmit={event => {
       event.preventDefault();
@@ -104,12 +119,12 @@ export function FilterDialog({ initial, close, apply, openListing }: {
       if (p) openListing(p);
       else setMode("missing");
     }}>
-      <label>Property code<input name="code" inputMode="numeric" required autoFocus placeholder="e.g. 1009"
+      <label>{tr("Property code")}<input name="code" inputMode="numeric" required autoFocus placeholder={tr("e.g. 1009")}
         onChange={() => setMode("lookup")} /></label>
-      {mode === "missing" && <p role="alert">No property found. Check the code and try again.</p>}
+      {mode === "missing" && <p role="alert">{tr("No property found. Check the code and try again.")}</p>}
       <div className="row">
-        <button type="button" className="clear" onClick={() => setMode("filters")}>Back to filters</button>
-        <button className="primary">View property <Icon name="right" /></button>
+        <button type="button" className="clear" onClick={() => setMode("filters")}>{tr("Back to filters")}</button>
+        <button className="primary">{tr("View property")} <Icon name="right" /></button>
       </div>
     </form> : <form key="filters" onSubmit={event => {
       event.preventDefault();
@@ -120,41 +135,41 @@ export function FilterDialog({ initial, close, apply, openListing }: {
       }
       apply(params);
     }}>
-      <label>Property type<select name="kind" value={kind} onChange={event => {
+      <label>{tr("Property type")}<select name="kind" value={kind} onChange={event => {
         const kind = event.target.value;
         setKind(kind);
         if (!residential(kind)) setBeds(0);
       }}>
-        <option value="">All types</option>
+        <option value="">{tr("All types")}</option>
         {options("kind", kinds)}
       </select></label>
-      <label>Neighborhood<select name="area" value={area} onChange={e => setArea(e.target.value)}>
-        <option value="">All neighborhoods</option>
+      <label>{tr("Neighborhood")}<select name="area" value={area} onChange={e => setArea(e.target.value)}>
+        <option value="">{tr("All neighborhoods")}</option>
         {options("area", areas)}
       </select></label>
       <div className="limits">
-        {residential(kind) && <label>Min. bedrooms<select name="beds" value={beds}
+        {residential(kind) && <label>{tr("Min. bedrooms")}<select name="beds" value={beds}
           onChange={e => setBeds(Number(e.target.value))}>
-          <option value="0">Any</option>
+          <option value="0">{tr("Any")}</option>
           {options("beds", [1, 2, 3, 4, 5])}
         </select></label>}
-        <label>Max price (USD)<input name="max" inputMode="numeric" placeholder="Any price"
+        <label>{tr("Max price (USD)")}<input name="max" inputMode="numeric" placeholder={tr("Any price")}
           value={budget} aria-invalid={!valid} onChange={e => setBudget(e.target.value)} /></label>
       </div>
-      {!valid && <p role="alert">Enter a positive whole amount in USD.</p>}
+      {!valid && <p role="alert">{tr("Enter a positive whole amount in USD.")}</p>}
       <div className="row">
         <button type="button" className="clear" onClick={() => {
           setKind("");
           setArea("");
           setBeds(0);
           setBudget("");
-        }}>Clear filters</button>
+        }}>{tr("Clear filters")}</button>
         <button className="primary" disabled={!valid || !count} aria-live="polite">
-          {!valid ? "Check price" : count ? "Show " + count + (count === 1 ? " property" : " properties") : "No matches"}
+          {!valid ? tr("Check price") : count ? tr("Show {{name}}", { name: quantity("property", count) }) : tr("No matches")}
         </button>
       </div>
       <button type="button" className="lookup" onClick={() => setMode("lookup")}>
-        Find by code <Icon name="right" />
+        {tr("Find by code")} <Icon name="right" />
       </button>
     </form>}
   </dialog>;
