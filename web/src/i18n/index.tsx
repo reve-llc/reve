@@ -1,6 +1,6 @@
 import i18n from "i18next";
 import { initReactI18next, useTranslation } from "react-i18next";
-import { useSyncExternalStore } from "react";
+import { useId, useRef, useState, useSyncExternalStore } from "react";
 import languages from "./locales.json";
 import type english from "./catalog/en.json";
 import "./language.css";
@@ -98,20 +98,59 @@ export function quantity(unit: "bedroom" | "bath" | "property" | "guest" | "nigh
 export function LanguagePicker() {
   useTranslation();
   const preference = useSyncExternalStore(subscribe, () => choice);
-  return <label className="language-picker">
-    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6">
-      <circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12h19"/>
-    </svg>
-    <bdi>{languages[locale()]}</bdi>
-    <select aria-label={tr("Language")} value={preference} onChange={async e => {
-      const next = e.target.value as Preference;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const title = useId();
+  const [failed, setFailed] = useState(false);
+
+  async function choose(next: Preference) {
+    if (next !== preference) {
       try {
         await activate(next);
-        if (choice === next) localStorage.setItem(storageKey, next);
-      } catch { /* Keep the current screen and session when storage is unavailable. */ }
-    }}>
-      <option value="system">{tr("Follow system language")}</option>
-      {Object.entries(languages).map(([id, name]) => <option key={id} value={id} lang={id} dir="auto">{name}</option>)}
-    </select>
-  </label>;
+      } catch {
+        setFailed(true);
+        return;
+      }
+      if (choice !== next) return;
+      try { localStorage.setItem(storageKey, next); } catch { /* Use the session preference. */ }
+    }
+    dialog.current?.close();
+  }
+
+  function option(id: Preference, name: string) {
+    const selected = preference === id;
+    return <button type="button" key={id} value={id} aria-pressed={selected} onClick={() => choose(id)}>
+      <bdi lang={id === "system" ? undefined : id}>{name}</bdi>
+      {selected && <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></svg>}
+    </button>;
+  }
+
+  return <>
+    <button type="button" className="language-picker" aria-haspopup="dialog"
+      aria-label={tr("Language") + " · " + languages[locale()]} onClick={() => {
+        setFailed(false);
+        dialog.current?.showModal();
+        dialog.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+      }}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12h19"/>
+      </svg>
+      <bdi lang={locale()}>{languages[locale()]}</bdi>
+    </button>
+    <dialog ref={dialog} className="language-dialog" aria-labelledby={title}
+      onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
+      <div className="language-panel">
+        <div className="language-heading">
+          <h2 id={title}>{tr("Language")}</h2>
+          <button type="button" aria-label={tr("Close")} onClick={() => dialog.current?.close()}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
+          </button>
+        </div>
+        <div className="language-options">
+          {(Object.keys(languages) as Language[]).map(id => option(id, languages[id]))}
+        </div>
+        <div className="language-system">{option("system", tr("Follow system language"))}</div>
+        {failed && <p role="alert">{tr("Try again in a moment.")}</p>}
+      </div>
+    </dialog>
+  </>;
 }

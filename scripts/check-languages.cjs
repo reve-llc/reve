@@ -40,20 +40,32 @@ async function check(browser) {
     }});
     return route.fulfill({json:[]});
   });
-  const picker = page.locator(".language-picker select").first();
+  const picker = page.locator(".language-picker").first();
+  const panel = page.locator(".language-dialog[open]");
+  async function selectLanguage(id) {
+    await picker.click();
+    await panel.locator('button[value="' + id + '"]').click();
+    await panel.waitFor({ state: "hidden" });
+  }
   async function waitForLanguage(tag) {
     await page.waitForFunction(expected => document.documentElement.lang === expected, tag);
     await page.waitForFunction(expected => document.querySelector(".language-picker bdi")?.textContent === expected, languages[tag]);
     assert.equal(await page.locator("html").getAttribute("dir"), tag === "ar" ? "rtl" : "ltr");
   }
   async function choose(id) {
-    await picker.selectOption(id);
+    await selectLanguage(id);
     await waitForLanguage(id);
   }
   await page.goto("/properties?kind=Villa");
   await waitForLanguage("zh-Hant");
-  assert.equal(await picker.inputValue(), "system");
-  assert.equal(await picker.locator("option").count(), 16);
+  await picker.focus();
+  await page.keyboard.press("Enter");
+  await panel.waitFor();
+  assert.equal(await panel.locator("button[aria-pressed]").count(), 16);
+  assert.equal(await panel.locator('[aria-pressed="true"]').getAttribute("value"), "system");
+  await page.keyboard.press("Escape");
+  await panel.waitFor({ state: "hidden" });
+  assert.equal(await picker.evaluate(el => el === document.activeElement), true);
   const count = await page.locator('[id^="listing-"]').count();
   assert.ok(count > 0);
   for (const id of Object.keys(languages)) {
@@ -92,7 +104,7 @@ async function check(browser) {
     window.dispatchEvent(new Event("languagechange"));
   });
   await waitForLanguage("ja");
-  await picker.selectOption("system");
+  await selectLanguage("system");
   await waitForLanguage("en");
   await page.evaluate(() => {
     Object.defineProperty(navigator, "languages", {value:["pl","zh-CN"],configurable:true});
@@ -137,7 +149,7 @@ async function check(browser) {
     assert.equal(await page.locator("main h1").innerText(), "Arrival");
   }
   await choose("ar");
-  await page.locator(".account button").click();
+  await page.locator(".account > button.secondary").click();
   await page.waitForURL(url => ["/sign-in", "/properties"].includes(url.pathname));
   await page.reload();
   await waitForLanguage("ar");

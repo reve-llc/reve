@@ -64,4 +64,4 @@ On a completed Direct trip place **Review your stay** above the conversation. Ex
 
 ## Language
 
-Show the globe and current language in the public header. Keep the gallery and filters in place. Offer View original beside translated listing copy.
+Keep the globe and current language together in a compact header button. Open a dialog with native language names in three columns on desktop and two on phones. Mark the selected choice with a check and give **Follow system language** its own row. Keep the gallery and filters in place. Offer View original beside translated listing copy.

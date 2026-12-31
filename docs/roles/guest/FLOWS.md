@@ -89,4 +89,4 @@ After checkout, open **My trips**, choose the completed Direct Reve stay and exp
 
 ## Language
 
-Use the globe to select a language. Open a property and choose **View original** to compare the description. Return to the translation and check the same photo. In My trips, review the saved policies and keep writing in your own words.
+Open the globe and choose a language by its native name, or select **Follow system language**. The panel closes and the header shows the current language. Open a property and choose **View original** to compare the description. Return to the translation and check the same photo. In My trips, review the saved policies and keep writing in your own words.

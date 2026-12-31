@@ -43,4 +43,6 @@ Restrict reviews to the authorized browser for a completed Direct Reve stay. Pre
 
 ## Language
 
+Make the language panel keyboard accessible. Close it on selection, Escape, the close button or a tap outside. Preserve the page and drafts, and return focus to the globe.
+
 Keep property codes, names, locations, dimensions and currencies intact. Show only approved translations and fall back to the published source field. Keep the terms saved for the trip, even after a new publication.
