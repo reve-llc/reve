@@ -18,6 +18,12 @@ On `/contacto`, the inquiry form opens an email draft by default. For direct sen
 
 Keep property codes stable. Put additional codes for the same listing in `aliases`. Store photos in `web/src/rentals/portfolio/` as `CODE-01.webp` through the listed `photoCount`, cover first. The Dusk gallery uses one-based photo numbers in [sales.tsx](web/src/rentals/sales.tsx). Update [covers and featured slides](web/src/rentals/portfolio.ts) for card images and opening photos. The production build uses the same selections to preload the first photo. Edit `priority` in sales.tsx to change the collection order. A null USD price asks visitors to contact the agent. The Go service redirects old `/propiedad/…-CODE` paths on this host. Traffic to the original domain needs forwarding from its operator.
 
+### Optional property models
+
+To enable **3D view** on a sale listing, add a self-contained binary glTF 2.0 model at `web/src/rentals/portfolio/CODE.glb` and rebuild the web app. Use the primary property code. Alternate codes open the same model. Export a static scene with embedded textures and standard mesh data, without external files or compression extensions. Treat the file as public. Removing it and rebuilding hides the action. No model file is required for a photo gallery.
+
+The Chrome check in [check-property-3d.cjs](scripts/check-property-3d.cjs) builds a temporary catalog and model. From `web/`, after installing both web and `scripts/owner-browser` packages, run `NODE_PATH="$PWD/node_modules:$PWD/../scripts/owner-browser/node_modules" node ../scripts/check-property-3d.cjs`.
+
 ## Run the workspace locally
 
 Use Go 1.26 or later, PostgreSQL 18, Node.js 22 or later and npm. Android also requires JDK 17 and Android SDK 36.

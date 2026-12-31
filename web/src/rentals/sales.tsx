@@ -6,9 +6,14 @@ import properties from "./portfolio.json";
 import { covers, featured, initialPhoto, photoName } from "./portfolio";
 import { AgencyHeader, Contact } from "./agency";
 import { Icon } from "./dusk";
+import { ModelView } from "./model-view";
 import { useWheelZoom } from "./wheel-zoom";
 
 type Property = typeof properties[number];
+// Only a published GLB named after the primary listing code enables the viewer.
+const models = import.meta.glob<string>("./portfolio/*.glb", {
+  eager: true, import: "default", query: "?url&no-inline",
+});
 const images = import.meta.glob<string>("./portfolio/*.webp", { eager: true, import: "default" });
 const thumbnails = import.meta.glob<string>("./portfolio/*.webp", {
   eager: true, import: "default", query: "?w=192&quality=72",
@@ -157,23 +162,31 @@ function PhotoControls({ number, count, move }: { number: number; count: number;
   </div>;
 }
 
-function PhotoViewer({ property, slide }: { property: Property; slide: SlideState }) {
+function GalleryDialog({ label, close, children }: {
+  label: string; close: string; children: React.ReactNode;
+}) {
   const viewer = useRef<HTMLDialogElement>(null);
   const navigate = useNavigate();
-  const { index, move } = useCarousel(property.photoCount, slide, true);
   useLayoutEffect(() => {
     const dialog = viewer.current!;
     dialog.showModal();
     return () => dialog.close();
   }, []);
 
-  return <dialog ref={viewer} className="photo-viewer" aria-label={property.name}
+  return <dialog ref={viewer} className="photo-viewer" aria-label={label}
     onCancel={event => { event.preventDefault(); navigate(-1); }}>
-    <button type="button" className="circle close" aria-label="Close photo viewer"
+    <button type="button" className="circle close" aria-label={close}
       onClick={() => navigate(-1)}><Icon name="close" /></button>
+    {children}
+  </dialog>;
+}
+
+function PhotoViewer({ property, slide }: { property: Property; slide: SlideState }) {
+  const { index, move } = useCarousel(property.photoCount, slide, true);
+  return <GalleryDialog label={property.name} close="Close photo viewer">
     <GalleryPhoto key={index} property={property} number={index + 1} move={move} fullScreen />
     <PhotoControls number={index + 1} count={property.photoCount} move={move} />
-  </dialog>;
+  </GalleryDialog>;
 }
 
 function Gallery({ property: p }: { property: Property }) {
@@ -183,13 +196,21 @@ function Gallery({ property: p }: { property: Property }) {
   const location = useLocation();
   const navigate = useNavigate();
 
+  const model = models["./portfolio/" + p.code + ".glb"];
+  const controls = <PhotoControls number={number} count={p.photoCount} move={move} />;
   return <div className="gallery" role="group" aria-label="Property photos">
     <button type="button" className="main-photo" aria-haspopup="dialog"
       aria-label={p.name + " · Photo " + number + " (open full screen)"}
       onClick={() => navigate(location, { state: { ...location.state, photoViewer: true } })}>
       <GalleryPhoto key={number} property={p} number={number} move={move} />
     </button>
-    <PhotoControls number={number} count={p.photoCount} move={move} />
+    {model ? <div className="row media-controls">
+      {controls}
+      <button type="button" className="filter" aria-haspopup="dialog"
+        onClick={() => navigate(location, { state: { ...location.state, modelViewer: p.code } })}>
+        <Icon name="cube" />3D view
+      </button>
+    </div> : controls}
     <div ref={strip} className="strip">
       {Array.from({ length: p.photoCount }, (_, i) => <button key={i} aria-label={"Photo " + (i + 1)}
         aria-pressed={number === i + 1} onClick={() => setIndex(i)}>
@@ -197,6 +218,10 @@ function Gallery({ property: p }: { property: Property }) {
       </button>)}
     </div>
     {location.state?.photoViewer && <PhotoViewer property={p} slide={slide} />}
+    {model && location.state?.modelViewer === p.code &&
+      <GalleryDialog label={"3D view of " + p.name} close="Close 3D view">
+        <ModelView name={p.name} url={model} />
+      </GalleryDialog>}
   </div>;
 }
 

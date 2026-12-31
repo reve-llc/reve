@@ -10,6 +10,8 @@ Scroll down to compare all properties. Sort by lowest or highest price. Open **F
 
 Point at a detail in the main photo and roll the mouse wheel up to zoom in or down to zoom out. Click the main photo once to open it full screen. The wheel works there too. Swipe left or right, use the arrow keys or select an arrow below the photo. Choose **Close**, press Escape or use browser Back to exit full screen. Each new photo starts fully visible.
 
+When a listing offers **3D view**, open it beside the photo controls. Drag or use the arrow keys to rotate. Scroll, pinch or use the zoom buttons to move closer. Choose **Reset view** to fit the whole model. If loading fails, choose **Try again** or return to the photos. Close, Escape and browser Back preserve your selected photo.
+
 Call or email the listed contact, or choose WhatsApp where available. Use **Back to properties** to keep your filters or **Clear filters** to see everything.
 
 ## Contact the agency
