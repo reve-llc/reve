@@ -1,5 +1,6 @@
 package com.revellc.reve
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,7 +28,7 @@ import androidx.compose.ui.unit.dp
 internal fun PropertyListScreen(model: WorkspaceModel, scheduling: Boolean = false) {
     if (scheduling) PhoneBack(model)
     if (model.properties.isEmpty() && !model.busy && model.error == null) {
-        Text("Your assigned properties will appear here.")
+        Text(stringResource(R.string.ui_your_assigned_properties_will_appear_here))
     }
     if (model.properties.isNotEmpty()) Column {
         HorizontalDivider()
@@ -75,20 +76,20 @@ internal fun PhonePropertyDetails(model: WorkspaceModel) {
     val role = model.account?.role
     PhoneBack(model, if (role == "worker") Page.Jobs else Page.Properties)
     val property = model.property ?: return
-    Detail("Access instructions", property.accessInstructions)
-    PhoneLink("View property jobs") { model.open(Page.PropertyJobs(property.id), rememberCurrent = true) }
+    Detail(stringResource(R.string.ui_access_instructions), property.accessInstructions)
+    PhoneLink(stringResource(R.string.ui_view_property_jobs)) { model.open(Page.PropertyJobs(property.id), rememberCurrent = true) }
     if (role != "worker") {
-        ChatAction(model, "Property chat", "property", propertyId = property.id)
-        PhoneLink("Stay earnings") { model.open(Page.Stays(property = property.id), rememberCurrent = true) }
-        PhoneLink("Property activity") { model.open(Page.PropertyActivity(property.id), rememberCurrent = true) }
+        ChatAction(model, stringResource(R.string.ui_property_chat), "property", propertyId = property.id)
+        PhoneLink(stringResource(R.string.ui_stay_earnings)) { model.open(Page.Stays(property = property.id), rememberCurrent = true) }
+        PhoneLink(stringResource(R.string.ui_property_activity)) { model.open(Page.PropertyActivity(property.id), rememberCurrent = true) }
     }
     if (role == "owner" || model.account?.access?.actor("owner")?.properties?.contains(property.id) == true) {
-        PhoneLink("Notification preferences") { model.open(Page.NotificationPreferences(property.id), rememberCurrent = true) }
+        PhoneLink(stringResource(R.string.ui_notification_preferences)) { model.open(Page.NotificationPreferences(property.id), rememberCurrent = true) }
     }
     if (role == "manager") {
-        PhoneLink("Schedule job") { model.open(Page.ScheduleJob(property.id), rememberCurrent = true) }
-        PhoneLink("Automatic jobs and stays") { model.open(Page.Automation(property.id), rememberCurrent = true) }
-        PhoneLink("Record received income") { model.open(Page.NewIncomeReceipt(property.id), rememberCurrent = true) }
-        PhoneLink("Property checklist instructions") { model.open(Page.PropertyChecklist(property.id), rememberCurrent = true) }
+        PhoneLink(stringResource(R.string.ui_schedule_job)) { model.open(Page.ScheduleJob(property.id), rememberCurrent = true) }
+        PhoneLink(stringResource(R.string.ui_automatic_jobs_and_stays)) { model.open(Page.Automation(property.id), rememberCurrent = true) }
+        PhoneLink(stringResource(R.string.ui_record_received_income)) { model.open(Page.NewIncomeReceipt(property.id), rememberCurrent = true) }
+        PhoneLink(stringResource(R.string.ui_property_checklist_instructions)) { model.open(Page.PropertyChecklist(property.id), rememberCurrent = true) }
     }
 }

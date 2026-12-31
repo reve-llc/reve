@@ -7,6 +7,8 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     <application
+        android:localeConfig="@xml/locales_config"
+        android:supportsRtl="true"
         android:allowBackup="false"
         android:label="Reve"
         android:theme="@style/Theme.Reve"
@@ -35,6 +37,7 @@
             tools:replace="android:screenOrientation" />
         <activity
             android:name=".MainActivity"
+            android:configChanges="locale|layoutDirection"
             android:exported="true"
             android:screenOrientation="portrait">
             <intent-filter>

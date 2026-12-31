@@ -1,5 +1,6 @@
 package com.revellc.reve
 
+import androidx.compose.ui.res.stringResource
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
@@ -70,36 +71,38 @@ class MainActivity : ComponentActivity() {
         val statusBar = SystemBarStyle.dark(Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = statusBar)
         setContent {
-            val systemDark = isSystemInDarkTheme()
-            var darkOverride by remember {
-                mutableStateOf(if (preferences.contains("dark")) preferences.getBoolean("dark", false) else null)
-            }
-            val darkAppearance = darkOverride ?: systemDark
-            LaunchedEffect(darkAppearance) {
-                val navigationBar = if (darkAppearance) SystemBarStyle.dark(Color.TRANSPARENT)
-                else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
-                enableEdgeToEdge(statusBarStyle = statusBar, navigationBarStyle = navigationBar)
-            }
-            val density = LocalDensity.current.density
-            val smallestWidth = LocalConfiguration.current.smallestScreenWidthDp
-            val tablet = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                windowManager.maximumWindowMetrics.bounds.let { minOf(it.width(), it.height()) / density >= 600 }
-            } else smallestWidth >= 600
-            RevePhoneTheme(darkAppearance) {
-                if (tablet) {
-                    PhoneOnlyScreen()
-                } else {
-                    val model = viewModel<WorkspaceModel>()
-                    WorkspaceApp(model, darkAppearance) { dark ->
-                        darkOverride = dark
-                        preferences.edit().putBoolean("dark", dark).apply()
+            AppLanguage {
+                val systemDark = isSystemInDarkTheme()
+                var darkOverride by remember {
+                    mutableStateOf(if (preferences.contains("dark")) preferences.getBoolean("dark", false) else null)
+                }
+                val darkAppearance = darkOverride ?: systemDark
+                LaunchedEffect(darkAppearance) {
+                    val navigationBar = if (darkAppearance) SystemBarStyle.dark(Color.TRANSPARENT)
+                    else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                    enableEdgeToEdge(statusBarStyle = statusBar, navigationBarStyle = navigationBar)
+                }
+                val density = LocalDensity.current.density
+                val smallestWidth = LocalConfiguration.current.smallestScreenWidthDp
+                val tablet = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    windowManager.maximumWindowMetrics.bounds.let { minOf(it.width(), it.height()) / density >= 600 }
+                } else smallestWidth >= 600
+                RevePhoneTheme(darkAppearance) {
+                    if (tablet) {
+                        PhoneOnlyScreen()
+                    } else {
+                        val model = viewModel<WorkspaceModel>()
+                        WorkspaceApp(model, darkAppearance) { dark ->
+                            darkOverride = dark
+                            preferences.edit().putBoolean("dark", dark).apply()
+                        }
+                        LaunchedEffect(notificationLink) {
+                            val id = notificationLink ?: return@LaunchedEffect
+                            model.openPushNotification(id)
+                            notificationLink = null
+                        }
+                        if (BuildConfig.DEBUG) FixtureLink(model, fixtureLink) { fixtureLink = null }
                     }
-                    LaunchedEffect(notificationLink) {
-                        val id = notificationLink ?: return@LaunchedEffect
-                        model.openPushNotification(id)
-                        notificationLink = null
-                    }
-                    if (BuildConfig.DEBUG) FixtureLink(model, fixtureLink) { fixtureLink = null }
                 }
             }
         }
@@ -126,28 +129,29 @@ internal fun AuthForm(model: WorkspaceModel, accepting: Boolean) {
     var code by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
 
+    LanguagePicker()
     var emailInvite by remember { mutableStateOf(false) }
     if (accepting && !emailInvite) {
         JoinByCode(model)
-        TextButton(enabled = !model.busy, onClick = { emailInvite = true }) { Text("Use an email invitation") }
-        TextButton(enabled = !model.busy, onClick = { model.open(Page.SignInPage) }) { Text("Back to sign in") }
+        TextButton(enabled = !model.busy, onClick = { emailInvite = true }) { Text(stringResource(R.string.ui_use_an_email_invitation)) }
+        TextButton(enabled = !model.busy, onClick = { model.open(Page.SignInPage) }) { Text(stringResource(R.string.ui_back_to_sign_in)) }
         return
     }
     if (accepting) {
-        Text("Enter the code you received. If you already use Reve, enter your current password.")
-        Field("Invitation code", code, { code = it })
-        Field("Name (new accounts)", name, { name = it })
+        Text(stringResource(R.string.ui_enter_the_code_you_received_if_you_already_use_reve_enter_your_cu))
+        Field(stringResource(R.string.ui_invitation_code), code, { code = it })
+        Field(stringResource(R.string.ui_name_new_accounts), name, { name = it })
     } else {
-        Field("Email address", email, { email = it }, KeyboardType.Email)
+        Field(stringResource(R.string.ui_email_address), email, { email = it }, KeyboardType.Email)
     }
-    Field("Password", password, { password = it }, KeyboardType.Password)
+    Field(stringResource(R.string.ui_password), password, { password = it }, KeyboardType.Password)
     Button(enabled = !model.busy && password.isNotEmpty() && (if (accepting) code.isNotBlank() else email.isNotBlank()),
         onClick = {
             if (accepting) model.acceptInvitation(code, name, password)
             else model.signIn(email, password)
-        }) { Text(if (accepting) "Accept invitation" else "Sign in") }
+        }) { Text(if (accepting) stringResource(R.string.ui_accept_invitation) else stringResource(R.string.ui_sign_in)) }
     TextButton(enabled = !model.busy, onClick = { model.open(if (accepting) Page.SignInPage else Page.AcceptInvitation) }) {
-        Text(if (accepting) "Back to sign in" else "Accept an invitation")
+        Text(if (accepting) stringResource(R.string.ui_back_to_sign_in) else stringResource(R.string.ui_accept_an_invitation))
     }
 }
 
@@ -202,9 +206,9 @@ internal fun WorkspacePage(
         Page.Supplies -> StockScreen(model)
         Page.Claims -> {
             val jobs = (model.jobs + model.downloadedJobs).distinctBy { it.id }
-            if (jobs.isEmpty() && !model.busy) Text("No assigned jobs.")
+            if (jobs.isEmpty() && !model.busy) Text(stringResource(R.string.ui_no_assigned_jobs))
             jobs.forEach { job ->
-                RecordRow(job.title, job.propertyName + " · Supplies and claims") {
+                RecordRow(job.title, job.propertyName + stringResource(R.string.ui_supplies_and_claims)) {
                     model.open(Page.JobDetails(job.id, section = JobSection.Supplies), rememberCurrent = true)
                 }
             }
@@ -221,9 +225,9 @@ internal fun WorkspacePage(
         is Page.NotificationPreferences -> NotificationPreferenceScreen(model)
         is Page.NotificationTarget -> {
             TextButton(onClick = { model.open(if (model.account?.role == "owner") Page.Notifications else Page.Chat) }) {
-                Text(if (model.account?.role == "owner") "Back to notifications" else "Back to chat")
+                Text(if (model.account?.role == "owner") stringResource(R.string.ui_back_to_notifications) else stringResource(R.string.ui_back_to_chat))
             }
-            if (model.error != null) TextButton(onClick = model::reload) { Text("Try again") }
+            if (model.error != null) TextButton(onClick = model::reload) { Text(stringResource(R.string.ui_try_again)) }
         }
         is Page.SpendingDetails -> SpendingDetailsScreen(model)
         is Page.NewIncomeReceipt -> NewIncomeReceiptScreen(model)
@@ -238,12 +242,12 @@ internal fun WorkspacePage(
         Page.Invitations -> {
             PhoneBack(model, Page.More)
             if (model.properties.isNotEmpty()) InviteForm(model, model.properties)
-            else if (!model.busy && model.error == null) Text("You need an assigned property before you can create an invitation.")
+            else if (!model.busy && model.error == null) Text(stringResource(R.string.ui_you_need_an_assigned_property_before_you_can_create_an_invitation))
         }
         else -> Unit
     }
     if (model.error != null && !model.busy && (model.page != Page.Invitations || model.properties.isEmpty())) {
-        OutlinedButton(onClick = model::reload) { Text("Try again") }
+        OutlinedButton(onClick = model::reload) { Text(stringResource(R.string.ui_try_again)) }
     }
 }
 
@@ -278,7 +282,7 @@ internal fun Detail(label: String, value: String) {
 private fun InviteForm(model: WorkspaceModel, properties: List<Property>) {
     model.invitation?.let { result ->
         InvitationResult(result, properties)
-        Button(onClick = model::closeInvitation) { Text("Done") }
+        Button(onClick = model::closeInvitation) { Text(stringResource(R.string.ui_done)) }
         return
     }
     var method by remember { mutableStateOf("QR code or link") }
@@ -287,28 +291,29 @@ private fun InviteForm(model: WorkspaceModel, properties: List<Property>) {
     var role by remember { mutableStateOf("Worker") }
     var property by remember(properties) { mutableStateOf(properties.first()) }
 
-    Choice("Invite by", method, listOf("QR code or link", "Email"), { it }, { method = it })
+    Choice(stringResource(R.string.ui_invite_by), method, listOf("QR code or link", "Email"), { it }, true, { method = it })
     if (byCode) {
-        Text("Create an account for one person. They can sign in without an email or password.")
-        Field("Name", recipient, { recipient = it })
-    } else Field("Email address", recipient, { recipient = it }, KeyboardType.Email)
-    Choice("Workspace", role, listOf("Worker", "Owner", "Inspector"), { it }, { role = it })
-    Choice("Property", property, properties, Property::name, { property = it })
+        Text(stringResource(R.string.ui_create_an_account_for_one_person_they_can_sign_in_without_an_emai))
+        Field(stringResource(R.string.ui_name), recipient, { recipient = it })
+    } else Field(stringResource(R.string.ui_email_address), recipient, { recipient = it }, KeyboardType.Email)
+    Choice(stringResource(R.string.ui_workspace), role, listOf("Worker", "Owner", "Inspector"), { it }, true, { role = it })
+    Choice(stringResource(R.string.ui_property), property, properties, Property::name) { property = it }
     Button(enabled = recipient.isNotBlank() && !model.busy,
         onClick = { model.invite(recipient, role.lowercase(), property, byCode) }) {
-        Text(if (byCode) "Create account" else "Create invitation")
+        Text(if (byCode) stringResource(R.string.ui_create_account) else stringResource(R.string.ui_create_invitation))
     }
     DeviceAccounts(model, properties)
 }
 
 @Composable
-internal fun <T> Choice(label: String, selected: T, values: List<T>, name: (T) -> String, select: (T) -> Unit) {
+internal fun <T> Choice(label: String, selected: T, values: List<T>, name: (T) -> String, translateOptions: Boolean = false, select: (T) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
+    @Composable fun option(value: T): String = if (translateOptions) systemLabel(name(value)) else name(value)
     Box {
-        OutlinedButton(onClick = { expanded = true }, border = controlBorder()) { Text("$label: " + name(selected)) }
+        OutlinedButton(onClick = { expanded = true }, border = controlBorder()) { Text("$label: " + option(selected)) }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             values.forEach { value ->
-                DropdownMenuItem(text = { Text(name(value)) }, onClick = { select(value); expanded = false })
+                DropdownMenuItem(text = { Text(option(value)) }, onClick = { select(value); expanded = false })
             }
         }
     }
@@ -318,21 +323,22 @@ internal fun <T> Choice(label: String, selected: T, values: List<T>, name: (T) -
 private fun InvitationResult(invitation: Invitation, properties: List<Property>) {
     val context = LocalContext.current
     var copied by remember(invitation.token) { mutableStateOf(false) }
-    val expires = remember(invitation.expiresAt) {
+    val locale = LocalConfiguration.current.locales[0]
+    val expires = remember(invitation.expiresAt, locale) {
         DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-            .withZone(ZoneId.systemDefault()).format(apiInstant(invitation.expiresAt))
+            .withLocale(locale).withZone(ZoneId.systemDefault()).format(apiInstant(invitation.expiresAt))
     }
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(invitation.account?.name ?: "Invitation created", style = MaterialTheme.typography.titleLarge)
+            Text(invitation.account?.name ?: stringResource(R.string.ui_invitation_created), style = MaterialTheme.typography.titleLarge)
             invitation.account?.let { account ->
                 Text(listOfNotNull(workspaceName(account.role),
                     properties.find { it.id == account.propertyId }?.name).joinToString(" · "))
                 ShareDeviceCode(invitation.token)
             }
-            Text("Share this code privately with the invited person. It can be used once and expires $expires.")
+            Text(stringResource(R.string.ui_share_this_code_privately_with_the_invited_person_it_can_be_used, expires))
             OutlinedTextField(invitation.token, onValueChange = {}, readOnly = true,
-                modifier = Modifier.fillMaxWidth(), label = { Text("Invitation code") })
+                modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.ui_invitation_code)) })
             OutlinedButton(onClick = {
                 val clip = ClipData.newPlainText("Invitation code", invitation.token)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -342,8 +348,8 @@ private fun InvitationResult(invitation: Invitation, properties: List<Property>)
                 }
                 context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
                 copied = true
-            }) { Text("Copy code") }
-            if (copied) Text("Invitation code copied.", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            }) { Text(stringResource(R.string.ui_copy_code)) }
+            if (copied) Text(stringResource(R.string.ui_invitation_code_copied), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
     }
 }

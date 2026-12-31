@@ -1,5 +1,6 @@
 package com.revellc.reve
 
+import androidx.compose.ui.res.stringResource
 import android.content.Context
 import android.util.Base64
 import androidx.compose.foundation.Image
@@ -105,28 +106,28 @@ internal fun StockScreen(model: WorkspaceModel, job: String? = null, opening: Bo
         }
     }
     if (standalone && !needsCash) {
-        Choice("View", section, (workViews + rows.orEmpty().map { it.section }).distinct(), { it }) { section = it }
-    } else SectionHeading(view)
+        Choice(stringResource(R.string.ui_view2), section, (workViews + rows.orEmpty().map { it.section }).distinct(), { it }, true) { section = it }
+    } else SectionHeading(systemLabel(view))
     if (standalone || error.isNotEmpty()) {
-        TextButton(onClick = { reload++ }, enabled = !busy) { Text("Refresh supplies") }
+        TextButton(onClick = { reload++ }, enabled = !busy) { Text(stringResource(R.string.ui_refresh_supplies)) }
     }
     if (error.isNotEmpty()) PhoneNotice(error, NoticeKind.Blocked)
     if (notice.isNotEmpty()) PhoneNotice(notice, NoticeKind.Ready)
     if (busy || rows == null && error.isBlank()) LinearProgressIndicator(Modifier.fillMaxWidth())
     pending?.let { draft ->
         val saved = JSONObject(draft)
-        PhoneNotice("Saved on this device. Reconnect to confirm " + saved.getJSONObject("body").getString("action") + ".", NoticeKind.Info)
-        Button(enabled = !busy, onClick = { send(saved.getString("actor"), "/fulfillment", saved.getJSONObject("body")) }) { Text("Retry sync") }
+        PhoneNotice(stringResource(R.string.ui_saved_on_this_device_reconnect_to_confirm) + saved.getJSONObject("body").getString("action") + ".", NoticeKind.Info)
+        Button(enabled = !busy, onClick = { send(saved.getString("actor"), "/fulfillment", saved.getJSONObject("body")) }) { Text(stringResource(R.string.ui_retry_sync)) }
         TextButton(enabled = !busy, onClick = {
             if (discard) {
                 prefs.edit().remove(pendingKey).apply()
                 pending = null
             }
             discard = !discard
-        }) { Text(if (discard) "Confirm discard" else "Discard unsynced action") }
+        }) { Text(if (discard) stringResource(R.string.ui_confirm_discard) else stringResource(R.string.ui_discard_unsynced_action)) }
     }
     val shown = rows.orEmpty().filter { it.section == view }
-    if (rows != null && shown.isEmpty()) Text(if (view == "My work") "No work claimed. Choose Available work to claim a quantity." else "No outstanding work here.")
+    if (rows != null && shown.isEmpty()) Text(if (view == "My work") stringResource(R.string.ui_no_work_claimed_choose_available_work_to_claim_a_quantity) else stringResource(R.string.ui_no_outstanding_work_here))
     shown.forEach { row ->
         key(row.id, row.actor, row.data.getLong("revision")) {
             HorizontalDivider()
@@ -165,7 +166,7 @@ private fun StockActions(row: JSONObject, enabled: Boolean, send: (JSONObject) -
         actions.forEach { a ->
             OutlinedButton(enabled = enabled, onClick = {
                 if (a.rows("fields").isEmpty()) submit(a) else selected = a
-            }) { Text(a.getString("label")) }
+            }) { Text(systemLabel(a.getString("label"))) }
         }
         return
     }
@@ -181,21 +182,21 @@ private fun StockActions(row: JSONObject, enabled: Boolean, send: (JSONObject) -
         }
     }
     Button(enabled = enabled && fields.all { it.optBoolean("optional") || value(it).isNotBlank() },
-        onClick = { submit(active) }) { Text(active.getString("label")) }
+        onClick = { submit(active) }) { Text(systemLabel(active.getString("label"))) }
     if (active.getString("action") != "count") TextButton(enabled = enabled, onClick = {
         values.clear()
         selected = null
         operation = UUID.randomUUID().toString()
-    }) { Text("Cancel") }
+    }) { Text(stringResource(R.string.ui_cancel)) }
 }
 
 @Composable
 private fun StockInput(f: JSONObject, value: String, enabled: Boolean, change: (String) -> Unit) {
-    val label = f.getString("label")
+    val label = systemLabel(f.getString("label"))
     val choices = f.rows("choices")
     when (f.getString("type")) {
         "select" -> Choice(label, value, choices.map { it.getString("id") },
-            { id -> choices.find { it.getString("id") == id }?.getString("name") ?: "Choose" }, change)
+            { id -> choices.find { it.getString("id") == id }?.getString("name") ?: "Choose" }, select = change)
         "multi" -> {
             Text(label)
             val ids = value.split(",").filter { it.isNotBlank() }
@@ -221,7 +222,7 @@ private fun StockInput(f: JSONObject, value: String, enabled: Boolean, change: (
         }
         "photo" -> {
             val scope = rememberCoroutineScope()
-            Text(if (value.isEmpty()) label else "$label attached")
+            Text(if (value.isEmpty()) label else stringResource(R.string.ui_attached, label))
             LiveCapture("photo", label, enabled) { file ->
                 scope.launch {
                     change(withContext(Dispatchers.IO) {

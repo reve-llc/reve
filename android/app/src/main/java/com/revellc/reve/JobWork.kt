@@ -1,5 +1,6 @@
 package com.revellc.reve
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -90,8 +91,8 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job, guide: Walkthrough?)
     val reference = work.optJSONObject("reference")
     val current = guide?.step
     if (!worker && !job.task) {
-        SectionHeading(if (cleaning) "Cleaning checklist" else "Work checklist")
-        Text("$done of ${steps.size} complete", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        SectionHeading(if (cleaning) stringResource(R.string.ui_cleaning_checklist) else stringResource(R.string.ui_work_checklist))
+        Text(stringResource(R.string.ui_step_progress, done, steps.size), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     if (gate != null) {
         val prerequisiteLabel = if (gate.requirement == "cleaning") "cleaning" else "guest checkout"
@@ -100,13 +101,13 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job, guide: Walkthrough?)
             gate.releasedBy == "exception" -> "Entry released by manager exception"
             else -> "Entry released · $prerequisiteLabel verified"
         }
-        PhoneNotice(entryStatus, if (entryBlocked) NoticeKind.Blocked else NoticeKind.Ready)
+        PhoneNotice(systemLabel(entryStatus), if (entryBlocked) NoticeKind.Blocked else NoticeKind.Ready)
         if (!worker) gate.prerequisiteJobId?.let { prerequisite ->
             TextButton(onClick = { model.open(Page.JobDetails(prerequisite), rememberCurrent = true) }) {
-                Text("View $prerequisiteLabel")
+                Text(stringResource(R.string.ui_view, systemLabel(prerequisiteLabel)))
             }
         }
-        if (entryBlocked && !worker) OutlinedButton(enabled = !model.busy, border = controlBorder(!model.busy), onClick = model::reload) { Text("Refresh checklist") }
+        if (entryBlocked && !worker) OutlinedButton(enabled = !model.busy, border = controlBorder(!model.busy), onClick = model::reload) { Text(stringResource(R.string.ui_refresh_checklist)) }
     }
     val status = when (work.optString("checkinOutcome")) {
         "staffed_handoff" -> "Key handoff recorded"
@@ -117,40 +118,40 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job, guide: Walkthrough?)
             else -> workStatus(state)
         }
     }
-    if (!worker || state != "in_progress") Text(status, style = MaterialTheme.typography.titleMedium)
-    work.optString("completedAt").takeIf { it.isNotBlank() }?.let { Text("Completed ${scheduleDate(it)}") }
-    if (attempt > 1) Text("Attempt $attempt")
+    if (!worker || state != "in_progress") Text(systemLabel(status), style = MaterialTheme.typography.titleMedium)
+    work.optString("completedAt").takeIf { it.isNotBlank() }?.let { Text(stringResource(R.string.ui_completed2, scheduleDate(it))) }
+    if (attempt > 1) Text(stringResource(R.string.ui_attempt, attempt))
     if (worker) {
         when {
-            failure != null -> PhoneNotice("Sync failed. Open Job options, then Job details to review unsynced work.", NoticeKind.Blocked)
+            failure != null -> PhoneNotice(stringResource(R.string.ui_sync_failed_open_job_options_then_job_details_to_review_unsynced), NoticeKind.Blocked)
             pending.isNotEmpty() -> PhoneNotice(
-                if (job.task) "Task update saved on this phone. Waiting for confirmation."
-                else if (current == null) "All steps saved on this phone. Waiting for confirmation."
-                else "Saved on this phone. Waiting to sync.", NoticeKind.Info
+                if (job.task) stringResource(R.string.ui_task_update_saved_on_this_phone_waiting_for_confirmation)
+                else if (current == null) stringResource(R.string.ui_all_steps_saved_on_this_phone_waiting_for_confirmation)
+                else stringResource(R.string.ui_saved_on_this_phone_waiting_to_sync), NoticeKind.Info
             )
-            model.usingDownloads -> PhoneNotice("Working from a downloaded job.", NoticeKind.Info)
+            model.usingDownloads -> PhoneNotice(stringResource(R.string.ui_working_from_a_downloaded_job), NoticeKind.Info)
         }
     }
 
     if (guide != null && current != null && guide.canEdit) WorkerStop(guide, current)
     if (!worker) {
-        PhoneLink("Job details") { model.open(Page.JobDetails(job.id), rememberCurrent = true) }
+        PhoneLink(stringResource(R.string.ui_job_details)) { model.open(Page.JobDetails(job.id), rememberCurrent = true) }
         if (!job.task && account.role == "manager" && state == "completed" && evidence.any { it.getInt("attempt") == attempt }) {
             ReferenceEditor(model, job.id, steps, reference)
         }
         if (job.task) {
-            steps.firstOrNull()?.instructions?.takeIf { it.isNotBlank() }?.let { Detail("Instructions", it) }
+            steps.firstOrNull()?.instructions?.takeIf { it.isNotBlank() }?.let { Detail(stringResource(R.string.ui_instructions), it) }
         } else steps.forEachIndexed { index, step ->
             HorizontalDivider()
             Text("${index + 1}. ${step.title}", style = MaterialTheme.typography.titleMedium)
-            if (step.position.isNotBlank()) Detail("Where to stand", step.position)
+            if (step.position.isNotBlank()) Detail(stringResource(R.string.ui_where_to_stand), step.position)
             if (step.instructions.isNotBlank()) Text(step.instructions)
-            if (step.preEntry) Text("Required before entry")
-            if (step.requiredEvidence.isNotEmpty()) Text("Required evidence: ${step.requiredEvidence.joinToString()}")
+            if (step.preEntry) Text(stringResource(R.string.ui_required_before_entry))
+            if (step.requiredEvidence.isNotEmpty()) Text(stringResource(R.string.ui_required_evidence, step.requiredEvidence.map { systemLabel(it) }.joinToString()))
             Text(when {
-                index < done -> "Complete"
-                index == done && state == "in_progress" -> "Current step"
-                else -> "Pending"
+                index < done -> stringResource(R.string.ui_complete)
+                index == done && state == "in_progress" -> stringResource(R.string.ui_current_step)
+                else -> stringResource(R.string.ui_pending)
             })
         }
     }
@@ -159,7 +160,7 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job, guide: Walkthrough?)
         evidence.filter { it.getInt("attempt") == attempt }.forEach { item ->
             val title = steps[item.getInt("step")].title
             TextButton(onClick = { selectedEvidence = item.getString("mediaId") }) {
-                Text("View ${item.getString("kind")} · $title")
+                Text("${systemLabel("View")} ${systemLabel(item.getString("kind"))} · $title")
             }
         }
         val actions = when {
@@ -178,18 +179,18 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job, guide: Walkthrough?)
             OutlinedButton(enabled = !model.busy, border = controlBorder(!model.busy), onClick = {
                 reviewedReport = if (worker) null else reportId
                 noteAction = action
-            }) { Text(operationLabel(action)) }
+            }) { Text(systemLabel(operationLabel(action))) }
         }
 
         val earlier = evidence.filter { it.getInt("attempt") != attempt }
-        if (earlier.isNotEmpty()) SectionHeading("Evidence from earlier attempts")
+        if (earlier.isNotEmpty()) SectionHeading(stringResource(R.string.ui_evidence_from_earlier_attempts))
         earlier.forEach { item ->
             TextButton(onClick = { selectedEvidence = item.getString("mediaId") }) {
                 val suffix = if (job.task) "" else ", step ${item.getInt("step") + 1}"
-                Text("View ${item.getString("kind")} · Attempt ${item.getInt("attempt")}$suffix")
+                Text("${systemLabel("View")} ${systemLabel(item.getString("kind"))} · ${systemLabel("Attempt")} ${item.getInt("attempt")}$suffix")
             }
         }
-        if (history.isNotEmpty()) SectionHeading("Work history")
+        if (history.isNotEmpty()) SectionHeading(stringResource(R.string.ui_work_history))
         history.forEach { event ->
             val kind = when (event.getString("kind")) {
                 "block" -> "Blocker reported"
@@ -199,7 +200,7 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job, guide: Walkthrough?)
                 "exception_release" -> "Exception recorded and cleaning released"
                 else -> "Exception recorded"
             }
-            Detail("$kind · ${event.getString("actor")} · ${scheduleDate(event.getString("at"))}", event.getString("note"))
+            Detail("${systemLabel(kind)} · ${event.getString("actor")} · ${scheduleDate(event.getString("at"))}", event.getString("note"))
         }
     }
 
@@ -210,15 +211,15 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job, guide: Walkthrough?)
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                SectionHeading("Job options")
-                PhoneLink("Job details") { model.open(Page.JobDetails(job.id), rememberCurrent = true) }
+                SectionHeading(stringResource(R.string.ui_job_options))
+                PhoneLink(stringResource(R.string.ui_job_details)) { model.open(Page.JobDetails(job.id), rememberCurrent = true) }
                 gate?.prerequisiteJobId?.let { prerequisite ->
-                    PhoneLink(if (gate.requirement == "cleaning") "View cleaning" else "View guest checkout") {
+                    PhoneLink(if (gate.requirement == "cleaning") stringResource(R.string.ui_view_cleaning) else stringResource(R.string.ui_view_guest_checkout)) {
                         model.open(Page.JobDetails(prerequisite), rememberCurrent = true)
                     }
                 }
                 if (!model.usingDownloads) {
-                    ChatAction(model, "Open job chat", "job", if (state == "completed") "service" else "job", job.id)
+                    ChatAction(model, stringResource(R.string.ui_open_job_chat), "job", if (state == "completed") "service" else "job", job.id)
                 }
                 reviewControls()
             }
@@ -228,11 +229,11 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job, guide: Walkthrough?)
     val action = noteAction
     if (action != null) AlertDialog(
         onDismissRequest = { noteAction = null; note = "" },
-        title = { Text(operationLabel(action)) },
+        title = { Text(systemLabel(operationLabel(action))) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (action == "exception_release") Text("Confirm that the guest has left and cleaning can access the property.")
-                OutlinedTextField(value = note, onValueChange = { note = it.take(2000) }, label = { Text("Reason") })
+                if (action == "exception_release") Text(stringResource(R.string.ui_confirm_that_the_guest_has_left_and_cleaning_can_access_the_prope))
+                OutlinedTextField(value = note, onValueChange = { note = it.take(2000) }, label = { Text(stringResource(R.string.ui_reason)) })
             }
         },
         confirmButton = {
@@ -240,9 +241,9 @@ internal fun JobWorkScreen(model: WorkspaceModel, job: Job, guide: Walkthrough?)
                 model.submitWork(action, note = note.trim(), reportId = reviewedReport)
                 noteAction = null
                 note = ""
-            }) { Text(operationLabel(action)) }
+            }) { Text(systemLabel(operationLabel(action))) }
         },
-        dismissButton = { TextButton(onClick = { noteAction = null; note = "" }) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = { noteAction = null; note = "" }) { Text(stringResource(R.string.ui_cancel)) } }
     )
     val item = evidence.firstOrNull { it.getString("mediaId") == selectedEvidence }
     if (item != null) {
@@ -275,7 +276,11 @@ internal class Walkthrough(
     val canEdit = active && !blocked && step != null
     private val reference = work?.optJSONObject("reference")
     private val examples = reference?.optJSONArray("examples")?.entries().orEmpty().filter { it.getInt("step") == index }
-    val position = if (task) job?.title.orEmpty() else reference?.optJSONArray("positions")?.optString(index).orEmpty().ifBlank { step?.defaultPosition().orEmpty() }
+    private val explicitPosition = if (task) job?.title.orEmpty()
+        else reference?.optJSONArray("positions")?.optString(index).orEmpty().ifBlank { step?.position.orEmpty() }
+    val position: String
+        @Composable get() = if (task || explicitPosition.isNotBlank()) explicitPosition
+            else systemLabel(step?.defaultPosition().orEmpty())
     val captured = (work?.optJSONArray("evidence")?.entries().orEmpty()
         .filter { it.getInt("attempt") == attempt && it.getInt("step") == index }.map { it.getString("kind") } +
         pending.filter { it.kind == "evidence" && it.step == index }.mapNotNull { it.evidenceKind }).distinct()
@@ -327,9 +332,9 @@ internal fun WalkthroughActions(model: WorkspaceModel, guide: Walkthrough) {
             when {
                 model.work == null && model.error != null -> Button(
                     enabled = !model.busy, modifier = Modifier.weight(1f), onClick = model::reload
-                ) { Text("Try again") }
+                ) { Text(stringResource(R.string.ui_try_again)) }
                 guide.blocked || guide.failed -> Button(enabled = !model.busy, modifier = Modifier.weight(1f), onClick = model::reload) {
-                    Text(if (guide.failed) "Retry reference" else "Refresh checklist")
+                    Text(if (guide.failed) stringResource(R.string.ui_retry_reference) else stringResource(R.string.ui_refresh_checklist))
                 }
                 !guide.canEdit -> Spacer(Modifier.weight(1f))
                 kind != null -> key(guide.page, guide.attempt, guide.index, kind) {
@@ -340,7 +345,7 @@ internal fun WalkthroughActions(model: WorkspaceModel, guide: Walkthrough) {
                     }
                 }
                 else -> Button(enabled = !model.busy, modifier = Modifier.weight(1f),
-                    onClick = { model.submitWork("step", guide.index) }) { Text(guide.completeLabel) }
+                    onClick = { model.submitWork("step", guide.index) }) { Text(systemLabel(guide.completeLabel)) }
             }
             if (model.work != null) IconButton(
                 onClick = { guide.options = true },
@@ -354,31 +359,31 @@ internal fun WalkthroughActions(model: WorkspaceModel, guide: Walkthrough) {
 private fun WorkerStop(guide: Walkthrough, step: ChecklistStep) {
     if (guide.task) {
         if (step.instructions.isNotBlank()) Text(step.instructions)
-        Text("Photo or video evidence is optional.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (guide.captured.isNotEmpty()) Text("Captured · ${guide.captured.joinToString()}")
+        Text(stringResource(R.string.ui_photo_or_video_evidence_is_optional), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (guide.captured.isNotEmpty()) Text(stringResource(R.string.ui_captured, guide.captured.joinToString()))
         if (guide.kind == null) {
             listOf("photo", "video").filterNot { it in guide.captured }.forEach { kind ->
-                OutlinedButton(onClick = { guide.chooseExtra(kind) }) { Text("Add $kind") }
+                OutlinedButton(onClick = { guide.chooseExtra(kind) }) { Text(stringResource(R.string.ui_add, kind)) }
             }
-        } else TextButton(onClick = { guide.chooseExtra(null) }) { Text("Cancel extra capture") }
+        } else TextButton(onClick = { guide.chooseExtra(null) }) { Text(stringResource(R.string.ui_cancel_extra_capture)) }
         return
     }
-    Text("Step ${guide.index + 1} of ${guide.count}", Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    Text(stringResource(R.string.ui_step_of, guide.index + 1, guide.count), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
     SectionHeading(step.title)
-    if (step.preEntry) Text("Before entry", color = LocalPhoneColors.current.blocked)
-    Detail("Where to stand", guide.position)
+    if (step.preEntry) Text(stringResource(R.string.ui_before_entry), color = LocalPhoneColors.current.blocked)
+    Detail(stringResource(R.string.ui_where_to_stand), guide.position)
     if (step.instructions.isNotBlank()) Text(step.instructions)
-    if (guide.captured.isNotEmpty()) Text("Captured · ${guide.captured.joinToString()}")
+    if (guide.captured.isNotEmpty()) Text(stringResource(R.string.ui_captured, guide.captured.joinToString()))
     val kind = guide.kind
     if (kind != null) key(kind) {
         val file = guide.example
         when {
-            guide.exampleId == null -> Text("No reference $kind yet. Follow the position above.")
-            guide.failed -> Text("Reference unavailable. Check your connection and try again.")
-            file == null -> Text("Loading reference $kind…")
+            guide.exampleId == null -> Text(stringResource(R.string.ui_no_reference_yet_follow_the_position_above, kind))
+            guide.failed -> Text(stringResource(R.string.ui_reference_unavailable_check_your_connection_and_try_again))
+            file == null -> Text(stringResource(R.string.ui_loading_reference, kind))
             else -> {
-                Text(if (kind == "photo") "Match this photo" else "Match this video · Tap to play",
+                Text(if (kind == "photo") stringResource(R.string.ui_match_this_photo) else stringResource(R.string.ui_match_this_video_tap_to_play),
                     style = MaterialTheme.typography.titleMedium)
                 ShotPreview(file, kind, "Reference $kind", Modifier.fillMaxWidth().height(176.dp))
             }
@@ -391,15 +396,15 @@ private fun ReferenceEditor(model: WorkspaceModel, jobId: String, steps: List<Ch
     var editing by rememberSaveable(jobId) { mutableStateOf(false) }
     val source = reference?.optBoolean("isSource") == true
     if (source) {
-        PhoneNotice("This is the reference walkthrough.", NoticeKind.Info)
+        PhoneNotice(stringResource(R.string.ui_this_is_the_reference_walkthrough), NoticeKind.Info)
         return
     }
     if (!editing) {
-        Button(onClick = { editing = true }) { Text(if (reference == null) "Set as reference" else "Replace reference") }
+        Button(onClick = { editing = true }) { Text(if (reference == null) stringResource(R.string.ui_set_as_reference) else stringResource(R.string.ui_replace_reference)) }
         return
     }
     var positions by rememberSaveable(jobId) { mutableStateOf(steps.mapIndexed { i, step -> reference?.optJSONArray("positions")?.optString(i).orEmpty().ifBlank { step.position } }) }
-    Text("Workers assigned this property and checklist will see the last photo and video from each step. Check them for private details before sharing.")
+    Text(stringResource(R.string.ui_workers_assigned_this_property_and_checklist_will_see_the_last_ph))
     steps.forEachIndexed { index, step ->
         NotesField("${index + 1}. ${step.title} · Where to stand", positions[index]) { text ->
             positions = positions.toMutableList().apply { set(index, text.take(300)) }
@@ -407,8 +412,8 @@ private fun ReferenceEditor(model: WorkspaceModel, jobId: String, steps: List<Ch
     }
     Button(enabled = !model.busy && positions.all { it.isNotBlank() }, onClick = {
         model.selectReference(positions)
-    }) { Text(if (reference == null) "Use this walkthrough" else "Confirm replacement") }
-    TextButton(onClick = { editing = false }) { Text("Cancel") }
+    }) { Text(if (reference == null) stringResource(R.string.ui_use_this_walkthrough) else stringResource(R.string.ui_confirm_replacement)) }
+    TextButton(onClick = { editing = false }) { Text(stringResource(R.string.ui_cancel)) }
 }
 
 @Composable
@@ -430,16 +435,16 @@ internal fun EvidencePreview(model: WorkspaceModel, mediaId: String, photo: Bool
     }
     AlertDialog(
         onDismissRequest = close,
-        title = { Text(if (photo) "Checklist photo" else "Checklist video") },
+        title = { Text(if (photo) stringResource(R.string.ui_checklist_photo) else stringResource(R.string.ui_checklist_video)) },
         text = {
             val media = file
             when {
-                loadError -> Text("Could not open this evidence. Check your connection and try again.")
+                loadError -> Text(stringResource(R.string.ui_could_not_open_this_evidence_check_your_connection_and_try_again))
                 media != null -> ShotPreview(media, if (photo) "photo" else "video", "Checklist evidence",
                     Modifier.fillMaxWidth().height(240.dp))
-                else -> Text("Loading evidence…")
+                else -> Text(stringResource(R.string.ui_loading_evidence))
             }
         },
-        confirmButton = { TextButton(onClick = close) { Text("Close") } }
+        confirmButton = { TextButton(onClick = close) { Text(stringResource(R.string.ui_close)) } }
     )
 }

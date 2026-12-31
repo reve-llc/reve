@@ -1,5 +1,6 @@
 package com.revellc.reve
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.HorizontalDivider
@@ -21,26 +22,26 @@ internal fun JobVisitScreen(model: WorkspaceModel) {
     val visit = work.optJSONObject("visit")
 
     HorizontalDivider()
-    SectionHeading("Visit")
+    SectionHeading(stringResource(R.string.ui_visit))
     VisitEvent.entries.forEach { event ->
         val saved = visit?.optString(event.kind)?.takeIf(String::isNotBlank)
         val pending = model.pendingWork.firstOrNull { it.kind == event.kind && it.visitAt != null }
         val at = saved ?: pending?.visitAt
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(event.title, style = MaterialTheme.typography.titleSmall)
+            Text(systemLabel(event.title), style = MaterialTheme.typography.titleSmall)
             if (at != null) {
                 Text(scheduleDate(at))
                 if (worker) {
                     Text(when {
-                        saved != null -> "Synced"
-                        pending?.error != null -> "Sync failed"
-                        else -> "Pending sync"
+                        saved != null -> stringResource(R.string.ui_synced)
+                        pending?.error != null -> stringResource(R.string.ui_sync_failed)
+                        else -> stringResource(R.string.ui_pending_sync2)
                     })
                 }
             } else if (worker) {
-                OutlinedButton(enabled = !model.busy, onClick = { model.recordVisit(event) }) { Text(event.action) }
+                OutlinedButton(enabled = !model.busy, onClick = { model.recordVisit(event) }) { Text(systemLabel(event.action)) }
             } else {
-                Text("Not recorded")
+                Text(stringResource(R.string.ui_not_recorded))
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.revellc.reve
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -52,17 +53,17 @@ internal fun SupplyRows(rows: List<SupplyDraft>, onChange: (List<SupplyDraft>) -
     rows.forEachIndexed { index, row ->
         fun update(value: SupplyDraft) = onChange(rows.mapIndexed { i, item -> if (i == index) value else item })
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text("Supply item ${index + 1}", style = MaterialTheme.typography.titleSmall)
-            Field("Item name", row.name, { update(row.copy(name = it.take(120))) })
-            if (storage) Field("Storage location", row.location, { update(row.copy(location = it.take(160))) })
-            Field(if (storage) "Required quantity" else "Quantity", row.quantity,
+            Text(stringResource(R.string.ui_supply_item, index + 1), style = MaterialTheme.typography.titleSmall)
+            Field(stringResource(R.string.ui_item_name), row.name, { update(row.copy(name = it.take(120))) })
+            if (storage) Field(stringResource(R.string.ui_storage_location), row.location, { update(row.copy(location = it.take(160))) })
+            Field(if (storage) stringResource(R.string.ui_required_quantity) else stringResource(R.string.ui_quantity), row.quantity,
                 { update(row.copy(quantity = it.filter(Char::isDigit).take(5))) }, KeyboardType.Number)
             if (storage || rows.size > 1) {
-                TextButton(onClick = { onChange(rows.filterIndexed { i, _ -> i != index }) }) { Text("Remove item ${index + 1}") }
+                TextButton(onClick = { onChange(rows.filterIndexed { i, _ -> i != index }) }) { Text(stringResource(R.string.ui_remove_item, index + 1)) }
             }
         }
     }
-    OutlinedButton(enabled = rows.size < 32, onClick = { onChange(rows + SupplyDraft()) }) { Text("Add supply item") }
+    OutlinedButton(enabled = rows.size < 32, onClick = { onChange(rows + SupplyDraft()) }) { Text(stringResource(R.string.ui_add_supply_item)) }
 }
 
 @Composable
@@ -70,34 +71,34 @@ internal fun JobOfflineControls(model: WorkspaceModel, job: Job) {
     if (model.account?.role != "worker" || model.work == null) return
     var discardGroup by rememberSaveable(job.id) { mutableStateOf<WorkGroup?>(null) }
     if (model.downloadedJobs.any { it.id == job.id }) {
-        Text(if (model.usingDownloads) "Using downloaded job" else "Downloaded for offline work")
+        Text(if (model.usingDownloads) stringResource(R.string.ui_using_downloaded_job) else stringResource(R.string.ui_downloaded_for_offline_work))
         if (!model.usingDownloads && model.work?.has("reference") == true) {
-            TextButton(enabled = !model.busy, onClick = model::downloadJob) { Text("Download reference examples") }
+            TextButton(enabled = !model.busy, onClick = model::downloadJob) { Text(stringResource(R.string.ui_download_reference_examples)) }
         }
-    } else OutlinedButton(enabled = !model.busy, onClick = model::downloadJob) { Text("Download job") }
+    } else OutlinedButton(enabled = !model.busy, onClick = model::downloadJob) { Text(stringResource(R.string.ui_download_job)) }
 
     val active = model.pendingWork.count { it.error == null }
     if (active > 0) {
-        Text("$active pending sync")
-        TextButton(onClick = model::retryWorkSync) { Text("Sync now") }
+        Text(stringResource(R.string.ui_pending_sync, active))
+        TextButton(onClick = model::retryWorkSync) { Text(stringResource(R.string.ui_sync_now)) }
     }
     val failed = model.pendingWork.filter { it.error != null }.distinctBy { it.group }
     failed.forEach { operation ->
         Text(operation.error.orEmpty(), color = MaterialTheme.colorScheme.error)
         TextButton(onClick = { discardGroup = operation.group }) {
-            Text("Discard unsynced ${discardDescription(operation.group)}")
+            Text(stringResource(R.string.ui_discard_unsynced, discardDescription(operation.group)))
         }
     }
     discardGroup?.let { group ->
         AlertDialog(
             onDismissRequest = { discardGroup = null },
-            title = { Text("Discard unsynced changes?") },
-            text = { Text("This removes unsynced ${discardDescription(group)} from this device.") },
+            title = { Text(stringResource(R.string.ui_discard_unsynced_changes)) },
+            text = { Text(stringResource(R.string.ui_this_removes_unsynced_from_this_device, discardDescription(group))) },
             confirmButton = { Button(onClick = {
                 model.discardUnsyncedWork(group)
                 discardGroup = null
-            }) { Text("Discard changes") } },
-            dismissButton = { TextButton(onClick = { discardGroup = null }) { Text("Cancel") } }
+            }) { Text(stringResource(R.string.ui_discard_changes)) } },
+            dismissButton = { TextButton(onClick = { discardGroup = null }) { Text(stringResource(R.string.ui_cancel)) } }
         )
     }
 }
@@ -123,12 +124,12 @@ internal fun JobSuppliesScreen(model: WorkspaceModel, job: Job) {
         val picked = pickup?.optJSONArray("picked") ?: queuedPickup?.optJSONArray("picked")
         val delivered = pickup?.optJSONArray("delivered")
         HorizontalDivider()
-        SectionHeading("Storage pick list")
+        SectionHeading(stringResource(R.string.ui_storage_pick_list))
         job.pickList.forEachIndexed { index, item ->
-            Detail(item.name, "${item.storageLocation} · Required ${item.quantity}")
-            if (picked != null) Text("Picked ${picked.getInt(index)} · Delivered ${delivered.quantity(index)}")
+            Detail(item.name, stringResource(R.string.ui_required2, item.storageLocation, item.quantity))
+            if (picked != null) Text(stringResource(R.string.ui_picked_delivered, picked.getInt(index), delivered.quantity(index)))
         }
-        if (queuedPickup != null) Text("Pickup pending sync")
+        if (queuedPickup != null) Text(stringResource(R.string.ui_pickup_pending_sync))
         if (role == "worker" && picked == null) {
             var blocks by rememberSaveable(job.id) { mutableStateOf(false) }
             ReadinessCheck(blocks) { blocks = it }
@@ -146,11 +147,11 @@ internal fun JobSuppliesScreen(model: WorkspaceModel, job: Job) {
     }
     if (role !in listOf("worker", "manager")) return
     HorizontalDivider()
-    SectionHeading("Worker claims")
+    SectionHeading(stringResource(R.string.ui_worker_claims))
     if (role == "worker") {
         WorkerClaimForm(model, job.id, editable)
         pending.filter { it.error == null && it.kind in listOf("supplies", "repair", "service") }.forEach { operation ->
-            Text("${claimName(operation.kind)} pending sync")
+            Text(stringResource(R.string.ui_pending_sync, systemLabel(claimName(operation.kind))))
             operation.supplyAction?.optJSONArray("items")?.let { values ->
                 for (index in 0 until values.length()) {
                     val item = SupplyItem(values.getJSONObject(index))
@@ -162,7 +163,7 @@ internal fun JobSuppliesScreen(model: WorkspaceModel, job: Job) {
     }
     val claims = supplies.optJSONArray("claims") ?: return
     if (claims.length() == 0 && pending.none { it.kind in listOf("supplies", "repair", "service") && it.error == null }) {
-        Text("No claims for this job.")
+        Text(stringResource(R.string.ui_no_claims_for_this_job))
     }
     for (index in 0 until claims.length()) {
         ClaimRecord(model, job, claims.getJSONObject(index), role, supplies.optString("mode"),
@@ -174,7 +175,7 @@ internal fun JobSuppliesScreen(model: WorkspaceModel, job: Job) {
 private fun ReadinessCheck(blocks: Boolean, onChange: (Boolean) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Checkbox(checked = blocks, onCheckedChange = onChange)
-        Text("This prevents guest readiness")
+        Text(stringResource(R.string.ui_this_prevents_guest_readiness))
     }
 }
 
@@ -188,7 +189,7 @@ private fun QuantityFields(
     var quantities by remember(id, action, limits) { mutableStateOf(defaults) }
     items.forEachIndexed { index, item ->
         if (limits[index] > 0) {
-            Field("$label · ${item.name} (up to ${limits[index]})", quantities[index], { quantity ->
+            Field("${systemLabel(label)} · ${item.name} (≤ ${limits[index]})", quantities[index], { quantity ->
                 quantities = quantities.mapIndexed { i, previous -> if (i == index) quantity.filter(Char::isDigit).take(5) else previous }
             }, KeyboardType.Number)
         }
@@ -197,7 +198,7 @@ private fun QuantityFields(
         (initialPickup || quantities.any { (it.toIntOrNull() ?: 0) > 0 })
     OutlinedButton(enabled = editable && valid, onClick = {
         if (onSubmit(quantities.map(String::toInt))) quantities = defaults
-    }) { Text(action) }
+    }) { Text(systemLabel(action)) }
 }
 
 @Composable
@@ -213,9 +214,9 @@ private fun WorkerClaimForm(model: WorkspaceModel, jobId: String, editable: Bool
         blocks = false
         items = listOf(SupplyDraft())
     }
-    OutlinedButton(enabled = editable, onClick = { choose("supplies") }) { Text("Request supplies") }
-    OutlinedButton(enabled = editable, onClick = { choose("repair") }) { Text("Report a repair") }
-    OutlinedButton(enabled = editable, onClick = { choose("service") }) { Text("Request extra service") }
+    OutlinedButton(enabled = editable, onClick = { choose("supplies") }) { Text(stringResource(R.string.ui_request_supplies)) }
+    OutlinedButton(enabled = editable, onClick = { choose("repair") }) { Text(stringResource(R.string.ui_report_a_repair)) }
+    OutlinedButton(enabled = editable, onClick = { choose("service") }) { Text(stringResource(R.string.ui_request_extra_service)) }
     val kind = form ?: return
     if (kind == "supplies") SupplyRows(items, { items = it })
     val description = when (kind) {
@@ -223,7 +224,7 @@ private fun WorkerClaimForm(model: WorkspaceModel, jobId: String, editable: Bool
         "repair" -> "Repair description"
         else -> "Notes (optional)"
     }
-    Field(description, note, { note = it.take(2000) })
+    Field(systemLabel(description), note, { note = it.take(2000) })
     if (kind != "service") ReadinessCheck(blocks) { blocks = it }
     fun payload() = JSONObject().put("note", note.trim()).put("blocksReadiness", blocks).apply {
         if (kind == "supplies") put("items", JSONArray(items.map { it.item().json() }))
@@ -231,15 +232,15 @@ private fun WorkerClaimForm(model: WorkspaceModel, jobId: String, editable: Bool
     val valid = if (kind == "supplies") items.all { it.valid(storage = false) } else note.isNotBlank()
     Button(enabled = editable && valid, onClick = {
         if (model.submitSupply(kind, payload())) choose(null)
-    }) { Text(if (kind == "repair") "Send without a photo" else "Send claim") }
+    }) { Text(if (kind == "repair") stringResource(R.string.ui_send_without_a_photo) else stringResource(R.string.ui_send_claim)) }
     if (kind == "repair") {
-        Text("Adding a photo sends the repair request.")
-        LiveCapture("photo", "Stand back so the damage and its location are both visible.", editable && valid) { capture ->
+        Text(stringResource(R.string.ui_adding_a_photo_sends_the_repair_request))
+        LiveCapture("photo", systemLabel("Stand back so the damage and its location are both visible."), editable && valid) { capture ->
             model.attachClaimPhoto(kind, payload(), capture, jobId)
             choose(null)
         }
     }
-    TextButton(onClick = { choose(null) }) { Text("Cancel") }
+    TextButton(onClick = { choose(null) }) { Text(stringResource(R.string.ui_cancel)) }
 }
 
 private fun claimName(kind: String) = when (kind) {
@@ -283,27 +284,27 @@ private fun ClaimRecord(
     }
 
     Column(Modifier.bringIntoViewRequester(focus), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Detail(claimName(kind), "${claim.getString("worker")} · ${scheduleDate(claim.getString("createdAt"))}")
+        Detail(systemLabel(claimName(kind)), "${claim.getString("worker")} · ${scheduleDate(claim.getString("createdAt"))}")
         items.forEachIndexed { index, item ->
             val storage = item.storageLocation.takeIf(String::isNotBlank)?.let { " · $it" }.orEmpty()
             Text("${item.quantity} × ${item.name}$storage")
             if (tracked) {
-                val purchasedText = if (purchased.quantity(index) > 0) " · Purchased ${purchased.quantity(index)}" else ""
-                Text("Picked ${picked.quantity(index)}$purchasedText · Delivered ${delivered.quantity(index)}")
+                val purchasedText = if (purchased.quantity(index) > 0) " · ${systemLabel("Purchased")} ${purchased.quantity(index)}" else ""
+                Text("${systemLabel("Picked")} ${picked.quantity(index)}$purchasedText · ${systemLabel("Delivered")} ${delivered.quantity(index)}")
             }
         }
         claim.cleanString("note").takeIf(String::isNotBlank)?.let { Text(it) }
         ClaimPhoto(model, claim.cleanString("problemPhotoId"), "View problem photo")
         if (resolution.isBlank()) {
-            Text(if (claim.optBoolean("blocksReadiness")) "Open · Blocks guest readiness" else "Open")
+            Text(if (claim.optBoolean("blocksReadiness")) stringResource(R.string.ui_open_blocks_guest_readiness) else stringResource(R.string.ui_open))
         } else {
             val status = when (resolution) {
                 "resolved" -> "Resolved"
                 "spending_request" -> "Spending request created"
                 else -> "Follow-up job scheduled"
             }
-            val resolvedAt = claim.cleanString("resolvedAt").takeIf(String::isNotBlank)?.let(::scheduleDate).orEmpty()
-            Text(listOf(status, claim.cleanString("resolvedBy"), resolvedAt).filter(String::isNotBlank).joinToString(" · "))
+            val resolvedAt = claim.cleanString("resolvedAt").takeIf(String::isNotBlank)?.let { scheduleDate(it) }.orEmpty()
+            Text(listOf(systemLabel(status), claim.cleanString("resolvedBy"), resolvedAt).filter(String::isNotBlank).joinToString(" · "))
             claim.cleanString("resolutionNote").takeIf(String::isNotBlank)?.let { Text(it) }
         }
         val spendingText = when (spendStatus) {
@@ -312,65 +313,66 @@ private fun ClaimRecord(
             "declined" -> "Spending declined"
             else -> ""
         }
-        if (spendingText.isNotEmpty()) Text(spendingText)
+        if (spendingText.isNotEmpty()) Text(systemLabel(spendingText))
         if (followUp.isNotBlank() && source) {
-            TextButton(onClick = { model.open(Page.JobDetails(followUp), rememberCurrent = true) }) { Text("View follow-up job") }
+            TextButton(onClick = { model.open(Page.JobDetails(followUp), rememberCurrent = true) }) { Text(stringResource(R.string.ui_view_follow_up_job)) }
         }
         if (spending.isNotBlank()) {
-            TextButton(onClick = { model.open(Page.SpendingDetails(spending), rememberCurrent = true) }) { Text("View spending request") }
+            TextButton(onClick = { model.open(Page.SpendingDetails(spending), rememberCurrent = true) }) { Text(stringResource(R.string.ui_view_spending_request)) }
         }
-        if (source) ChatAction(model, "Discuss claim", "job", "claim", id)
+        if (source) ChatAction(model, stringResource(R.string.ui_discuss_claim), "job", "claim", id)
         if (purchase?.optString("status") == "authorized" && reimbursement == null) {
-            Text("Purchase authorized up to ${purchase.getString("limit")} ${purchase.getString("currency")}.")
+            Text(stringResource(R.string.ui_purchase_authorized_up_to, purchase.getString("limit"), purchase.getString("currency")))
         }
         if (purchase?.optString("status") == "unavailable" && reimbursement == null) {
-            Text("Worker purchase unavailable. Check with your manager.")
+            Text(stringResource(R.string.ui_worker_purchase_unavailable_check_with_your_manager))
         }
         if (reimbursement != null) {
             val paid = reimbursement.cleanString("paidAt")
             val reviewed = reimbursement.cleanString("reviewedAt").isNotEmpty()
-            val status = if (paid.isNotEmpty()) "Repaid ${scheduleDate(paid)}" else if (reviewed) "Awaiting repayment" else "Receipt awaiting review"
+            val status = if (paid.isNotEmpty()) "${systemLabel("Repaid")} ${scheduleDate(paid)}"
+                else systemLabel(if (reviewed) "Awaiting repayment" else "Receipt awaiting review")
             Text("${reimbursement.getString("amount")} ${reimbursement.getString("currency")} · $status")
             ClaimPhoto(model, reimbursement.cleanString("receiptId"), "View receipt photo")
             if (manager && source && paid.isEmpty()) {
                 OutlinedButton(enabled = editable, onClick = { action(if (reviewed) "record_repayment" else "review_receipt") }) {
-                    Text(if (reviewed) "Record repayment made" else "Mark receipt reviewed")
+                    Text(if (reviewed) stringResource(R.string.ui_record_repayment_made) else stringResource(R.string.ui_mark_receipt_reviewed))
                 }
             }
         }
         if (claim.optBoolean("inventoryLinked") && resolution.isBlank()) {
-            Text("Handled in Supplies")
+            Text(stringResource(R.string.ui_handled_in_supplies))
         } else if (manager && source && resolution.isBlank() && followUp.isBlank()) {
-            if (!tracked) OutlinedButton(enabled = editable, onClick = { resolving = true }) { Text("Resolve claim") }
+            if (!tracked) OutlinedButton(enabled = editable, onClick = { resolving = true }) { Text(stringResource(R.string.ui_resolve_claim)) }
             if (spendStatus.isBlank() || spendStatus == "approved" || purchase != null) {
                 TextButton(onClick = { model.open(Page.ScheduleJob(job.propertyId, id), rememberCurrent = true) }) {
-                    Text(if (kind == "repair") "Schedule technician" else if (tracked) "Schedule storage replenishment" else "Schedule follow-up")
+                    Text(if (kind == "repair") stringResource(R.string.ui_schedule_technician) else if (tracked) stringResource(R.string.ui_schedule_storage_replenishment) else stringResource(R.string.ui_schedule_follow_up))
                 }
             }
             if (spendStatus.isBlank() || spendStatus == "declined") {
                 TextButton(onClick = {
                     model.open(Page.NewSpendingRequest(job.propertyId, job.id, id, repair = kind == "repair"), rememberCurrent = true)
-                }) { Text("Create spending request") }
+                }) { Text(stringResource(R.string.ui_create_spending_request)) }
                 if (tracked && kind == "supplies" && mode == "capped_purchase") {
                     if (claim.optBoolean("storageShort")) {
                         TextButton(onClick = {
                             model.open(Page.NewSpendingRequest(job.propertyId, job.id, id, workerPurchase = true), rememberCurrent = true)
-                        }) { Text("Authorize worker purchase") }
-                    } else OutlinedButton(enabled = editable, onClick = { action("storage_short") }) { Text("Confirm storage shortage") }
+                        }) { Text(stringResource(R.string.ui_authorize_worker_purchase)) }
+                    } else OutlinedButton(enabled = editable, onClick = { action("storage_short") }) { Text(stringResource(R.string.ui_confirm_storage_shortage)) }
                 }
             }
             if (resolving) {
-                Field("Resolution reason", reason, { reason = it.take(2000) })
+                Field(stringResource(R.string.ui_resolution_reason), reason, { reason = it.take(2000) })
                 Button(enabled = editable && reason.isNotBlank(), onClick = {
                     model.submitSupply("resolve", JSONObject().put("claimId", id).put("note", reason.trim()))
-                }) { Text("Save resolution") }
-                TextButton(onClick = { resolving = false }) { Text("Cancel") }
+                }) { Text(stringResource(R.string.ui_save_resolution)) }
+                TextButton(onClick = { resolving = false }) { Text(stringResource(R.string.ui_cancel)) }
             }
         }
         if (role == "worker" && resolution.isBlank() && tracked && claim.optBoolean("assignedHere")) {
             if (kind == "repair" && !source) {
                 Button(enabled = editable && completed && ownPending.none { it.kind == "repair_complete" },
-                    onClick = { action("repair_complete") }) { Text("Confirm repair completed") }
+                    onClick = { action("repair_complete") }) { Text(stringResource(R.string.ui_confirm_repair_completed)) }
             }
             if (kind == "supplies") {
                 val queuedPickup = ownPending.firstOrNull { it.kind == "claim_pickup" }?.supplyAction?.optJSONArray("picked")
@@ -390,7 +392,7 @@ private fun ClaimRecord(
                 }
             }
         }
-        if (ownPending.any { it.error == null }) Text("Updates pending sync")
+        if (ownPending.any { it.error == null }) Text(stringResource(R.string.ui_updates_pending_sync))
     }
 }
 
@@ -404,16 +406,16 @@ private fun ReceiptForm(
     val eligible = purchase.getJSONArray("eligible")
     items.forEachIndexed { index, item ->
         if (eligible.optBoolean(index)) {
-            Field("Purchased · ${item.name} (up to ${item.quantity})", quantities[index], { quantity ->
+            Field(stringResource(R.string.ui_purchased_up_to, item.name, item.quantity), quantities[index], { quantity ->
                 quantities = quantities.mapIndexed { i, previous -> if (i == index) quantity.filter(Char::isDigit).take(5) else previous }
             }, KeyboardType.Number)
         }
     }
-    Field("Receipt total in $currency", amount, { amount = it.take(19) }, KeyboardType.Decimal)
+    Field(stringResource(R.string.ui_receipt_total_in, currency), amount, { amount = it.take(19) }, KeyboardType.Decimal)
     val valid = quantities.indices.all { quantities[it].toIntOrNull() in 0..items[it].quantity } &&
         quantities.any { (it.toIntOrNull() ?: 0) > 0 } && amount.isNotBlank()
-    Text("Add the receipt photo to send the purchase for review.")
-    LiveCapture("photo", "Hold the phone directly above the receipt. Include all four corners.", editable && valid) { capture ->
+    Text(stringResource(R.string.ui_add_the_receipt_photo_to_send_the_purchase_for_review))
+    LiveCapture("photo", systemLabel("Hold the phone directly above the receipt. Include all four corners."), editable && valid) { capture ->
         val payload = JSONObject().put("claimId", claim).put("amount", amount.trim()).put("currency", currency)
             .put("picked", JSONArray(quantities.map(String::toInt)))
         model.attachClaimPhoto("receipt", payload, capture, job)
@@ -424,7 +426,7 @@ private fun ReceiptForm(
 private fun ClaimPhoto(model: WorkspaceModel, id: String, label: String) {
     if (id.isBlank()) return
     var preview by rememberSaveable(id) { mutableStateOf(false) }
-    TextButton(onClick = { preview = true }) { Text(label) }
+    TextButton(onClick = { preview = true }) { Text(systemLabel(label)) }
     if (preview) EvidencePreview(model, id, photo = true) { preview = false }
 }
 

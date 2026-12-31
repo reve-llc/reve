@@ -9,6 +9,7 @@ import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
 import java.util.Base64
+import java.util.Locale
 
 class InspectionQueueTest {
     @get:Rule val temp = TemporaryFolder()
@@ -43,6 +44,32 @@ class InspectionQueueTest {
         assertTrue(acknowledgeFinding(pending, second))
         assertFalse(acknowledgeFinding(pending, second))
         assertFalse(pending.exists())
+    }
+
+    @Test fun changingLocalePreservesPendingWorkOnDisk() {
+        val original = Locale.getDefault()
+        val step = PendingOperation("job", 1, "step", step = 2, evidenceKind = "photo", note = "Settings")
+        val queue = temp.newFile().apply { writeText(step.json().toString()) }
+        val finding = File(temp.root, "pending")
+        val payload = JSONObject().put("operation", "id").put("severity", "major").put("note", "أصل")
+        val photo = temp.newFile().apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        saveFinding(finding, payload, photo)
+        try {
+            for (tag in listOf("ar", "ja", "de", "zh-Hant")) {
+                Locale.setDefault(Locale.forLanguageTag(tag))
+                val restored = PendingOperation(JSONObject(queue.readText()))
+                assertEquals(step, restored)
+                assertTrue(restored.hasUpload)
+                assertTrue(ApiError(409, "Hold", "workday_hold").retrySync())
+                val saved = JSONObject(finding.readText())
+                assertEquals("major", saved.getString("severity"))
+                assertEquals("أصل", saved.getString("note"))
+                assertArrayEquals(byteArrayOf(1, 2, 3), Base64.getDecoder().decode(saved.getString("photo")))
+            }
+            assertTrue(acknowledgeFinding(finding, payload))
+        } finally {
+            Locale.setDefault(original)
+        }
     }
 
     @Test fun missingCaptureCannotQueueATextOnlyFinding() {

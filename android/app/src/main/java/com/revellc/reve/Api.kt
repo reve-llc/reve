@@ -68,7 +68,7 @@ private fun JSONObject.deviceAccount() = DeviceAccount(
     getString("id"), getString("name"), getString("role"), getString("propertyId"), getString("status")
 )
 
-class ApiError(val status: Int, message: String, val code: String? = null) : IOException(message)
+class ApiError(val status: Int, message: String, val code: String? = null, val params: JSONObject? = null) : IOException(message)
 
 class ReveApi(private val baseUrl: String = BuildConfig.API_URL, private val actor: String? = null) {
     internal suspend fun records(token: String, finance: Boolean, changes: JSONObject? = null) =
@@ -124,7 +124,15 @@ class ReveApi(private val baseUrl: String = BuildConfig.API_URL, private val act
                 val detail = connection.errorStream?.bufferedReader()?.use { it.readText() }
                 val problem = runCatching { JSONObject(detail.orEmpty()) }.getOrNull()
                 val message = problem?.optString("error")?.takeIf { it.isNotBlank() }
-                throw ApiError(status, message ?: "Could not load this page. Try again.", problem?.optString("code"))
+                val code = problem?.optString("code")
+                val feedback = when (code) {
+                    "invalid_credentials" -> "Incorrect email or password."
+                    "not_found" -> "Record not found."
+                    "workspace_changed" -> "Reload your current workspace."
+                    "listing_changed" -> "The listing changed. Compare the latest revision before continuing."
+                    else -> message ?: "Could not load this page. Try again."
+                }
+                throw ApiError(status, feedback, code, problem?.optJSONObject("params"))
             }
             when {
                 status == 204 -> ""

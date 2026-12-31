@@ -1,5 +1,6 @@
 package com.revellc.reve
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -21,14 +22,14 @@ internal data class ApprovalRule(val id: String, val currency: String, val categ
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ApprovalRulesScreen(model: WorkspaceModel) {
-    TextButton(onClick = model::back) { Text("Back to spending") }
+    TextButton(onClick = model::back) { Text(stringResource(R.string.ui_back_to_spending)) }
     val property = model.property
     if (property == null) {
-        if (!model.busy && model.error == null) Text("No properties available.")
-        if (model.error != null) TextButton(onClick = model::reload) { Text("Try again") }
+        if (!model.busy && model.error == null) Text(stringResource(R.string.ui_no_properties_available))
+        if (model.error != null) TextButton(onClick = model::reload) { Text(stringResource(R.string.ui_try_again)) }
         return
     }
-    Choice("Property", property, model.properties, Property::name) {
+    Choice(stringResource(R.string.ui_property), property, model.properties, Property::name) {
         if (!model.busy) model.selectApprovalProperty(it.id)
     }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -47,26 +48,26 @@ internal fun ApprovalRulesScreen(model: WorkspaceModel) {
 
     model.approvalRules.forEach { rule ->
         val label = if (rule.category.isEmpty()) "General limit" else "${rule.category} category"
-        Detail(label, "Below ${rule.limit} ${rule.currency}")
+        Detail(label, stringResource(R.string.ui_below, rule.limit, rule.currency))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(enabled = !model.busy, onClick = { edit(rule) }) { Text("Edit rule") }
+            OutlinedButton(enabled = !model.busy, onClick = { edit(rule) }) { Text(stringResource(R.string.ui_edit_rule)) }
             OutlinedButton(enabled = !model.busy, onClick = {
                 model.removeApprovalRule(rule.id) { if (editingId == rule.id) edit(null) }
-            }) { Text("Remove rule") }
+            }) { Text(stringResource(R.string.ui_remove_rule)) }
         }
     }
-    Text("A category rule takes precedence over the general limit in the same currency. Requests below the selected limit are approved automatically.")
+    Text(stringResource(R.string.ui_a_category_rule_takes_precedence_over_the_general_limit_in_the_sa))
     val label: (Boolean) -> String = { if (it) "Category rule" else "General limit" }
     if (editingId == null) {
-        Choice("Rule type", byCategory, listOf(false, true), label) { byCategory = it }
-        Field("Currency code", currency, { currency = it.uppercase().take(3) })
-        if (byCategory) Field("Category", category, { category = it.take(80) })
+        Choice(stringResource(R.string.ui_rule_type), byCategory, listOf(false, true), label, true) { byCategory = it }
+        Field(stringResource(R.string.ui_currency_code), currency, { currency = it.uppercase().take(3) })
+        if (byCategory) Field(stringResource(R.string.ui_category), category, { category = it.take(80) })
     } else {
-        Detail("Rule type", label(byCategory))
-        Detail("Currency code", currency)
-        if (byCategory) Detail("Category", category)
+        Detail(stringResource(R.string.ui_rule_type), label(byCategory))
+        Detail(stringResource(R.string.ui_currency_code), currency)
+        if (byCategory) Detail(stringResource(R.string.ui_category), category)
     }
-    Field("Limit", limit, { limit = it.take(19) }, KeyboardType.Decimal)
+    Field(stringResource(R.string.ui_limit), limit, { limit = it.take(19) }, KeyboardType.Decimal)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(
             enabled = !model.busy && currency.length == 3 && limit.isNotBlank() && (!byCategory || category.isNotBlank()),
@@ -75,9 +76,9 @@ internal fun ApprovalRulesScreen(model: WorkspaceModel) {
                     .put("category", if (byCategory) category.trim() else "")
                 model.saveApprovalRule(draft) { edit(null) }
             }
-        ) { Text("Save rule") }
+        ) { Text(stringResource(R.string.ui_save_rule)) }
         if (editingId != null) {
-            OutlinedButton(enabled = !model.busy, onClick = { edit(null) }) { Text("Cancel editing") }
+            OutlinedButton(enabled = !model.busy, onClick = { edit(null) }) { Text(stringResource(R.string.ui_cancel_editing)) }
         }
     }
 }
