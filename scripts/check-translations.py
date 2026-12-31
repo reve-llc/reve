@@ -54,6 +54,11 @@ assert re.findall('"([^"]+)"', next(line for line in go.splitlines() if line.sta
 
 english = load(WEB / "i18n/catalog/en.json")
 native = android("values")
+system_keys = {item.text.removeprefix("@string/") for item in arrays.findall("./array[@name='system_messages']/item")}
+system_messages = {native[key].strip('"') for key in system_keys}
+model = (ROOT / "android/app/src/main/java/com/revellc/reve/WorkspaceModel.kt").read_text()
+for notice in re.findall(r'"([A-Z][^"$\n]+[.!?])"', model):
+    assert notice in system_messages, f"Missing Android workspace message: {notice}"
 originals = {str(item["code"]): item for item in load(WEB / "rentals/portfolio.json")}
 assert len(originals) == 18 and sum(len(p["description"]) for p in originals.values()) == 54
 rentals = (WEB / "rentals/catalog.ts").read_text()

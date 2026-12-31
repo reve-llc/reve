@@ -1504,5 +1504,25 @@
         <item>@string/ui_your_photo</item>
         <item>@string/ui_your_video</item>
         <item>@string/msg_your_workspace_changed_reload_this_page_to_continue</item>
+        <item>@string/msg_checklist_version_published</item>
+        <item>@string/msg_instructions_saved</item>
+        <item>@string/msg_property_schedule_saved</item>
+        <item>@string/msg_job_added_to_the_queue</item>
+        <item>@string/msg_correction_recorded</item>
+        <item>@string/msg_rule_saved</item>
+        <item>@string/msg_rule_removed</item>
+        <item>@string/msg_notification_preferences_saved</item>
+        <item>@string/msg_android_push_is_on</item>
+        <item>@string/msg_android_push_is_off_on_this_device</item>
+        <item>@string/msg_allow_notifications_in_android_settings_to_enable_push</item>
+        <item>@string/msg_access_updated</item>
+        <item>@string/msg_favorites_saved</item>
+        <item>@string/msg_invitation_accepted_sign_in_with_the_invited_email_address</item>
+        <item>@string/msg_job_downloaded</item>
+        <item>@string/msg_job_downloaded_some_examples_need_a_connection</item>
+        <item>@string/msg_job_and_examples_downloaded</item>
+        <item>@string/msg_reference_walkthrough_saved</item>
+        <item>@string/msg_could_not_save_this_file</item>
+        <item>@string/msg_sign_in_to_view_evidence</item>
     </array>
 </resources>
