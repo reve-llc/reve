@@ -376,9 +376,23 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 }
 
 func writeError(w http.ResponseWriter, status int, message string) {
-	writeJSON(w, status, struct {
-		Error string `json:"error"`
-	}{message})
+	code := map[int]string{
+		400: "invalid_request", 401: "sign_in_required", 403: "access_denied",
+		404: "not_found", 409: "conflict", 413: "too_large", 415: "unsupported_media",
+		429: "rate_limited", 500: "server_error", 503: "unavailable",
+	}[status]
+	switch message {
+	case "Incorrect email or password.":
+		code = "invalid_credentials"
+	case "Reload your current workspace.", "Reload your current workspace to continue.":
+		code = "workspace_changed"
+	case "The listing changed. Compare the latest revision before continuing.":
+		code = "listing_changed"
+	}
+	if code == "" {
+		code = "request_failed"
+	}
+	writeJSON(w, status, map[string]any{"error": message, "code": code, "params": map[string]int{"status": status}})
 }
 
 func missing(w http.ResponseWriter) {

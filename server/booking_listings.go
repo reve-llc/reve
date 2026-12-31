@@ -52,7 +52,13 @@ func (a *app) propertyListing(w http.ResponseWriter, r *http.Request, u user) {
 	}
 	var in listingCommand
 	post := r.Method == http.MethodPost
-	if post && !readJSONLimit(w, r, &in, 64<<10) {
+	// Direct drafts can contain four 4 KB translations and their original
+	// text for each supported language. Other channels retain their limit.
+	limit := int64(64 << 10)
+	if v.target == "native" || v.target == "direct" {
+		limit = 1 << 20
+	}
+	if post && !readJSONLimit(w, r, &in, limit) {
 		return
 	}
 	ctx := r.Context()

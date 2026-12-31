@@ -28,6 +28,9 @@ func (v *listingEditor) save(ctx context.Context, tx pgx.Tx, in listingCommand) 
 	if in.Content.Fields == nil || len(in.Content.Photos) > 8 {
 		return invalidBooking("Include the listing fields and up to eight photos.")
 	}
+	if len(in.Content.Translations) > 0 && (v.target != "direct" && v.target != "native" || !validTranslations(in.Content)) {
+		return invalidBooking("Check the language and translated listing fields.")
+	}
 	for key, value := range in.Content.Fields {
 		if !slices.Contains(listingFields, key) || len(value) > 4000 || strings.ContainsRune(value, 0) {
 			return invalidBooking("Use supported listing fields up to 4000 bytes each.")
@@ -252,7 +255,7 @@ func (v *listingEditor) commitSales(ctx context.Context, tx pgx.Tx, action strin
 			v.Source = map[string]string{"title": title, "amenities": amenities}
 			v.Baseline = maps.Clone(v.Source)
 		}
-		_, err := tx.Exec(ctx, `UPDATE booking_listings SET sales_state=$2,published_content=$3,title=$4,amenities=$5 WHERE id=$1`, v.key, v.Verified, v.Content, title, strings.Split(amenities, ", "))
+		_, err := tx.Exec(ctx, `UPDATE booking_listings SET sales_state=$2,published_content=$3,title=$4,amenities=$5 WHERE id=$1`, v.key, v.Verified, publication(v.Content), title, strings.Split(amenities, ", "))
 		return err
 	}
 	_, err := tx.Exec(ctx, "UPDATE booking_listings SET sales_state=$2 WHERE id=$1", v.key, v.Verified)

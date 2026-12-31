@@ -73,14 +73,15 @@ type directCommand struct {
 }
 
 type directTrip struct {
-	Review       *tripReview       `json:"review,omitempty"`
-	Native       bool              `json:"native,omitempty"`
-	Policies     string            `json:"policies,omitempty"`
-	QuoteExpiry  *time.Time        `json:"quoteExpiry,omitempty"`
-	Revision     int64             `json:"revision,omitempty"`
-	Change       *directChangeView `json:"change,omitempty"`
-	QuotedNights []directNight     `json:"quotedNights,omitempty"`
-	History      json.RawMessage   `json:"history,omitempty"`
+	Translations map[string]map[string]string `json:"translations,omitempty"`
+	Review       *tripReview                  `json:"review,omitempty"`
+	Native       bool                         `json:"native,omitempty"`
+	Policies     string                       `json:"policies,omitempty"`
+	QuoteExpiry  *time.Time                   `json:"quoteExpiry,omitempty"`
+	Revision     int64                        `json:"revision,omitempty"`
+	Change       *directChangeView            `json:"change,omitempty"`
+	QuotedNights []directNight                `json:"quotedNights,omitempty"`
+	History      json.RawMessage              `json:"history,omitempty"`
 	directDates
 	Title    string          `json:"title,omitempty"`
 	ID       string          `json:"id"`
@@ -96,7 +97,7 @@ type directTrip struct {
 
 // Bind the session to the original inquiry, thread and converted stay.
 // No workspace profile, email, reservation reference or URL grants access.
-const tripQuery = `SELECT NOT c.simulated,coalesce(d.policies,''),d.quote_expires_at,i.id,c.external_id,coalesce(d.listing_title,''),coalesce(s.arrival,i.arrival)::text,coalesce(s.departure,i.departure)::text,
+const tripQuery = `SELECT NOT c.simulated,coalesce(d.policies,''),d.translations,d.quote_expires_at,i.id,c.external_id,coalesce(d.listing_title,''),coalesce(s.arrival,i.arrival)::text,coalesce(s.departure,i.departure)::text,
     d.guests,d.currency,d.amount,coalesce(s.state,CASE WHEN i.state='request' AND i.expires_at<=clock_timestamp()
         THEN 'expired' ELSE i.state END),CASE WHEN i.state='request' THEN i.expires_at END,
     c.id,u.property_id,u.id,t.id,coalesce(s.id::text,''),i.reference
@@ -114,7 +115,7 @@ func directTrips(ctx context.Context, tx pgx.Tx, session, id string) ([]directTr
 	rows, err := tx.Query(ctx, tripQuery, session, id)
 	return collect(rows, err, func(row pgx.CollectableRow) (directTrip, error) {
 		var t directTrip
-		err := row.Scan(&t.Native, &t.Policies, &t.QuoteExpiry, &t.ID, &t.Listing, &t.Title, &t.Arrival, &t.Departure, &t.Guests, &t.Quote.Currency, &t.Quote.Amount, &t.State, &t.Until,
+		err := row.Scan(&t.Native, &t.Policies, &t.Translations, &t.QuoteExpiry, &t.ID, &t.Listing, &t.Title, &t.Arrival, &t.Departure, &t.Guests, &t.Quote.Currency, &t.Quote.Amount, &t.State, &t.Until,
 			&t.connection, &t.property, &t.unit, &t.thread, &t.stay, &t.ref)
 		return t, err
 	})
@@ -339,11 +340,26 @@ func (in directCommand) start(ctx context.Context, tx pgx.Tx, session, id string
 	if _, err = tx.Exec(ctx, `UPDATE guest_threads SET reply_until=retain_until WHERE connection_id=$1 AND external_id=$2`, s.connection, id); err != nil {
 		return err
 	}
+	var translations = make(map[string]map[string]string)
 	title := directListings[current.property].name
 	if current.content != nil {
 		title = current.content.Fields["title"]
+		for language, fields := range current.content.Translations {
+			copy := map[string]string{}
+			for _, key := range []string{"title", "policies"} {
+				if key == "policies" && policies == "" {
+					continue
+				}
+				if field := fields[key]; field.Text != "" {
+					copy[key] = field.Text
+				}
+			}
+			if len(copy) > 0 {
+				translations[language] = copy
+			}
+		}
 	}
-	_, err = tx.Exec(ctx, `INSERT INTO direct_trips(inquiry_id,session_id,guests,currency,amount,listing_title,quoted_nights,quote_expires_at,policies) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, id, session, in.Guests, q.Currency, q.Amount, title, q.Nights, in.ExpiresAt, policies)
+	_, err = tx.Exec(ctx, `INSERT INTO direct_trips(inquiry_id,session_id,guests,currency,amount,listing_title,quoted_nights,quote_expires_at,policies,translations) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, id, session, in.Guests, q.Currency, q.Amount, title, q.Nights, in.ExpiresAt, policies, translations)
 	return err
 }
 
