@@ -1,5 +1,6 @@
 package com.revellc.reve
 
+import androidx.compose.ui.res.stringResource
 import android.app.DatePickerDialog
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
@@ -48,19 +49,19 @@ private fun receivedDate(value: String): String =
 
 @Composable
 internal fun PropertyActivityScreen(model: WorkspaceModel) {
-    if (model.propertyActivity.isEmpty()) Text("Received income and completed services will appear here.")
+    if (model.propertyActivity.isEmpty()) Text(stringResource(R.string.ui_received_income_and_completed_services_will_appear_here))
     model.propertyActivity.forEach { entry ->
         when (entry) {
             is PropertyActivityEntry.Receipt -> {
                 val value = entry.values
-                val corrected = if (entry.version > 1) " · Corrected" else ""
+                val corrected = if (entry.version > 1) " · ${stringResource(R.string.ui_corrected)}" else ""
                 RecordRow(
                     "${value.amount} ${value.currency}",
-                    "Income received · ${receivedDate(value.receivedDate)}\n${value.reference}$corrected"
+                    "${stringResource(R.string.ui_income_received)} · ${receivedDate(value.receivedDate)}\n${value.reference}$corrected"
                 ) { model.open(Page.IncomeDetails(entry.id), rememberCurrent = true) }
             }
             is PropertyActivityEntry.CompletedService -> {
-                RecordRow(entry.title, "${serviceName(entry.serviceType)} completed · ${scheduleDate(entry.completedAt)}") {
+                RecordRow(entry.title, stringResource(R.string.ui_completed3, systemLabel(serviceName(entry.serviceType)), scheduleDate(entry.completedAt))) {
                     model.open(Page.JobDetails(entry.id), rememberCurrent = true)
                 }
             }
@@ -70,7 +71,7 @@ internal fun PropertyActivityScreen(model: WorkspaceModel) {
 
 @Composable
 internal fun NewIncomeReceiptScreen(model: WorkspaceModel) {
-    TextButton(onClick = model::back) { Text("Back") }
+    TextButton(onClick = model::back) { Text(stringResource(R.string.ui_back)) }
     val property = model.property ?: return
     Text(property.name)
     IncomeForm(model) { draft -> model.recordIncome(property.id, draft) }
@@ -78,34 +79,34 @@ internal fun NewIncomeReceiptScreen(model: WorkspaceModel) {
 
 @Composable
 internal fun IncomeDetailsScreen(model: WorkspaceModel) {
-    TextButton(onClick = model::back) { Text("Back") }
+    TextButton(onClick = model::back) { Text(stringResource(R.string.ui_back)) }
     val record = model.incomeReceipt ?: return
-    ChatAction(model, "Discuss receipt", "property", "income", record.id)
+    ChatAction(model, stringResource(R.string.ui_discuss_receipt), "property", "income", record.id)
     val values = record.values
     var editing by rememberSaveable(record.id, record.version) { mutableStateOf(false) }
-    RecordRow("Property", record.propertyName) {
+    RecordRow(stringResource(R.string.ui_property), record.propertyName) {
         model.open(Page.PropertyDetails(record.propertyId), rememberCurrent = true)
     }
-    Detail("Amount received", "${values.amount} ${values.currency}")
-    Detail("Received date", receivedDate(values.receivedDate))
-    Detail("Reference", values.reference)
+    Detail(stringResource(R.string.ui_amount_received), "${values.amount} ${values.currency}")
+    Detail(stringResource(R.string.ui_received_date), receivedDate(values.receivedDate))
+    Detail(stringResource(R.string.ui_reference), values.reference)
     if (model.account?.role == "manager") {
         if (editing) {
-            SectionHeading("Correct receipt")
+            SectionHeading(stringResource(R.string.ui_correct_receipt))
             IncomeForm(model, record) { draft -> model.correctIncome(record.id, draft) }
-            TextButton(enabled = !model.busy, onClick = { editing = false }) { Text("Cancel") }
+            TextButton(enabled = !model.busy, onClick = { editing = false }) { Text(stringResource(R.string.ui_cancel)) }
             if (model.incomeConflict) {
-                TextButton(enabled = !model.busy, onClick = { editing = false; model.reload() }) { Text("Reload receipt") }
+                TextButton(enabled = !model.busy, onClick = { editing = false; model.reload() }) { Text(stringResource(R.string.ui_reload_receipt)) }
             }
         } else {
-            OutlinedButton(enabled = !model.busy, onClick = { editing = true }) { Text("Correct receipt") }
+            OutlinedButton(enabled = !model.busy, onClick = { editing = true }) { Text(stringResource(R.string.ui_correct_receipt)) }
         }
     }
 
-    SectionHeading("Receipt history")
+    SectionHeading(stringResource(R.string.ui_receipt_history))
     record.history.forEachIndexed { index, revision ->
         val value = revision.values
-        val kind = if (index == 0) "Recorded" else "Corrected"
+        val kind = stringResource(if (index == 0) R.string.ui_recorded else R.string.ui_corrected)
         Detail(
             "$kind · ${revision.actor} · ${scheduleDate(revision.recordedAt)}",
             "${value.amount} ${value.currency} · ${receivedDate(value.receivedDate)} · ${value.reference}"
@@ -127,23 +128,23 @@ private fun IncomeForm(model: WorkspaceModel, initial: IncomeReceipt? = null, sa
     var operationId by rememberSaveable { mutableStateOf("") }
 
     OutlinedTextField(
-        amount, { amount = it.take(19) }, label = { Text("Amount received") }, enabled = !model.busy,
+        amount, { amount = it.take(19) }, label = { Text(stringResource(R.string.ui_amount_received)) }, enabled = !model.busy,
         modifier = Modifier.fillMaxWidth(), singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
     )
-    Field("Currency code", currency, { currency = it.take(3) }, enabled = !model.busy)
+    Field(stringResource(R.string.ui_currency_code), currency, { currency = it.take(3) }, enabled = !model.busy)
     OutlinedButton(enabled = !model.busy, onClick = {
         val selected = if (date.isEmpty()) LocalDate.now() else LocalDate.parse(date)
         DatePickerDialog(context, { _, year, month, day ->
             date = LocalDate.of(year, month + 1, day).toString()
         }, selected.year, selected.monthValue - 1, selected.dayOfMonth).show()
     }) {
-        Text(if (date.isEmpty()) "Received date" else "Received date · ${receivedDate(date)}")
+        Text(if (date.isEmpty()) stringResource(R.string.ui_received_date) else stringResource(R.string.ui_received_date2, receivedDate(date)))
     }
-    Field("Reference", reference, { reference = it.take(200) }, enabled = !model.busy)
+    Field(stringResource(R.string.ui_reference), reference, { reference = it.take(200) }, enabled = !model.busy)
     if (initial != null) {
         OutlinedTextField(
-            reason, { reason = it.take(2000) }, label = { Text("Correction reason") }, enabled = !model.busy,
+            reason, { reason = it.take(2000) }, label = { Text(stringResource(R.string.ui_correction_reason)) }, enabled = !model.busy,
             modifier = Modifier.fillMaxWidth(), minLines = 2
         )
     }
@@ -162,6 +163,6 @@ private fun IncomeForm(model: WorkspaceModel, initial: IncomeReceipt? = null, sa
             save(draft.put("operationId", operationId))
         }
     ) {
-        Text(if (model.busy) "Saving…" else if (initial == null) "Record receipt" else "Save correction")
+        Text(if (model.busy) stringResource(R.string.ui_saving) else if (initial == null) stringResource(R.string.ui_record_receipt) else stringResource(R.string.ui_save_correction))
     }
 }

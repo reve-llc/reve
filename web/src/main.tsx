@@ -1,3 +1,5 @@
+import { initializeLanguage, labelFor, locale, tr } from "./i18n";
+import { useTranslation } from "react-i18next";
 import { useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useMatch, useNavigate } from "react-router-dom";
@@ -11,7 +13,7 @@ import "./style.css";
 
 const loadWorkspace = () => import("./workspace-routes").then(m => m.WorkspacePage);
 const WorkspacePage = lazyPage("workspace", loadWorkspace);
-const Join = lazyPage("invitation", () => import("./device-invitations").then(m => m.Join));
+const Join = lazyPage("Accept an invitation", () => import("./device-invitations").then(m => m.Join));
 const Sales = lazyComponent("Properties", () => import("./rentals/sales").then(m => m.Sales));
 const GuestTrips = lazyPage("My trips", () => import("./rentals/trips").then(m => m.GuestTrips));
 
@@ -84,25 +86,25 @@ function AuthPage({ accept = false, onSignIn }: { accept?: boolean; onSignIn: (u
     <div className="auth-page">
       <RentalsHeader />
       <main className="auth-content">
-        <h1>{accept ? "Accept invitation" : "Sign in to Reve"}</h1>
-        {accept && <p>Enter the code you received. If you already use Reve, enter your current password.</p>}
-        {location.state?.accepted && <p role="status">Invitation accepted. Sign in with the invited email address.</p>}
-        {googleStatus === "cancelled" && <p role="status">Google sign-in was cancelled.</p>}
-        {googleStatus === "rejected" && <p className="error" role="alert">Google sign-in failed. Use the Google account for your invited email address, or sign in with your Reve password.</p>}
-        {confirmingGoogle && <p role="status">Enter your Reve email and password once to link this Google account.</p>}
+        <h1>{accept ? tr("Accept invitation") : tr("Sign in to Reve")}</h1>
+        {accept && <p>{tr("Enter the code you received. If you already use Reve, enter your current password.")}</p>}
+        {location.state?.accepted && <p role="status">{tr("Invitation accepted. Sign in with the invited email address.")}</p>}
+        {googleStatus === "cancelled" && <p role="status">{tr("Google sign-in was cancelled.")}</p>}
+        {googleStatus === "rejected" && <p className="error" role="alert">{tr("Google sign-in failed. Use the Google account for your invited email address, or sign in with your Reve password.")}</p>}
+        {confirmingGoogle && <p role="status">{tr("Enter your Reve email and password once to link this Google account.")}</p>}
         <form onSubmit={submit}>
           {accept ? <>
-            <label>Invitation code<input name="token" autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} required /></label>
-            <label>Name <span className="muted">(new accounts)</span><input name="name" autoComplete="name" maxLength={160} /></label>
-          </> : <label>Email address<input type="email" name="email" autoComplete="username" required /></label>}
-          <label>Password<input name="password" type="password" autoComplete={accept ? "new-password" : "current-password"} required /></label>
-          {error && <p role="alert" className="error">{error}</p>}
-          <button disabled={busy}>{busy ? "Please wait…" : accept ? "Accept invitation" : confirmingGoogle ? "Link Google account" : "Sign in"}</button>
+            <label>{tr("Invitation code")}<input name="token" autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} required /></label>
+            <label>{tr("Name")} <span className="muted">{tr("(new accounts)")}</span><input name="name" autoComplete="name" maxLength={160} /></label>
+          </> : <label>{tr("Email address")}<input type="email" name="email" autoComplete="username" required /></label>}
+          <label>{tr("Password")}<input name="password" type="password" autoComplete={accept ? "new-password" : "current-password"} required /></label>
+          {error && <p role="alert" className="error">{labelFor(error)}</p>}
+          <button disabled={busy}>{busy ? tr("Please wait…") : accept ? tr("Accept invitation") : confirmingGoogle ? tr("Link Google account") : tr("Sign in")}</button>
         </form>
-        {confirmingGoogle && <Link to="/sign-in" state={{ from: returnTo }} replace onClick={() => setError("")}>Sign in without linking Google</Link>}
-        <p className="auth-link"><Link to={accept ? "/sign-in" : "/join"}>{accept ? "Back to sign in" : "Accept an invitation"}</Link></p>
+        {confirmingGoogle && <Link to="/sign-in" state={{ from: returnTo }} replace onClick={() => setError("")}>{tr("Sign in without linking Google")}</Link>}
+        <p className="auth-link"><Link to={accept ? "/sign-in" : "/join"}>{accept ? tr("Back to sign in") : tr("Accept an invitation")}</Link></p>
         {googleEnabled && !confirmingGoogle && <button className="google-sign-in" type="button" disabled={busy} onClick={startGoogleSignIn}>
-          <img src={googleButton} width="180" height="40" alt="Sign in with Google" />
+          {locale() !== "en" ? tr("Sign in with Google") : <img src={googleButton} width="180" height="40" alt={tr("Sign in with Google")} />}
         </button>}
       </main>
     </div>
@@ -122,6 +124,7 @@ function Workspace({ user, onSignOut }: { user: User; onSignOut: () => void }) {
 }
 
 function App() {
+  useTranslation();
   const [state, setState] = useState<{ user: User | null; ready: boolean; error?: string }>({ user: null, ready: false });
   const [attempt, setAttempt] = useState(0);
   const location = useLocation();
@@ -147,9 +150,9 @@ function App() {
     setWorkspaceProfile(user);
     setState({ user, ready: true });
   };
-  const sessionStatus = !state.ready ? <main className="notice"><p role="status">Loading Reve…</p></main>
-    : state.error ? <main className="notice"><p role="alert" className="error">{state.error}</p>
-      <button onClick={() => setAttempt(attempt + 1)}>Try again</button></main> : null;
+  const sessionStatus = !state.ready ? <main className="notice"><p role="status">{tr("Loading Reve…")}</p></main>
+    : state.error ? <main className="notice"><p role="alert" className="error">{labelFor(state.error)}</p>
+      <button onClick={() => setAttempt(attempt + 1)}>{tr("Try again")}</button></main> : null;
   const signedIn = state.ready ? state.user !== null : null;
   return <Routes>
     <Route path="/" element={<Navigate replace to={location.hash === "#pilot" ? "/stays#pilot" : "/properties" + location.search} />} />
@@ -179,8 +182,10 @@ function App() {
         navigate("/", { replace: true });
       }} />
       : <Navigate replace to="/sign-in" state={{ from: location.pathname + location.search + location.hash }} />)} />
-    <Route path="*" element={<><RentalsHeader signedIn={signedIn} /><main className="notice"><h1>Page not found</h1></main></>} />
+    <Route path="*" element={<><RentalsHeader signedIn={signedIn} /><main className="notice"><h1>{tr("Page not found")}</h1></main></>} />
   </Routes>;
 }
 
-createRoot(document.getElementById("root")!).render(<BrowserRouter><App /></BrowserRouter>);
+void initializeLanguage().then(() => {
+  createRoot(document.getElementById("root")!).render(<BrowserRouter><App /></BrowserRouter>);
+});

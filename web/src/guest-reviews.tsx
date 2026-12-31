@@ -1,3 +1,4 @@
+import { tr, labelFor } from "./i18n";
 import { type ServiceDirectory as Directory, serviceUnits, ChannelReceipt } from "./guest-service";
 import { useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -29,11 +30,10 @@ function ImportReview({ directory }: { directory: Directory }) {
   const [withdrawn, withdraw] = useState(false);
   const [params] = useSearchParams();
   const units = serviceUnits(directory, "review.read", params.get("mapping"));
-  if (!units.length) return <p>Review import requires permission for this assignment. Guests review Direct Reve stays from My trips.</p>;
+  if (!units.length) return <p>{tr("Review import requires permission for this assignment. Guests review Direct Reve stays from My trips.")}</p>;
   return <details open={params.has("mapping")}>
-    <summary>Import a review or revision</summary>
-    <p>For production, copy permitted content and the exact reply window from the authorized channel.
-      Use fictional details for synthetic accounts. Check review.read in <Link to={accounts}>Booking accounts</Link>.</p>
+    <summary>{tr("Import a review or revision")}</summary>
+    <p>{tr("For production, copy permitted content and the exact reply window from the authorized channel. Use fictional details for synthetic accounts. Check review.read in")} <Link to={accounts}>{tr("Booking accounts")}</Link>.</p>
     <form className="task-form" onSubmit={event => {
       event.preventDefault();
       const data = new FormData(event.currentTarget);
@@ -49,26 +49,26 @@ function ImportReview({ directory }: { directory: Directory }) {
         navigate(reviews + "/" + result.id);
       });
     }}>
-      <label>Property, unit and account<select name="unit">{units.map((u, i) => <option key={i} value={i}>{u.name}</option>)}</select></label>
-      <label>Provider review ID<input name="external" required maxLength={160}/></label>
-      <label>Revision<input type="number" name="revision" defaultValue={1} min={1} required/></label>
-      <label>Review date in your time zone<input name="reviewedAt" type="datetime-local" required/></label>
-      <label><input type="checkbox" checked={withdrawn} onChange={e => withdraw(e.target.checked)}/> Withdraw and clear review content</label>
+      <label>{tr("Property, unit and account")}<select name="unit">{units.map((u, i) => <option key={i} value={i}>{u.name}</option>)}</select></label>
+      <label>{tr("Provider review ID")}<input name="external" required maxLength={160}/></label>
+      <label>{tr("Revision")}<input type="number" name="revision" defaultValue={1} min={1} required/></label>
+      <label>{tr("Review date in your time zone")}<input name="reviewedAt" type="datetime-local" required/></label>
+      <label><input type="checkbox" checked={withdrawn} onChange={e => withdraw(e.target.checked)}/> {tr("Withdraw and clear review content")}</label>
       {!withdrawn && <>
-        <label>Exact booking reference, if known<input name="reference" maxLength={160}/></label>
-        <label>Rating<input name="rating" type="number" min={1} max={100} required/></label>
-        <label>Out of<input name="scale" type="number" min={1} max={100} defaultValue={5} required/></label>
-        <label>Permitted review text<textarea name="body" maxLength={4000}/></label>
-        <label>Reply deadline in your time zone, blank for read-only<input name="until" type="datetime-local"/></label>
+        <label>{tr("Exact booking reference, if known")}<input name="reference" maxLength={160}/></label>
+        <label>{tr("Rating")}<input name="rating" type="number" min={1} max={100} required/></label>
+        <label>{tr("Out of")}<input name="scale" type="number" min={1} max={100} defaultValue={5} required/></label>
+        <label>{tr("Permitted review text")}<textarea name="body" maxLength={4000}/></label>
+        <label>{tr("Reply deadline in your time zone, blank for read-only")}<input name="until" type="datetime-local"/></label>
       </>}
-      <button disabled={saving}>Import review</button>
-      {error && <p className="error" role="alert">{error}</p>}
+      <button disabled={saving}>{tr("Import review")}</button>
+      {error && <p className="error" role="alert">{labelFor(error)}</p>}
     </form>
   </details>;
 }
 
 function summary(r: Review) {
-  return r.withdrawn ? "Withdrawn" : r.rating + "/" + r.scale + " · " + (r.outcome === "confirmed" ? "Published" : serviceName(r.outcome));
+  return r.withdrawn ? tr("Withdrawn") : r.rating + "/" + r.scale + " · " + (r.outcome === "confirmed" ? tr("Published") : serviceName(r.outcome));
 }
 
 function ReviewList({ items }: { items: Review[] }) {
@@ -76,16 +76,16 @@ function ReviewList({ items }: { items: Review[] }) {
   const [params] = useSearchParams();
   const rows = items.filter(r => (!params.has("mapping") || params.get("mapping") === r.mappingId) && (!open || !r.resolved));
   return <>
-    <h1>Guest reviews</h1>
-    <p>Keep follow-up private. Check each response in its original channel or in the Direct guest’s trip.</p>
-    {params.has("mapping") && <Link to={reviews}>All reviews</Link>}
+    <h1>{tr("Guest reviews")}</h1>
+    <p>{tr("Keep follow-up private. Check each response in its original channel or in the Direct guest’s trip.")}</p>
+    {params.has("mapping") && <Link to={reviews}>{tr("All reviews")}</Link>}
     <RecordView<Directory> path="/booking/accounts">{d => <ImportReview directory={d}/>}</RecordView>
-    <label><input type="checkbox" checked={open} onChange={e => filter(e.target.checked)}/> Open follow-up only</label>
-    {!rows.length && <p>No matching reviews. Check your assignments or <Link to={accounts}>booking accounts</Link>.</p>}
+    <label><input type="checkbox" checked={open} onChange={e => filter(e.target.checked)}/> {tr("Open follow-up only")}</label>
+    {!rows.length && <p>{tr("No matching reviews. Check your assignments or")} <Link to={accounts}>{tr("booking accounts")}</Link>.</p>}
     <ul className="records">{rows.map(r => <li key={r.id}><Link to={reviews + "/" + r.id}>
       <strong>{r.property} · {summary(r)}</strong>
-      <span>{r.production ? "Production" : "Simulator"} · {r.channel} · {r.unit} · {r.externalId} · {scheduleDate(r.reviewedAt)}</span>
-      <span>{r.assignee} · Follow-up {r.resolved ? "resolved" : "open"}</span>
+      <span>{r.production ? tr("Production") : tr("Simulator")} · {r.channel} · {r.unit} · {r.externalId} · {scheduleDate(r.reviewedAt)}</span>
+      <span>{r.assignee} {tr("· Follow-up")} {r.resolved ? tr("resolved") : tr("open")}</span>
     </Link></li>)}</ul>
   </>;
 }
@@ -109,44 +109,44 @@ function ReviewDetail({ initial, path }: { initial: Detail; path: string }) {
   const editable = !r.withdrawn && !deciding && !["pending", "confirmed"].includes(r.outcome);
   const preview = r.options.map((group, i) => group[parts[i]]).filter(Boolean).join(" ");
   return <>
-    <Link className="back" to={reviews}>Guest reviews</Link>
+    <Link className="back" to={reviews}>{tr("Guest reviews")}</Link>
     <h1>{r.property} · {summary(r)}</h1>
-    <p>{r.unit} · {r.channel} · {r.externalId} · Revision {r.revision} · {scheduleDate(r.reviewedAt)}</p>
-    {r.stayId && <Link to={"/workspace/properties/" + r.propertyId + "/reservations#" + r.stayId}>Open linked stay</Link>}
-    <p>{r.history[0].body || (r.withdrawn ? "Review content removed." : "No permitted text.")}</p>
-    <details><summary>Review history</summary>{r.history.map(h => <p key={h.revision}>
-      Revision {h.revision} · Imported {scheduleDate(h.at)} {h.rating && " · " + h.rating + "/" + h.scale} {h.body}
+    <p>{r.unit} · {r.channel} · {r.externalId} {tr("· Revision")} {r.revision} · {scheduleDate(r.reviewedAt)}</p>
+    {r.stayId && <Link to={"/workspace/properties/" + r.propertyId + "/reservations#" + r.stayId}>{tr("Open linked stay")}</Link>}
+    <p>{r.history[0].body || (r.withdrawn ? tr("Review content removed.") : tr("No permitted text."))}</p>
+    <details><summary>{tr("Review history")}</summary>{r.history.map(h => <p key={h.revision}>
+      {tr("Revision")} {h.revision} {tr("· Imported")} {scheduleDate(h.at)} {h.rating && " · " + h.rating + "/" + h.scale} {h.body}
     </p>)}</details>
-    <button className="secondary" disabled={saving} onClick={() => save(async () => update(await api<Detail>(path)))}>Refresh status</button>
-    {error && <p className="error" role="alert">{error}</p>}
+    <button className="secondary" disabled={saving} onClick={() => save(async () => update(await api<Detail>(path)))}>{tr("Refresh status")}</button>
+    {error && <p className="error" role="alert">{labelFor(error)}</p>}
     <fieldset disabled={saving}>
       <section>
-        <h2>{r.mappingId ? "Manual channel response" : r.production ? "Private response · Direct Reve" : "Public response · Simulator"}</h2>
-        {r.mappingId && <p>Listing {r.listing} · Room {r.room}. Reve records the result without posting to the channel.</p>}
-        {r.replyUntil && <p>Reply until {scheduleDate(r.replyUntil)}</p>}
+        <h2>{r.mappingId ? tr("Manual channel response") : r.production ? tr("Private response · Direct Reve") : tr("Public response · Simulator")}</h2>
+        {r.mappingId && <p>{tr("Listing")} {r.listing} {tr("· Room")} {r.room}{tr(". Reve records the result without posting to the channel.")}</p>}
+        {r.replyUntil && <p>{tr("Reply until")} {scheduleDate(r.replyUntil)}</p>}
         {r.published ? <>
           <p>{r.published.response}</p>
-          <p>Published by {r.published.actor} · {scheduleDate(r.published.at)} · Revision {r.published.revision} · {r.published.reference}</p>
+          <p>{tr("Published by")} {r.published.actor} · {scheduleDate(r.published.at)} {tr("· Revision")} {r.published.revision} · {r.published.reference}</p>
         </> : <>
-          {r.reason && <p role="status">{r.reason}</p>}
-          {r.controller && <Link to={accounts}>Booking accounts</Link>}
-          {r.draft && <p>Saved response · {r.draft}</p>}
-          {editable && <details><summary>Compose response</summary>
+          {r.reason && <p role="status">{labelFor(r.reason)}</p>}
+          {r.controller && <Link to={accounts}>{tr("Booking accounts")}</Link>}
+          {r.draft && <p>{tr("Saved response ·")} {r.draft}</p>}
+          {editable && <details><summary>{tr("Compose response")}</summary>
             <div className="task-form">
-              <p>Choose approved phrases. Guest details, evidence and internal notes stay private.</p>
-              {r.options.map((group, i) => <label key={i}>{["Opening", "Response", "Closing"][i]}
+              <p>{tr("Choose approved phrases. Guest details, evidence and internal notes stay private.")}</p>
+              {r.options.map((group, i) => <label key={i}>{labelFor(["Opening", "Response", "Closing"][i])}
                 <select value={parts[i]} onChange={e => choose(parts.map((v, n) => i === n ? Number(e.target.value) : v))}>
-                  {group.map((option, j) => <option key={j} value={j}>{option || "Omit"}</option>)}
+                  {group.map((option, j) => <option key={j} value={j}>{option || tr("Omit")}</option>)}
                 </select>
               </label>)}
               <p>{preview}</p>
-              <button onClick={() => act("draft", { phrases: parts })}>Save draft</button>
+              <button onClick={() => act("draft", { phrases: parts })}>{tr("Save draft")}</button>
             </div>
           </details>}
           {r.controller && r.draft && editable && !r.reason && <div className="task-form">
-            {!r.production && <label><input type="checkbox" checked={lost} onChange={e => drop(e.target.checked)}/> Simulate a lost acknowledgment</label>}
+            {!r.production && <label><input type="checkbox" checked={lost} onChange={e => drop(e.target.checked)}/> {tr("Simulate a lost acknowledgment")}</label>}
             <button onClick={() => act("propose", { lost })}>
-              {r.mode === "automatic" ? "Publish saved response" : r.mode === "observation" ? "Record observation" : "Propose saved response"}
+              {r.mode === "automatic" ? tr("Publish saved response") : r.mode === "observation" ? tr("Record observation") : tr("Propose saved response")}
             </button>
           </div>}
           {r.controller && deciding && r.mappingId && <form className="task-form" onSubmit={e => {
@@ -155,43 +155,43 @@ function ReviewDetail({ initial, path }: { initial: Detail; path: string }) {
           }}>
             {r.canRecord && <>
               <p>{r.reason || r.proposalRevision !== r.revision
-                ? `Do not post a new reply. Record only a verified response to revision ${r.proposalRevision}.`
-                : "Check for an existing reply before posting the approved response manually."} <a href={r.destination} target="_blank" rel="noreferrer">Open channel</a></p>
+                ? tr("Do not post a new reply. Record only a verified response to revision {{revision}}.", { revision: r.proposalRevision ?? "—" })
+                : tr("Check for an existing reply before posting the approved response manually.")} <a href={r.destination} target="_blank" rel="noreferrer">{tr("Open channel")}</a></p>
               <ChannelReceipt review/>
-              <button>Record verified response</button>
+              <button>{tr("Record verified response")}</button>
             </>}
-            <button type="button" className="secondary" onClick={() => act("decline")}>Discard unsent response</button>
+            <button type="button" className="secondary" onClick={() => act("decline")}>{tr("Discard unsent response")}</button>
           </form>}
           {r.controller && deciding && !r.mappingId && <div className="work-actions">
-            <button disabled={!!r.reason} onClick={() => act(r.outcome === "manual" ? "decide" : "approve")}>Approve and publish</button>
-            <button className="secondary" onClick={() => act("decline")}>Discard proposal</button>
+            <button disabled={!!r.reason} onClick={() => act(r.outcome === "manual" ? "decide" : "approve")}>{tr("Approve and publish")}</button>
+            <button className="secondary" onClick={() => act("decline")}>{tr("Discard proposal")}</button>
           </div>}
-          {r.controller && r.outcome === "pending" && <button onClick={() => act("reconcile")}>Check receipt</button>}
-          {!r.controller && <p>The connecting Admin controls publication.</p>}
+          {r.controller && r.outcome === "pending" && <button onClick={() => act("reconcile")}>{tr("Check receipt")}</button>}
+          {!r.controller && <p>{tr("The connecting Admin controls publication.")}</p>}
         </>}
       </section>
       <section>
-        <h2>Internal follow-up · {r.resolved ? "Resolved" : "Open"}</h2>
-        <p>Assigned to {r.assignee}</p>
+        <h2>{tr("Internal follow-up ·")} {r.resolved ? tr("Resolved") : tr("Open")}</h2>
+        <p>{tr("Assigned to")} {r.assignee}</p>
         {r.controller && !r.production && <form className="task-form" onSubmit={e => {
           e.preventDefault(); act("assign", { assignee: new FormData(e.currentTarget).get("staff") });
         }}>
-          <label>Responder<select name="staff">{r.team.map(member => <option key={member.id} value={member.id}>{member.name}</option>)}</select></label>
-          <button className="secondary">Assign and open follow-up</button>
+          <label>{tr("Responder")}<select name="staff">{r.team.map(member => <option key={member.id} value={member.id}>{member.name}</option>)}</select></label>
+          <button className="secondary">{tr("Assign and open follow-up")}</button>
         </form>}
         <form key={r.version} className="task-form" onSubmit={e => {
           e.preventDefault();
           const data = new FormData(e.currentTarget);
           act(String(data.get("action")), { note: String(data.get("note")).trim() });
         }}>
-          <label>Internal action<select name="action">
-            <option value="note">Add note</option>
-            <option value={r.resolved ? "reopen" : "resolve"}>{r.resolved ? "Reopen" : "Resolve"}</option>
+          <label>{tr("Internal action")}<select name="action">
+            <option value="note">{tr("Add note")}</option>
+            <option value={r.resolved ? "reopen" : "resolve"}>{r.resolved ? tr("Reopen") : tr("Resolve")}</option>
           </select></label>
-          <label>Internal note<textarea name="note" required maxLength={4000}/></label>
-          <button>Save follow-up</button>
+          <label>{tr("Internal note")}<textarea name="note" required maxLength={4000}/></label>
+          <button>{tr("Save follow-up")}</button>
         </form>
-        {r.actions.map((a, i) => <p key={i}><strong>{a.actor} · {serviceName(a.action)} · Revision {a.revision}</strong><br/>{scheduleDate(a.at)} · {a.detail}</p>)}
+        {r.actions.map((a, i) => <p key={i}><strong>{a.actor} · {serviceName(a.action)} {tr("· Revision")} {a.revision}</strong><br/>{scheduleDate(a.at)} · {a.detail}</p>)}
       </section>
     </fieldset>
   </>;

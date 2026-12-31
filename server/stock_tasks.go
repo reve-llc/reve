@@ -18,12 +18,12 @@ type stockTask struct {
 
 func (s *stockSession) taskRows() error {
 	if s.Operation == "" {
-		notices, err := stockQuery[stockChoice](s, notificationsQueryForStock, s.actor.ID, s.Company)
+		notices, err := stockQuery[struct{ ID, Property, Alert string }](s, notificationsQueryForStock, s.actor.ID, s.Company)
 		if err != nil {
 			return err
 		}
 		for _, n := range notices {
-			s.add("Supply alerts", n.ID, n.Name, "")
+			s.add("Supply alerts", n.ID, n.Property+" · "+n.Alert, "").TitleParts = []stockPart{stockText(n.Property), stockLabel(n.Alert)}
 		}
 	}
 
@@ -64,25 +64,41 @@ func (s *stockSession) taskRows() error {
 			t.Due = "Schedule arrival"
 		}
 		title := fmt.Sprintf("%s · %d %s (%s)", t.Place, t.Quantity, t.Item, t.Unit)
+		parts := []stockPart{}
+		for _, label := range strings.Split(stage, " · ") {
+			parts = append(parts, stockLabel(label))
+		}
+		parts = append(parts, stockText(t.Room), stockText(t.Instructions))
 		detail := stage + " · " + t.Room + " · " + t.Instructions
 		if t.Worker != "" {
 			detail += " · " + t.Worker
+			parts = append(parts, stockText(t.Worker))
 		}
 		if t.Deadline != "" {
+			parts = append(parts, stockTiming(t.Deadline, t.Due)...)
 			detail += " · " + strings.TrimSpace(t.Deadline+" "+t.Due)
 		}
 
 		if t.Stage == "buy" {
+			parts = append(parts, stockPrice("Limit", max(t.Limit, t.Authorized), t.Currency))
 			detail += " · Limit " + stockMoney(max(t.Limit, t.Authorized)) + " " + t.Currency
 		}
 		if t.Stage == "reserved" && t.Cost > 0 {
 			if t.Spending == "" {
+				parts = append(parts, stockLabel("Admin spending request needed"))
 				detail += " · Admin spending request needed"
 			} else {
+				parts = append(parts, stockLabel("Owner approval"), stockLabel(t.Decision))
 				detail += " · Owner approval " + t.Decision
 			}
 		}
 		r := s.add(section, t.ID, title, detail)
+		r.DetailParts = parts
+		place := stockText(t.Place)
+		if t.Target == "" {
+			place = stockPart{Label: "Restock", Text: t.Room}
+		}
+		r.TitleParts = []stockPart{place, {Number: fmt.Sprint(t.Quantity), Text: t.Item + " (" + t.Unit + ")"}}
 		r.Photo = t.Photo
 		qty := quantity("quantity", "Quantity", t.Quantity, t.Quantity)
 		if t.Spending != "" && t.Stage != "delivered" {
@@ -155,6 +171,7 @@ func (s *stockSession) taskRows() error {
 				if len(methods) > 0 && max(t.Limit, t.Authorized) > 0 {
 					r.offer("purchase", "Record purchase", func() error { return s.purchase(t) }, qty, field("vendor", "Vendor", ""), field("cost", "Cost per unit · "+t.Currency, ""), choose("method", "Company payment", methods, ""), photoField("Receipt"))
 				} else {
+					r.DetailParts = append(r.DetailParts, stockLabel("Ask Admin for a payment method or authorization."))
 					r.Detail += " · Ask Admin for a payment method or authorization."
 				}
 			case "reserved":
@@ -188,19 +205,26 @@ func (s *stockSession) taskRows() error {
 	}
 	if s.admin {
 		type expense struct {
-			ID, Title, Detail, Receipt, Currency, Reference string
-			Total                                           int64
+			ID, Title, Person, Card, Receipt, Currency, Reference string
+			Total                                                 int64
 		}
 		expenses, err := stockQuery[expense](s, `SELECT p.operation,p.vendor||' · '||i.name||' × '||p.quantity,
- u.name||' · '||coalesce(c.reference||' •••• '||c.last_four,'Pocket money')||' · '||(p.quantity*p.unit_cost/100.0)::numeric(18,2)||' '||p.currency||' · '||p.operation::text,
+ u.name,coalesce(c.reference||' •••• '||c.last_four,''),
  p.receipt,p.currency,coalesce(sm.reference,''),p.quantity*p.unit_cost FROM stock_purchases p LEFT JOIN stock_matches sm ON sm.purchase=p.operation JOIN stock_movements m ON m.operation=p.operation JOIN users u ON u.id=m.actor JOIN stock_bins b ON b.id=p.bin JOIN stock_catalog i ON i.id=b.item LEFT JOIN company_cards c ON c.id=p.card WHERE m.company=$1 ORDER BY m.revision DESC LIMIT 100`, s.Company)
 		if err != nil {
 			return err
 		}
 		for _, e := range expenses {
-			r := s.add("Company expenses", e.ID, e.Title, e.Detail)
+			method := stockText(e.Card)
+			if e.Card == "" {
+				method = stockLabel("Pocket money")
+				e.Card = "Pocket money"
+			}
+			r := s.add("Company expenses", e.ID, e.Title, e.Person+" · "+e.Card+" · "+stockMoney(e.Total)+" "+e.Currency+" · "+e.ID)
+			r.DetailParts = []stockPart{stockText(e.Person), method, stockPrice("", e.Total, e.Currency), stockText(e.ID)}
 			r.Photo = e.Receipt
 			if e.Reference != "" {
+				r.DetailParts = append(r.DetailParts, stockPart{Label: "Matched", Text: e.Reference})
 				r.Detail += " · Matched " + e.Reference
 				continue
 			}
@@ -354,7 +378,7 @@ func (s *stockSession) notify(t stockTask, kind, actor string) error {
  WHERE m.property_id=$1 AND (u.role='manager' OR u.id=$4) ON CONFLICT DO NOTHING RETURNING id,recipient_id) `+enqueueNotificationPush, t.Property, kind, s.Operation, actor)
 }
 
-const notificationsQueryForStock = `SELECT n.id,p.name||' · '||CASE n.kind
+const notificationsQueryForStock = `SELECT n.id,p.name,CASE n.kind
  WHEN 'stock_due' THEN 'Supplies due within 24 hours'
  WHEN 'stock_overdue' THEN 'Supplies overdue'
  WHEN 'stock_assigned' THEN 'Supplies assigned'

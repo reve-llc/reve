@@ -1,5 +1,6 @@
 package com.revellc.reve
 
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -44,10 +45,10 @@ internal data class NotificationPreferences(
 @Composable
 internal fun NotificationInbox(model: WorkspaceModel) {
     AndroidPushControl(model)
-    if (!model.busy && model.error == null && model.notifications.isEmpty()) Text("No notifications yet.")
+    if (!model.busy && model.error == null && model.notifications.isEmpty()) Text(stringResource(R.string.ui_no_notifications_yet))
     model.notifications.forEach { item ->
-        val unread = if (item.read) "" else " · Unread"
-        RecordRow(item.title, "${item.propertyName} · ${scheduleDate(item.createdAt)}$unread") {
+        val unread = if (item.read) "" else " · ${stringResource(R.string.ui_unread)}"
+        RecordRow(systemLabel(item.title), "${item.propertyName} · ${scheduleDate(item.createdAt)}$unread") {
             model.open(Page.NotificationTarget(item.id), rememberCurrent = true)
         }
     }
@@ -68,28 +69,28 @@ internal fun AndroidPushControl(model: WorkspaceModel) {
             } else {
                 model.enablePush()
             }
-        }) { Text(if (model.pushEnabled) "Turn off Android push" else "Enable Android push") }
+        }) { Text(if (model.pushEnabled) stringResource(R.string.ui_turn_off_android_push) else stringResource(R.string.ui_enable_android_push)) }
     } else {
-        Text("Android push is unavailable in this build.")
+        Text(stringResource(R.string.ui_android_push_is_unavailable_in_this_build))
     }
 
 }
 
 @Composable
 internal fun NotificationPreferenceScreen(model: WorkspaceModel) {
-    TextButton(onClick = model::back) { Text("Back to property") }
+    TextButton(onClick = model::back) { Text(stringResource(R.string.ui_back_to_property)) }
     val property = model.property ?: return
     val preferences = model.notificationPreferences ?: return
     SectionHeading(property.name)
     var income by remember(preferences) { mutableStateOf(preferences.incomeEnabled) }
     var mode by remember(preferences) { mutableStateOf(preferences.serviceMode) }
     var selected by remember(preferences) { mutableStateOf(preferences.serviceTypes.toSet()) }
-    AlertChoice("Income received", income, enabled = !model.busy) { income = it }
-    Choice("Completed services", mode, ServiceAlerts.entries.toList(), ServiceAlerts::title) { mode = it }
+    AlertChoice(systemLabel("Income received"), income, enabled = !model.busy) { income = it }
+    Choice(stringResource(R.string.ui_completed_services), mode, ServiceAlerts.entries.toList(), ServiceAlerts::title, true) { mode = it }
     if (mode == ServiceAlerts.Selected) {
-        SectionHeading("Service types")
+        SectionHeading(stringResource(R.string.ui_service_types))
         preferences.availableServiceTypes.forEach { service ->
-            AlertChoice(serviceName(service), service in selected, enabled = !model.busy) {
+            AlertChoice(systemLabel(serviceName(service)), service in selected, enabled = !model.busy) {
                 selected = if (it) selected + service else selected - service
             }
         }
@@ -98,7 +99,7 @@ internal fun NotificationPreferenceScreen(model: WorkspaceModel) {
         val services = if (mode == ServiceAlerts.Selected) selected.sorted() else emptyList()
         model.saveNotificationPreferences(JSONObject().put("incomeEnabled", income)
             .put("serviceMode", mode.key).put("serviceTypes", JSONArray(services)))
-    }) { Text("Save preferences") }
+    }) { Text(stringResource(R.string.ui_save_preferences)) }
 }
 
 @Composable

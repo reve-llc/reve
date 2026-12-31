@@ -1,5 +1,6 @@
 package com.revellc.reve
 
+import androidx.compose.ui.res.stringResource
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.text.format.DateFormat
@@ -91,11 +92,14 @@ data class JobDraft(
 internal fun serviceName(value: String) =
     if (value == "guest_checkin") "Guest check-in" else value.replace('_', ' ').replaceFirstChar { it.uppercase() }
 
-private val localDateTimeFormat = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+private val localDateTimeFormat: DateTimeFormatter
+    @Composable get() = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+        .withLocale(androidx.compose.ui.platform.LocalConfiguration.current.locales[0])
 
 // Older Android versions only accept Z in Instant.parse. The API also sends numeric offsets.
 internal fun apiInstant(time: String): Instant = OffsetDateTime.parse(time).toInstant()
 
+@Composable
 internal fun scheduleDate(time: String): String =
     localDateTimeFormat.withZone(ZoneId.systemDefault()).format(apiInstant(time))
 
@@ -107,15 +111,15 @@ internal fun ChecklistTemplatesScreen(model: WorkspaceModel) {
     model.templates.forEach { template ->
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(template.title, fontWeight = FontWeight.SemiBold)
-            Text("${serviceName(template.serviceType)}, version ${template.version}")
+            Text(stringResource(R.string.ui_version, systemLabel(serviceName(template.serviceType)), template.version))
             TextButton(enabled = !model.busy, onClick = { selectedId = template.templateId }) {
-                Text("Update ${template.title}")
+                Text(stringResource(R.string.ui_update, template.title))
             }
         }
         HorizontalDivider()
     }
     if (previous != null) {
-        TextButton(enabled = !model.busy, onClick = { selectedId = null }) { Text("New checklist template") }
+        TextButton(enabled = !model.busy, onClick = { selectedId = null }) { Text(stringResource(R.string.ui_new_checklist_template)) }
     }
     key(previous?.id ?: model.publishedTemplateId) {
         ChecklistEditor(model, previous)
@@ -131,19 +135,19 @@ private fun ChecklistEditor(model: WorkspaceModel, previous: ChecklistVersion?) 
     var steps by remember { mutableStateOf(previous?.steps ?: listOf(ChecklistStep())) }
 
     if (previous == null) {
-        SectionHeading("New checklist template")
-        Field("Checklist title", title, { title = it.take(120) })
-        Field("Service type", service, { service = it.take(48) })
+        SectionHeading(stringResource(R.string.ui_new_checklist_template))
+        Field(stringResource(R.string.ui_checklist_title), title, { title = it.take(120) })
+        Field(stringResource(R.string.ui_service_type), service, { service = it.take(48) })
     } else {
-        SectionHeading("Update ${previous.title}")
+        SectionHeading(stringResource(R.string.ui_update, previous.title))
     }
-    SectionHeading("Steps")
+    SectionHeading(stringResource(R.string.ui_steps))
     ChecklistStepsEditor(steps, minimum = 1, maximum = 32) { steps = it }
     Button(
         enabled = !model.busy && steps.all { it.title.isNotBlank() } &&
             (previous != null || title.isNotBlank() && service.isNotBlank()),
         onClick = { model.saveTemplate(previous, title, service, steps) }
-    ) { Text(if (previous == null) "Create checklist template" else "Publish new version") }
+    ) { Text(if (previous == null) stringResource(R.string.ui_create_checklist_template) else stringResource(R.string.ui_publish_new_version)) }
 }
 
 @Composable
@@ -163,25 +167,25 @@ private fun ChecklistStepsEditor(
             val step = row.step
             fun edit(value: ChecklistStep) = update(rows.map { if (it.id == row.id) it.copy(step = value) else it })
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Step ${index + 1}", fontWeight = FontWeight.SemiBold)
-                Field("Step title", step.title, { edit(step.copy(title = it.take(120))) })
-                NotesField("Where to stand and what to frame", step.position) { edit(step.copy(position = it.take(300))) }
-                NotesField("Step instructions", step.instructions) { edit(step.copy(instructions = it.take(600))) }
-                Choice("Capture", step.requiredEvidence.firstOrNull() ?: "photo",
-                    if (step.preEntry) listOf("photo") else listOf("photo", "video"), ::serviceName) { kind ->
+                Text(stringResource(R.string.ui_step2, index + 1), fontWeight = FontWeight.SemiBold)
+                Field(stringResource(R.string.ui_step_title), step.title, { edit(step.copy(title = it.take(120))) })
+                NotesField(stringResource(R.string.ui_where_to_stand_and_what_to_frame), step.position) { edit(step.copy(position = it.take(300))) }
+                NotesField(stringResource(R.string.ui_step_instructions), step.instructions) { edit(step.copy(instructions = it.take(600))) }
+                Choice(stringResource(R.string.ui_capture), step.requiredEvidence.firstOrNull() ?: "photo",
+                    if (step.preEntry) listOf("photo") else listOf("photo", "video"), ::serviceName, true) { kind ->
                     edit(step.copy(requiredEvidence = listOf(kind)))
                 }
-                if (index == 0) EvidenceCheckbox("Exterior photo before entry", step.preEntry) { checked ->
+                if (index == 0) EvidenceCheckbox(stringResource(R.string.ui_exterior_photo_before_entry), step.preEntry) { checked ->
                     edit(step.copy(preEntry = checked, requiredEvidence = listOf("photo")))
                 }
                 if (rows.size > minimum) TextButton(onClick = { update(rows.filterNot { it.id == row.id }) }) {
-                    Text("Remove step ${index + 1}")
+                    Text(stringResource(R.string.ui_remove_step, index + 1))
                 }
             }
         }
     }
     OutlinedButton(enabled = rows.size < maximum, onClick = { update(rows + StepRow(nextId++, ChecklistStep())) }) {
-        Text("Add step")
+        Text(stringResource(R.string.ui_add_step))
     }
 }
 
@@ -200,15 +204,15 @@ private fun EvidenceCheckbox(label: String, checked: Boolean, enabled: Boolean =
 
 @Composable
 internal fun PropertyChecklistScreen(model: WorkspaceModel) {
-    TextButton(onClick = model::back) { Text("Property") }
+    TextButton(onClick = model::back) { Text(stringResource(R.string.ui_property)) }
     val property = model.property ?: return
     SectionHeading(property.name)
     val service = model.settingsService
     if (service == null) {
-        TextButton(onClick = { model.open(Page.ChecklistTemplates, rememberCurrent = true) }) { Text("Create a checklist template") }
+        TextButton(onClick = { model.open(Page.ChecklistTemplates, rememberCurrent = true) }) { Text(stringResource(R.string.ui_create_a_checklist_template)) }
         return
     }
-    Choice("Service type", service, model.templates.map { it.serviceType }.distinct(), ::serviceName) {
+    Choice(stringResource(R.string.ui_service_type), service, model.templates.map { it.serviceType }.distinct(), ::serviceName, true) {
         model.selectChecklistService(property.id, it)
     }
     model.settings?.let { settings ->
@@ -233,21 +237,21 @@ private fun PropertyInstructionsForm(
     var currency by remember { mutableStateOf(policy.currency) }
     val capped = mode == "capped_purchase"
 
-    NotesField("Property entry instructions", entry, { entry = it.take(2000) })
-    NotesField("Checklist instructions", instructions, { instructions = it.take(2000) })
-    NotesField("Recurring problem spots (one per line)", spots, { spots = it })
-    SectionHeading("Property evidence steps")
+    NotesField(stringResource(R.string.ui_property_entry_instructions), entry, { entry = it.take(2000) })
+    NotesField(stringResource(R.string.ui_checklist_instructions), instructions, { instructions = it.take(2000) })
+    NotesField(stringResource(R.string.ui_recurring_problem_spots_one_per_line), spots, { spots = it })
+    SectionHeading(stringResource(R.string.ui_property_evidence_steps))
     ChecklistStepsEditor(evidenceSteps, minimum = 0, maximum = 32) { evidenceSteps = it }
-    SectionHeading("Storage pick list")
+    SectionHeading(stringResource(R.string.ui_storage_pick_list))
     SupplyRows(supplies, { supplies = it }, storage = true)
-    SectionHeading("Supply fulfillment for this property")
-    Choice("Fulfillment policy", mode, listOf("storage_only", "capped_purchase"),
-        { if (it == "storage_only") "Storage only" else "Storage + capped purchases" }) { mode = it }
-    Field("Default storage for unlisted items", storage, { storage = it.take(160) })
+    SectionHeading(stringResource(R.string.ui_supply_fulfillment_for_this_property))
+    Choice(stringResource(R.string.ui_fulfillment_policy), mode, listOf("storage_only", "capped_purchase"),
+        { if (it == "storage_only") "Storage only" else "Storage + capped purchases" }, true) { mode = it }
+    Field(stringResource(R.string.ui_default_storage_for_unlisted_items), storage, { storage = it.take(160) })
     if (capped) {
-        NotesField("Eligible items (one item name per line)", eligible) { eligible = it }
-        Field("Purchase cap per shortage claim", cap, { cap = it.take(19) }, KeyboardType.Decimal)
-        Field("Currency code", currency, { currency = it.uppercase().take(3) })
+        NotesField(stringResource(R.string.ui_eligible_items_one_item_name_per_line), eligible) { eligible = it }
+        Field(stringResource(R.string.ui_purchase_cap_per_shortage_claim), cap, { cap = it.take(19) }, KeyboardType.Decimal)
+        Field(stringResource(R.string.ui_currency_code), currency, { currency = it.uppercase().take(3) })
     }
     Button(enabled = !model.busy && evidenceSteps.all { it.title.isNotBlank() } &&
         supplies.all { it.valid(storage = true) } && (!capped || (eligible.isNotBlank() && cap.isNotBlank() && currency.length == 3)),
@@ -258,7 +262,7 @@ private fun PropertyInstructionsForm(
             model.savePropertySettings(propertyId, service,
                 PropertyChecklistSettings(instructions, entries, evidenceSteps, supplies.map(SupplyDraft::item),
                     fulfillment, entry).changesFrom(settings))
-        }) { Text("Save property settings") }
+        }) { Text(stringResource(R.string.ui_save_property_settings)) }
 }
 
 @Composable
@@ -268,13 +272,13 @@ internal fun ScheduleJobScreen(model: WorkspaceModel) {
     val property = model.property ?: return
     SectionHeading(property.name)
     if (model.workers.isEmpty()) {
-        Text("Invite a worker to ${property.name} before scheduling a job.")
+        Text(stringResource(R.string.ui_invite_a_worker_to_before_scheduling_a_job, property.name))
         return
     }
     var task by remember { mutableStateOf(model.templates.isEmpty() && sourceClaimId == null) }
-    if (sourceClaimId == null) Choice("Job type", task, listOf(false, true), { if (it) "Task" else "Workflow" }) { task = it }
+    if (sourceClaimId == null) Choice(stringResource(R.string.ui_job_type), task, listOf(false, true), { if (it) "Task" else "Workflow" }, true) { task = it }
     if (!task && model.templates.isEmpty()) {
-        TextButton(onClick = { model.open(Page.ChecklistTemplates, rememberCurrent = true) }) { Text("Create a checklist template") }
+        TextButton(onClick = { model.open(Page.ChecklistTemplates, rememberCurrent = true) }) { Text(stringResource(R.string.ui_create_a_checklist_template)) }
         return
     }
     ScheduleJobForm(model, property, model.workers, model.templates, sourceClaimId, task)
@@ -310,47 +314,53 @@ private fun ScheduleJobForm(
         else -> emptyList()
     }
 
-    Field("Job title", title, { title = it.take(120) })
-    Choice("Assigned worker", worker, workers, PropertyWorker::name, { worker = it })
+    Field(stringResource(R.string.ui_job_title), title, { title = it.take(120) })
+    Choice(stringResource(R.string.ui_assigned_worker), worker, workers, PropertyWorker::name) { worker = it }
     if (task) {
-        NotesField("Task instructions", instructions) { instructions = it.take(2000) }
-        Text("Workers can add a live photo or video before marking the task done.")
-    } else Choice("Workflow", checkNotNull(template), templates, { "${it.title}, version ${it.version}" }) { selected = it }
+        NotesField(stringResource(R.string.ui_task_instructions), instructions) { instructions = it.take(2000) }
+        Text(stringResource(R.string.ui_workers_can_add_a_live_photo_or_video_before_marking_the_task_don))
+    } else {
+        val resources = androidx.compose.ui.platform.LocalResources.current
+        Choice(stringResource(R.string.ui_workflow), checkNotNull(template), templates,
+            { resources.getString(R.string.ui_version, it.title, it.version) }) { selected = it }
+    }
     if (isCheckout) {
-        Choice("Checkout access method", checkoutAccess, listOf(null, "concierge", "lockbox"),
-            { it?.let(::serviceName) ?: "Choose an access method" }, { checkoutAccess = it })
+        Choice(stringResource(R.string.ui_checkout_access_method), checkoutAccess, listOf(null, "concierge", "lockbox"),
+            { it?.let(::serviceName) ?: "Choose an access method" }, true, { checkoutAccess = it })
     }
     if (isCheckin) {
-        Choice("Check-in mode", checkinMode, listOf(null, "staffed", "self"), {
+        Choice(stringResource(R.string.ui_check_in_mode), checkinMode, listOf(null, "staffed", "self"), {
             when (it) {
                 "staffed" -> "Staffed check-in"
                 "self" -> "Self check-in"
                 else -> "Choose a check-in mode"
             }
-        }, { checkinMode = it })
+        }, true, { checkinMode = it })
     }
     if (prerequisiteJobs.isNotEmpty()) {
         val prerequisiteLabel = if (isCleaning) "Guest checkout prerequisite" else "Cleaning prerequisite"
         val standaloneLabel = if (isCleaning) "None · standalone cleaning" else "None · standalone check-in"
-        Choice(prerequisiteLabel, prerequisite, listOf(null) + prerequisiteJobs, { job ->
-            if (job == null) standaloneLabel
+        val dateFormat = localDateTimeFormat.withZone(ZoneId.systemDefault())
+        val standalone = systemLabel(standaloneLabel)
+        Choice(systemLabel(prerequisiteLabel), prerequisite, listOf(null) + prerequisiteJobs, { job ->
+            if (job == null) standalone
             else {
                 val time = job.schedule?.let { it.scheduledAt ?: it.dueAt }
-                listOfNotNull(job.title, time?.let(::scheduleDate)).joinToString(" · ")
+                listOfNotNull(job.title, time?.let { dateFormat.format(apiInstant(it)) }).joinToString(" · ")
             }
-        }, { prerequisite = it })
+        }, false, { prerequisite = it })
     }
-    SectionHeading("Schedule")
-    Text("Times use your device time zone (${ZoneId.systemDefault().id}).")
-    Choice("Scheduling method", relative, listOf(false, true), { if (it) "Before guest arrival" else "Manual" }, { relative = it })
+    SectionHeading(stringResource(R.string.ui_schedule))
+    Text(stringResource(R.string.ui_times_use_your_device_time_zone, ZoneId.systemDefault().id))
+    Choice(stringResource(R.string.ui_scheduling_method), relative, listOf(false, true), { if (it) "Before guest arrival" else "Manual" }, true) { relative = it }
     if (relative) {
-        DateTimeField("Guest arrival", guestArrivalAt, { guestArrivalAt = it })
-        Field("Minutes before guest arrival", lead, { lead = it.filter(Char::isDigit).take(10) }, KeyboardType.Number)
+        DateTimeField(stringResource(R.string.ui_guest_arrival), guestArrivalAt, { guestArrivalAt = it })
+        Field(stringResource(R.string.ui_minutes_before_guest_arrival), lead, { lead = it.filter(Char::isDigit).take(10) }, KeyboardType.Number)
     } else {
-        DateTimeField("Scheduled time", scheduledAt, { scheduledAt = it })
+        DateTimeField(stringResource(R.string.ui_scheduled_time), scheduledAt, { scheduledAt = it })
     }
-    DateTimeField("Access window start", accessStart, { accessStart = it })
-    DateTimeField("Access window end", accessEnd, { accessEnd = it })
+    DateTimeField(stringResource(R.string.ui_access_window_start), accessStart, { accessStart = it })
+    DateTimeField(stringResource(R.string.ui_access_window_end), accessEnd, { accessEnd = it })
     Button(
         enabled = !model.busy && title.isNotBlank() && validTime && accessStart != null && accessEnd != null &&
             (!isCheckout || checkoutAccess != null) && (!isCheckin || checkinMode != null),
@@ -362,7 +372,7 @@ private fun ScheduleJobForm(
                 instructions.takeIf { task }
             ))
         }
-    ) { Text(if (sourceClaimId == null) "Schedule job" else "Schedule follow-up") }
+    ) { Text(if (sourceClaimId == null) stringResource(R.string.ui_schedule_job) else stringResource(R.string.ui_schedule_follow_up)) }
 }
 
 @Composable
@@ -399,20 +409,20 @@ internal fun JobPlanDetails(job: Job) {
     val schedule = job.schedule ?: return
     val checklist = job.checklist ?: return
     val time = schedule.scheduledAt ?: checkNotNull(schedule.dueAt)
-    SectionHeading("Schedule")
-    Text("Device time (${ZoneId.systemDefault().id})")
-    Detail(if (schedule.scheduledAt != null) "Scheduled time" else "Due time", scheduleDate(time))
-    schedule.guestArrivalAt?.let { Detail("Guest arrival", scheduleDate(it)) }
-    Detail("Access window", "${scheduleDate(schedule.accessStart)} – ${scheduleDate(schedule.accessEnd)}")
+    SectionHeading(stringResource(R.string.ui_schedule))
+    Text(stringResource(R.string.ui_device_time, ZoneId.systemDefault().id))
+    Detail(if (schedule.scheduledAt != null) stringResource(R.string.ui_scheduled_time) else stringResource(R.string.ui_due_time), scheduleDate(time))
+    schedule.guestArrivalAt?.let { Detail(stringResource(R.string.ui_guest_arrival), scheduleDate(it)) }
+    Detail(stringResource(R.string.ui_access_window), "${scheduleDate(schedule.accessStart)} – ${scheduleDate(schedule.accessEnd)}")
     if (job.task) {
-        checklist.version.steps.firstOrNull()?.instructions?.takeIf { it.isNotBlank() }?.let { Detail("Instructions", it) }
+        checklist.version.steps.firstOrNull()?.instructions?.takeIf { it.isNotBlank() }?.let { Detail(stringResource(R.string.ui_instructions), it) }
         return
     }
-    SectionHeading("${checklist.version.title}, version ${checklist.version.version}")
-    Text(serviceName(checklist.version.serviceType))
-    if (checklist.propertyInstructions.isNotEmpty()) Detail("Property instructions", checklist.propertyInstructions)
+    SectionHeading(stringResource(R.string.ui_version, checklist.version.title, checklist.version.version))
+    Text(systemLabel(serviceName(checklist.version.serviceType)))
+    if (checklist.propertyInstructions.isNotEmpty()) Detail(stringResource(R.string.ui_property_instructions), checklist.propertyInstructions)
     if (checklist.problemSpots.isNotEmpty()) {
-        Text("Recurring problem spots", fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.ui_recurring_problem_spots), fontWeight = FontWeight.SemiBold)
         checklist.problemSpots.forEach { Text(it) }
     }
 

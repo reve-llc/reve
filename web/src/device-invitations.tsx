@@ -1,3 +1,4 @@
+import { tr, labelFor, locale } from "./i18n";
 import { useApi } from "./api";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -52,16 +53,16 @@ export function Join({ onSignIn }: { onSignIn: (user: User) => void }) {
   return <div className="auth-page">
     <RentalsHeader />
     <main className="auth-content">
-      <h1>Sign in with an invitation</h1>
-      <p>This invitation works once. To sign in on Android, paste the link or scan the QR code inside Reve.</p>
+      <h1>{tr("Sign in with an invitation")}</h1>
+      <p>{tr("This invitation works once. To sign in on Android, paste the link or scan the QR code inside Reve.")}</p>
       <form onSubmit={submit}>
-        <label>Invitation link or code<input value={code} onChange={e => setCode(e.target.value)}
+        <label>{tr("Invitation link or code")}<input value={code} onChange={e => setCode(e.target.value)}
           autoComplete="off" spellCheck={false} autoCapitalize="none" required /></label>
-        {error && <p className="error" role="alert">{error}</p>}
-        <button disabled={busy}>{busy ? "Signing in…" : "Sign in on this browser"}</button>
+        {error && <p className="error" role="alert">{labelFor(error)}</p>}
+        <button disabled={busy}>{busy ? tr("Signing in…") : tr("Sign in on this browser")}</button>
       </form>
-      <p className="auth-link"><Link to="/accept-invitation">Use an email invitation</Link></p>
-      <p className="auth-link"><Link to="/sign-in">Back to sign in</Link></p>
+      <p className="auth-link"><Link to="/accept-invitation">{tr("Use an email invitation")}</Link></p>
+      <p className="auth-link"><Link to="/sign-in">{tr("Back to sign in")}</Link></p>
     </main>
   </div>;
 }
@@ -72,28 +73,28 @@ function Share({ sent, property, done }: { sent: Invitation; property: string; d
   const [feedback, setFeedback] = useState("");
   return <section className="details invite-form">
     <h2>{sent.account.name}</h2>
-    <p>{property} · {sent.account.role}</p>
-    <QRCodeCanvas ref={canvas} value={link} size={240} marginSize={4} title="One-time Reve sign-in QR code" />
-    <p>In Reve, choose <strong>Accept an invitation</strong>, then <strong>Scan QR code</strong>.</p>
-    <p>Share privately. The first person to use this link or QR code gets access. It expires {new Date(sent.expiresAt).toLocaleString()}.</p>
-    <label>Invitation link<input readOnly value={link} onFocus={e => e.target.select()} /></label>
+    <p>{property} · {labelFor(sent.account.role)}</p>
+    <QRCodeCanvas ref={canvas} value={link} size={240} marginSize={4} title={tr("One-time Reve sign-in QR code")} />
+    <p>{tr("In Reve, choose")} <strong>{tr("Accept an invitation")}</strong>{tr(", then")} <strong>{tr("Scan QR code")}</strong>.</p>
+    <p>{tr("Share privately. The first person to use this link or QR code gets access. It expires")} {new Date(sent.expiresAt).toLocaleString(locale())}.</p>
+    <label>{tr("Invitation link")}<input readOnly value={link} onFocus={e => e.target.select()} /></label>
     <div className="invite-actions">
       <button type="button" onClick={async () => {
         try {
           await navigator.clipboard.writeText(link);
           setFeedback("Link copied.");
         } catch { setFeedback("Select the link above and copy it."); }
-      }}>Copy link</button>
+      }}>{tr("Copy link")}</button>
       <button type="button" className="secondary" onClick={() => {
         if (!canvas.current) return;
         const download = document.createElement("a");
         download.href = canvas.current.toDataURL();
         download.download = "reve-invitation.png";
         download.click();
-      }}>Save QR code</button>
-      <button type="button" className="secondary" onClick={done}>Done</button>
+      }}>{tr("Save QR code")}</button>
+      <button type="button" className="secondary" onClick={done}>{tr("Done")}</button>
     </div>
-    <p role="status">{feedback}</p>
+    <p role="status">{labelFor(feedback)}</p>
   </section>;
 }
 
@@ -114,8 +115,12 @@ export function DeviceAccounts({ properties }: { properties: Property[] }) {
     return () => abort.abort();
   }, []);
 
+  function confirmation(device: Device, action: string) {
+    return `${action} · ${device.name} · ${propertyName(device)}?\n${tr("This signs out the device and cancels any existing invitation.")}`;
+  }
+
   async function issue(device?: Device, body?: object) {
-    if (device && !window.confirm(`Invite ${device.name} again at ${propertyName(device)}? This signs out their device and cancels the old invitation.`)) return;
+    if (device && !window.confirm(confirmation(device, tr("New invitation")))) return;
     setError("");
     setNotice("");
     setBusy(true);
@@ -129,14 +134,14 @@ export function DeviceAccounts({ properties }: { properties: Property[] }) {
   }
 
   async function revoke(device: Device) {
-    if (!window.confirm(`Revoke access for ${device.name} at ${propertyName(device)}? This signs out their device and cancels any invitation.`)) return;
+    if (!window.confirm(confirmation(device, tr("Revoke")))) return;
     setError("");
     setNotice("");
     setBusy(true);
     try {
       await api(`/device-accounts/${device.id}/access`, { method: "DELETE" });
       setDevices(current => current.map(d => d.id === device.id ? { ...d, status: "inactive" } : d));
-      setNotice(`Access revoked for ${device.name}.`);
+      setNotice(device.name);
     } catch (error) { setError(message(error)); }
     finally { setBusy(false); }
   }
@@ -147,22 +152,22 @@ export function DeviceAccounts({ properties }: { properties: Property[] }) {
       e.preventDefault();
       void issue(undefined, Object.fromEntries(new FormData(e.currentTarget)));
     }}>
-      <p>Create an account for one person. They can sign in without an email or password.</p>
-      <label>Name<input name="name" required maxLength={160} autoComplete="off" /></label>
-      <label>Workspace<select name="role"><option value="worker">Worker</option><option value="owner">Owner</option><option value="inspector">Inspector</option></select></label>
-      <label>Property<select name="propertyId">{properties.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-      <button disabled={busy}>Create account</button>
+      <p>{tr("Create an account for one person. They can sign in without an email or password.")}</p>
+      <label>{tr("Name")}<input name="name" required maxLength={160} autoComplete="off" /></label>
+      <label>{tr("Workspace")}<select name="role"><option value="worker">{tr("Worker")}</option><option value="owner">{tr("Owner")}</option><option value="inspector">{tr("Inspector")}</option></select></label>
+      <label>{tr("Property")}<select name="propertyId">{properties.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+      <button disabled={busy}>{tr("Create account")}</button>
     </form>
-    {error && <p className="error" role="alert">{error}</p>}
-    {notice && <p role="status">{notice}</p>}
-    {!!devices.length && <h2>Invitation accounts</h2>}
+    {error && <p className="error" role="alert">{labelFor(error)}</p>}
+    {notice && <p role="status">{tr("Access revoked for {{name}}.", { name: notice })}</p>}
+    {!!devices.length && <h2>{tr("Invitation accounts")}</h2>}
     {devices.map(d => <section className="details invite-form" key={d.id}>
       <h3>{d.name}</h3>
-      <p>{propertyName(d)} · {d.role} · {d.status}</p>
+      <p>{propertyName(d)} · {labelFor(d.role)} · {labelFor(d.status)}</p>
       <div className="invite-actions">
-        <button disabled={busy} onClick={() => issue(d)}>New invitation</button>
+        <button disabled={busy} onClick={() => issue(d)}>{tr("New invitation")}</button>
         {["pending", "active"].includes(d.status) &&
-          <button className="secondary" disabled={busy} onClick={() => revoke(d)}>Revoke</button>}
+          <button className="secondary" disabled={busy} onClick={() => revoke(d)}>{tr("Revoke")}</button>}
       </div>
     </section>)}
   </>;

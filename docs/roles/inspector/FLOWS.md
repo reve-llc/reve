@@ -27,3 +27,7 @@ In the comparison start with **Inspector · Turnover check**, use **Simulate pho
 ## Check the terrace
 
 Match the reference, take a photo and select the loose latch by voice or tap. Choose severity and confirm the return.
+
+## Language
+
+Save a finding offline. Change the app language, reopen the finding and check the severity, note and photo. Reconnect and confirm that only one finding arrives.

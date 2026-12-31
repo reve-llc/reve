@@ -42,3 +42,7 @@ Confirm pocket money, then check supplies during a visit. Claim a quantity and s
 ## Finish an amended reservation job
 
 Recheck your assigned time after a schedule notice. If you completed a visit offline before cancellation, reconnect and sync the original evidence. Report a service problem or repair through the assigned job. The [Admin](../admin/FLOWS.md#resolve-a-guest-issue) handles any guest case separately.
+
+## Language
+
+In Settings, select Language. Open a downloaded job offline, save evidence and switch the phone language. Reopen the job and confirm the same pending step before reconnecting.

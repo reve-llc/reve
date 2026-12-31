@@ -82,6 +82,7 @@ func (s *stockSession) moneyRows(name string) error {
 				continue
 			}
 			r := s.add("Start your working day", a.ID, name+" · "+a.Day, "Expected pocket money · "+stockMoney(a.Amount)+"\u00a0"+a.Currency)
+			r.DetailParts = []stockPart{stockPrice("Expected pocket money", a.Amount, a.Currency)}
 			r.offer("confirm", "Confirm amount", func() error { return s.declare(a, a.Amount) })
 			r.offer("declare", "Enter different amount", func() error {
 				n, err := stockAmount(v["amount"], a.Currency)
@@ -133,12 +134,19 @@ func (s *stockSession) moneyRows(name string) error {
 			return err
 		}
 		for _, rule := range rules {
-			s.add("Cash settings", rule.ID, rule.Name, "").offer("removeRule", "Remove rule", func() error { return s.exec("DELETE FROM cash_rules WHERE id=$1", rule.ID) })
+			r := s.add("Cash settings", rule.ID, rule.Name, "")
+			limits, labels, _ := strings.Cut(rule.Name, " · ")
+			r.TitleParts = []stockPart{stockText(limits)}
+			for _, label := range strings.Split(labels, " · ") {
+				r.TitleParts = append(r.TitleParts, stockLabel(label))
+			}
+			r.offer("removeRule", "Remove rule", func() error { return s.exec("DELETE FROM cash_rules WHERE id=$1", rule.ID) })
 		}
 	}
 	for _, a := range accounts {
 		title := a.Name + " · " + stockMoney(a.Amount) + " " + a.Currency
 		r := s.add("Pocket money", a.ID, title, name+" · "+a.Day)
+		r.TitleParts = []stockPart{stockText(a.Name), stockPrice("", a.Amount, a.Currency)}
 		amount := field("amount", "Amount · "+a.Currency, "")
 		note := field("reason", "Reason", "")
 		move := func(delta int) error {
@@ -188,17 +196,19 @@ func (s *stockSession) moneyRows(name string) error {
 		}
 	}
 	type pending struct {
-		ID, Account, Person, Title, Detail string
-		Delta                              int64
+		ID, Account, Person, Title, Currency, Restriction, Reason string
+		Expected, Reported                                        int64
 	}
 	reviews, err := stockQuery[pending](s, `SELECT d.id,d.account,d.person,u.name||' · '||d.business_day,
- 'Expected '||(d.expected/100.0)::numeric(16,2)||' · Reported '||(d.reported/100.0)::numeric(16,2)||' '||d.currency||' · '||d.restriction||' · '||coalesce(m.details->>'reason',''),d.reported-d.expected
+ d.currency,d.restriction,coalesce(m.details->>'reason',''),d.expected,d.reported
  FROM pending_cash d JOIN users u ON u.id=d.person JOIN stock_movements m ON m.operation=d.id WHERE d.company=$1 AND (d.person=$2 OR $3)`, s.Company, s.actor.loginID, s.admin)
 	if err != nil {
 		return err
 	}
 	for _, d := range reviews {
-		r := s.add("Cash review", d.ID, d.Title, d.Detail+" · Difference "+stockMoney(d.Delta))
+		delta := d.Reported - d.Expected
+		r := s.add("Cash review", d.ID, d.Title, "Expected "+stockMoney(d.Expected)+" · Reported "+stockMoney(d.Reported)+" "+d.Currency+" · "+d.Restriction+" · "+d.Reason+" · Difference "+stockMoney(delta))
+		r.DetailParts = []stockPart{stockPrice("Expected", d.Expected, d.Currency), stockPrice("Reported", d.Reported, d.Currency), stockLabel(d.Restriction), stockText(d.Reason), stockPrice("Difference", delta, d.Currency)}
 		if s.admin && s.actor.loginID != d.Person {
 			r.offer("review", "Record decision", func() error {
 				accept := v["decision"] == "Adjust"
@@ -206,29 +216,38 @@ func (s *stockSession) moneyRows(name string) error {
 					return err
 				}
 				if accept {
-					return s.ledger(d.Account, d.Delta)
+					return s.ledger(d.Account, delta)
 				}
 				return nil
 			}, options("decision", "Decision", "", "Adjust", "Keep expected balance"), field("reason", "Decision note", ""))
 		}
 	}
-	declarations, err := stockQuery[stockChoice](s, `SELECT d.id,u.name||' · '||d.business_day||' · '||a.currency||
- ' · Expected '||(d.expected/100.0)::numeric(16,2)||' · Reported '||(d.reported/100.0)::numeric(16,2)||
- ' · Difference '||((d.reported-d.expected)/100.0)::numeric(16,2)||' · '||
+	declarations, err := stockQuery[struct {
+		ID, PersonDay, Currency string
+		Expected, Reported      int64
+		State                   string
+	}](s, `SELECT d.id,u.name||' · '||d.business_day,a.currency,d.expected,d.reported,
  CASE WHEN r.accepted THEN 'Adjusted' WHEN r.accepted=false THEN 'Kept expected balance' WHEN d.pending THEN 'Review pending' WHEN d.reported=d.expected THEN 'Confirmed' ELSE 'Automatic adjustment' END
  FROM cash_declarations d JOIN cash_accounts a ON a.id=d.account JOIN users u ON u.id=a.person LEFT JOIN cash_reviews r ON r.declaration=d.id WHERE a.company=$1 AND (a.person=$2 OR $3) ORDER BY d.business_day DESC LIMIT 100`, s.Company, s.actor.loginID, s.admin)
 	if err != nil {
 		return err
 	}
 	for _, e := range declarations {
-		s.add("Cash confirmations", e.ID, e.Name, "")
+		delta := e.Reported - e.Expected
+		title := e.PersonDay + " · " + e.Currency + " · Expected " + stockMoney(e.Expected) + " · Reported " + stockMoney(e.Reported) + " · Difference " + stockMoney(delta) + " · " + e.State
+		s.add("Cash confirmations", e.ID, title, "").TitleParts = []stockPart{stockText(e.PersonDay), stockText(e.Currency), stockPrice("Expected", e.Expected, ""), stockPrice("Reported", e.Reported, ""), stockPrice("Difference", delta, ""), stockLabel(e.State)}
 	}
-	history, err := stockQuery[stockChoice](s, `SELECT m.operation,u.name||' · '||m.action||' · '||(l.amount/100.0)::numeric(16,2)||' '||a.currency||' · '||actor.name||' · '||to_char(m.recorded AT TIME ZONE $4,'YYYY-MM-DD HH24:MI') FROM cash_ledger l JOIN cash_accounts a ON a.id=l.account JOIN users u ON u.id=a.person JOIN stock_movements m ON m.operation=l.operation JOIN users actor ON actor.id=m.actor WHERE a.company=$1 AND (a.person=$2 OR $3) ORDER BY m.revision DESC LIMIT 100`, s.Company, s.actor.loginID, s.admin, s.zone)
+	history, err := stockQuery[struct {
+		ID, Person, Action  string
+		Amount              int64
+		Currency, ActorDate string
+	}](s, `SELECT m.operation,u.name,m.action,l.amount,a.currency,actor.name||' · '||to_char(m.recorded AT TIME ZONE $4,'YYYY-MM-DD HH24:MI') FROM cash_ledger l JOIN cash_accounts a ON a.id=l.account JOIN users u ON u.id=a.person JOIN stock_movements m ON m.operation=l.operation JOIN users actor ON actor.id=m.actor WHERE a.company=$1 AND (a.person=$2 OR $3) ORDER BY m.revision DESC LIMIT 100`, s.Company, s.actor.loginID, s.admin, s.zone)
 	if err != nil {
 		return err
 	}
 	for _, e := range history {
-		s.add("Cash ledger", e.ID, e.Name, "")
+		title := e.Person + " · " + e.Action + " · " + stockMoney(e.Amount) + " " + e.Currency + " · " + e.ActorDate
+		s.add("Cash ledger", e.ID, title, "").TitleParts = []stockPart{stockText(e.Person), stockLabel(stockActionLabels[e.Action]), stockPrice("", e.Amount, e.Currency), stockText(e.ActorDate)}
 	}
 	return nil
 }

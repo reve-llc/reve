@@ -1,9 +1,10 @@
+import { locale, labelFor } from "../i18n";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { listings } from "./catalog";
 import { problem } from "./direct";
 
-type Publication = { fields: Record<string, string>; photos: string[] };
+type Publication = { translations?: Record<string, Record<string,{text:string}>>; fields: Record<string, string>; photos: string[] };
 type Home = {
   id: string;
   name: string;
@@ -18,6 +19,7 @@ type Home = {
   photos?: string[];
   policies?: string;
   currency?: string;
+  translations?: Publication["translations"];
 };
 
 function publicHomes(data: Record<string, Publication | null>) {
@@ -30,6 +32,7 @@ function publicHomes(data: Record<string, Publication | null>) {
     homes.push({
       id,
       name: f.title,
+      translations: entry.translations,
       description: f.description,
       location: f.location,
       guests: Number(f.capacity),
@@ -63,4 +66,18 @@ export function usePublicHomes(section: string): { homes: Home[]; loading?: bool
     return () => controller.abort();
   }, [section]);
   return section === "stays" ? (data ?? { homes: [], loading: true }) : { homes: listings };
+}
+
+export function localHome(home: Home): Home {
+  const fields = home.translations?.[locale()];
+  const demo = listings.find(item => item.id === home.id);
+  const bundled = demo && demo.description === home.description;
+  return {
+    ...home,
+    name: fields?.title?.text ?? home.name,
+    description: fields?.description?.text ?? (bundled ? labelFor(home.description) : home.description),
+    amenities: fields?.amenities?.text.split(",").map(item => item.trim()).filter(Boolean) ??
+      (demo && home.amenities.join(",") === demo.amenities.join(",") ? home.amenities.map(labelFor) : home.amenities),
+    policies: fields?.policies?.text ?? (home.policies === "Demo stay only. No payment is taken." ? labelFor(home.policies) : home.policies),
+  };
 }

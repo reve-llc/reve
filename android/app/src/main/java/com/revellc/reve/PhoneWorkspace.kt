@@ -1,5 +1,6 @@
 package com.revellc.reve
 
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -114,7 +115,11 @@ internal fun WorkspaceApp(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Column {
-                PhoneAppBar(model.pageTitle())
+                val title = model.pageTitle()
+                val custom = model.page is Page.ChatThread && model.conversation != null ||
+                    model.page is Page.PropertyDetails && model.property != null ||
+                    (model.page as? Page.JobDetails)?.jobSection in listOf(JobSection.Overview, JobSection.Checklist) && model.job != null
+                PhoneAppBar(if (custom) title else systemLabel(title))
                 if (model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
         },
@@ -134,9 +139,14 @@ internal fun WorkspaceApp(
                         StockScreen(model, opening = true)
                     }
                     model.error?.let {
-                        PhoneNotice(it, NoticeKind.Blocked)
+                        PhoneNotice(systemLabel(it), NoticeKind.Blocked)
                     }
-                    model.status?.let { PhoneNotice(it, NoticeKind.Info) }
+                    model.status?.let { status ->
+                        val name = if (status.message == R.string.ui_saved_profile && status.name == "Default")
+                            stringResource(R.string.ui_default) else status.name
+                        PhoneNotice(if (name == null) stringResource(status.message)
+                            else stringResource(status.message, name), NoticeKind.Info)
+                    }
                     when {
                         account == null -> AuthForm(model, accepting = model.page == Page.AcceptInvitation)
                         guide != null -> FocusedJobScreen(model, guide.page, guide)
@@ -174,12 +184,12 @@ internal fun PhoneNotice(message: String, kind: NoticeKind) {
 
 @Composable
 internal fun PhoneOnlyScreen() {
-    Scaffold(topBar = { PhoneAppBar("Use Reve on a phone") }) { insets ->
+    Scaffold(topBar = { PhoneAppBar(stringResource(R.string.ui_use_reve_on_a_phone)) }) { insets ->
         Column(
             Modifier.fillMaxSize().padding(insets).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Open the Android app on a phone or sign in to the web workspace.")
+            Text(stringResource(R.string.ui_open_the_android_app_on_a_phone_or_sign_in_to_the_web_workspace))
         }
     }
 }
@@ -240,10 +250,11 @@ private fun PhoneNavigation(tabs: List<WorkspaceTab>, model: WorkspaceModel) {
         HorizontalDivider(color = scheme.outlineVariant)
         Row(Modifier.widthIn(max = phoneWidth).fillMaxWidth().selectableGroup().padding(horizontal = 2.dp)) {
             tabs.forEach { tab ->
+                val description = systemLabel(tab.label)
                 val selected = tab.page == model.page
                 val weight = if (tab.page == Page.More) .8f else 1f
                 Column(
-                    Modifier.weight(weight).semantics { contentDescription = tab.label }.heightIn(min = 65.dp)
+                    Modifier.weight(weight).semantics { contentDescription = description }.heightIn(min = 65.dp)
                         .selectable(selected, role = Role.Tab, onClick = { if (!selected) model.open(tab.page) })
                         .padding(horizontal = 2.dp, vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -255,7 +266,7 @@ private fun PhoneNavigation(tabs: List<WorkspaceTab>, model: WorkspaceModel) {
                         contentAlignment = Alignment.Center
                     ) { PhoneIcon(tab.icon, 20, if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant) }
                     Text(
-                        tab.short,
+                        systemLabel(tab.short),
                         style = MaterialTheme.typography.labelMedium,
                         color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -278,24 +289,24 @@ internal fun PhoneBack(model: WorkspaceModel, fallback: Page = Page.Jobs, onBack
 }) {
     TextButton(onClick = onBack) {
         PhoneIcon(R.drawable.workspace_back, 18)
-        Text("Back", Modifier.padding(start = 7.dp))
+        Text(stringResource(R.string.ui_back), Modifier.padding(start = 7.dp))
     }
 }
 
 @Composable
 internal fun AllSections(model: WorkspaceModel) {
     val access = model.account?.access
-    if (access == null) Text("Reconnect to load your sections.")
+    if (access == null) Text(stringResource(R.string.ui_reconnect_to_load_your_sections))
     else {
         access.sections.mapNotNull { destinations[it] }.forEach { tab ->
-            RecordRow(tab.label) { model.open(tab.page, rememberCurrent = true) }
+            RecordRow(systemLabel(tab.label)) { model.open(tab.page, rememberCurrent = true) }
         }
         if (access.actor("owner") != null && access.actor("manager") != null) {
-            RecordRow("My statement", "Review agreements and bills") { model.open(Page.Statement, true) }
+            RecordRow(stringResource(R.string.ui_my_statement), stringResource(R.string.ui_review_agreements_and_bills)) { model.open(Page.Statement, true) }
         }
-        if (access.sections.any { it !in destinations }) Text("Use the web workspace for guest operations and booking accounting.")
+        if (access.sections.any { it !in destinations }) Text(stringResource(R.string.ui_use_the_web_workspace_for_guest_operations_and_booking_accounting))
     }
-    TextButton(onClick = model::refreshAccess, enabled = !model.busy) { Text("Refresh access") }
+    TextButton(onClick = model::refreshAccess, enabled = !model.busy) { Text(stringResource(R.string.ui_refresh_access)) }
 }
 
 @Composable
@@ -303,28 +314,29 @@ internal fun SettingsScreen(model: WorkspaceModel, darkAppearance: Boolean, setD
     val access = model.account?.access
     if (access != null) {
         val pins = access.favorites
-        SectionHeading("Favorites · ${pins.size} of 3")
-        Text("Choose up to three shortcuts. All and Settings stay in place.")
+        SectionHeading(stringResource(R.string.ui_favorites_of_3, pins.size))
+        Text(stringResource(R.string.ui_choose_up_to_three_shortcuts_all_and_settings_stay_in_place))
         (pins + (access.sections - pins.toSet())).forEach { id ->
             val index = pins.indexOf(id)
             val label = destinations[id]?.label ?: id.replace('-', ' ') + " (web)"
             if (index >= 0 || (pins.size < 3 && id in destinations)) {
                 HorizontalDivider()
-                Text(label, fontWeight = FontWeight.Bold)
+                Text(systemLabel(label), fontWeight = FontWeight.Bold)
                 Row {
                     if (index > 0) TextButton(enabled = !model.busy, onClick = {
                         model.saveFavorites(pins.toMutableList().apply { add(index - 1, removeAt(index)) })
-                    }) { Text("Move up") }
+                    }) { Text(stringResource(R.string.ui_move_up)) }
                     TextButton(enabled = !model.busy, onClick = {
                         model.saveFavorites(if (index >= 0) pins - id else pins + id)
-                    }) { Text(if (index >= 0) "Remove" else "Add") }
+                    }) { Text(if (index >= 0) stringResource(R.string.ui_remove) else stringResource(R.string.ui_add2)) }
                 }
             }
         }
     }
-    SectionHeading("Appearance")
+    LanguagePicker()
+    SectionHeading(stringResource(R.string.ui_appearance))
     TextButton(onClick = { setDarkAppearance(!darkAppearance) }) {
-        Text(if (darkAppearance) "Use light appearance" else "Use dark appearance")
+        Text(if (darkAppearance) stringResource(R.string.ui_use_light_appearance) else stringResource(R.string.ui_use_dark_appearance))
     }
-    TextButton(onClick = model::signOut) { Text("Sign out") }
+    TextButton(onClick = model::signOut) { Text(stringResource(R.string.ui_sign_out)) }
 }

@@ -43,3 +43,7 @@ Open the Admin’s **Owner listing import** link on web. Verify the property, ch
 ## Booking statements on web
 
 In **Stay earnings** on web, choose a Production or Demo stay. Open **Bank receipts** and check **After management fees** against your statement entry. The receipt is simulated even when the stay is a production reservation.
+
+## Language
+
+Set Language in Settings. Open an approval, check its amount and currency and compare the original notes before deciding.

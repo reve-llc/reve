@@ -50,3 +50,7 @@ Require the operator-approved Admin, property and existing production unit befor
 ## Post-stay work on web
 
 Recheck the original assignment, active source and each manual permission on external reviews and cases. Only synthetic reviews allow delegated drafting. Block repeat receipts and new responses to confirmed reviews. Keep outstanding channel actions available for verification after a deadline, review edit or stay amendment. Require a linked stay for a Direct financial award and limit guest photo sharing to that trip’s guest complaints. Check revised stays and applicable deposit limits before submission. Keep private evidence with the authorized source. Preserve the same jobs and offline evidence after replay and report changes to staff availability.
+
+## Language
+
+Changing a listing field makes translations of that field stale. Only reviewed content from the approved revision reaches guests. Never expose a private source snapshot.

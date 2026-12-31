@@ -184,3 +184,7 @@ Use pill buttons, circular handover markers and rounded rectangles for property 
 ## Supplies
 
 Keep the expected balance with its currency above the daily confirmation. Put expected quantities beside editable counts. Separate claiming from Start work and show delivery and placement as distinct actions when required.
+
+## Language
+
+In the comparison, place Language beside Appearance in Settings. Use the active language’s own name, offer Follow system language and keep each pane’s choice separate. Mirror navigation in Arabic. Let names wrap without covering the next control.

@@ -257,9 +257,17 @@ type BookingAudit struct {
 
 // ListingContent retains incomplete inputs verbatim until the Admin validates
 // them for a particular channel. Photo IDs never refer to operational evidence.
+// Source stays in the private revision so changes invalidate only the
+// translated field that needs another review.
+type ListingTranslation struct {
+	Text   string `json:"text"`
+	Source string `json:"source,omitempty"`
+}
+
 type ListingContent struct {
-	Fields map[string]string `json:"fields"`
-	Photos []string          `json:"photos"`
+	Translations map[string]map[string]ListingTranslation `json:"translations,omitempty"`
+	Fields       map[string]string                        `json:"fields"`
+	Photos       []string                                 `json:"photos"`
 }
 
 type ListingRevision struct {

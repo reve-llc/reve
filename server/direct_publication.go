@@ -68,7 +68,7 @@ func (a *app) publicListings(w http.ResponseWriter, r *http.Request) {
 		for _, k := range []string{"title", "description", "location", "capacity", "amenities", "policies", "nightly", "currency"} {
 			fields[k] = content.Fields[k]
 		}
-		result[slug] = &b.ListingContent{Fields: fields, Photos: photos}
+		result[slug] = &b.ListingContent{Fields: fields, Photos: photos, Translations: content.Translations}
 	}
 	writeRecord(w, result, rows.Err())
 }

@@ -43,3 +43,7 @@ Use the existing spending decision screen for storage issues. Show the property,
 ## Booking statements on web
 
 Show Production or Demo beside each stay in the web workspace. Label simulated settlement and keep the Owner’s net share beside the bank receipt.
+
+## Language
+
+Translate approval actions, notification titles and statement controls. Keep property names and conversations as written.

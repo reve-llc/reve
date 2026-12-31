@@ -104,7 +104,8 @@ internal object PushNotifications {
         if (id in seen) return
 
         val manager = context.getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel(CHANNEL, "Reve updates", NotificationManager.IMPORTANCE_DEFAULT))
+        val localized = context.notificationResources()
+        manager.createNotificationChannel(NotificationChannel(CHANNEL, localized.getString(R.string.ui_reve_updates), NotificationManager.IMPORTANCE_DEFAULT))
         val intent = Intent(context, MainActivity::class.java).apply {
             action = OPEN
             data = Uri.fromParts("reve-notification", id, null)
@@ -114,7 +115,7 @@ internal object PushNotifications {
         val message = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle("Reve")
-            .setContentText("A workspace update is available.")
+            .setContentText(localized.getString(R.string.ui_a_workspace_update_is_available))
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setCategory(Notification.CATEGORY_STATUS)
             .setOnlyAlertOnce(true)

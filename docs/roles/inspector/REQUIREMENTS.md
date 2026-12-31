@@ -17,3 +17,7 @@ See [inspection permissions and handoffs](../../property-workflows.md) and [Andr
 ## Check the terrace
 
 Keep entry blocked on return. Use a different reviewer for the person’s own work unless an operator exception applies.
+
+## Language
+
+Persist the same severity code, operation identity and evidence across app-language changes.

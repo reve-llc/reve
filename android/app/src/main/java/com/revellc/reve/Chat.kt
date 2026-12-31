@@ -1,5 +1,6 @@
 package com.revellc.reve
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -66,13 +67,18 @@ internal fun ChatInbox(model: WorkspaceModel) {
     RefreshChat(model)
     if (model.account?.role != "owner") AndroidPushControl(model)
     if (model.conversations == null && model.error != null) {
-        TextButton(onClick = model::reload) { Text("Try again") }
+        TextButton(onClick = model::reload) { Text(stringResource(R.string.ui_try_again)) }
     }
     val threads = model.conversations ?: return
-    if (threads.isEmpty()) Text("Open a property or job to start a conversation.")
+    if (threads.isEmpty()) Text(stringResource(R.string.ui_open_a_property_or_job_to_start_a_conversation))
     threads.forEach { thread ->
-        val subtitle = if (thread.jobId == null) "Property chat" else "Job chat · ${thread.propertyName}"
-        val unread = if (thread.unreadCount > 0) " · ${thread.unreadCount} unread" else ""
+        val subtitle = if (thread.jobId == null) stringResource(R.string.ui_property_chat)
+            else stringResource(R.string.ui_job_chat, thread.propertyName)
+        val unread = if (thread.unreadCount > 0) {
+            val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+            val count = java.text.NumberFormat.getIntegerInstance(locale).format(thread.unreadCount)
+            " · ${stringResource(R.string.ui_unread)} ($count)"
+        } else ""
         RecordRow(thread.subject, subtitle + unread) { model.open(Page.ChatThread(thread.id), rememberCurrent = true) }
     }
 }
@@ -83,12 +89,12 @@ internal fun ChatThreadScreen(model: WorkspaceModel, target: Page.ChatThread) {
     val thread = model.conversation
     val history = model.chatPage
     if (thread == null || history == null) {
-        if (model.error != null) TextButton(onClick = model::reload) { Text("Try again") }
+        if (model.error != null) TextButton(onClick = model::reload) { Text(stringResource(R.string.ui_try_again)) }
         return
     }
     RefreshChat(model)
     val lifetime = LocalLifecycleOwner.current.lifecycle
-    Text(if (thread.jobId == null) "Property chat" else "Job chat · ${thread.propertyName}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(if (thread.jobId == null) stringResource(R.string.ui_property_chat) else stringResource(R.string.ui_job_chat, thread.propertyName), color = MaterialTheme.colorScheme.onSurfaceVariant)
 
     val messages = history.messages
     val list = rememberLazyListState()
@@ -102,10 +108,10 @@ internal fun ChatThreadScreen(model: WorkspaceModel, target: Page.ChatThread) {
     }
 
     if (history.hasEarlier) {
-        TextButton(onClick = model::loadEarlierChat, enabled = !model.busy) { Text("Load earlier messages") }
+        TextButton(onClick = model::loadEarlierChat, enabled = !model.busy) { Text(stringResource(R.string.ui_load_earlier_messages)) }
     }
     if (messages.isEmpty()) {
-        Text("Send the first message.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.ui_send_the_first_message), color = MaterialTheme.colorScheme.onSurfaceVariant)
     } else {
         LazyColumn(
             Modifier.fillMaxWidth().heightIn(max = 380.dp),
@@ -143,11 +149,11 @@ internal fun ChatThreadScreen(model: WorkspaceModel, target: Page.ChatThread) {
     if (reference != null) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ReferenceButton(model, reference, Modifier.weight(1f))
-            TextButton(enabled = !model.busy, onClick = { attached = false }) { Text("Remove reference") }
+            TextButton(enabled = !model.busy, onClick = { attached = false }) { Text(stringResource(R.string.ui_remove_reference)) }
         }
     }
     OutlinedTextField(
-        value = draft, onValueChange = { draft = it.take(4000) }, label = { Text("Message") },
+        value = draft, onValueChange = { draft = it.take(4000) }, label = { Text(stringResource(R.string.ui_message)) },
         minLines = 2, enabled = !model.busy, modifier = Modifier.fillMaxWidth()
     )
     Button(enabled = !model.busy && draft.isNotBlank(), onClick = {
@@ -164,7 +170,7 @@ internal fun ChatThreadScreen(model: WorkspaceModel, target: Page.ChatThread) {
             operationId = ""
             previousBody = ""
         }
-    }) { Text("Send message") }
+    }) { Text(stringResource(R.string.ui_send_message)) }
 }
 
 @Composable
@@ -183,5 +189,18 @@ private fun RefreshChat(model: WorkspaceModel) {
 @Composable
 private fun ReferenceButton(model: WorkspaceModel, reference: ChatReference, modifier: Modifier = Modifier) {
     val destination = reference.destination() ?: return
-    TextButton(onClick = { model.open(destination, rememberCurrent = true) }, modifier) { Text(reference.label) }
+    // Job titles and the category before the spending suffix belong to the author.
+    val label = when (reference.kind) {
+        "claim" -> when (reference.label) {
+            "Supplies claim" -> stringResource(R.string.ui_supply_claim)
+            "Service claim" -> stringResource(R.string.ui_service_claim)
+            else -> reference.label
+        }
+        "income" -> stringResource(R.string.ui_income_receipt)
+        "spending" -> if (reference.label.endsWith(" · Spending request")) {
+            reference.label.removeSuffix("Spending request") + stringResource(R.string.ui_spending_request)
+        } else reference.label
+        else -> reference.label
+    }
+    TextButton(onClick = { model.open(destination, rememberCurrent = true) }, modifier) { Text(label) }
 }

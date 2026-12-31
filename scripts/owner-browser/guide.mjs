@@ -53,7 +53,7 @@ try {
       await task.selectOption("2");
       await guide.getByText("Agoda property listing · Room room").waitFor();
       await guide.getByText("Rate plans · standard · USD").waitFor();
-      await guide.getByText("Booking retrieval · email").waitFor();
+      await guide.getByText("Booking retrieval · Email").waitFor();
       await guide.getByText("Room calendar · Connected").waitFor();
       await task.selectOption("13");
       await guide.getByLabel("First night to compare").fill("2096-05-01");
@@ -109,7 +109,7 @@ try {
     assert(await page.getByRole("button", { name: "Add API", exact: true }).isDisabled());
     await page.getByRole("button", { name: "Replay held evidence" }).click();
     await page.getByText(/Checked held evidence/).waitFor();
-    await page.getByText(/reservation · linked/).first().waitFor();
+    await page.getByText(/Reservation · Linked/).first().waitFor();
     assert.equal(await page.getByRole("button", { name: "Replay held evidence" }).count(), 0);
     await page.getByText("Reassign unit", { exact: true }).click();
     await page.getByLabel(/^Reve unit/).selectOption("new");
@@ -119,7 +119,7 @@ try {
     await page.getByText("2096-07-01 to 2096-07-05", { exact: true }).first().waitFor();
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 840 });
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
   }
   if (claims.startsWith("https://www.airbnb.com/")) await checkListings(page, base);
@@ -237,14 +237,14 @@ async function checkListings(page, base) {
     await editor.getByText("Preview property details").click();
     await button("Fill empty fields").click();
     const title = name+" · Test retreat";
-    await editor.getByLabel("Public title").fill(title);
+    await editor.getByLabel("Public title", { exact: true }).fill(title);
     await button("Save draft").click();
     await editor.getByText("Draft saved.").waitFor();
     for (const id of ["direct",await channel.locator("option").filter({hasText:index?"Test Villa":"Test Casa"}).first().getAttribute("value")]) {
       await channel.selectOption(id);
       await editor.getByText("Preview shared draft").click();
       await button("Fill empty fields").click();
-      assert.equal(await editor.getByLabel("Public title").inputValue(), title);
+      assert.equal(await editor.getByLabel("Public title", { exact: true }).inputValue(), title);
       await button("Save draft").click();
       await editor.getByText("Draft saved.").waitFor();
       await button("Publish").click();
@@ -267,7 +267,7 @@ async function checkListings(page, base) {
       }
       for (const width of [1280,390]) {
         await page.setViewportSize({ width, height: 840 });
-        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),width);
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       }
     }
   }
@@ -317,7 +317,7 @@ async function checkNight(parent, url, who) {
   await page.getByText(/Status recorded/).waitFor();
   for (const width of [1280,390]) {
     await page.setViewportSize({ width, height:840 });
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),width);
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   }
   await page.close();
 }
@@ -347,7 +347,7 @@ async function checkGuestInbox(parent, url, who) {
   await page.getByText("Verified manual-message-" + who).waitFor();
   for (const width of [1280,390]) {
     await page.setViewportSize({width, height:840});
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   }
   await page.getByRole("link", {name:"Guest inbox",exact:true}).last().click();
   await page.getByLabel("Search guests, properties or messages").fill(who + " available");

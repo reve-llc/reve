@@ -28,6 +28,7 @@ func (s *stockSession) binRows() error {
 			auto = "Automatic"
 		}
 		r := s.add("Storage", b.ID, b.Name, fmt.Sprintf("%d available · %d reserved · Minimum %d · %s refill %d · Limit %s %s", b.Available, b.Reserved, b.Min, auto, b.Refill, stockMoney(b.Limit), b.Currency))
+		r.DetailParts = []stockPart{stockCount("Available", b.Available), stockCount("Reserved", b.Reserved), stockCount("Minimum", b.Min), stockLabel(auto), stockCount("Replenish by", b.Refill), stockPrice("Limit", b.Limit, b.Currency)}
 		qty := quantity("quantity", "Quantity", 1, 10000)
 		note := field("reason", "Reason", "")
 		r.offer("receive", "Add stock", func() error {

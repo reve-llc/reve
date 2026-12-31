@@ -1,5 +1,6 @@
 package com.revellc.reve
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -59,20 +60,20 @@ private fun spendingStatus(status: String) = when (status) {
 internal fun SpendingListScreen(model: WorkspaceModel) {
     if (model.account?.roles?.contains("manager") == true) {
         TextButton(onClick = { model.open(Page.NewSpendingRequest(), rememberCurrent = true) }) {
-            Text("New spending request")
+            Text(stringResource(R.string.ui_new_spending_request))
         }
     }
     if (model.account?.role == "owner") {
         TextButton(onClick = { model.open(Page.ApprovalRules(), rememberCurrent = true) }) {
-            Text("Automatic approvals")
+            Text(stringResource(R.string.ui_automatic_approvals))
         }
     }
     val requests = model.spendingRequests
     val ready = !model.busy && model.error == null
     if (model.account?.role == "owner") {
-        SectionHeading("Approvals")
+        SectionHeading(stringResource(R.string.ui_approvals))
         SpendingRows(model, requests.filter { it.status == "pending" }, "No pending approvals.", ready)
-        SectionHeading("Spending history")
+        SectionHeading(stringResource(R.string.ui_spending_history))
         SpendingRows(model, requests.filter { it.status != "pending" }, "No spending decisions yet.", ready)
     } else {
         SpendingRows(model, requests, "No spending requests yet.", ready)
@@ -81,9 +82,9 @@ internal fun SpendingListScreen(model: WorkspaceModel) {
 
 @Composable
 private fun SpendingRows(model: WorkspaceModel, requests: List<SpendingRequest>, empty: String, ready: Boolean) {
-    if (requests.isEmpty() && ready) Text(empty)
+    if (requests.isEmpty() && ready) Text(systemLabel(empty))
     requests.forEach { request ->
-        RecordRow("${request.displayAmount} · ${request.category}", "${request.propertyName} · ${request.displayStatus}") {
+        RecordRow("${request.displayAmount} · ${request.category}", "${request.propertyName} · ${systemLabel(request.displayStatus)}") {
             model.open(Page.SpendingDetails(request.id), rememberCurrent = true)
         }
     }
@@ -91,11 +92,11 @@ private fun SpendingRows(model: WorkspaceModel, requests: List<SpendingRequest>,
 
 @Composable
 internal fun NewSpendingScreen(model: WorkspaceModel, target: Page.NewSpendingRequest) {
-    TextButton(onClick = model::back) { Text("Back") }
+    TextButton(onClick = model::back) { Text(stringResource(R.string.ui_back)) }
     val initial = target.propertyId?.let { id -> model.properties.find { it.id == id } }
     if (model.properties.isEmpty() || (target.sourceClaimId != null && initial == null)) {
         if (!model.busy && model.error == null) Text(
-            if (target.sourceClaimId == null) "You need an assigned property to request spending." else "This claim is unavailable."
+            if (target.sourceClaimId == null) stringResource(R.string.ui_you_need_an_assigned_property_to_request_spending) else stringResource(R.string.ui_this_claim_is_unavailable)
         )
         return
     }
@@ -111,25 +112,26 @@ internal fun NewSpendingScreen(model: WorkspaceModel, target: Page.NewSpendingRe
 
     val property = model.properties.find { it.id == selectedProperty } ?: return
     if (target.sourceClaimId == null) {
-        Choice("Property", property, model.properties, Property::name) {
+        Choice(stringResource(R.string.ui_property), property, model.properties, Property::name) {
             selectedProperty = it.id
             selectedJob = null
         }
     } else {
-        Detail("Property", property.name)
+        Detail(stringResource(R.string.ui_property), property.name)
     }
-    Field("Category", category, { category = it.take(80) })
-    Field("Amount", amount, { amount = it.take(19) }, KeyboardType.Decimal)
-    Field("Currency code", currency, { currency = it.uppercase().take(3) })
-    NotesField("Reason", reason) { reason = it.take(2000) }
-    if (target.workerPurchase) Text("The worker can buy eligible items once this proposal is approved.")
-    NotesField(if (target.repair) "Technician quote" else "Quote (optional)", quote) { quote = it.take(2000) }
+    Field(stringResource(R.string.ui_category), category, { category = it.take(80) })
+    Field(stringResource(R.string.ui_amount), amount, { amount = it.take(19) }, KeyboardType.Decimal)
+    Field(stringResource(R.string.ui_currency_code), currency, { currency = it.uppercase().take(3) })
+    NotesField(stringResource(R.string.ui_reason), reason) { reason = it.take(2000) }
+    if (target.workerPurchase) Text(stringResource(R.string.ui_the_worker_can_buy_eligible_items_once_this_proposal_is_approved))
+    NotesField(stringResource(if (target.repair) R.string.ui_technician_quote else R.string.ui_quote_optional), quote) { quote = it.take(2000) }
     if (target.sourceClaimId == null) {
+        val noJob = stringResource(R.string.ui_no_related_job)
         val jobs = model.jobs.filter { it.propertyId == property.id }
-        Choice("Related job (optional)", jobs.find { it.id == selectedJob }, listOf(null) + jobs,
-            { it?.title ?: "No related job" }) { selectedJob = it?.id }
+        Choice(stringResource(R.string.ui_related_job_optional), jobs.find { it.id == selectedJob }, listOf(null) + jobs,
+            { it?.title ?: noJob }) { selectedJob = it?.id }
     } else {
-        Text("Linked to the original worker claim.")
+        Text(stringResource(R.string.ui_linked_to_the_original_worker_claim))
     }
     Button(enabled = !model.busy && category.isNotBlank() && amount.isNotBlank() &&
         currency.length == 3 && reason.isNotBlank() && (!target.repair || quote.isNotBlank()), onClick = {
@@ -143,7 +145,7 @@ internal fun NewSpendingScreen(model: WorkspaceModel, target: Page.NewSpendingRe
             previousPayload = payload
         }
         model.submitSpendingRequest(draft.put("operationId", operationId))
-    }) { Text("Submit spending request") }
+    }) { Text(stringResource(R.string.ui_submit_spending_request)) }
 }
 
 @Composable
@@ -158,33 +160,33 @@ internal fun SpendingDetailsScreen(model: WorkspaceModel) {
     ) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(request.displayAmount, style = MaterialTheme.typography.titleLarge)
-            Text(request.displayStatus, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Detail("Category", request.category)
-            Detail("Reason", request.reason)
+            Text(systemLabel(request.displayStatus), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Detail(stringResource(R.string.ui_category), request.category)
+            Detail(stringResource(R.string.ui_reason), request.reason)
         }
     }
     request.approvalEvaluation?.let {
-        val threshold = if (it.outcome == "automatic") "Below" else "At or above"
-        val scope = if (it.category.isEmpty()) "general" else "${it.category} category"
-        Detail("Approval rule at submission", "$threshold the $scope limit of ${it.limit} ${request.currency}.")
+        val threshold = stringResource(if (it.outcome == "automatic") R.string.ui_below2 else R.string.ui_at_or_above)
+        Detail(stringResource(R.string.ui_approval_rule_at_submission),
+            "${approvalScope(it.category)} · $threshold ${it.limit} ${request.currency}")
     }
-    if (request.workerPurchase) Detail("Fulfillment", "Worker purchase")
-    if (request.quote.isNotBlank()) Detail("Quote", request.quote)
+    if (request.workerPurchase) Detail(stringResource(R.string.ui_fulfillment), stringResource(R.string.ui_worker_purchase))
+    if (request.quote.isNotBlank()) Detail(stringResource(R.string.ui_quote), request.quote)
     if (request.jobId.isNotBlank()) {
         TextButton(onClick = { model.open(Page.JobDetails(request.jobId), rememberCurrent = true) }) {
-            Text("Related job · ${request.jobTitle}")
+            Text(stringResource(R.string.ui_related_job, request.jobTitle))
         }
     }
     if (request.sourceClaimId.isNotBlank()) {
         TextButton(onClick = { model.open(Page.JobDetails(request.jobId, request.sourceClaimId), rememberCurrent = true) }) {
-            Text("View original claim")
+            Text(stringResource(R.string.ui_view_original_claim))
         }
     }
     if (model.account?.role == "owner" && request.status == "pending") SpendingDecisionButtons(model, request.id)
-    ChatAction(model, "Discuss request", "property", "spending", request.id)
-    SectionHeading("History")
+    ChatAction(model, stringResource(R.string.ui_discuss_request), "property", "spending", request.id)
+    SectionHeading(stringResource(R.string.ui_history))
     request.history.forEach { event ->
-        Detail(spendingStatus(event.kind), "${event.actor} · ${scheduleDate(event.at)}")
+        Detail(systemLabel(spendingStatus(event.kind)), "${event.actor} · ${scheduleDate(event.at)}")
         if (event.note.isNotBlank()) Text(event.note)
     }
 }
@@ -206,11 +208,11 @@ private fun SpendingDecisionButtons(model: WorkspaceModel, requestId: String) {
         model.decideSpending(requestId, draft.put("operationId", operationId))
     }
 
-    NotesField("Decision note (optional)", note) { note = it.take(2000) }
+    NotesField(stringResource(R.string.ui_decision_note_optional), note) { note = it.take(2000) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(enabled = !model.busy, onClick = { decide("approved") }) { Text("Approve request") }
+        Button(enabled = !model.busy, onClick = { decide("approved") }) { Text(stringResource(R.string.ui_approve_request)) }
         OutlinedButton(
             enabled = !model.busy, border = controlBorder(!model.busy), onClick = { decide("declined") }
-        ) { Text("Decline request") }
+        ) { Text(stringResource(R.string.ui_decline_request)) }
     }
 }

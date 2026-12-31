@@ -65,6 +65,8 @@ sealed interface Page {
     data class GuestHandover(val checkinId: String) : Page
 }
 
+internal data class WorkspaceStatus(@androidx.annotation.StringRes val message: Int, val name: String? = null)
+
 class WorkspaceModel(application: Application) : AndroidViewModel(application) {
     private val api get() = ReveApi(actor = account?.id)
     private class Request(val api: ReveApi)
@@ -81,7 +83,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         private set
     var error by mutableStateOf<String?>(null)
         private set
-    var status by mutableStateOf<String?>(null)
+    internal var status by mutableStateOf<WorkspaceStatus?>(null)
         private set
     var busy by mutableStateOf(false)
         private set
@@ -279,7 +281,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
                 if (saved == null || failure is ApiError && failure.status < 500 &&
                     failure.status !in setOf(408, 425, 429)) throw failure
                 WorkSync.schedule(getApplication(), profile)
-                val apply = { status = "Saved on this phone. Sync will retry when connected." }
+                val apply = { status = WorkspaceStatus(R.string.ui_saved_on_this_phone_sync_will_retry_when_connected) }
                 return@runRequest apply
             }
             val apply = { reload() }
@@ -635,7 +637,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
                 templates = (templates.filter { it.templateId != saved.templateId } + saved)
                     .sortedWith(compareBy(ChecklistVersion::serviceType, ChecklistVersion::title))
                 publishedTemplateId = saved.id
-                status = "Checklist version published."
+                status = WorkspaceStatus(R.string.msg_checklist_version_published)
             }
             apply
         }
@@ -651,7 +653,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
             val saved = api.savePropertySettings(key, propertyId, service, value)
             val apply = {
                 settings = saved
-                status = "Instructions saved."
+                status = WorkspaceStatus(R.string.msg_instructions_saved)
             }
             apply
         }
@@ -663,7 +665,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
             val result = api.saveProfile(key, profile)
             val apply = {
                 profiles = profiles.filterNot { it.name == result.name } + result
-                status = "Saved ${result.name}. Changes apply to future jobs."
+                status = WorkspaceStatus(R.string.ui_saved_profile, result.name)
             }
             apply
         }
@@ -676,7 +678,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
             val saved = api.automation(key, id, value)
             val apply = {
                 automation = saved
-                status = "Property schedule saved."
+                status = WorkspaceStatus(R.string.msg_property_schedule_saved)
             }
             apply
         }
@@ -689,7 +691,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
             val saved = api.assign(key, id, worker.id)
             val apply = {
                 job = saved
-                status = "Assigned to ${saved.workerName}."
+                status = WorkspaceStatus(R.string.ui_assigned_to_name, saved.workerName)
             }
             apply
         }
@@ -703,7 +705,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
                 if (draft.sourceClaimId == null) {
                     history = emptyList()
                     navigate(Page.Jobs)
-                    status = "Job added to the queue."
+                    status = WorkspaceStatus(R.string.msg_job_added_to_the_queue)
                 } else {
                     history = listOf(Page.Jobs)
                     navigate(Page.JobDetails(saved.id))
@@ -737,7 +739,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
             val apply = {
                 incomeReceipt = updated
                 incomeConflict = false
-                status = "Correction recorded."
+                status = WorkspaceStatus(R.string.msg_correction_recorded)
             }
             apply
         }
@@ -783,7 +785,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
             val apply = {
                 approvalRules = (approvalRules.filterNot { it.id == saved.id } + saved)
                     .sortedWith(compareBy({ it.currency }, { it.category.lowercase() }))
-                status = "Rule saved."
+                status = WorkspaceStatus(R.string.msg_rule_saved)
                 onSaved()
             }
             apply
@@ -797,7 +799,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
             api.removeApprovalRule(key, id, ruleId)
             val apply = {
                 approvalRules = approvalRules.filterNot { it.id == ruleId }
-                status = "Rule removed."
+                status = WorkspaceStatus(R.string.msg_rule_removed)
                 onRemoved()
             }
             apply
@@ -922,7 +924,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
             val saved = api.saveNotificationPreferences(key, id, draft)
             val apply = {
                 notificationPreferences = saved
-                status = "Notification preferences saved."
+                status = WorkspaceStatus(R.string.msg_notification_preferences_saved)
             }
             apply
         }
@@ -946,7 +948,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
                     pushEnabled = true
                 }
             }
-            val apply = { status = "Android push is on." }
+            val apply = { status = WorkspaceStatus(R.string.msg_android_push_is_on) }
             apply
         }
     }
@@ -956,7 +958,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         PushNotifications.setConsent(context, null)
         pushEnabled = false
         PushNotifications.scheduleRegistration(context)
-        status = "Android push is off on this device."
+        status = WorkspaceStatus(R.string.msg_android_push_is_off_on_this_device)
     }
 
     internal fun openPushNotification(id: String) {
@@ -1001,7 +1003,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         val key = token ?: return
         runRequest {
             val result = api.access(key)
-            val apply = { updateAccess(result); status = "Access updated." }
+            val apply = { updateAccess(result); status = WorkspaceStatus(R.string.msg_access_updated) }
             apply
         }
     }
@@ -1010,7 +1012,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         val key = token ?: return
         runRequest {
             val result = api.favorites(key, favorites)
-            val apply = { updateAccess(result); status = "Favorites saved." }
+            val apply = { updateAccess(result); status = WorkspaceStatus(R.string.msg_favorites_saved) }
             apply
         }
     }
@@ -1030,7 +1032,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         api.acceptInvitation(code.trim(), name, password)
         val apply = {
             open(Page.SignInPage)
-            status = "Invitation accepted. Sign in with the invited email address."
+            status = WorkspaceStatus(R.string.msg_invitation_accepted_sign_in_with_the_invited_email_address)
         }
         apply
     }
@@ -1064,7 +1066,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
         refreshOfflineView()
         val examples = snapshot.optJSONObject("reference")?.optJSONArray("examples")
         if (examples == null) {
-            status = "Job downloaded."
+            status = WorkspaceStatus(R.string.msg_job_downloaded)
             return
         }
         val jobId = record.getString("id")
@@ -1078,7 +1080,8 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             val apply = {
-                status = if (missing) "Job downloaded. Some examples need a connection." else "Job and examples downloaded."
+                status = WorkspaceStatus(if (missing) R.string.msg_job_downloaded_some_examples_need_a_connection
+                    else R.string.msg_job_and_examples_downloaded)
             }
             apply
         }
@@ -1144,7 +1147,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
             val result = api.selectReference(key, id, positions)
             val apply = {
                 work = result
-                status = "Reference walkthrough saved."
+                status = WorkspaceStatus(R.string.msg_reference_walkthrough_saved)
             }
             apply
         }
@@ -1275,7 +1278,7 @@ class WorkspaceModel(application: Application) : AndroidViewModel(application) {
                 deviceAccounts = deviceAccounts.map {
                     if (it.id == device.id) result?.account ?: it.copy(status = "inactive") else it
                 }
-                if (revoke) status = "Access revoked for ${device.name}."
+                if (revoke) status = WorkspaceStatus(R.string.ui_access_revoked, device.name)
             }
             apply
         }

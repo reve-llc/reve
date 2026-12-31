@@ -33,3 +33,7 @@ Use “No inspections assigned” for an empty queue and “No findings yet” f
 ## Check the terrace
 
 [Try check the terrace](../../../prototype/reve-android/index.html?scene=compare). Follow the [guided interaction rules](../guided-work.md).
+
+## Language
+
+Translate severity choices and verification controls while keeping the inspector’s own description visible.

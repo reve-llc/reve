@@ -101,3 +101,11 @@ The prototype, listing photos and Hanken Grotesk web font came from the Service 
 ## Supplies
 
 [Stock.kt](../android/app/src/main/java/com/revellc/reve/Stock.kt) uses the shared choice, field, notice and live capture components. Check the [Worker count and delivery](roles/worker/FLOWS.md#supplies) and [Admin assignment](roles/admin/FLOWS.md#supplies) in both browser examples. In native testing, disconnect after Start work and check retry, reassign, then verify that an old action cannot change the new assignment. Confirm the [Owner decision](roles/owner/FLOWS.md#supplies) and [Accountant reconciliation](roles/accountant/FLOWS.md#supplies) separately.
+
+## Language and layout direction
+
+Put Language beside Appearance in Settings and before the credentials on sign-in and invitation screens. Show the active language in its own script. Mark one choice, including Follow system language. Use the existing secondary control and a list with a 48 dp minimum target. Allow long names to wrap. Mirror navigation for Arabic and keep identifiers, amounts and user writing readable in their own direction. Changing language keeps the current task and drafts open.
+
+Use native resources for labels and quantities. Translate application statuses only when rendering. Never store a localized value in an offline action. Allow Android’s font fallback for characters missing from Hanken Grotesk.
+
+Review Service Handover in light and dark at 320 and 390 dp with 1.3× font size. Check a German action, an Asian script and an Arabic form. Change the Android app language with a draft open. Reopen the app offline, restore a pending finding and retry its upload. Verify identical operation IDs and original evidence. Inspect the browser comparison separately. Its Settings menu models the interaction and navigation, while the sample scenarios keep their example copy.

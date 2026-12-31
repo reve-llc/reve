@@ -8,7 +8,7 @@ assert.match(base, /^http:\/\/127\.0\.0\.1:\d+$/);
 const browser = await chromium.launch({ channel: "chrome" });
 const failures = [];
 const page = async width => {
-  const p = await browser.newPage({ viewport: { width, height: 840 } });
+  const p = await browser.newPage({ locale: "en-US", viewport: { width, height: 840 } });
   p.setDefaultTimeout(7000);
   p.on("dialog", d => d.accept());
   p.on("pageerror", error => failures.push(error.message));
@@ -22,6 +22,9 @@ const page = async width => {
 };
 const button = (p, name) => p.getByRole("button", {name, exact: true}).click();
 const date = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+const displayDate = n => new Date(date(n) + "T00:00:00Z").toLocaleDateString("en", {
+  dateStyle: "medium", timeZone: "UTC",
+});
 const admin = await page(1280);
 let guest = await page(390);
 let other = await page(390);
@@ -144,12 +147,12 @@ try {
     await button(guest, "Request date change");
     await guest.getByText(/confirmed trip is unchanged/).waitFor();
     await decide(property);
-    await guest.getByText(date(15) + " to " + date(18) + " · 2 guests").waitFor();
+    await guest.getByText(displayDate(15) + " to " + displayDate(18) + " · 2 guests").waitFor();
     await guest.getByText("Cancel stay", {exact:true}).click();
     await button(guest, "Request cancellation");
     await guest.getByText(/confirmed trip is unchanged/).waitFor();
     await decide(property);
-    await guest.getByText("cancelled", {exact:true}).first().waitFor();
+    await guest.getByText("Cancelled", {exact:true}).first().waitFor();
     await guest.getByText("Save a recovery code", {exact:true}).click();
     await button(guest, "Create recovery code");
     const code = await guest.getByLabel("Single-use recovery code").inputValue();
@@ -159,7 +162,7 @@ try {
     await other.locator("input[name=code]").fill(code);
     await button(other, "Move trip here");
     await other.waitForURL(original);
-    await other.getByText("cancelled", {exact:true}).first().waitFor();
+    await other.getByText("Cancelled", {exact:true}).first().waitFor();
     await guest.reload();
     await guest.getByText(/Trip unavailable/).waitFor();
     [guest, other] = [other, guest];

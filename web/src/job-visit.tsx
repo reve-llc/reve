@@ -1,3 +1,4 @@
+import { tr, labelFor } from "./i18n";
 import { useRef, useState } from "react";
 import { useApi, type JobVisit, type JobWork, type VisitEvent } from "./api";
 import { scheduleDate } from "./scheduling";
@@ -36,19 +37,19 @@ export function JobVisitPanel({ jobId, initial, worker }: { jobId: string; initi
     }
   }
 
-  return <section className="job-work" aria-label="Visit">
-    <h2>Visit</h2>
+  return <section className="job-work" aria-label={tr("Visit")}>
+    <h2>{tr("Visit")}</h2>
     <dl className="details" aria-live="polite">
       {events.map(({ kind, title, action }) => {
         const at = visit[kind];
         return <div key={kind}>
-          <dt>{title}</dt>
+          <dt>{tr(title)}</dt>
           <dd>{at ? <time dateTime={at}>{scheduleDate(at)}</time> :
-            worker ? <button type="button" disabled={busy} onClick={() => void record(kind)}>{action}</button> :
-            "Not recorded"}</dd>
+            worker ? <button type="button" disabled={busy} onClick={() => void record(kind)}>{tr(action)}</button> :
+            tr("Not recorded")}</dd>
         </div>;
       })}
     </dl>
-    {error && <p className="error" role="alert">{error}</p>}
+    {error && <p className="error" role="alert">{labelFor(error)}</p>}
   </section>;
 }

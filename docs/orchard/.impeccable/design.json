@@ -568,6 +568,14 @@
       "css": ".ds-secondary{cursor:pointer;min-height:48px;padding:6px 16px;border-radius:24px;border:1px solid var(--active, #005770);font:720 1rem Hanken, Roboto, system-ui, sans-serif;background:transparent;color:var(--active, #005770)}.ds-secondary:hover:not(:disabled),.ds-secondary:active:not(:disabled){background:var(--rail, #deedf4)}.ds-secondary:focus-visible{outline:2px solid var(--active, #005770);outline-offset:3px}.ds-secondary:disabled{opacity:.66;cursor:default}"
     },
     {
+      "name": "Language selector",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Open language choices with the active name in its own script. Offer Follow system language first.",
+      "html": "<button type=\"button\" class=\"ds-secondary\">Language · <bdi>العربية</bdi></button>",
+      "css": ".ds-secondary{cursor:pointer;min-height:48px;padding:6px 16px;border-radius:24px;border:1px solid var(--active, #005770);font:720 1rem Hanken, Roboto, system-ui, sans-serif;background:transparent;color:var(--active, #005770)}.ds-secondary:hover:not(:disabled),.ds-secondary:active:not(:disabled){background:var(--rail, #deedf4)}.ds-secondary:focus-visible{outline:2px solid var(--active, #005770);outline-offset:3px}.ds-secondary:disabled{opacity:.66;cursor:default}"
+    },
+    {
       "name": "Job title",
       "kind": "input",
       "refersTo": "form-input",
@@ -645,7 +653,8 @@
       "A pear green house mark sits beside Reve on a dark blue bar.",
       "Bold tabular times align across the job queue and handover steps.",
       "An icon and a short label identify each job state.",
-      "Use up to three account favorites, All and Settings. Combine authorized sections without a role picker. In guided workflows show step actions at the top and capture beside the image."
+      "Use up to three account favorites, All and Settings. Combine authorized sections without a role picker. In guided workflows show step actions at the top and capture beside the image.",
+      "Keep Language beside Appearance. Preserve the current task when changing languages and mirror the Arabic layout."
     ],
     "rules": [
       {
@@ -670,6 +679,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "8150c1aa8e9aff4a245e9123790c9eb403e32cf8a98b7b75d4fbd961f21187aa"
+    "digest": "5008ade0b870605caa7caa83fc4d84aad7d966e2de80859fc39d17cb56a2087d"
   }
 }

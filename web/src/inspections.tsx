@@ -1,3 +1,4 @@
+import { tr, labelFor } from "./i18n";
 import { scheduleDate } from "./scheduling";
 import { useState, useEffect, useRef } from "react";
 import { useApi, operationFor, type Profile } from "./api";
@@ -65,13 +66,13 @@ export function Inspections({ profiles, findings=false }: { profiles:Profile[];f
   }
   return (
     <>
-      <h1>{findings?"Findings":"Inspections"}</h1>
+      <h1>{findings?tr("Findings"):tr("Inspections")}</h1>
       {error && (
         <p className="error" role="alert">
-          {error}
+          {labelFor(error)}
         </p>
       )}
-      {!queue && !error && <p>Loading inspections…</p>}
+      {!queue && !error && <p>{tr("Loading inspections…")}</p>}
       {admin && !findings &&
         queue &&
         (queue.people?.length ? (
@@ -87,7 +88,7 @@ export function Inspections({ profiles, findings=false }: { profiles:Profile[];f
             }}
           >
             <label>
-              Job and inspector
+              {tr("Job and inspector")}
               <select required name="person">
                 {queue.people.map((p) => (
                   <option key={p.job + p.id} value={p.job + "." + p.id}>
@@ -97,32 +98,32 @@ export function Inspections({ profiles, findings=false }: { profiles:Profile[];f
               </select>
             </label>
             <label>
-              Checklist, standards and known issues
+              {tr("Checklist, standards and known issues")}
               <textarea required name="standards" maxLength={3000} />
             </label>
             <label>
-              <input type="checkbox" name="required" defaultChecked /> Required before check-in
+              <input type="checkbox" name="required" defaultChecked /> {tr("Required before check-in")}
             </label>
-            <button disabled={busy}>Assign inspection</button>
+            <button disabled={busy}>{tr("Assign inspection")}</button>
           </form>
         ) : (
-          <p>Invite an inspector to a property with a job to assign a check.</p>
+          <p>{tr("Invite an inspector to a property with a job to assign a check.")}</p>
         ))}
-      {queue?.records.length === 0 && <p>No inspections assigned.</p>}
+      {queue?.records.length === 0 && <p>{tr("No inspections assigned.")}</p>}
       {queue?.records.map((i) => (
         <section key={i.id}>
           <h2>
             {i.property} · {i.title}
           </h2>
           <p>
-            {i.inspector} · {i.state} {i.required && i.state !== "passed" && "· Required before check-in"}
+            {i.inspector} · {labelFor(i.state)} {i.required && i.state !== "passed" && tr("· Required before check-in")}
           </p>
           {i.scheduled_at && <p>{scheduleDate(i.scheduled_at)}</p>}
           <p>{i.standards}</p>
           {i.history.map((h) => (
             <details key={h.operation}>
               <summary>
-                {h.author} · {h.action} · {h.severity} · {h.at.slice(0, 16)}
+                {h.author} · {labelFor(h.action)} · {labelFor(h.severity)} · {scheduleDate(h.at)}
               </summary>
               <p>{h.note}</p>
               {h.photo && <Evidence data={h.photo} />}
@@ -148,44 +149,44 @@ export function Inspections({ profiles, findings=false }: { profiles:Profile[];f
             }}
           >
             <label>
-              Findings or message
+              {tr("Findings or message")}
               <textarea name="note" required maxLength={3000} />
             </label>
             <label>
-              Severity
+              {tr("Severity")}
               <select name="severity">
-                <option>minor</option>
-                <option>major</option>
-                <option>critical</option>
+                <option value="minor">{tr("minor")}</option>
+                <option value="major">{tr("major")}</option>
+                <option value="critical">{tr("critical")}</option>
               </select>
             </label>
             <label>
-              Evidence (JPEG)
+              {tr("Evidence (JPEG)")}
               <input type="file" name="photo" capture="environment" accept="image/jpeg" />
             </label>
             <div className="page-actions">
               {i.actor.role === "inspector" && ["assigned", "corrected"].includes(i.state) && (
                 <>
                   <button disabled={busy} value="passed">
-                    Pass inspection
+                    {tr("Pass inspection")}
                   </button>
                   <button className="secondary" disabled={busy} value="returned">
-                    Request correction
+                    {tr("Request correction")}
                   </button>
                 </>
               )}
               {i.actor.role === "worker" && i.state === "returned" && (
                 <button disabled={busy} value="corrected">
-                  Request verification
+                  {tr("Request verification")}
                 </button>
               )}
               {i.actor.role !== "owner" && (
                 <button disabled={busy} className="secondary" value="message">
-                  Send message
+                  {tr("Send message")}
                 </button>
               )}
               <button disabled={busy} className="secondary" value="maintenance">
-                Report maintenance
+                {tr("Report maintenance")}
               </button>
             </div>
           </form>
@@ -203,5 +204,5 @@ function Evidence({ data }: { data: string }) {
     set(url);
     return () => URL.revokeObjectURL(url);
   }, [data]);
-  return url ? <img alt="Inspection evidence" className="inspection-photo" src={url} /> : null;
+  return url ? <img alt={tr("Inspection evidence")} className="inspection-photo" src={url} /> : null;
 }

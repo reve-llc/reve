@@ -1,3 +1,4 @@
+import { tr, labelFor } from "./i18n";
 import { useEffect, useRef, useState } from "react";
 import type { EvidenceKind } from "./api";
 
@@ -108,36 +109,36 @@ export function LiveCapture({ kind, busy, onUse }: {
       }
     } catch {
       end();
-      setError("Cannot capture this " + kind + " on this device. Try another camera.");
+      setError(photo ? "Cannot capture a photo on this device. Try another camera." : "Cannot record a video on this device. Try another camera.");
     }
   }
 
   return <div className="live-capture">
-    {error && <p role="alert" className="error">{error}</p>}
+    {error && <p role="alert" className="error">{labelFor(error)}</p>}
     {!open && !take && <button type="button" disabled={busy} onClick={() => {
       setError(""); setOpen(true);
-    }}>{photo ? "Take photo" : "Record video"}</button>}
+    }}>{photo ? tr("Take photo") : tr("Record video")}</button>}
     {open && <>
-      <video ref={preview} muted playsInline aria-label="Live camera" />
-      {recording && <p role="status">Recording · 20 seconds maximum · No sound</p>}
+      <video ref={preview} muted playsInline aria-label={tr("Live camera")} />
+      {recording && <p role="status">{tr("Recording · 20 seconds maximum · No sound")}</p>}
       <div className="work-actions">
         <button type="button" onClick={capture} disabled={busy || saving || !ready}>
-          {!ready ? "Opening camera…" : photo ? "Take photo" : recording ? "Stop recording" : "Start recording"}
+          {!ready ? tr("Opening camera…") : photo ? tr("Take photo") : recording ? tr("Stop recording") : tr("Start recording")}
         </button>
-        <button type="button" className="secondary" onClick={end}>Cancel</button>
+        <button type="button" className="secondary" onClick={end}>{tr("Cancel")}</button>
       </div>
     </>}
     {take && <>
-      {photo ? <img src={take.url} alt="Your photo" /> : <video src={take.url} playsInline controls aria-label="Your recording" />}
+      {photo ? <img src={take.url} alt={tr("Your photo")} /> : <video src={take.url} playsInline controls aria-label={tr("Your recording")} />}
       <div className="work-actions">
         <button type="button" disabled={busy || saving} onClick={async () => {
           setSaving(true);
           try { if (await onUse(take.file, take.id)) setTake(undefined); }
           finally { setSaving(false); }
-        }}>Use {kind}</button>
+        }}>{tr("Use")} {labelFor(kind)}</button>
         <button type="button" className="secondary" disabled={busy || saving} onClick={() => {
           setTake(undefined); setOpen(true);
-        }}>Retake</button>
+        }}>{tr("Retake")}</button>
       </div>
     </>}
   </div>;

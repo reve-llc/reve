@@ -1,7 +1,8 @@
+import { LanguagePicker, labelFor, locale, quantity, tr } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { StartTrip, total, useQuotes } from "./direct";
-import { usePublicHomes } from "./published";
+import { localHome, usePublicHomes } from "./published";
 type Listing = ReturnType<typeof usePublicHomes>["homes"][number];
 import heroDesktop from "./hero-photo-1280.avif";
 import heroMobile from "./hero-photo-mobile-640.avif";
@@ -15,22 +16,23 @@ const sections = {
 
 export type Section = keyof typeof sections;
 
-const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+const currency = () => new Intl.NumberFormat(locale(), { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const androidDownload = "https://github.com/reve-llc/reve/releases/download/android-pilot-v0.1.0/Reve-Rentals-0.1.0.apk";
 
 export function RentalsHeader({ signedIn, pilot = false }: { signedIn?: boolean | null; pilot?: boolean }) {
   return <header className="rentals-header">
     <div className="rentals-width rentals-navigation">
-      <Link to="/" className="rentals-logo" aria-label="Rêve Tropical home">rêve tropical</Link>
-      <nav aria-label="Main">
-        <NavLink to="/properties">For sale</NavLink>
+      <Link to="/" className="rentals-logo" aria-label={`Rêve Tropical · ${tr("Home")}`}>rêve tropical</Link>
+      <nav aria-label={tr("Main")}>
+        <NavLink to="/properties">{tr("For sale")}</NavLink>
         {pilot && <>
-          {Object.entries(sections).map(([id, section]) => <NavLink key={id} to={`/${id}`}>{section.label}</NavLink>)}
-          <NavLink to="/trips">My trips</NavLink>
+          {Object.entries(sections).map(([id, section]) => <NavLink key={id} to={`/${id}`}>{labelFor(section.label)}</NavLink>)}
+          <NavLink to="/trips">{tr("My trips")}</NavLink>
         </>}
-        <NavLink to="/contacto">Contact</NavLink>
-        {pilot && <Link to="/stays#pilot">Pilot</Link>}
+        <NavLink to="/contacto">{tr("Contact")}</NavLink>
+        {pilot && <Link to="/stays#pilot">{tr("Pilot")}</Link>}
       </nav>
+      <LanguagePicker />
       {signedIn !== undefined && <WorkspaceLink className="rentals-sign-in" signedIn={signedIn} />}
     </div>
   </header>;
@@ -46,23 +48,23 @@ function PilotAccess({ signedIn }: { signedIn: boolean }) {
 
   return <section ref={section} id="pilot" className="rentals-pilot" aria-labelledby="rentals-pilot-heading">
     <div>
-      <h2 id="rentals-pilot-heading">Reve operations pilot</h2>
-      <p>Try property operations at Casa Maré and Villa Jacaranda with an invited account.</p>
+      <h2 id="rentals-pilot-heading">{tr("Reve operations pilot")}</h2>
+      <p>{tr("Try property operations at Casa Maré and Villa Jacaranda with an invited account.")}</p>
       <div className="rentals-pilot-actions">
         <Link className="rentals-pilot-primary" to={signedIn ? "/workspace" : "/sign-in"}>
-          {signedIn ? "Open workspace" : "Sign in to workspace"}
+          {signedIn ? tr("Open workspace") : tr("Sign in to workspace")}
         </Link>
-        {!signedIn && <Link to="/accept-invitation">Accept an invitation</Link>}
+        {!signedIn && <Link to="/accept-invitation">{tr("Accept an invitation")}</Link>}
       </div>
     </div>
     <dl className="rentals-pilot-roles">
-      <div><dt>Managers</dt><dd>Schedule check-in, check-out, and cleaning. Review evidence, supply claims, and spending.</dd></div>
-      <div><dt>Owners</dt><dd>Follow property activity, view service and income alerts, and decide spending requests.</dd></div>
-      <div><dt>Workers</dt><dd>Record arrivals and departures, complete checklists, and submit photos and supply claims.</dd></div>
+      <div><dt>{tr("Managers")}</dt><dd>{tr("Schedule check-in, check-out, and cleaning. Review evidence, supply claims, and spending.")}</dd></div>
+      <div><dt>{tr("Owners")}</dt><dd>{tr("Follow property activity, view service and income alerts, and decide spending requests.")}</dd></div>
+      <div><dt>{tr("Workers")}</dt><dd>{tr("Record arrivals and departures, complete checklists, and submit photos and supply claims.")}</dd></div>
     </dl>
     <div className="rentals-pilot-download">
-      <a href={androidDownload}>Download the Android pilot app</a>
-      <p>APK for Android 8.0 or later. Sign in with the same account you use on the web.</p>
+      <a href={androidDownload}>{tr("Download the Android pilot app")}</a>
+      <p>{tr("APK for Android 8.0 or later. Sign in with the same account you use on the web.")}</p>
     </div>
   </section>;
 }
@@ -80,8 +82,8 @@ function arrivalToday() {
 function priceLabel(listing: Listing, section: Section) {
   const { price, unit } = sections[section];
   const amount = listing.prices[price];
-  if (listing.currency && amount !== undefined) return amount.toFixed(2) + " " + listing.currency + " / night";
-  return amount === undefined ? "" : `${currency.format(amount)} USD${unit ? ` / ${unit}` : ""}`;
+  if (listing.currency && amount !== undefined) return amount.toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + listing.currency + " / " + tr("night");
+  return amount === undefined ? "" : `${currency().format(amount)} USD${unit ? ` / ${labelFor(unit)}` : ""}`;
 }
 
 function Filters({ section, destinations }: { section: Section; destinations: string[] }) {
@@ -103,20 +105,20 @@ function Filters({ section, destinations }: { section: Section; destinations: st
     }
     setSearch(next);
   }}>
-    <label>Destination<select name="location" defaultValue={search.get("location") ?? ""}>
-      <option value="">All destinations</option>
+    <label>{tr("Destination")}<select name="location" defaultValue={search.get("location") ?? ""}>
+      <option value="">{tr("All destinations")}</option>
       {destinations.map(destination => <option key={destination}>{destination}</option>)}
     </select></label>
     {section === "stays" && <>
-      <label>Check-in<input type="date" name="start" min={today} defaultValue={search.get("start") ?? ""} /></label>
-      <label>Check-out<input type="date" name="end" min={today} defaultValue={search.get("end") ?? ""} /></label>
-      <label>Guests<select name="guests" defaultValue={search.get("guests") ?? ""}>
-        <option value="">Any group size</option>
-        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(count => <option key={count} value={count}>{count}</option>)}
+      <label>{tr("Check-in")}<input type="date" name="start" min={today} defaultValue={search.get("start") ?? ""} /></label>
+      <label>{tr("Check-out")}<input type="date" name="end" min={today} defaultValue={search.get("end") ?? ""} /></label>
+      <label>{tr("Guests")}<select name="guests" defaultValue={search.get("guests") ?? ""}>
+        <option value="">{tr("Any group size")}</option>
+        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(count => <option key={count} value={count}>{count.toLocaleString(locale())}</option>)}
       </select></label>
     </>}
-    <button type="submit">{section === "stays" ? "Find your stay" : "Find properties"}</button>
-    {error && <p role="alert" className="error">{error}</p>}
+    <button type="submit">{section === "stays" ? tr("Find your stay") : tr("Find properties")}</button>
+    {error && <p role="alert" className="error">{labelFor(error)}</p>}
   </form>;
 }
 
@@ -138,28 +140,28 @@ export function RentalListings({ section, signedIn }: { section: Section; signed
           <source media="(max-width: 640px)" srcSet={heroMobile} />
           <img src={heroDesktop} alt="" fetchPriority="high" width="1280" height="720" />
         </picture>
-        <div className="rentals-width rentals-hero-copy"><h1>Make room for<br /> island time.</h1></div>
-      </div> : <div className="rentals-width rentals-collection-title"><h1>{sections[section].heading}</h1></div>}
+        <div className="rentals-width rentals-hero-copy"><h1>{tr("Make room for island time.")}</h1></div>
+      </div> : <div className="rentals-width rentals-collection-title"><h1>{labelFor(sections[section].heading)}</h1></div>}
       <div className="rentals-width rentals-content">
         <Filters key={`${section}:${search}`} section={section} destinations={destinations} />
         <section className="rentals-collection" aria-labelledby="rentals-collection-heading">
           <div className="rentals-collection-intro">
-            <h2 id="rentals-collection-heading">{section === "stays" ? "Vacation rentals" : sections[section].label}</h2>
-            <p>Rentals in the Dominican Republic. {section === "stays" && "Choose dates within 60 days for direct stays."}</p>
+            <h2 id="rentals-collection-heading">{section === "stays" ? tr("Vacation rentals") : labelFor(sections[section].label)}</h2>
+            <p>{tr("Rentals in the Dominican Republic.")} {section === "stays" && tr("Choose dates within 60 days for direct stays.")}</p>
           </div>
-          {loading || pending ? <p role="status">Checking availability…</p> : error || problem ? <p role="alert">{error || problem}</p> : listingsToShow.length ? <div className="rentals-grid">
-            {listingsToShow.map(listing => <article key={listing.id}>
-              <Link aria-label={`View ${listing.name}`} to={{ pathname: `/${section}/property/${listing.id}`, search: search.toString() }}>
+          {loading || pending ? <p role="status">{tr("Checking availability…")}</p> : error || problem ? <p role="alert">{labelFor(error || problem || "")}</p> : listingsToShow.length ? <div className="rentals-grid">
+            {listingsToShow.map(localHome).map(listing => <article key={listing.id}>
+              <Link aria-label={tr("View {{name}}", { name: listing.name })} to={{ pathname: `/${section}/property/${listing.id}`, search: search.toString() }}>
                 <img src={listing.image} alt="" loading="lazy" width="720" height="480" />
                 <div className="rentals-listing-copy">
-                  <p className="rentals-place">{listing.location} · {listing.id.startsWith("live-") ? "Direct Reve" : "Demo"}</p>
+                  <p className="rentals-place">{listing.location} · {listing.id.startsWith("live-") ? "Direct Reve" : tr("Demo")}</p>
                   <h3>{listing.name}</h3>
-                  {listing.guests > 0 && <p>{listing.guests} guests{listing.bedrooms > 0 && <> · {listing.bedrooms} bedrooms · {listing.baths} baths</>}</p>}
+                  {listing.guests > 0 && <p>{quantity("guest", listing.guests)}{listing.bedrooms > 0 && <> · {quantity("bedroom", listing.bedrooms)} · {quantity("bath", listing.baths)}</>}</p>}
                   <p className="rentals-price">{quotes ? total(quotes[listing.id]) : priceLabel(listing, section)}</p>
                 </div>
               </Link>
             </article>)}
-          </div> : <p className="rentals-empty">No listings match these filters. Try another destination or group size.</p>}
+          </div> : <p className="rentals-empty">{tr("No listings match these filters. Try another destination or group size.")}</p>}
         </section>
         {showFooter && section === "stays" && signedIn !== null && <PilotAccess signedIn={signedIn} />}
       </div>
@@ -172,7 +174,9 @@ export function RentalDetails({ section, signedIn }: { section: Section; signedI
   const { id } = useParams();
   const [search] = useSearchParams();
   const { homes: listings, loading: pending, error: problem } = usePublicHomes(section);
-  const listing = listings.find(item => item.id === id && item.prices[sections[section].price] !== undefined);
+  const [original, showOriginal] = useState<string>();
+  const source = listings.find(item => item.id === id && item.prices[sections[section].price] !== undefined);
+  const listing = source && (original === source.id ? source : localHome(source));
   const start = search.get("start") ?? "";
   const end = search.get("end") ?? "";
   const nights = nightCount(start, end);
@@ -181,26 +185,32 @@ export function RentalDetails({ section, signedIn }: { section: Section; signedI
   return <div className="rentals-site">
     <RentalsHeader signedIn={signedIn} pilot />
     <main className="rentals-width rentals-detail">
-      <Link className="back" to={{ pathname: `/${section}`, search: search.toString() }}>Back to {sections[section].label.toLowerCase()}</Link>
-      {pending || loading ? <p role="status">{pending ? "Loading listing…" : "Checking availability…"}</p> : problem ? <p role="alert">{problem}</p> : listing ? <>
+      <Link className="back" to={{ pathname: `/${section}`, search: search.toString() }}>{tr("Back to")} {labelFor(sections[section].label)}</Link>
+      {pending || loading ? <p role="status">{pending ? tr("Loading listing…") : tr("Checking availability…")}</p> : problem ? <p role="alert">{labelFor(problem)}</p> : listing ? <>
         <h1>{listing.name}</h1>
-        <p className="rentals-place">{listing.location} · {listing.id.startsWith("live-") ? "Direct Reve" : "Demo"}</p>
+        <p className="rentals-place">{listing.location} · {listing.id.startsWith("live-") ? "Direct Reve" : tr("Demo")}</p>
         <div className="rentals-detail-grid">
-          <div>{(listing.photos??[listing.image]).map((src,i)=><img key={src} src={src} alt={listing.name+" · "+(i+1)} width="720" height="480" />)}</div>
+          <div>{(listing.photos??[listing.image]).map((src,i)=><img key={src} src={src} alt={listing.name+" "+tr("· Photo")+" "+(i+1).toLocaleString(locale())} width="720" height="480" />)}</div>
           <div>
-            <p className="rentals-price">{quote ? nights + (nights === 1 ? " night · " : " nights · ") + total(quote) : priceLabel(listing, section)}</p>
-            <p>{listing.description}</p>
-            {listing.policies && <><h2>Guest policies</h2><p>{listing.policies}</p></>}
-            {listing.guests > 0 && <p>{listing.guests} guests{listing.bedrooms > 0 && <> · {listing.bedrooms} bedrooms · {listing.baths} baths</>}</p>}
-            <h2>Property features</h2>
+            <p className="rentals-price">{quote ? quantity("night", nights) + " · " + total(quote) : priceLabel(listing, section)}</p>
+            {source && (original === source.id || listing.name !== source.name ||
+              listing.description !== source.description || listing.policies !== source.policies ||
+              listing.amenities.join(",") !== source.amenities.join(",")) &&
+              <button className="secondary" type="button" onClick={() => showOriginal(original === source.id ? undefined : source.id)}>
+                {original === source.id ? tr("View translation") : tr("View original")}
+              </button>}
+            <p dir="auto">{listing.description}</p>
+            {listing.policies && <><h2>{tr("Guest policies")}</h2><p>{listing.policies}</p></>}
+            {listing.guests > 0 && <p>{quantity("guest", listing.guests)}{listing.bedrooms > 0 && <> · {quantity("bedroom", listing.bedrooms)} · {quantity("bath", listing.baths)}</>}</p>}
+            <h2>{tr("Property features")}</h2>
             <ul>{listing.amenities.map(amenity => <li key={amenity}>{amenity}</li>)}</ul>
-            {section !== "stays" ? <p className="rentals-place">Demo listing. Rates and dates are for illustration.</p> :
+            {section !== "stays" ? <p className="rentals-place">{tr("Demo listing. Rates and dates are for illustration.")}</p> :
               quote ? <StartTrip listing={listing.id} search={search} quote={quote} /> :
-              <p>{error || (start ? "Direct requests are unavailable for these dates." : "Check availability for a stay.")}{" "}
-                <Link to={"/stays?location=" + encodeURIComponent(listing.location)}>Choose dates</Link></p>}
+              <p>{error ? labelFor(error) : start ? tr("Direct requests are unavailable for these dates.") : tr("Check availability for a stay.")}{" "}
+                <Link to={"/stays?location=" + encodeURIComponent(listing.location)}>{tr("Choose dates")}</Link></p>}
           </div>
         </div>
-      </> : <h1>Listing not found</h1>}
+      </> : <h1>{tr("Listing not found")}</h1>}
     </main>
     {!pending && !loading && <AgencyFooter />}
   </div>;

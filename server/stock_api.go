@@ -26,13 +26,15 @@ type stockChoice struct {
 	Name string `json:"name"`
 }
 type stockField struct {
-	Key      string        `json:"key"`
-	Label    string        `json:"label"`
-	Type     string        `json:"type"`
-	Value    string        `json:"value"`
-	Optional bool          `json:"optional,omitempty"`
-	Choices  []stockChoice `json:"choices,omitempty"`
-	Max      int           `json:"max,omitempty"`
+	LabelParts    []stockPart   `json:"labelParts,omitempty"`
+	SystemChoices bool          `json:"systemChoices,omitempty"`
+	Key           string        `json:"key"`
+	Label         string        `json:"label"`
+	Type          string        `json:"type"`
+	Value         string        `json:"value"`
+	Optional      bool          `json:"optional,omitempty"`
+	Choices       []stockChoice `json:"choices,omitempty"`
+	Max           int           `json:"max,omitempty"`
 }
 type stockAction struct {
 	Action string       `json:"action"`
@@ -40,15 +42,42 @@ type stockAction struct {
 	Fields []stockField `json:"fields"`
 	apply  func() error
 }
+
+// Only Label is application copy. Text can contain names, instructions,
+// references or private notes, even when it matches a known label.
+type stockPart struct {
+	Label    string `json:"label,omitempty"`
+	Text     string `json:"text,omitempty"`
+	Number   string `json:"number,omitempty"`
+	Currency string `json:"currency,omitempty"`
+}
+
+func stockLabel(label string) stockPart { return stockPart{Label: label} }
+func stockText(text string) stockPart   { return stockPart{Text: text} }
+func stockCount(label string, n int) stockPart {
+	return stockPart{Label: label, Number: strconv.Itoa(n)}
+}
+func stockPrice(label string, cents int64, code string) stockPart {
+	return stockPart{Label: label, Number: stockMoney(cents), Currency: code}
+}
+func stockTiming(deadline, due string) []stockPart {
+	if due == "Schedule arrival" || (due == "" && deadline == "urgent") {
+		return []stockPart{stockLabel(deadline), stockLabel("Schedule arrival")}
+	}
+	return []stockPart{{Label: deadline, Text: due}}
+}
+
 type stockRow struct {
-	Company  string        `json:"company"`
-	Revision int64         `json:"revision"`
-	Section  string        `json:"section"`
-	Subject  string        `json:"subject"`
-	Title    string        `json:"title"`
-	Detail   string        `json:"detail"`
-	Photo    string        `json:"photo,omitempty"`
-	Actions  []stockAction `json:"actions"`
+	TitleParts  []stockPart   `json:"titleParts,omitempty"`
+	DetailParts []stockPart   `json:"detailParts,omitempty"`
+	Company     string        `json:"company"`
+	Revision    int64         `json:"revision"`
+	Section     string        `json:"section"`
+	Subject     string        `json:"subject"`
+	Title       string        `json:"title"`
+	Detail      string        `json:"detail"`
+	Photo       string        `json:"photo,omitempty"`
+	Actions     []stockAction `json:"actions"`
 }
 type stockCommand struct {
 	Company   string            `json:"company"`
@@ -81,7 +110,7 @@ func stockQuery[T any](s *stockSession, q string, args ...any) ([]T, error) {
 	return collect(rows, err, pgx.RowToStructByPos[T])
 }
 func (s *stockSession) add(section, id, title, detail string) *stockRow {
-	s.rows = append(s.rows, stockRow{s.Company, s.Revision, section, id, title, detail, "", []stockAction{}})
+	s.rows = append(s.rows, stockRow{Company: s.Company, Revision: s.Revision, Section: section, Subject: id, Title: title, Detail: detail, Actions: []stockAction{}})
 	return &s.rows[len(s.rows)-1]
 }
 func (r *stockRow) offer(action, label string, apply func() error, fields ...stockField) {
@@ -109,7 +138,9 @@ func options(k, l, v string, names ...string) stockField {
 	for _, n := range names {
 		c = append(c, stockChoice{n, n})
 	}
-	return choose(k, l, c, v)
+	f := choose(k, l, c, v)
+	f.SystemChoices = true
+	return f
 }
 func photoField(label string) stockField {
 	return stockField{Key: "photo", Label: label, Type: "photo"}
@@ -226,7 +257,9 @@ func (s *stockSession) load() error {
 	}
 	if s.zone == "" {
 		if s.admin && s.family == "stock" && s.job == "" {
-			s.add("Setup", s.Company, name, "Start a company group here or add this property to an existing group.").offer("setup", "Set up storage", func() error {
+			r := s.add("Setup", s.Company, name, "Start a company group here or add this property to an existing group.")
+			r.DetailParts = []stockPart{stockLabel(r.Detail)}
+			r.offer("setup", "Set up storage", func() error {
 				zone := s.Values["zone"]
 				if _, err := time.LoadLocation(zone); err != nil || zone == "Local" {
 					return workConflict("Use a business time zone such as America/Santo_Domingo.")
@@ -378,4 +411,49 @@ func (a *app) stockPhoto(w http.ResponseWriter, r *http.Request, u user) {
 		return
 	}
 	a.serveMedia(w, r, key, mime)
+}
+
+// Older stock movements store the action ID only.
+var stockActionLabels = map[string]string{
+	"adjust":        "Correct balance",
+	"assign":        "Assign or reassign",
+	"authorize":     "Approve purchase limit",
+	"bin":           "Configure stock",
+	"cancel":        "Cancel purchase",
+	"card":          "Assign company card",
+	"claim":         "Claim",
+	"collect":       "Collect",
+	"confirm":       "Confirm amount",
+	"correct":       "Correct count",
+	"count":         "Confirm count",
+	"declare":       "Enter different amount",
+	"deliver":       "Confirm delivery",
+	"depart":        "In transit",
+	"enable":        "Enable inventory",
+	"except":        "Allow readiness",
+	"handoff":       "Release for handoff",
+	"issue":         "Issue cash",
+	"item":          "Add catalog item",
+	"join":          "Add property to group",
+	"link":          "Fulfill from inventory",
+	"loss":          "Record loss",
+	"match":         "Reconcile company payment",
+	"open":          "Open cash balance",
+	"place":         "Confirm placement",
+	"policy":        "Edit target",
+	"purchase":      "Record purchase",
+	"receive":       "Add stock",
+	"removeRule":    "Remove rule",
+	"return":        "Return to storage",
+	"returnCash":    "Return cash",
+	"review":        "Record decision",
+	"revoke":        "Revoke card",
+	"room":          "Save storeroom",
+	"rule":          "Save discrepancy rule",
+	"setup":         "Set up storage",
+	"spending":      "Request Owner approval",
+	"start":         "Start work",
+	"target":        "Set target and initial count",
+	"transfer":      "Transfer",
+	"transferStock": "Transfer stock",
 }

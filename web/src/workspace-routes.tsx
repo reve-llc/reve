@@ -1,3 +1,4 @@
+import { LanguagePicker, labelFor, locale, tr } from "./i18n";
 import { BookingAlerts } from "./booking-alerts";
 import {Stock} from "./stock";
 import { actorFor, destination, Directory, sections, Settings, WorkspaceNav } from "./workspace";
@@ -17,12 +18,12 @@ import { AssignJob, JobProfiles, PropertySchedule } from "./job-profiles";
 import { ChecklistTemplates, JobPlanDetails, PropertyChecklistPage, ScheduleJobPage, scheduleDate } from "./scheduling";
 
 const Finance = lazyPage("finance", () => import("./finance").then(m => m.Finance));
-const DeviceAccounts = lazyPage("device accounts", () => import("./device-invitations").then(m => m.DeviceAccounts));
+const DeviceAccounts = lazyPage("Invitation accounts", () => import("./device-invitations").then(m => m.DeviceAccounts));
 const GuestInbox = lazyPage("guest inbox", () => import("./guest-inbox").then(m => m.GuestInbox));
-const OwnerBrowser = lazyPage("booking browser", () => import("./booking-browser").then(m => m.OwnerBrowser));
+const OwnerBrowser = lazyPage("Browser authorization", () => import("./booking-browser").then(m => m.OwnerBrowser));
 const ReservationCalendar = lazyPage("reservation calendar", () => import("./reservations").then(m => m.ReservationCalendar));
 const Inspections = lazyPage("inspections", () => import("./inspections").then(m => m.Inspections));
-const ApprovalRules = lazyPage("approval rules", () => import("./approval-rules").then(m => m.ApprovalRules));
+const ApprovalRules = lazyPage("Rules", () => import("./approval-rules").then(m => m.ApprovalRules));
 const BookingAccounts = lazyPage("Booking accounts", () => import("./booking-accounts").then(m => m.BookingAccounts));
 const BookingAccounting = lazyPage("Booking accounting", () => import("./booking-accounting").then(m => m.BookingAccounting));
 const GuestCases = lazyPage("Guest cases", () => import("./guest-cases").then(m => m.GuestCases));
@@ -31,13 +32,13 @@ const CaseRecords = lazyPage("Case records", () => import("./case-records").then
 const GuestReviews = lazyPage("Guest reviews", () => import("./guest-reviews").then(m => m.GuestReviews));
 
 function Properties() {
-  return <><h1>Properties</h1>
+  return <><h1>{tr("Properties")}</h1>
     <RecordView<Property[]> path="/workspace/properties">{(properties) => (
       properties.length ? <ul className="records">
         {properties.map((property) => <li key={property.id}>
           <Link to={property.id}><strong>{property.name}</strong></Link>
         </li>)}
-      </ul> : <p className="muted">Your assigned properties will appear here.</p>
+      </ul> : <p className="muted">{tr("Your assigned properties will appear here.")}</p>
     )}</RecordView>
   </>;
 }
@@ -50,43 +51,43 @@ function JobsList({ propertyId }: { propertyId?: string }) {
         <Link to={"/workspace/jobs/" + job.id}>
           <strong>{job.title}</strong>
           <span className="muted">{propertyId ? job.workerName : job.propertyName}</span>
-          {job.unassigned && !propertyId && <span>Unassigned</span>}
-          {job.kind === "task" && <span>Task</span>}
-          {job.automatic && <span>Automatic</span>}
-          {job.workState && job.workState !== "in_progress" && <span>{workStateLabel[job.workState]}</span>}
-          {job.entryGate && <span>{job.entryGate.state === "blocked" ? "Entry blocked" : "Entry released"}</span>}
-          {!!job.openClaims && <span>{job.openClaims} open {job.openClaims === 1 ? "claim" : "claims"}</span>}
+          {job.unassigned && !propertyId && <span>{tr("Unassigned")}</span>}
+          {job.kind === "task" && <span>{tr("Task")}</span>}
+          {job.automatic && <span>{tr("Automatic")}</span>}
+          {job.workState && job.workState !== "in_progress" && <span>{labelFor(workStateLabel[job.workState])}</span>}
+          {job.entryGate && <span>{job.entryGate.state === "blocked" ? tr("Entry blocked") : tr("Entry released")}</span>}
+          {!!job.openClaims && <span>{job.openClaims} {tr("open")} {job.openClaims === 1 ? tr("claim") : tr("claims")}</span>}
           {job.schedule && <span>{scheduleDate(job.schedule.scheduledAt ?? job.schedule.dueAt)}</span>}
         </Link>
       </li>)}
-    </ul> : <p className="muted">No assigned jobs yet.</p>
+    </ul> : <p className="muted">{tr("No assigned jobs yet.")}</p>
   )}</RecordView>;
 }
 
 function PropertyDetails({ role }: { role: User["role"] }) {
   const { id } = useParams();
   return <>
-    <Link className="back" to="/workspace/properties">Properties</Link>
+    <Link className="back" to="/workspace/properties">{tr("Properties")}</Link>
     <RecordView<Property> key={id} path={"/properties/" + encodeURIComponent(id ?? "")}>{(property) => <>
       <h1>{property.name}</h1>
       {role !== "worker" && <div className="page-actions">
-        <ChatAction context={{ scope: "property", propertyId: property.id }} label="Property chat" />
-        <Link to={`/workspace/properties/${property.id}/reservations`}>Reservation calendar</Link>
-        <Link to={"/workspace/bookings?propertyId=" + property.id}>Stay earnings</Link>
+        <ChatAction context={{ scope: "property", propertyId: property.id }} label={tr("Property chat")} />
+        <Link to={`/workspace/properties/${property.id}/reservations`}>{tr("Reservation calendar")}</Link>
+        <Link to={"/workspace/bookings?propertyId=" + property.id}>{tr("Stay earnings")}</Link>
       </div>}
       {role === "owner" && <div className="page-actions">
-        <Link to={`/workspace/properties/${property.id}/notification-preferences`}>Notification preferences</Link>
+        <Link to={`/workspace/properties/${property.id}/notification-preferences`}>{tr("Notification preferences")}</Link>
       </div>}
       {role === "manager" && <div className="page-actions">
-        <Link to={`/workspace/income/new/${property.id}`}>Record received income</Link>
-        <Link to={`/workspace/jobs/schedule/${property.id}`}>Schedule a job</Link>
-        <Link to={`/workspace/properties/${property.id}/schedule`}>Automatic jobs and stays</Link>
-        <Link to="/workspace/properties/booking-accounts">Booking accounts</Link>
-        <Link to={`/workspace/jobs/checklist-instructions/${property.id}`}>Property checklist instructions</Link>
+        <Link to={`/workspace/income/new/${property.id}`}>{tr("Record received income")}</Link>
+        <Link to={`/workspace/jobs/schedule/${property.id}`}>{tr("Schedule a job")}</Link>
+        <Link to={`/workspace/properties/${property.id}/schedule`}>{tr("Automatic jobs and stays")}</Link>
+        <Link to="/workspace/properties/booking-accounts">{tr("Booking accounts")}</Link>
+        <Link to={`/workspace/jobs/checklist-instructions/${property.id}`}>{tr("Property checklist instructions")}</Link>
       </div>}
-      <section className="details"><h2>Access instructions</h2><p>{property.accessInstructions}</p></section>
+      <section className="details"><h2>{tr("Access instructions")}</h2><p>{property.accessInstructions}</p></section>
       {role !== "worker" && <PropertyActivity property={property} />}
-      <section><h2>Jobs</h2><JobsList propertyId={property.id} /></section>
+      <section><h2>{tr("Jobs")}</h2><JobsList propertyId={property.id} /></section>
     </>}</RecordView>
   </>;
 }
@@ -94,14 +95,14 @@ function PropertyDetails({ role }: { role: User["role"] }) {
 function JobDetails({ role }: { role: User["role"] }) {
   const { id } = useParams();
   return <>
-    <Link className="back" to="/workspace/jobs">Jobs</Link>
+    <Link className="back" to="/workspace/jobs">{tr("Jobs")}</Link>
     <RecordView<Job> key={id} path={"/jobs/" + encodeURIComponent(id ?? "")}>{(job) => <>
       <h1>{job.title}</h1>
       {role !== "owner" && (job.checkinMode || job.checkoutAccessMethod) && <Stock job={job.id}/>}
       {role === "worker" && job.checklist ? <>
         <p>{job.propertyName}</p>
         <JobWorkView job={job} role={role} />
-        <details><summary>Job details and chat</summary><JobContext job={job} role={role} /></details>
+        <details><summary>{tr("Job details and chat")}</summary><JobContext job={job} role={role} /></details>
       </> : <>
         <JobContext job={job} role={role} />
         <JobWorkView job={job} role={role} />
@@ -113,25 +114,25 @@ function JobDetails({ role }: { role: User["role"] }) {
 function JobContext({ job, role }: { job: Job; role: User["role"] }) {
   return <>
     <div className="page-actions">
-      {role !== "owner" && <ChatAction label="Job chat" context={{ scope: "job",
+      {role !== "owner" && <ChatAction label={tr("Job chat")} context={{ scope: "job",
         reference: { kind: job.workState === "completed" ? "service" : "job", id: job.id } }} />}
-      {role !== "worker" && <ChatAction label={role === "manager" ? "Discuss with owner" : "Discuss job"}
+      {role !== "worker" && <ChatAction label={role === "manager" ? tr("Discuss with owner") : tr("Discuss job")}
         context={{ scope: "property", reference: { kind: job.workState === "completed" ? "service" : "job", id: job.id } }} />}
     </div>
     <dl className="details">
-      <div><dt>Property</dt><dd><Link to={"/workspace/properties/" + job.propertyId}>{job.propertyName}</Link></dd></div>
-      <div><dt>Assigned worker</dt><dd>{job.workerName}</dd></div>
-      <div><dt>Access instructions</dt><dd>{job.accessInstructions}</dd></div>
+      <div><dt>{tr("Property")}</dt><dd><Link to={"/workspace/properties/" + job.propertyId}>{job.propertyName}</Link></dd></div>
+      <div><dt>{tr("Assigned worker")}</dt><dd>{job.workerName}</dd></div>
+      <div><dt>{tr("Access instructions")}</dt><dd>{job.accessInstructions}</dd></div>
     </dl>
     {job.unassigned && role === "manager" && <AssignJob job={job} />}
     <JobPlanDetails job={job} />
-    {role !== "worker" && <p><Link to={"/workspace/bookings?jobId=" + job.id}>Find linked stays</Link></p>}
-    {job.sourceClaimJobId && <p><Link to={`/workspace/jobs/${job.sourceClaimJobId}#claim-${job.sourceClaimId}`}>View source claim</Link></p>}
+    {role !== "worker" && <p><Link to={"/workspace/bookings?jobId=" + job.id}>{tr("Find linked stays")}</Link></p>}
+    {job.sourceClaimJobId && <p><Link to={`/workspace/jobs/${job.sourceClaimJobId}#claim-${job.sourceClaimId}`}>{tr("View source claim")}</Link></p>}
     {([
       ["Linked cleaning jobs", job.linkedCleaningJobs],
       ["Linked check-in jobs", job.linkedCheckinJobs],
     ] as const).map(([heading, jobs]) => !!jobs?.length && <section key={heading} className="details">
-      <h2>{heading}</h2>
+      <h2>{labelFor(heading)}</h2>
       <ul>{jobs.map((linked) =>
         <li key={linked.id}><Link to={`/workspace/jobs/${linked.id}`}>{linked.title}</Link></li>
       )}</ul>
@@ -141,10 +142,10 @@ function JobContext({ job, role }: { job: Job; role: User["role"] }) {
 
 function InviteForm({ properties }: { properties: Property[] }) {
   const [email, setEmail] = useState(false);
-  if (!properties.length) return <p className="muted">You need an assigned property before you can create an invitation.</p>;
+  if (!properties.length) return <p className="muted">{tr("You need an assigned property before you can create an invitation.")}</p>;
   return <>
-    <label className="invite-form">Invite by<select value={email ? "email" : "device"} onChange={e => setEmail(e.target.value === "email")}>
-      <option value="device">QR code or link</option><option value="email">Email</option>
+    <label className="invite-form">{tr("Invite by")}<select value={email ? "email" : "device"} onChange={e => setEmail(e.target.value === "email")}>
+      <option value="device">{tr("QR code or link")}</option><option value="email">{tr("Email")}</option>
     </select></label>
     {email ? <EmailInviteForm properties={properties} /> : <DeviceAccounts properties={properties} />}
   </>;
@@ -175,16 +176,16 @@ function EmailInviteForm({ properties }: { properties: Property[] }) {
 
   return <>
     <form className="details invite-form" onSubmit={submit}>
-      <label>Email address<input type="email" name="email" required /></label>
-      <label>Workspace<select name="role"><option value="worker">Worker</option><option value="owner">Owner</option><option value="inspector">Inspector</option></select></label>
-      <label>Property<select name="propertyId">{properties.map((property) => <option key={property.id} value={property.id}>{property.name}</option>)}</select></label>
-      {error && <p role="alert" className="error">{error}</p>}
-      <button disabled={busy}>{busy ? "Creating…" : "Create invitation"}</button>
+      <label>{tr("Email address")}<input type="email" name="email" required /></label>
+      <label>{tr("Workspace")}<select name="role"><option value="worker">{tr("Worker")}</option><option value="owner">{tr("Owner")}</option><option value="inspector">{tr("Inspector")}</option></select></label>
+      <label>{tr("Property")}<select name="propertyId">{properties.map((property) => <option key={property.id} value={property.id}>{property.name}</option>)}</select></label>
+      {error && <p role="alert" className="error">{labelFor(error)}</p>}
+      <button disabled={busy}>{busy ? tr("Creating…") : tr("Create invitation")}</button>
     </form>
     {sent && <section className="details">
-      <h2>Invitation created</h2>
-      <p>Share this code privately with the invited person. It can be used once and expires {new Date(sent.expiresAt).toLocaleString()}.</p>
-      <label>Invitation code<input readOnly value={sent.token} onFocus={(event) => event.currentTarget.select()} /></label>
+      <h2>{tr("Invitation created")}</h2>
+      <p>{tr("Share this code privately with the invited person. It can be used once and expires")} {new Date(sent.expiresAt).toLocaleString(locale())}.</p>
+      <label>{tr("Invitation code")}<input readOnly value={sent.token} onFocus={(event) => event.currentTarget.select()} /></label>
       <button className="secondary" type="button" onClick={async () => {
         try {
           await navigator.clipboard.writeText(sent.token);
@@ -193,8 +194,8 @@ function EmailInviteForm({ properties }: { properties: Property[] }) {
           const code = document.querySelector<HTMLInputElement>("input[readonly]");
           code?.focus();
         }
-      }}>Copy code</button>
-      {copied && <p role="status">Invitation code copied.</p>}
+      }}>{tr("Copy code")}</button>
+      {copied && <p role="status">{tr("Invitation code copied.")}</p>}
     </section>}
   </>;
 }
@@ -225,7 +226,7 @@ function WorkspaceContent({ access, children }: { access: Access; children: Reac
     if (!checking && hash) document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [checking, hash]);
   return <>
-    {checking && <p role="status">Loading workspace…</p>}
+    {checking && <p role="status">{tr("Loading workspace…")}</p>}
     <div hidden={checking}>
       {access.sections.includes("stock") && pathname !== "/workspace/stock" && <Stock opening access={access} loading={loading} />}
       {access.profiles.filter(p => p.role !== "owner").map(p =>
@@ -256,7 +257,7 @@ export function WorkspacePage({initial,session,onSignOut}:{initial:Access;sessio
     <div className="workspace">
       <header className="topbar">
         <Link to={home} className="wordmark">Reve</Link>
-        <div className="account"><Link to="/">Rentals</Link><span>{user.name}</span><button
+        <div className="account"><LanguagePicker /><Link to="/">{tr("Rentals")}</Link><span>{user.name}</span><button
           className="secondary"
           disabled={signingOut}
           onClick={async () => {
@@ -272,12 +273,12 @@ export function WorkspacePage({initial,session,onSignOut}:{initial:Access;sessio
               setSigningOut(false);
             }
           }}
-        >{signingOut ? "Signing out…" : "Sign out"}</button></div>
+        >{signingOut ? tr("Signing out…") : tr("Sign out")}</button></div>
       </header>
       <WorkspaceNav favorites={access.favorites} />
       <main className="workspace-content">
-        {sessionError && <p className="error" role="alert">{sessionError}</p>}
-        {!actor ? <p role="alert">This section is unavailable. {access.sections.length ? <Link to="/workspace/all">View available sections</Link> : "No property access is assigned."}</p> :
+        {sessionError && <p className="error" role="alert">{labelFor(sessionError)}</p>}
+        {!actor ? <p role="alert">{tr("This section is unavailable.")} {access.sections.length ? <Link to="/workspace/all">{tr("View available sections")}</Link> : tr("No property access is assigned.")}</p> :
         <Actor.Provider key={actor.id} value={actor.id}>
         <WorkspaceContent access={access}>
         <Routes>
@@ -292,12 +293,12 @@ export function WorkspacePage({initial,session,onSignOut}:{initial:Access;sessio
             <Route path="bookings/:id?" element={<StayWorkspace />} />
             <Route path="properties" element={<Properties />} />
             <Route path="properties/:id" element={<>
-              {user.role==="manager"&&access.profiles.some(p=>p.role==="owner"&&p.properties.includes(id))&&<Link to="notification-preferences">Notification preferences</Link>}
+              {user.role==="manager"&&access.profiles.some(p=>p.role==="owner"&&p.properties.includes(id))&&<Link to="notification-preferences">{tr("Notification preferences")}</Link>}
               <PropertyDetails role={user.role} /></>} />
             <Route path="properties/:id/reservations" element={<ReservationCalendar />} />
           </>}
-          <Route path="jobs" element={<><h1>Jobs</h1>
-            {user.role === "manager" && <div className="page-actions"><Link to="/workspace/jobs/profiles">Job profiles</Link><Link to="/workspace/jobs/checklists">Checklist templates</Link></div>}
+          <Route path="jobs" element={<><h1>{tr("Jobs")}</h1>
+            {user.role === "manager" && <div className="page-actions"><Link to="/workspace/jobs/profiles">{tr("Job profiles")}</Link><Link to="/workspace/jobs/checklists">{tr("Checklist templates")}</Link></div>}
             <JobsList />
           </>} />
           {user.role === "manager" && <>
@@ -315,10 +316,10 @@ export function WorkspacePage({initial,session,onSignOut}:{initial:Access;sessio
             <Route path="jobs/schedule/:id" element={<ScheduleJobPage />} />
           </>}
           <Route path="stock" element={<Stock access={access}/>}/>
-          <Route path="claims" element={<><h1>Claims</h1><p>Choose a job to open supplies and claims.</p><RecordView<Job[]> path="/jobs">{jobs=><ul className="records">{jobs.map(j=><li key={j.id}><Link to={"/workspace/jobs/"+j.id+"#supplies"}>{j.title} · {j.propertyName}</Link></li>)}</ul>}</RecordView></>} />
+          <Route path="claims" element={<><h1>{tr("Claims")}</h1><p>{tr("Choose a job to open supplies and claims.")}</p><RecordView<Job[]> path="/jobs">{jobs=><ul className="records">{jobs.map(j=><li key={j.id}><Link to={"/workspace/jobs/"+j.id+"#supplies"}>{j.title} · {j.propertyName}</Link></li>)}</ul>}</RecordView></>} />
           <Route path="jobs/:id" element={<>
-            {access.profiles.some(p=>p.role==="manager"&&p.jobs.includes(id))&&user.role==="worker"&&<Link to="?review">Review job and claims</Link>}
-            {access.profiles.some(p=>p.role==="worker"&&p.jobs.includes(id))&&user.role==="manager"&&<Link to=".">Continue assigned work</Link>}
+            {access.profiles.some(p=>p.role==="manager"&&p.jobs.includes(id))&&user.role==="worker"&&<Link to="?review">{tr("Review job and claims")}</Link>}
+            {access.profiles.some(p=>p.role==="worker"&&p.jobs.includes(id))&&user.role==="manager"&&<Link to=".">{tr("Continue assigned work")}</Link>}
             <JobDetails role={user.role} /></>} />
           <Route path="chat" element={<ChatInbox />} />
           <Route path="chat/:id" element={<ChatDetails viewerId={user.id} />} />
@@ -336,10 +337,10 @@ export function WorkspacePage({initial,session,onSignOut}:{initial:Access;sessio
             <Route path="properties/:id/notification-preferences" element={<PropertyNotificationPreferences />} />
           </>}
           {user.role === "manager" && <Route path="invitations" element={<>
-            <h1>Invitations</h1>
+            <h1>{tr("Invitations")}</h1>
             <RecordView<Property[]> path="/properties">{(properties) => <InviteForm properties={properties} />}</RecordView>
           </>} />}
-          <Route path="*" element={<h1>Page not found</h1>} />
+          <Route path="*" element={<h1>{tr("Page not found")}</h1>} />
           </>}
         </Routes>
         </WorkspaceContent>

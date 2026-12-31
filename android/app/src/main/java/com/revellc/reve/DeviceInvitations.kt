@@ -1,5 +1,6 @@
 package com.revellc.reve
 
+import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import android.graphics.Bitmap
 import androidx.core.content.FileProvider
@@ -51,20 +52,21 @@ internal fun JoinByCode(model: WorkspaceModel) {
         feedback = ""
         model.join(value)
     }
+    val prompt = stringResource(R.string.ui_scan_the_reve_invitation)
     val scanner = rememberLauncherForActivityResult(ScanContract()) { result ->
         result.contents?.let { redeem(it) } ?: run {
             feedback = "No code scanned. Allow camera access or paste your invitation below."
         }
     }
-    Text("Scan your manager’s QR code or paste the invitation. Use a device you trust. You’ll stay signed in.")
+    Text(stringResource(R.string.ui_scan_your_manager_s_qr_code_or_paste_the_invitation_use_a_device))
     Button(enabled = !model.busy, onClick = {
         scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-            .setPrompt("Scan the Reve invitation").setBeepEnabled(false))
-    }) { Text("Scan QR code") }
-    if (feedback.isNotEmpty()) PhoneNotice(feedback, NoticeKind.Blocked)
-    Field("Invitation link or code", code, { code = it; feedback = "" }, enabled = !model.busy)
+            .setPrompt(prompt).setBeepEnabled(false))
+    }) { Text(stringResource(R.string.ui_scan_qr_code)) }
+    if (feedback.isNotEmpty()) PhoneNotice(systemLabel(feedback), NoticeKind.Blocked)
+    Field(stringResource(R.string.ui_invitation_link_or_code), code, { code = it; feedback = "" }, enabled = !model.busy)
     OutlinedButton(enabled = code.isNotBlank() && !model.busy, onClick = { redeem(code) }) {
-        Text("Sign in with invitation")
+        Text(stringResource(R.string.ui_sign_in_with_invitation))
     }
 }
 
@@ -77,15 +79,17 @@ internal fun ShareDeviceCode(code: String) {
     }
     val scope = rememberCoroutineScope()
     var failed by remember { mutableStateOf(false) }
-    Image(image.asImageBitmap(), "One-time sign-in QR code", Modifier.sizeIn(maxHeight = 240.dp).fillMaxWidth())
-    Text("In Reve, choose Accept an invitation, then Scan QR code. Opening the link signs in on the web.")
+    val shareLink = stringResource(R.string.ui_share_invitation_privately)
+    val shareCode = stringResource(R.string.ui_share_qr_code_privately)
+    Image(image.asImageBitmap(), stringResource(R.string.ui_one_time_sign_in_qr_code), Modifier.sizeIn(maxHeight = 240.dp).fillMaxWidth())
+    Text(stringResource(R.string.ui_in_reve_choose_accept_an_invitation_then_scan_qr_code_opening_the))
     OutlinedButton(onClick = {
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, link)
         }
-        context.startActivity(Intent.createChooser(send, "Share invitation privately"))
-    }) { Text("Share link") }
+        context.startActivity(Intent.createChooser(send, shareLink))
+    }) { Text(stringResource(R.string.ui_share_link)) }
     OutlinedButton(onClick = {
         scope.launch {
             try {
@@ -107,29 +111,29 @@ internal fun ShareDeviceCode(code: String) {
                     putExtra(Intent.EXTRA_STREAM, uri)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
-                context.startActivity(Intent.createChooser(send, "Share QR code privately"))
+                context.startActivity(Intent.createChooser(send, shareCode))
             } catch (_: IOException) {
                 failed = true
             }
         }
-    }) { Text("Share QR code") }
-    if (failed) PhoneNotice("Could not save the image. Share the link instead.", NoticeKind.Blocked)
+    }) { Text(stringResource(R.string.ui_share_qr_code)) }
+    if (failed) PhoneNotice(stringResource(R.string.ui_could_not_save_the_image_share_the_link_instead), NoticeKind.Blocked)
 }
 
 @Composable
 internal fun DeviceAccounts(model: WorkspaceModel, properties: List<Property>) {
     if (model.deviceAccounts.isEmpty()) return
-    SectionHeading("Invitation accounts")
+    SectionHeading(stringResource(R.string.ui_invitation_accounts))
     model.deviceAccounts.forEach { device ->
         val property = properties.firstOrNull { it.id == device.propertyId } ?: return@forEach
         var action by remember(device) { mutableStateOf<String?>(null) }
         HorizontalDivider()
-        Detail(device.name, "${property.name} · ${device.role} · ${device.status}")
+        Detail(device.name, "${property.name} · ${systemLabel(device.role)} · ${systemLabel(device.status)}")
         Row {
-            TextButton(enabled = !model.busy, onClick = { action = "New invitation" }) { Text("New invitation") }
+            TextButton(enabled = !model.busy, onClick = { action = "New invitation" }) { Text(stringResource(R.string.ui_new_invitation)) }
             if (device.status in listOf("active", "pending")) {
                 TextButton(enabled = !model.busy, onClick = { action = "Revoke" }) {
-                    Text("Revoke", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.ui_revoke), color = MaterialTheme.colorScheme.error)
                 }
             }
         }
@@ -137,12 +141,12 @@ internal fun DeviceAccounts(model: WorkspaceModel, properties: List<Property>) {
             val revoke = label == "Revoke"
             AlertDialog(
                 onDismissRequest = { action = null },
-                title = { Text(if (revoke) "Revoke access for ${device.name}?" else "Invite ${device.name} again?") },
-                text = { Text("This signs out the current device and cancels the previous invitation for ${property.name}.") },
+                title = { Text(if (revoke) stringResource(R.string.ui_revoke_access_for, device.name) else stringResource(R.string.ui_invite_again, device.name)) },
+                text = { Text(stringResource(R.string.ui_this_signs_out_the_current_device_and_cancels_the_previous_invita, property.name)) },
                 confirmButton = {
-                    TextButton(onClick = { action = null; model.manageDevice(device, revoke) }) { Text(label) }
+                    TextButton(onClick = { action = null; model.manageDevice(device, revoke) }) { Text(systemLabel(label)) }
                 },
-                dismissButton = { TextButton(onClick = { action = null }) { Text("Cancel") } }
+                dismissButton = { TextButton(onClick = { action = null }) { Text(stringResource(R.string.ui_cancel)) } }
             )
         }
     }

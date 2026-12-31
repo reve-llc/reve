@@ -573,7 +573,8 @@ document.addEventListener("click", (event) => {
   } else if (action === "theme") {
     const isDark = document.documentElement.dataset.theme === "dark";
     document.documentElement.dataset.theme = isDark ? "light" : "dark";
-    button.setAttribute("aria-pressed", String(!isDark));
+    const label = isDark ? "Use dark appearance" : "Use light appearance";
+    button.textContent = previewLanguages[root.lang]?.[label] ?? label;
   }
 });
 

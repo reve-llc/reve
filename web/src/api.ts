@@ -109,7 +109,7 @@ export function operationFor(previous: { payload: string; id: string } | undefin
 }
 
 export class APIError extends Error {
-  constructor(message: string, readonly status: number) {
+  constructor(message: string, readonly status: number, readonly code?: string, readonly params?: Record<string, string | number>) {
     super(message);
   }
 }
@@ -162,7 +162,14 @@ export async function api<T>(
   }
   if (!response.ok) {
     const result = await response.json().catch(() => null);
-    throw new APIError(result?.error ?? "Could not load this page. Try again.", response.status);
+    const messages: Record<string, string> = {
+      invalid_credentials: "Incorrect email or password.",
+      not_found: "Record not found.",
+      workspace_changed: "Reload your current workspace.",
+      listing_changed: "The listing changed. Compare the latest revision before continuing.",
+    };
+    const message = Object.hasOwn(messages, result?.code) ? messages[result.code] : result?.error;
+    throw new APIError(message ?? "Could not load this page. Try again.", response.status, result?.code, result?.params);
   }
   if (response.status === 204) return undefined as T;
   return response.json();

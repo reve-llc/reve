@@ -1,5 +1,6 @@
 package com.revellc.reve
 
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -106,13 +107,13 @@ private inline fun sampledPhoto(rotation: () -> Int, decode: (BitmapFactory.Opti
 internal fun ShotPreview(file: File, kind: String, label: String, modifier: Modifier) {
     var failed by remember(file) { mutableStateOf(false) }
     if (failed) {
-        Text("This $kind cannot open on this phone.")
+        Text(stringResource(R.string.ui_this_cannot_open_on_this_phone, systemLabel(kind)))
     } else if (kind == "photo") {
         val bitmap by produceState<Bitmap?>(null, file) {
             value = withContext(Dispatchers.IO) { runCatching { readPhoto(file) }.getOrNull() }
             failed = value == null
         }
-        bitmap?.let { Image(it.asImageBitmap(), label, modifier) } ?: Text("Opening photo…")
+        bitmap?.let { Image(it.asImageBitmap(), label, modifier) } ?: Text(stringResource(R.string.ui_opening_photo))
     } else {
         val context = LocalContext.current
         val player = remember(file) { ExoPlayer.Builder(context).build() }
@@ -152,8 +153,8 @@ internal fun LiveCapture(
             open = true
             denied = false
         } else permission.launch(Manifest.permission.CAMERA)
-    }) { Text(if (kind == "photo") "Take photo" else "Record video") }
-    if (denied) Text("Allow camera access in Android settings to continue.", color = MaterialTheme.colorScheme.error)
+    }) { Text(if (kind == "photo") stringResource(R.string.ui_take_photo) else stringResource(R.string.ui_record_video)) }
+    if (denied) Text(stringResource(R.string.ui_allow_camera_access_in_android_settings_to_continue), color = MaterialTheme.colorScheme.error)
     if (open && enabled) Dialog(
         onDismissRequest = { open = false },
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)
@@ -190,7 +191,7 @@ private fun CaptureScreen(kind: String, position: String, example: File?, close:
         else {
             file.delete()
             output = null
-            error = "The camera could not save this $kind. Try again."
+            error = "Could not save this file."
         }
     }
 
@@ -264,21 +265,21 @@ private fun CaptureScreen(kind: String, position: String, example: File?, close:
         Column(Modifier.safeDrawingPadding().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.heightIn(max = 112.dp).verticalScroll(rememberScrollState())) {
                 Text(position, style = MaterialTheme.typography.titleSmall)
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                error?.let { Text(systemLabel(it), color = MaterialTheme.colorScheme.error) }
             }
             if (example != null) {
-                Text(if (photo) "Reference photo" else "Reference video · Tap to play")
-                ShotPreview(example, kind, "Reference $kind", Modifier.fillMaxWidth().weight(0.8f))
+                Text(if (photo) stringResource(R.string.ui_reference_photo) else stringResource(R.string.ui_reference_video_tap_to_play))
+                ShotPreview(example, kind, systemLabel(if (photo) "Reference photo" else "Reference video"), Modifier.fillMaxWidth().weight(0.8f))
             }
             Text(when {
-                review -> "Your $kind"
-                recording != null -> "Recording · 20 seconds maximum"
-                photo -> "Live camera"
-                else -> "Live camera · 20 seconds without sound"
+                review -> systemLabel(if (photo) "Your photo" else "Your video")
+                recording != null -> stringResource(R.string.ui_recording_20_seconds_maximum)
+                photo -> stringResource(R.string.ui_live_camera)
+                else -> stringResource(R.string.ui_live_camera_20_seconds_without_sound)
             })
             val result = output
             if (review && result != null) {
-                ShotPreview(result, kind, "Your $kind", Modifier.fillMaxWidth().weight(1f))
+                ShotPreview(result, kind, systemLabel(if (photo) "Your photo" else "Your video"), Modifier.fillMaxWidth().weight(1f))
             } else {
                 AndroidView(
                     factory = { PreviewView(it).apply {
@@ -291,16 +292,16 @@ private fun CaptureScreen(kind: String, position: String, example: File?, close:
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (review && result != null) {
-                    TextButton(onClick = { result.delete(); output = null; review = false }) { Text("Retake") }
-                    Button(modifier = Modifier.weight(1f), onClick = { output = null; use(result) }) { Text("Use $kind") }
+                    TextButton(onClick = { result.delete(); output = null; review = false }) { Text(stringResource(R.string.ui_retake)) }
+                    Button(modifier = Modifier.weight(1f), onClick = { output = null; use(result) }) { Text(systemLabel(if (photo) "Use photo" else "Use video")) }
                 } else {
-                    TextButton(onClick = close) { Text("Cancel") }
+                    TextButton(onClick = close) { Text(stringResource(R.string.ui_cancel)) }
                     Button(modifier = Modifier.weight(1f), enabled = ready && !saving, onClick = ::capture) {
                         Text(when {
-                            saving -> "Saving…"
-                            photo -> "Take photo"
-                            recording != null -> "Stop recording"
-                            else -> "Start recording"
+                            saving -> stringResource(R.string.ui_saving)
+                            photo -> stringResource(R.string.ui_take_photo)
+                            recording != null -> stringResource(R.string.ui_stop_recording)
+                            else -> stringResource(R.string.ui_start_recording)
                         })
                     }
                 }

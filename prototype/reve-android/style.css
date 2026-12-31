@@ -420,3 +420,9 @@ input, textarea { caret-color: var(--active); }
  [data-layout="web"] .guided:has(.paper,img) :is(.paper,img) {grid-column:1;grid-row:1/span 8}
  [data-layout="web"] .guided:not(:has(.paper,img))>* {grid-column:1/-1}
 }
+
+[data-language] { width: 100%; min-width: 0; min-height: 48px; }
+html[dir="rtl"] button { text-align: start; }
+html[dir="rtl"] .nav-item { text-align: center; }
+html[dir="rtl"] .nav-item, html[dir="rtl"] .button { letter-spacing: normal; }
+.nav-item { overflow-wrap: anywhere; hyphens: auto; }

@@ -21,8 +21,9 @@ func TestDirectPublicationAndWithdrawal(t *testing.T) {
 	image := "/api/v1/direct/photos/" + photo
 	f.do("GET", image, nil, "", nil, 404)
 	content := b.ListingContent{
-		Fields: map[string]string{"title": "By the sea", "nightly": "450.91", "currency": "DOP", "capacity": "2", "hostNotes": "staff only"},
-		Photos: []string{photo},
+		Fields:       map[string]string{"title": "By the sea", "nightly": "450.91", "currency": "DOP", "capacity": "2", "hostNotes": "staff only"},
+		Photos:       []string{photo},
+		Translations: map[string]map[string]b.ListingTranslation{"es": {"title": {Text: "Junto al mar"}}},
 	}
 	f.exec("UPDATE booking_listings SET published_content=$1 WHERE connection_id=$2", content, f.id)
 	catalog := func() map[string]*b.ListingContent {
@@ -38,7 +39,7 @@ func TestDirectPublicationAndWithdrawal(t *testing.T) {
 		return out
 	}
 	published := catalog()["mare"]
-	if published == nil || published.Fields["title"] != "By the sea" || len(published.Photos) != 1 || published.Photos[0] != photo {
+	if published == nil || published.Translations["es"]["title"].Text != "Junto al mar" || published.Fields["title"] != "By the sea" || len(published.Photos) != 1 || published.Photos[0] != photo {
 		t.Fatal("missing published snapshot")
 	}
 	if got := f.do("GET", image, nil, "", nil, 200); got.Body.String() != "sample" || !strings.Contains(got.Header().Get("Cache-Control"), "no-store") {
@@ -62,6 +63,9 @@ func TestDirectPublicationAndWithdrawal(t *testing.T) {
 	ask := f.sample
 	ask.ID, ask.Action, ask.Body = reservationID(703), "inquire", "Is there parking?"
 	inquiry := f.trip("", ask)
+	if inquiry.Translations["es"]["title"] != "Junto al mar" {
+		t.Fatal("missing translated trip title")
+	}
 	if f.search()["mare"] != q {
 		t.Fatal("inquiry blocked sales")
 	}
@@ -113,9 +117,15 @@ func TestDirectPublicationNewHome(t *testing.T) {
 	content := b.ListingContent{Fields: map[string]string{
 		"title": "Garden retreat", "description": "New house", "location": "Cabarete",
 		"amenities": "Pool", "policies": "Quiet evenings", "currency": "USD", "nightly": "234.54", "capacity": "3",
-	}, Photos: []string{photo}}
+	}, Photos: []string{photo}, Translations: map[string]map[string]b.ListingTranslation{
+		"es": {
+			"title":       {Source: "Garden retreat", Text: "Refugio con jardín"},
+			"description": {Source: "Private draft", Text: "Obsoleto"},
+			"policies":    {Source: "Quiet evenings", Text: "Noches tranquilas"},
+		},
+	}}
 	f.do("POST", path, listingCommand{Action: "save", Content: content}, f.manager, h, 200)
-	if len(f.search()) != 1 {
+	if len(f.search()) != 1 || strings.Contains(f.do("GET", "/api/v1/direct/listings", nil, "", nil, 200).Body.String(), "Refugio") {
 		t.Fatal("draft for sale")
 	}
 	f.do("POST", path, listingCommand{Action: "publish", Revision: 1, Checked: true}, f.manager, h, 200)
@@ -123,6 +133,9 @@ func TestDirectPublicationNewHome(t *testing.T) {
 	r := f.do("GET", "/api/v1/direct/listings", nil, "", nil, 200)
 	if !strings.Contains(r.Body.String(), slug) || strings.Contains(r.Body.String(), property) || strings.Contains(r.Body.String(), "Private") {
 		t.Fatal("published home must have only its guest-facing details")
+	}
+	if !strings.Contains(r.Body.String(), "Refugio con jardín") || strings.Contains(r.Body.String(), "Obsoleto") || strings.Contains(r.Body.String(), `"source"`) {
+		t.Fatal("published translations must contain only current guest copy")
 	}
 	q := f.search()[slug]
 	if q.Currency != "USD" || q.Amount != 70362 {
@@ -138,7 +151,7 @@ func TestDirectPublicationNewHome(t *testing.T) {
 		t.Fatal("withdrawn home in catalog")
 	}
 	f.do("GET", "/api/v1/direct/photos/"+photo, nil, "", nil, 404)
-	if existing := f.trip(trip.ID, nil); existing.ID != trip.ID || existing.Title != "Garden retreat" {
+	if existing := f.trip(trip.ID, nil); existing.ID != trip.ID || existing.Title != "Garden retreat" || existing.Translations["es"]["title"] != "Refugio con jardín" {
 		t.Fatal("existing guest access lost")
 	}
 }

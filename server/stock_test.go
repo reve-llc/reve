@@ -132,8 +132,9 @@ func TestStockLifecycle(t *testing.T) {
 	if balance != 349900 {
 		t.Fatal(balance)
 	}
+	const instructions = "Buy · Reserved · ضعها في الدرج"
 	for _, i := range []struct{ name, qty, available string }{{"Toilet paper", "6", "4"}, {"Spoon", "8", "0"}} {
-		item := run(stock, admin, "item", casaID, "name", i.name, "instructions", "Put in drawer", "placement", "Separate step")
+		item := run(stock, admin, "item", casaID, "name", i.name, "instructions", instructions, "placement", "Separate step")
 		run(stock, admin, "bin", "Central", "item", item.Operation, "opening", i.available, "limit", "300")
 		run(stock, admin, "target", casaID, "item", item.Operation, "location", "Main", "expected", i.qty, "found", i.qty)
 	}
@@ -151,6 +152,9 @@ func TestStockLifecycle(t *testing.T) {
 	for _, r := range targets {
 		for _, a := range r.Actions {
 			for _, f := range a.Fields {
+				if len(f.LabelParts) != 2 || f.LabelParts[0].Label != "" || f.LabelParts[1] != (stockPart{Label: "Expected", Number: f.Value}) || f.Label != f.LabelParts[0].Text+" · Expected "+f.Value {
+					t.Fatalf("count labels and legacy text disagree: %+v", f)
+				}
 				n := "2"
 				if strings.Contains(f.Label, "Spoon") {
 					n = "7"
@@ -173,8 +177,17 @@ func TestStockLifecycle(t *testing.T) {
 			t.Fatalf("unexpected inventory status: %+v", c)
 		}
 	}
-	if len(get(queue, worker)) != 2 {
-		t.Fatal(get(queue, worker))
+	assigned := get(queue, worker)
+	if len(assigned) != 2 {
+		t.Fatal(assigned)
+	}
+	for _, row := range assigned {
+		if !strings.Contains(row.Detail, instructions) || !slices.Contains(row.DetailParts, stockPart{Text: instructions}) {
+			t.Fatalf("stock instructions must remain verbatim in both responses: %+v", row)
+		}
+		if !slices.Contains(row.DetailParts, stockPart{Label: "Buy"}) && !slices.Contains(row.DetailParts, stockPart{Label: "Deliver"}) {
+			t.Fatalf("missing task stage: %+v", row.DetailParts)
+		}
 	}
 	complete := func(want bool) {
 		t.Helper()

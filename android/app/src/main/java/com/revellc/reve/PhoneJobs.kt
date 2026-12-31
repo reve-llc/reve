@@ -1,5 +1,6 @@
 package com.revellc.reve
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,8 +44,9 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-private val dayLabel = DateTimeFormatter.ofPattern("EEEE, d MMMM")
-private val clockLabel = DateTimeFormatter.ofPattern("HH:mm")
+private val dayLabel: DateTimeFormatter
+    @Composable get() = DateTimeFormatter.ofPattern("EEEE, d MMMM", androidx.compose.ui.platform.LocalConfiguration.current.locales[0])
+private val clockLabel get() = DateTimeFormatter.ofPattern("HH:mm")
 
 private val Job.startTime: Instant?
     get() = (schedule?.scheduledAt ?: schedule?.dueAt)?.let(::apiInstant)
@@ -85,7 +87,7 @@ private fun JobStatus.ink(): Color = when (this) {
 private fun StatusText(status: JobStatus) {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         PhoneIcon(status.icon, 14, status.ink())
-        Text(status.label, style = MaterialTheme.typography.labelMedium, color = status.ink())
+        Text(systemLabel(status.label), style = MaterialTheme.typography.labelMedium, color = status.ink())
     }
 }
 
@@ -117,7 +119,7 @@ internal fun JobsPage(model: WorkspaceModel, propertyName: String? = null) {
         Text(propertyName ?: dayLabel.format(today), Modifier.align(Alignment.CenterVertically),
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (root && model.account?.roles?.contains("manager") == true) {
-            Button(onClick = { model.open(Page.ScheduleProperty, rememberCurrent = true) }) { Text("Schedule job") }
+            Button(onClick = { model.open(Page.ScheduleProperty, rememberCurrent = true) }) { Text(stringResource(R.string.ui_schedule_job)) }
         }
     }
 
@@ -134,11 +136,11 @@ internal fun JobsPage(model: WorkspaceModel, propertyName: String? = null) {
                     border = controlBorder(),
                     shape = filterShape
                 ) {
-                    Text(selected?.propertyName ?: "All properties", Modifier.widthIn(max = 172.dp))
+                    Text(selected?.propertyName ?: stringResource(R.string.ui_all_properties), Modifier.widthIn(max = 172.dp))
                     Box(Modifier.padding(start = 8.dp)) { PhoneIcon(R.drawable.workspace_down, 16) }
                 }
                 DropdownMenu(expanded = filterOpen, onDismissRequest = { filterOpen = false }) {
-                    DropdownMenuItem(text = { Text("All properties") }, onClick = { propertyId = null; filterOpen = false })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.ui_all_properties)) }, onClick = { propertyId = null; filterOpen = false })
                     properties.forEach { property ->
                         DropdownMenuItem(
                             text = { Text(property.propertyName) },
@@ -152,7 +154,7 @@ internal fun JobsPage(model: WorkspaceModel, propertyName: String? = null) {
                 border = controlBorder(),
                 selected = attention,
                 onClick = { attention = !attention },
-                label = { Text("Needs attention") },
+                label = { Text(stringResource(R.string.ui_needs_attention)) },
                 modifier = Modifier.heightIn(min = 48.dp)
             )
         }
@@ -163,17 +165,17 @@ internal fun JobsPage(model: WorkspaceModel, propertyName: String? = null) {
             (!attention || job.unassigned || job.openClaims > 0 || job.listStatus() in setOf(JobStatus.Blocked, JobStatus.Flagged))
     }
     if (root && model.usingDownloads) {
-        PhoneNotice("Showing downloaded jobs. Reconnect to refresh assignments.", NoticeKind.Info)
-        TextButton(onClick = model::reload, enabled = !model.busy) { Text("Refresh jobs") }
+        PhoneNotice(stringResource(R.string.ui_showing_downloaded_jobs_reconnect_to_refresh_assignments), NoticeKind.Info)
+        TextButton(onClick = model::reload, enabled = !model.busy) { Text(stringResource(R.string.ui_refresh_jobs)) }
     }
     if (shown.isEmpty() && !model.busy && model.error == null) {
         Text(when {
-            model.usingDownloads && all.isEmpty() -> "No jobs downloaded. Connect to load your assignments."
-            all.isEmpty() -> "No assigned jobs yet."
-            else -> "No jobs match these filters."
+            model.usingDownloads && all.isEmpty() -> stringResource(R.string.ui_no_jobs_downloaded_connect_to_load_your_assignments)
+            all.isEmpty() -> stringResource(R.string.ui_no_assigned_jobs_yet)
+            else -> stringResource(R.string.ui_no_jobs_match_these_filters)
         })
         if (all.isNotEmpty() && root) {
-            TextButton(onClick = { propertyId = null; attention = false }) { Text("Clear filters") }
+            TextButton(onClick = { propertyId = null; attention = false }) { Text(stringResource(R.string.ui_clear_filters)) }
         }
     }
     val byDay = shown.sortedBy(Job::startTime).groupBy { it.startTime?.atZone(zone)?.toLocalDate() }
@@ -183,17 +185,17 @@ internal fun JobsPage(model: WorkspaceModel, propertyName: String? = null) {
         val jobs = byDay[day] ?: return@forEach
         Column {
             if (day != today || !root) {
-                Text(day?.let(dayLabel::format) ?: "Unscheduled", Modifier.padding(bottom = 6.dp),
+                Text(day?.let(dayLabel::format) ?: stringResource(R.string.ui_unscheduled), Modifier.padding(bottom = 6.dp),
                     style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             HorizontalDivider()
             jobs.forEach { job ->
                 val status = job.listStatus()
                 val time = job.startTime?.let { clockLabel.withZone(zone).format(it) }
-                val claims = job.openClaims.takeIf { it > 0 }?.let { if (it == 1) "1 open claim" else "$it open claims" }
+                val claims = job.openClaims.takeIf { it > 0 }?.let { androidx.compose.ui.res.pluralStringResource(R.plurals.open_claims, it, it) }
                 PhoneJobRow(
                     job = job, time = time, status = status, showProperty = root,
-                    context = listOfNotNull("Task".takeIf { job.task }, "Automatic".takeIf { job.automatic }, "Downloaded".takeIf { job.id in downloaded }, claims).joinToString(" · "),
+                    context = listOfNotNull(stringResource(R.string.ui_task).takeIf { job.task }, stringResource(R.string.ui_automatic).takeIf { job.automatic }, stringResource(R.string.ui_downloaded).takeIf { job.id in downloaded }, claims).joinToString(" · "),
                     onOpen = {
                         val section = if (model.account?.access?.actor("worker")?.jobs?.contains(job.id) == true && job.checklist != null && job.checkinMode == null) {
                             JobSection.Checklist
@@ -248,7 +250,7 @@ internal fun GuestHandoverScreen(model: WorkspaceModel) {
     val checkin = model.handoverJobs.lastOrNull() ?: return
     val arrival = checkin.schedule?.guestArrivalAt?.let(::apiInstant) ?: checkin.startTime
     Text(listOfNotNull(checkin.propertyName, arrival?.let {
-        "Arrival at " + clockLabel.withZone(ZoneId.systemDefault()).format(it)
+        stringResource(R.string.ui_arrival_at) + clockLabel.withZone(ZoneId.systemDefault()).format(it)
     }).joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant)
     val gate = checkin.entryGate ?: return
     val blocked = gate.state == "blocked"
@@ -256,10 +258,10 @@ internal fun GuestHandoverScreen(model: WorkspaceModel) {
     PhoneNotice(
         when {
             blocked && gate.requirement == "cleaning" && cleaning?.workState != "completed" ->
-                "Check-in is blocked until cleaning is complete."
-            blocked -> "Check-in is blocked until the property is ready."
-            gate.releasedBy == "exception" -> "Check-in was released by a manager exception."
-            else -> "Cleaning is complete. Check-in can proceed."
+                stringResource(R.string.ui_check_in_is_blocked_until_cleaning_is_complete)
+            blocked -> stringResource(R.string.ui_check_in_is_blocked_until_the_property_is_ready)
+            gate.releasedBy == "exception" -> stringResource(R.string.ui_check_in_was_released_by_a_manager_exception)
+            else -> stringResource(R.string.ui_cleaning_is_complete_check_in_can_proceed)
         },
         if (blocked) NoticeKind.Blocked else NoticeKind.Ready
     )
@@ -290,7 +292,7 @@ internal fun GuestHandoverScreen(model: WorkspaceModel) {
                 }
                 Column(Modifier.weight(1f)) {
                     Text(job.title, style = MaterialTheme.typography.titleMedium)
-                    Text(status.label, style = MaterialTheme.typography.labelMedium, color = status.ink())
+                    Text(systemLabel(status.label), style = MaterialTheme.typography.labelMedium, color = status.ink())
                 }
                 job.startTime?.let {
                     QueueTime(clockLabel.withZone(ZoneId.systemDefault()).format(it))
@@ -329,52 +331,53 @@ private fun JobOverview(model: WorkspaceModel, job: Job, chatKind: String) {
     StatusText(job.listStatus())
     val gate = model.work?.readEntryGate() ?: job.entryGate
     if (gate?.state == "blocked") {
-        val waiting = if (gate.requirement == "cleaning") "turnover readiness" else "guest checkout"
-        PhoneNotice("Waiting for $waiting", NoticeKind.Blocked)
+        val waiting = stringResource(if (gate.requirement == "cleaning") R.string.msg_guest_readiness else R.string.ui_guest_checkout)
+        PhoneNotice(stringResource(R.string.ui_waiting_for, waiting), NoticeKind.Blocked)
     }
     if (job.checkinMode != null && gate != null) {
         Button(onClick = { model.open(Page.GuestHandover(job.id), rememberCurrent = true) }) {
-            Text("View guest handover")
+            Text(stringResource(R.string.ui_view_guest_handover))
         }
     }
     if (job.unassigned && model.account?.role == "manager") {
-        if (model.workers.isEmpty()) PhoneNotice("Invite a worker to this property to assign the job.", NoticeKind.Blocked)
+        if (model.workers.isEmpty()) PhoneNotice(stringResource(R.string.ui_invite_a_worker_to_this_property_to_assign_the_job), NoticeKind.Blocked)
         else {
             var selected by remember { mutableStateOf<PropertyWorker?>(null) }
-            Choice("Worker", selected, listOf(null) + model.workers, { it?.name ?: "Choose a worker" }) { selected = it }
-            Button(enabled = !model.busy && selected != null, onClick = { selected?.let(model::assignJob) }) { Text("Assign job") }
+            val prompt = stringResource(R.string.ui_choose_a_worker)
+            Choice(stringResource(R.string.ui_worker), selected, listOf(null) + model.workers, { it?.name ?: prompt }) { selected = it }
+            Button(enabled = !model.busy && selected != null, onClick = { selected?.let(model::assignJob) }) { Text(stringResource(R.string.ui_assign_job)) }
         }
-    } else Detail("Assigned worker", job.workerName)
-    Detail("Access instructions", job.accessInstructions)
+    } else Detail(stringResource(R.string.ui_assigned_worker), job.workerName)
+    Detail(stringResource(R.string.ui_access_instructions), job.accessInstructions)
     if (job.checklist != null) {
-        PhoneLink(if (job.task) "Task and evidence" else "Work checklist") { model.open(Page.JobDetails(job.id, section = JobSection.Checklist), rememberCurrent = true) }
+        PhoneLink(if (job.task) stringResource(R.string.ui_task_and_evidence) else stringResource(R.string.ui_work_checklist)) { model.open(Page.JobDetails(job.id, section = JobSection.Checklist), rememberCurrent = true) }
     }
     if (model.work != null) {
-        PhoneLink("Visit") { model.open(Page.JobDetails(job.id, section = JobSection.Visit), rememberCurrent = true) }
+        PhoneLink(stringResource(R.string.ui_visit)) { model.open(Page.JobDetails(job.id, section = JobSection.Visit), rememberCurrent = true) }
     }
     if (model.work?.has("supplies") == true) {
-        PhoneLink("Supplies and claims") { model.open(Page.JobDetails(job.id, section = JobSection.Supplies, review = model.account?.role == "manager"), rememberCurrent = true) }
+        PhoneLink(stringResource(R.string.ui_supplies_and_claims2)) { model.open(Page.JobDetails(job.id, section = JobSection.Supplies, review = model.account?.role == "manager"), rememberCurrent = true) }
     }
     if (model.account?.role == "worker" && model.account?.access?.actor("manager")?.jobs?.contains(job.id) == true) {
-        PhoneLink("Review job and claims") { model.open(Page.JobDetails(job.id, review = true), true) }
+        PhoneLink(stringResource(R.string.ui_review_job_and_claims)) { model.open(Page.JobDetails(job.id, review = true), true) }
     }
     JobOfflineControls(model, job)
     if (!model.usingDownloads) {
-        if (model.account?.role != "owner") ChatAction(model, "Open job chat", "job", chatKind, job.id)
+        if (model.account?.role != "owner") ChatAction(model, stringResource(R.string.ui_open_job_chat), "job", chatKind, job.id)
         if (model.account?.role != "worker") {
             val label = if (model.account?.role == "manager") "Discuss with owner" else "Discuss job"
-            ChatAction(model, label, "property", chatKind, job.id)
+            ChatAction(model, systemLabel(label), "property", chatKind, job.id)
         }
         if (model.account?.role == "owner" || model.account?.role == "manager") {
-            PhoneLink("Find linked stays") { model.open(Page.Stays(job = job.id), rememberCurrent = true) }
+            PhoneLink(stringResource(R.string.ui_find_linked_stays)) { model.open(Page.Stays(job = job.id), rememberCurrent = true) }
         }
-        PhoneLink("Property details") { model.open(Page.PropertyDetails(job.propertyId), rememberCurrent = true) }
+        PhoneLink(stringResource(R.string.ui_property_details)) { model.open(Page.PropertyDetails(job.propertyId), rememberCurrent = true) }
     }
     job.sourceClaimJobId?.let { source ->
-        PhoneLink("View source claim") { model.open(Page.JobDetails(source, section = JobSection.Supplies), rememberCurrent = true) }
+        PhoneLink(stringResource(R.string.ui_view_source_claim)) { model.open(Page.JobDetails(source, section = JobSection.Supplies), rememberCurrent = true) }
     }
     if (job.linkedCleaningJobs.isNotEmpty() || job.linkedCheckinJobs.isNotEmpty()) {
-        SectionHeading("Related jobs")
+        SectionHeading(stringResource(R.string.ui_related_jobs))
         (job.linkedCleaningJobs + job.linkedCheckinJobs).distinctBy(LinkedTurnoverJob::id).forEach { linked ->
             PhoneLink(linked.title) { model.open(Page.JobDetails(linked.id), rememberCurrent = true) }
         }
