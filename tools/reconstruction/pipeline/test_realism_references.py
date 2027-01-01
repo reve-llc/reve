@@ -112,7 +112,10 @@ class ReferenceDecisions(unittest.TestCase):
             run.return_value.stdout = json.dumps(
                 {
                     "candidates": [],
-                    "searched": "console",
+                    "searched": ["slim console", "narrow entry table"],
+                    "rejected": [
+                        {"url": "https://example.org/table", "reason": "wrong depth"}
+                    ],
                     "rationale": "shape mismatch",
                     "geometry": {"radius": 0.001},
                     "surface": {"finish": "paint"},
@@ -128,6 +131,26 @@ class ReferenceDecisions(unittest.TestCase):
                 decision,
             )
             self.assertEqual(run.call_count, 2)
+
+    def test_incomplete_negative_search_remains_provisional(self):
+        with patch("references.subprocess.run") as run:
+            for queries in ["console", ["console"], ["console", " Console "]]:
+                run.return_value.stdout = json.dumps(
+                    {
+                        "candidates": [],
+                        "searched": queries,
+                        "rejected": [],
+                        "rationale": "no match",
+                        "geometry": {},
+                        "surface": {},
+                    }
+                )
+                owners, _ = resolve(
+                    {"console": self.item}, self.folder, self.root, "worker"
+                )
+                self.assertEqual(owners["console"]["status"], "unavailable")
+            self.assertEqual(run.call_count, 3)
+            self.assertFalse((self.folder / "decisions.json").exists())
 
     def test_only_explicit_replacement_preserves_history(self):
         save(self.folder / "units.json", [self.lock])

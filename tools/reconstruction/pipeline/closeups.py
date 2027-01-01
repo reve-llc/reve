@@ -24,7 +24,7 @@ def revision(stage):
             p
             for p in stage.iterdir()
             if p.suffix in (".js", ".webp", ".png", ".json", ".gz")
-            and p.name not in ("paisley.png", "quality.json", "light.gz")
+            and p.name not in ("paisley.png", "quality.json", "items.json")
         )
     )
     return digest({p.name: fingerprint(p) for p in inputs})
@@ -124,7 +124,7 @@ def review(stage, inventory, root):
                     "finish": finish,
                     "triangles": count // 3,
                     "designMaterial": material,
-                    "initialProfile": profile,
+                    "profile": profile,
                     "evidence": item["evidence"]
                     if len(row["spans"]) == 1
                     else "partial"
@@ -166,24 +166,35 @@ def review(stage, inventory, root):
     print("Object inspections", len(digests), root, flush=True)
 
 
-def capture(stage, inventory):
-    root = ROOT / revision(stage)
-    ROOT.mkdir(parents=True, mode=0o700, exist_ok=True)
-    folder = root / "views"
+def capture_sheets(stage, root, keys, variant):
+    combined = variant == "assembly"
+    folder = root / ("assemblies" if combined else "views")
     folder.mkdir(parents=True, exist_ok=True)
-    stamp = root / "checksums.json"
+    stamp = root / ("assemblies.json" if combined else "checksums.json")
     pins = read(stamp) if stamp.exists() else {}
     missing = [
         key
-        for key in inventory
+        for key in keys
         if not (folder / (key + ".png")).is_file()
         or fingerprint(folder / (key + ".png")) != pins.get(key)
     ]
     if missing:
         subprocess.run(
-            ["node", "pipeline/walk_capture.mjs", stage, folder, "inspect", *missing],
+            ["node", "pipeline/walk_capture.mjs", stage, folder, variant, *missing],
             check=True,
         )
+    if combined:
+        save(stamp, {key: fingerprint(folder / (key + ".png")) for key in keys})
+
+
+def capture(stage, inventory, *, final=False):
+    root = ROOT / revision(stage)
+    ROOT.mkdir(parents=True, mode=0o700, exist_ok=True)
+    if final:
+        capture_sheets(
+            stage, root, read(stage / "layout.json")["attachments"], "assembly"
+        )
+    capture_sheets(stage, root, inventory, "inspect")
     review(stage, inventory, root)
     return root
 
@@ -205,20 +216,28 @@ def export(dest, root, items):
     output = dest / "angles"
     output.mkdir(exist_ok=True)
     pins = read(root / "checksums.json")
+    groups = read(root / "assemblies.json")
+    for parent, pin in groups.items():
+        path = root / "assemblies" / (parent + ".png")
+        if fingerprint(path) != pin:
+            raise ValueError("Changed assembly " + parent)
+        encode(path, output / ("assembly-" + parent + ".webp"))
     for item in items:
         key = item["key"]
         path = root / "views" / (key + ".png")
         packet = read(root / "objects" / (key + ".json"))
         if fingerprint(path) != pins[key] or pins[key] != packet["sha256"]:
             raise ValueError("Changed inspection " + key)
-        if not cv.imwrite(
-            str(output / (key + ".webp")),
-            cv.imread(str(path)),
-            [cv.IMWRITE_WEBP_QUALITY, 90],
-        ):
-            raise OSError(key)
+        encode(path, output / (key + ".webp"))
+        parent = packet["support"] or key
         item["inspection"] = {
             "evidence": packet["evidence"],
             "decision": packet["reference"]["status"],
             "parent": packet.get("sourceObject"),
+            "assembly": parent if parent in groups else None,
         }
+
+
+def encode(path, output):
+    if not cv.imwrite(str(output), cv.imread(str(path)), [cv.IMWRITE_WEBP_QUALITY, 90]):
+        raise OSError(output)

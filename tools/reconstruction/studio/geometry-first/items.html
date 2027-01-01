@@ -197,10 +197,18 @@
       <label
         >Show<select id="filter">
           <option value="">All items</option>
-          <option>Applied</option>
-          <option>Retained</option>
-          <option>Review</option>
-          <option>Estimate</option>
+          <optgroup label="Close-up review">
+            <option value="revise">Needs correction</option>
+            <option value="pending">Awaiting review</option>
+            <option value="blocked">Missing evidence</option>
+            <option value="pass">Passed</option>
+          </optgroup>
+          <optgroup label="Material fit">
+            <option>Applied</option>
+            <option>Retained</option>
+            <option>Review</option>
+            <option>Estimate</option>
+          </optgroup>
         </select></label
       >
       <label
@@ -229,9 +237,23 @@
         <small
           >Top row · Front, side, rear<br />Bottom row · Three-quarter, detail,
           in place<br />
-          These views use the initial finishes and daylight before camera
-          tuning. Nearby surfaces can block the in-place camera.</small
+          Final finishes and lighting. Nearby surfaces can block the in-place
+          camera.</small
         >
+        <div id="assembled" hidden>
+          <p id="groupLabel"></p>
+          <a id="groupSheet" target="_blank" rel="noopener">
+            <img
+              id="groupAngles"
+              style="
+                width: min(100%, 960px);
+                display: block;
+                border-radius: 8px;
+              "
+              alt="Six views with the related parts fitted together."
+            />
+          </a>
+        </div>
       </details>
       <section>
         <h2 id="heading"></h2>
@@ -266,6 +288,7 @@
         .replaceAll(".", " · ")
         .replace(/([a-z])([A-Z0-9])/g, "$1 $2")
         .replace(/^./, (c) => c.toUpperCase());
+    const corrections = items.filter((x) => x.inspection?.review === "revise");
     $("summary").textContent =
       items.length +
       " items   ·   " +
@@ -274,16 +297,20 @@
       counts.Retained +
       " kept their earlier finish   ·   " +
       counts.Review +
-      " need review   ·   " +
+      " need material review   ·   " +
       counts.Estimate +
-      " without a material observation";
+      " without a material observation   ·   " +
+      corrections.length +
+      " need close-up corrections";
     let item, part;
     function list() {
       const term = $("search").value.trim().toLowerCase();
       const visible = items
         .filter(
           (x) =>
-            (!$("filter").value || x.status === $("filter").value) &&
+            (!$("filter").value ||
+              x.status === $("filter").value ||
+              x.inspection?.review === $("filter").value) &&
             [
               x.key,
               label(x.key),
@@ -311,7 +338,9 @@
             x.key ===
             (item?.key ||
               options.get("item") ||
-              (!options.get("photo") ? "living.chaise" : "")),
+              (!options.get("photo")
+                ? corrections[0]?.key || "living.chaise"
+                : "")),
         ) ||
         visible.find((x) =>
           x.parts.some(
@@ -331,7 +360,31 @@
       if (review) {
         $("angles").src = $("sheet").href =
           "angles/" + encodeURIComponent(item.key) + ".webp";
+        $("assembled").hidden = !review.assembly;
+        if (review.assembly) {
+          $("groupLabel").textContent = "Assembled · " + label(review.assembly);
+          $("groupAngles").src = $("groupSheet").href =
+            "angles/assembly-" + encodeURIComponent(review.assembly) + ".webp";
+        }
         $("origin").textContent = [
+          {
+            pass: "Item passed close-up review",
+            revise: "Needs correction",
+            blocked: "Missing inspection evidence",
+            pending: "Awaiting close-up review",
+          }[review.review],
+          review.corrections
+            ?.map(
+              (key) =>
+                ({
+                  shape: "Proportions",
+                  construction: "Construction",
+                  surface: "Materials and lighting",
+                  contact: "Fit and support",
+                  unseen: "Unseen surfaces",
+                })[key],
+            )
+            .join(", "),
           label(review.evidence) + " evidence",
           {
             approximate: "Product approximation",
@@ -539,10 +592,16 @@
       $("full").href = "walk-review.html?photo=" + id;
     }
     $("search").oninput = list;
-    $("filter").onchange = list;
+    $("filter").onchange = () => {
+      list();
+      if (["revise", "pending", "blocked", "pass"].includes($("filter").value))
+        $("inspection").open = true;
+    };
     $("item").onchange = choose;
     $("part").onchange = surface;
     $("view").onchange = $("close").onchange = show;
     list();
+    if (!options.has("photo") && item?.inspection?.review === "revise")
+      $("inspection").open = true;
   </script>
 </html>

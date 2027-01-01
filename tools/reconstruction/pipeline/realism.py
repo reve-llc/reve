@@ -265,7 +265,7 @@ def main():
     parser.add_argument(
         "--require-verified",
         action="store_true",
-        help="Require verified source geometry before rendering",
+        help="Require verified source geometry and final object reviews",
     )
     parser.add_argument(
         "--python",
@@ -297,7 +297,7 @@ def main():
     print("Diagnostic walkthrough", DEST / "walk.html")
     from surface_study import publish
 
-    publish(study)
+    publish(study, require_verified=args.require_verified)
 
 
 if __name__ == "__main__":

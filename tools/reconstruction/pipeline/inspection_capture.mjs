@@ -16,20 +16,34 @@ export function inspector(T, renderer, scene, mirrors, roof, site, canvas) {
   const background = scene.background;
   const neutral = new T.Color(0x898d91);
   const V = (x, y, z) => new T.Vector3(x, y, z);
-  return ({ name, spans, extents }) => {
+  return ({ name, spans, extents, members }) => {
     // Preserve material groups, including subranges on a shared draw.
     const visible = [...meshes.values()].filter((m) => m.visible);
     for (const m of visible) m.visible = false;
     const isolated = [];
     const points = [];
-    for (const [key, start, count] of spans) {
-      const src = meshes.get(key),
-        g = src.geometry;
+    const copies = [];
+    for (const [key, start, count] of [...spans, ...members]) {
+      let src = meshes.get(key);
+      // Siblings often share one draw. Keep independent ranges on the
+      // same vertex/index buffers so the last door cannot hide the rest.
+      if (src.visible) {
+        const copy = src.clone();
+        const g = new T.BufferGeometry();
+        g.attributes = src.geometry.attributes;
+        g.index = src.geometry.index;
+        g.groups = src.geometry.groups;
+        copy.geometry = g;
+        src.parent.add(copy);
+        copies.push(copy);
+        src = copy;
+      }
+      const g = src.geometry;
       g.setDrawRange(start, count);
       src.visible = true;
       src.parent.visible = true;
       isolated.push(src);
-      for (let j = start; j < start + count; j += 3) {
+      for (let j = start; j < start + count; j += members.length ? 1 : 3) {
         const p = new T.Vector3().fromBufferAttribute(
           g.attributes.position,
           g.index.getX(j),
@@ -49,6 +63,11 @@ export function inspector(T, renderer, scene, mirrors, roof, site, canvas) {
     center.y -= h / 2;
     center.applyEuler(rot).add(V(x, y + h / 2, z));
     const dims = V(...extents.slice(3)).sub(V(...extents.slice(0, 3)));
+    if (members.length) {
+      const bounds = new T.Box3().setFromPoints(points);
+      bounds.getCenter(center);
+      bounds.getSize(dims);
+    }
     const radius = dims.length() / 2;
     const front = V(0, 0, 1).applyEuler(rot),
       up = V(0, 1, 0).applyEuler(rot);
@@ -59,6 +78,11 @@ export function inspector(T, renderer, scene, mirrors, roof, site, canvas) {
       .clone()
       .addScaledVector(up, dims.y * 0.23)
       .addScaledVector(front, dims.z * 0.5);
+    if (name === "kitchen.fridge" && members.length) {
+      aim.set(x, y + 0.64 * h, z).addScaledVector(front, dims.z / 2);
+    }
+    if (name === "kitchen.hob")
+      aim.copy(center).addScaledVector(up, dims.y / 2);
     const detail = points.reduce((a, b) =>
       a.distanceToSquared(aim) < b.distanceToSquared(aim) ? a : b,
     );
@@ -78,6 +102,11 @@ export function inspector(T, renderer, scene, mirrors, roof, site, canvas) {
     // A view precisely along a zero-thickness sheet has no silhouette.
     // Keep the approach direction but lift the pool views and move slightly
     // off the tangent to the glass panes.
+    if (name === "kitchen.hob") {
+      for (const i of [0, 1, 2, 4, 5])
+        views[i] = views[i].clone().addScaledVector(up, 0.62).normalize();
+      views[3] = angle.clone().addScaledVector(up, 2).normalize();
+    }
     if (name === "pool.water")
       for (const i of [0, 1, 2]) views[i].addScaledVector(up, 0.27).normalize();
     if (name.startsWith("pane."))
@@ -90,6 +119,7 @@ export function inspector(T, renderer, scene, mirrors, roof, site, canvas) {
           m.geometry.setDrawRange(0, Infinity);
           m.visible = false;
         }
+        for (const m of copies) m.removeFromParent();
         for (const m of visible) m.visible = true;
         scene.background = background;
       }

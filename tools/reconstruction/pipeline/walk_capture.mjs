@@ -3,7 +3,7 @@ import { chromium } from "playwright";
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 const [root, dir, variant = "lit", ...ids] = process.argv.slice(2);
-const inspect = variant === "inspect";
+const inspect = variant === "inspect" || variant === "assembly";
 mkdirSync(dir, { recursive: true });
 const plan = JSON.parse(readFileSync(join(root, "layout.json")));
 const browser = await chromium.launch({
@@ -80,10 +80,21 @@ try {
   }
   if (inspect) {
     const audit = JSON.parse(readFileSync(join(root, "villa.json"))).audit;
+    const objects = new Map(audit.map((r) => [r.name, r]));
     let done = 0;
     for (const item of audit) {
       if (ids.length && !ids.includes(item.name)) continue;
-      const encoded = await page.evaluate((row) => window.measure(row), item);
+      if (variant === "assembly" && !plan.attachments[item.name]) continue;
+      const members =
+        variant === "assembly"
+          ? plan.attachments[item.name]
+              .map((name) => objects.get(name).spans)
+              .flat()
+          : [];
+      const encoded = await page.evaluate((row) => window.measure(row), {
+        ...item,
+        members,
+      });
       if (errors.length) throw Error(errors.join("\n"));
       writeFileSync(
         join(dir, item.name + ".png"),

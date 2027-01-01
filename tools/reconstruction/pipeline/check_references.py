@@ -10,12 +10,14 @@ from closeups import ANGLES
 from daylight import unpack
 from geometry import read, save
 from object_quality import load_study
+from object_review import collect
 from realism import assemble, fingerprint
 from references import ARCHIVE, ROOT, identify, load_library, prepare, resolve
 from surface_study import DEST, SOURCE, parts
 
 
 def check(study, dest=DEST):
+    collect(dest)
     records, owners = load_library()
     snapshot = read(dest / "quality.json")
     folder = ROOT / snapshot["inspection"]

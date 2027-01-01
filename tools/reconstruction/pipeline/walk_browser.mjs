@@ -104,6 +104,25 @@ try {
       if (img.naturalWidth !== 960 || img.naturalHeight !== 640)
         throw Error("Expected all six inspection panels");
     });
+    await find("#search").fill("");
+    for (const [key, parent] of [
+      ["fridge.upper", "fridge"],
+      ["hob", "island"],
+      ["ovenface", "oven"],
+    ]) {
+      await find("#item").selectOption("kitchen." + key);
+      assert.equal(
+        await find("#groupAngles").getAttribute("src"),
+        "angles/assembly-kitchen." + parent + ".webp",
+      );
+      await find("#groupAngles").evaluate((img) => img.decode());
+      assert.match(
+        await find("#origin").textContent(),
+        /review|correction|Missing inspection evidence/,
+      );
+    }
+    await find("#item").selectOption("living.chaise");
+    assert.equal(await find("#assembled").isVisible(), false);
     await find("#inspection summary").click();
     await find("#close").uncheck();
     assert.equal(await find("#frames path").count(), 3);
@@ -115,6 +134,12 @@ try {
     assert.match(await find("#origin").textContent(), /Based on Bedroom/);
     await find("#angles").evaluate((img) => img.decode());
     assert.equal(await find("#frames path").count(), 0);
+    await find("#filter").selectOption("revise");
+    if (await find("#item option").count()) {
+      assert.match(await find("#origin").textContent(), /Needs correction/);
+      assert.equal(await find("#angles").isVisible(), true);
+    }
+    await find("#filter").selectOption("");
     await find("#item").selectOption("bathC.counter");
     await find("#view").selectOption("14");
     await find("#full").click();

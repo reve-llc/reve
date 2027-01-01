@@ -404,22 +404,13 @@ def run(dest, source, study):
             OUT / f"photos/1018-{i:02}.webp"
         ):
             raise ValueError("Changed source photo")
-    # A materials-only replay can follow deletion of the private work cache.
-    # Reconstruct precisely the same pre-tuning input before trusting sheets.
-    from closeups import capture
-    from realism import PRESETS
+    from closeups import capture, export
     from references import prepare
 
     initial = deepcopy(site)
-    initial["realism"]["preset"] = PRESETS[0]
     assessment = prepare(study, initial, plan, offline=True)
     if initial["references"] != site.get("references"):
         raise ValueError("Rebuild the walkthrough after changing a reference")
-    save(dest / "tour.json", initial)
-    apply(dest, villa, ranges, profiles)
-    inspected = capture(dest, assessment)
-    baseline["inspection"] = inspected.name
-    save(dest / "tour.json", site)
     token = digest(
         [
             baseline["token"],
@@ -519,20 +510,27 @@ def run(dest, source, study):
     baseline["materials"] = summary
     site["realism"]["materials"] = token
     save(dest / "tour.json", site)
+    for script in ("items.html", "walk-review.html", "tour.js"):
+        shutil.copy(STUDIO / script, dest)
+    # Inspect the selected lighting and final shader choices after rollback.
+    inspected = capture(dest, assessment, final=True)
+    baseline["inspection"] = inspected.name
     save(dest / "quality.json", baseline)
-    from closeups import export
-
     export(dest, inspected, inventory["items"])
     save(dest / "items.json", inventory)
     save(root / "results.json", summary)
-    for script in ("items.html", "walk-review.html", "tour.js"):
-        shutil.copy(STUDIO / script, dest)
     return {"token": token, "root": str(root)}
 
 
-def publish(study):
+def publish(study, *, require_verified=False):
+    from object_review import collect
+
     with tempfile.TemporaryDirectory(dir=OUT) as tmp:
         result = run(Path(tmp), SOURCE, study)
+        if not collect(Path(tmp)) and require_verified:
+            raise ValueError(
+                "Unresolved object or source reviews. Kept the previous walk."
+            )
         if DEST.exists():
             shutil.rmtree(DEST)
         shutil.move(tmp, DEST)
@@ -543,5 +541,6 @@ def publish(study):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--study", type=Path, default=OUT / "geometry-draft")
+    parser.add_argument("--require-verified", action="store_true")
     args = parser.parse_args()
-    publish(load_study(args.study)[0])
+    publish(load_study(args.study)[0], require_verified=args.require_verified)
