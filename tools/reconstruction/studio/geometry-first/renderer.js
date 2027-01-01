@@ -182,6 +182,10 @@ export class Viewer {
       single = mode === "independent";
     if (this.scene) {
       for (const o of this.scene.children) {
+        if (o.isReflector) {
+          o.geometry.dispose();
+          o.dispose();
+        }
         if (o.isInstancedMesh) {
           o.dispose();
           if (o.userData.clipped) o.geometry.dispose();
@@ -370,6 +374,26 @@ export class Viewer {
       });
       scene.add(mesh);
       if (mirror) reflecting.push(mesh);
+    }
+    // This doorway is visible only by reflection. Use a true plane mirror
+    // so the reflected perspective follows the observer in the walkthrough.
+    if (
+      view.photo === 11 &&
+      objects["p11.reflectedDoor"] &&
+      objects["bathB.mirror"]
+    ) {
+      const { Reflector } = await import("./Reflector.js");
+      const [, x, y, z, w, h, d, yaw, roll] = objects["bathB.mirror"];
+      const surface = new Reflector(new T.PlaneGeometry(w, h), {
+        textureWidth: 512,
+        textureHeight: 768,
+        color: 0x888888,
+        clipBias: 0.0001,
+      });
+      surface.position.set(x, y + h / 2, z);
+      surface.rotation.set(0, yaw * rad, roll * rad, "YZX");
+      surface.translateZ(d / 2 + 0.0002);
+      scene.add(surface);
     }
     const light = new T.HemisphereLight(
       0xffffff,

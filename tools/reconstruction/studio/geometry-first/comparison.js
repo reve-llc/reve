@@ -89,6 +89,9 @@ function trace() {
     fig.append(tag);
   }
 }
+function sharedKeys(key) {
+  return data.lock.bindings?.[view.photo]?.[key] ?? [key];
+}
 function inspect() {
   const m = mark(),
     s = dimension();
@@ -148,7 +151,9 @@ function inspect() {
           "<p><b>" +
           k +
           "</b><br>" +
-          describe(model[k]) +
+          sharedKeys(k)
+            .map((id) => (k === id ? "" : id + "<br>") + describe(model[id]))
+            .join("<br>") +
           "</p><details><summary>Independent estimate</summary><p>" +
           describe(view.objects[k]) +
           "</p></details>",
@@ -174,8 +179,10 @@ function inspect() {
     "<p>8 · Shared fit · " +
     num(m.reconciled?.iou) +
     "</p><p>9 · " +
-    (m.keys.map((k) => data.finishes[k][1] || "solid colour").join(", ") ||
-      "Unresolved") +
+    (m.keys
+      .flatMap(sharedKeys)
+      .map((k) => data.finishes[k][1] || "solid colour")
+      .join(", ") || "Unresolved") +
     "</p><p>10 · RGB error " +
     num(r?.color) +
     " · exposure ×" +
@@ -497,7 +504,7 @@ canvas.onpointerup = (e) => {
       e.offsetX / canvas.clientWidth,
       e.offsetY / canvas.clientHeight,
     );
-    const m = view.marks.find((m) => m.id === key);
+    const m = view.marks.find((m) => m.id && sharedKeys(m.id).includes(key));
     if (m) {
       $("#objects").value = m.number;
       inspect();

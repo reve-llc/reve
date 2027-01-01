@@ -112,6 +112,16 @@ def observations(i):
     owners = dict(assignments)
     if len(owners) != len(assignments) or objects.keys() != owners.keys():
         raise ValueError(f"Every piece needs exactly one stage in photo {i}")
+    for number, mirror in spec.get("reflections", {}).items():
+        if number not in spec["objects"] or objects.get(mirror, [None])[0] != "mirror":
+            raise ValueError(f"Invalid reflected observation in photo {i}")
+        mark = marks[number - 1]
+        if not mark["keys"] or any(
+            PHASES[owners[k]] < PHASES[owners[mirror]] or objects[k][0] == "glass"
+            for k in mark["keys"]
+        ):
+            raise ValueError("Reflected mark requires its mirror and an opaque target")
+        mark["reflected_by"] = mirror
     fixed = set(phases.get("fixed", []))
     if not fixed <= set(phases["shell"]):
         raise ValueError(
@@ -294,16 +304,28 @@ def masks_for(view, objects, camera):
     numbers = {k: j for j, k in enumerate(objects, 1)}
     glass = {k for k, v in objects.items() if v[0] == "glass"}
     # Transparent surfaces have their own visibility pass, without hiding fixtures.
-    glass_ids = None
+    panes = {}
+    reflections = {}
     for mark in view["marks"]:
         keys = mark["keys"] + [k for k in mark.get("include", []) if k in objects]
-        mask = visible(ids, [numbers[k] for k in keys])
+        projection = ids
+        if mirror := mark.get("reflected_by"):
+            from reflection_fit import reflected_ids
+
+            if mirror not in reflections:
+                reflections[mirror] = reflected_ids(camera, objects, ids, mirror)
+            projection = reflections[mirror]
+        mask = visible(projection, [numbers[k] for k in keys])
         if mark.get("component"):
             mask &= camera.component(mark["keys"][0], mark["component"])
-        if glass.intersection(keys):
-            if glass_ids is None:
-                glass_ids = camera.render(objects, glass=True)
-            mask |= visible(glass_ids, [numbers[k] for k in keys if k in glass])
+        # A shower screen and a window beyond it may both be visible.
+        # Test each marked pane against the opaque scene independently.
+        for k in glass.intersection(keys):
+            if k not in panes:
+                scene = {name: r for name, r in objects.items() if name not in glass}
+                scene[k] = objects[k]
+                panes[k] = camera.render(scene, glass=True) == len(scene)
+            mask |= panes[k]
         yield mask
 
 

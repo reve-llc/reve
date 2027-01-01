@@ -9,6 +9,7 @@ from urllib.parse import urlparse
 
 import cv2 as cv
 import numpy as np
+from assembly_fit import bound_view
 from construction import parts
 from geometry import OUT, PROP, WORK, read, save
 from metrics import appearance, family, iou, landmarks, photo, polygon
@@ -30,7 +31,7 @@ def finish(views, lock):
     descriptions = {}
     for i, v in views.items():
         image = cv.resize(photo(i), GRID[::-1])
-        for m in v["marks"]:
+        for m in bound_view(v, lock)["marks"]:
             if not m["outline"]:
                 continue
             sample = image[polygon(GRID, m["outline"])]
@@ -60,6 +61,17 @@ def finish(views, lock):
             "kitchen.rear",
         ):
             rgb = [219, 218, 212]
+        elif key == "entry.door":
+            rgb = [54, 58, 60]
+        elif key == "porch.trim":
+            rgb = [229, 228, 217]
+        elif key == "p11.reflectedDoor":
+            rgb = [114, 77, 56]
+        elif key == "bathC.counter":
+            rgb = [208, 172, 128]
+            file = "fine_grained_wood"
+        elif key == "bathC.greenCabinet":
+            rgb = [140, 158, 142]
         elif key == "bedroom.coverlet":
             rgb = [192, 189, 182]
             file = "rough_linen"
@@ -105,6 +117,10 @@ def finish(views, lock):
             file = "marble_01"
         color = np.clip(np.array(rgb) * (1.22 if file else 1.05), 18, 250).astype(int)
         result[key] = [int(color @ [65536, 256, 1]), file]
+    # Independent studies still address each member by its local name.
+    for local in lock.get("bindings", {}).values():
+        for alias, keys in local.items():
+            result.setdefault(alias, result[keys[0]])
     return result
 
 
@@ -126,6 +142,12 @@ def baseline_control():
 def prepare(folder, finishes):
     folder.mkdir(exist_ok=True, parents=True)
     shutil.copytree(STUDIO, folder, dirs_exist_ok=True)
+    three = Path("node_modules/three")
+    module = (three / "examples/jsm/objects/Reflector.js").read_text()
+    (folder / "Reflector.js").write_text(
+        module.replace("from 'three'", "from './three.module.js'")
+    )
+    shutil.copy(three / "LICENSE", folder / "three-license.txt")
     for file in ["three.module.js", "three.core.js"]:
         shutil.copy(Path("node_modules/three/build") / file, folder)
     for file in {
@@ -371,7 +393,8 @@ def assess(data, poses, folder):
             objects = v["objects"] if single else scene(lock, i)
             pose = v["pose"] if single else lock["cameras"][key]
             offset = [0] * 3 if single else lock["offsets"].get(key, [0] * 3)
-            masks = list(masks_for(v, objects, Camera(pose, GRID, original.shape)))
+            target = v if single else bound_view(v, lock)
+            masks = list(masks_for(target, objects, Camera(pose, GRID, original.shape)))
             image = cv.imread(str(folder / f"{mode}-{i}.webp"))
             v["scores"][mode] = compare(v, pose, offset, image, masks, mode)
             v["scores"][mode]["paired"] = paired_overlap(

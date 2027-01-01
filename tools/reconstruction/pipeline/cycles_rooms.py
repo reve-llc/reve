@@ -5,6 +5,34 @@ from mathutils import Vector
 
 
 def finish(key, kind, index, color, photo, surface, planks, oak):
+    if photo == 5:
+        if kind == "cagefan":
+            if index < 3:
+                return surface(0xF8F7F4, 0.35)
+            return surface(0x756F65 if index < 260 else 0x504E4B, 0.31, 0.53)
+        if kind == "lightbulb":
+            return surface(0xFCF9F5, 0.25, emit=0.26 if index == 3 else 0)
+        if kind == "stepladder":
+            if index == 11:
+                return surface(0xBA3442, 0.48)
+            if index in (1, 3, 10):
+                return surface(0x383443)
+            return surface(0xD0CFCA, 0.37, 0.61)
+        if kind == "basketstand":
+            return surface(0xDDDBDE if index < 4 or index % 3 == 2 else 0xACACAD, 0.39)
+        if kind == "dialpanel":
+            return surface(0x716F6E if index == 2 else 0xE8E6EA, 0.34)
+        if key.startswith("laundry.dial"):
+            return surface(0x44423F, 0.29, 0.24)
+        if key in ("laundry.leftwall", "laundry.leftgable", "laundry.rearwall"):
+            return surface(0xE7E0D8)
+        if "upper" in key or "lower" in key or kind == "kneebrace":
+            return surface(0xFBF5EC, 0.4)
+        if key in ("laundry.lid", "laundry.sink", "laundry.support"):
+            return surface(0xF9F7F4, 0.41)
+        if key == "laundry.pipe":
+            return surface(0xB3B4BD, 0.3, 0.59)
+
     def texture(asset, scale=1, rough=0.55, tint=None):
         mat = surface(
             0xFFFFFF,
@@ -156,7 +184,7 @@ LIGHTS = {
         ((12.78, 1.94, -10.2), (10.8, 1, -10.3), 0.73, 1.52, 176),
     ],
     3: [((12.78, 1.94, -10.2), (11, 1, -8), 0.73, 1.52, 190)],
-    5: [((21, 1.74, 1.7), (19.5, 1, -1.64), 2, 1.93, 86)],
+    5: [((21, 1.74, 1.7), (19.5, 1, -1.64), 2, 1.93, 148)],
     6: [
         ((29.9, 2.21, 0.24), (30.1, 0.69, -1.35), 1.4, 0.94, 79),
         ((30, 1.8, 1.5), (30, 1, -1.55), 1.1, 1.4, 150),
@@ -189,7 +217,7 @@ def illuminate(photo, scene, area):
     background.inputs["Strength"].default_value = {
         2: 1.5,
         3: 0.62,
-        5: 1.1,
+        5: 1.47,
         6: 2,
         7: 1.2,
         11: 0.83,

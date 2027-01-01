@@ -95,6 +95,24 @@ main {
   overflow: hidden;
   background: radial-gradient(#f4f1e6, #deded3);
 }
+#estimate {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: #fff7de;
+  border: 1px solid #dbc79b;
+  color: #664717;
+  font-size: 13px;
+  font-weight: 650;
+  pointer-events: none;
+}
+#pins button.inferred {
+  color: #664717;
+  background: #fff7de;
+  border: 1px dashed #987235;
+}
 canvas,
 #pins {
   width: 100%;

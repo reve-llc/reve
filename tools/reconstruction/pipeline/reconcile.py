@@ -103,20 +103,6 @@ def reconcile(views):
     ]:
         objects = {k: choose(rows) for k, rows in options.items()}
         objects["entry.gable"] = supported_cap(options, objects)
-        # The independent return crosses camera 13. Restore the mapped doorway.
-        objects["bedroom.rightReturn"] = [
-            "panel",
-            9.11,
-            0.11,
-            -6.92,
-            2.78,
-            3.24,
-            0.08,
-            0,
-            0,
-        ]
-        # The courtyard tree lies beyond the roof, outside the bedroom footprint.
-        objects["yard.tree"] = translated(objects["yard.tree"], [4.2, 0, -5.0])
         for k, rows in options.items():
             if len(rows) != 1:
                 continue
@@ -137,6 +123,8 @@ def reconcile(views):
             ("suite.basinNear", "suite.counter"),
             ("suite.basinFar", "suite.counter"),
             ("porch.mat", "entry.porch"),
+            ("bedroom.lampL", "bedroom.left"),
+            ("bedroom.lampR", "bedroom.right"),
         ]:
             top = objects[parent][2] + objects[parent][5]
             objects[child] = translated(objects[child], [0, top - objects[child][2], 0])
@@ -178,12 +166,18 @@ def reconcile(views):
     lock["checks"] = {
         str(i): {str(k): r for k, r in rows.items()} for i, rows in checks.items()
     }
-    lock["seal"] = digest([lock[k] for k in ("objects", "open", "cameras")])
+    lock["seal"] = lock_seal(lock)
     return lock
 
 
+def lock_seal(lock):
+    fields = ["objects", "open", "cameras"]
+    # Archived trials predate the per-camera member registry.
+    if "bindings" in lock:
+        fields.append("bindings")
+    return digest([lock[k] for k in fields])
+
+
 def verify(lock):
-    if lock.get("round") != 8 or lock.get("seal") != digest(
-        [lock[k] for k in ("objects", "open", "cameras")]
-    ):
+    if lock.get("round") != 8 or lock.get("seal") != lock_seal(lock):
         raise ValueError("Reconciled geometry must be locked before appearance tuning")

@@ -51,9 +51,24 @@ try {
       await page.click("#walk");
       await page.selectOption("#rooms", "6");
       const kitchen = await model.screenshot();
+      assert.equal(await page.textContent("#estimate"), "Estimated layout");
       await model.press("w");
       assert.notDeepEqual(await model.screenshot(), kitchen);
       await page.getByRole("button", { name: "Step right" }).click();
+      for (const [i, label] of [
+        [10, "Bedroom 2"],
+        [12, "Bedroom 3"],
+        [15, "Barbecue"],
+        [16, "Parking"],
+      ]) {
+        await page.selectOption("#rooms", String(i));
+        assert.equal(
+          await page.textContent("#estimate"),
+          label + " · Estimate",
+        );
+        assert.match(await page.textContent("#description"), /Estimated space/);
+        assert.equal(await page.locator("#photos a").count(), 0);
+      }
       await page.click("#reset");
       await page.click("#labels");
       assert.ok(await page.isHidden("#pins"));
@@ -76,6 +91,12 @@ try {
             }),
           ),
         );
+        if (i === 11) assert.deepEqual(sources, [11]);
+        if (i === 13) assert.deepEqual(sources, [6, 14]);
+        const selected = await page
+          .locator("#rooms option:checked")
+          .textContent();
+        assert.equal(selected.includes("Estimate"), sources.length === 0);
         for (const id of sources) linked.add(id);
         assert.ok(
           await page.evaluate(() => document.body.scrollWidth <= innerWidth),
@@ -99,7 +120,8 @@ try {
         await page.locator("#cross tr").count(),
         study.agreement.filter((r) => r.disputed).length,
       );
-      for (const variant of ["render", "joint", "render"]) {
+      for (const variant of ["render", "joint", "assembled", "render"]) {
+        const merged = variant === "assembled";
         await page.selectOption("#variant", variant);
         for (const id of [
           ...Object.keys(variant === "joint" ? study.joint.rooms : study.rooms),
@@ -108,25 +130,36 @@ try {
           await page.selectOption("#room", id);
           await page.waitForSelector('body[data-ready="' + id + '"]');
           const r = study.rooms[id];
-          assert.equal(await page.isVisible("#localCheck"), id === "10");
-          assert.equal(await page.isVisible("#localFit"), r.fit.length > 0);
-          if (id === "10")
+          assert.equal(
+            await page.isVisible("#localCheck"),
+            !merged && id === "10",
+          );
+          assert.equal(
+            await page.isVisible("#localFit"),
+            !merged && r.fit.length > 0,
+          );
+          if (!merged && id === "10")
             assert.equal(
               await page.locator("#localLosses li").count(),
               r.geometryCheck.losses.length,
             );
           const joint = study.joint.rooms[id];
-          const current = variant === "joint" ? joint : r;
-          assert.equal(await page.isVisible("#variant"), !!joint);
+          const current = merged
+            ? study.assembled[id]
+            : variant === "joint"
+              ? joint
+              : r;
+          assert.equal(
+            await page.isDisabled('#variant option[value="joint"]'),
+            !joint,
+          );
+          const image = variant + "-" + id + (merged ? ".webp" : ".png");
           if (joint)
             assert.equal(
               await page.locator("#losses li").count(),
               joint.losses.length,
             );
-          assert.equal(
-            await page.locator("#full").getAttribute("href"),
-            variant + "-" + id + ".png",
-          );
+          assert.equal(await page.locator("#full").getAttribute("href"), image);
           assert.ok(
             (await page.locator("#metrics").innerText()).includes(
               current.trial.mae.toFixed(2),
@@ -146,7 +179,7 @@ try {
                 : "after-" + id + ".webp";
             assert.equal(
               await page.locator("#base").getAttribute("src"),
-              mode === "old" ? previous : variant + "-" + id + ".png",
+              mode === "old" ? previous : image,
             );
             assert.equal(await page.isVisible("#divider"), mode === "split");
             for (const image of ["#base", "#over"]) {
@@ -1200,7 +1233,11 @@ try {
       }
       if (
         process.env.SHELL_ONLY ||
-        !existsSync("dist/geometry-first/comparison.json")
+        !existsSync(
+          process.env.DRAFT
+            ? "dist/geometry-draft/comparison.json"
+            : "dist/geometry-first/comparison.json",
+        )
       ) {
         await page.close();
         console.log("Checked stage preview", width, height);

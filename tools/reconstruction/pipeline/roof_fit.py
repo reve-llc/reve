@@ -87,6 +87,11 @@ def roof_fit(objects):
     start, end = sorted((wall[3], objects["view10.consolewall"][3]))
     updates["entry.beam"] = [*beam[:3], (start + end) / 2, end - start, *beam[5:]]
 
+    return updates | porch_fit(objects)
+
+
+def porch_fit(objects):
+    updates = {}
     # Keep the porch roof outside the entry. Preserve its outer eave.
     roof = objects["porch.frontroof"]
     slope = radians(roof[8])

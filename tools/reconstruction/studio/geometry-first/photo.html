@@ -189,6 +189,7 @@
     </div>
     <select id="variant" aria-label="Geometry">
       <option value="render">Independent fit</option>
+      <option value="assembled">Assembled model · Estimate</option>
       <option value="joint">Shared geometry · Trial</option>
     </select>
     <nav aria-label="Compare views">
@@ -295,7 +296,7 @@
   </p>
   <script type="module">
     const el = (id) => document.getElementById(id);
-    const { rooms, agreement, joint } = await (
+    const { rooms, agreement, joint, assembled } = await (
       await fetch("comparison.json")
     ).json();
     const disputes = agreement.filter((row) => row.disputed);
@@ -344,18 +345,23 @@
       const independent = rooms[i],
         trial = joint.rooms[i];
       el("tour").href = "tour.html?photo=" + i;
-      variant.hidden = el("sharedStudy").hidden = el("matches").hidden = !trial;
-      if (!trial) variant.value = "render";
+      variant.querySelector('[value="joint"]').disabled = !trial;
+      if (!trial && variant.value === "joint") variant.value = "render";
+      const merged = variant.value === "assembled";
+      el("sharedStudy").hidden = el("matches").hidden = merged || !trial;
       const shared = variant.value === "joint";
-      data = shared
-        ? {
-            ...independent,
-            control: independent.trial,
-            trial: trial.trial,
-            rows: trial.rows,
-          }
-        : independent;
-      const image = variant.value + "-" + i + ".png";
+      data = merged
+        ? { ...independent, ...assembled[i], fit: [], geometryCheck: null }
+        : shared
+          ? {
+              ...independent,
+              control: independent.trial,
+              trial: trial.trial,
+              rows: trial.rows,
+            }
+          : independent;
+      const image = variant.value + "-" + i + (merged ? ".webp" : ".png");
+      el("new").textContent = merged ? "Model" : "Cycles";
       const previous = shared ? "render-" + i + ".png" : "after-" + i + ".webp";
       el("old").textContent = shared ? "Independent" : "Previous";
       if (trial) {
@@ -409,13 +415,15 @@
         data.width + "/" + data.height;
       document.querySelector("figure").style.maxWidth =
         (data.width / data.height) * 77 + "vh";
-      el("notes").textContent = !trial
-        ? "The camera and objects come from the independent survey. This view has no shared furniture trial."
-        : i === 10
-          ? "The mirror and TV reflections, daylight through the terrace curtains and hidden furniture contacts remain estimates. The Living foreground was fitted separately. Its 15 reserved landmarks test the kitchen and dining pieces only."
-          : i === 4
-            ? "The wall above the side door and the entry transom are inferred."
-            : "The passage enclosure is inferred. The framed prints use photographed artwork.";
+      el("notes").textContent = merged
+        ? "This draft combines the camera studies. The roof and entrance still disagree between views. The separate walkable tour estimates how the rooms connect."
+        : !trial
+          ? "The camera and objects come from the independent survey. This view has no shared furniture trial."
+          : i === 10
+            ? "The mirror and TV reflections, daylight through the terrace curtains and hidden furniture contacts remain estimates. The Living foreground was fitted separately. Its 15 reserved landmarks test the kitchen and dining pieces only."
+            : i === 4
+              ? "The wall above the side door and the entry transom are inferred."
+              : "The passage enclosure is inferred. The framed prints use photographed artwork.";
       el("full").href = image;
       el("over").src = "1018-" + String(i).padStart(2, "0") + ".webp";
 
@@ -432,14 +440,23 @@
         slider.hidden = el("line").hidden = id !== "split";
         selectedMode = id;
         el("base").src = id === "old" ? previous : image;
+        el("base").alt =
+          id === "old"
+            ? "Earlier rendering"
+            : merged
+              ? "Assembled 3D estimate"
+              : "Room rendered with Cycles";
         if (id === "split") slide();
         else
           el("over").style.clipPath = id === "photo" ? "none" : "inset(100%)";
         el("caption").textContent = {
-          split:
-            "Drag to compare the photo on the left with Cycles on the right.",
+          split: merged
+            ? "Drag to compare the photo on the left with the assembled estimate on the right."
+            : "Drag to compare the photo on the left with Cycles on the right.",
           photo: "Source photograph",
-          new: "Cycles · " + data.samples + " samples",
+          new: merged
+            ? "Assembled model · Estimated geometry"
+            : "Cycles · " + data.samples + " samples",
           old: shared ? "Independent Cycles render" : "Previous 3D preview",
         }[id];
       }
@@ -478,9 +495,11 @@
             " to " +
             r.after.toFixed(2) +
             "."
-          : (shared
-              ? "Independent → Shared trial"
-              : "Previous preview → Independent") +
+          : (merged
+              ? "Previous preview → Assembled estimate"
+              : shared
+                ? "Independent → Shared trial"
+                : "Previous preview → Independent") +
             " · Full frame at " +
             data.width +
             " × " +

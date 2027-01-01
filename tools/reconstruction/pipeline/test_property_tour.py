@@ -25,8 +25,23 @@ class PropertyTour(TestCase):
     def test_walk_starts_share_one_connected_space(self):
         source = read(OUT / "geometry-draft/comparison.json")
         original = deepcopy(source["views"])
+        locked = deepcopy(source["lock"])
         site = layout(source)
         self.assertEqual(original, source["views"])
+        self.assertEqual(locked, source["lock"])
+        if "bindings" in locked:
+            items = site["objects"]
+            for key in (
+                "living.chair",
+                "dining.table",
+                "living.coffee",
+                "kitchen.island",
+            ):
+                self.assertEqual(items[key][:9], locked["objects"][key][:9])
+            self.assertNotIn("p11.reflectedDoor", items)
+            self.assertIn("p06.rainHead", items)
+            self.assertIn("bathC.basinNear", items)
+            self.assertNotIn("p06.basin", items)
         self.assertEqual(len(site["eyes"]), len(site["rooms"]))
         for i, keys in CHECKS.items():
             self.assertTrue(set(keys) <= source["views"][str(i)]["objects"].keys())

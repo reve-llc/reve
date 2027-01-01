@@ -33,6 +33,8 @@ def signature(v):
         "perspective",
         "construction",
         "object_agent",
+        "reflection_fit",
+        "laundry_fit",
         "geometry_stages",
         "shell_quality",
         "shell_connectivity",
@@ -262,7 +264,14 @@ def run(until=10, *, workers=0):
         return result
     dependencies = ["reconcile.py", "merge_trials.py", "geometry_quality.py"]
     dependencies.extend(sorted(p.name for p in Path("pipeline").glob("*_fit.py")))
-    version = digest([views, [Path("pipeline", p).read_text() for p in dependencies]])
+    dependencies.extend(sorted(p.name for p in Path("pipeline").glob("cycles_*.py")))
+    version = digest(
+        [
+            views,
+            [Path("pipeline", p).read_text() for p in dependencies],
+            (PROP / "architecture/office-hip.yaml").read_text(),
+        ]
+    )
     folder = CACHE / "shared" / version
     folder.mkdir(exist_ok=True, parents=True)
     lock = load(folder / "r8.json", version)

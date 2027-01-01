@@ -4,6 +4,7 @@ import hashlib
 import shutil
 from pathlib import Path
 
+from assembly_fit import bound_view
 from geometry import read, save
 from geometry_quality import failures, regressions
 from scene import digest
@@ -36,6 +37,7 @@ def unexpected_surfaces(view, lock):
     objects = scene(lock, view["photo"])
     camera = Camera(lock["cameras"][key], (300, 400), photo(view["photo"]).shape)
     ids = camera.render(objects)
+    view = bound_view(view, lock)
     known = {k for m in view["marks"] for k in m["keys"] + m.get("include", [])}
     band = ids[-15:]
     counts = np.bincount(band.ravel(), minlength=len(objects) + 1)
@@ -47,6 +49,26 @@ def unexpected_surfaces(view, lock):
         and row[0] not in ("rug", "roof", "panel", "beam")
         and "floor" not in k.lower()
     ]
+
+
+def review_jobs(marks):
+    """The source observations covered by a visual review token."""
+    return {
+        m["agent"]: {
+            field: m.get(field)
+            for field in (
+                "number",
+                "name",
+                "keys",
+                "assembly",
+                "component",
+                "reflected_by",
+                "include",
+                "outline",
+            )
+        }
+        for m in marks
+    }
 
 
 def review(data, folder, cache):
@@ -66,21 +88,7 @@ def review(data, folder, cache):
             f"{stage}-{key}.webp": fingerprint(folder / f"{stage}-{key}.webp")
             for stage in ("photo", "independent", "reconciled", "final")
         }
-        jobs = {
-            m["agent"]: {
-                field: m.get(field)
-                for field in (
-                    "number",
-                    "name",
-                    "keys",
-                    "assembly",
-                    "component",
-                    "include",
-                    "outline",
-                )
-            }
-            for m in marks
-        }
+        jobs = review_jobs(marks)
         token = digest([files, lock["seal"], jobs])
         directory = cache / "reviews" / token
         directory.mkdir(parents=True, exist_ok=True)
@@ -113,7 +121,7 @@ def review(data, folder, cache):
         issues = list(dict.fromkeys(issues + lock["regressions"].get(key, [])))
         v["review"]["regressions"] = issues
         summary["regressed"] += bool(issues or lock["regressions"].get(key))
-        for m in marks:
+        for m, shared in zip(marks, bound_view(v, lock)["marks"], strict=True):
             answer = answers.get("jobs", {}).get(m["agent"])
             result = verdict(answer)
             m["visual"] = result
@@ -132,7 +140,7 @@ def review(data, folder, cache):
                 flags.append(m["unresolved"])
             if result == "revise":
                 flags.append("Visual correction requested")
-            for k in m["keys"]:
+            for k in shared["keys"]:
                 flags.extend(lock["physical"].get(k, []))
             m["flags"] = flags
             if flags:
@@ -163,7 +171,7 @@ def previous_attempt(data, folder, path):
     for key, view in data["views"].items():
         pose = lock["cameras"][key]
         camera = Camera(pose, GRID, photo(int(key)).shape, archived["parts"])
-        masks = masks_for(view, scene(lock, int(key)), camera)
+        masks = masks_for(bound_view(view, lock), scene(lock, int(key)), camera)
         image = cv.imread(str(prior / f"final-{key}.webp"))
         view["scores"]["previous"] = compare(
             view, pose, lock["offsets"].get(key, [0] * 3), image, masks, "previous"

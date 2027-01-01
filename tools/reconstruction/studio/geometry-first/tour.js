@@ -1,4 +1,5 @@
 import * as T from "three";
+import { Reflector } from "./Reflector.js";
 import { OrbitControls } from "./OrbitControls.js";
 import { floorOcclusion } from "./renderer.js";
 import { primitives } from "./shapes.js";
@@ -6,6 +7,7 @@ import { primitives } from "./shapes.js";
 const el = (id) => document.getElementById(id);
 const deg = Math.PI / 180;
 const shapes = primitives(T);
+shapes.step = new T.CylinderGeometry(0.5, 0.5, 1, 48);
 const transform = (x, y, z, w, h, d, yaw, roll) =>
   new T.Matrix4().compose(
     new T.Vector3(x, y, z),
@@ -15,12 +17,13 @@ const transform = (x, y, z, w, h, d, yaw, roll) =>
     new T.Vector3(w, h, d),
   );
 
-function build(site, scene, textures) {
+function build(site, scene, textures, mirrors) {
   const batches = new Map();
   const floors = [],
     casters = [];
-  const doors = new T.Group();
-  scene.add(doors);
+  const entrance = new T.Group(),
+    service = new T.Group();
+  scene.add(entrance, service);
   const enclosed = new T.Group(),
     open = new T.Group();
   scene.add(enclosed, open);
@@ -30,7 +33,8 @@ function build(site, scene, textures) {
     const id = [group.id, shape, finish].join("/");
     if (!batches.has(id)) batches.set(id, { group, shape, finish, items: [] });
     batches.get(id).items.push([matrix, color]);
-    if (group === scene && finish === "matte") casters.push(matrix);
+    if (group === scene && !["glass", "water"].includes(finish))
+      casters.push(matrix);
   }
   function panel(name, x, y, z, w, h, d, yaw, roll, color, map, repeat, group) {
     const tex = textures[map].clone();
@@ -91,7 +95,13 @@ function build(site, scene, textures) {
         d,
         yaw,
         roll,
-        grass ? 0xb5ed8b : timber ? 0xfff6df : 0xfffcf2,
+        grass
+          ? 0xb5ed8b
+          : timber
+            ? 0xfff6df
+            : name === "service"
+              ? 0x77767b
+              : 0xfffcf2,
         grass ? "grass_ground" : timber ? "wood_floor" : "concrete_tiles",
         grass ? 4 : timber ? 2.8 : 3,
         scene,
@@ -117,6 +127,55 @@ function build(site, scene, textures) {
       continue;
     }
     const base = transform(x, y + h / 2, z, w, h, d, yaw, roll);
+    if (kind === "mirror") {
+      // The cutaway uses a tinted insert. Nearby mirrors reflect the actual
+      // room from the visitor's position during a walk.
+      const surface = new Reflector(new T.PlaneGeometry(w - 0.028, h - 0.028), {
+        color: 0x8c8b8b,
+        textureWidth: 288,
+        textureHeight: 384,
+        multisample: 0,
+        clipBias: 0.0001,
+      });
+      surface.position.set(x, y + h / 2, z);
+      surface.rotation.y = yaw * deg;
+      surface.translateZ(d / 2 + 0.001);
+      surface.visible = false;
+      mirrors.push(surface);
+      enclosed.add(surface);
+    }
+    if (kind === "glass" && name.endsWith("screen")) {
+      // Expose the thin edge of the shower glass against the pale tile.
+      for (const side of [-1, 1])
+        put(
+          "box",
+          base
+            .clone()
+            .multiply(transform(side * 0.5, 0, 0, 0.011, 1, 1.1, 0, 0)),
+          new T.Color(0x93aca7),
+        );
+    }
+    if (name === "bedroom.coverlet") {
+      put(
+        "cushion",
+        transform(x, y + h / 2, z, w * 1.065, h * 1.18, d * 1.04, yaw, roll),
+        new T.Color(0xcfcac0),
+        scene,
+        "linen",
+      );
+      continue;
+    }
+    if (site.prints[name]) {
+      const picture = new T.Mesh(
+        new T.PlaneGeometry(w * 0.97, h * 0.97),
+        new T.MeshStandardMaterial({ map: textures[name] }),
+      );
+      picture.position.set(x, y + h / 2, z);
+      picture.rotation.y = yaw * deg;
+      picture.translateZ(d / 2 + 0.001);
+      picture.receiveShadow = true;
+      enclosed.add(picture);
+    }
     if (kind === "bed") {
       const top = name === "bedroom.bed" ? 0.78 : 0.685;
       put(
@@ -155,8 +214,47 @@ function build(site, scene, textures) {
       if (kind === "plant")
         c.setHex(idx < 3 ? 0xad8261 : idx % 2 ? 0x42672f : 0x658638);
       if (kind === "bed") c.setHex(idx < 6 ? 0xbfa585 : 0xfffaf1);
-      if (kind === "mirror") c.setHex(0xa3b7ba);
+      if (kind === "mirror") c.setHex(0x756454);
       if (kind === "tv") c.setHex(0x252627);
+      if (kind === "stepladder" && idx === site.parts[kind].length - 1)
+        c.setHex(0xbd3c2e);
+      if (name === "entrance" && idx === 0) {
+        // The door is charcoal outside and light grey inside. Use the same
+        // hinge transform for the panel, inner faces and hardware.
+        put(
+          "box",
+          base
+            .clone()
+            .multiply(transform(0, 0, -0.51, 0.997, 0.998, 0.026, 0, 0)),
+          new T.Color(0xb6b6b3),
+          entrance,
+        );
+      }
+      if (name === "entrance" && idx > 0) {
+        put(
+          "box",
+          base
+            .clone()
+            .multiply(transform(u, t, -0.54, width, height, 0.04, a, b)),
+          new T.Color(0xd4d2cf),
+          entrance,
+        );
+      }
+      if (name === "pull") {
+        put(
+          shape,
+          transform(12.91, y + h / 2, z, w, h, d, yaw, roll),
+          new T.Color(0x292828),
+          entrance,
+        );
+        for (const level of [y + 0.09, y + h - 0.09])
+          put(
+            "box",
+            transform(x - 0.09, level, z, 0.18, 0.02, 0.02, 0, 0),
+            new T.Color(0x474746),
+            entrance,
+          );
+      }
       if (name.startsWith("pool.lip") || name.startsWith("pool.step"))
         c.setHex(0xf0e7d3);
       if (name === "pool.water") c.setHex(0x24acc2);
@@ -166,13 +264,35 @@ function build(site, scene, textures) {
         !name.includes("pillow")
       )
         c.setHex(0x4c494e);
-      const finish =
-        kind === "glass" ? "glass" : name === "pool.water" ? "water" : "matte";
+      let finish = "matte";
+      if (kind === "glass" || (kind === "basketstand" && idx >= 4))
+        finish = "glass";
+      else if (name === "pool.water") finish = "water";
+      else if (["sofa", "pillow", "rug", "curtain"].includes(kind))
+        finish = "linen";
+      else if (
+        ["table", "drawers", "shelf", "bed"].includes(kind) ||
+        name === "kitchen.top" ||
+        name === "threshold"
+      )
+        finish = "timber";
+      else if (
+        ["bathB.counter", "bathC.counter", "suite.counter"].includes(name)
+      )
+        finish = "stone";
+      else if (["tap", "oven", "hob"].includes(kind) || name === "pull")
+        finish = "metal";
       put(
-        shape,
+        name.startsWith("pool.step") && shape === "cylinder" ? "step" : shape,
         mat,
         c.multiplyScalar(tone),
-        kind === "door" || name === "pull" ? doors : section ? enclosed : scene,
+        name === "entrance" || name === "pull"
+          ? entrance
+          : kind === "door"
+            ? service
+            : section
+              ? enclosed
+              : scene,
         finish,
       );
     }
@@ -258,7 +378,29 @@ function build(site, scene, textures) {
       pixels.data.set([light, light, light + 10, 255], (y * 256 + x) * 4);
     }
   ctx.putImageData(pixels, 0, 0);
+  function grain(name, strength, repeat) {
+    const map = textures[name];
+    map.wrapS = map.wrapT = T.RepeatWrapping;
+    map.repeat.set(repeat, repeat);
+    map.colorSpace = T.NoColorSpace;
+    const material = new T.MeshStandardMaterial({ map, roughness: 0.77 });
+    // Keep the fitted object colour while adding local variation in luminance.
+    material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <map_fragment>",
+        "diffuseColor.rgb *= 1.0 + (dot(texture2D(map, vMapUv).rgb, vec3(.299, .587, .114)) - .65) * " +
+          strength.toFixed(2) +
+          ";",
+      );
+    };
+    material.customProgramCacheKey = () => name;
+    return material;
+  }
   const materials = {
+    timber: grain("fine_grained_wood", 0.9, 1.6),
+    linen: grain("rough_linen", 1.8, 3),
+    stone: grain("marble_01", 0.8, 1),
+    metal: new T.MeshStandardMaterial({ roughness: 0.32, metalness: 0.36 }),
     matte: new T.MeshStandardMaterial({ roughness: 0.76 }),
     glass: new T.MeshStandardMaterial({
       transparent: true,
@@ -281,12 +423,20 @@ function build(site, scene, textures) {
       mesh.setMatrixAt(i, m);
       mesh.setColorAt(i, c);
     });
-    mesh.castShadow = finish === "matte";
+    mesh.castShadow = !["glass", "water"].includes(finish);
     mesh.receiveShadow = true;
     group.add(mesh);
   }
   return (roof, walk) => {
-    doors.visible = roof && !walk;
+    service.visible = roof && !walk;
+    entrance.visible = roof;
+    // Rotate the panel and its handle about the same vertical line.
+    const [, x, , z, width] = site.objects.entrance;
+    const pivot = new T.Vector3(x, 0, z - width / 2);
+    entrance.rotation.y = walk ? Math.PI / 2 : 0;
+    entrance.position
+      .copy(pivot)
+      .sub(pivot.clone().applyQuaternion(entrance.quaternion));
     enclosed.visible = roof;
     open.visible = !roof;
   };
@@ -304,7 +454,7 @@ async function init() {
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   const scene = new T.Scene();
-  const bounce = new T.PointLight(0xfff5e8, 0, 8, 1.65);
+  const bounce = new T.PointLight(0xfff9f0, 0, 8, 1.65);
   scene.add(bounce);
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 180);
   const eye = new T.PerspectiveCamera(74, 1, 0.035, 95);
@@ -332,39 +482,83 @@ async function init() {
   sun.shadow.normalBias = 0.018;
   sun.shadow.bias = -0.00013;
   sun.shadow.radius = 3;
-  scene.add(sun, sun.target, new T.HemisphereLight(0xfffaff, 0xfce6d7, 1.65));
+  const sky = new T.HemisphereLight(0xfffaff, 0xfce6d7, 1.65);
+  const terrace = new T.DirectionalLight(0xe8f5ff, 0);
+  terrace.position.set(-7, 4, -2);
+  scene.add(sun, sun.target, sky, terrace);
   const site = await (await fetch("tour.json")).json();
   const textures = {};
   await Promise.all(
-    ["grass_ground", "wood_floor", "concrete_tiles", "grey_roof_tiles_02"].map(
-      async (name) => {
-        const map = await new T.TextureLoader().loadAsync(name + ".webp");
-        map.colorSpace = T.SRGBColorSpace;
-        map.anisotropy = 4;
-        textures[name] = map;
-      },
-    ),
+    [
+      "grass_ground",
+      "wood_floor",
+      "concrete_tiles",
+      "grey_roof_tiles_02",
+      "fine_grained_wood",
+      "rough_linen",
+      "marble_01",
+    ].map(async (name) => {
+      const map = await new T.TextureLoader().loadAsync(name + ".webp");
+      map.colorSpace = T.SRGBColorSpace;
+      map.anisotropy = 4;
+      textures[name] = map;
+    }),
   );
-  const roof = build(site, scene, textures);
+  await Promise.all(
+    Object.entries(site.prints).map(async ([name, file]) => {
+      const picture = await new T.TextureLoader().loadAsync(file);
+      picture.colorSpace = T.SRGBColorSpace;
+      textures[name] = picture;
+    }),
+  );
+  const mirrors = [];
+  const roof = build(site, scene, textures, mirrors);
   let mode = "cut",
     index = 0;
   const menu = el("rooms");
   const pins = [];
   const illustrated = (i) => i > 0 && !site.rooms[i][4].length;
   site.rooms.forEach(([name, x, z], i) => {
-    const label = name + (illustrated(i) ? " *" : "");
+    const label = name + (illustrated(i) ? " · Estimate" : "");
     menu.add(new Option(label, i));
     if (!i) return;
     const button = document.createElement("button");
     button.textContent = label;
+    button.classList.toggle("inferred", illustrated(i));
     button.onclick = () => focus(i);
     el("pins").append(button);
     pins.push({ button, point: new T.Vector3(x, 1, z), id: i });
   });
+  // Keep the estimate visible as people walk beyond the selected room.
+  function estimateLabel() {
+    if (mode === "roof") return "Estimated roof and grounds";
+    if (mode !== "walk")
+      return illustrated(index)
+        ? "Estimated room and contents"
+        : "Estimated layout";
+    const { x, z } = eye.position;
+    if (x >= 10.5 && x <= 15.5 && z >= -7 && z < -3.5)
+      return "Bedroom 2 · Estimate";
+    if (x >= 6 && x <= 10.25 && z >= 8.08 && z <= 12)
+      return "Bedroom 3 · Estimate";
+    if (x >= 13 && x <= 19.5 && z >= -0.3 && z <= 4.7)
+      return x < 15.2 || index === 2
+        ? "Estimated entrance layout"
+        : "Parking · Estimate";
+    if (x >= -2.85 && x <= 2 && z >= 5 && z <= 8) return "Barbecue · Estimate";
+    return "Estimated layout";
+  }
   function draw() {
+    const note = estimateLabel();
+    if (el("estimate").textContent !== note) el("estimate").textContent = note;
     if (mode === "walk") {
       bounce.position.copy(eye.position);
       bounce.position.y = 2.45;
+    }
+    for (const surface of mirrors) {
+      surface.visible =
+        mode === "walk" &&
+        surface.position.distanceToSquared(eye.position) < 14;
     }
     renderer.render(scene, mode === "walk" ? eye : camera);
     const bounds = [];
@@ -385,6 +579,7 @@ async function init() {
       button.hidden =
         x < w ||
         x > canvas.clientWidth - w ||
+        (y < 58 && x - w < el("estimate").offsetWidth + 20) ||
         y < 32 ||
         y > canvas.clientHeight - 60 ||
         bounds.some(
@@ -406,7 +601,7 @@ async function init() {
     eye.aspect = w / h;
     eye.fov = w < h ? 94 : 74;
     eye.updateProjectionMatrix();
-    const scale = 16 / Math.min(w, h - 52);
+    const scale = 16 / Math.max(1, Math.min(w, h - 52));
     Object.assign(camera, {
       left: -w * scale,
       right: w * scale,
@@ -423,7 +618,9 @@ async function init() {
     if (i && mode === "roof") mode = "cut";
     const walk = mode === "walk";
     roof(mode === "roof" || walk, walk);
-    bounce.intensity = walk ? 4.7 : 0;
+    bounce.intensity = walk ? 6.3 : 0;
+    sky.intensity = walk ? 1.24 : 1.65;
+    terrace.intensity = walk ? 1.25 : 0;
     control.enabled = !walk;
     scene.background = walk ? new T.Color(0xc6e1ef) : null;
     el("steps").hidden = !walk;
@@ -455,17 +652,22 @@ async function init() {
           ? 29
           : Math.max(
               span,
-              36 * Math.min(1, canvas.clientHeight / canvas.clientWidth),
+              Math.min(40, (36 * canvas.clientHeight) / canvas.clientWidth),
             ));
     camera.updateProjectionMatrix();
     control.update();
     el("description").textContent = !i
       ? "Drag to rotate. Pinch or scroll to zoom. Choose a label or use the room menu to explore."
       : illustrated(i)
-        ? "The listing mentions this space. Its location and furnishings are illustrative."
-        : "Compare the fixed camera study with the listing photo. The cutaway combines separate room models.";
+        ? "Estimate · No photo shows this space. Its position and contents are inferred."
+        : i === 13
+          ? "Photos 06 and 14 may show opposite ends of this bathroom. Their connection and the room’s location are estimates."
+          : i === 11
+            ? "Photo 11 shows the vanity and toilet. The rest of the room and its location are estimates."
+            : "Compare the camera study with the listing photo. The layout beyond the photo is estimated.";
     if (walk)
       el("description").textContent =
+        (illustrated(i) ? "Estimated space · " : "") +
         "Drag to look around. Move with WASD or the step buttons. Select another space to jump there.";
     if (walk) canvas.focus({ preventScroll: true });
     el("photos").replaceChildren();

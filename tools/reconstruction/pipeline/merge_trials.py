@@ -1,15 +1,28 @@
 """Evaluate shared corrections on all affected views before replacing the candidate."""
 
 import numpy as np
+from assembly_fit import bound_view, dining_fit, shared_shell, validate_inventory
+from bedroom_fit import bedroom_fit
+from bedroom_roof_fit import bedroom_roof_fit
+from ensuite_fit import register as register_suite
 from entry_fit import entry_candidates, hardware_fit
 from geometry_first import evaluate
 from geometry_quality import contact_fit, physical_errors, regressions
+from hall_fit import hall_fit
+from laundry_fit import placements
+from living_fit import fit_round
 from oven_fit import oven_candidates
-from roof_fit import return_fit, roof_fit
+from porch_fit import landing
+from porch_fit import porch_fit as register_porch
+from reconcile import translated
+from roof_fit import porch_fit, return_fit
+from shower_fit import shower_fit
 from sofa_fit import sofa_candidates
 from stool_fit import stool_candidates
-from suite_fit import suite_candidates
 from table_fit import table_candidates
+from terrace_fit import terrace_fit
+from vanity_fit import vanity_fit
+from window_fit import bath14
 
 PILOT = (4, 8, 7, 10)
 
@@ -17,7 +30,7 @@ PILOT = (4, 8, 7, 10)
 def test_views(lock, views, ids):
     results = {}
     for i in ids:
-        v = views[i]
+        v = bound_view(views[i], lock)
         world = lock["objects"] if i != 7 else lock["objects"] | lock["open"]
         rows = evaluate(v, world, lock["cameras"][str(i)])
         original = {m["number"] for m in v["marks"] if m["original"]}
@@ -46,11 +59,19 @@ def rank(rows):
 
 def compare_trials(views, lock):
     # A raw merge is a proposal. Never promote it just for scoring highest.
-    inventory = set(lock["objects"])
     log = []
     lock["objects"] = contact_fit(lock["objects"])
-    lock["objects"].update(roof_fit(lock["objects"]))
-    lock["objects"].update(return_fit(lock["objects"]))
+    shared_shell(views, lock)
+    bedroom_fit(views, lock)
+    bedroom_roof_fit(views, lock)
+    register_suite(lock, views)
+    terrace_fit(views, lock)
+    shower_fit(views, lock)
+    bath14(lock)
+    vanity_fit(views, lock)
+    validate_inventory(views, lock)
+    inventory = set(lock["objects"])
+    lock["objects"].update(porch_fit(lock["objects"]))
     # Align the boundary with the exterior face of the suite wall.
     wall = lock["objects"]["porch.boundarywall"]
     end = wall[1] + wall[4] / 2
@@ -63,30 +84,14 @@ def compare_trials(views, lock):
         *wall[5:],
     ]
     objects = lock["objects"]
-    # Keep mirrors in front of the wall independently of the cabinet hypothesis.
-    wall = objects["suite.eastwall"]
-    for key in ("suite.mirrorNear", "suite.mirrorFar"):
-        row = objects[key]
-        objects[key] = [row[0], wall[1] - (wall[4] + row[6]) / 2 - 0.003, *row[2:]]
     # The camera in 3 looks along the transparent shower screen. Its exposed
     # edge is a glass edge, not a solid full-height mullion across the vanity.
     objects["suite.screen.edge"] = ["glass", *objects["suite.screen.edge"][1:]]
-    # Adjacent wall runs have fixed endpoints. Independent span estimates
-    # can leave sunlight showing through a ceiling or an interior corner.
-    floor = objects["laundry.floor"]
-    rear = objects["laundry.rearwall"]
-    start = floor[1] - floor[4] / 2
-    post = objects["laundry.post"]
-    end = post[1] + post[4] / 2
-    objects["laundry.rearwall"] = [
-        rear[0],
-        (start + end) / 2,
-        rear[2],
-        rear[3],
-        end - start,
-        objects["laundry.ceiling"][2] - rear[2],
-        *rear[6:],
-    ]
+    # Keep the sloped ceiling and its rear wall fitted together. Register
+    # the fixtures using the same world translation as the room.
+    laundry = views[5]["objects"].copy()
+    placements(laundry)
+    objects.update({k: translated(r, lock["offsets"]["5"]) for k, r in laundry.items()})
     # Keep the storage rack clear of the closed door's inner face.
     rack = objects["entry.rack"]
     leaf = objects["entry.door"]
@@ -116,7 +121,6 @@ def compare_trials(views, lock):
         ("entry", entry_candidates),
         ("table", table_candidates),
         ("sectional", sofa_candidates),
-        ("vanity", suite_candidates),
     ]:
         best = rank(base)
         choice = None
@@ -168,11 +172,21 @@ def compare_trials(views, lock):
             record["selected"] = True
     if set(lock["objects"]) != inventory:
         raise ValueError("Merge changed the reviewed inventory")
+    # The living room and porch share the console. Fit the shelves and
+    # seating first, then use the entrance survey to fix the pivot and apron.
+    lock["objects"] = {key: row.copy() for key, row in lock["objects"].items()}
+    fit_round(lock["objects"])
+    lock["cameras"]["10"] = views[10]["pose"].copy()
+    register_porch(views, lock)
+    hall_fit(views, lock)
+    landing(views, lock)
+    dining_fit(lock)
+    validate_inventory(views, lock)
     lock["trials"] = log
     lock["physical"] = physical_errors(lock["objects"])
     return lock, {
         i: evaluate(
-            v,
+            bound_view(v, lock),
             lock["objects"] | (lock["open"] if i == 7 else {}),
             lock["cameras"][str(i)],
         )

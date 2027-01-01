@@ -9,6 +9,19 @@ from math import atan2, cos, degrees, hypot, radians, sin
 
 
 def parts(kind):
+    if kind in {
+        "cagefan",
+        "lightbulb",
+        "basketstand",
+        "stepladder",
+        "kneebrace",
+        "dialpanel",
+        "doublecounter",
+    }:
+        from laundry_fit import construction
+
+        return construction(kind)
+
     pieces = []
 
     def add(x, y, z, w, h, d, tone=1, *, shape="box", yaw=0, roll=0):

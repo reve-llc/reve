@@ -19,7 +19,12 @@ evidence: >-
   jamb in the image, but straight perspective cannot line up both its front and
   rear at this scale. The screen, rearward extent and roof pitch are uncertain.
   The high circular fitting could be a light above the mirror.
-  The continuous mirror, window and side-mounted WC suggest a separate bathroom.
+  The white tap, oak counter, glass edge and bowl also appear in photo 06.
+  Beyond the WC end, the pale green face shows repeated horizontal seams
+  near rows 465, 495 and 525 and a shadow below row 558. A wall-hung
+  three-drawer cabinet on the rear return is a working estimate. Its hidden
+  width, mounting and depth are uncertain. At Z=1.06 the lower edge lies
+  at Y=0.10 m, with seams approximately 0.20 m apart.
 objects:
   1: [group, bathC.tileW, bathC.tileE, bathC.tileBase, bathC.tileHead]
   2: [group, bathC.window, bathC.sill, bathC.pane]
@@ -72,7 +77,7 @@ objects:
   49: [bathC.lotion, cylinder, 50.84, 0.80, -0.372, 0.081, 0.226, 0.081, 0]
   50: [bathC.jar, cylinder, 50.948, 0.80, -0.369, 0.085, 0.093, 0.085, 0]
   51: [bathC.arm, beam, 51.033, 2.343, 0.394, 0.254, 0.025, 0.025, 0]
-  52: [unresolved, "The narrow green strip may be a drawer or towel beyond the partition. No visible support."]
+  52: [bathC.greenCabinet, drawers, 48.09, 0.095, 1.35, 0.54, 0.627, 0.58, 180]
   53: [shell.bathCRear, panel, 49.88, 0.88, 1.665, 0.77, 1.665, 0.05, 180]
 extras:
   24: [West tile strip, [253, 49, 315, 49, 308, 99, 281, 112, 273, 152, 246, 152]]
@@ -103,7 +108,7 @@ extras:
   49: [Second bottle, [8, 154, 25, 182]]
   50: [Printed jar, [0, 168, 9, 186]]
   51: [Shower mount, [7, 0, 33, 7]]
-  52: [Turquoise surface beyond partition, [393, 146, 400, 146, 400, 173, 385, 173]]
+  52: [Estimated drawer fronts beyond partition, [393, 146, 400, 146, 400, 173, 385, 173]]
   53: [Flush rear window infill, [176, 48, 252, 50, 245, 133, 176, 133]]
 parents:
   bathC.blind: bathC.window
@@ -173,6 +178,6 @@ stages:
   shell: [bathC.floor, bathC.tileW, bathC.tileE, bathC.tileBase, bathC.tileHead, bathC.rearWall, bathC.eastWall, bathC.westWall, bathC.ceiling, bathC.beamE, bathC.beamW, bathC.cistern, bathC.plinth, shell.bathCRear]
   fixed: [bathC.floor, bathC.tileW, bathC.tileE, bathC.tileBase, bathC.tileHead, bathC.rearWall, bathC.eastWall, bathC.westWall, bathC.ceiling, bathC.beamE, bathC.beamW, bathC.cistern, bathC.plinth, shell.bathCRear]
   openings: [bathC.screen, bathC.rail, bathC.window, bathC.pane, bathC.sill]
-  furniture: [bathC.vanity, bathC.counter, bathC.toilet, bathC.cubbies, bathC.cap]
+  furniture: [bathC.vanity, bathC.counter, bathC.toilet, bathC.cubbies, bathC.cap, bathC.greenCabinet]
   details: [bathC.blind, bathC.mirror, bathC.basinNear, bathC.basinFar, bathC.tapNear, bathC.tapFar, bathC.showerHead, bathC.flush, bathC.plant, bathC.bin, bathC.switch, bathC.diffuser, bathC.reed1, bathC.reed2, bathC.reed3, bathC.perfume, bathC.bottle, bathC.spray, bathC.soap, bathC.lotion, bathC.jar, bathC.arm]
   shell_landmarks: []

@@ -53,6 +53,20 @@ class Review(unittest.TestCase):
         )
         self.assertTrue(glass[90, 120] and fixture[90, 120])
 
+    def test_shower_glass_transmits_the_window_behind_it(self):
+        scene = {
+            "screen": ["glass", 0, 0, -2, 2, 2, 0.01, 0, 0],
+            "tap": ["box", 0, 0.9, -3, 0.2, 0.2, 0.1, 0, 0],
+            "pane": ["glass", 0, 0, -4, 2, 2, 0.01, 0, 0],
+        }
+        camera = Camera(initial([0, 1, 0, 0, 1, -1, 90]), (180, 240), (960, 1280))
+        screen, tap, pane = masks_for(
+            {"marks": [{"keys": [key]} for key in scene]}, scene, camera
+        )
+        self.assertTrue(screen[90, 120] and tap[90, 120])
+        self.assertFalse(pane[90, 120])
+        self.assertTrue(screen[90, 132] and pane[90, 132])
+
     def test_support_and_knee_clearance(self):
         scene = {
             "kitchen.island": ["box", 0, 0, 1, 2, 0.9, 1, 0, 0],

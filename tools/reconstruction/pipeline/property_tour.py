@@ -4,7 +4,7 @@ import shutil
 from pathlib import Path
 
 from cycles_living import fit_living
-from geometry import OUT, save
+from geometry import OUT, WORK, save
 from geometry_studio import STUDIO
 from object_quality import load_study
 
@@ -23,9 +23,9 @@ ROOMS = [
     ("Main bedroom", 8.2, -9.2, 6.3, [12, 13]),
     ("En suite", 11.8, -9.24, 5.8, [2, 3]),
     ("Bedroom 2", 13, -5.25, 6.5, []),
-    ("Bathroom 2", 14.28, -1.88, 4.6, [6, 11]),
+    ("Bathroom 2", 14.28, -1.88, 4.6, [11]),
     ("Bedroom 3", 8.1, 10.05, 5.9, []),
-    ("Bathroom 3", 11.65, 10.05, 5.1, [14]),
+    ("Bathroom 3", 11.65, 10.05, 5.1, [6, 14]),
     ("Laundry", 15.05, 6.5, 5.7, [5]),
     ("Barbecue", 0.2, 6.6, 6.8, []),
     ("Parking & gate", 16.6, 1.9, 7.3, []),
@@ -43,20 +43,28 @@ def layout(data):
         pieces[name] = [kind, x, y, z, w, h, d, yaw, roll, color, layer]
 
     def place(i, prefixes, offset=(0, 0, 0), exclude=()):
-        rows = {k: list(r) for k, r in views[str(i)]["objects"].items()}
-        if i == 10:
+        # The bathroom in 06 faces the opposite end of 14. Both are in
+        # the same survey frame after registration. The overall placement
+        # of this room on the site remains an estimate.
+        merged = "bindings" in data["lock"]
+        source = data["lock"] if merged else views[str(i)]
+        rows = {k: list(r) for k, r in source["objects"].items()}
+        if merged and i in (5, 9):
+            offset = tuple(
+                t - u for t, u in zip(offset, source["offsets"][str(i)], strict=True)
+            )
+        if i == 10 and not merged:
             fit_living(rows)
         for k, (kind, x, y, z, w, h, d, yaw, roll, *_) in rows.items():
             if not k.startswith(prefixes) or k.startswith(exclude) or k in pieces:
                 continue
-            if kind in ("roof", "gable", "beam", "fan"):
+            if kind in ("roof", "gable", "beam", "fan") and k != "p06.arm":
                 continue
             dx, dy, dz = offset
             color = data["finishes"][k][0]
             add(k, kind, x + dx, y + dy, z + dz, w, h, d, color, yaw, roll)
 
-    # Furniture and fixtures keep their survey orientation. The shower and
-    # vanity in 06 and 11 disagree, so use only the shower end of 06.
+    # Furniture and fixtures keep their survey orientation.
     place(
         1,
         (
@@ -75,6 +83,12 @@ def layout(data):
             "yard.paving",
         ),
     )
+    # Photo 01 crops the outer end of the curved steps. Extend their
+    # visible arc toward the pool while keeping it clear of the hedge.
+    for index, right in enumerate((-1.21, -1.48, -1.75), 1):
+        step = pieces[f"pool.step{index}"]
+        left = -3.94 + 0.08 * (index - 1)
+        step[1], step[4] = (left + right) / 2, right - left
     place(
         10,
         ("living.", "entry.console", "entry.mirror", "view10.vase", "view10.photo"),
@@ -119,6 +133,13 @@ def layout(data):
             "bedroom.lamp",
             "bedroom.bed",
             "bedroom.pillows",
+            "bedroom.rail",
+            "bedroom.footboard",
+            "bedroom.frontLeft",
+            "bedroom.coverlet",
+            "p13.smallpot",
+            "p13.diffuser",
+            "p13.cabinet",
             "bedroom.centrePillow",
             "bedroom.accent",
             "bedroom.plant",
@@ -135,8 +156,39 @@ def layout(data):
             "bedroom.rightTrim",
         ),
     )
+    # Pull the drapes to the jambs to keep the slider openings walkable.
+    for z in [1.84, 3.2, 5.41, 7.43]:
+        add(
+            f"drape.{z}",
+            "curtain",
+            6.166,
+            0.11,
+            z,
+            0.34,
+            2.79,
+            0.14,
+            0xF6F4EA,
+            90,
+            layer="window",
+        )
+    for i, z in enumerate([4.85, 4.32, 3.79], 1):
+        name = f"dining.print{i}"
+        _, _, y, _, w, h, depth, *_ = views["8"]["objects"][name]
+        add(
+            name,
+            "panel",
+            6.07 + depth / 2,
+            y,
+            z,
+            w,
+            h,
+            depth,
+            0x332F2B,
+            90,
+            layer="window",
+        )
     place(12, "bedroom.cubby")
-    place(12, ("bedroom.foliage", "bedroom.roundMat"), (-0.67, 0, 0))
+    place(12, ("bedroom.foliage", "bedroom.roundMat", "bedroom.woven"))
     place(
         3,
         (
@@ -172,33 +224,50 @@ def layout(data):
     place(
         11,
         ("bathB.", "p11."),
-        (-15.72, 0.096, -1.89),
+        (-15.84, 0.096, -1.9),
         (
             "bathB.floor",
             "bathB.window",
+            "p11.reflectedDoor",
             "p11.marblewall",
             "p11.reveal",
             "p11.header",
             "p11.blind",
+            "p11.hem",
             "p11.switch",
         ),
     )
-    place(
-        6,
-        (
-            "p06.screen",
-            "p06.hose",
-            "p06.rainHead",
-            "p06.mixer",
-            "p06.handset",
-            "p06.arm",
-        ),
-        (-15.72, 0.096, -1.89),
+    shower = (
+        "p06.hose",
+        "p06.rainHead",
+        "p06.mixer",
+        "p06.handset",
+        "p06.arm",
+        "p06.valve",
+        "p06.pump",
+        "p06.drain",
+        "p06.shelf",
+        "p06.endPanel",
+        "p06.divider",
+        "p06.basket",
+        "p06.towel",
+        "p06.handTowel",
     )
+    # Older comparisons store a local frame for 06.
+    bath = (-38.034, 0.11, 10.06)
+    delta = data["lock"].get("offsets", {}).get("6")
+    if delta is None:
+        place(
+            6,
+            shower[:6],
+            tuple(t + u for t, u in zip(bath, (20.034, -0.014, -0.18), strict=True)),
+        )
+    else:
+        place(6, shower, bath)
     place(
         14,
         "bathC.",
-        (-38.28, 0.11, 10.06),
+        bath,
         (
             "bathC.floor",
             "bathC.tile",
@@ -211,10 +280,14 @@ def layout(data):
             "bathC.blind",
         ),
     )
+    # In the compact tour, fit the cabinet to the estimated partition and
+    # rest it on the tiled floor. The camera study keeps the surveyed frame.
+    if "bathC.greenCabinet" in pieces:
+        pieces["bathC.greenCabinet"][1:3] = [10.6, 0.112]
     place(
         5,
         "laundry.",
-        (-4.9, 0.11, 6.56),
+        (-4.98, 0.11, 6.57),
         (
             "laundry.floor",
             "laundry.leftwall",
@@ -222,21 +295,72 @@ def layout(data):
             "laundry.sinkwall",
             "laundry.baseboard",
             "laundry.bulb",
-            "laundry.bracket",
-            "laundry.leftupper",
-            "laundry.leftlower",
-            "laundry.rightupper",
-            "laundry.rightlower",
+            "laundry.jamb",
         ),
     )
     place(
         9,
         ("porch.whiteplant", "porch.darkplant", "porch.planter"),
-        (-25.18, 0.055, 1.48),
+        (-25.18, 0.055, 1.37),
     )
 
     place(9, "porch.mat", (-25.18, 0.055, 0.6))
-    pieces["entry.plant2"][2] = pieces["entry.plant3"][2] = 0.11
+    # The laundry ceiling in the tour follows the utility wing pitch.
+    fan = pieces["laundry.fan"]
+    tip = fan[2] + fan[5]
+    ceiling = 2.95 + (fan[1] - 13) * 0.364
+    add(
+        "laundry.rod",
+        "cylinder",
+        fan[1],
+        tip,
+        fan[3],
+        0.025,
+        ceiling - tip,
+        0.025,
+        0xEEEEEB,
+        layer="window",
+    )
+    pieces["bathB.leftwall"][10] = "wall"
+    # A continuous threshold for the tour. The two surveyed views disagree
+    # on its depth. Keep the console top at its surveyed lamp contact.
+    add("threshold", "box", 12.46, 0.11, 1.425, 1.06, 0.11, 1.81, 0xA67951)
+    for number in (1, 2, 3):
+        pieces[f"entry.plant{number}"][2] = 0.22
+    console = pieces["entry.console"]
+    console[0], console[9] = "drawers", 0xFAF7F0
+    console[2] += 0.18
+    console[5] -= 0.18
+    for dx in (-0.65, 0.65):
+        for dz in (-0.25, 0.25):
+            add(
+                f"console.leg.{dx}.{dz}",
+                "box",
+                console[1] + dx,
+                0.11,
+                console[3] + dz,
+                0.04,
+                0.18,
+                0.04,
+                0x48433D,
+            )
+    for j in range(4):
+        control = pieces["laundry.controls"]
+        add(
+            f"washer.dial{j}",
+            "cylinder",
+            control[1] + (j - 1.5) * 0.129,
+            control[2] + 0.061,
+            control[3] + 0.033,
+            0.044,
+            0.03,
+            0.044,
+            0xEDEEF2,
+            90,
+            65,
+        )
+    pieces["laundry.washer"][9] = 0xF4F5FB
+    pieces["laundry.lid"][9] = 0xBFC0C2
     pieces["office.musicpole"][5] = 0.702
 
     # Build the connected envelope independently of the per-photo wall cuts.
@@ -348,14 +472,58 @@ def layout(data):
             90,
             layer="window",
         )
+    # The leaf sits inside the jambs. The tour rotates the same leaf around
+    # the hinge when entering Walk. The porch dimensions are approximate.
+    for side, z in enumerate([0.56, 2.29]):
+        add(
+            f"jamb.{side}",
+            "panel",
+            13,
+            0.11,
+            z,
+            0.08,
+            2.5,
+            0.18,
+            0x34373A,
+            90,
+            layer="window",
+        )
+    add(
+        "door.head",
+        "panel",
+        13,
+        2.53,
+        1.425,
+        1.65,
+        0.08,
+        0.18,
+        0x34373A,
+        90,
+        layer="window",
+    )
+    add(
+        "door.top", "panel", 13, 2.61, 1.425, 1.81, 0.34, 0.14, wall, 90, layer="window"
+    )
+    add(
+        "porch.light",
+        "box",
+        13.13,
+        2.23,
+        0.05,
+        0.14,
+        0.24,
+        0.17,
+        0x282729,
+        layer="window",
+    )
     add(
         "entrance",
         "door",
         13,
         0.11,
         1.425,
-        1.81,
-        2.84,
+        1.65,
+        2.42,
         0.08,
         0x34373A,
         90,
@@ -459,6 +627,22 @@ def layout(data):
                 "roof",
             )
 
+    # Close the interior bedroom partitions under the estimated roof.
+    for z in (-7, 8.08):
+        for side in (-1, 1):
+            add(
+                f"partition.top.{z}.{side}",
+                "gable",
+                9.5 + 1.75 * side,
+                2.95,
+                z,
+                3.5,
+                1.27,
+                0.14,
+                wall,
+                0 if side == 1 else 180,
+                layer="window",
+            )
     for i in range(29):
         for sign in [-1, 1]:
             add(
@@ -600,30 +784,39 @@ def layout(data):
     # Eye positions are chosen for this combined model. They are independent
     # of the calibrated cameras used for the comparison renders.
     eyes = [
-        (-2.6, 4.64),
-        (-2.6, 4.64),
-        (17.2, 3.5),
+        (-2.6, 4.55),
+        (-2.6, 4.55),
+        (16.52, 3.24),
         (9.85, 2.32),
         (7, -2.78),
         (8.35, 6.6),
         (8.63, 2.38),
         (8.14, -2.85),
-        (7.36, -7.48),
+        (8.02, -7.56),
         (10.94, -7.68),
         (10.99, -4.18),
         (13.73, -3.07),
         (8.45, 8.58),
         (10.63, 8.78),
-        (16.42, 7.76),
-        (0.9, 4.2),
-        (13.93, 3.68),
+        (16.1, 7.22),
+        (1.69, 5.18),
+        (15.72, 3.68),
     ]
     return {"objects": pieces, "parts": data["parts"], "rooms": ROOMS, "eyes": eyes}
 
 
 def export(data, dest=DEST):
     dest.mkdir(exist_ok=True, parents=True)
-    save(dest / "tour.json", layout(data))
+    site = layout(data)
+    # Only the rectified artwork is copied. The room surfaces stay procedural.
+    site["prints"] = {}
+    for image in sorted(
+        (WORK / "geometry-first/photo-match/8").glob("dining.print*.png")
+    ):
+        if image.stem in site["objects"]:
+            shutil.copy(image, dest)
+            site["prints"][image.stem] = image.name
+    save(dest / "tour.json", site)
     for i in range(1, 15):
         shutil.copy(OUT / f"photos/1018-{i:02}.webp", dest)
     for file in ["tour.html", "tour.css", "tour.js", "shapes.js", "renderer.js"]:
@@ -632,9 +825,13 @@ def export(data, dest=DEST):
     for file in ["three.module.js", "three.core.js"]:
         shutil.copy(three / "build" / file, dest)
     shutil.copy(three / "examples/jsm/controls/OrbitControls.js", dest)
+    shutil.copy(three / "examples/jsm/objects/Reflector.js", dest)
     shutil.copy(three / "LICENSE", dest / "three-license.txt")
     for file in [
         "wood_floor.webp",
+        "fine_grained_wood.webp",
+        "rough_linen.webp",
+        "marble_01.webp",
         "concrete_tiles.webp",
         "grass_ground.webp",
         "grey_roof_tiles_02.webp",

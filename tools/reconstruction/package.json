@@ -12,6 +12,7 @@
     "geometry-first": ".venv/bin/python pipeline/cli.py geometry-first",
     "enhance:objects": ".venv/bin/python pipeline/object_quality.py",
     "review:assignments": ".venv/bin/python pipeline/shell_assignments.py",
+    "review:assembled": ".venv/bin/python pipeline/assembled_review.py",
     "review:shell": ".venv/bin/python pipeline/shell_trial.py",
     "reconcile:shell": ".venv/bin/python pipeline/shell_reconcile.py",
     "test:geometry-first": ".venv/bin/python -m unittest discover -s pipeline && node pipeline/geometry_browser.mjs",

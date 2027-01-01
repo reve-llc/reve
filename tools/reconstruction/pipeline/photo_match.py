@@ -10,7 +10,7 @@ from pathlib import Path
 import cv2 as cv
 import numpy as np
 from cycles_living import fit_living
-from geometry import OUT, WORK, save
+from geometry import OUT, WORK, read, save
 from geometry_studio import STUDIO
 from material_recipes import textures
 from metrics import appearance, photo, polygon
@@ -361,6 +361,26 @@ def capture_pair(data, views, python, samples):
     return report
 
 
+def assembled(data, i):
+    """Compare the sealed draft to the fixed independent WebGL preview."""
+    view = data["views"][str(i)]
+    token = view["review"]["token"]
+    queue = read(WORK / "geometry-first/reviews" / token / "queue.json")
+    draft = OUT / "geometry-draft" / f"final-{i}.webp"
+    baseline = CONTROL / f"after-{i}.webp"
+    if queue["token"] != token or fingerprint(draft) != queue["files"][draft.name]:
+        raise ValueError(f"Stale assembled render for photo {i}")
+    target = photo(i)
+    preview, final = cv.imread(str(baseline)), cv.imread(str(draft))
+    return {
+        "trial": compare(target, final),
+        "rows": regions(view["marks"], target, preview, final),
+        "seal": data["lock"]["seal"],
+        "token": token,
+        "hash": queue["files"][draft.name],
+    }
+
+
 def run(python, samples):
     data, _ = load_study(OUT / "geometry-draft")
     results = [capture(data, python, samples, i) for i in sorted(CHECKS)]
@@ -369,11 +389,16 @@ def run(python, samples):
         "rooms": {str(v["photo"]): report for v, report in results},
         "agreement": agreement(views[4], views[8]),
         "joint": capture_pair(data, views, python, samples),
+        "assembled": {str(i): assembled(data, i) for i in CHECKS},
     }
     save(ROOT / "comparison.json", summary)
     DEST.mkdir(parents=True, exist_ok=True)
     for i in CHECKS:
         shutil.copy(CONTROL / f"after-{i}.webp", DEST)
+        merged = DEST / f"assembled-{i}.webp"
+        shutil.copy(OUT / f"geometry-draft/final-{i}.webp", merged)
+        if fingerprint(merged) != summary["assembled"][str(i)]["hash"]:
+            raise ValueError(f"Render changed during export for photo {i}")
         shutil.copy(ROOT / str(i) / "render.png", DEST / f"render-{i}.png")
         if i in SHARED_VIEWS:
             shutil.copy(ROOT / "joint" / str(i) / "render.png", DEST / f"joint-{i}.png")
