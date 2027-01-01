@@ -56,6 +56,7 @@ Start with the checkpoint packet. Keep the coordinator responsible for transitio
 | Compare alternative shell builders | [Shell experiments](experiments.md) |
 | Advance a layer or carry an unresolved issue forward | [Review and deferral rules](layers.md) |
 | Fit materials or lighting | [Finishes and path tracing](finishes.md) |
+| Improve and inspect the live walkthrough | [Per-object realism and lighting](realism.md) |
 | Inspect the assembled draft | [Visual review and retries](review.md) |
 
 ## Run and verify
@@ -65,3 +66,5 @@ Run `npm run geometry-first`. Use `-- --rounds 7` for independent reviews or `--
 Require all fourteen independent reviews before reconciliation. Evaluate the shared model across every camera, including the open door in 7 and closed door in 9. Revisit conflicting identities and unsupported attachments at the source. Keep uncertain connections explicit. Never edit a sealed scene in place. Use round 9 for finishes and round 10 for lighting and verification.
 
 Run `npm run test:geometry-first`. Check the paired depth score, worst photos, transparent surfaces, incomplete objects and registration assumptions. Inspect both browser sizes and enter the walkthrough from each camera. For a complete comparison publish only `dist/geometry-first/` using show-to-human. Keep private preview URLs out of Git and pull requests.
+
+For a walkable result, continue through the [connected property realism checks](realism.md) after the camera comparison. Run `npm run realism` and `npm run test:realism`. Keep the walkthrough and source comparison in separate exports.

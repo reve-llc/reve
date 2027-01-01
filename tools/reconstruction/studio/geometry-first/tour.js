@@ -427,13 +427,13 @@ function build(site, scene, textures, mirrors) {
     mesh.receiveShadow = true;
     group.add(mesh);
   }
-  return (roof, walk) => {
+  return (roof, walk, openDoor = walk) => {
     service.visible = roof && !walk;
     entrance.visible = roof;
     // Rotate the panel and its handle about the same vertical line.
     const [, x, , z, width] = site.objects.entrance;
     const pivot = new T.Vector3(x, 0, z - width / 2);
-    entrance.rotation.y = walk ? Math.PI / 2 : 0;
+    entrance.rotation.y = openDoor ? Math.PI / 2 : 0;
     entrance.position
       .copy(pivot)
       .sub(pivot.clone().applyQuaternion(entrance.quaternion));
@@ -512,7 +512,25 @@ async function init() {
     }),
   );
   const mirrors = [];
-  const roof = build(site, scene, textures, mirrors);
+  const query = new URLSearchParams(location.search);
+  const variant = query.get("variant") || "lit";
+  const enhanced = site.realism && variant !== "base";
+  const roof = enhanced
+    ? await (
+        await import("./daylight.js")
+      ).detailed({
+        renderer,
+        scene,
+        site,
+        textures,
+        mirrors,
+        sun,
+        sky,
+        terrace,
+        bounce,
+        variant,
+      })
+    : build(site, scene, textures, mirrors);
   let mode = "cut",
     index = 0;
   const menu = el("rooms");
@@ -548,10 +566,17 @@ async function init() {
     if (x >= -2.85 && x <= 2 && z >= 5 && z <= 8) return "Barbecue · Estimate";
     return "Estimated layout";
   }
+  let doorOpen;
   function draw() {
     const note = estimateLabel();
     if (el("estimate").textContent !== note) el("estimate").textContent = note;
     if (mode === "walk") {
+      const nearby = eye.position.x < 14.95;
+      if (site.realism && nearby !== doorOpen) {
+        doorOpen = nearby;
+        roof(true, true, doorOpen);
+        renderer.shadowMap.needsUpdate = true;
+      }
       bounce.position.copy(eye.position);
       bounce.position.y = 2.45;
     }
@@ -617,12 +642,13 @@ async function init() {
     const [, x, z, span, photos] = site.rooms[i];
     if (i && mode === "roof") mode = "cut";
     const walk = mode === "walk";
-    roof(mode === "roof" || walk, walk);
     bounce.intensity = walk ? 6.3 : 0;
     sky.intensity = walk ? 1.24 : 1.65;
     terrace.intensity = walk ? 1.25 : 0;
     control.enabled = !walk;
     scene.background = walk ? new T.Color(0xc6e1ef) : null;
+    doorOpen = undefined;
+    roof(mode === "roof" || walk, walk);
     el("steps").hidden = !walk;
     el("minus").hidden = el("plus").hidden = walk;
     if (walk) {
@@ -678,7 +704,8 @@ async function init() {
       const a = document.createElement("a"),
         im = new Image();
       const code = String(n).padStart(2, "0");
-      a.href = "index.html?photo=" + n;
+      a.href =
+        (site.realism ? "walk-review.html?photo=" : "index.html?photo=") + n;
       im.src = "1018-" + code + ".webp";
       im.alt = "";
       a.append(im, "Compare photo " + code + " ↗");
@@ -786,7 +813,7 @@ async function init() {
       else if (e.key === "ArrowDown") step("s");
       else return;
       e.preventDefault();
-      draw();
+      if (key === "arrowleft" || key === "arrowright") draw();
       return;
     }
     if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key))
@@ -798,13 +825,23 @@ async function init() {
   };
   resize();
   new ResizeObserver(resize).observe(canvas);
-  const photo = Number(new URLSearchParams(location.search).get("photo"));
+  if (location.pathname.endsWith("/walk.html") || query.has("walk"))
+    mode = "walk";
+  const photo = Number(query.get("photo") || (mode === "walk" ? 10 : 0));
   focus(
     Math.max(
       0,
       site.rooms.findIndex((r) => r[4].includes(photo)),
     ),
   );
+  // Start from a survey position while keeping the walk controls' responsive
+  // field of view. The comparison captures retain the native camera crop.
+  const start = site.realism?.eyes?.[photo];
+  if (mode === "walk" && start) {
+    eye.position.fromArray(start);
+    eye.rotation.set(start[4], -start[3], 0, "YXZ");
+    draw();
+  }
   el("loading").hidden = true;
   document.body.dataset.ready = "true";
 }

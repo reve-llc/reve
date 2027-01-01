@@ -212,7 +212,10 @@ function draw() {
   const finding = plan.corrections?.[id]?.[key];
   el("correction").hidden = !finding;
   el("reason").textContent = finding || "";
-  el("compare").href = "index.html?variant=assembled&photo=" + id;
+  el("compare").href =
+    (plan.realism
+      ? "walk-review.html?photo="
+      : "index.html?variant=assembled&photo=") + id;
   const info = el("placement");
   info.replaceChildren();
   const line = (value) => {

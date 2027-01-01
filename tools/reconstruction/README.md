@@ -198,6 +198,14 @@ In the 32-sample run, the mean structural similarity across all 14 independent f
 
 The default render uses 32 samples. Use `npm run photo:match -- --samples 8` for a draft or pass `--python PATH` to select another Blender environment. Each scene, attempt log, render and measurements stay in `.work/geometry-first/photo-match/<photo>/`. The viewer in `dist/geometry-photo/` includes the measurements, image fingerprints and unresolved issues from earlier layers.
 
+### Detailed walk and camera checks
+
+After `npm run photo:match`, run `npm run realism` followed by `npm run test:realism`. The default uses the Blender Python environment above. Pass `-- --python PATH` to use another bpy installation or `-- --no-cycles` to omit the path-traced stills and lighting trial. The draft stays separate from reviewed geometry. Use `-- --study dist/geometry-first --require-verified` to require an approved source.
+
+Serve `dist/geometry-realism/` and open **walk.html** to start inside the living room. Drag to look around. Use WASD or the on-screen arrows to move. The room selector jumps to another space. The 2D plan and photo links use the same site registration. **walk-review.html** compares each listing photo with both browser renders and the optional path-traced still. The original listing images appear in the comparison and reference links. Only the framed art uses measured photo crops as surface textures.
+
+The [realism workflow](skills/geometry-first/realism.md) describes the geometry freeze, detail recipes, material checks, depth-tested object review and lighting trials. Find the latest run in `.work/geometry-first/realism/latest.json`. Repeating the command reuses matching bake and image checkpoints. Each review packet contains one camera and at most six observations. Treat the imagery as an interpretation of the property, including both unseen bedrooms and estimated connections.
+
 ### Revisions and assumptions
 
 The command `.venv/bin/python pipeline/cli.py geometry-first --rounds N` stops at a **total** of N rounds. The default is ten. Repeating the command reuses matching checkpoints and regenerates the inspection export. Independent revisions and six-object wave checkpoints live under `.work/geometry-first/NN/<input digest>/`. The shared directory contains the round 8 lock, round 9 finishes and round 10 scores. The old optimizer's resume command and checkpoint are separate.

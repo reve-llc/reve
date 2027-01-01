@@ -804,6 +804,15 @@ def layout(data, plan=None):
         (15.72, 3.68),
     ]
     pieces = site_plan.apply(plan, pieces)
+    # The foliage grows inside the basket, even when its site position differs
+    # from the detached survey. Keep the stem base just inside the rim.
+    if "suite.foliage" in pieces:
+        basket = pieces["suite.basket"]
+        pieces["suite.foliage"][1:4] = [
+            basket[1],
+            basket[2] + basket[5] * 0.8,
+            basket[3],
+        ]
     return {
         "plan": plan["revision"],
         "studyRevision": plan["studyRevision"],
