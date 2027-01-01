@@ -37,6 +37,62 @@ try {
           path: "dist/geometry-photo" + new URL(route.request().url()).pathname,
         }),
       );
+      assert.equal(Object.keys(study.rooms).length, 14);
+      assert.deepEqual(Object.keys(study.joint.rooms), ["4", "8", "10"]);
+      await page.goto("http://pair.localhost/tour.html");
+      await page.waitForSelector('body[data-ready="true"]');
+      const model = page.locator("canvas");
+      const overview = await model.screenshot();
+      await page.click("#plan");
+      assert.notDeepEqual(await model.screenshot(), overview);
+      await page.click("#roof");
+      assert.equal(await page.getAttribute("#roof", "aria-pressed"), "true");
+      assert.notDeepEqual(await model.screenshot(), overview);
+      await page.click("#walk");
+      await page.selectOption("#rooms", "6");
+      const kitchen = await model.screenshot();
+      await model.press("w");
+      assert.notDeepEqual(await model.screenshot(), kitchen);
+      await page.getByRole("button", { name: "Step right" }).click();
+      await page.click("#reset");
+      await page.click("#labels");
+      assert.ok(await page.isHidden("#pins"));
+      await page.click("#labels");
+      await page.locator("#pins button:visible").first().click();
+      assert.notEqual(await page.inputValue("#rooms"), "0");
+      const linked = new Set();
+      const count = await page.locator("#rooms option").count();
+      assert.equal(count, 17);
+      for (let i = 1; i < count; i++) {
+        await page.selectOption("#rooms", String(i));
+        const photos = page.locator("#photos img");
+        const sources = await photos.evaluateAll(async (imgs) =>
+          Promise.all(
+            imgs.map(async (img) => {
+              await img.decode();
+              return Number(
+                new URL(img.parentElement.href).searchParams.get("photo"),
+              );
+            }),
+          ),
+        );
+        for (const id of sources) linked.add(id);
+        assert.ok(
+          await page.evaluate(() => document.body.scrollWidth <= innerWidth),
+        );
+      }
+      assert.equal(linked.size, 14);
+      await page.click("#next");
+      assert.equal(await page.inputValue("#rooms"), "0");
+      await page.click("#plus");
+      assert.notDeepEqual(await model.screenshot(), overview);
+      await page.click("#minus");
+      await page.selectOption("#rooms", "8");
+      await page.locator("#photos a").last().click();
+      await page.waitForSelector('body[data-ready="13"]');
+      await page.click("#tour");
+      await page.waitForSelector('body[data-ready="true"]');
+      assert.equal(await page.inputValue("#rooms"), "8");
       await page.goto("http://pair.localhost/index.html");
       await page.waitForSelector('body[data-ready="4"]');
       assert.equal(
@@ -45,12 +101,15 @@ try {
       );
       for (const variant of ["render", "joint", "render"]) {
         await page.selectOption("#variant", variant);
-        for (const id of ["4", "8", "10", "4"]) {
+        for (const id of [
+          ...Object.keys(variant === "joint" ? study.joint.rooms : study.rooms),
+          "4",
+        ]) {
           await page.selectOption("#room", id);
           await page.waitForSelector('body[data-ready="' + id + '"]');
           const r = study.rooms[id];
           assert.equal(await page.isVisible("#localCheck"), id === "10");
-          assert.equal(await page.isVisible("#localFit"), id !== "10");
+          assert.equal(await page.isVisible("#localFit"), r.fit.length > 0);
           if (id === "10")
             assert.equal(
               await page.locator("#localLosses li").count(),
@@ -58,10 +117,12 @@ try {
             );
           const joint = study.joint.rooms[id];
           const current = variant === "joint" ? joint : r;
-          assert.equal(
-            await page.locator("#losses li").count(),
-            joint.losses.length,
-          );
+          assert.equal(await page.isVisible("#variant"), !!joint);
+          if (joint)
+            assert.equal(
+              await page.locator("#losses li").count(),
+              joint.losses.length,
+            );
           assert.equal(
             await page.locator("#full").getAttribute("href"),
             variant + "-" + id + ".png",
@@ -118,6 +179,12 @@ try {
         }
       }
       assert.deepEqual(errors, []);
+    }
+    if (process.env.PHOTO_ONLY) {
+      assert.ok(await page.isVisible("#room"));
+      await page.close();
+      console.log("Checked photo study and tour", width, height);
+      continue;
     }
     if (
       !process.env.SHELL_ONLY &&

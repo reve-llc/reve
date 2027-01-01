@@ -55,7 +55,7 @@ async function texture(file) {
 // Bake a floor-space ambient occlusion estimate from the actual construction
 // pieces. Legs contribute narrow contacts while tabletops cast broader shade.
 // Box top UVs correspond to local X and -Z. CanvasTexture flips V on upload.
-function floorOcclusion(floor, casters) {
+export function floorOcclusion(floor, casters) {
   const [, x, y, z, w, h, d, yaw] = floor;
   const ppm = Math.min(130, 1536 / Math.max(w, d));
   const surface = document.createElement("canvas");

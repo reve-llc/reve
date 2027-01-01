@@ -55,7 +55,16 @@ def mesh_for(name, vertices, mat, shape="box", bevel=0):
     floor = name in ("main.floor", "kitchen.passage.floor")
     art = name.startswith("dining.print")
     steel = name in ("kitchen.fridge.upper", "kitchen.fridge.lower")
-    if floor or art or steel:
+    textured = mat.get("mapping")
+    if textured:
+        # World coordinates keep tiles continuous across adjoining wall panels.
+        uv = mesh.uv_layers.new()
+        for face in mesh.polygons:
+            axis = max(range(3), key=lambda i: abs(face.normal[i]))
+            for j in face.loop_indices:
+                x, y, z = mesh.vertices[mesh.loops[j].vertex_index].co
+                uv.data[j].uv = ((z, y), (x, z), (x, y))[axis]
+    elif floor or art or steel:
         uv = mesh.uv_layers.new()
         for loop in mesh.loops:
             x, y, z = mesh.vertices[loop.vertex_index].co
@@ -198,6 +207,10 @@ print_maps = {}
 
 
 def look(key, kind, index, color, tone, photo):
+    if photo not in (4, 8, 10):
+        from cycles_rooms import finish
+
+        return finish(key, kind, index, color, photo, surface, planks, oak)
     if key in ("main.floor", "kitchen.passage.floor"):
         return surface(
             0xFFFFFF,
@@ -715,7 +728,7 @@ def build(data):
                     surface(0x718337),
                     "sphere",
                 )
-        if kind == "curtain":
+        if kind == "curtain" and v["photo"] in (4, 8, 10):
             curtain(k, r, v["photo"])
             continue
         if k == "kitchen.espresso":
@@ -932,6 +945,22 @@ def build(data):
             if kind == "plant" and idx < 3:
                 width *= 1.52
                 depth *= 1.52
+            if kind == "tree" and idx > 0:
+                from cycles_rooms import canopy
+
+                canopy(k, r, mesh_for, surface)
+                break
+            if kind == "bed" and idx >= 6:
+                # The headboard defines the surveyed height. The top of the
+                # duvet follows the underside of the pillows in each view.
+                top = (v["objects"]["bedroom.pillows"][2] - y) / h - 0.5
+                bottom = -0.15
+                t, height = (
+                    ((top + bottom - 0.08) / 2, top - bottom - 0.08)
+                    if idx == 6
+                    else (top - 0.04, 0.08)
+                )
+                shape = "cushion"
             tr = base @ matrix(u, t, s, width, height, depth, a, b)
             verts = [tr @ Vector(vec) for vec in data["primitives"][shape]]
             radius = (
@@ -1008,6 +1037,8 @@ def build(data):
                             b,
                         )
                         verts = [tr @ Vector(vec) for vec in data["primitives"][shape]]
+            if kind in ("bed", "sofa", "toilet") and v["photo"] not in (4, 8, 10):
+                radius = min(0.04, min(w * width, h * height, d * depth) * 0.24)
             mesh_for(k, verts, mat, shape, radius)
 
 
@@ -1065,7 +1096,7 @@ def main():
     ap.add_argument("--exposure", type=float, default=-1)
     args = ap.parse_args()
     data = json.loads(args.input.read_text())
-    if data["view"]["photo"] not in (4, 8, 10) or args.samples < 1:
+    if data["view"]["photo"] not in range(1, 15) or args.samples < 1:
         raise ValueError("Unsupported room or sample count")
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
@@ -1107,8 +1138,12 @@ def main():
         area("Office", (7.0, 1.78, -6.76), (7, 1.45, -4.45), 0.74, 1.34, 100)
     elif data["view"]["photo"] == 10:
         lighting_living()
-    else:
+    elif data["view"]["photo"] == 8:
         lighting_kitchen()
+    else:
+        from cycles_rooms import illuminate
+
+        illuminate(data["view"]["photo"], scene, area)
     scene.render.filepath = str(args.output.absolute())
     bpy.ops.render.render(write_still=True)
 

@@ -19,6 +19,7 @@ from object_quality import load_study
 from perspective import project, rotation
 from photo_bundle import audit, fit_pair
 from photo_fit import fit_assemblies
+from property_tour import export as export_tour
 from roof_joints import frame
 from scipy.spatial.distance import cdist
 from solid import primitives
@@ -29,7 +30,61 @@ ROOT = WORK / "geometry-first/photo-match"
 DEST = OUT / "geometry-photo"
 
 
+SHARED_VIEWS = (4, 8, 10)
 CHECKS = {
+    1: (
+        "pool.water",
+        "terrace.midSlider",
+        "terrace.table",
+        "yard.window",
+        "terrace.pier",
+    ),
+    2: (
+        "suite.shower.head",
+        "suite.toilet",
+        "suite.window",
+        "suite.cistern",
+        "suite.shower.screen",
+    ),
+    3: (
+        "suite.basinNear",
+        "suite.tapFar",
+        "suite.mirrorNear",
+        "suite.ladder",
+        "suite.door",
+    ),
+    5: (
+        "laundry.washer",
+        "laundry.ladder",
+        "laundry.sink",
+        "laundry.fan",
+        "laundry.rack",
+    ),
+    6: ("p06.tiles", "p06.rainHead", "p06.screen", "p06.basin", "p06.mirror"),
+    7: ("entry.bench", "entry.door", "entry.chest", "living.sofa", "office.shelves"),
+    9: ("entry.door", "porch.mat", "porch.neartrim", "porch.fartrim", "porch.sconce"),
+    11: ("bathB.toilet", "bathB.mirror", "bathB.basin", "p11.blind", "p11.mat"),
+    12: (
+        "bedroom.bed",
+        "bedroom.left",
+        "bedroom.right",
+        "bedroom.cubby",
+        "bedroom.fan",
+    ),
+    13: (
+        "bedroom.bed",
+        "bedroom.window",
+        "bedroom.right",
+        "bedroom.left",
+        "bedroom.fan",
+    ),
+    14: (
+        "bathC.basinNear",
+        "bathC.basinFar",
+        "bathC.toilet",
+        "bathC.window",
+        "bathC.mirror",
+    ),
     4: (
         "entry.benchwall",
         "office.window",
@@ -211,7 +266,11 @@ def capture(data, python, samples, i):
         raise ValueError("Mismatched object study")
     control = cv.imread(str(before))
     original = compare(target, control)
-    if i == 10:
+    if i not in SHARED_VIEWS:
+        # These views carry their independent geometry and cameras through unchanged.
+        view, records, check = source, [], None
+        save(root / "attempts.json", records)
+    elif i == 10:
         view, records = deepcopy(source), []
         fit_living(view["objects"])
         changes = {
@@ -244,7 +303,7 @@ def capture(data, python, samples, i):
         *sorted(Path("pipeline").glob("cycles_*.py")),
         Path("pipeline/photo_fit.py"),
         Path("properties/1018/architecture/photo-fit.yaml"),
-        Path("engine/assets/wood_floor.webp"),
+        *sorted(Path("engine/assets").glob("*.webp")),
         *sorted(p for p in root.glob("*.png") if p != frame),
     ]
     report = {
@@ -304,8 +363,8 @@ def capture_pair(data, views, python, samples):
 
 def run(python, samples):
     data, _ = load_study(OUT / "geometry-draft")
-    results = [capture(data, python, samples, i) for i in CHECKS]
-    views = {v["photo"]: v for v, _ in results}
+    results = [capture(data, python, samples, i) for i in sorted(CHECKS)]
+    views = {v["photo"]: v for v, _ in results if v["photo"] in SHARED_VIEWS}
     summary = {
         "rooms": {str(v["photo"]): report for v, report in results},
         "agreement": agreement(views[4], views[8]),
@@ -314,12 +373,13 @@ def run(python, samples):
     save(ROOT / "comparison.json", summary)
     DEST.mkdir(parents=True, exist_ok=True)
     for i in CHECKS:
-        for src in (OUT / f"photos/1018-{i:02}.webp", CONTROL / f"after-{i}.webp"):
-            shutil.copy(src, DEST / src.name)
+        shutil.copy(CONTROL / f"after-{i}.webp", DEST)
         shutil.copy(ROOT / str(i) / "render.png", DEST / f"render-{i}.png")
-        shutil.copy(ROOT / "joint" / str(i) / "render.png", DEST / f"joint-{i}.png")
+        if i in SHARED_VIEWS:
+            shutil.copy(ROOT / "joint" / str(i) / "render.png", DEST / f"joint-{i}.png")
     shutil.copy(STUDIO / "photo.html", DEST / "index.html")
     save(DEST / "comparison.json", summary)
+    export_tour(data)
 
 
 if __name__ == "__main__":
