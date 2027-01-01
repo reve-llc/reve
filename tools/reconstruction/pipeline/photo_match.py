@@ -3,11 +3,13 @@
 import argparse
 import shutil
 import subprocess
+from copy import deepcopy
 from itertools import product
 from pathlib import Path
 
 import cv2 as cv
 import numpy as np
+from cycles_living import fit_living
 from geometry import OUT, WORK, save
 from geometry_studio import STUDIO
 from material_recipes import textures
@@ -15,7 +17,7 @@ from metrics import appearance, photo, polygon
 from object_quality import DEST as CONTROL
 from object_quality import load_study
 from perspective import project, rotation
-from photo_bundle import fit_pair
+from photo_bundle import audit, fit_pair
 from photo_fit import fit_assemblies
 from roof_joints import frame
 from scipy.spatial.distance import cdist
@@ -35,6 +37,7 @@ CHECKS = {
         "kitchen.oven",
         "dining.south",
     ),
+    10: ("living.sofa", "living.chair", "living.fan", "kitchen.fan", "dining.table"),
     8: ("kitchen.pier", "kitchen.fridge", "kitchen.fan", "dining.north", "dining.wall"),
 }
 
@@ -208,8 +211,27 @@ def capture(data, python, samples, i):
         raise ValueError("Mismatched object study")
     control = cv.imread(str(before))
     original = compare(target, control)
-    view, records = fit_assemblies(source)
-    save(root / "attempts.json", records)
+    if i == 10:
+        view, records = deepcopy(source), []
+        fit_living(view["objects"])
+        changes = {
+            k: r for k, r in view["objects"].items() if source["objects"].get(k) != r
+        }
+        allowed = {
+            m["id"]
+            for m in source["marks"]
+            if m.get("id") and m["phase"] in ("details", "furniture")
+        }
+        if changes.keys() - allowed:
+            raise ValueError("Living furniture fit changed an earlier layer")
+        check = audit(source, view, {})
+        if check["physical"]:
+            raise ValueError(check["physical"])
+        save(root / "attempts.json", {"estimated": changes, **check})
+    else:
+        view, records = fit_assemblies(source)
+        save(root / "attempts.json", records)
+        check = None
     frame = root / "render.png"
     image = render(data, view, target, root, python, samples)
     trial = compare(target, image)
@@ -219,7 +241,7 @@ def capture(data, python, samples, i):
         before,
         reference,
         frame,
-        Path("pipeline/cycles_render.py"),
+        *sorted(Path("pipeline").glob("cycles_*.py")),
         Path("pipeline/photo_fit.py"),
         Path("properties/1018/architecture/photo-fit.yaml"),
         Path("engine/assets/wood_floor.webp"),
@@ -235,6 +257,7 @@ def capture(data, python, samples, i):
         "trial": trial,
         "rows": rows,
         "fit": records,
+        "geometryCheck": check,
         "deferred": source["deferred"],
         "hashes": {p.name: fingerprint(p) for p in files},
     }
@@ -282,13 +305,11 @@ def capture_pair(data, views, python, samples):
 def run(python, samples):
     data, _ = load_study(OUT / "geometry-draft")
     results = [capture(data, python, samples, i) for i in CHECKS]
-    first, second = (view for view, _ in results)
+    views = {v["photo"]: v for v, _ in results}
     summary = {
         "rooms": {str(v["photo"]): report for v, report in results},
-        "agreement": agreement(first, second),
-        "joint": capture_pair(
-            data, {v["photo"]: v for v, _ in results}, python, samples
-        ),
+        "agreement": agreement(views[4], views[8]),
+        "joint": capture_pair(data, views, python, samples),
     }
     save(ROOT / "comparison.json", summary)
     DEST.mkdir(parents=True, exist_ok=True)

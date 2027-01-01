@@ -278,15 +278,6 @@ def look(key, kind, index, color, tone, photo):
         )
     if key.startswith("kitchen.fridge"):
         return surface(0x938984, 0.24, 0.58)
-    if key == "dining.south" and tone >= 0.3:
-        return surface(0x858585)
-    if kind in ("meshchair", "meshstool"):
-        return surface(
-            0x222127 if tone < 0.3 else (0x696664 if kind == "meshstool" else 0x626062),
-            0.54,
-            0.15,
-        )
-
     if key in ("kitchen.espresso", "kitchen.mixer", "kitchen.kettle"):
         return surface(0x45433F, 0.23, 0.62)
     if key == "dining.table":
@@ -374,7 +365,7 @@ def curtain(name, row, photo):
             0.85,
             emit=(3.2 if name.endswith("north") else 0.015)
             if photo == 4
-            else (0.065 if front else 6.5),
+            else (0.0 if photo == 10 else (0.065 if front else 6.5)),
         ),
         "cloth",
     )
@@ -424,7 +415,28 @@ def build(data):
         box("Voile", 5.982, 1.314, -1.23, 0.012, 2.41, 5.86, 0xFDF9F3)
         box("Voile", 5.982, 1.314, 2.69, 0.012, 2.41, 1.96, 0xFDF9F3)
         box("Voile", 5.982, 1.314, 6.53, 0.012, 2.41, 2.58, 0xFDF9F3)
-    if v["photo"] == 8:
+    if v["photo"] == 10:
+        box("Voile", 5.984, 1.31, -1.29, 0.012, 2.40, 2.58, 0xFFFFFF)
+        box("Voile", 5.984, 1.31, 2.34, 0.012, 2.40, 1.12, 0xFFFFFF)
+        box("Door leaf", 12.995, 1.34, 1.314, 0.06, 2.26, 1.90, 0x3C3936)
+        for j in range(8):
+            box(
+                "Door pane",
+                12.958,
+                0.42 + j * 0.258,
+                1.314,
+                0.012,
+                0.119,
+                1.46,
+                0xC6C7C6,
+            )
+        box("Door stile", 12.902, 1.34, 1.21, 0.1, 2.28, 0.096, 0x292727)
+        box("Wall plate", 10.423, 1.80, -0.24, 0.021, 0.23, 0.19, 0xAAA399)
+        box("Skirting", 10.416, 0.167, -0.212, 0.034, 0.115, 0.76, 0xAEA194)
+        box("Side casing", 10.447, 1.24, -1.155, 0.04, 2.26, 0.95, 0xF0E9E6)
+        box("Passage return", 8.29, 1.8, 9.88, 1, 3.38, 0.06, 0xDFCDB8)
+        box("Wall light", 10.415, 2.289, -0.25, 0.05, 0.12, 0.08, 0x7E7266)
+    if v["photo"] in (8, 10):
         box("Voile", 5.984, 1.32, 6.51, 0.016, 2.44, 2.58, 0xFBF8F4)
         box("Passage soffit", 8.29, 3.45, 9.03, 1.24, 0.05, 1.9, 0xEFE9DD)
         box("Passage header", 8.26, 3.50, 8.08, 0.88, 0.15, 0.12, 0xEBE6E0)
@@ -441,16 +453,33 @@ def build(data):
         box("Door jamb", 7.91, 1.25, 8.25, 0.04, 2.28, 0.08, 0xAF8445)
         box("Floor trim", 8.29, 0.16, 9.85, 1.05, 0.10, 0.02, 0xCBBAA8)
 
-        box("Countertop", 11.35, 1.01, 7.64, 3.21, 0.04, 0.75, 0xC2A78E)
-        if not joint:
+        if v["photo"] == 8:
+            box("Countertop", 11.35, 1.01, 7.64, 3.21, 0.04, 0.75, 0xC2A78E)
+        if not joint and v["photo"] == 8:
             box("Worktop", 12.49, 1.014, 6.67, 0.71, 0.04, 1.17, 0xC2A78E)
         box("Backsplash", 11.35, 1.11, 7.99, 3.21, 0.16, 0.04, 0xC2A78E)
 
         box("Skirting", 6.91, 0.165, 8.005, 1.82, 0.11, 0.03, 0xFCFCFC)
         box("Trim", 10.625, 0.165, 3.292, 0.196, 0.11, 0.169, 0xFFFFFF)
+    detailed = set()
+    if v["photo"] == 10:
+        from cycles_living import ASSEMBLIES, botanical
+
+        botanical(v, data, box, mesh_for, surface, matrix)
+        detailed.update(("living.orchid", "living.orchidstand", "living.chest"))
+        for _, builder, keys in ASSEMBLIES:
+            builder(v, data, box, mesh_for, surface, matrix)
+            detailed.update(keys)
     for k, r in v["objects"].items():
+        if k in detailed:
+            continue
         kind, x, y, z, w, h, d, yaw, roll = r[:9]
         base = matrix(x, y + h / 2, z, w, h, d, yaw, roll)
+        if kind in ("meshchair", "meshstool"):
+            from cycles_sling import build_sling
+
+            build_sling(k, kind == "meshstool", base, surface, v["photo"])
+            continue
         if v["photo"] == 4 and k == "office.chair":
             pillow(data, x, y + 0.49, z, w, 0.158, d, 0x161416, 0)
             pillow(data, x, y + 0.85, z - d * 0.32, 0.51, 0.57, 0.175, 0x161416, 0)
@@ -632,7 +661,7 @@ def build(data):
                 0.23,
                 0.6,
             )
-        if joint and k == "kitchen.fan":
+        if (joint and k == "kitchen.fan") or (v["photo"] == 10 and kind == "fan"):
             _, rx, ry, _, _, rh, _, _, tilt, *_ = v["objects"]["main.roof1"]
             angle = math.radians(tilt)
             ceiling = (
@@ -755,6 +784,29 @@ def build(data):
                     0.014,
                     0x544639,
                 )
+        if v["photo"] == 10 and k == "kitchen.shelf":
+            for j in range(13):
+                size = 0.085 + 0.04 * (j % 3)
+                centre = x - 0.96 + j * 0.17
+                tr = matrix(
+                    centre, y + h + size * 0.76, z, 0.085, size * 1.52, 0.09, 0, 0
+                )
+                mesh_for(
+                    "Jar",
+                    [tr @ Vector(vtx) for vtx in data["primitives"]["cylinder"]],
+                    surface((0x987754, 0xF0DED3, 0x312421)[j % 3]),
+                    "cylinder",
+                )
+                box(
+                    "Jar lid",
+                    centre,
+                    y + h + size * 1.52 + 0.008,
+                    z,
+                    0.089,
+                    0.016,
+                    0.09,
+                    0x594638,
+                )
         if k == "kitchen.shelf":
             box("Rack", 12.52, 2, z - 0.04, 0.76, 0.036, 0.22, 0xB29B80)
             for end in (12.16, 12.88):
@@ -866,14 +918,14 @@ def build(data):
         for idx, (shape, u, t, s, width, height, depth, a, b, tone) in enumerate(
             data["parts"][kind]
         ):
-            if v["photo"] == 4 or joint:
-                if kind == "meshchair" and idx == len(data["parts"][kind]) - 2:
-                    # The horizontal tie crosses the upper back below the rim.
-                    t -= 0.057
-                    s += 0.019
-                if kind == "table" and idx >= 3 and height > 0.85:
-                    width *= 0.90
-                    depth *= 0.85
+            if (
+                (v["photo"] == 4 or joint)
+                and kind == "table"
+                and idx >= 3
+                and height > 0.85
+            ):
+                width *= 0.90
+                depth *= 0.85
             if kind == "hob" and idx > 0:
                 t += 0.38 * (t + 0.32)
                 height *= 1.38
@@ -912,8 +964,6 @@ def build(data):
                     mat = surface(0x9E8169, 0.52)
                 if k == "kitchen.east":
                     mat = surface(0xF4F0EC, emit=0.32)
-                if k == "dining.west" and tone >= 0.3:
-                    mat = surface(0x302F32, 0.64)
                 if k == "office.musicstand":
                     mat = surface(0x201C1E)
                 if k.startswith("office.") and kind == "plant" and idx < 3:
@@ -924,14 +974,40 @@ def build(data):
                     mat = surface(
                         0xFFFBF4 if idx else 0xBAB8B3, 0.48, emit=2.8 if idx else 1.2
                     )
-                if k == "dining.south" and tone > 0.30:
-                    mat = surface(0x464347, 0.58, 0.22)
                 if k == "dining.bowl":
                     mat = surface(0xAEACA8, 0.14, 0.97)
                 if kind == "sofa":
                     radius = 0.045
                     if k == "living.chaise" and idx in (5, 6, 7):
                         continue
+            if v["photo"] == 10:
+                if k in (
+                    "entry.return",
+                    "entry.header",
+                    "entry.upper",
+                    "entry.partition",
+                ):
+                    mat = surface(0x958D87)
+                if k == "view10.consolewall":
+                    mat = surface(0xD9CEC2)
+                if k == "view10.fridgeline":
+                    mat = surface(0x161315, 0.25)
+                if k == "kitchen.fridge":
+                    mat = surface(0x948888, 0.245, 0.65)
+                if kind == "fan":
+                    mat = surface(0xE1DCDC if idx != 3 else 0x918A89, 0.3, 0.23)
+                    if idx >= 5 or idx == 4:
+                        tr = base @ matrix(
+                            u,
+                            t if idx >= 5 else -0.382,
+                            s,
+                            width,
+                            height * 0.41,
+                            depth,
+                            a,
+                            b,
+                        )
+                        verts = [tr @ Vector(vec) for vec in data["primitives"][shape]]
             mesh_for(k, verts, mat, shape, radius)
 
 
@@ -947,6 +1023,7 @@ def area(name, location, target, width, height, power):
     ob.rotation_euler = (
         (Vector(target) - Vector(location)).to_track_quat("-Z", "Y").to_euler()
     )
+    return ob
 
 
 def camera(scene, v):
@@ -988,7 +1065,7 @@ def main():
     ap.add_argument("--exposure", type=float, default=-1)
     args = ap.parse_args()
     data = json.loads(args.input.read_text())
-    if data["view"]["photo"] not in (4, 8) or args.samples < 1:
+    if data["view"]["photo"] not in (4, 8, 10) or args.samples < 1:
         raise ValueError("Unsupported room or sample count")
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
@@ -1011,6 +1088,9 @@ def main():
     scene.world.color = (0.7, 0.75, 0.8)
     camera(scene, data["view"])
     check_camera(scene, data["checks"])
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
     print_maps.update(data["prints"])
     build(data)
     if data["view"]["photo"] == 4:
@@ -1025,10 +1105,39 @@ def main():
         area("Hall", (10.2, 2.64, 2.28), (11, 1.6, 0.42), 2.3, 1.8, 98)
         area("Kitchen bounce", (9.64, 2.75, 6.72), (9.68, 1.54, 4.42), 3.35, 2.18, 125)
         area("Office", (7.0, 1.78, -6.76), (7, 1.45, -4.45), 0.74, 1.34, 100)
+    elif data["view"]["photo"] == 10:
+        lighting_living()
     else:
         lighting_kitchen()
     scene.render.filepath = str(args.output.absolute())
     bpy.ops.render.render(write_still=True)
+
+
+def lighting_living():
+    area("Kitchen terrace", (6.25, 1.65, 6.47), (9.5, 1.5, 6.75), 2.05, 2.25, 145)
+    area("Curtain light", (6.27, 1.53, 2.11), (8.8, 0.28, 1.05), 1.52, 1.7, 102)
+    area("Hall window", (12.84, 1.46, 1.32), (10.68, 1.33, 1.53), 1.8, 1.8, 144)
+    area("Office light", (6.3, 1.7, -1.36), (9.5, 1.15, -1.32), 1.95, 2.22, 122)
+    area("Top light", (8, 2.7, 2.62), (8, 4.8, 2.62), 3.2, 5.4, 75)
+    area("Corridor", (8.28, 3.26, 8.5), (8.24, 0.14, 9.1), 0.65, 0.8, 26)
+    area("Side spill", (6.2, 1.77, 2.2), (7.1, 0.14, 1.65), 1.3, 1.55, 73)
+    area("Back fill", (7.5, 1.83, -3.6), (8.4, 0.75, -1.1), 2.8, 1.95, 92)
+    # Align the long axis of the source with the vertical gaps in the curtains.
+    ray = Vector((1, -0.82, -1.70)).normalized()
+    width = ray.cross(Vector((0, 1, 0))).normalized()
+    frame = Matrix((width, width.cross(ray), -ray)).transposed()
+    for off, span, power in [
+        (-0.46, 0.12, 14),
+        (0.03, 0.29, 28),
+        (0.64, 0.085, 12),
+        (1.26, 0.186, 18),
+        (1.57, 0.105, 15),
+    ]:
+        start = Vector((6.19, 1.14, 2.47 + off))
+        ob = area("Sun through folds", start, start + ray, span, 1.89, power)
+        ob.rotation_euler = frame.to_euler()
+        ob.data.spread = 0.078
+        ob.data.color = (1, 0.79, 0.6)
 
 
 def lighting_kitchen():

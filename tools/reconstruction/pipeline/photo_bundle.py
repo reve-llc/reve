@@ -255,6 +255,30 @@ def solve(views, config, marks):
     return pose.tolist(), assembly(params), float(max(constraints(params)))
 
 
+def audit(old, v, groups):
+    """Record every regression, including losses outside the fitted pieces."""
+    masks = targets(old, groups)
+    baseline = evaluate(old, old["objects"], masks)
+    result = evaluate(v, v["objects"], masks)
+    lost = regressions(baseline, result)
+    losses = [
+        {
+            "number": n,
+            "before": baseline[n]["iou"],
+            "after": result[n]["iou"],
+            "missing": result[n]["missing"],
+        }
+        for n in lost
+    ]
+    previous = physical_errors(old["objects"])
+    flags = {
+        k: r
+        for k, r in physical_errors(v["objects"]).items()
+        if set(r) - set(previous.get(k, []))
+    }
+    return {"physical": flags, "losses": losses}
+
+
 def fit_pair(views, living):
     config = yaml.safe_load((PROP / "architecture/photo-bundle.yaml").read_text())
     local = yaml.safe_load((PROP / "architecture/photo-fit.yaml").read_text())
@@ -263,7 +287,8 @@ def fit_pair(views, living):
         | config["replace"][i]
         for i in (4, 8)
     }
-    pose, shared, gap = solve(views, config, marks)
+    pair = {i: views[i] for i in (4, 8)}
+    pose, shared, gap = solve(pair, config, marks)
     # No measurements from 10 enter the optimizer.
     test = {
         k: m
@@ -272,6 +297,11 @@ def fit_pair(views, living):
     }
     holdout = {str(i): stats(living, v["objects"], test) for i, v in views.items()}
     holdout["joint"] = stats(living, shared, test)
+    # Only project the fitted result into Living after the solve is complete.
+    if 10 in views:
+        if views[10]["pose"] != living["pose"]:
+            raise ValueError("The Living test camera moved")
+        marks[10] = test
     trial = deepcopy(views)
     trial[4]["pose"] = pose
     report = {
@@ -297,33 +327,13 @@ def fit_pair(views, living):
         # Keep the foreground cloth clear of the refitted camera in 04.
         if i == 4 and "dining.curtain.north" in v["objects"]:
             v["objects"]["dining.curtain.north"][1] += 0.11
-        masks = targets(old, local[i])
-        baseline = evaluate(old, old["objects"], masks)
-        result = evaluate(v, v["objects"], masks)
-        lost = regressions(baseline, result)
-        losses = [
-            {
-                "number": n,
-                "before": baseline[n]["iou"],
-                "after": result[n]["iou"],
-                "missing": result[n]["missing"],
-            }
-            for n in lost
-        ]
         checked = {
             k: m for k, m in marks[i].items() if k in shared and k in old["objects"]
-        }
-        previous = physical_errors(old["objects"])
-        flags = {
-            k: r
-            for k, r in physical_errors(v["objects"]).items()
-            if set(r) - set(previous.get(k, []))
         }
         report["rooms"][str(i)] = {
             "before": stats(old, old["objects"], checked),
             "after": stats(v, shared, checked),
             "pose": v["pose"],
-            "physical": flags,
-            "losses": losses,
+            **audit(old, v, local.get(i, {})),
         }
     return trial, report

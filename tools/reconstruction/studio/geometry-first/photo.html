@@ -2,7 +2,7 @@
 <html lang="en">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Villa Jambo · Dining and Kitchen photo study</title>
+  <title>Villa Jambo · Dining, Kitchen and Living photo study</title>
   <style>
     * {
       box-sizing: border-box;
@@ -259,7 +259,15 @@
       the camera.
     </p>
   </details>
-  <details>
+  <details id="localCheck" hidden>
+    <summary id="localCount"></summary>
+    <p>
+      Living furniture uses estimates from the fixed camera. These losses
+      compare the new object envelopes with the previous independent geometry.
+    </p>
+    <ul id="localLosses"></ul>
+  </details>
+  <details id="localFit">
     <summary>Independent landmark fits in pixels</summary>
     <table>
       <thead>
@@ -290,7 +298,7 @@
       disputes.length +
       " of " +
       agreement.length +
-      " matched objects disagree in the independent fits";
+      " matched objects disagree between Dining and Kitchen";
     for (const row of disputes) {
       const tr = el("cross").insertRow();
       const name =
@@ -343,7 +351,7 @@
       el("pair").textContent =
         "The same " +
         Object.keys(joint.shared).length +
-        " pieces appear in both trial models. The Kitchen camera stays fixed and the Dining camera is refitted. In this photo, mean error across " +
+        " pieces are placed in all three trial scenes. The Living and Kitchen cameras stay fixed and the Dining camera is refitted. In this photo, mean error across " +
         trial.after.count +
         " matched points changes from " +
         trial.before.mean.toFixed(1) +
@@ -352,23 +360,34 @@
         " px. The trial remains separate from earlier stages.";
       el("lossCount").textContent =
         trial.losses.length + " outline warnings in the shared geometry check";
-      el("losses").replaceChildren();
-      for (const loss of [...trial.losses].sort(
-        (a, b) => a.after - a.before - (b.after - b.before),
-      )) {
-        const row = independent.rows.find((r) => r.number === loss.number);
-        const li = document.createElement("li");
-        li.textContent =
-          row.name +
-          " · " +
-          row.phase +
-          " · " +
-          (100 * loss.before).toFixed(1) +
-          "% → " +
-          (100 * loss.after).toFixed(1) +
-          "%" +
-          (loss.missing ? " · missing in the outline check" : "");
-        el("losses").append(li);
+      el("localFit").hidden = !data.fit.length;
+      el("localCheck").hidden = !data.geometryCheck;
+      if (data.geometryCheck) {
+        el("localCount").textContent =
+          data.geometryCheck.losses.length +
+          " outline warnings in the independent Living fit";
+        showLosses("localLosses", data.geometryCheck.losses);
+      }
+      showLosses("losses", trial.losses);
+      function showLosses(list, losses) {
+        el(list).replaceChildren();
+        for (const loss of [...losses].sort(
+          (a, b) => a.after - a.before - (b.after - b.before),
+        )) {
+          const row = independent.rows.find((r) => r.number === loss.number);
+          const li = document.createElement("li");
+          li.textContent =
+            row.name +
+            " · " +
+            row.phase +
+            " · " +
+            (100 * loss.before).toFixed(1) +
+            "% → " +
+            (100 * loss.after).toFixed(1) +
+            "%" +
+            (loss.missing ? " · missing in the outline check" : "");
+          el(list).append(li);
+        }
       }
       for (const id of ["fits", "metrics", "issues"]) el(id).replaceChildren();
       el("region").length = 1;
@@ -376,9 +395,11 @@
       document.querySelector("figure").style.aspectRatio =
         data.width + "/" + data.height;
       el("notes").textContent =
-        i === 4
-          ? "The wall above the side door and the entry transom are inferred."
-          : "The passage enclosure is inferred. The framed prints use photographed artwork.";
+        i === 10
+          ? "The mirror and TV reflections, daylight through the terrace curtains and hidden furniture contacts remain estimates. The Living foreground was fitted separately. Its 15 reserved landmarks test the kitchen and dining pieces only."
+          : i === 4
+            ? "The wall above the side door and the entry transom are inferred."
+            : "The passage enclosure is inferred. The framed prints use photographed artwork.";
       el("full").href = image;
       el("over").src = "1018-" + String(i).padStart(2, "0") + ".webp";
 

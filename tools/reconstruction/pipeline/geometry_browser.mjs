@@ -45,10 +45,17 @@ try {
       );
       for (const variant of ["render", "joint", "render"]) {
         await page.selectOption("#variant", variant);
-        for (const id of ["4", "8", "4"]) {
+        for (const id of ["4", "8", "10", "4"]) {
           await page.selectOption("#room", id);
           await page.waitForSelector('body[data-ready="' + id + '"]');
           const r = study.rooms[id];
+          assert.equal(await page.isVisible("#localCheck"), id === "10");
+          assert.equal(await page.isVisible("#localFit"), id !== "10");
+          if (id === "10")
+            assert.equal(
+              await page.locator("#localLosses li").count(),
+              r.geometryCheck.losses.length,
+            );
           const joint = study.joint.rooms[id];
           const current = variant === "joint" ? joint : r;
           assert.equal(
