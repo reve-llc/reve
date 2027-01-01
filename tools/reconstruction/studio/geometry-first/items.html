@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>Villa Jambo · Material study</title>
+  <style>
+    @font-face {
+      font-family: Hanken;
+      src: url(hanken-grotesk-latin.woff2);
+    }
+    @font-face {
+      font-family: Marcellus;
+      src: url(marcellus-400-latin.woff2);
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      color: #213b30;
+      background: #fbfaf5;
+      margin: 0;
+      font:
+        16px/1.44 Hanken,
+        sans-serif;
+    }
+    header,
+    nav,
+    section,
+    footer {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+    }
+    header,
+    footer {
+      justify-content: space-between;
+    }
+    main {
+      max-width: 1540px;
+      margin: auto;
+      padding: 26px 3vw;
+    }
+    h1,
+    h2 {
+      font:
+        clamp(25px, 3vw, 39px) Marcellus,
+        serif;
+      margin: 0;
+    }
+    h2 {
+      font-size: 26px;
+    }
+    p {
+      margin: 6px 0;
+      color: #43594f;
+    }
+    a {
+      color: #234938;
+      text-underline-offset: 4px;
+    }
+    #walk {
+      color: white;
+      background: #234938;
+      padding: 10px 17px;
+      border-radius: 7px;
+      text-decoration: none;
+    }
+    nav {
+      margin: 18px 0;
+      padding: 16px 0;
+      border-block: 1px solid #d7dbd2;
+    }
+    label {
+      display: grid;
+      gap: 4px;
+      flex: 1;
+      min-width: 140px;
+      font-size: 14px;
+      font-weight: 650;
+    }
+    select,
+    input {
+      border: 1px solid #c3cbbf;
+      background: white;
+      font:
+        16px Hanken,
+        sans-serif;
+      color: inherit;
+      padding: 9px;
+      border-radius: 6px;
+      width: 100%;
+    }
+    label:nth-child(3) {
+      flex: 1.6;
+    }
+    aside {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin: 12px 0;
+    }
+    figure {
+      margin: 0;
+    }
+    svg {
+      width: 100%;
+      height: clamp(210px, 25vw, 390px);
+      border-radius: 6px;
+      background: #eae9e1;
+      display: block;
+    }
+    figcaption {
+      margin: 5px 0;
+      font-weight: 600;
+    }
+    #view {
+      width: auto;
+      max-width: 100%;
+    }
+    #close {
+      width: auto;
+    }
+    section label {
+      display: block;
+      flex: none;
+    }
+    #stats {
+      overflow: auto;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-variant-numeric: tabular-nums;
+    }
+    th,
+    td {
+      text-align: right;
+      border-block: 1px solid #d7dbd2;
+      padding: 8px;
+      white-space: nowrap;
+    }
+    th:first-child {
+      text-align: left;
+    }
+    footer {
+      margin: 16px 0;
+      font-size: 14px;
+    }
+    small {
+      font-size: 14px;
+      color: #526358;
+    }
+    @media (max-width: 690px) {
+      main {
+        padding: 15px;
+      }
+      nav {
+        gap: 8px;
+      }
+      aside {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      figure:first-child {
+        grid-column: 1/-1;
+      }
+      svg {
+        height: 175px;
+      }
+      header {
+        gap: 6px;
+      }
+      h1 {
+        font-size: 24px;
+      }
+      #walk {
+        padding: 8px 11px;
+      }
+      label {
+        min-width: 42%;
+      }
+      th,
+      td {
+        padding: 6px;
+        font-size: 14px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <h1>Villa Jambo · Materials</h1>
+      <a id="walk" href="walk.html">Walk here ↗</a>
+    </header>
+    <p id="summary"></p>
+    <nav>
+      <label
+        >Show<select id="filter">
+          <option value="">All items</option>
+          <option>Applied</option>
+          <option>Retained</option>
+          <option>Review</option>
+          <option>Estimate</option>
+        </select></label
+      >
+      <label
+        >Find an item<input
+          id="search"
+          type="search"
+          placeholder="e.g. sofa, metal"
+      /></label>
+      <label>Item<select id="item"></select></label>
+      <label>Surface<select id="part"></select></label>
+    </nav>
+    <div id="empty" hidden>
+      No matching items. Try a different name or material.
+    </div>
+    <article>
+      <section>
+        <h2 id="heading"></h2>
+        <select aria-label="Camera" id="view"></select
+        ><label><input type="checkbox" id="close" checked /> Close-up</label>
+      </section>
+      <p id="source"></p>
+      <p id="behavior"></p>
+      <small id="decision"></small>
+      <aside id="frames"></aside>
+      <div id="stats"></div>
+      <small id="hint"></small>
+      <footer>
+        <a id="full" href="walk-review.html">Compare whole photos ↗</a
+        ><span id="connection"></span>
+      </footer>
+      <small
+        >The material names describe likely appearances. Roughness, metalness
+        and pattern spacing are rendering settings. Lighting, occlusion and
+        camera alignment can affect every measurement. Hidden rooms and
+        connections are estimates.</small
+      >
+    </article>
+  </main>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    const { items, counts } = await (await fetch("items.json")).json();
+    const options = new URLSearchParams(location.search);
+    const initial = Number(options.get("photo")) || 10;
+    const label = (k) =>
+      k
+        .replaceAll(".", " · ")
+        .replace(/([a-z])([A-Z0-9])/g, "$1 $2")
+        .replace(/^./, (c) => c.toUpperCase());
+    $("summary").textContent =
+      items.length +
+      " items   ·   " +
+      counts.Applied +
+      " with new finishes   ·   " +
+      counts.Retained +
+      " kept their earlier finish   ·   " +
+      counts.Review +
+      " need review   ·   " +
+      counts.Estimate +
+      " without a material observation";
+    let item, part;
+    function list() {
+      const term = $("search").value.trim().toLowerCase();
+      const visible = items
+        .filter(
+          (x) =>
+            (!$("filter").value || x.status === $("filter").value) &&
+            [
+              x.key,
+              label(x.key),
+              ...x.parts.map((p) => p.profile?.material || p.previous),
+            ]
+              .join(" ")
+              .toLowerCase()
+              .includes(term),
+        )
+        .sort((a, b) =>
+          a.key.localeCompare(b.key, undefined, { numeric: true }),
+        );
+      $("item").replaceChildren(
+        ...visible.map((x) => new Option(label(x.key), x.key)),
+      );
+      $("empty").hidden = visible.length > 0;
+      document.querySelector("article").hidden = !visible.length;
+      if (!visible.length) {
+        $("part").replaceChildren();
+        return;
+      }
+      const suggested =
+        visible.find(
+          (x) =>
+            x.key ===
+            (item?.key ||
+              options.get("item") ||
+              (!options.get("photo") ? "living.chaise" : "")),
+        ) ||
+        visible.find((x) =>
+          x.parts.some(
+            (p) =>
+              p.applied &&
+              p.views.some((r) => r.view === initial && r.eligible),
+          ),
+        ) ||
+        visible[0];
+      $("item").value = suggested.key;
+      choose();
+    }
+    function choose() {
+      item = items.find((x) => x.key === $("item").value);
+      $("part").replaceChildren(
+        ...item.parts.map(
+          (p, i) => new Option(p.profile?.material || label(p.previous), i),
+        ),
+      );
+      $("part").selectedIndex = Math.max(
+        0,
+        item.parts.findIndex((p) => p.applied),
+      );
+      surface();
+    }
+    function surface() {
+      part = item.parts[+$("part").value];
+      const views = [
+        ...new Set([
+          ...part.views.map((r) => r.view),
+          ...item.sources.map((s) => s.view),
+        ]),
+      ];
+      $("view").replaceChildren(
+        ...views.map(
+          (i) => new Option("Photo " + String(i).padStart(2, "0"), i),
+        ),
+      );
+      if (part.views.some((r) => r.view === initial && r.eligible))
+        $("view").value = initial;
+      $("view").hidden = !views.length;
+      show();
+    }
+    const behavior = {
+      "Woven upholstery":
+        "Fine crossing threads and uneven fibres catch the light along the cushion edges.",
+      "Open weave sling":
+        "The seat fabric has small openings between threads. Move closer to see them.",
+      "Coated tubular metal":
+        "The coated frame reflects a broader highlight than bare polished steel.",
+      "Brushed steel":
+        "Fine directional scratches break up the reflection across the appliance.",
+      "Polished metal": "A narrow highlight moves with the viewpoint.",
+      "Glazed ceramic":
+        "The smooth glaze reflects nearby light over a diffuse body.",
+      "Grained wood":
+        "Wavy fibres follow the board. A normal map gives the grain relief.",
+      "Basket weave": "Alternating strands create raised crossings.",
+      "Woven linen":
+        "A tight thread pattern and soft sheen follow the fabric folds.",
+      "Looped towelling":
+        "A rough weave and small variations in the pile soften the highlights.",
+      "Short pile textile":
+        "Small variations in the fibres break up the surface under grazing light.",
+      "Pool mosaic":
+        "Individual tile faces and grout lines run along the water side of the pool.",
+      "Fine plaster": "Subtle stucco relief scatters the light.",
+      "Gloss enamel": "A smooth coating creates concentrated reflections.",
+      "Satin paint": "A low relief coating produces soft highlights.",
+      "Honed stone": "Fine mottling sits under a softly reflecting surface.",
+      "Waxed foliage": "A slight sheen follows the curve of each leaf.",
+    };
+    function show() {
+      const id = +$("view").value,
+        r = part.views.find((x) => x.view === id);
+      const m = part.profile,
+        a = part.applied;
+      const source =
+        item.sources.find((s) => s.view === id && s.mark === r?.mark) ||
+        item.sources.find((s) => s.view === id && !s.group) ||
+        item.sources.find((s) => s.view === id);
+      $("heading").textContent = m?.material || label(part.previous);
+      $("source").textContent = source
+        ? (source.group ? "Group observation · " : "Photo observation · ") +
+          source.note
+        : "No material observation is linked to this item.";
+      $("behavior").textContent = a ? behavior[a.material] || "" : "";
+      $("decision").textContent = a
+        ? (part.decision === "unmeasured"
+            ? "Estimated from the photo notes. "
+            : "") +
+          "Previous finish · " +
+          part.previous +
+          " · Roughness " +
+          a.roughness +
+          " · Metalness " +
+          a.metalness +
+          (a.pitch
+            ? " · Pattern spacing " + (a.pitch * 1000).toFixed(1) + " mm"
+            : "") +
+          (a.vertical ? " · Vertical grain" : "") +
+          "."
+        : m
+          ? "The trial lost detail or increased error in a camera. Kept the " +
+            part.previous +
+            " finish."
+          : "Kept the original shader. There is insufficient evidence for a replacement on this part.";
+      $("frames").replaceChildren();
+      $("close").disabled = !r;
+      if (id) {
+        const [h, w] = r?.shape || [300, 400];
+        let box = [0, 0, w, h];
+        if (r && $("close").checked) {
+          const [x, y, s, t] = r.region;
+          const pad = Math.max(16, 0.22 * Math.max(s, t));
+          const left = Math.max(0, x - pad),
+            top = Math.max(0, y - pad);
+          box = [
+            left,
+            top,
+            Math.min(w, x + s + pad) - left,
+            Math.min(h, y + t + pad) - top,
+          ];
+        }
+        for (const [caption, path] of [
+          ["Listing photo", "1018-" + String(id).padStart(2, "0") + ".webp"],
+          ["Previous finish", "previous/" + id + ".png"],
+          ["Current walkthrough", "after/" + id + ".png"],
+        ]) {
+          const figure = document.createElement("figure");
+          const svg = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "svg",
+          );
+          svg.setAttribute("viewBox", box.join(" "));
+          const image = document.createElementNS(svg.namespaceURI, "image");
+          image.setAttribute("href", path);
+          image.setAttribute("width", w);
+          image.setAttribute("height", h);
+          if (r) image.setAttribute("preserveAspectRatio", "none");
+          svg.append(image);
+          if (r && !$("close").checked) {
+            const line = document.createElementNS(svg.namespaceURI, "path");
+            line.setAttribute(
+              "d",
+              r.outline.map((c) => "M" + c.join("L") + "Z").join(" "),
+            );
+            line.setAttribute("stroke", "#ffb532");
+            line.setAttribute("fill", "none");
+            line.setAttribute("stroke-width", "1.5");
+            svg.append(line);
+          }
+          const cap = document.createElement("figcaption");
+          cap.textContent = caption;
+          figure.append(svg, cap);
+          $("frames").append(figure);
+        }
+      }
+      $("stats").replaceChildren();
+      if (r?.eligible) {
+        const table = document.createElement("table");
+        for (const [name, values] of [
+          ["Measurement", ["Photo", "Previous", "Current"]],
+          ["Fine texture", ["texture"]],
+          ["Highlight contrast", ["highlight"]],
+          ["Edge strength", ["gradient"]],
+          ["Brightness contrast", ["contrast"]],
+        ]) {
+          const row = table.insertRow();
+          for (const text of [
+            name,
+            ...(values.length === 3
+              ? values
+              : [r.photo, r.before, r.after].map((q) =>
+                  q[values[0]].toFixed(2),
+                )),
+          ]) {
+            const cell = document.createElement(
+              row.children.length && values.length === 1 ? "td" : "th",
+            );
+            cell.textContent = text;
+            row.append(cell);
+          }
+        }
+        $("stats").append(table);
+      }
+      $("hint").textContent = r?.eligible
+        ? "Measured inside " +
+          r.pixels +
+          " overlapping interior pixels on alternating tiles. Values closer to the photo indicate a better match. Switch off Close-up to see the sampled region." +
+          (r.overlap < 0.5 ? " Placement needs review." : "")
+        : "The outline or visible area is too limited for a reliable numerical comparison.";
+      $("connection").textContent = r
+        ? label(item.key) +
+          " · " +
+          Math.round((r?.overlap || 0) * 100) +
+          "% outline overlap"
+        : label(item.key) + (id ? " · No isolated outline" : " · Estimate");
+      $("full").hidden = !id;
+      $("walk").textContent = id ? "Walk here ↗" : "Open walkthrough ↗";
+      $("walk").href = id ? "walk.html?photo=" + id : "walk.html";
+      $("full").href = "walk-review.html?photo=" + id;
+    }
+    $("search").oninput = list;
+    $("filter").onchange = list;
+    $("item").onchange = choose;
+    $("part").onchange = surface;
+    $("view").onchange = $("close").onchange = show;
+    list();
+  </script>
+</html>

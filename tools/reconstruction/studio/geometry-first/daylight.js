@@ -288,15 +288,22 @@ export async function detailed({
   const irradiance = preset === "indirect" ? await geometry("light.gz") : null;
   let lightOffset = 0;
   const materials = await surfaces(
-    new Set(data.draws.map((r) => r.finish)),
+    new Set([
+      ...data.draws.map((r) => r.finish),
+      ...Object.values(data.finishes || {}).map((p) => p.base),
+    ]),
     textures,
     variant,
     lighting,
     irradiance !== null,
   );
+  const applyFinishes =
+    data.finishes && variant === "lit"
+      ? (await import("./item-materials.js")).itemMaterials(data, materials)
+      : (_, finish) => materials[finish];
   const layers = {};
   let offset = 0;
-  for (const { group, finish, count, size } of data.draws) {
+  for (const { group, finish, count, size, ranges } of data.draws) {
     const g = new T.BufferGeometry();
     function stream(name, type, dim, normalise = false) {
       const a = new type(binary, offset, count * dim);
@@ -322,7 +329,7 @@ export async function detailed({
     offset = (offset + 3) & ~3;
     g.setIndex(new T.BufferAttribute(new Uint32Array(binary, offset, size), 1));
     offset += 4 * size;
-    const m = new T.Mesh(g, materials[finish]);
+    const m = new T.Mesh(g, applyFinishes(g, finish, ranges));
     m.castShadow = !["water", "glass", "sheer", "frost"].includes(finish);
     m.receiveShadow = true;
     if (!layers[group]) {

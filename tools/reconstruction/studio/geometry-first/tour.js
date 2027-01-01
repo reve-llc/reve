@@ -711,6 +711,14 @@ async function init() {
       a.append(im, "Compare photo " + code + " ↗");
       el("photos").append(a);
     }
+    if (site.realism?.materials) {
+      const link = document.createElement("a");
+      link.href = photos.length
+        ? "items.html?photo=" + photos[0]
+        : "items.html";
+      link.textContent = "Inspect materials ↗";
+      el("photos").append(link);
+    }
     draw();
   }
   control.addEventListener("change", draw);

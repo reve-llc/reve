@@ -67,4 +67,4 @@ Require all fourteen independent reviews before reconciliation. Evaluate the sha
 
 Run `npm run test:geometry-first`. Check the paired depth score, worst photos, transparent surfaces, incomplete objects and registration assumptions. Inspect both browser sizes and enter the walkthrough from each camera. For a complete comparison publish only `dist/geometry-first/` using show-to-human. Keep private preview URLs out of Git and pull requests.
 
-For a walkable result, continue through the [connected property realism checks](realism.md) after the camera comparison. Run `npm run realism` and `npm run test:realism`. Keep the walkthrough and source comparison in separate exports.
+For a walkable result, continue through the [connected property realism checks](realism.md) after the camera comparison. Run `npm run realism` and `npm run test:realism`. Inspect the resulting material assignments per item. The updated walk is in `dist/geometry-surfaces/`. Keep the lighting baseline and source comparison in separate exports.

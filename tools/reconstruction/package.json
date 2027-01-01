@@ -21,8 +21,9 @@
     "studio": ".venv/bin/python -m http.server --directory dist --bind 127.0.0.1 8087",
     "build": ".venv/bin/python pipeline/cli.py build",
     "test": ".venv/bin/python -m unittest discover -s pipeline && node pipeline/browser.mjs",
+    "materials": ".venv/bin/python pipeline/surface_study.py",
     "realism": ".venv/bin/python pipeline/realism.py",
-    "test:realism": ".venv/bin/python -m unittest discover -s pipeline -p test_realism.py && node pipeline/walk_browser.mjs",
+    "test:realism": ".venv/bin/python -m unittest discover -s pipeline -p 'test_realism*.py' && node pipeline/walk_browser.mjs",
     "photo:match": ".venv/bin/python pipeline/photo_match.py"
   }
 }

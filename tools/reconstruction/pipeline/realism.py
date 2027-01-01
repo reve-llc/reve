@@ -276,6 +276,9 @@ def main():
             shutil.rmtree(DEST)
         shutil.move(stage, DEST)
     print("Diagnostic walkthrough", DEST / "walk.html")
+    from surface_study import publish
+
+    publish(study)
 
 
 if __name__ == "__main__":

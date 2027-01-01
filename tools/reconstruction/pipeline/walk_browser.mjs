@@ -36,7 +36,7 @@ try {
     if (!url)
       await page.route("http://villa.localhost/**", (r) =>
         r.fulfill({
-          path: "dist/geometry-realism" + new URL(r.request().url()).pathname,
+          path: "dist/geometry-surfaces" + new URL(r.request().url()).pathname,
         }),
       );
     await page.goto(url || "http://villa.localhost/walk.html");
@@ -65,6 +65,7 @@ try {
       await find("#photos a").first().getAttribute("href"),
       "walk-review.html?photo=8",
     );
+    await find('#photos a[href="items.html?photo=8"]').waitFor();
     await find("#photos a").first().click();
     await find("#render").waitFor();
     await find("nav select").selectOption("before");
@@ -90,6 +91,22 @@ try {
       await page.screenshot({
         path: process.env.WALK_PREVIEW + "/comparison-" + width + ".png",
       });
+    await find("#materials").click();
+    await find("#item option").first().waitFor({ state: "attached" });
+    assert.equal(await find("#item option").count(), 566);
+    await find("#search").fill("chaise");
+    await find("#item").selectOption("living.chaise");
+    assert.equal(await find("#heading").innerText(), "Woven upholstery");
+    assert.equal(await find("#frames svg").count(), 3);
+    await find("#close").uncheck();
+    assert.equal(await find("#frames path").count(), 3);
+    await find("#search").fill("");
+    await find("#filter").selectOption("Estimate");
+    assert.equal(await find("#frames svg").count(), 0);
+    await find("#filter").selectOption("");
+    await find("#item").selectOption("bathC.counter");
+    await find("#view").selectOption("14");
+    await find("#full").click();
     await find("#plan").click();
     await find('#tour[href="tour.html?photo=14"]').waitFor();
     await find('#compare[href="walk-review.html?photo=14"]').waitFor({

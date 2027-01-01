@@ -137,6 +137,7 @@
   </style>
   <header>
     <h1>Villa Jambo</h1>
+    <a id="materials" hidden>Inspect materials ↗</a>
     <a id="walk" href="walk.html">Walk from here ↗</a>
   </header>
   <nav aria-label="Listing photo">
@@ -172,7 +173,17 @@
       ),
     );
     const select = document.querySelector("select");
-    if (quality.cycles) select.add(new Option("Path-traced still", "cycles"));
+    if (quality.materials) {
+      el("materials").hidden = false;
+      select.add(new Option("Before material study", "previous"));
+    }
+    if (quality.cycles)
+      select.add(
+        new Option(
+          quality.materials ? "Earlier path-traced still" : "Path-traced still",
+          "cycles",
+        ),
+      );
     let current =
       Number(new URLSearchParams(location.search).get("photo")) || 10;
     const buttons = [];
@@ -194,12 +205,19 @@
       const item =
         mode === "cycles"
           ? quality.cycles
-          : quality.results[mode === "before" ? "base" : quality.selected];
+          : quality.results[
+              mode === "before"
+                ? "base"
+                : mode === "previous"
+                  ? "previous"
+                  : quality.selected
+            ];
       const metrics = item.views[current];
       const code = String(current).padStart(2, "0");
       buttons.forEach((b, i) =>
         b.setAttribute("aria-pressed", i === current - 1),
       );
+      el("materials").href = "items.html?photo=" + current;
       el("walk").href = "walk.html?photo=" + current;
       el("plan").href = "plan.html?photo=" + current;
       el("photo").src = "1018-" + code + ".webp";
