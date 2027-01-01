@@ -3,7 +3,7 @@
 from collections import defaultdict
 
 import numpy as np
-from geometry_first import evaluate, refine, score
+from geometry_first import evaluate, score
 from metrics import polygon
 from object_agent import GRID, moved
 from scene import digest
@@ -74,7 +74,7 @@ def scene(lock, i):
     return lock["objects"] | (lock["open"] if i == 7 else {})
 
 
-def reconcile(views):
+def reconcile(views, plan):
     if set(views) != set(range(1, 15)) or any(v["round"] != 7 for v in views.values()):
         raise ValueError("All 14 independent reviews required")
     from geometry_stages import require_previous
@@ -144,23 +144,26 @@ def reconcile(views):
         checks = {}
         for i, v in views.items():
             world = scene(lock, i)
-            start = v["pose"]
-            if str(i) in offsets:
-                poses = [[*np.add(start[:3], offsets[str(i)]).tolist(), *start[3:]]]
-            else:
-                poses = [start, refine(v, world, start)]
-            trials = [
-                (score(result), p, result)
-                for p in poses
-                if (result := evaluate(v, world, p))
-            ]
-            _, lock["cameras"][str(i)], checks[i] = max(trials, key=lambda t: t[0])
+            camera = plan["cameras"][i]
+            if camera["local"] != v["pose"]:
+                raise ValueError(f"Camera changed after shell review in photo {i}")
+            start = plan["registered"].get(i, camera["local"])
+            delta = offsets.get(str(i), [0, 0, 0])
+            pose = [*np.add(start[:3], delta).tolist(), *start[3:]]
+            lock["cameras"][str(i)] = pose
+            checks[i] = evaluate(v, world, pose)
         scores = [float(score(checks[i])) for i in views]
         versions.append(
             ((-len(regressions(checks)), sum(scores) + min(scores)), lock, checks)
         )
     _, lock, checks = max(versions, key=lambda t: t[0])
-    lock, checks = compare_trials(views, lock)
+    lock, checks = compare_trials(views, lock, plan)
+    lock["plan"] = plan["revision"]
+    for i, camera in plan["cameras"].items():
+        start = plan["registered"].get(i, camera["local"])
+        delta = lock["offsets"].get(str(i), [0, 0, 0])
+        if lock["cameras"][str(i)] != [*np.add(start[:3], delta).tolist(), *start[3:]]:
+            raise ValueError(f"Merge moved camera {i}")
     lock["regressions"] = regressions(checks)
     lock["round"] = 8
     lock["checks"] = {
@@ -175,6 +178,8 @@ def lock_seal(lock):
     # Archived trials predate the per-camera member registry.
     if "bindings" in lock:
         fields.append("bindings")
+    if "plan" in lock:
+        fields.extend(["plan", "offsets"])
     return digest([lock[k] for k in fields])
 
 

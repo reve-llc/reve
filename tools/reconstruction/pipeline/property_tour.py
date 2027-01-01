@@ -3,6 +3,7 @@
 import shutil
 from pathlib import Path
 
+import site_plan
 from cycles_living import fit_living
 from geometry import OUT, WORK, save
 from geometry_studio import STUDIO
@@ -32,8 +33,22 @@ ROOMS = [
 ]
 
 
-def layout(data):
+def validated_plan(data):
+    # Recheck the source survey with the shell calibration used for this lock.
+    poses = (
+        {int(i): v["pose"] for i, v in data["views"].items()}
+        if "plan" in data["lock"]
+        else None
+    )
+    return site_plan.prepare(poses=poses)["site"]
+
+
+def layout(data, plan=None):
     """Keep the comparison inputs intact. Coordinates are metres, with Y up."""
+    plan = plan or validated_plan(data)
+    if data["lock"].get("plan", plan["studyRevision"]) != plan["studyRevision"]:
+        raise ValueError("Rebuild the shared study after a plan change")
+    origins = plan["origins"]
     pieces = {}
     views = data["views"]
 
@@ -100,6 +115,8 @@ def layout(data):
         (
             "entry.bench",
             "entry.pad",
+            "entry.lamp",
+            "entry.rack",
             "entry.leg",
             "entry.mat",
             "entry.bin",
@@ -129,6 +146,12 @@ def layout(data):
         13,
         (
             "bedroom.left",
+            "bedroom.bench",
+            "bedroom.throw",
+            "bedroom.binR",
+            "bedroom.sprig",
+            "p13.ac",
+            "p13.vent",
             "bedroom.right",
             "bedroom.lamp",
             "bedroom.bed",
@@ -201,6 +224,17 @@ def layout(data):
             "suite.mat",
             "suite.orchid",
             "suite.basket",
+            "suite.ladder",
+            "suite.whiteTowel",
+            "suite.yellowTowel",
+            "suite.foliage",
+            "suite.handTowel",
+            "suite.underBasket",
+            "suite.binNear",
+            "suite.binFar",
+            "suite.shelfBasket",
+            "suite.soap",
+            "suite.cup",
             "suite.bottomShelf",
             "suite.middlePanel",
             "suite.nearPanel",
@@ -214,6 +248,8 @@ def layout(data):
             "suite.toilet",
             "suite.shower.screen",
             "suite.shower.head",
+            "suite.shower.fitting",
+            "suite.shower.dial",
             "suite.shower.arm",
             "suite.shower.mixer",
             "suite.shower.hand",
@@ -224,7 +260,7 @@ def layout(data):
     place(
         11,
         ("bathB.", "p11."),
-        (-15.84, 0.096, -1.9),
+        origins[11],
         (
             "bathB.floor",
             "bathB.window",
@@ -254,13 +290,13 @@ def layout(data):
         "p06.handTowel",
     )
     # Older comparisons store a local frame for 06.
-    bath = (-38.034, 0.11, 10.06)
+    bath = origins[14]
     delta = data["lock"].get("offsets", {}).get("6")
     if delta is None:
         place(
             6,
             shower[:6],
-            tuple(t + u for t, u in zip(bath, (20.034, -0.014, -0.18), strict=True)),
+            origins[6],
         )
     else:
         place(6, shower, bath)
@@ -283,11 +319,11 @@ def layout(data):
     # In the compact tour, fit the cabinet to the estimated partition and
     # rest it on the tiled floor. The camera study keeps the surveyed frame.
     if "bathC.greenCabinet" in pieces:
-        pieces["bathC.greenCabinet"][1:3] = [10.6, 0.112]
+        pieces["bathC.greenCabinet"][2] = 0.112
     place(
         5,
         "laundry.",
-        (-4.98, 0.11, 6.57),
+        origins[5],
         (
             "laundry.floor",
             "laundry.leftwall",
@@ -301,10 +337,10 @@ def layout(data):
     place(
         9,
         ("porch.whiteplant", "porch.darkplant", "porch.planter"),
-        (-25.18, 0.055, 1.37),
+        origins[9],
     )
 
-    place(9, "porch.mat", (-25.18, 0.055, 0.6))
+    place(9, "porch.mat", origins[9])
     # The laundry ceiling in the tour follows the utility wing pitch.
     fan = pieces["laundry.fan"]
     tip = fan[2] + fan[5]
@@ -408,44 +444,9 @@ def layout(data):
                 layer="wall",
             )
 
-    run("x", -11.5, [(6, 13)])
-    run("x", -7, [(6, 6.7), (7.7, 15.5)])
-    run("x", -3.5, [(10.5, 13.19), (14.09, 15.5)])
-    run("x", -0.3, [(13, 15.5)])
-    run("x", 0.3, [(10.5, 13)])
-    run("x", 3.29, [(10.62, 13)])
-    run("x", 8.08, [(6, 7.78), (8.8, 13)])
-    run("x", 12, [(6, 13)])
-    run("x", 4.7, [(13, 17.1)])
-    run("x", 8.4, [(13, 17.1)])
-    run(
-        "z",
-        6,
-        [
-            (-11.5, -10.6),
-            (-8.35, -4.1),
-            (-2.91, -0.38),
-            (0.15, 1.67),
-            (3.37, 5.24),
-            (7.6, 9.16),
-            (11.12, 12),
-        ],
-    )
-    run("z", 10.5, [(-11.5, -9.2), (-8.27, -5.97), (-4.93, -1.65), (-0.66, 0.3)])
-    run("z", 10.25, [(8.08, 8.66), (9.6, 12)])
-    run("z", 13, [(-11.5, -10.9), (-9.94, -7), (-3.5, 0.52), (2.33, 12)])
-    run("z", 15.5, [(-7, -6.23), (-4.32, -0.3)])
-    run("z", 17.1, [(4.7, 6.53), (7.49, 8.4)])
-    for x, z, w in [
-        (6, -9.475, 2.25),
-        (6, -3.505, 1.19),
-        (6, -0.115, 0.53),
-        (6, 2.52, 1.7),
-        (6, 6.42, 2.36),
-        (6, 10.14, 1.96),
-        (13, -10.42, 0.96),
-        (15.5, -5.275, 1.91),
-    ]:
+    for axis, coord, ends in plan["walls"]:
+        run(axis, coord, ends)
+    for x, z, w in plan["windows"]:
         add(
             f"window.{z}",
             "window",
@@ -802,12 +803,44 @@ def layout(data):
         (1.69, 5.18),
         (15.72, 3.68),
     ]
-    return {"objects": pieces, "parts": data["parts"], "rooms": ROOMS, "eyes": eyes}
+    pieces = site_plan.apply(plan, pieces)
+    return {
+        "plan": plan["revision"],
+        "studyRevision": plan["studyRevision"],
+        "objects": pieces,
+        "parts": data["parts"],
+        "rooms": ROOMS,
+        "eyes": eyes,
+    }
+
+
+def comparison_notes(data, plan):
+    """Keep the camera render verdict separate from the site clearance result."""
+    notes = {}
+    for i, view in data["views"].items():
+        rows = {}
+        for mark in view["marks"]:
+            key = mark.get("id")
+            name = plan["aliases"].get(key, key)
+            if name not in plan["footprints"] or mark.get("visual") != "revise":
+                continue
+            if (
+                mark.get("evidence")
+                and mark["outline"]
+                and not mark.get("reflected_by")
+            ):
+                rows[name] = mark["evidence"]
+        notes[i] = rows
+    return notes
 
 
 def export(data, dest=DEST):
     dest.mkdir(exist_ok=True, parents=True)
-    site = layout(data)
+    plan = validated_plan(data)
+    site = layout(data, plan)
+    site_plan.export(
+        plan | {"corrections": comparison_notes(data, plan)}, dest, tour=True
+    )
     # Only the rectified artwork is copied. The room surfaces stay procedural.
     site["prints"] = {}
     for image in sorted(
@@ -817,8 +850,6 @@ def export(data, dest=DEST):
             shutil.copy(image, dest)
             site["prints"][image.stem] = image.name
     save(dest / "tour.json", site)
-    for i in range(1, 15):
-        shutil.copy(OUT / f"photos/1018-{i:02}.webp", dest)
     for file in ["tour.html", "tour.css", "tour.js", "shapes.js", "renderer.js"]:
         shutil.copy(STUDIO / file, dest)
     three = Path("node_modules/three")
@@ -835,9 +866,6 @@ def export(data, dest=DEST):
         "concrete_tiles.webp",
         "grass_ground.webp",
         "grey_roof_tiles_02.webp",
-        "hanken-grotesk-latin.woff2",
-        "marcellus-400-latin.woff2",
-        "licenses.txt",
     ]:
         shutil.copy(Path("engine/assets") / file, dest)
 

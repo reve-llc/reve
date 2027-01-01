@@ -137,7 +137,7 @@ class Workflow(unittest.TestCase):
         with self.assertRaises(ValueError):
             run(11)
         with self.assertRaises(ValueError):
-            reconcile({})
+            reconcile({}, {})
         with self.assertRaises(ValueError):
             finish({}, {"round": 7})
         closed = observations(9)["objects"]["entry.door"]

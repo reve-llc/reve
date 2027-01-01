@@ -160,13 +160,59 @@ def assignments(data, photos):
             yield queue | {"files": files}, jobs
 
 
+def collect():
+    """Refresh the diagnostic handoff from an unchanged draft without rendering."""
+    import handoff
+    import site_plan
+    from object_quality import load_study
+    from visual_review import review as assess
+
+    inputs = handoff.source_id()
+    data, _ = load_study(DRAFT)
+    views = {int(i): v for i, v in data["views"].items()}
+    if set(views) != set(site_plan.PHOTOS):
+        raise StaleAssignment("A full draft requires all fourteen photographs")
+    plan = site_plan.prepare(poses={i: v["pose"] for i, v in views.items()})
+    if plan["revision"] != data["lock"].get("plan"):
+        raise StaleAssignment("Rebuild the shared scene after a plan change")
+    # Exhaust the iterator to verify every queue and source image, even for
+    # a photo with no jobs left. Pending work remains explicitly pending.
+    pending = sum(1 for _ in assignments(data, data["views"]))
+    assess(data, DRAFT, REVIEWS.parent)
+    status = data["quality"]
+    if data.get("deferred") and status["status"] == "verified":
+        status["status"] = "provisional"
+    handoff.check_inputs(inputs)
+    save(DRAFT / "comparison.json", data)
+    handoff.write(plan, "lighting", status | {"folder": str(DRAFT)}, views)
+    print(pending, "pending batches", status)
+    return status
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--photos", nargs="+", choices=[str(i) for i in range(1, 15)])
     parser.add_argument("--workers", type=int, default=2)
+    parser.add_argument(
+        "--max-batches",
+        type=int,
+        help="Stop after this many outstanding review batches",
+    )
+    parser.add_argument(
+        "--collect-only",
+        action="store_true",
+        help="Refresh the diagnostic draft and handoff without starting reviewers",
+    )
     args = parser.parse_args()
+    if args.collect_only:
+        if args.photos or args.max_batches is not None:
+            parser.error("Collection covers the full draft")
+        collect()
+        raise SystemExit(0)
+    if args.max_batches is not None and args.max_batches < 1:
+        parser.error("--max-batches must be positive")
     data = read(DRAFT / "comparison.json")
     units = list(assignments(data, args.photos or data["views"]))
     print(len(units), "pending review batches", flush=True)
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        list(pool.map(inspect, units))
+        list(pool.map(inspect, units[: args.max_batches]))

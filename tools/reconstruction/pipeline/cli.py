@@ -146,11 +146,13 @@ def main():
         default=0,
         help="Run visual correction after the shell with this many simultaneous reviewers",
     )
-    parser.add_argument("--rounds", type=int, default=10, choices=range(1, 11))
+    parser.add_argument("--rounds", type=int, default=10, choices=range(11))
     parser.add_argument("--continue-photo", action="store_true")
     parser.add_argument("--record", nargs="+", type=int, choices=order)
     args = parser.parse_args()
     action = args.command
+    if args.rounds == 0 and action != "geometry-first":
+        parser.error("Round zero is the geometry plan")
     if action == "geometry-first":
         from geometry_first import run as geometry_run
 
@@ -160,8 +162,10 @@ def main():
             parser.error("--review-layers requires a nonnegative worker count")
         status = geometry_run(args.rounds, workers=args.review_layers)
         if status and status.get("status") == "provisional":
+            issues = Path(status.get("folder", "dist/geometry-first")) / "issues.json"
             print(
-                f"Provisional · see {status.get('folder', 'dist/geometry-first')}/issues.json"
+                "Provisional · see",
+                issues if issues.is_file() else WORK / "geometry-first/handoff/current.json",
             )
         if status and status.get("stage") and status["status"] == "blocked":
             raise SystemExit(

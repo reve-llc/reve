@@ -4,6 +4,7 @@ from copy import deepcopy
 from unittest import TestCase, skipUnless
 
 import numpy as np
+import site_plan
 from geometry import OUT, read
 from photo_match import CHECKS, SHARED_VIEWS
 from property_tour import ROOMS, layout
@@ -31,13 +32,26 @@ class PropertyTour(TestCase):
         self.assertEqual(locked, source["lock"])
         if "bindings" in locked:
             items = site["objects"]
-            for key in (
-                "living.chair",
-                "dining.table",
-                "living.coffee",
-                "kitchen.island",
-            ):
-                self.assertEqual(items[key][:9], locked["objects"][key][:9])
+            plan = site_plan.prepare()["site"]
+            self.assertEqual(site["plan"], plan["revision"])
+            for key, (_, x, z, w, depth, angle) in plan["footprints"].items():
+                row = items[key]
+                projected = row[4] * np.cos(np.deg2rad(row[8])) + row[5] * abs(
+                    np.sin(np.deg2rad(row[8]))
+                )
+                np.testing.assert_allclose(
+                    [row[1], row[3], projected, row[6], row[7]],
+                    [x, z, w, depth, angle],
+                    err_msg=key,
+                )
+            if "plan" in locked:
+                for key in (
+                    "living.chair",
+                    "dining.table",
+                    "living.coffee",
+                    "kitchen.island",
+                ):
+                    self.assertEqual(items[key][:9], locked["objects"][key][:9])
             self.assertNotIn("p11.reflectedDoor", items)
             self.assertIn("p06.rainHead", items)
             self.assertIn("bathC.basinNear", items)

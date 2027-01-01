@@ -39,6 +39,50 @@ try {
       );
       assert.equal(Object.keys(study.rooms).length, 14);
       assert.deepEqual(Object.keys(study.joint.rooms), ["4", "8", "10"]);
+      const layout = JSON.parse(
+        readFileSync("dist/geometry-photo/layout.json", "utf8"),
+      );
+      const tour = JSON.parse(
+        readFileSync("dist/geometry-photo/tour.json", "utf8"),
+      );
+      assert.equal(tour.plan, layout.revision);
+      await page.goto("http://pair.localhost/plan.html?photo=4");
+      await page.waitForSelector('body[data-ready="4"]');
+      assert.equal(await page.locator("#photo option").count(), 14);
+      assert.equal(
+        await page.locator("#item option").count(),
+        Object.keys(layout.footprints).length,
+      );
+      await page.check("#all");
+      await page.check("#sizes");
+      assert.equal(await page.locator(".pin").count(), 14);
+      for (let i = 1; i <= 14; i++) {
+        await page.selectOption("#photo", String(i));
+        await page.locator("#image").evaluate((img) => img.decode());
+        const key = await page.inputValue("#item");
+        assert.equal(key, layout.reviews[i][0][0]);
+        assert.equal(await page.locator(".chosen").count(), 1);
+        assert.equal(
+          await page.getAttribute("#outline", "points"),
+          layout.outlines[key][i].join(" "),
+        );
+        assert.ok(
+          await page.evaluate(() => document.body.scrollWidth <= innerWidth),
+        );
+      }
+      const initialFrame = await page.getAttribute("#map", "viewBox");
+      await page.click("#zoom");
+      assert.notEqual(await page.getAttribute("#map", "viewBox"), initialFrame);
+      await page.selectOption("#item", "bed2");
+      assert.match(await page.innerText("#refs"), /Estimated/);
+      await page.selectOption("#item", "dining.table");
+      await page.locator("#refs button").first().click();
+      assert.equal(await page.inputValue("#photo"), "4");
+      await page.click("#tour");
+      await page.waitForSelector('body[data-ready="true"]');
+      assert.equal(await page.inputValue("#rooms"), "5");
+      await page.click("#floorplan");
+      await page.waitForSelector('body[data-ready="4"]');
       await page.goto("http://pair.localhost/tour.html");
       await page.waitForSelector('body[data-ready="true"]');
       const model = page.locator("canvas");

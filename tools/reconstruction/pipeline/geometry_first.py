@@ -4,9 +4,11 @@ import hashlib
 from copy import deepcopy
 from pathlib import Path
 
+import handoff
 import numpy as np
+import site_plan
 from geometry import PROP, WORK, read, save
-from metrics import bbox, photo, polygon
+from metrics import photo, polygon
 from object_agent import (
     GRID,
     PHASES,
@@ -16,7 +18,7 @@ from object_agent import (
     measure,
     observations,
 )
-from perspective import fit_camera, project, survey
+from perspective import fit_camera, survey
 from scene import digest, order
 from shell_quality import camera_errors
 from solid import Camera
@@ -76,25 +78,6 @@ def evaluate(view, objects, pose):
 
 def score(metrics):
     return np.mean([r["iou"] + 0.2 * r["edges"] for r in metrics.values()])
-
-
-def refine(view, objects, start):
-    """Keep sparse landmarks plus visible object centres as weak constraints."""
-    i = view["photo"]
-    h, w = photo(i).shape[:2]
-    anchors = []
-    for m in view["marks"]:
-        if not m.get("id") or not m["outline"]:
-            continue
-        _, x, y, z, _, height, *_ = objects[m["id"]]
-        u, v, a, b = bbox(polygon(GRID, m["outline"]))
-        if min(a, b) < 6 or not (u * v and u + a < GRID[1] and v + b < GRID[0]):
-            continue
-        target = np.array([(u + a / 2) * w / GRID[1], (v + b / 2) * h / GRID[0]])
-        point = [x, y + height / 2, z]
-        if np.linalg.norm(project(start, (h, w), point) - target) < w * 0.075:
-            anchors.append((point, target, max(12, (a + b) * w / GRID[1] * 0.15)))
-    return fit_camera(i, start, anchors)
 
 
 def independent(i, until, folder, previous=None, *, camera_pose=None):
@@ -224,13 +207,22 @@ def run(until=10, *, workers=0):
     from geometry_studio import DEST, bundle, finish, preview_geometry
     from reconcile import reconcile, verify
 
-    if not 1 <= until <= 10:
+    if not 0 <= until <= 10:
         raise ValueError("Ten rounds per photograph")
     from geometry_stages import check_stage
 
+    inputs = handoff.source_id()
+    plan = site_plan.prepare()
+    site_plan.export(plan)
+    handoff.write(
+        plan, "plan", {"status": "provisional", "folder": str(site_plan.DEST)}
+    )
+    if until == 0:
+        return
     views = {}
     sequence = PILOT + [j for j in order if j not in PILOT]
     for phase, rounds in PHASES.items():
+        handoff.check_inputs(inputs)
         target = min(until, rounds[-1])
         prior = views
         views = {i: independent(i, target, CACHE, prior.get(i)) for i in sequence}
@@ -253,6 +245,11 @@ def run(until=10, *, workers=0):
 
                 protect(prior[i], v, completed=phase)
                 check_visibility(prior[i], v)
+        if phase == "shell" and result["status"] != "blocked":
+            plan = site_plan.prepare(views)
+            site_plan.export(plan)
+        handoff.check_inputs(inputs)
+        handoff.write(plan, phase, result, views)
         if result["status"] == "blocked" or until == target:
             return result
     views = {i: independent(i, 7, CACHE, views[i]) for i in sequence}
@@ -260,14 +257,21 @@ def run(until=10, *, workers=0):
     preview_geometry(
         {i: v for i, v in views.items() if i not in PILOT}, CACHE / "independent"
     )
+    handoff.write(plan, "review", result, views)
     if until == 7:
         return result
-    dependencies = ["reconcile.py", "merge_trials.py", "geometry_quality.py"]
+    dependencies = [
+        "site_plan.py",
+        "reconcile.py",
+        "merge_trials.py",
+        "geometry_quality.py",
+    ]
     dependencies.extend(sorted(p.name for p in Path("pipeline").glob("*_fit.py")))
     dependencies.extend(sorted(p.name for p in Path("pipeline").glob("cycles_*.py")))
     version = digest(
         [
             views,
+            plan["revision"],
             [Path("pipeline", p).read_text() for p in dependencies],
             (PROP / "architecture/office-hip.yaml").read_text(),
         ]
@@ -276,9 +280,14 @@ def run(until=10, *, workers=0):
     folder.mkdir(exist_ok=True, parents=True)
     lock = load(folder / "r8.json", version)
     if not lock:
-        lock = reconcile(deepcopy(views))
+        lock = reconcile(deepcopy(views), plan)
         checkpoint(folder / "r8.json", version, lock)
     verify(lock)
+    handoff.check_inputs(inputs)
+    if lock.get("plan") != plan["revision"]:
+        raise ValueError("Shared geometry belongs to a different plan")
+    result = result | {"folder": str(folder)}
+    handoff.write(plan, "merge", result, views)
     if until == 8:
         return result
     version = digest(
@@ -292,6 +301,7 @@ def run(until=10, *, workers=0):
     if not finishes:
         finishes = finish(views, lock)
         checkpoint(folder / "r9.json", version, finishes)
+    handoff.write(plan, "finishes", result, views)
     if until == 9:
         return result
     # A disputed merge is a separate draft. It must never replace the
@@ -323,6 +333,13 @@ def run(until=10, *, workers=0):
             "reviews": {k: v["review"] for k, v in data["views"].items()},
         },
     )
+    handoff.check_inputs(inputs)
     output = publish_verified(data, output, DEST)
+    handoff.write(
+        plan,
+        "lighting",
+        data["quality"] | {"folder": str(output)},
+        {int(i): v for i, v in data["views"].items()},
+    )
     print(data["quality"], output / "index.html")
     return data["quality"] | {"folder": str(output)}

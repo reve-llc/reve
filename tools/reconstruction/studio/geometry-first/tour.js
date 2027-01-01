@@ -670,6 +670,9 @@ async function init() {
         (illustrated(i) ? "Estimated space · " : "") +
         "Drag to look around. Move with WASD or the step buttons. Select another space to jump there.";
     if (walk) canvas.focus({ preventScroll: true });
+    el("floorplan").href = photos.length
+      ? "plan.html?photo=" + photos[0]
+      : "plan.html";
     el("photos").replaceChildren();
     for (const n of i ? photos : [1, 10]) {
       const a = document.createElement("a"),

@@ -9,6 +9,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "handoff": ".venv/bin/python pipeline/handoff.py",
+    "plan": "npm run geometry-first -- --rounds 0",
     "geometry-first": ".venv/bin/python pipeline/cli.py geometry-first",
     "enhance:objects": ".venv/bin/python pipeline/object_quality.py",
     "review:assignments": ".venv/bin/python pipeline/shell_assignments.py",

@@ -322,9 +322,11 @@
     const menu = el("room");
     for (const [key, r] of Object.entries(rooms))
       menu.add(new Option(key.padStart(2, "0") + " / " + r.room, key));
-    const requested = new URLSearchParams(location.search).get("photo");
+    const query = new URLSearchParams(location.search);
+    const requested = query.get("photo");
     menu.value = Object.hasOwn(rooms, requested) ? requested : "4";
     const variant = el("variant");
+    if (query.get("variant") === "assembled") variant.value = "assembled";
     const check = joint.holdout;
     el("living").textContent =
       "We reserved " +

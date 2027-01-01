@@ -55,6 +55,13 @@ class AssemblyReview(TestCase):
     def units(self):
         return list(runner.assignments(self.data, ["7"]))
 
+    def test_collection_rejects_a_partial_draft(self):
+        with (
+            patch("object_quality.load_study", return_value=(self.data, {})),
+            self.assertRaisesRegex(runner.StaleAssignment, "fourteen"),
+        ):
+            runner.collect()
+
     def test_separate_verdicts_and_resume(self):
         scene, job = self.units()
         self.assertIsNone(scene[1])

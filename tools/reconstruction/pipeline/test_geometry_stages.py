@@ -178,6 +178,8 @@ class Stages(unittest.TestCase):
     def test_order_and_early_stop(self):
         with (
             patch("geometry_first.independent", return_value={}) as step,
+            patch("site_plan.export"),
+            patch("handoff.write"),
             patch("geometry_stages.check_stage", return_value={"status": "blocked"}),
         ):
             self.assertEqual(run()["status"], "blocked")

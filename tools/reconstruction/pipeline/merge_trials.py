@@ -1,6 +1,7 @@
 """Evaluate shared corrections on all affected views before replacing the candidate."""
 
 import numpy as np
+import site_plan
 from assembly_fit import bound_view, dining_fit, shared_shell, validate_inventory
 from bedroom_fit import bedroom_fit
 from bedroom_roof_fit import bedroom_roof_fit
@@ -57,7 +58,7 @@ def rank(rows):
     return sum(scores) + min(scores) - 0.008 * zeros
 
 
-def compare_trials(views, lock):
+def compare_trials(views, lock, plan):
     # A raw merge is a proposal. Never promote it just for scoring highest.
     log = []
     lock["objects"] = contact_fit(lock["objects"])
@@ -181,6 +182,7 @@ def compare_trials(views, lock):
     hall_fit(views, lock)
     landing(views, lock)
     dining_fit(lock)
+    lock["objects"] = site_plan.apply(plan, lock["objects"], site=False)
     validate_inventory(views, lock)
     lock["trials"] = log
     lock["physical"] = physical_errors(lock["objects"])

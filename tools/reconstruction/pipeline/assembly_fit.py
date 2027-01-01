@@ -255,19 +255,6 @@ def exterior_roof(pool, objects):
 
 def dining_fit(lock):
     """Align the dining view with the shared roof and the two open sight lines."""
-    # The principal point is an estimate from the doorway and rafter
-    # silhouettes. The original independent calibration remains under review.
-    lock["cameras"]["4"] = [
-        6.369542226,
-        1.543074624,
-        7.107467582,
-        0.698268106,
-        -0.097967599,
-        1.315368448,
-        0.037990493,
-        181.060349,
-        38.60477,
-    ]
     o = lock["objects"]
     # Match both halves of the instrument as a unit against its shelf.
     for k, x in (("office.guitar", 8.28), ("office.guitarneck", 8.285)):
