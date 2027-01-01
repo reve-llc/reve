@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>Villa Jambo · Explore in 3D</title>
+  <link rel="stylesheet" href="tour.css" />
+  <script type="importmap">
+    { "imports": { "three": "./three.module.js" } }
+  </script>
+  <header>
+    <div>
+      <small>Playa Punta Popy · Las Terrenas</small>
+      <h1>Villa Jambo</h1>
+    </div>
+    <nav aria-label="Model view">
+      <button id="cut" aria-pressed="true">Cutaway</button
+      ><button id="plan" aria-pressed="false">Plan</button
+      ><button id="roof" aria-pressed="false">Exterior</button
+      ><button id="walk" aria-pressed="false">Walk</button>
+    </nav>
+    <a id="floorplan" href="plan.html">2D layout ↗</a>
+  </header>
+  <main>
+    <section id="stage" aria-label="Interactive model">
+      <canvas
+        aria-label="Villa Jambo. Drag to orbit, pinch or scroll to zoom. Use arrow keys to rotate."
+        tabindex="0"
+      ></canvas>
+      <div id="pins"></div>
+      <span id="estimate">Estimated layout</span>
+      <p id="loading" role="status">Building the villa…</p>
+      <div id="tools">
+        <button id="labels" aria-pressed="true">Labels</button>
+        <button id="minus" aria-label="Zoom out">−</button
+        ><button id="plus" aria-label="Zoom in">+</button>
+        <div id="steps" hidden>
+          <button aria-label="Step left" data-key="a">←</button>
+          <button aria-label="Step forward" data-key="w">↑</button>
+          <button aria-label="Step back" data-key="s">↓</button>
+          <button aria-label="Step right" data-key="d">→</button>
+        </div>
+        <button id="reset">Reset</button>
+      </div>
+    </section>
+    <aside>
+      <small>Explore the property</small>
+      <div class="chooser">
+        <button id="prev" aria-label="Previous space">‹</button
+        ><select id="rooms" aria-label="Space"></select
+        ><button id="next" aria-label="Next space">›</button>
+      </div>
+      <p id="description" aria-live="polite"></p>
+      <div id="photos"></div>
+      <p class="note">
+        Based on 14 listing photos. Room connections, dimensions, the roof and
+        property boundaries are estimates. Only the main bedroom is shown in the
+        photos.
+      </p>
+    </aside>
+  </main>
+  <script type="module" src="tour.js"></script>
+</html>

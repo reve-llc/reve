@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Villa Jambo · Walk through the villa</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="loading">
+    <canvas
+      aria-label="Villa Jambo. Drag to look around. Walk with WASD, the arrow keys or the joystick."
+      tabindex="0"
+    ></canvas>
+    <div id="controls">
+      <header>
+        <div>
+          <h1>Villa Jambo</h1>
+          <div class="sub">
+            Punta Popy &nbsp; / &nbsp; <span>Courtyard</span>
+          </div>
+          <a id="compare" href="index.html?shot=8">Compare photos</a>
+          <div id="meter" hidden></div>
+        </div>
+        <div class="row">
+          <label id="light" class="picker"
+            ><svg viewBox="0 0 24 24"></svg><span></span
+            ><select aria-label="Time of day">
+              <option>Daylight</option>
+              <option>Late afternoon</option>
+              <option>Night</option>
+            </select></label
+          >
+          <button id="info" aria-label="How to walk" title="How to walk">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 16v-5h-1M12 8h.01" />
+            </svg>
+          </button>
+          <button id="clean" aria-label="Hide controls" title="Hide controls">
+            <svg viewBox="0 0 24 24">
+              <path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" />
+            </svg>
+          </button>
+        </div>
+      </header>
+      <div id="joy" role="group" aria-label="Drag to walk">
+        <svg viewBox="0 0 100 100">
+          <path d="M46 14l4-4 4 4M46 86l4 4 4-4M14 46l-4 4 4 4M86 46l4 4-4 4" />
+        </svg>
+        <div></div>
+      </div>
+      <footer>
+        <div id="hint">
+          Drag to look &nbsp; · &nbsp; Walk with WASD or the joystick
+        </div>
+        <nav aria-label="Jump to a position">
+          <button aria-current="true">Lawn</button><button>Pool</button
+          ><button>Living</button><button>Kitchen</button><button>Suite</button>
+        </nav>
+      </footer>
+      <button id="tour">
+        <svg viewBox="0 0 24 24">
+          <path fill="currentColor" d="M6 4l13 8-13 8z" /></svg
+        ><span>Start tour</span>
+      </button>
+    </div>
+    <div id="veil" role="status">
+      <h2>Villa Jambo</h2>
+      <div class="bar"><div></div></div>
+      <span>Loading the villa…</span
+      ><button hidden id="retry">Try again</button>
+    </div>
+    <dialog id="help">
+      <button aria-label="Close" class="close">×</button>
+      <h2>Inside Villa Jambo</h2>
+      <p>
+        <strong>Walk</strong> with WASD, the up and down arrows, or the
+        joystick. Walk through the open sliding doors from the terrace, or
+        choose Living to jump inside. The bedroom connects to the bathroom.
+      </p>
+      <p>
+        <strong>Look around</strong> by dragging or swiping. The left and right
+        arrows turn. Choose a location to jump there, or start the tour and take
+        over whenever you like.
+      </p>
+      <p>
+        Use Compare photos to line up the 14 listing shots with their rendered
+        views. Choose daylight, late afternoon or night at the top right. Press
+        F to toggle the frame rate. Press H to hide the controls. Tap the view
+        or press H again to show them.
+      </p>
+      <button type="button" id="measure" aria-pressed="false">
+        Show frame rate
+      </button>
+      <p class="small">
+        The layout, dimensions and furnishings are approximate. The laundry,
+        front entrance and guest bathroom are separate 3D spaces because the
+        photos do not show their connections to the villa. Use Compare photos to
+        visit them.
+      </p>
+      <a href="licenses.txt" target="_blank" rel="noopener"
+        >Assets and credits ↗</a
+      >
+    </dialog>
+    <dialog
+      id="setup"
+      aria-labelledby="setupHeading"
+      aria-describedby="setupReason"
+    >
+      <button aria-label="Close setup" class="close">×</button>
+      <h2 id="setupHeading" tabindex="-1">WebGL in Chrome</h2>
+
+      <p id="setupReason"></p>
+      <ol>
+        <li>
+          On a computer, open a new Chrome tab. Paste this address into the
+          address bar and press Enter.
+          <div class="address">
+            <input
+              readonly
+              aria-label="Chrome system settings address"
+              value="chrome://settings/system"
+            /><button type="button">Copy</button>
+          </div>
+        </li>
+        <li>
+          Turn on <strong>Use graphics acceleration when available</strong> and
+          select <strong>Relaunch</strong> if prompted.
+        </li>
+        <li>
+          <a
+            href="https://get.webgl.org/webgl2/"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Test WebGL 2 in a new tab ↗</a
+          >. If you see a spinning cube, return here and select
+          <strong>Retry WebGL 2</strong>.
+        </li>
+      </ol>
+      <details>
+        <summary>Still no spinning cube?</summary>
+        <p>
+          Update Chrome and your graphics driver. To check the GPU status, paste
+          this address into a new tab.
+        </p>
+        <div class="address">
+          <input
+            readonly
+            aria-label="Chrome graphics diagnostics address"
+            value="chrome://gpu"
+          /><button type="button">Copy</button>
+        </div>
+        <p>
+          Look for <strong>WebGL</strong> under
+          <strong>Graphics Feature Status</strong>. If you need help, share a
+          screenshot of just that section with support.
+        </p>
+      </details>
+      <div class="setupActions">
+        <button id="checkGL">Retry WebGL 2</button>
+      </div>
+    </dialog>
+    <script src="app.js" type="module"></script>
+  </body>
+</html>

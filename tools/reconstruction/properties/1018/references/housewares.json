@@ -1,0 +1,199 @@
+[
+  {
+    "id": "sheer-panel",
+    "keys": [
+      "living.drape",
+      "drape.1.84",
+      "drape.3.2",
+      "drape.5.41",
+      "drape.7.43"
+    ],
+    "status": "approximate",
+    "query": "sheer white curtain panel",
+    "product": "STOCKHOLM 2025 curtain",
+    "url": "https://www.ikea.com/us/en/p/stockholm-2025-sheer-curtain-1-piece-off-white-with-heading-tape-50600995/",
+    "manufacturer": "IKEA",
+    "model": "50600995",
+    "variant": "Off-white with heading tape",
+    "dimensions": "118 \u00d7 98 inches flat",
+    "materials": "55% linen and 45% cotton",
+    "rationale": "Translucency in 04 supports gathered sheers over blackout fabric. Repeat the heading across the sliders.",
+    "differences": "Drops in the villa are 20 to 30 cm longer. Fold count inferred.",
+    "confidence": "low",
+    "geometry": {
+      "pitch": 0.081,
+      "heading": 0.055
+    },
+    "surface": {
+      "cloth": "sheer"
+    },
+    "images": [
+      {
+        "url": "https://www.ikea.com/us/en/images/products/stockholm-2025-sheer-curtain-1-piece-off-white-with-heading-tape__1353674_pe952281_s5.jpg",
+        "sha256": "a15f0768161b40ba0122f94a923871bc655088fb19dbf4ab9e568b78dee90f37",
+        "retrieved": "2027-01-01",
+        "view": "Across rail"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/stockholm-2025-sheer-curtain-1-piece-off-white-with-heading-tape__1423488_ph203166_s5.jpg",
+        "sha256": "a54e4d6cac7c1fd4a2a24f52c8e296b6fb711e80c59fa5f3410c108c7a2f869b",
+        "retrieved": "2027-01-01",
+        "view": "Side weave"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/stockholm-2025-sheer-curtain-1-piece-off-white-with-heading-tape__1423486_ph203739_s5.jpg",
+        "sha256": "90bf0c1b8c85278833a204f8036e2db8c1da4d9207889e2ecaf661bbfa695d42",
+        "retrieved": "2027-01-01",
+        "view": "Heading tape"
+      }
+    ]
+  },
+  {
+    "id": "shelf-jar",
+    "keys": [
+      "kitchen.jar1",
+      "kitchen.jar2",
+      "kitchen.jar3",
+      "kitchen.jar4"
+    ],
+    "status": "approximate",
+    "query": "glass storage jar bamboo lid",
+    "product": "EKLATANT jar with lid",
+    "url": "https://www.ikea.com/us/en/p/eklatant-jar-with-lid-clear-glass-bamboo-30608756/",
+    "manufacturer": "IKEA",
+    "model": "30608756",
+    "variant": "Clear glass and bamboo",
+    "dimensions": "6 inch diameter, 7 inches high",
+    "materials": "Glass, lacquered bamboo and silicone",
+    "rationale": "Diameter closer to the 12\u201313 cm shelf jars than the 8 inch biscuit jar. Use the recessed gasket and lid.",
+    "differences": "Fill level and bamboo are estimates. The surveyed jars are slightly smaller.",
+    "confidence": "low",
+    "geometry": {
+      "lid": 0.012,
+      "seal": 0.003
+    },
+    "surface": {
+      "lid": "timber",
+      "wall": "glass"
+    },
+    "images": [
+      {
+        "url": "https://www.ikea.com/us/en/images/products/eklatant-jar-with-lid-clear-glass-bamboo__1432543_pe982828_s5.jpg",
+        "sha256": "c05f5827f53dad412bd94ca0a8bce20a50e18311e39f44e269a380fb391d15fc",
+        "retrieved": "2027-01-01",
+        "view": "Front and top"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/eklatant-jar-with-lid-clear-glass-bamboo__1441637_pe986598_s5.jpg",
+        "sha256": "0341ead9894fa1d9a48f8a69da1313219ffdf2541ed5d247b527c622eafb0481",
+        "retrieved": "2027-01-01",
+        "view": "Open rim"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/eklatant-jar-with-lid-clear-glass-bamboo__1441636_pe986597_s5.jpg",
+        "sha256": "f7f20d9db84ffbe8297888078dd032d55556df54c974f530d48640ba1a88fed8",
+        "retrieved": "2027-01-01",
+        "view": "Side and opened lid"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/eklatant-jar-with-lid-clear-glass-bamboo__1441550_pe986608_s5.jpg",
+        "sha256": "18837ae8f8530d90743d65f4f982a13df6053e51cfab17c87d1b031fee9c00f3",
+        "retrieved": "2027-01-01",
+        "view": "Backlit shelf"
+      }
+    ]
+  },
+  {
+    "id": "utensil-pot",
+    "keys": [
+      "kitchen.utensils"
+    ],
+    "status": "approximate",
+    "query": "utensil holder cylinder",
+    "product": "V\u00c4LV\u00c5RDAD utensil holder",
+    "url": "https://www.ikea.com/us/en/p/vaelvardad-utensil-holder-white-galvanized-70605322/",
+    "manufacturer": "IKEA",
+    "model": "70605322",
+    "variant": "White",
+    "dimensions": "5 inches tall and across",
+    "materials": "Powder coated galvanized steel and stainless tray",
+    "rationale": "Pale sleeve and tray are within 25 mm of the pot below the utensils in 08.",
+    "differences": "Metal sleeve inferred. Photograph does not resolve tray.",
+    "confidence": "low",
+    "geometry": {
+      "tray": 0.009,
+      "flutes": 38
+    },
+    "surface": {
+      "profiles": {
+        "paint": "Satin paint"
+      }
+    },
+    "images": [
+      {
+        "url": "https://www.ikea.com/us/en/images/products/vaelvardad-utensil-holder-white-galvanized__1432574_pe982834_s5.jpg",
+        "sha256": "96056a1315f3e684ae4f5e30195a2d72e13620b12eb35e60448daf0d8555dcdb",
+        "retrieved": "2027-01-01",
+        "view": "Front and lip"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/vaelvardad-utensil-holder-white-galvanized__1440398_pe986621_s5.jpg",
+        "sha256": "9cbc4c4c57c3e70255163f20141ad09840989e0971628b6e3d403b488857b40c",
+        "retrieved": "2027-01-01",
+        "view": "In use"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/vaelvardad-utensil-holder-white-galvanized__1440396_pe986622_s5.jpg",
+        "sha256": "d54067227484b3e0a57b062379b0132098754a8d5f518879baab0cc075d5bab8",
+        "retrieved": "2027-01-01",
+        "view": "Side and drainer"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/vaelvardad-utensil-holder-white-galvanized__1452580_pe991101_s5.jpg",
+        "sha256": "5a458e2b0f76f44895ec0752918376d770be7440f4e0fbfbf0331dbfd0a7e236",
+        "retrieved": "2027-01-01",
+        "view": "Separate tray"
+      }
+    ]
+  },
+  {
+    "id": "brush-set",
+    "keys": [
+      "suite.brush",
+      "suite.brush.handle"
+    ],
+    "status": "approximate",
+    "query": "cylindrical toilet brush holder",
+    "product": "BOLMEN toilet brush and holder",
+    "url": "https://www.ikea.com/us/en/p/bolmen-toilet-brush-holder-white-40574435/",
+    "manufacturer": "IKEA",
+    "model": "40574435",
+    "variant": "White",
+    "dimensions": "14 3/8 inches high",
+    "materials": "Polypropylene and steel",
+    "rationale": "Compact floor holder matches photo 02 better than the wall-mounted glass alternative.",
+    "differences": "Surveyed handle extends higher. Preserve the survey tone and cylindrical shape.",
+    "confidence": "low",
+    "geometry": {
+      "rim": 0.005,
+      "cup": 0.134
+    },
+    "surface": {
+      "body": "plastic"
+    },
+    "images": [
+      {
+        "url": "https://www.ikea.com/us/en/images/products/bolmen-toilet-brush-holder-white__1256500_pe925084_s5.jpg",
+        "sha256": "56592ec5f2f2578fd6d381a44c5b7823132aa49c128c069e290a6d5870d93901",
+        "retrieved": "2027-01-01",
+        "view": "Open cup and handle"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/bolmen-toilet-brush-holder-white__1256506_pe925087_s5.jpg",
+        "sha256": "97eb7309811f9df461a71679b40e156f59ff9a0a89a135c75491903267e0e3f1",
+        "retrieved": "2027-01-01",
+        "view": "Beside toilet"
+      }
+    ]
+  }
+]

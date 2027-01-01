@@ -1,0 +1,5 @@
+# The planes agree. The west roof still gives different finished cuts.
+objects:
+  p07.officehip: [roof, 8.305, 3.68403093002, -4.955, 4.84268642413, 0.1, 4.73, -90, 28.14678121412]
+  entry.pitch: [roof, 11.464737866947, 3.131728121902, 0.77, 2.371916442457, 0.158, 0.8, 0, -30.199405175882]
+  entry.tie: [beam, 10.46, 3.55, 0.7335, 0.116, 0.41, 0.727, 0, 0]

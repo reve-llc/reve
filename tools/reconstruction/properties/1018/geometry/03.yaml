@@ -1,0 +1,176 @@
+room: En suite
+camera: [10.747263, 1.386423, -10.697931, 12.157595, 0.605028, -8.168032, 83.517484]
+camera_roll_deg: -3.762912
+evidence: >-
+  The floor strip and the feet of the east and far walls constrain this survey
+  from beside the cistern. The exposed floor below the ladder fixes the
+  west crop. Photo 2 supplies the rear rafters, wall heights and
+  the opposite end of the strip. The single rafter above the vanity runs
+  obliquely towards the hip. Its hidden end is inferred. The upper corner
+  appears further left in the photo than the two perpendicular planes predict.
+  The far wall follows the east roof above the visible corner.
+  The rear roof lies outside this crop. Photo 2 locates the hip above
+  the shower, but neither view shows the full extent of the eaves.
+  The near window edge is uncertain and the open door hides the west corner.
+  Neither view shows the top of the west wall. Its estimated 80 mm
+  thickness keeps the inner face at x=10.60 m and the outer edge under
+  the east roof. The rear gable follows the shower roof up to the hip
+  at the outer edge, where the wall levels off toward the door.
+objects:
+  1: [suite.mirrorNear, mirror, 12.835, 1.23, -9.04, 0.69, 0.9, 0.04, -90]
+  2: [suite.mirrorFar, mirror, 12.835, 1.23, -8.16, 0.69, 0.9, 0.04, -90]
+  3: [suite.basinNear, basin, 12.53, 0.92, -9.07, 0.45, 0.145, 0.39, -90]
+  4: [suite.basinFar, basin, 12.53, 0.92, -8.18, 0.45, 0.145, 0.39, -90]
+  5: [suite.tapNear, tap, 12.77, 0.92, -9.07, 0.045, 0.285, 0.21, -90]
+  6: [suite.tapFar, tap, 12.77, 0.92, -8.18, 0.045, 0.285, 0.21, -90]
+  7: [suite.counter, panel, 12.575, 0.885, -8.6, 1.96, 0.035, 0.57, -90]
+  8: [suite.vanity, box, 12.71, 0.46, -8.6, 1.89, 0.425, 0.29, -90]
+  9: [group, suite.fold1, suite.fold2, suite.fold3, suite.fold4, suite.fold5, suite.fold6]
+  10: [suite.handTowel, panel, 12.52, 0.54, -9.596, 0.215, 0.37, 0.029, 180]
+  11: [group, suite.soap, suite.cup]
+  12: [suite.orchid, plant, 12.72, 0.92, -7.806, 0.33, 0.65, 0.24, -90]
+  13: [suite.underBasket, box, 12.568, 0.11, -8.745, 0.46, 0.29, 0.43, -90]
+  14: [suite.basket, cylinder, 12.49, 0.11, -9.88, 0.385, 0.285, 0.385, 0]
+  15: [suite.foliage, plant, 12.49, 0.305, -9.88, 0.33, 0.276, 0.28, 0]
+  16: [suite.mat, rug, 11.977, 0.11, -8.676, 0.665, 0.011, 1.09, -5]
+  17: [suite.door, door, 10.997, 0.122, -8.225, 0.9, 2.14, 0.049, 12]
+  18: [suite.lever, cylinder, 11.321, 1.144, -8.335, 0.035, 0.166, 0.039, 12, 90]
+  19: [suite.ladder, ladder, 10.84, 0.11, -9.88, 0.6, 1.45, 0.078, 72]
+  20: [suite.whiteTowel, panel, 10.936, 0.83, -9.777, 0.288, 0.59, 0.04, 72]
+  21: [suite.yellowTowel, panel, 10.89, 0.324, -9.88, 0.215, 0.423, 0.047, 72]
+  22: [suite.window, frame, 12.92, 1.04, -10.16, 0.72, 1.59, 0.115, -90]
+  23: [suite.eastwall, shared]
+  24: [suite.farwall, shared]
+  25: [suite.skirting, panel, 11.75, 0.11, -7.082, 2.48, 0.096, 0.024, 0]
+  26: [suite.floor, shared]
+  27: [suite.divider, shared]
+  28: [suite.fold1, pillow, 12.428, 0.49, -8.802, 0.36, 0.06, 0.276, -90]
+  29: [suite.fold2, pillow, 12.428, 0.55, -8.807, 0.357, 0.06, 0.276, -90]
+  30: [suite.fold3, pillow, 12.428, 0.61, -8.805, 0.35, 0.06, 0.276, -90]
+  31: [suite.fold4, pillow, 12.428, 0.67, -8.803, 0.352, 0.06, 0.276, -90]
+  32: [suite.fold5, pillow, 12.428, 0.73, -8.796, 0.344, 0.06, 0.276, -90]
+  33: [suite.fold6, pillow, 12.428, 0.79, -8.799, 0.34, 0.06, 0.276, -90]
+  34: [suite.soap, cylinder, 12.604, 0.92, -9.4, 0.076, 0.167, 0.076, 0]
+  35: [suite.cup, cylinder, 12.671, 0.92, -9.501, 0.112, 0.083, 0.112, 0]
+  36: [suite.binNear, box, 12.438, 0.49, -9.262, 0.455, 0.365, 0.25, -90]
+  37: [suite.binFar, box, 12.438, 0.49, -7.934, 0.438, 0.365, 0.25, -90]
+  38: [suite.shelfBasket, box, 12.438, 0.49, -8.364, 0.328, 0.133, 0.25, -90]
+  39: [suite.outlet, panel, 12.852, 1.189, -9.49, 0.145, 0.087, 0.015, -90]
+  40: [suite.bottomShelf, panel, 12.426, 0.46, -8.6, 1.89, 0.03, 0.28, -90]
+  41: [suite.nearPanel, panel, 12.426, 0.49, -9.53, 0.03, 0.395, 0.28, -90]
+  42: [suite.farPanel, panel, 12.426, 0.49, -7.67, 0.03, 0.395, 0.28, -90]
+  43: [suite.middlePanel, panel, 12.426, 0.49, -8.596, 0.026, 0.395, 0.28, -90]
+  44: [suite.shower.sillwall, shared]
+  45: [suite.lintel, panel, 12.92, 2.63, -10.16, 0.12, 0.26, 0.72, 0]
+  46: [suite.eastRoof, shared]
+  47: [suite.westwall, shared]
+  48: [shell.suiteEast, shared]
+  49: [suite.shower.beam, shared]
+  50: [suite.shower.middlebeam, shared]
+  51: [suite.shower.leftbeam, shared]
+  52: [suite.shower.return, shared]
+  53: [suite.eastcap, shared]
+  54: [suite.shower.ceiling, shared]
+  55: [suite.eastRafter, shared]
+  56: [suite.farGable, shared]
+  57: [suite.westRear, shared]
+  58: [suite.westGable, shared]
+  59: [suite.shower.wall, shared]
+  60: [suite.backwall, shared]
+  61: [suite.cistern, shared]
+  62: [suite.shower.cap, shared]
+extras:
+  28: [First folded towel, [177,153,198,160]]
+  29: [Second folded towel, [175,151,198,157]]
+  30: [Third folded towel, [174,149,198,154]]
+  31: [Fourth folded towel, [173,146,197,152]]
+  32: [Fifth folded towel, [172,144,196,150]]
+  33: [Top folded towel, [170,139,194,147]]
+  34: [Pump bottle, [112,122,124,134]]
+  35: [Small tumbler, [97,130,111,136]]
+  36: [Near woven bin, [133,150,168,171]]
+  37: [Far woven bin, [220,127,236,146]]
+  38: [Shallow wicker tray, [202,141,215,148]]
+  39: [Power outlet, [73,111,91,119]]
+  40: [Vanity base shelf, [140,175,141,178,239,144,239,142]]
+  41: [Vanity near end panel, [109,146,115,169,140,177,129,149]]
+  42: [Vanity far end panel, [236,124,240,123,239,143,236,143]]
+  43: [Vanity central upright, [196,133,200,132,203,157,199,158]]
+  44: [Wall below sill, [0,150,54,142,64,179,0,202]]
+  45: [Window lintel, []]
+  46: [Ceiling plane beside rafter, [143,0,211,0,172,17,139,5]]
+  47: [West wall return, []]
+  48: [Continuous east wall above sill, [0,26,15,47,56,140,0,149]]
+  49: [Rear hip beam, []]
+  50: [Middle ceiling beam, []]
+  51: [West ceiling beam, []]
+  52: [Shower return wall, []]
+  53: [Plain wall above the ribs, [27,0,132,0,171,16,181,37]]
+  54: [Rear roof over shower, []]
+  55: [Rafter above the vanity, [117,0,144,0,131,15,126,13]]
+  56: [Far wall under the east roof, []]
+  57: [West wall beside the cistern, []]
+  58: [West gable under the shower roof, []]
+  59: [Rear shower wall, []]
+  60: [Rear wall over WC, []]
+  61: [WC ledge behind camera, []]
+  62: [Rear eave header, []]
+parents:
+  suite.counter: suite.vanity
+  suite.handTowel: suite.counter
+  suite.foliage: suite.basket
+  suite.lever: suite.door
+  suite.whiteTowel: suite.ladder
+  suite.yellowTowel: suite.ladder
+  suite.skirting: suite.farwall
+  suite.bottomShelf: suite.vanity
+  suite.nearPanel: suite.vanity
+  suite.farPanel: suite.vanity
+  suite.middlePanel: suite.vanity
+  suite.outlet: suite.eastwall
+  suite.fold1: suite.bottomShelf
+  suite.fold2: suite.fold1
+  suite.fold3: suite.fold2
+  suite.fold4: suite.fold3
+  suite.fold5: suite.fold4
+  suite.fold6: suite.fold5
+  suite.binNear: suite.bottomShelf
+  suite.binFar: suite.bottomShelf
+  suite.shelfBasket: suite.bottomShelf
+include:
+  8: [suite.bottomShelf, suite.nearPanel, suite.farPanel, suite.middlePanel, suite.binNear, suite.binFar, suite.shelfBasket, suite.fold1, suite.fold2, suite.fold3, suite.fold4, suite.fold5, suite.fold6]
+stages:
+  shared_shell: suite
+  reference_photos: [2]
+  photo_constraints:
+    - "The strip meets the far skirting near (464, 514), passes the mat corner near (379, 630) and leaves at (120, 959). Photo 2 shows its continuation beneath the shower screen."
+    - "The east wall reaches the floor near (0, 687) and (80, 636). Beyond the vanity the far wall meets the floor at (340, 491) and (480, 518)."
+    - "A single rafter ends above the ribbed wall near (207, 46). The rafters over the shower in photo 2 are behind this sightline."
+    - "The ribbed finish ends near (290, 120). The oblique upper corner and the window jamb on the left remain uncertain."
+    - "The towel and ladder obscure the upper right floor junction. The floor reaches x=639 from y=740 through the bottom edge. The window edge runs from about (22,150) to (88,445). Keep the wall solid across it."
+  wall_profiles:
+    - [Floor at right crop, 740, 632, 639, floor]
+    - [Floor below ladder foot, 925, 617, 639, floor]
+    - [Floor beneath the ladder, 950, 571, 637, floor]
+    - [Floor beside the towel, 890, 580, 620, floor]
+    - [Upper far corner, 120, 294, 386, z]
+    - [East wall above the mirrors, 132, 34, 284, x]
+    - [Far wall above the flowers, 132, 316, 486, z]
+    - [East wall above basket, 520, 3, 91, x]
+    - [East wall foot, 672, 1, 15, x]
+    - [Floor below east wall, 694, 1, 70, floor]
+    - [Far wall beside vanity, 457, 397, 476, z]
+    - [Far wall foot, 500, 423, 478, z]
+    - [Floor below skirting, 523, 420, 476, floor]
+    - [East roof above corner, 8, 243, 317, overhead]
+  beam_edges:
+    - [206, 4, [46]]
+    - [212, 4, [41]]
+    - [220, 4, [23]]
+    - [226, 4, [10]]
+  shell: [suite.shower.wall, suite.backwall, suite.cistern, suite.floor, suite.divider, suite.shower.beam, suite.shower.return, suite.shower.sillwall, suite.eastwall, suite.shower.cap, suite.shower.ceiling, suite.shower.middlebeam, suite.shower.leftbeam, suite.westwall, shell.suiteEast, suite.eastcap, suite.eastRoof, suite.westRear, suite.westGable, suite.farwall, suite.eastRafter, suite.farGable]
+  fixed: [suite.shower.wall, suite.backwall, suite.cistern, suite.floor, suite.divider, suite.shower.beam, suite.shower.return, suite.shower.sillwall, suite.eastwall, suite.shower.cap, suite.shower.ceiling, suite.shower.middlebeam, suite.shower.leftbeam, suite.westwall, shell.suiteEast, suite.eastcap, suite.eastRoof, suite.westRear, suite.westGable, suite.farwall, suite.eastRafter, suite.farGable]
+  openings: [suite.door, suite.window, suite.skirting, suite.lintel]
+  furniture: [suite.counter, suite.vanity, suite.ladder, suite.bottomShelf, suite.nearPanel, suite.farPanel, suite.middlePanel]
+  details: [suite.mirrorNear, suite.mirrorFar, suite.basinNear, suite.basinFar, suite.tapNear, suite.tapFar, suite.handTowel, suite.orchid, suite.underBasket, suite.basket, suite.foliage, suite.mat, suite.lever, suite.whiteTowel, suite.yellowTowel, suite.fold1, suite.fold2, suite.fold3, suite.fold4, suite.fold5, suite.fold6, suite.soap, suite.cup, suite.binNear, suite.binFar, suite.shelfBasket, suite.outlet]
+  shell_landmarks: []

@@ -1,0 +1,2678 @@
+{
+  "scene": {
+    "poses": [
+      [
+        -3.3784839616986027,
+        1.387558124065806,
+        5.057416671902402,
+        0.7042326591294851,
+        -0.047851499621491336,
+        1.0652713883208433,
+        -0.001015740666083334
+      ],
+      [
+        11.70379705446523,
+        1.5340492713188967,
+        -8.572294635833758,
+        0.10204952617110094,
+        -0.2551585292162126,
+        1.5395686238953599,
+        0.0014036276795616194
+      ],
+      [
+        10.87686357613693,
+        1.530038477481564,
+        -10.389405345120831,
+        2.4892496332255196,
+        -0.4173226449305616,
+        1.832026709651066,
+        0.004010272893448673
+      ],
+      [
+        6.3835,
+        1.555,
+        6.966,
+        0.534,
+        -0.0475,
+        1.348,
+        0.0015
+      ],
+      [
+        21.093578394969,
+        1.4426275798831303,
+        1.4390384280525952,
+        -0.5918704633821938,
+        -0.12431578095186846,
+        1.276473267923151,
+        -0.00043609318501270223
+      ],
+      [
+        30.10440963514258,
+        1.511340726457471,
+        1.1377772987382921,
+        0.13964706798935372,
+        -0.15578338593508642,
+        1.4343861497560735,
+        0.0019006900928868879
+      ],
+      [
+        7.61033385900481,
+        1.4786514360217013,
+        3.106123040237924,
+        0.7522724842099586,
+        -0.07289460634724508,
+        0.9916897238121687,
+        -0.00281461263165499
+      ],
+      [
+        8.677420182669307,
+        1.5488798145056486,
+        -0.052803844263999256,
+        3.173353447382311,
+        0.06666519302601333,
+        0.9998331064657799,
+        0.001458893006190899
+      ],
+      [
+        42.08683808741421,
+        1.4440035876141502,
+        2.6343827558505013,
+        -0.7196308523033235,
+        -0.06964446220292089,
+        1.0220717460079056,
+        0.0030190193304404415
+      ],
+      [
+        6.904,
+        1.48,
+        -4.504,
+        2.722,
+        0.042,
+        1.105,
+        0
+      ],
+      [
+        30.48578810550643,
+        1.4399174902242842,
+        -0.21516693273658238,
+        -2.2664974104790816,
+        -0.1549599151492994,
+        1.544224945521362,
+        -0.0049542475775814256
+      ],
+      [
+        6.913345872164857,
+        1.5001054721754106,
+        -6.470199390737672,
+        0.3354085740435825,
+        -0.21945815579526431,
+        1.5218028577686535,
+        -0.0059176863431150434
+      ],
+      [
+        9.9103632464001,
+        1.4345700395956995,
+        -7.398358806431857,
+        -0.7201977744069591,
+        -0.19214674997638762,
+        1.7755052212480826,
+        -0.00019313794013906565
+      ],
+      [
+        49.986434099869456,
+        1.3877827762808197,
+        -1.5606649320828514,
+        3.0642392564303256,
+        -0.27205939821180314,
+        1.6166105087862355,
+        -0.0018407853758739198
+      ]
+    ],
+    "objects": {
+      "entrance.walls": {
+        "height": 1.042,
+        "x": -0.032,
+        "z": 0.032
+      },
+      "guest-bath.toilet": {
+        "x": 0.032,
+        "z": 0.032,
+        "yaw": 0.032,
+        "width": 0.958,
+        "depth": 0.958,
+        "height": 1.042
+      },
+      "living-room.door": {
+        "yaw": 0.07466666666666667,
+        "red": 1.8,
+        "green": 1.8,
+        "blue": 1.8
+      },
+      "entrance.roof": {
+        "height": 0.958,
+        "x": -0.032,
+        "z": -0.032
+      },
+      "bedroom.nightstands.left": {
+        "z": -0.056,
+        "yaw": 0.032,
+        "width": 0.9159999999999999,
+        "red": 0.55,
+        "green": 0.55,
+        "blue": 0.7021377687857298
+      },
+      "bedroom.nightstands.right": {
+        "z": -0.048,
+        "width": 0.9159999999999999,
+        "red": 1.4296345291045143,
+        "green": 0.8543459701975644,
+        "blue": 0.55,
+        "x": 0.016
+      },
+      "bedroom.storage-bench": {
+        "x": -0.1866666666666667,
+        "width": 0.8809999999999999,
+        "height": 1.042,
+        "red": 0.8159620174689799,
+        "green": 0.7049248582486675,
+        "blue": 0.6175116989799437
+      },
+      "dining.chairs.north": {
+        "x": 0.07200000000000001,
+        "yaw": -0.032,
+        "height": 0.958,
+        "red": 1.8,
+        "green": 1.8,
+        "blue": 1.8
+      },
+      "dining.chairs.south": {
+        "x": -0.032,
+        "red": 1.4159953572347637,
+        "green": 1.6248062547019928,
+        "blue": 1.8
+      },
+      "dining.table": {
+        "z": 0.064,
+        "yaw": -0.032,
+        "x": -0.032,
+        "height": 0.9369999999999999,
+        "depth": 1.042,
+        "red": 1.0471790676413932,
+        "green": 1.0672041052936971,
+        "blue": 1.1090718331633
+      },
+      "kitchen.refrigerator": {
+        "x": 0.14400000000000002,
+        "red": 1.2919043738590879,
+        "green": 1.2455749510423264,
+        "blue": 1.228373012998261
+      },
+      "kitchen.stools": {
+        "z": 0.064,
+        "height": 1.042,
+        "red": 1.6978595074510578,
+        "green": 1.647258773062344,
+        "blue": 1.7930192897135537
+      },
+      "laundry.ladder": {
+        "yaw": -0.088,
+        "x": 0.064,
+        "red": 1.7654504516369427,
+        "green": 1.7657512369846338,
+        "blue": 1.8
+      },
+      "laundry.washer": {
+        "x": -0.042666666666666665,
+        "z": 0.032,
+        "yaw": 0.032,
+        "width": 0.9369999999999999,
+        "height": 0.958,
+        "red": 1.386096592110752,
+        "green": 1.4991016906384342,
+        "blue": 1.77894159252854
+      },
+      "living-room.mat": {
+        "yaw": -0.032,
+        "depth": 1.084,
+        "red": 1.392369599085336,
+        "green": 1.2465698356218895,
+        "blue": 1.331
+      },
+      "living-room.sectional": {
+        "x": -0.08,
+        "z": -0.016,
+        "width": 1.084,
+        "height": 0.958,
+        "depth": 0.9369999999999999,
+        "red": 1.0,
+        "green": 1.0,
+        "blue": 0.9555597120724145
+      },
+      "office.shelves": {
+        "x": 0.032,
+        "z": 0.048,
+        "height": 1.042,
+        "red": 0.858733682664029,
+        "green": 0.8698424378553095,
+        "blue": 0.9453777772918223
+      },
+      "terrace.loungers": {
+        "x": 0.016,
+        "z": -0.04,
+        "yaw": 0.032,
+        "height": 0.958,
+        "red": 1.5962529199825326,
+        "green": 1.5913594532795865,
+        "blue": 1.8
+      },
+      "bedroom.plant": {
+        "z": 0.032,
+        "width": 1.042,
+        "depth": 1.042,
+        "height": 0.958
+      },
+      "bedroom.bed": {
+        "height": 1.126,
+        "red": 0.7821365458311679,
+        "green": 0.6967462250478876,
+        "blue": 0.613792463362373,
+        "width": 1.014
+      },
+      "dining.hutch": {
+        "height": 0.958,
+        "red": 1.3940207503441941,
+        "green": 1.4485291529875026,
+        "blue": 1.5771824894966116
+      },
+      "kitchen.island": {
+        "depth": 1.063,
+        "red": 0.6703684790084106,
+        "green": 0.6305639245990337,
+        "blue": 0.6498713554799355
+      },
+      "living-room.bench": {
+        "height": 0.958,
+        "width": 1.021,
+        "red": 1.8,
+        "green": 1.8,
+        "blue": 1.3322526171567666
+      },
+      "living-room.chair": {
+        "width": 0.9159999999999999,
+        "height": 0.9369999999999999,
+        "red": 1.0,
+        "green": 0.8574886970329308,
+        "blue": 0.9105938613196473
+      },
+      "living-room.console": {
+        "width": 1.084
+      },
+      "terrace.table": {
+        "height": 0.9159999999999999,
+        "red": 0.55,
+        "green": 0.9860626755868835,
+        "blue": 1.7693385843094687,
+        "x": -0.016
+      },
+      "bedroom.blinds": {
+        "red": 1.303104015559056,
+        "green": 1.0376756210432887,
+        "blue": 0.8736530276619636
+      },
+      "bedroom.shelves": {
+        "red": 0.7052490213458963,
+        "green": 0.7180177850447655,
+        "blue": 0.7894735732955981
+      },
+      "entrance.door": {
+        "red": 1.431707348875038,
+        "green": 1.502527564675705,
+        "blue": 1.531916788993542
+      },
+      "entrance.windows": {
+        "red": 0.9140191621740278,
+        "green": 0.9724049527538027,
+        "blue": 1.0124240458649596
+      },
+      "guest-bath.counter": {
+        "red": 1.8,
+        "green": 1.795440807115162,
+        "blue": 1.4722889185072385
+      },
+      "guest-bath.vanity": {
+        "red": 0.55,
+        "green": 0.55,
+        "blue": 0.55
+      },
+      "laundry.sink": {
+        "red": 1.418813936283667,
+        "green": 1.40870841417153,
+        "blue": 1.4883494090625684
+      },
+      "living-room.side-door": {
+        "red": 0.658366155344492,
+        "green": 0.6776310740091994,
+        "blue": 0.6703033809322955
+      },
+      "suite-bath.shower": {
+        "red": 1.8,
+        "green": 1.8,
+        "blue": 1.5965283535729602
+      },
+      "suite-bath.vanity": {
+        "red": 1.5318653771872446,
+        "green": 1.3749107635466697,
+        "blue": 1.4137189255964278
+      },
+      "window-bath.toilet.bowl": {
+        "red": 0.9119232049110907,
+        "green": 0.8320143778476343,
+        "blue": 0.7184492164431606
+      },
+      "window-bath.vanity": {
+        "red": 1.3126329382669757,
+        "green": 0.8063033326133221,
+        "blue": 0.55
+      }
+    },
+    "materials": {
+      "woven": {
+        "gain": 0.84,
+        "repeat": 1
+      },
+      "oak": {
+        "gain": 0.84,
+        "repeat": 1
+      },
+      "milled": {
+        "gain": 1,
+        "repeat": 1
+      },
+      "boards": {
+        "gain": 1,
+        "repeat": 1
+      },
+      "wall": {
+        "gain": 1,
+        "repeat": 1
+      }
+    },
+    "lighting": {
+      "exposure": 1,
+      "sun": 0.87,
+      "sky": 1.2599999999999998,
+      "lamps": [
+        [
+          9.47,
+          -1.47
+        ],
+        [
+          10.38,
+          5.29
+        ],
+        [
+          11.87,
+          -8.8
+        ],
+        [
+          6.756,
+          -11
+        ],
+        [
+          9.47,
+          -11
+        ],
+        [
+          10.51,
+          -2.46
+        ]
+      ]
+    }
+  },
+  "progress": {
+    "photo.04": {
+      "cycles": 10,
+      "stale": 1,
+      "rounds": [
+        {
+          "object": "living-room.door",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "living-room.door",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "living-room.door",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "office.shelves",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "office.shelves",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "office.shelves",
+          "gain": 0.0008328398699235517,
+          "accepted": 1
+        },
+        {
+          "object": "living-room.bench",
+          "gain": 0.0005055538273311955,
+          "accepted": 1
+        },
+        {
+          "object": "living-room.bench",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "living-room.bench",
+          "gain": 5.793675874055104e-05,
+          "accepted": 2
+        },
+        {
+          "object": "living-room.side-door",
+          "gain": 0.0,
+          "accepted": 0
+        }
+      ],
+      "reason": "cycle limit"
+    },
+    "photo.07": {
+      "cycles": 10,
+      "stale": 1,
+      "rounds": [
+        {
+          "object": "living-room.bench",
+          "gain": 0.004959524210199406,
+          "accepted": 1
+        },
+        {
+          "object": "living-room.bench",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "living-room.bench",
+          "gain": 5.51881101428231e-05,
+          "accepted": 1
+        },
+        {
+          "object": "office.shelves",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "office.shelves",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "office.shelves",
+          "gain": 0.0009676774985818426,
+          "accepted": 2
+        },
+        {
+          "object": "living-room.door",
+          "gain": 0.000894277937751875,
+          "accepted": 2
+        },
+        {
+          "object": "living-room.door",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "living-room.sectional",
+          "gain": 0.0016392765948940458,
+          "accepted": 1
+        },
+        {
+          "object": "living-room.mat",
+          "gain": 0.0,
+          "accepted": 0
+        }
+      ],
+      "reason": "cycle limit"
+    },
+    "photo.08": {
+      "cycles": 10,
+      "stale": 0,
+      "rounds": [
+        {
+          "object": "dining.table",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "dining.table",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "dining.table",
+          "gain": 0.00021639599263234555,
+          "accepted": 1
+        },
+        {
+          "object": "dining.hutch",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "dining.hutch",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "dining.hutch",
+          "gain": 0.0014970099977203999,
+          "accepted": 1
+        },
+        {
+          "object": "kitchen.island",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "kitchen.island",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "kitchen.island",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "dining.chairs.north",
+          "gain": 0.00042689764775705186,
+          "accepted": 1
+        }
+      ],
+      "reason": "cycle limit"
+    },
+    "photo.10": {
+      "cycles": 10,
+      "stale": 1,
+      "rounds": [
+        {
+          "object": "living-room.console",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "living-room.console",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "living-room.console",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "dining.hutch",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "dining.hutch",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "dining.hutch",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "kitchen.island",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "kitchen.island",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "kitchen.island",
+          "gain": 3.601674854347703e-05,
+          "accepted": 1
+        },
+        {
+          "object": "kitchen.stools",
+          "gain": 0.0,
+          "accepted": 0
+        }
+      ],
+      "reason": "cycle limit"
+    },
+    "photo.12": {
+      "cycles": 10,
+      "stale": 0,
+      "rounds": [
+        {
+          "object": "bedroom.nightstands.left",
+          "gain": 0.0059570106452147,
+          "accepted": 1
+        },
+        {
+          "object": "bedroom.nightstands.left",
+          "gain": 0.00619041700604106,
+          "accepted": 1
+        },
+        {
+          "object": "bedroom.nightstands.left",
+          "gain": 0.0032393219040798282,
+          "accepted": 2
+        },
+        {
+          "object": "bedroom.shelves",
+          "gain": 0.0014636872496293085,
+          "accepted": 2
+        },
+        {
+          "object": "bedroom.shelves",
+          "gain": 0.003480483499603837,
+          "accepted": 1
+        },
+        {
+          "object": "bedroom.shelves",
+          "gain": 0.005619632779731987,
+          "accepted": 2
+        },
+        {
+          "object": "bedroom.bed",
+          "gain": 0.0002814805805844145,
+          "accepted": 2
+        },
+        {
+          "object": "bedroom.bed",
+          "gain": 0.000403569206752441,
+          "accepted": 1
+        },
+        {
+          "object": "bedroom.bed",
+          "gain": 0.003174343797917256,
+          "accepted": 2
+        },
+        {
+          "object": "bedroom.nightstands.left",
+          "gain": 0.00012662127802498535,
+          "accepted": 1
+        }
+      ],
+      "reason": "cycle limit"
+    },
+    "photo.13": {
+      "cycles": 10,
+      "stale": 0,
+      "rounds": [
+        {
+          "object": "bedroom.nightstands.right",
+          "gain": 0.0037765394929597518,
+          "accepted": 2
+        },
+        {
+          "object": "bedroom.nightstands.right",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "bedroom.nightstands.right",
+          "gain": 4.521584900640807e-05,
+          "accepted": 1
+        },
+        {
+          "object": "bedroom.blinds",
+          "gain": 3.436450859151119e-05,
+          "accepted": 1
+        },
+        {
+          "object": "bedroom.blinds",
+          "gain": 2.728518663652757e-05,
+          "accepted": 1
+        },
+        {
+          "object": "bedroom.blinds",
+          "gain": 0.0010816847824641762,
+          "accepted": 2
+        },
+        {
+          "object": "bedroom.storage-bench",
+          "gain": 0.0005029910612864841,
+          "accepted": 2
+        },
+        {
+          "object": "bedroom.storage-bench",
+          "gain": 0.0005771906958149664,
+          "accepted": 1
+        },
+        {
+          "object": "bedroom.bed",
+          "gain": 0.001759861187949796,
+          "accepted": 2
+        },
+        {
+          "object": "bedroom.storage-bench",
+          "gain": 0.0002033018356389915,
+          "accepted": 1
+        }
+      ],
+      "reason": "cycle limit"
+    },
+    "photo.02": {
+      "cycles": 10,
+      "stale": 0,
+      "rounds": [
+        {
+          "object": "suite-bath.shower",
+          "gain": 0.00010948289714574067,
+          "accepted": 1
+        },
+        {
+          "object": "suite-bath.shower",
+          "gain": 0.0015731971071591966,
+          "accepted": 1
+        },
+        {
+          "object": "suite-bath.shower",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "suite-bath.shower-window",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "suite-bath.shower-window",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "suite-bath.shower-window",
+          "gain": 0.0003682944836014279,
+          "accepted": 1
+        },
+        {
+          "object": "suite-bath.shower",
+          "gain": 0.0007171063746331807,
+          "accepted": 1
+        },
+        {
+          "object": "suite-bath.shower",
+          "gain": 0.0023075867475969014,
+          "accepted": 1
+        },
+        {
+          "object": "suite-bath.shower",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "suite-bath.shower-window",
+          "gain": 0.0015446485687239386,
+          "accepted": 1
+        }
+      ],
+      "reason": "cycle limit"
+    },
+    "photo.03": {
+      "cycles": 10,
+      "stale": 3,
+      "rounds": [
+        {
+          "object": "suite-bath.vanity",
+          "gain": 0.022169201704680397,
+          "accepted": 1
+        },
+        {
+          "object": "suite-bath.vanity",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "suite-bath.vanity",
+          "gain": 0.0008819687799029863,
+          "accepted": 2
+        },
+        {
+          "object": "suite-bath.vanity",
+          "gain": 0.0054009505015543136,
+          "accepted": 1
+        },
+        {
+          "object": "suite-bath.vanity",
+          "gain": 0.0016181106337809226,
+          "accepted": 2
+        },
+        {
+          "object": "suite-bath.vanity",
+          "gain": 9.203645762922985e-05,
+          "accepted": 1
+        },
+        {
+          "object": "suite-bath.vanity",
+          "gain": 0.0005344834621284766,
+          "accepted": 1
+        },
+        {
+          "object": "suite-bath.vanity",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "suite-bath.vanity",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "suite-bath.vanity",
+          "gain": 0.0,
+          "accepted": 0
+        }
+      ],
+      "reason": "cycle limit"
+    },
+    "photo.14": {
+      "cycles": 10,
+      "stale": 0,
+      "rounds": [
+        {
+          "object": "window-bath.vanity",
+          "gain": 0.012705548284362211,
+          "accepted": 2
+        },
+        {
+          "object": "window-bath.vanity",
+          "gain": 0.0007949899957347961,
+          "accepted": 2
+        },
+        {
+          "object": "window-bath.vanity",
+          "gain": 0.002358170309423202,
+          "accepted": 1
+        },
+        {
+          "object": "window-bath.toilet.bowl",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "window-bath.toilet.bowl",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "window-bath.toilet.bowl",
+          "gain": 0.001979264117774937,
+          "accepted": 2
+        },
+        {
+          "object": "window-bath.window",
+          "gain": 0.0015658149890240836,
+          "accepted": 1
+        },
+        {
+          "object": "window-bath.window",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "window-bath.window",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "window-bath.vanity",
+          "gain": 0.000284041119200551,
+          "accepted": 1
+        }
+      ],
+      "reason": "cycle limit"
+    },
+    "photo.06": {
+      "cycles": 10,
+      "stale": 3,
+      "rounds": [
+        {
+          "object": "guest-bath.counter",
+          "gain": 0.0015247744212896208,
+          "accepted": 1
+        },
+        {
+          "object": "guest-bath.counter",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "guest-bath.counter",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "guest-bath.counter",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "guest-bath.counter",
+          "gain": 4.0152014492034205e-05,
+          "accepted": 1
+        },
+        {
+          "object": "guest-bath.counter",
+          "gain": 0.000155210141728368,
+          "accepted": 1
+        },
+        {
+          "object": "guest-bath.counter",
+          "gain": 0.00020492854185105713,
+          "accepted": 1
+        },
+        {
+          "object": "guest-bath.counter",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "guest-bath.counter",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "guest-bath.counter",
+          "gain": 0.0,
+          "accepted": 0
+        }
+      ],
+      "reason": "cycle limit"
+    },
+    "photo.11": {
+      "cycles": 10,
+      "stale": 0,
+      "rounds": [
+        {
+          "object": "guest-bath.vanity",
+          "gain": 0.0035587378409022152,
+          "accepted": 2
+        },
+        {
+          "object": "guest-bath.vanity",
+          "gain": 1.7281750709363664e-05,
+          "accepted": 1
+        },
+        {
+          "object": "guest-bath.vanity",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "guest-bath.window",
+          "gain": 0.0031579348363250936,
+          "accepted": 1
+        },
+        {
+          "object": "guest-bath.window",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "guest-bath.window",
+          "gain": 8.006272957128413e-05,
+          "accepted": 1
+        },
+        {
+          "object": "guest-bath.vanity",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "guest-bath.vanity",
+          "gain": 0.001285131349386015,
+          "accepted": 1
+        },
+        {
+          "object": "guest-bath.vanity",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "guest-bath.window",
+          "gain": 7.02231599212233e-05,
+          "accepted": 1
+        }
+      ],
+      "reason": "cycle limit"
+    },
+    "photo.01": {
+      "cycles": 10,
+      "stale": 0,
+      "rounds": [
+        {
+          "object": "terrace.table",
+          "gain": 0.002000152482848905,
+          "accepted": 2
+        },
+        {
+          "object": "terrace.table",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "terrace.table",
+          "gain": 0.0023565077065069717,
+          "accepted": 2
+        },
+        {
+          "object": "terrace.loungers",
+          "gain": 0.00014268221032820438,
+          "accepted": 1
+        },
+        {
+          "object": "terrace.loungers",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "terrace.loungers",
+          "gain": 0.00010371805346787166,
+          "accepted": 1
+        },
+        {
+          "object": "terrace.table",
+          "gain": 0.00034439251239692936,
+          "accepted": 1
+        },
+        {
+          "object": "terrace.table",
+          "gain": 0.00019938299406840887,
+          "accepted": 1
+        },
+        {
+          "object": "terrace.table",
+          "gain": 0.00013396254382047612,
+          "accepted": 2
+        },
+        {
+          "object": "terrace.loungers",
+          "gain": 0.0011425439705526896,
+          "accepted": 2
+        }
+      ],
+      "reason": "cycle limit"
+    },
+    "photo.09": {
+      "cycles": 10,
+      "stale": 0,
+      "rounds": [
+        {
+          "object": "entrance.door",
+          "gain": 0.0013350494268867807,
+          "accepted": 1
+        },
+        {
+          "object": "entrance.door",
+          "gain": 0.0004577872122780713,
+          "accepted": 1
+        },
+        {
+          "object": "entrance.door",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "entrance.windows",
+          "gain": 3.6749272794844856e-05,
+          "accepted": 1
+        },
+        {
+          "object": "entrance.windows",
+          "gain": 6.623413629336383e-06,
+          "accepted": 1
+        },
+        {
+          "object": "entrance.windows",
+          "gain": 0.002019721485382653,
+          "accepted": 1
+        },
+        {
+          "object": "entrance.door",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "entrance.door",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "entrance.door",
+          "gain": 0.0010688436040016125,
+          "accepted": 1
+        },
+        {
+          "object": "entrance.windows",
+          "gain": 0.000757124683959165,
+          "accepted": 1
+        }
+      ],
+      "reason": "cycle limit"
+    },
+    "photo.05": {
+      "cycles": 10,
+      "stale": 0,
+      "rounds": [
+        {
+          "object": "laundry.ladder",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "laundry.ladder",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "laundry.ladder",
+          "gain": 4.5113582606282066e-06,
+          "accepted": 1
+        },
+        {
+          "object": "laundry.sink",
+          "gain": 1.6155759703928574e-05,
+          "accepted": 1
+        },
+        {
+          "object": "laundry.sink",
+          "gain": 3.106360892657367e-05,
+          "accepted": 1
+        },
+        {
+          "object": "laundry.sink",
+          "gain": 0.0023554113653418973,
+          "accepted": 2
+        },
+        {
+          "object": "laundry.washer",
+          "gain": 0.0007636801847007435,
+          "accepted": 1
+        },
+        {
+          "object": "laundry.washer",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "laundry.washer",
+          "gain": 0.0,
+          "accepted": 0
+        },
+        {
+          "object": "laundry.ladder",
+          "gain": 0.00010443289716033366,
+          "accepted": 1
+        }
+      ],
+      "reason": "cycle limit"
+    }
+  },
+  "history": [
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.04.y": 1.555
+      },
+      "affected": [
+        4
+      ],
+      "gain": 0.0008328398699235517
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.04.roll": 0.0015
+      },
+      "affected": [
+        4
+      ],
+      "gain": 0.0005055538273311955
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.04.pitch": -0.0475
+      },
+      "affected": [
+        4
+      ],
+      "gain": 4.5437588514385396e-05
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "living-room.bench.red": 1.8,
+        "living-room.bench.green": 1.7588260877992066,
+        "living-room.bench.blue": 1.3623324086310389
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        1
+      ],
+      "gain": 0.0001368997331339599
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.07.x": 7.61033385900481,
+        "camera.07.y": 1.4876514360217012,
+        "camera.07.z": 3.106123040237924,
+        "camera.07.yaw": 0.7522724842099586,
+        "camera.07.pitch": -0.06839460634724508,
+        "camera.07.vfov": 0.9916897238121687,
+        "camera.07.roll": -0.00131461263165499
+      },
+      "affected": [
+        7
+      ],
+      "gain": 0.004959524210199406
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "living-room.bench.red": 1.8,
+        "living-room.bench.green": 1.8,
+        "living-room.bench.blue": 1.3322526171567666
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        1
+      ],
+      "gain": 0.00023742213543775307
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.07.y": 1.4786514360217013
+      },
+      "affected": [
+        7
+      ],
+      "gain": 0.00079828829207651
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "office.shelves.red": 0.858733682664029,
+        "office.shelves.green": 0.8698424378553095,
+        "office.shelves.blue": 0.9453777772918223
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        1
+      ],
+      "gain": 0.00021451383384927
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.07.roll": -0.00281461263165499
+      },
+      "affected": [
+        7
+      ],
+      "gain": 0.0005298792180750134
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "living-room.door.yaw": 0.07466666666666667
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        1
+      ],
+      "gain": 0.0006578357427042517
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.07.pitch": -0.07289460634724508
+      },
+      "affected": [
+        7
+      ],
+      "gain": 0.0016392765948940458
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "dining.table.red": 1.0471790676413932,
+        "dining.table.green": 1.0672041052936971,
+        "dining.table.blue": 1.1090718331633
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        1
+      ],
+      "gain": 6.648563306870741e-05
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.08.y": 1.5488798145056486
+      },
+      "affected": [
+        8
+      ],
+      "gain": 0.0014970099977203999
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "dining.chairs.north.x": 0.07200000000000001
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        1
+      ],
+      "gain": 0.0004373489246861774
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "kitchen.island.red": 0.6703684790084106,
+        "kitchen.island.green": 0.6305639245990337,
+        "kitchen.island.blue": 0.6498713554799355
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        1
+      ],
+      "gain": 0.00044524653743450835
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.12.x": 6.973469793309368,
+        "camera.12.y": 1.5012897649705828,
+        "camera.12.z": -6.523164183495351,
+        "camera.12.yaw": 0.33091425596310176,
+        "camera.12.pitch": -0.20388723961036137,
+        "camera.12.vfov": 1.4967899949878531,
+        "camera.12.roll": -0.004570275655941182
+      },
+      "affected": [
+        12
+      ],
+      "gain": 0.0059570106452147
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.12.pitch": -0.21288723961036138
+      },
+      "affected": [
+        12
+      ],
+      "gain": 0.00619041700604106
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.12.vfov": 1.5147899949878532
+      },
+      "affected": [
+        12
+      ],
+      "gain": 0.0032120383204931047
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "bedroom.nightstands.left.red": 0.55,
+        "bedroom.nightstands.left.green": 0.55,
+        "bedroom.nightstands.left.blue": 0.7021377687857298
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        1
+      ],
+      "gain": 0.00018469816889372167
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.12.x": 6.940469793309368
+      },
+      "affected": [
+        12
+      ],
+      "gain": 0.001343262313681981
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "bedroom.shelves.red": 0.7253343099031712,
+        "bedroom.shelves.green": 0.7396207300561756,
+        "bedroom.shelves.blue": 0.8078644634165334
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        1
+      ],
+      "gain": 0.0009499676434525527
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.12.z": -6.478164183495351
+      },
+      "affected": [
+        12
+      ],
+      "gain": 0.003480483499603837
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.12.x": 6.913345872164857,
+        "camera.12.y": 1.5001054721754106,
+        "camera.12.z": -6.470199390737672,
+        "camera.12.yaw": 0.3354085740435825,
+        "camera.12.pitch": -0.2149581557952643,
+        "camera.12.vfov": 1.5218028577686535,
+        "camera.12.roll": -0.004417686343115043
+      },
+      "affected": [
+        12
+      ],
+      "gain": 0.005531977662488585
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "bedroom.shelves.red": 0.7052490213458963,
+        "bedroom.shelves.green": 0.7180177850447655,
+        "bedroom.shelves.blue": 0.7894735732955981
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        1
+      ],
+      "gain": 0.0007593183974517039
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.12.roll": -0.0059176863431150434
+      },
+      "affected": [
+        12
+      ],
+      "gain": 0.0002392909979986868
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "bedroom.bed.red": 0.7930233891305264,
+        "bedroom.bed.green": 0.7093925976236443,
+        "bedroom.bed.blue": 0.6288180766092779
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        1
+      ],
+      "gain": 0.0002906410832910458
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "bedroom.bed.width": 1.014
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        1
+      ],
+      "gain": 0.0008957346836167804
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.12.pitch": -0.21945815579526431
+      },
+      "affected": [
+        12
+      ],
+      "gain": 0.003131446517040448
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "bedroom.bed.red": 0.7782294195373134,
+        "bedroom.bed.green": 0.7013492256602291,
+        "bedroom.bed.blue": 0.6256620647533316
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        1
+      ],
+      "gain": 0.00019227808267950156
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "bedroom.nightstands.left.z": -0.056
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        1
+      ],
+      "gain": 0.0006651510938226283
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.13.x": 9.908616041564628,
+        "camera.13.y": 1.444325238001208,
+        "camera.13.z": -7.39323731313555,
+        "camera.13.yaw": -0.7187565331343752,
+        "camera.13.pitch": -0.18796546248201476,
+        "camera.13.vfov": 1.7732517101231968,
+        "camera.13.roll": 0.001460638843427385
+      },
+      "affected": [
+        13
+      ],
+      "gain": 0.002880314476870316
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "bedroom.nightstands.right.x": 0.016
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        1
+      ],
+      "gain": 0.0016584510527047408
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "bedroom.nightstands.right.red": 1.4296345291045143,
+        "bedroom.nightstands.right.green": 0.8543459701975644,
+        "bedroom.nightstands.right.blue": 0.55
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        1
+      ],
+      "gain": 0.0003657232397756714
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "bedroom.blinds.red": 1.2396596778833182,
+        "bedroom.blinds.green": 1.0306045621852473,
+        "bedroom.blinds.blue": 0.8998408871992053
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        1
+      ],
+      "gain": 9.260319707243219e-05
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "bedroom.blinds.red": 1.2709860361846617,
+        "bedroom.blinds.green": 1.0341340479433134,
+        "bedroom.blinds.blue": 0.8858943943323522
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        1
+      ],
+      "gain": 6.885863623184996e-05
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.13.y": 1.435325238001208
+      },
+      "affected": [
+        13
+      ],
+      "gain": 0.0010374549778839892
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "bedroom.blinds.red": 1.303104015559056,
+        "bedroom.blinds.green": 1.0376756210432887,
+        "bedroom.blinds.blue": 0.8736530276619636
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        1
+      ],
+      "gain": 0.0002785747877858248
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.13.roll": -3.9361156572615026e-05
+      },
+      "affected": [
+        13
+      ],
+      "gain": 0.00047364655211123985
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "bedroom.storage-bench.x": -0.1866666666666667
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        1
+      ],
+      "gain": 0.0033306128942227867
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "bedroom.storage-bench.width": 0.8809999999999999
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        1
+      ],
+      "gain": 0.003946512464271838
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.13.pitch": -0.19246546248201477
+      },
+      "affected": [
+        13
+      ],
+      "gain": 0.0017153132806225768
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "bedroom.bed.red": 0.7821365458311679,
+        "bedroom.bed.green": 0.6967462250478876,
+        "bedroom.bed.blue": 0.613792463362373
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        1
+      ],
+      "gain": 0.00018946612028366807
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.13.x": 9.9103632464001,
+        "camera.13.y": 1.4345700395956995,
+        "camera.13.z": -7.398358806431857,
+        "camera.13.yaw": -0.7201977744069591,
+        "camera.13.pitch": -0.19214674997638762,
+        "camera.13.vfov": 1.7755052212480826,
+        "camera.13.roll": -0.00019313794013906565
+      },
+      "affected": [
+        13
+      ],
+      "gain": 0.0002033018356389915
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "suite-bath.shower.red": 1.8,
+        "suite-bath.shower.green": 1.8,
+        "suite-bath.shower.blue": 1.5965283535729602
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        1
+      ],
+      "gain": 0.00037765417052310687
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.02.pitch": -0.2551585292162126
+      },
+      "affected": [
+        2
+      ],
+      "gain": 0.0015731971071591966
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.02.y": 1.5340492713188967
+      },
+      "affected": [
+        2
+      ],
+      "gain": 0.0003682944836014279
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.02.roll": 0.0014036276795616194
+      },
+      "affected": [
+        2
+      ],
+      "gain": 0.0007171063746331807
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.02.yaw": 0.10204952617110094
+      },
+      "affected": [
+        2
+      ],
+      "gain": 0.0023075867475969014
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.02.vfov": 1.5395686238953599
+      },
+      "affected": [
+        2
+      ],
+      "gain": 0.0015446485687239386
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.03.x": 10.90986357613693,
+        "camera.03.y": 1.539038477481564,
+        "camera.03.z": -10.434405345120831,
+        "camera.03.yaw": 2.4892496332255196,
+        "camera.03.pitch": -0.4173226449305616,
+        "camera.03.vfov": 1.814026709651066,
+        "camera.03.roll": 0.0025102728934486727
+      },
+      "affected": [
+        3
+      ],
+      "gain": 0.022169201704680397
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.03.vfov": 1.832026709651066
+      },
+      "affected": [
+        3
+      ],
+      "gain": 0.0007975716729785587
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "suite-bath.vanity.red": 1.5101348636555336,
+        "suite-bath.vanity.green": 1.3617216375763115,
+        "suite-bath.vanity.blue": 1.3996163741612262
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        1
+      ],
+      "gain": 0.0003675534130930247
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.03.x": 10.87686357613693
+      },
+      "affected": [
+        3
+      ],
+      "gain": 0.0054009505015543136
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.03.z": -10.389405345120831
+      },
+      "affected": [
+        3
+      ],
+      "gain": 0.0014871959450066807
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "suite-bath.vanity.red": 1.5318653771872446,
+        "suite-bath.vanity.green": 1.3749107635466697,
+        "suite-bath.vanity.blue": 1.4137189255964278
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        1
+      ],
+      "gain": 0.00037844639431461324
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.03.y": 1.530038477481564
+      },
+      "affected": [
+        3
+      ],
+      "gain": 9.203645762922985e-05
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.03.roll": 0.004010272893448673
+      },
+      "affected": [
+        3
+      ],
+      "gain": 0.0005344834621284766
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.14.x": 49.93928874898521,
+        "camera.14.y": 1.3816703354911708,
+        "camera.14.z": -1.5851933007446182,
+        "camera.14.yaw": 3.052119811359235,
+        "camera.14.pitch": -0.26250991565564363,
+        "camera.14.vfov": 1.5881452287942306,
+        "camera.14.roll": -0.00350238380055194
+      },
+      "affected": [
+        14
+      ],
+      "gain": 0.012352907515826073
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "window-bath.vanity.red": 1.2424852132752384,
+        "window-bath.vanity.green": 0.8310910874801059,
+        "window-bath.vanity.blue": 0.55
+      },
+      "affected": [
+        14
+      ],
+      "gain": 0.0009035987194273565
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.14.pitch": -0.27150991565564364
+      },
+      "affected": [
+        14
+      ],
+      "gain": 0.0007284915407802517
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "window-bath.vanity.red": 1.2992359199341732,
+        "window-bath.vanity.green": 0.8105697260661352,
+        "window-bath.vanity.blue": 0.55
+      },
+      "affected": [
+        14
+      ],
+      "gain": 0.0006155109102403689
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.14.vfov": 1.6061452287942306
+      },
+      "affected": [
+        14
+      ],
+      "gain": 0.002358170309423202
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.14.x": 49.986434099869456,
+        "camera.14.y": 1.3877827762808197,
+        "camera.14.z": -1.5606649320828514,
+        "camera.14.yaw": 3.0642392564303256,
+        "camera.14.pitch": -0.27205939821180314,
+        "camera.14.vfov": 1.6166105087862355,
+        "camera.14.roll": -0.00334078537587392
+      },
+      "affected": [
+        14
+      ],
+      "gain": 0.0019080300027687347
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "window-bath.toilet.bowl.red": 0.9119232049110907,
+        "window-bath.toilet.bowl.green": 0.8320143778476343,
+        "window-bath.toilet.bowl.blue": 0.7184492164431606
+      },
+      "affected": [
+        14
+      ],
+      "gain": 0.00025156201821752155
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.14.roll": -0.0018407853758739198
+      },
+      "affected": [
+        14
+      ],
+      "gain": 0.0015658149890240836
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "window-bath.vanity.red": 1.3126329382669757,
+        "window-bath.vanity.green": 0.8063033326133221,
+        "window-bath.vanity.blue": 0.55
+      },
+      "affected": [
+        14
+      ],
+      "gain": 0.0004657172794768627
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.06.x": 30.10440963514258,
+        "camera.06.y": 1.5203407264574709,
+        "camera.06.z": 1.0927772987382922,
+        "camera.06.yaw": 0.13964706798935372,
+        "camera.06.pitch": -0.15578338593508642,
+        "camera.06.vfov": 1.4343861497560735,
+        "camera.06.roll": 0.003400690092886888
+      },
+      "affected": [
+        6
+      ],
+      "gain": 0.0015247744212896208
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.06.z": 1.1377772987382921
+      },
+      "affected": [
+        6
+      ],
+      "gain": 4.0152014492034205e-05
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.06.y": 1.511340726457471
+      },
+      "affected": [
+        6
+      ],
+      "gain": 0.000155210141728368
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.06.roll": 0.0019006900928868879
+      },
+      "affected": [
+        6
+      ],
+      "gain": 0.00020492854185105713
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.11.x": 30.44987249825023,
+        "camera.11.y": 1.4420237259892144,
+        "camera.11.z": -0.2302485756335145,
+        "camera.11.yaw": -2.272445113816808,
+        "camera.11.pitch": -0.15744888894873324,
+        "camera.11.vfov": 1.5578965213233187,
+        "camera.11.roll": -0.003965113416216804
+      },
+      "affected": [
+        11
+      ],
+      "gain": 0.0034230911618251536
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "guest-bath.vanity.red": 0.5683330044394871,
+        "guest-bath.vanity.green": 0.55,
+        "guest-bath.vanity.blue": 0.55
+      },
+      "affected": [
+        6,
+        11
+      ],
+      "gain": 0.000429627131419974
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "guest-bath.vanity.red": 0.55,
+        "guest-bath.vanity.green": 0.55,
+        "guest-bath.vanity.blue": 0.55
+      },
+      "affected": [
+        6,
+        11
+      ],
+      "gain": 0.00018978774638533924
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.11.x": 30.48287249825023
+      },
+      "affected": [
+        11
+      ],
+      "gain": 0.0031579348363250936
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.11.x": 30.48578810550643,
+        "camera.11.y": 1.4399174902242842,
+        "camera.11.z": -0.21516693273658238,
+        "camera.11.yaw": -2.2609974104790815,
+        "camera.11.pitch": -0.1549599151492994,
+        "camera.11.vfov": 1.5532249455213618,
+        "camera.11.roll": -0.0049542475775814256
+      },
+      "affected": [
+        11
+      ],
+      "gain": 8.006272957128413e-05
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.11.yaw": -2.2664974104790816
+      },
+      "affected": [
+        11
+      ],
+      "gain": 0.001285131349386015
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.11.vfov": 1.544224945521362
+      },
+      "affected": [
+        11
+      ],
+      "gain": 7.02231599212233e-05
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.01.x": -3.375800032199362,
+        "camera.01.y": 1.3875267383187895,
+        "camera.01.z": 5.071143880643642,
+        "camera.01.yaw": 0.697918875011903,
+        "camera.01.pitch": -0.043962188158120044,
+        "camera.01.vfov": 1.051044052593196,
+        "camera.01.roll": 0.0005005330638871684
+      },
+      "affected": [
+        1
+      ],
+      "gain": 7.308157250562886e-05
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "terrace.table.x": -0.016
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        1
+      ],
+      "gain": 0.012003805874581731
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.01.vfov": 1.0690440525931961
+      },
+      "affected": [
+        1
+      ],
+      "gain": 0.0021333942370915793
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "terrace.table.red": 0.55,
+        "terrace.table.green": 0.9663871559157197,
+        "terrace.table.blue": 1.694601577107505
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        1
+      ],
+      "gain": 0.0013375198294320384
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "terrace.loungers.x": 0.016
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        1
+      ],
+      "gain": 0.0009836232612093765
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "terrace.loungers.red": 1.5962529199825326,
+        "terrace.loungers.green": 1.5913594532795865,
+        "terrace.loungers.blue": 1.8
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        1
+      ],
+      "gain": 0.0004895935517645519
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.01.roll": -0.0009994669361128316
+      },
+      "affected": [
+        1
+      ],
+      "gain": 0.00034439251239692936
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.01.yaw": 0.7034188750119029
+      },
+      "affected": [
+        1
+      ],
+      "gain": 0.00019938299406840887
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.01.pitch": -0.04846218815812004
+      },
+      "affected": [
+        1
+      ],
+      "gain": 9.160047699174889e-05
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "terrace.table.red": 0.55,
+        "terrace.table.green": 0.9860626755868835,
+        "terrace.table.blue": 1.7693385843094687
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        1
+      ],
+      "gain": 0.00026591679616626437
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.01.x": -3.3784839616986027,
+        "camera.01.y": 1.387558124065806,
+        "camera.01.z": 5.057416671902402,
+        "camera.01.yaw": 0.7042326591294851,
+        "camera.01.pitch": -0.047851499621491336,
+        "camera.01.vfov": 1.0652713883208433,
+        "camera.01.roll": -0.001015740666083334
+      },
+      "affected": [
+        1
+      ],
+      "gain": 0.0009895432897305545
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "terrace.loungers.z": -0.04
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        1
+      ],
+      "gain": 0.00042533941067059004
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.09.x": 42.12007830715793,
+        "camera.09.y": 1.4448579940457522,
+        "camera.09.z": 2.6346403077048253,
+        "camera.09.yaw": -0.7253843663341497,
+        "camera.09.pitch": -0.05604882594102633,
+        "camera.09.vfov": 1.0255008498647644,
+        "camera.09.roll": 0.002904435684695145
+      },
+      "affected": [
+        9
+      ],
+      "gain": 0.0013350494268867807
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.09.pitch": -0.06504882594102633
+      },
+      "affected": [
+        9
+      ],
+      "gain": 0.0004577872122780713
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "entrance.windows.red": 0.9140191621740278,
+        "entrance.windows.green": 0.9724049527538027,
+        "entrance.windows.blue": 1.0102665049814785
+      },
+      "affected": [
+        9
+      ],
+      "gain": 0.00021658364954768583
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "entrance.windows.red": 0.9140191621740278,
+        "entrance.windows.green": 0.9724049527538027,
+        "entrance.windows.blue": 1.0124240458649596
+      },
+      "affected": [
+        9
+      ],
+      "gain": 6.723549432541276e-06
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.09.x": 42.103301551083945,
+        "camera.09.y": 1.4442930649160672,
+        "camera.09.z": 2.6343461822588337,
+        "camera.09.yaw": -0.7224976671422247,
+        "camera.09.pitch": -0.06538069448667583,
+        "camera.09.vfov": 1.02360098268493,
+        "camera.09.roll": 0.002971182579659325
+      },
+      "affected": [
+        9
+      ],
+      "gain": 0.002019721485382653
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.09.pitch": -0.06988069448667583
+      },
+      "affected": [
+        9
+      ],
+      "gain": 0.0010688436040016125
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.09.x": 42.08683808741421,
+        "camera.09.y": 1.4440035876141502,
+        "camera.09.z": 2.6343827558505013,
+        "camera.09.yaw": -0.7196308523033235,
+        "camera.09.pitch": -0.06964446220292089,
+        "camera.09.vfov": 1.0220717460079056,
+        "camera.09.roll": 0.0030190193304404415
+      },
+      "affected": [
+        9
+      ],
+      "gain": 0.000757124683959165
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "laundry.ladder.red": 1.7654504516369427,
+        "laundry.ladder.green": 1.7657512369846338,
+        "laundry.ladder.blue": 1.8
+      },
+      "affected": [
+        5
+      ],
+      "gain": 0.00016726900428531977
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "laundry.sink.red": 1.3934391530017731,
+        "laundry.sink.green": 1.3886169551595091,
+        "laundry.sink.blue": 1.463858645984376
+      },
+      "affected": [
+        5
+      ],
+      "gain": 0.00020179086048610628
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "laundry.sink.red": 1.4103474851313265,
+        "laundry.sink.green": 1.402970252619771,
+        "laundry.sink.blue": 1.479147712770208
+      },
+      "affected": [
+        5
+      ],
+      "gain": 0.000399079396886437
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "camera.05.y": 1.4426275798831303
+      },
+      "affected": [
+        5
+      ],
+      "gain": 0.0023273666041321306
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "laundry.sink.red": 1.418813936283667,
+        "laundry.sink.green": 1.40870841417153,
+        "laundry.sink.blue": 1.4883494090625684
+      },
+      "affected": [
+        5
+      ],
+      "gain": 0.0001182534162991189
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "laundry.washer.x": -0.042666666666666665
+      },
+      "affected": [
+        5
+      ],
+      "gain": 0.0050653953642646465
+    },
+    {
+      "stage": "photo",
+      "changes": {
+        "laundry.ladder.yaw": -0.088
+      },
+      "affected": [
+        5
+      ],
+      "gain": 0.0008019602283839689
+    }
+  ],
+  "tokens": 0,
+  "base": "detail"
+}

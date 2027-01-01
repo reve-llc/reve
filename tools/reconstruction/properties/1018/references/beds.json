@@ -1,0 +1,331 @@
+[
+  {
+    "id": "slatted-platform",
+    "keys": ["bedroom.bed", "bed2", "bed3"],
+    "status": "approximate",
+    "query": "site:ikea.com/us/en/p malm white luroy king bed slats dimensions",
+    "product": "MALM bed frame with LURÖY",
+    "url": "https://www.ikea.com/us/en/p/malm-bed-frame-white-luroey-s49009481/",
+    "manufacturer": "IKEA",
+    "model": "490.094.81",
+    "variant": "King, white",
+    "dimensions": "209 × 211 cm, head 100 cm high, foot 38 cm high",
+    "materials": "Acrylic-finished boards, galvanized steel centre beam, laminated veneer slats on polyester ribbons.",
+    "rationale": "The 218 × 222 cm survey and photos 12–13 suggest a slim white rail and clear space below. The open base fits better than the storage variant. Infer split slat banks and beam from the diagram and close-up.",
+    "differences": "Villa has a recessed base, floating foot rail and a fabric headboard. Guest rooms scale this construction to 182 × 212 cm. Slat spacing, fasteners and recessed supports are estimates.",
+    "confidence": "medium",
+    "geometry": {
+      "railWidth": 0.068,
+      "slatWidth": 0.059,
+      "slatRows": 17
+    },
+    "surface": {
+      "rail": "paint",
+      "slats": "timber",
+      "beam": "steel"
+    },
+    "images": [
+      {
+        "url": "https://www.ikea.com/us/en/images/products/malm-bed-frame-white-luroey__0749130_pe745499_s5.jpg",
+        "view": "Frame and rail projection",
+        "sha256": "b572ece6d72fa23dfbe2cd1cd5dad23ea094846fdd396c77ee0d391cd34fcfa7",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/malm-bed-frame-white-luroey__1101528_pe866707_s5.jpg",
+        "view": "Side clearance and mattress inset",
+        "sha256": "f3b097e99872d9071e7f8e6adcd1f1435b71d56d06a7eb8293198c85c5de6e5f",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/malm-bed-frame-white-luroey__1273465_pe930077_s5.jpg",
+        "view": "Slats and ribbon detail",
+        "sha256": "ec5fff6a447d8e8c3e3798c42679d12a4fc6dd425474655482eccdcab0fc90bf",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/malm-bed-frame-white-luroey__0860683_pe566696_s5.jpg",
+        "view": "Paint finish and rounded edges",
+        "sha256": "1cfa7edde582c760e80ad3522d2b140a8cc43d1f4af5a1c5ba36bdc2d5681f53",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/malm-bed-frame-white-luroey__1499334_pe1006568_s5.jpg",
+        "view": "Centre support and dimensions",
+        "sha256": "d5d946ac2eb062d392ee159c8cefdb5193584777a1dac2ade5e439bda27fdc14",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/luroey-slatted-bed-base__0268303_pe406267_s5.jpg",
+        "view": "Paired slat banks",
+        "sha256": "04de7fe0c4db090608c54cec467089f0df664914b476a12061a7468240d50b31",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "woven-sectional",
+    "keys": ["living.sofa", "living.arm", "living.southarm", "living.chaise"],
+    "status": "approximate",
+    "query": "site:ikea.com dark gray sectional sofa KIVIK chaise 3 seat deep low armrests 110 inches dimensions",
+    "product": "KIVIK sofa with chaise",
+    "url": "https://www.ikea.com/us/en/p/kivik-sofa-with-chaise-tresund-anthracite-s09482848/",
+    "manufacturer": "IKEA",
+    "model": "094.828.48",
+    "variant": "Tresund anthracite",
+    "dimensions": "280 × 95–163 × 83 cm, seat 45 cm high",
+    "materials": "Cotton (78%) and polyester (22%) woven cover, wood and composite frame, foam over pocket springs.",
+    "rationale": "Photos 7 and 10 show the same three separated seats, low rectangular arms, dark weave and short feet as this 280 cm sectional. A leather or corner-unit alternative conflicts with these observations. Use rear join and cushion edge seams.",
+    "differences": "The 269 cm villa assembly is lower, with narrower arms, a longer return and softer grey fabric. Keep the survey seat height and chaise orientation.",
+    "confidence": "medium",
+    "geometry": {
+      "rearJoin": 0.003,
+      "weltRadius": 0.0017
+    },
+    "surface": {
+      "cover": "linen",
+      "feet": "plastic"
+    },
+    "images": [
+      {
+        "url": "https://www.ikea.com/us/en/images/products/kivik-sofa-with-chaise-tresund-anthracite__1577612_pe1033357_s5.jpg",
+        "view": "Three-quarter seat divisions",
+        "sha256": "7f6e226534d83ad795fa8d3e66f3472abbf1372dc4c0ec1cf9e512d12cbfa02e",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/kivik-sofa-with-chaise-tresund-anthracite__1124124_pe875028_s5.jpg",
+        "view": "Front and toe clearance",
+        "sha256": "ccac2dba44a3bbd6eb04fc2e0b7d13703913ec9556a2a4b53dda29bdd30be518",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/kivik-sofa-with-chaise-tresund-anthracite__1124220_pe875082_s5.jpg",
+        "view": "Arm corner and fabric",
+        "sha256": "350f78736e1328c78cc1193939632c710a8ca6c60c34329c9f7c04ccf146638a",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/kivik-sofa-with-chaise-tresund-anthracite__1124125_pe875029_s5.jpg",
+        "view": "Rear vertical seam and lower edge",
+        "sha256": "453cfcbe248a85183d9c4b520e8dc223867d1c2b9a578ad22b6e5397ddb757c3",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/kivik-sofa-with-chaise-tresund-anthracite__1134553_pe878803_s5.jpg",
+        "view": "Frame and foot cutaway",
+        "sha256": "8b37366349a2388ed466c16eba5113c2280bd79590b2029b64469e01956e5f9f",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/kivik-sofa-with-chaise-tresund-anthracite__1300925_pe937216_s5.jpg",
+        "view": "Orthographic dimensions",
+        "sha256": "247de21e894d0a04ecaf60a70a98c88113d7af0fca60e71c7920f28285a915c2",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "sleeping-pillow",
+    "keys": [
+      "bedroom.pillows",
+      "bedroom.rightPillow",
+      "pillow2.-1",
+      "pillow2.1",
+      "pillow3.-1",
+      "pillow3.1"
+    ],
+    "status": "approximate",
+    "query": "site:ikea.com/us/en/p pillow high king white piping pillow dimensions cotton",
+    "product": "VILDKORN side/back sleeper pillow",
+    "url": "https://www.ikea.com/us/en/p/vildkorn-pillow-side-back-sleeper-20460581/",
+    "manufacturer": "IKEA",
+    "model": "204.605.81",
+    "variant": "King",
+    "dimensions": "36 × 20 in",
+    "materials": "65% polyester, 35% cotton shell with polyester fibre fill.",
+    "rationale": "Simple gathered seam and 91 × 51 cm profile near the two 94 × 49 cm pillows in photos 12–13. Prefer a single edge over a box gusset. Apply the seam profile at guest-pillow size.",
+    "differences": "Pillowcases, filling and exact stitching are unconfirmed. Preserve the photographed upright grouping and the smaller horizontal guest pillows.",
+    "confidence": "medium",
+    "geometry": {
+      "seamRadius": 0.0014,
+      "loftExponent": 0.37
+    },
+    "surface": {
+      "shell": "linen"
+    },
+    "images": [
+      {
+        "url": "https://www.ikea.com/us/en/images/products/vildkorn-pillow-side-back-sleeper__0789297_pe763924_s5.jpg",
+        "view": "Three-quarter loft",
+        "sha256": "e533a0e414d32e837e2dca40b852a31a8a1af2e217ff8c4e20ae982a96d4e23b",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/vildkorn-pillow-side-back-sleeper__0789295_pe763922_s5.jpg",
+        "view": "Gathered edge",
+        "sha256": "85ca7efdde0a923754224292f3655f3be388f058eaa85f7b9cef64c655340236",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/vildkorn-pillow-side-back-sleeper__1025127_pe833836_s5.jpg",
+        "view": "End section",
+        "sha256": "3e053c5642a7a95535a891af803efdefa094edc2ae05c91140d157a8bdd3f115",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/vildkorn-pillow-side-back-sleeper__1010050_pe827861_s5.jpg",
+        "view": "Resting profile",
+        "sha256": "39200c2c850abdb733829b54d65b868760e6f8393191b5d85d4a332e967e712c",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "linen-cushion",
+    "keys": [
+      "living.northprint",
+      "living.northcream",
+      "living.pillow1",
+      "living.pillow2",
+      "entry.pad1",
+      "entry.pad2",
+      "entry.pad3",
+      "entry.pad4"
+    ],
+    "status": "approximate",
+    "query": "site:ikea.com/us/en/p cushion cover linen natural zipper 16x16",
+    "product": "DYTÅG cushion cover",
+    "url": "https://www.ikea.com/us/en/p/dytag-cushion-cover-unbleached-20625445/",
+    "manufacturer": "IKEA",
+    "model": "206.254.45",
+    "variant": "Unbleached",
+    "dimensions": "20 × 20 in",
+    "materials": "Washed linen, concealed zipper.",
+    "rationale": "Photos 7 and 10 show near-square loose covers in a mix of printed and plain fabrics. The 50 cm cover is closer to the 46–47 cm sofa cushions than the 66 cm version. Apply narrow flange and concealed closure to the same type on the bench.",
+    "differences": "Pattern and sizes vary across the villa. Reuse construction only. Bench cushions are smaller and fibre and zipper type are uncertain.",
+    "confidence": "low",
+    "geometry": {
+      "flange": 0.007,
+      "zipLength": 0.016
+    },
+    "surface": {
+      "shell": "linen",
+      "slider": "metal"
+    },
+    "images": [
+      {
+        "url": "https://www.ikea.com/us/en/images/products/dytag-cushion-cover-unbleached__1545068_pe1019556_s5.jpg",
+        "view": "Front and flange width",
+        "sha256": "8a5245184fdd7fe5ad01d2aa7cac3da7167681dce42866c15b8663db83011600",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/dytag-cushion-cover-unbleached__1509669_pe1009799_s5.jpg",
+        "view": "Reverse closure and weave",
+        "sha256": "42a69c06aef3c5f82f82ff16010f6066ab62e40b538502bb2c4985b20673695f",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/dytag-cushion-cover-unbleached__1509668_pe1009798_s5.jpg",
+        "view": "Filled corner profile",
+        "sha256": "af81ddb763f7eabbb13dfeca1dc3627a8565d066cd0bc626c765c485bac4dfeb",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "folded-throw",
+    "keys": ["runner2", "runner3", "bedroom.throw"],
+    "status": "approximate",
+    "query": "site:ikea.com/us/en/p throw woven grey ribbed cotton throw bed blanket",
+    "product": "VALLKRASSING throw",
+    "url": "https://www.ikea.com/us/en/p/vallkrassing-throw-light-gray-brown-70570940/",
+    "manufacturer": "IKEA",
+    "model": "705.709.40",
+    "variant": "Light grey-brown",
+    "dimensions": "59 × 79 in",
+    "materials": "Double-woven cotton, frayed edges.",
+    "rationale": "The loose textured folds on the bench in 13 suggest soft woven fabric. A 201 cm throw spans the 183 cm guest beds when folded, unlike a 170 cm knit. Infer the finer gathered edges and double weave.",
+    "differences": "Guest throws and their placement are inferred. Preserve villa colours. Fold pitch, fringe and exact shape are estimates.",
+    "confidence": "low",
+    "geometry": {
+      "fringe": 0.014,
+      "crinklePitch": 0.032
+    },
+    "surface": {
+      "cloth": "linen"
+    },
+    "images": [
+      {
+        "url": "https://www.ikea.com/us/en/images/products/vallkrassing-throw-light-gray-brown__1207657_pe908120_s5.jpg",
+        "view": "Folded layers",
+        "sha256": "6010f14bbed557a62e343088b9ce788aef9a0f8372617795e83f67f54b3bba75",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/vallkrassing-throw-light-gray-brown__1207655_pe908118_s5.jpg",
+        "view": "Drape and scale",
+        "sha256": "d9fb8a30d0ec56410c35f6fdd3d00eb4263424dac9824edda50692b1c63c848d",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/vallkrassing-throw-light-gray-brown__1207656_pe908119_s5.jpg",
+        "view": "Crinkle and fringe detail",
+        "sha256": "bdf4c585c782651a85a4f017a8ddba98ba377b19550b9bbfcf1ccd5aecf69032",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "ribbed-cushion",
+    "keys": ["bedroom.centrePillow", "bedroom.accent"],
+    "status": "approximate",
+    "query": "site:ikea.com rectangular beige cushion cover textured 30x60",
+    "product": "ÅSVEIG cushion cover",
+    "url": "https://www.ikea.com/us/en/p/asveig-cushion-cover-light-beige-40629254/",
+    "manufacturer": "IKEA",
+    "model": "406.292.54",
+    "variant": "Light beige",
+    "dimensions": "16 × 23 in",
+    "materials": "Cotton corduroy with a zip closure.",
+    "rationale": "Photo 13 shows rib relief in the centre cushion and a small oblong cushion with raised side trim. The 58 cm width is closer to the 60.5 cm accent than a square cushion. Use the rib profile and seam construction.",
+    "differences": "The lower cushion is shorter, with fringe at the ends. The centre cushion is wider. Fabric, zip and rib size are estimated.",
+    "confidence": "low",
+    "geometry": {
+      "seamRadius": 0.002,
+      "ribPitch": 0.012,
+      "zipLength": 0.014
+    },
+    "surface": {
+      "shell": "velvet",
+      "slider": "plastic"
+    },
+    "images": [
+      {
+        "url": "https://www.ikea.com/us/en/images/products/asveig-cushion-cover-light-beige__1207685_pe908134_s5.jpg",
+        "view": "Front and upright ribs",
+        "sha256": "8da5fcb479068ee085cc297fd3eb95a4bc42c521a352ab6ebdc0106eeefa6705",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/asveig-cushion-cover-light-beige__1207683_pe908138_s5.jpg",
+        "view": "Folded rib profile",
+        "sha256": "61ea9e188af00be8e6aea024df15c598bf19eac6ab5e2ff55b056a4f642ec11b",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/asveig-cushion-cover-light-beige__1207684_pe908139_s5.jpg",
+        "view": "Concealed zip detail",
+        "sha256": "3dcef95d46b654f6c7e86f96e70fd2405fda4d1222d1bfb81051ead9a220ffcb",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/asveig-cushion-cover-light-beige__1212933_pe910842_s5.jpg",
+        "view": "Filled corners in use",
+        "sha256": "a03346987b5d6dee45561db2543e477b5300a996c9bf441a7e3ab6eb2584a318",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  }
+]

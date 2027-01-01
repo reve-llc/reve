@@ -1,0 +1,245 @@
+room: Bedroom
+camera: [9.496930344353, 1.257867126551, -7.256901766922, 6.875452364454, 0.345098297262, -11.514583436669, 107.551324512994]
+camera_roll_deg: 1.495043198537
+principal_offset_px: [15.749488156384, 12.782830669871]
+evidence: >-
+  Fit both cameras together using the rafter feet, shelf, fan hub and
+  footboard corners. The opposite shelf end, lamps and hat check the
+  solution independently. The principal point offsets are estimated.
+  The first rafter runs nearly vertically in photo 12 from the rear
+  hip to the wall. Both visible edges at the window constrain the
+  temporary wall panels in photo 13. The blind conceals their head
+  and sill. Their exact heights and the concealed hip cut are estimates.
+  The fourth rafter meets the headwall near (400,245) in 12 and
+  (612,204) in 13. Its exposed edge constrains the run to the ridge.
+  Its 100 mm width, 4.5 degree skew, concealed mirror and short bearing
+  above the return are inferred. The meeting with the taller wall is
+  approximate within 5 mm across the wall thickness.
+  The rear hip descends to the window wall. In photo 12 its lower
+  edge crosses the first rafter. In photo 13 its right edge is nearly
+  vertical. Both traces constrain the same timber. The exact depth
+  of the cut above the window remains uncertain.
+  The opposing rafters meet on a vertical cut at Z=-9.225. The two
+  diagonal hip beams meet on that same plane. At the bath return the
+  last 71 mm of wall stops beneath the fourth rafter and the rest
+  reaches the roof. These hidden cuts are inferred from the adjacent
+  surfaces. The west rafter above the window tapers toward the hip.
+  The left entrance jamb reaches both roof slopes. The diagonal
+  timber meets each face of the jamb. The photographs conceal the
+  connection inside the wall, so continuity there remains uncertain.
+  Photos 12 and 13 share one shell. Both sets of rafter ends, the headwall
+  eave, floor contacts and foreground returns constrain the two poses.
+  The depth of the outer west rafter, the returns and
+  concealed junctions above the doorway remain estimates.
+  The surveyed west floor edge, headwall corner, rear eave and return
+  constrain the locked camera. The rafter feet locate the paired stations.
+  The short rafters above the west wall meet the diagonal hip that rises
+  from the rear corner. The ridge is partly hidden by the fan.
+  The right return depth is uncertain. The window and the bath doorway
+  have temporary flush infill. Photo 12 and the plan locate the east
+  doorway, which is hidden behind the return here. The plan locates the
+  entrance wall behind the camera. The lintel height is inferred from
+  the bath doorway. The leftmost rafter depth is less certain.
+objects:
+  1: [bedroom.fan, fan, 8.28, 2.96, -9.12, 1.19, 0.99, 1.19, -16]
+  2: [group, bedroom.roof, p13.nearroof]
+  3: [bedroom.rafter3, shared]
+  4: [p13.ac, box, 6.23, 2.74, -9.39, 1.03, 0.39, 0.27, 90]
+  5: [bedroom.window, window, 6.14, 0.92, -9.24, 2.21, 1.74, 0.135, 90]
+  6: [p13.jamb, panel, 6.15, 0.92, -10.365, 0.054, 1.74, 0.18, 90]
+  7: [p13.sill, panel, 6.16, 0.89, -9.24, 2.31, 0.052, 0.23, 90]
+  8: [group, bedroom.blindFar, bedroom.blindNear]
+  9: [bedroom.blindFar, blind, 6.223, 0.97, -9.776, 1.055, 1.62, 0.017, 90]
+  10: [bedroom.blindNear, blind, 6.223, 0.97, -8.706, 1.055, 1.62, 0.017, 90]
+  11: [bedroom.left, table, 6.68, 0.11, -11.06, 0.55, 0.535, 0.46, 0]
+  12: [bedroom.lampL, lamp, 6.74, 0.645, -11.11, 0.292, 0.55, 0.292, 0]
+  13: [group, bedroom.right, bedroom.binR]
+  14: [bedroom.right, table, 9.49, 0.11, -11.025, 0.57, 0.535, 0.5, 0]
+  15: [bedroom.binR, box, 9.49, 0.142, -11.02, 0.455, 0.368, 0.443, 0]
+  16: [bedroom.lampR, lamp, 9.45, 0.645, -11.12, 0.311, 0.55, 0.311, 0]
+  17: [bedroom.rightPot, plant, 9.664, 0.645, -10.88, 0.16, 0.144, 0.16, 0]
+  18: [bedroom.bed, bed, 8.055, 0.11, -10.17, 2.124, 1.047, 2.22, 0]
+  19: [bedroom.coverlet, box, 8.055, 0.44, -9.881, 2.079, 0.338, 1.538, 0]
+  20: [group, bedroom.pillows, bedroom.rightPillow, bedroom.centrePillow, bedroom.accent]
+  21: [bedroom.headwall, shared]
+  22: [bedroom.shelf, panel, 7.97, 1.872, -11.316, 1.066, 0.039, 0.193, 0]
+  23: [bedroom.hat, cylinder, 8.026, 2.54, -11.339, 0.66, 0.106, 0.688, 90, 90]
+  24: [bedroom.plant, plant, 6.55, 1.429, -11.308, 0.364, 1.144, 0.201, 0, 180]
+  25: [bedroom.bench, box, 8.175, 0.11, -7.469, 0.974, 0.426, 0.593, 0]
+  26: [bedroom.throw, pillow, 8.175, 0.515, -7.469, 0.978, 0.138, 0.582, 0]
+  27: [p13.cabinet, box, 6.31, 0.11, -7.882, 0.547, 0.438, 0.405, 0]
+  28: [bedroom.floor, shared]
+  29: [p13.return, shared]
+  30: [bedroom.roof, shared]
+  31: [p13.nearroof, shared]
+  32: [bedroom.rafter1, shared]
+  33: [bedroom.rafter2, shared]
+  34: [bedroom.rafter4, shared]
+  35: [p13.westSillWall, shared]
+  36: [p13.westAbove, shared]
+  37: [p13.westRear, shared]
+  38: [p13.westNear, shared]
+  39: [bedroom.pillows, pillow, 7.544, 0.742, -10.897, 0.938, 0.406, 0.266, -3]
+  40: [bedroom.rightPillow, pillow, 8.564, 0.742, -10.897, 0.938, 0.414, 0.266, 4]
+  41: [bedroom.centrePillow, pillow, 8.162, 0.769, -10.62, 0.543, 0.401, 0.194, -5]
+  42: [bedroom.accent, pillow, 7.749, 0.771, -10.417, 0.605, 0.264, 0.186, 0]
+  43: [p13.smallpot, basin, 6.986, 1.774, -11.29, 0.25, 0.164, 0.16, 0]
+  44: [p13.diffuser, cylinder, 7.734, 1.911, -11.31, 0.077, 0.129, 0.077, 0]
+  45: [p13.books, box, 8.044, 1.911, -11.31, 0.267, 0.042, 0.139, 0]
+  46: [p13.vent, panel, 6.368, 2.756, -9.39, 0.938, 0.047, 0.016, 90]
+  47: [p13.westTrim, panel, 6.145, 0.11, -9.225, 4.55, 0.09, 0.035, 90]
+  48: [bedroom.nearRafter1, shared]
+  49: [bedroom.nearRafter2, shared]
+  50: [bedroom.nearRafter3, shared]
+  51: [bedroom.nearRafter4, shared]
+  52: [bedroom.eastRearGable, shared]
+  53: [bedroom.eastNearGable, shared]
+  54: [bedroom.westRoof, shared]
+  55: [bedroom.westHipRear, shared]
+  56: [bedroom.westHipNear, shared]
+  57: [bedroom.hipRafter1, shared]
+  58: [bedroom.hipRafter2, shared]
+  59: [bedroom.hipRafter3, shared]
+  60: [shell.bedroomWindowInfill, shared]
+  61: [bedroom.eastWall, shared]
+  62: [shell.bathDoorInfill, shared]
+  63: [bedroom.eastReturn, shared]
+  64: [bedroom.entryLeft, shared]
+  65: [bedroom.entryRight, shared]
+  66: [bedroom.entryLintel, shared]
+  67: [shell.bedroomDoorInfill, shared]
+  68: [bedroom.leftReturn, shared]
+  69: [bedroom.rightReturn, shared]
+  70: [bedroom.rightJamb, shared]
+  71: [bedroom.leftJamb, shared]
+  72: [bedroom.jambCap, shared]
+  73: [bedroom.returnCap, shared]
+  74: [bedroom.returnEnd, shared]
+  75: [bedroom.hipTail, shared]
+extras:
+  30: [Rear roof plane, []]
+  31: [Near roof plane, []]
+  32: [Far left rafter, [179, 62, 186, 62, 216, 85, 210, 84]]
+  33: [Left rafter, [209, 24, 215, 24, 262, 78, 256, 77]]
+  34: [Right rafter, [389, 0, 395, 0, 384, 64, 379, 64]]
+  35: [Wall below sill, [39, 151, 156, 143, 154, 148, 109, 154, 101, 164, 39, 173]]
+  36: [Wall above window, []]
+  37: [Window corner wall, [155, 94, 181, 88, 181, 141, 159, 142]]
+  38: [Near window wall, []]
+  39: [Left white pillow, [192, 144, 198, 133, 224, 132, 221, 145]]
+  40: [Right white pillow, [283, 133, 328, 134, 324, 150, 282, 149]]
+  41: [Square woven cushion, [248, 132, 285, 135, 282, 150, 245, 148]]
+  42: [Lumbar cushion, [220, 139, 262, 141, 258, 150, 219, 148]]
+  43: [Small hanging pot, [210, 112, 223, 119]]
+  44: [Reed diffuser, [249, 109, 260, 115]]
+  45: [Stack of books, [264, 113, 281, 115]]
+  46: [Air conditioner vent, [79, 79, 133, 86, 133, 88, 79, 82]]
+  47: [West baseboard, [37, 170, 98, 163, 98, 166, 37, 174]]
+  48: [Near rafter 1, []]
+  49: [Near rafter 2, []]
+  50: [Near rafter 3, []]
+  51: [Near rafter 4, []]
+  52: [East rear gable, []]
+  53: [East near gable, []]
+  54: [West roof, []]
+  55: [West hip rear, []]
+  56: [West hip near, []]
+  57: [Hip rafter 1, []]
+  58: [Hip rafter 2, []]
+  59: [Hip rafter 3, []]
+  60: [Bedroom window infill, []]
+  61: [East wall behind bed, []]
+  62: [Bath doorway infill, []]
+  63: [East wall beside bath doorway, []]
+  64: [Entrance wall west of doorway, []]
+  65: [Entrance wall east of doorway, []]
+  66: [Entrance lintel, []]
+  67: [Entrance infill, []]
+  68: [Left entrance return, []]
+  69: [Right entrance return, []]
+  70: [Entry right reveal, []]
+  71: [Entry left reveal, []]
+  72: [Entry reveal under near roof, []]
+  73: [Entry return under hip, []]
+  74: [Return beneath near rafter, []]
+  75: [Short hip above the entrance, []]
+parents:
+  p13.jamb: bedroom.window
+  p13.sill: bedroom.window
+  bedroom.blindNear: bedroom.window
+  bedroom.blindFar: bedroom.window
+  bedroom.binR: bedroom.right
+  bedroom.lampL: bedroom.left
+  bedroom.lampR: bedroom.right
+  bedroom.rightPot: bedroom.right
+  bedroom.coverlet: bedroom.bed
+  bedroom.pillows: bedroom.bed
+  bedroom.rightPillow: bedroom.bed
+  bedroom.centrePillow: bedroom.bed
+  bedroom.accent: bedroom.bed
+  bedroom.throw: bedroom.bench
+  p13.diffuser: bedroom.shelf
+  p13.books: bedroom.shelf
+  p13.vent: p13.ac
+include:
+  # One continuous photographed wall face, split only for the roof cuts.
+  29: [bedroom.returnEnd]
+  18: [bedroom.coverlet, bedroom.footboard, bedroom.rail]
+  5: [bedroom.blindNear, bedroom.blindFar]
+stages:
+  reference_photos: [12, 1]
+  photo_constraints:
+    - "Trace the fourth rafter through the upper edge in both views. The paired run above the doorway is inferred. Verify the wall foot where the skirting meets the floor. Camera checks use existing objects only as landmarks."
+    - "The short west rafter above the air conditioner ends near (85,200). Its bright bevel passes (100,180), (114,150), (129,120), (147,80) and (161,50). The inferred deep section is uncertain."
+    - "The blind edges run from (38,255) to (63,475) and (245,310) to (249,451). Check both sides of the continuous infill along the exposed runs. The blind hides the exact head and sill. Their heights are estimates."
+    - "The lower edge of the short west rafter runs from about (245,259) through (257,249) to (291,208) near the rear hip. The fan obscures the next joint."
+    - "The headwall meets the west wall near x=290. Its ceiling line rises from (295,265) through (405,236) to (608,184). The west floor line runs from (65,562) to (156,537)."
+    - "Photo 12 shows the bath doorway at the right of the east wall. The plan locates it between z=-9.23 and -8.30. Its solid infill continues to the gable base in this stage. The foreground edge in photo 13 is the short return."
+    - "The plan shows the entrance along z=-6.95. The doorway spans x=6.68 to 7.72. A lintel carries the first near rafter, and a temporary panel closes the doorway below it."
+  face_edges:
+    - [First rafter below hip, null, bedroom.rafter1, 5, [[305, 210], [308, 215], [311, 220], [314, 225], [317, 230], [321, 235], [324, 240], [327, 245], [330, 250], [333, 255], [336, 260]]]
+    - [Window infill by near wall, p13.westNear, shell.bedroomWindowInfill, 4, [[40, 270], [43, 300], [47, 330], [50, 360], [54, 390], [57, 420], [61, 450]]]
+    - [Window infill by rear wall, shell.bedroomWindowInfill, p13.westRear, 4, [[246, 330], [247, 360], [248, 390], [248, 420], [249, 445]]]
+    - [Window wall at floor, p13.westSillWall, bedroom.floor, 5, [[70, 561], [80, 559], [90, 556], [100, 553], [110, 550], [120, 548], [130, 545], [140, 542], [150, 539]], y]
+    - [Fourth rafter above bath, null, bedroom.rafter4, 5, [[620, 0], [619, 20], [618, 40], [616, 60], [615, 80], [613, 100], [612, 120], [611, 140], [610, 160], [609, 180], [608, 200]]]
+  wall_profiles:
+    - [West wall under rafters, 272, 18, 272, x]
+    - [Near side of window, 315, 10, 36, x]
+    - [Solid window and rear strip, 335, 50, 285, x]
+    - [Headwall beside window, 335, 303, 379, z]
+    - [West wall below sill, 482, 80, 155, x]
+    - [West wall above floor, 534, 72, 151, x]
+    - [Floor under west wall, 574, 64, 151, floor]
+    - [Floor beside return, 700, 530, 605, floor]
+    - [Return beside floor, 700, 617, 638, z]
+    - [Rear roof over headwall, 225, 352, 382, overhead]
+    - [Headwall below roof, 251, 359, 391, z]
+  beam_traces:
+    - [bedroom.westHipRear, 4, [[313, 110], [311, 122], [310, 134], [309, 146], [307, 158], [305, 170], [304, 182], [302, 194], [301, 206], [299, 218], [297, 230], [296, 242], [294, 254], [293, 266], [291, 278]], x]
+  beam_edges:
+    - [85, 4, [200]]
+    - [100, 4, [180]]
+    - [114, 4, [150]]
+    - [129, 5, [120]]
+    - [147, 6, [80]]
+    - [161, 6, [50]]
+    - [184, 5, [225]]
+    - [246, 5, [259]]
+    - [257, 4, [249]]
+    - [265, 4, [239]]
+    - [275, 5, [227]]
+    - [341, 4, [269]]
+    - [413, 5, [250]]
+    - [502, 9, [230]]
+    - [612, 4, [204]]
+  wall_tops:
+    - [Rear eave beside hip, z, -11.4, 4, [312, 260], [328, 256]]
+    - [Rear eave over bed, z, -11.4, 4, [352, 250], [395, 239]]
+    - [Rear eave over right nightstand, z, -11.4, 3, [515, 208], [608, 184]]
+  shared_shell: bedroom
+  shell: [bedroom.rafter3, bedroom.headwall, bedroom.floor, p13.return, bedroom.returnEnd, bedroom.roof, p13.nearroof, bedroom.rafter1, bedroom.rafter2, bedroom.rafter4, p13.westSillWall, p13.westAbove, p13.westRear, p13.westNear, bedroom.nearRafter1, bedroom.nearRafter2, bedroom.nearRafter3, bedroom.nearRafter4, bedroom.eastRearGable, bedroom.eastNearGable, bedroom.westRoof, bedroom.westHipRear, bedroom.westHipNear, bedroom.hipTail, bedroom.hipRafter1, bedroom.hipRafter2, bedroom.hipRafter3, shell.bedroomWindowInfill, bedroom.eastWall, shell.bathDoorInfill, bedroom.eastReturn, bedroom.entryLeft, bedroom.entryRight, bedroom.entryLintel, shell.bedroomDoorInfill, bedroom.leftReturn, bedroom.rightReturn, bedroom.rightJamb, bedroom.leftJamb, bedroom.jambCap, bedroom.returnCap]
+  openings: [bedroom.window, p13.jamb, p13.sill, p13.westTrim]
+  furniture: [bedroom.left, bedroom.right, bedroom.bed, bedroom.shelf, bedroom.bench, p13.cabinet]
+  details: [bedroom.fan, p13.ac, bedroom.blindFar, bedroom.blindNear, bedroom.lampL, bedroom.binR, bedroom.lampR, bedroom.rightPot, bedroom.coverlet, bedroom.hat, bedroom.plant, bedroom.throw, bedroom.pillows, bedroom.rightPillow, bedroom.centrePillow, bedroom.accent, p13.smallpot, p13.diffuser, p13.books, p13.vent]
+  shell_landmarks: []
+  fixed: [bedroom.rafter3, bedroom.headwall, bedroom.floor, p13.return, bedroom.returnEnd, bedroom.roof, p13.nearroof, bedroom.rafter1, bedroom.rafter2, bedroom.rafter4, p13.westSillWall, p13.westAbove, p13.westRear, p13.westNear, bedroom.nearRafter1, bedroom.nearRafter2, bedroom.nearRafter3, bedroom.nearRafter4, bedroom.eastRearGable, bedroom.eastNearGable, bedroom.westRoof, bedroom.westHipRear, bedroom.westHipNear, bedroom.hipTail, bedroom.hipRafter1, bedroom.hipRafter2, bedroom.hipRafter3, shell.bedroomWindowInfill, bedroom.eastWall, shell.bathDoorInfill, bedroom.eastReturn, bedroom.entryLeft, bedroom.entryRight, bedroom.entryLintel, shell.bedroomDoorInfill, bedroom.leftReturn, bedroom.rightReturn, bedroom.rightJamb, bedroom.leftJamb, bedroom.jambCap, bedroom.returnCap]

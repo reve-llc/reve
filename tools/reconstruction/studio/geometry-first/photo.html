@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>Villa Jambo · Whole property camera study</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #f6f4ef;
+      color: #262d26;
+      max-width: 1320px;
+      margin: auto;
+      padding: 20px;
+      font: 16px/1.45 system-ui;
+    }
+    h1 {
+      margin: 0.25em 0;
+      font: normal 2rem Georgia;
+    }
+    #room {
+      font: inherit;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid #c9c9bf;
+      padding: 0 16px 0 0;
+    }
+    .measurements {
+      overflow: auto;
+    }
+    h2 {
+      font-size: 1.5rem;
+    }
+    header,
+    nav,
+    section {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: space-between;
+    }
+    nav {
+      gap: 4px;
+      justify-content: start;
+    }
+    small {
+      color: #515f54;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      font-size: 0.72rem;
+    }
+    button,
+    select {
+      font: inherit;
+      min-height: 42px;
+      border: 1px solid #c9c9bf;
+      background: #fffefa;
+      color: inherit;
+      border-radius: 5px;
+      padding: 6px 12px;
+      cursor: pointer;
+    }
+    button[aria-pressed="true"] {
+      background: #224c3d;
+      border-color: #224c3d;
+      color: white;
+    }
+    figure {
+      margin: 12px auto;
+      position: relative;
+      aspect-ratio: 1.4;
+      overflow: hidden;
+      background: #dedbd4;
+    }
+    img,
+    #line,
+    #focus {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    #line {
+      width: 2px;
+      box-shadow: 0 0 2px #222;
+      background: white;
+    }
+    #focus {
+      outline: 2px solid #f7a53d;
+      box-shadow: 0 0 0 2000px #11211555;
+      pointer-events: none;
+    }
+    input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      margin: 0;
+      height: 100%;
+      width: 100%;
+      cursor: ew-resize;
+    }
+    figure:focus-within {
+      outline: 3px solid #416753;
+    }
+    #grip {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: white;
+      border-radius: 50%;
+      color: #182e24;
+      text-align: center;
+      width: 42px;
+      line-height: 42px;
+      box-shadow: 0 2px 12px #0002;
+    }
+    article {
+      border-top: 1px solid #d0cfc8;
+      flex: 1 1 180px;
+      padding-top: 12px;
+    }
+    strong {
+      display: block;
+      font-size: 1.3em;
+      font-variant-numeric: tabular-nums;
+    }
+    p {
+      max-width: 88ch;
+    }
+    select {
+      max-width: 100%;
+    }
+    summary {
+      cursor: pointer;
+      padding: 12px 0;
+    }
+    details {
+      border-top: 1px solid #d0cfc8;
+    }
+    a {
+      color: #215541;
+    }
+    td,
+    th {
+      text-align: left;
+      padding: 5px 14px 5px 0;
+    }
+    table {
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+    }
+    tr + tr {
+      border-top: 1px solid #ddd;
+    }
+    #readout {
+      min-height: 1.5em;
+    }
+    @media (max-width: 620px) {
+      body {
+        padding: 12px;
+        font-size: 14px;
+      }
+      button {
+        padding: 4px 9px;
+      }
+      article {
+        flex-basis: 40%;
+      }
+      h1 {
+        font-size: 1.75rem;
+      }
+      #grip {
+        width: 32px;
+        line-height: 32px;
+      }
+    }
+  </style>
+  <header>
+    <div>
+      <small
+        ><a href="tour.html" id="tour">← Villa Jambo in 3D</a> · Camera
+        study</small
+      >
+      <h1><select aria-label="Photograph" id="room"></select></h1>
+    </div>
+    <select id="variant" aria-label="Geometry">
+      <option value="render">Independent fit</option>
+      <option value="assembled">Assembled model · Estimate</option>
+      <option value="joint">Shared geometry · Trial</option>
+    </select>
+    <nav aria-label="Compare views">
+      <button id="split">Split</button><button id="photo">Photo</button
+      ><button id="new">Cycles</button><button id="old">Previous</button>
+    </nav>
+  </header>
+  <figure>
+    <img alt="Room rendered with Cycles" id="base" />
+    <img alt="Original room photograph" id="over" />
+    <div id="line"><span id="grip">↔</span></div>
+    <div id="focus" hidden></div>
+    <input
+      id="divider"
+      aria-label="Percentage of photograph visible"
+      type="range"
+      value="50"
+    />
+  </figure>
+  <section>
+    <span id="caption"></span
+    ><select id="region" aria-label="Highlight a measured region">
+      <option value="">Whole frame</option>
+    </select>
+  </section>
+  <p id="readout"></p>
+  <p id="detail" hidden></p>
+  <section id="metrics"></section>
+  <div id="sharedStudy">
+    <h2>Shared geometry trial</h2>
+    <p id="pair"></p>
+    <p id="living"></p>
+    <details>
+      <summary id="lossCount"></summary>
+      <p>
+        The outline check uses simplified shapes. It flags overlap losses over
+        2.5 percentage points, complete loss of overlap or disappearance.
+        Inspect the actual render for small parts and fabric.
+      </p>
+      <ul id="losses"></ul>
+    </details>
+  </div>
+  <h2>What remains open</h2>
+  <p id="status"></p>
+  <p>
+    <span id="notes"></span> Lighting and finishes are estimates for this
+    camera. This trial leaves the shared model and earlier reviews unchanged.
+  </p>
+  <details open id="matches">
+    <summary id="conflicts"></summary>
+    <p>
+      Each row compares the same object in the two independent fits. The offset
+      is the distance between their base centres. Pixel values show the largest
+      corner mismatch when both bounding boxes are projected through each
+      camera. These dimensions are estimates.
+    </p>
+    <div class="measurements">
+      <table>
+        <thead>
+          <tr>
+            <th>Object</th>
+            <th>Offset</th>
+            <th>04</th>
+            <th>08</th>
+          </tr>
+        </thead>
+        <tbody id="cross"></tbody>
+      </table>
+    </div>
+    <p>
+      We flag differences over 1% of the object’s longest dimension unless they
+      project within one pixel in both views. A dash means a corner lies behind
+      the camera.
+    </p>
+  </details>
+  <details id="localCheck" hidden>
+    <summary id="localCount"></summary>
+    <p>
+      Living furniture uses estimates from the fixed camera. These losses
+      compare the new object envelopes with the previous independent geometry.
+    </p>
+    <ul id="localLosses"></ul>
+  </details>
+  <details id="localFit">
+    <summary>Independent landmark fits in pixels</summary>
+    <table>
+      <thead>
+        <tr>
+          <th>Assembly</th>
+          <th>Previous</th>
+          <th>Trial</th>
+        </tr>
+      </thead>
+      <tbody id="fits"></tbody>
+    </table>
+  </details>
+  <details>
+    <summary>Earlier unresolved observations</summary>
+    <ul id="issues"></ul>
+  </details>
+  <p>
+    <a id="full" target="_blank">Full-size render</a> ·
+    <a href="comparison.json" target="_blank">Measurements and trial history</a>
+  </p>
+  <script type="module">
+    const el = (id) => document.getElementById(id);
+    const { rooms, agreement, joint, assembled } = await (
+      await fetch("comparison.json")
+    ).json();
+    const disputes = agreement.filter((row) => row.disputed);
+    el("conflicts").textContent =
+      disputes.length +
+      " of " +
+      agreement.length +
+      " matched objects disagree between Dining and Kitchen";
+    for (const row of disputes) {
+      const tr = el("cross").insertRow();
+      const name =
+        rooms["4"].rows.find((m) => m.key === row.key)?.name || row.key;
+      for (const text of [
+        name,
+        (row.offset * 100).toFixed(1) + " cm",
+        ...["4", "8"].map((i) =>
+          row.pixels[i] === null ? "—" : row.pixels[i].toFixed(1) + " px",
+        ),
+      ]) {
+        tr.insertCell().textContent = text;
+      }
+    }
+    const menu = el("room");
+    for (const [key, r] of Object.entries(rooms))
+      menu.add(new Option(key.padStart(2, "0") + " / " + r.room, key));
+    const query = new URLSearchParams(location.search);
+    const requested = query.get("photo");
+    menu.value = Object.hasOwn(rooms, requested) ? requested : "4";
+    const variant = el("variant");
+    if (query.get("variant") === "assembled") variant.value = "assembled";
+    const check = joint.holdout;
+    el("living").textContent =
+      "We reserved " +
+      check.joint.count +
+      " points in 10 / Living to test the result. Mean distance from those points was " +
+      check[4].mean.toFixed(1) +
+      " px with the Dining fit, " +
+      check[8].mean.toFixed(1) +
+      " px with the Kitchen fit and " +
+      check.joint.mean.toFixed(1) +
+      " px with the shared objects. The fit still leaves a gap behind the oven cabinet.";
+    let data,
+      selectedMode = "split";
+    const slider = el("divider");
+    function selectRoom() {
+      delete document.body.dataset.ready;
+      const i = Number(menu.value);
+      const independent = rooms[i],
+        trial = joint.rooms[i];
+      el("tour").href = "tour.html?photo=" + i;
+      variant.querySelector('[value="joint"]').disabled = !trial;
+      if (!trial && variant.value === "joint") variant.value = "render";
+      const merged = variant.value === "assembled";
+      el("sharedStudy").hidden = el("matches").hidden = merged || !trial;
+      const shared = variant.value === "joint";
+      data = merged
+        ? { ...independent, ...assembled[i], fit: [], geometryCheck: null }
+        : shared
+          ? {
+              ...independent,
+              control: independent.trial,
+              trial: trial.trial,
+              rows: trial.rows,
+            }
+          : independent;
+      const image = variant.value + "-" + i + (merged ? ".webp" : ".png");
+      el("new").textContent = merged ? "Model" : "Cycles";
+      const previous = shared ? "render-" + i + ".png" : "after-" + i + ".webp";
+      el("old").textContent = shared ? "Independent" : "Previous";
+      if (trial) {
+        el("pair").textContent =
+          "The same " +
+          Object.keys(joint.shared).length +
+          " pieces are placed in all three trial scenes. The Living and Kitchen cameras stay fixed and the Dining camera is refitted. In this photo, mean error across " +
+          trial.after.count +
+          " matched points changes from " +
+          trial.before.mean.toFixed(1) +
+          " to " +
+          trial.after.mean.toFixed(1) +
+          " px. The trial remains separate from earlier stages.";
+        el("lossCount").textContent =
+          trial.losses.length +
+          " outline warnings in the shared geometry check";
+        showLosses("losses", trial.losses);
+      }
+      el("localFit").hidden = !data.fit.length;
+      el("localCheck").hidden = !data.geometryCheck;
+      if (data.geometryCheck) {
+        el("localCount").textContent =
+          data.geometryCheck.losses.length +
+          " outline warnings in the independent Living fit";
+        showLosses("localLosses", data.geometryCheck.losses);
+      }
+      function showLosses(list, losses) {
+        el(list).replaceChildren();
+        for (const loss of [...losses].sort(
+          (a, b) => a.after - a.before - (b.after - b.before),
+        )) {
+          const row = independent.rows.find((r) => r.number === loss.number);
+          const li = document.createElement("li");
+          li.textContent =
+            row.name +
+            " · " +
+            row.phase +
+            " · " +
+            (100 * loss.before).toFixed(1) +
+            "% → " +
+            (100 * loss.after).toFixed(1) +
+            "%" +
+            (loss.missing ? " · missing in the outline check" : "");
+          el(list).append(li);
+        }
+      }
+      for (const id of ["fits", "metrics", "issues"]) el(id).replaceChildren();
+      el("region").length = 1;
+      el("region").selectedIndex = 0;
+      document.querySelector("figure").style.aspectRatio =
+        data.width + "/" + data.height;
+      document.querySelector("figure").style.maxWidth =
+        (data.width / data.height) * 77 + "vh";
+      el("notes").textContent = merged
+        ? "This draft combines the camera studies. The roof and entrance still disagree between views. The separate walkable tour estimates how the rooms connect."
+        : !trial
+          ? "The camera and objects come from the independent survey. This view has no shared furniture trial."
+          : i === 10
+            ? "The mirror and TV reflections, daylight through the terrace curtains and hidden furniture contacts remain estimates. The Living foreground was fitted separately. Its 15 reserved landmarks test the kitchen and dining pieces only."
+            : i === 4
+              ? "The wall above the side door and the entry transom are inferred."
+              : "The passage enclosure is inferred. The framed prints use photographed artwork.";
+      el("full").href = image;
+      el("over").src = "1018-" + String(i).padStart(2, "0") + ".webp";
+
+      function slide() {
+        el("over").style.clipPath =
+          "inset(0 " + (100 - slider.value) + "% 0 0)";
+        el("line").style.left = slider.value + "%";
+      }
+      slider.oninput = slide;
+      function mode(id) {
+        document
+          .querySelectorAll("button")
+          .forEach((b) => b.setAttribute("aria-pressed", b.id === id));
+        slider.hidden = el("line").hidden = id !== "split";
+        selectedMode = id;
+        el("base").src = id === "old" ? previous : image;
+        el("base").alt =
+          id === "old"
+            ? "Earlier rendering"
+            : merged
+              ? "Assembled 3D estimate"
+              : "Room rendered with Cycles";
+        if (id === "split") slide();
+        else
+          el("over").style.clipPath = id === "photo" ? "none" : "inset(100%)";
+        el("caption").textContent = {
+          split: merged
+            ? "Drag to compare the photo on the left with the assembled estimate on the right."
+            : "Drag to compare the photo on the left with Cycles on the right.",
+          photo: "Source photograph",
+          new: merged
+            ? "Assembled model · Estimated geometry"
+            : "Cycles · " + data.samples + " samples",
+          old: shared ? "Independent Cycles render" : "Previous 3D preview",
+        }[id];
+      }
+      for (const b of document.querySelectorAll("button"))
+        b.onclick = () => mode(b.id);
+      mode(selectedMode);
+      const rows = data.rows
+        .filter((r) => r.box)
+        .sort((a, b) => b.after - b.before - (a.after - a.before));
+      for (const row of rows)
+        el("region").add(
+          new Option(
+            row.name +
+              " · " +
+              (row.after - row.before > 0 ? "+" : "") +
+              (row.after - row.before).toFixed(1),
+            row.number,
+          ),
+        );
+      el("region").onchange = () => {
+        const r = rows.find((v) => String(v.number) === el("region").value);
+        const box = el("focus");
+        box.hidden = !r;
+        if (r) {
+          const [x, y, w, h] = r.box;
+          Object.assign(box.style, {
+            left: (x * 100) / data.width + "%",
+            top: (y * 100) / data.height + "%",
+            width: (w * 100) / data.width + "%",
+            height: (h * 100) / data.height + "%",
+          });
+        }
+        el("readout").textContent = r
+          ? "Mean colour error in this photographed region went from " +
+            r.before.toFixed(2) +
+            " to " +
+            r.after.toFixed(2) +
+            "."
+          : (merged
+              ? "Previous preview → Assembled estimate"
+              : shared
+                ? "Independent → Shared trial"
+                : "Previous preview → Independent") +
+            " · Full frame at " +
+            data.width +
+            " × " +
+            data.height;
+        const text = el("detail");
+        text.hidden = !r;
+        if (r) {
+          const m = r.interior;
+          text.textContent = m
+            ? "Photo → render inside the outline · Brightness " +
+              m.photo.brightness.toFixed(1) +
+              " → " +
+              m.after.brightness.toFixed(1) +
+              " · Fine contrast " +
+              m.photo.contrast.toFixed(2) +
+              " → " +
+              m.after.contrast.toFixed(2) +
+              ". Lower contrast can mean missing texture or shadows. Misplaced edges also affect this measure."
+            : "This region has too few interior pixels to measure fine contrast.";
+        }
+      };
+      el("region").onchange();
+      for (const [key, name, n] of [
+        ["mae", "RGB error ↓", 2],
+        ["ssim", "Structural similarity ↑", 3],
+        ["edge", "Edge agreement ↑", 3],
+      ]) {
+        const a = document.createElement("article"),
+          v = document.createElement("strong");
+        a.textContent = name;
+        v.textContent =
+          data.control[key].toFixed(n) + " → " + data.trial[key].toFixed(n);
+        a.append(v);
+        el("metrics").append(a);
+      }
+      const regressed = rows.filter((r) => r.after > r.before);
+      el("status").textContent =
+        regressed.length +
+        " of " +
+        rows.length +
+        " measured regions have higher colour error than before. The region menu lists the largest increases first. Regions can overlap and include shadows or other objects.";
+      for (const row of data.fit) {
+        const tr = el("fits").insertRow();
+        for (const s of [
+          row.assembly,
+          row.attempts[0].before,
+          row.accepted ? row.attempts.at(-1).after : "Held",
+        ])
+          tr.insertCell().textContent = s;
+      }
+      for (const stage of Object.values(data.deferred))
+        for (const issue of stage.pieces)
+          for (const reason of issue.reasons) {
+            const item = document.createElement("li");
+            item.textContent = reason;
+            el("issues").append(item);
+          }
+      document.body.dataset.ready = String(i);
+    }
+    menu.onchange = variant.onchange = selectRoom;
+    selectRoom();
+  </script>
+</html>

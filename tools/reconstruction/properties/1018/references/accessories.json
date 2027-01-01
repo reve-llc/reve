@@ -1,0 +1,605 @@
+[
+  {
+    "id": "sedge-basket",
+    "keys": [
+      "suite.basket",
+      "living.tableplant",
+      "entry.plant1",
+      "entry.plant2",
+      "bedroom.foliage",
+      "dining.basket",
+      "bedroom.woven"
+    ],
+    "status": "approximate",
+    "query": "FLÅDIS basket seagrass 25 cm",
+    "product": "FLÅDIS basket",
+    "url": "https://www.ikea.com/us/en/p/fladis-basket-sedge-60322173/",
+    "manufacturer": "IKEA of Sweden AB",
+    "model": "603.221.73",
+    "variant": "Sedge",
+    "dimensions": "25 cm diameter, 32 cm high, folded height 18 cm",
+    "materials": "Lacquered sedge",
+    "rationale": "The two fine handles and pinched side wall in 02 and 03 favor a flexible basket over a rigid SNIDAD. The 29 cm suite height is close to the open size. The folded form informs the shorter woven pot covers.",
+    "differences": "The suite has a 38 cm envelope including its bulge. Smaller vessels borrow only the weave and folded rim. The species and inner pot remain estimated.",
+    "confidence": "medium",
+    "geometry": {
+      "coursesPerMetre": 52,
+      "handleRadius": 0.004
+    },
+    "surface": {
+      "profiles": {
+        "cane": "Basket weave"
+      },
+      "finish": "Alternating warm stalks with a darker band at the fold"
+    },
+    "images": [
+      {
+        "url": "https://www.ikea.com/us/en/images/products/fladis-basket-sedge__0713073_pe729177_s5.jpg",
+        "view": "Open side and loops",
+        "sha256": "e61f477f1c4cba0e6f91218e63d1a9e55f1ace72fa86dd272b016abe798da119",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/fladis-basket-sedge__1593451_pe1040360_s5.jpg",
+        "view": "Folded and upright forms",
+        "sha256": "e5cf376867053ea0f9aa7481f63cd2badbc9c59c89035e9c1831ff8bc24c8d4f",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/fladis-basket-sedge__0906972_pe606577_s5.jpg",
+        "view": "Diagonal weave and fold detail",
+        "sha256": "3075a44dea112707c593ff7fece63d2c827c36937b9d0f49dfae1c18aa92f4b6",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/fladis-basket-sedge__0906964_pe563764_s5.jpg",
+        "view": "Interior and rim binding",
+        "sha256": "c142074fa51d00106d8428fb04702532b173f578e5588914e2b50d441981a379",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "rattan-bin",
+    "keys": [
+      "suite.underBasket",
+      "suite.shelfBasket",
+      "p06.basket",
+      "bedroom.cubby.bin"
+    ],
+    "status": "approximate",
+    "query": "BRANÄS rattan basket",
+    "product": "BRANÄS basket",
+    "url": "https://www.ikea.com/us/en/p/branaes-basket-rattan-00138432/",
+    "manufacturer": "IKEA of Sweden AB",
+    "model": "001.384.32",
+    "variant": "Natural rattan",
+    "dimensions": "32 × 34 × 32 cm (W × D × H)",
+    "materials": "Lacquered rattan on wood, plastic hinges, steel hardware and felt pads",
+    "rationale": "06 shows open weave and square sides, closer to rigid rattan than a sloping plastic tray. The 30 cm opening matches the cabinet width.",
+    "differences": "Heights vary with each shelf. The finger opening is inferred on the hidden rear. Hinges and hardware unseen.",
+    "confidence": "medium",
+    "geometry": {
+      "binding": 0.012,
+      "coursePitch": 0.011
+    },
+    "surface": {
+      "profiles": {
+        "cane": "Basket weave"
+      },
+      "finish": "Light edge wrapping with darker recessed strips"
+    },
+    "images": [
+      {
+        "url": "https://www.ikea.com/us/en/images/products/branaes-basket-rattan__0710999_pe727908_s5.jpg",
+        "view": "Front, side and open top",
+        "sha256": "1e0605252194a0aedf1194c51814dcc6acbe7588a7af771e3c70c3610179e512",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/branaes-basket-rattan__0906446_pe575326_s5.jpg",
+        "view": "Interior and file storage",
+        "sha256": "69a9b67c29c242da95e84a5ecd4131dd120c30f7e4cd41af731c556f6086a0a0",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/branaes-basket-rattan__1419904_pe977159_s5.jpg",
+        "view": "Wrapped corner, handle and weave",
+        "sha256": "3b8a696ddd3a55e55d229f93419d63b00b32ca0bca65c5c7f0c2031214455d11",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/branaes-basket-rattan__0625550_pe692400_s5.jpg",
+        "view": "Profile dimensions",
+        "sha256": "fa9a86720a469907a4b86807195ecfa8105a4eea5d271b71f5118642e8aae094",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "fabric-bin",
+    "keys": [
+      "entry.bin1",
+      "entry.bin2",
+      "bedroom.left.bin",
+      "bedroom.binR"
+    ],
+    "status": "approximate",
+    "query": "DRÖNA fabric box",
+    "product": "DRÖNA box",
+    "url": "https://www.ikea.com/us/en/p/droena-box-white-30574006/",
+    "manufacturer": "IKEA of Sweden AB",
+    "model": "305.740.06",
+    "variant": "White",
+    "dimensions": "33 × 38 × 33 cm (W × D × H)",
+    "materials": "Polyester cover with paperboard stiffener and polypropylene liner",
+    "rationale": "The 34–37 cm heights fit this open, lined construction. The flat creased panels in 07, 12 and 13 lack the visible apertures and cane texture of BRANÄS.",
+    "differences": "The villa bins are wider and differ in color. Use the observed panels, inferring the grip along the top only.",
+    "confidence": "medium",
+    "geometry": {
+      "binding": 0.006,
+      "gripFraction": 0.145
+    },
+    "surface": {
+      "profiles": {
+        "linen": "Woven upholstery"
+      },
+      "finish": "Soft folded fabric around a stiff core"
+    },
+    "images": [
+      {
+        "url": "https://www.ikea.com/us/en/images/products/droena-box-white__0713066_pe729170_s5.jpg",
+        "view": "Open top and sides",
+        "sha256": "b58c4377e66169a75b82cde3f126b650785805ebb17a8cccd44590bea74028c4",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/droena-box-white__1588502_pe1038236_s5.jpg",
+        "view": "Front and fabric edges",
+        "sha256": "3237d209c6fabe05509aa6af77f1f7e50b00ac9a4a3c7bd862dbfb87416d9588",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/droena-box-white__0909077_pe583173_s5.jpg",
+        "view": "Pull lip in use",
+        "sha256": "8944a0b4028a04e50b6feaddb559c808a909f7c2f1eb6205000cd844fbc53dc5",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "smooth-planter",
+    "keys": [
+      "living.mediaplant",
+      "suite.cistern.plant",
+      "bathC.plant",
+      "dining.pot1",
+      "dining.pot2",
+      "dining.pot3",
+      "dining.pot4",
+      "bedroom.sprig",
+      "porch.whiteplant"
+    ],
+    "status": "approximate",
+    "query": "white indoor plant pot 4 inch SOJABÖNA",
+    "product": "SOJABÖNA plant pot",
+    "url": "https://www.ikea.com/us/en/p/sojaboena-plant-pot-white-10533578/",
+    "manufacturer": "IKEA of Sweden AB",
+    "model": "105.335.78",
+    "variant": "White",
+    "dimensions": "13 cm outer diameter, 10 cm foot diameter, 11 cm high",
+    "materials": "Pigment-coated earthenware",
+    "rationale": "A shallow taper and plain edge fit the smooth pale vessels in 02 and 14. The 13 cm opening falls within the small plant widths and avoids adding the strong ribs of 11.",
+    "differences": "Use only the lip and taper on scaled vessels. The porch pot is larger and outdoors. Coating and leaf species are unconfirmed.",
+    "confidence": "medium",
+    "geometry": {
+      "footRatio": 0.77,
+      "lipRatio": 0.06
+    },
+    "surface": {
+      "profiles": {
+        "ceramic": "Satin paint"
+      },
+      "finish": "Soft white coating with a rounded lip"
+    },
+    "images": [
+      {
+        "url": "https://www.ikea.com/us/en/images/products/sojaboena-plant-pot-white__1156952_pe887383_s5.jpg",
+        "view": "Three-quarter profile",
+        "sha256": "001bd7a3d5850a4eccaa7bd6257ca1a8cecfe1796cde32c12dd9bd0c0407fff2",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/sojaboena-plant-pot-white__1156950_pe887385_s5.jpg",
+        "view": "Planted variant",
+        "sha256": "d21327f1360f9b16afdc096e453bd1823a3980f8d785794b86acd7a1c4a70361",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/sojaboena-plant-pot-white__1156951_pe887384_s5.jpg",
+        "view": "Interior lip and foot detail",
+        "sha256": "20c50d590fff19060505a6dcd8384e94ced53f80f23896f18ac90c0fd046af3b",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/sojaboena-plant-pot-white__1344334_pe949827_s5.jpg",
+        "view": "Taper and dimensions",
+        "sha256": "d32d6e7667d51ebe5f613ab8d6903af9fe8c1b2828125b244961da360e13c78a",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "ribbed-planter",
+    "keys": [
+      "p11.plant",
+      "bedroom.rightPot",
+      "bedroom.leftPot"
+    ],
+    "status": "approximate",
+    "query": "vertical ribbed indoor white planter small 4 inch ceramic",
+    "product": "Glossy White Ceramic Planter",
+    "url": "https://sproutandabout.co/products/glossy-white-ceramic-planter-24047",
+    "manufacturer": null,
+    "model": "24047",
+    "variant": "Small",
+    "dimensions": "4.75 in diameter × 4.25 in high",
+    "materials": "Glossy glazed ceramic",
+    "rationale": "The upright grooves and 12 cm rim suit 11 and the 13 bedside pot better than smooth powder-coated vessels. The opposite nightstand follows the photographed example.",
+    "differences": "Rib count and the lower taper are estimated. Villa pot in 11 reads grayer in shade. Manufacturer unspecified by Sprout & About.",
+    "confidence": "medium",
+    "geometry": {
+      "flutes": 40,
+      "depthRatio": 0.026
+    },
+    "surface": {
+      "profiles": {
+        "ceramic": "Glazed ceramic"
+      },
+      "finish": "White glaze over narrow raised ribs"
+    },
+    "images": [
+      {
+        "url": "https://sproutandabout.co/cdn/shop/files/il_fullxfull.7089988560_1514_1200x1200.jpg",
+        "view": "Tall and short planted variants",
+        "sha256": "31f36b8eee17ded128d85626aedde13858a55a2227f428e0ac2fef3d60820b10",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://sproutandabout.co/cdn/shop/files/preview_images/d4ec9a268cf64681ba4d11731d0c8238.thumbnail.0000000000_1200x1200.jpg",
+        "view": "Short planted profile",
+        "sha256": "b4c510980f9ad62e4db4d96ab209c8b02891be0c026f9518a843d1e5b37ce6b5",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://sproutandabout.co/cdn/shop/files/il_fullxfull.7137943239_7u7u_1200x1200.jpg",
+        "view": "Unplanted side and foot",
+        "sha256": "1e6017e446539e7cfed3b6d7525857493bbef78266ef381645d3df2125cefd85",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "clay-planter",
+    "keys": [
+      "office.broadleaf",
+      "office.topiary",
+      "office.palm"
+    ],
+    "status": "approximate",
+    "query": "terracotta plant pot with saucer",
+    "product": "BRUNBÄR plant pot with saucer",
+    "url": "https://www.ikea.com/us/en/p/brunbaer-plant-pot-with-saucer-outdoor-terracotta-90638265/",
+    "manufacturer": "IKEA of Sweden AB",
+    "model": "906.382.65",
+    "variant": "Outdoor terracotta",
+    "dimensions": "28 cm outer diameter, 26 cm high",
+    "materials": "Terracotta with silicone-treated saucer",
+    "rationale": "The warm clay vessel in 07 is closer to unglazed terracotta than painted metal. The largest shelf plant permits a 28 cm rim. Use the same profile on the smaller plants grouped in 04.",
+    "differences": "Saucer inferred below the foliage. Foliage types and scaled sizes follow the photographs.",
+    "confidence": "medium",
+    "geometry": {
+      "saucerHeight": 0.16,
+      "footRatio": 0.73
+    },
+    "surface": {
+      "finish": "Diffuse fired clay with a darker catch tray"
+    },
+    "images": [
+      {
+        "url": "https://www.ikea.com/us/en/images/products/brunbaer-plant-pot-with-saucer-outdoor-terracotta__1147715_pe883421_s5.jpg",
+        "view": "Side profile",
+        "sha256": "6a23f5753ce6a08e1b493006664f0a76426f371f859590b289c7992060ddd126",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/brunbaer-plant-pot-with-saucer-outdoor-terracotta__1147728_pe883425_s5.jpg",
+        "view": "Planted arrangement",
+        "sha256": "3896bd73b603b931d8432fb587145737fbea0cfc5fd5a410606d2df7293566ba",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/brunbaer-plant-pot-with-saucer-outdoor-terracotta__1147713_pe883423_s5.jpg",
+        "view": "Interior drainage recess",
+        "sha256": "aa32fcb45b36badddb0e83a934378f929fa5e3fdff9adc974e07f7d6f59773d1",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/brunbaer-plant-pot-with-saucer-outdoor-terracotta__1147714_pe883422_s5.jpg",
+        "view": "Rim detail",
+        "sha256": "76c2d686bce755a0ae971e3c3b3544f7dffcfa03217c3c01c0ed50aaa5ee9615",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/brunbaer-plant-pot-with-saucer-outdoor-terracotta__1163684_pe890308_s5.jpg",
+        "view": "Pot and saucer dimensions",
+        "sha256": "284e9df83346d82bb7d8cedbf2c3b4d1f1618d98c50d4cccaf78e468d6248872",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "dark-planter",
+    "keys": [
+      "porch.darkplant",
+      "entry.plant3",
+      "terrace.pot"
+    ],
+    "status": "approximate",
+    "query": "indoor outdoor plant pot dark gray matte",
+    "product": "BROKTRAST plant pot",
+    "url": "https://www.ikea.com/us/en/p/broktrast-plant-pot-indoor-outdoor-dark-gray-00635389/",
+    "manufacturer": "IKEA of Sweden AB",
+    "model": "006.353.89",
+    "variant": "Dark gray",
+    "dimensions": "29 cm outer diameter, 24 cm high",
+    "materials": "Polyester powder-coated steel",
+    "rationale": "The dark round silhouette and 31 cm porch envelope allow a light rolled lip, unlike the thick terracotta alternative. Borrow the rim on the smaller dark pots in 01 and 07.",
+    "differences": "Finish, material and base are uncertain. Retain the height and warm color of each local vessel.",
+    "confidence": "low",
+    "geometry": {
+      "footRatio": 0.69,
+      "plinthHeight": 0.09
+    },
+    "surface": {
+      "profiles": {
+        "metal": "Satin paint"
+      },
+      "finish": "Dark coating over thin metal"
+    },
+    "images": [
+      {
+        "url": "https://www.ikea.com/us/en/images/products/broktrast-plant-pot-indoor-outdoor-dark-gray__1513233_pe1010664_s5.jpg",
+        "view": "Foot and rolled rim",
+        "sha256": "0469cf7373a32f607823629070153365a3a1b014c59653b7d98aad9976b5dd3e",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/broktrast-plant-pot-indoor-outdoor-dark-gray__1513232_pe1010665_s5.jpg",
+        "view": "In place with tall foliage",
+        "sha256": "e376fc37ae04c9af104cdd5d82f8a6be16e2d2b0108ea2d2467ce9494f46ba6d",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/broktrast-plant-pot-indoor-outdoor-dark-gray__1505415_pe1008518_s5.jpg",
+        "view": "Section dimensions",
+        "sha256": "6898ceb310c0f29e42165e8ff682397a2368f99d20f489b8212d4cd089a654e6",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "orchid-spray",
+    "keys": [
+      "suite.orchid",
+      "entry.chestplant"
+    ],
+    "status": "approximate",
+    "query": "white potted phalaenopsis two stems orchid",
+    "product": "PHALAENOPSIS potted plant",
+    "url": "https://www.ikea.com/us/en/p/phalaenopsis-potted-plant-orchid-2-stem-assorted-species-plants-00493714/",
+    "manufacturer": "IKEA of Sweden AB",
+    "model": "004.937.14",
+    "variant": "Two-stem assorted",
+    "dimensions": "3.5 in grow pot",
+    "materials": "Live orchid in polypropylene nursery pot",
+    "rationale": "The suite spray has broad pale petals and a long bare stem in 03. Two supported spikes and alternating buds fit better than a dense cluster. Use the darker variant for the inferred entrance arrangement.",
+    "differences": "The suite plant is taller, the entrance arrangement miniature. Exact species, supports and outer cachepot are uncertain.",
+    "confidence": "medium",
+    "geometry": {
+      "budsPerStem": 2,
+      "stakeRadius": 0.002
+    },
+    "surface": {
+      "profiles": {
+        "leaf": "Waxed foliage"
+      },
+      "finish": "Pale sepals with darker buds on a glossy stem"
+    },
+    "images": [
+      {
+        "url": "https://www.ikea.com/us/en/images/products/phalaenopsis-potted-plant-orchid-2-stem-assorted-species-plants__0311213_pe429367_s5.jpg",
+        "view": "Assorted colors and root containers",
+        "sha256": "5903dff51f7a291179cf239bb7f95c7ee32245e3480a5d2feb444bd6642049c1",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/phalaenopsis-potted-plant-orchid-2-stem-assorted-species-plants__1477189_pe999132_s5.jpg",
+        "view": "Scale and support stakes",
+        "sha256": "55214f5fda5c974078dd8f39614e2d4bd1a850e7b9ef3eb5126234267aefe428",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/phalaenopsis-potted-plant-orchid-2-stem-assorted-species-plants__0768645_pe754523_s5.jpg",
+        "view": "Branch and leaf silhouette",
+        "sha256": "997aea93a2180b61918a200c989ee3d1463e2d98e8f61ff4aff297a7cfb70c81",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/phalaenopsis-potted-plant-orchid-2-stem-assorted-species-plants__0946059_pe797884_s5.jpg",
+        "view": "Flower centers and terminal buds",
+        "sha256": "4c34576f939cbe94a5057d76a0270bcb622edaa49eae94f5dcfad3307d728094",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "terry-towel",
+    "keys": [
+      "suite.whiteTowel",
+      "suite.yellowTowel",
+      "suite.handTowel",
+      "suite.fold1",
+      "suite.fold2",
+      "suite.fold3",
+      "suite.fold4",
+      "suite.fold5",
+      "suite.fold6",
+      "p06.handTowel",
+      "p06.towelTop",
+      "p06.towelBottom",
+      "p11.towel",
+      "p11.towel1",
+      "p11.towel2"
+    ],
+    "status": "approximate",
+    "query": "white bath towel terry VÅGSJÖN 28",
+    "product": "VÅGSJÖN bath towel",
+    "url": "https://www.ikea.com/us/en/p/vagsjoen-bath-towel-white-80350985/",
+    "manufacturer": "IKEA of Sweden AB",
+    "model": "803.509.85",
+    "variant": "White",
+    "dimensions": "28 × 55 in unfolded",
+    "materials": "Cotton terry, 400 g/m²",
+    "rationale": "Fine terry loops with a narrow finished hem fit the rack in 03 and the pale rolled towels in 11 better than a contrasting stripe. The 40 cm stack could accommodate a half-width fold.",
+    "differences": "Use the pile and edge only. Fold sizes, hanging lengths and colors follow the villa. Stripe repeat and fabric weight cannot be identified.",
+    "confidence": "medium",
+    "geometry": {
+      "hemWidth": 0.009
+    },
+    "surface": {
+      "profiles": {
+        "linen": "Looped towelling",
+        "matte": "Looped towelling"
+      },
+      "finish": "Fine cotton loops with flatter hems"
+    },
+    "images": [
+      {
+        "url": "https://www.ikea.com/us/en/images/products/vagsjoen-bath-towel-white__0605004_pe681587_s5.jpg",
+        "view": "Folded towel and hem",
+        "sha256": "d12561dd4c1f977916e51743adff41f45e0d4ad635a7f61ecfccee04986948b1",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/vagsjoen-bath-towel-white__0807099_pe770234_s5.jpg",
+        "view": "Pile and woven stripe detail",
+        "sha256": "aa55dda433cc5e40396b84e536cad5bcddde4310e0243b7e448378d31a4121a6",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/vagsjoen-bath-towel-white__0887420_pe646622_s5.jpg",
+        "view": "Hanging loops",
+        "sha256": "e9b84c01424d0af39b3212b6e97778fcf9e43554cda8e4b58959089c5f8aad88",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/vagsjoen-bath-towel-white__1135797_pe879152_s5.jpg",
+        "view": "Drape on rail",
+        "sha256": "57e36fe3303d8034a4a0d3c3447f60f1151e045a1f12238b2a230c0c4ded4aec",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "trailing-vine",
+    "keys": [
+      "bedroom.plant"
+    ],
+    "status": "approximate",
+    "query": "wall mounted trailing plant hanging green vine FEJKA",
+    "product": "FEJKA artificial plant, set of 3",
+    "url": "https://www.ikea.com/us/en/p/fejka-artificial-plant-set-of-3-with-wall-holder-indoor-outdoor-green-80630156/",
+    "manufacturer": "IKEA of Sweden AB",
+    "model": "806.301.56",
+    "variant": "Green with wall holder",
+    "dimensions": "48–51 cm long × 20–28 cm wide",
+    "materials": "Polyethylene and EVA leaves, polyethylene stems, polypropylene mount",
+    "rationale": "The wall support hides behind the start of the vine as in 12 and 13. Fine alternating sprays explain the long drop better than a shelf planter.",
+    "differences": "The observed 1.14 m drop is much longer. Borrow only the branch habit and concealed fixing. A living vine remains possible.",
+    "confidence": "low",
+    "geometry": {
+      "sprays": 3,
+      "mountWidth": 0.074
+    },
+    "surface": {
+      "profiles": {
+        "leaf": "Waxed foliage"
+      },
+      "finish": "Muted waxy leaves on darker stems"
+    },
+    "images": [
+      {
+        "url": "https://www.ikea.com/us/en/images/products/fejka-artificial-plant-set-of-3-with-wall-holder-indoor-outdoor-green__1512309_pe1010304_s5.jpg",
+        "view": "Individual sprays",
+        "sha256": "5b53b70ae592336aa793f96b4b8d9ffad235db12c2140075153f6e958ed6479a",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/fejka-artificial-plant-set-of-3-with-wall-holder-indoor-outdoor-green__1517779_pe1012677_s5.jpg",
+        "view": "Mounting heights",
+        "sha256": "d263b73369d77fa133ec5dbc4e06efd4aac0dd0f7ccf795a9b1e2813eff23744",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/fejka-artificial-plant-set-of-3-with-wall-holder-indoor-outdoor-green__1512308_pe1010309_s5.jpg",
+        "view": "Leaf texture",
+        "sha256": "75c2fee847dfb4baa6f83a5752ccfc9fca6b3c30b26bb79be30d2271c4d7a9ca",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/fejka-artificial-plant-set-of-3-with-wall-holder-indoor-outdoor-green__1184659_pe898017_s5.jpg",
+        "view": "Slotted wall clip",
+        "sha256": "0a59e5a97c57dd83ccffc09ea31e36ba62ff962d4a6ee5b19703fefe195c43ab",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "towel-tray",
+    "keys": [
+      "p11.basket"
+    ],
+    "status": "photo",
+    "rationale": "The pale rope courses, low belly and darker side trim are visible in 11, mark 14. The towels obscure the interior. Continue the courses underneath.",
+    "geometry": {
+      "courses": 10
+    },
+    "surface": {
+      "profiles": {
+        "cane": "Basket weave"
+      },
+      "finish": "Ivory rope over a warm natural base"
+    }
+  },
+  {
+    "id": "herb-trough",
+    "keys": [
+      "kitchen.herb"
+    ],
+    "status": "procedural",
+    "query": "white rectangular trough plant pot herb oblong 11 inch",
+    "rationale": "08 shows a long glazed shelf vessel. The round FÖRENLIG alternatives do not explain the straight side. Use the pale pots above the hutch for the rim thickness and the surveyed shelf span for the width.",
+    "seed": 18631,
+    "geometry": {
+      "rim": 0.006,
+      "span": 0.76
+    },
+    "surface": {
+      "profiles": {
+        "ceramic": "Glazed ceramic"
+      },
+      "finish": "Cream with a glossy edge"
+    }
+  }
+]

@@ -1,0 +1,157 @@
+room: Bath B
+camera: [30.977257, 1.448031, -0.317003, 30.132127, 1.302073, 0.197245, 84.6624]
+camera_roll_deg: -2.45368
+evidence: >-
+  The original pose put the two ends of the marble wall foot 17 cm apart
+  in height and reversed the slope of the cistern ledge. The floor corner,
+  ledge, window head and vertical edges constrain this pose. The boards
+  rise from the window and marble walls to the hip above the lanterns.
+  Each run ends at the hip where its underside meets the other slope.
+  The two window rafters constrain the pitch. The hidden window roof
+  extends over both rafter tips and across the full width of the sloping
+  ceiling cut. Its outer edges, the concealed rafter lengths and the
+  thickness of the wall plate are estimates. The doorway appears only in
+  reflection. The floor covers both wall bases and ends with the marble
+  wall at Z=-0.526 m. The nearest visible floor reaches Z=-0.372 m.
+  The concealed boundary is inferred. The alignment of the vanity with photo 6 is a hypothesis.
+  Only the exposed wood is represented. The estimated slab front at X=31.008
+  lies 52 mm inside the east floor edge. With the mirror face at X=28.972,
+  reflected rays through the two head corners of mark 11 give Y=2.2659 and
+  2.2662 m. The bottom is hidden by the vanity. The exposed width, thickness
+  and extension down to floor level are estimates. Full width, mechanism and
+  room beyond are unknown.
+reflections:
+  11: bathB.mirror
+objects:
+  1: [group, p11.rafter1, p11.rafter2, p11.rafter3, p11.ceiling, p11.windowRoof, p11.windowTail, p11.shortTail, p11.vanityTail, p11.wallPlate]
+  2: [bathB.window, window, 29.855, 1.375, 1.52, 0.99, 1.13, 0.07, 180]
+  3: [p11.blind, panel, 29.865, 1.43, 1.467, 1.025, 0.94, 0.015, 180]
+  4: [p11.sill, panel, 30, 1.313, 1.334, 2.12, 0.026, 0.39, 180]
+  5: [p11.plant, plant, 29.365, 1.339, 1.245, 0.165, 0.219, 0.154, 0]
+  6: [p11.lantern1, cylinder, 29.286, 1.855, 1.02, 0.154, 0.22, 0.154, 0]
+  7: [p11.lantern2, cylinder, 29.409, 1.49, 1.02, 0.165, 0.231, 0.165, 0]
+  8: [p11.marblewall, panel, 28.89, 0.014, 0.502, 2.056, 2.645, 0.1, 90]
+  9: [p11.switch, panel, 29.18, 1.184, 1.139, 0.086, 0.086, 0.012, 180]
+  10: [bathB.mirror, mirror, 28.956, 0.908, 0.099, 0.359, 1.226, 0.032, 90]
+  11: [p11.reflectedDoor, panel, 31.027, 0.014, 0.44161748, 0.26951660, 2.25206208, 0.038, 90]
+  12: [p11.towel, curtain, 29.016, 1.21, 0.004, 0.185, 0.248, 0.101, 90]
+  13: [bathB.counter, box, 29.225, 0.802, 0.4075, 1.475, 0.073, 0.57, 90]
+  14: [p11.basket, cylinder, 29.156, 0.875, 1.00, 0.255, 0.095, 0.244, 0]
+  15: [bathB.basin, basin, 29.26, 0.875, 0.293, 0.615, 0.159, 0.363, 90]
+  16: [bathB.tap, tap, 29.066, 0.875, 0.264, 0.071, 0.323, 0.172, 90]
+  17: [p11.flush, panel, 30.047, 0.989, 1.138, 0.213, 0.132, 0.014, 180]
+  18: [group, p11.roll, p11.holder]
+  19: [bathB.toilet, toilet, 30.021, 0.16, 0.902, 0.365, 0.363, 0.486, 180]
+  20: [bathB.floor, box, 29.95, -0.086, 0.502, 2.22, 0.1, 2.056, 0]
+  21: [p11.mat, rug, 29.454, 0.014, 0.301, 0.881, 0.013, 0.51, 90]
+  22: [bathB.leftwall, box, 30, 0.014, 1.3375, 2.12, 1.299, 0.385, 180]
+  23: [p11.rafter1, beam, 29.42, 2.682838, 1.0925, 0.496034, 0.145, 0.053, 90, 28.722741]
+  24: [p11.rafter2, beam, 29.79, 2.968704, 0.594562, 2.322878, 0.141, 0.048, 35.577219, 17.683644]
+  25: [p11.rafter3, beam, 29.362117, 2.82621, 0.578, 0.913226, 0.115, 0.044, 0, 21.405179]
+  26: [p11.ceiling, roof, 30, 3.199224, 0.375, 2.438179, 0.1, 1.9, 0, 21.405179]
+  27: [p11.roll, cylinder, 29.724, 0.63, 1.062, 0.123, 0.109, 0.123, 0, 90]
+  28: [p11.holder, cylinder, 29.724, 0.724, 1.112, 0.015, 0.168, 0.015, 0]
+  29: [p11.cord1, cylinder, 29.286, 2.075, 1.02, 0.007, 0.719, 0.007, 0]
+  30: [p11.cord2, cylinder, 29.409, 1.721, 1.02, 0.007, 1.069, 0.007, 0]
+  31: [p11.towel1, pillow, 29.16, 0.968, 1.065, 0.091, 0.075, 0.113, 25]
+  32: [p11.towel2, pillow, 29.183, 0.97, 0.963, 0.125, 0.073, 0.09, 14]
+  33: [p11.hem, panel, 29.865, 1.412, 1.452, 1.025, 0.018, 0.018, 0]
+  34: [p11.reveal, panel, 29.15, 1.339, 1.53, 0.42, 1.425, 0.086, 180]
+  35: [p11.header, panel, 29.855, 2.505, 1.53, 0.99, 0.259, 0.086, 180]
+  36: [p11.waste, cylinder, 29.26, 0.718, 0.293, 0.045, 0.084, 0.045, 0]
+  37: [shell.bathUpper, panel, 30, 1.313, 1.4025, 2.12, 1.432, 0.255, 180]
+  38: [p11.windowRoof, roof, 30, 3.2259604, 0.3973624, 2.217587, 0.1, 2.3065, 90, 28.722741]
+  39: [p11.windowTail, beam, 29.849, 2.793675, 0.939062, 0.845968, 0.12, 0.053, 90, 28.722741]
+  40: [p11.shortTail, beam, 29.044781, 2.701814, 1.032, 0.231532, 0.115, 0.044, 0, 21.405179]
+  41: [p11.vanityTail, beam, 29.693434, 2.956086, 0.104, 1.624952, 0.115, 0.044, 0, 21.405179]
+  42: [p11.wallPlate, beam, 28.915, 2.659, 0.3745, 1.801, 0.121, 0.096, 90, 0]
+extras:
+  23: [Rafter by window, [92, 0, 145, 36]]
+  24: [Hip rafter above lanterns, [142, 0, 161, 42]]
+  25: [Rafter above vanity, [208, 0, 239, 24]]
+  26: [Ceiling boards, []]
+  27: [Toilet paper, [90, 202, 116, 222]]
+  28: [Roll hanger, [88, 184, 102, 203]]
+  29: [Upper pendant cord, [169, 21, 174, 75]]
+  30: [Lower pendant cord, [146, 25, 155, 99]]
+  31: [Basket towel at left, [164, 162, 187, 170]]
+  32: [Basket towel at right, [182, 159, 206, 167]]
+  33: [Blind bottom rail, [22, 129, 116, 132]]
+  34: [Window reveal, [106, 43, 145, 125]]
+  35: [Window lintel, [1, 22, 100, 44]]
+  36: [Basin waste below slab, [298, 204, 304, 209]]
+  37: [Continuous upper wall, []]
+  38: [Ceiling above window, []]
+  39: [Cropped rafter above window, [24, 0, 46, 11]]
+  40: [Short rafter behind pendant cord, [158, 16, 179, 37]]
+  41: [Cropped rafter above mirror, [312, 0, 324, 8]]
+  42: [Wall plate above marble, []]
+parents:
+  bathB.tap: bathB.counter
+  bathB.basin: bathB.counter
+  p11.basket: bathB.counter
+  p11.towel1: p11.basket
+  p11.towel2: p11.basket
+  p11.waste: bathB.counter
+  p11.hem: p11.blind
+  p11.blind: bathB.window
+  p11.plant: p11.sill
+  p11.sill: bathB.leftwall
+  p11.flush: bathB.leftwall
+  p11.holder: bathB.leftwall
+  p11.roll: p11.holder
+  p11.switch: bathB.leftwall
+  p11.cord1: p11.lantern1
+  p11.cord2: p11.lantern2
+stages:
+  roof_hips:
+    - [p11.windowRoof, p11.ceiling]
+  photo_constraints:
+    - "The floor at Y=0.014 runs beneath the entire width of the marble and cistern walls. Its hidden edges follow their outer faces. No joint with the shower in photo 06 is established."
+    - "The lower ledge edge rises from (0,467) to (276,433). Its upright reaches the floor at (293,689). The floor continues behind the basin to (638,789)."
+    - "The window rafter rises from (161,108) toward (232,6). The hip falls from x=236 at the top crop to (251,135). Behind the cords a short rafter reaches the plate near (282,117)."
+    - "The marble wall meets the plate near (280,120), (382,77) and (506,25). The opening on the left stays solid. The narrow strips at the lower frame edges are uncertain."
+  wall_tops:
+    - [Window eave between rafters, z, 1.275, 6, [89, 11], [139, 46]]
+    - [Marble wall beside the pendant, x, 28.94, 4, [290, 114], [366, 83]]
+    - [Marble wall over the mirror, x, 28.94, 4, [389, 74], [493, 30]]
+  wall_profiles:
+    - [Window roof boards, 10, 100, 142, overhead]
+    - [Ceiling above the marble, 45, 298, 378, overhead]
+    - [Wall below window roof, 65, 95, 138, z]
+    - [Upper window corner, 151, 171, 233, z]
+    - [Marble beside corner, 151, 247, 384, x]
+    - [Marble below plate, 84, 381, 508, x]
+    - [Upper wall at ledge, 427, 190, 251, z]
+    - [Marble behind ledge, 427, 260, 348, x]
+    - [Cistern beside switch, 473, 176, 275, z]
+    - [Marble at ledge end, 473, 284, 385, x]
+    - [Cistern near floor, 682, 232, 287, z]
+    - [Marble near floor, 682, 297, 446, x]
+    - [Floor corner, 694, 290, 304, floor, 0.014]
+    - [Floor beside toilet, 752, 223, 343, floor, 0.014]
+    - [Foot of marble wall, 762, 569, 637, x]
+    - [Floor below marble, 794, 562, 633, floor, 0.014]
+  beam_edges:
+    - [52, 4, [34]]
+    - [162, 4, [107]]
+    - [190, 4, [68]]
+    - [208, 4, [42]]
+    - [225, 4, [17]]
+    - [248, 4, [135]]
+    - [252, 4, [133]]
+    - [265, 5, [98]]
+    - [345, 4, [18]]
+    - [360, 4, [49]]
+    - [369, 4, [68]]
+    - [503, 3, [22]]
+  wall_runs:
+    - [z, 1.51, 28.94, 31.06, 0.014, 2.745]
+    - [z, 1.16, 28.94, 31.06, 0.014, 1.313]
+    - [x, 28.89, -0.526, 1.53, 0.014, 2.659]
+  shell: [p11.marblewall, bathB.floor, bathB.leftwall, p11.rafter1, p11.rafter2, p11.rafter3, p11.ceiling, shell.bathUpper, p11.windowRoof, p11.windowTail, p11.shortTail, p11.vanityTail, p11.wallPlate]
+  fixed: [p11.marblewall, bathB.floor, bathB.leftwall, p11.rafter1, p11.rafter2, p11.rafter3, p11.ceiling, shell.bathUpper, p11.windowRoof, p11.windowTail, p11.shortTail, p11.vanityTail, p11.wallPlate]
+  openings: [bathB.window, p11.sill, p11.reveal, p11.header]
+  furniture: [bathB.counter, bathB.toilet]
+  details: [p11.blind, p11.plant, p11.lantern1, p11.lantern2, p11.switch, bathB.mirror, p11.reflectedDoor, p11.towel, p11.basket, bathB.basin, bathB.tap, p11.flush, p11.mat, p11.roll, p11.holder, p11.cord1, p11.cord2, p11.towel1, p11.towel2, p11.hem, p11.waste]
+  shell_landmarks: []

@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Villa Jambo · Reconstruction studio</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="studio.css" />
+    <link rel="stylesheet" href="parts.css" />
+  </head>
+  <body>
+    <header>
+      <div class="identity">
+        <svg
+          width="36"
+          height="36"
+          viewBox="0 0 36 36"
+          stroke="currentColor"
+          fill="none"
+          stroke-width="1.6"
+        >
+          <path
+            d="M3 11 18 3l15 8v15l-15 8-15-8zM3 11l15 8 15-8M18 19v15M10 15v-2l9-5 7 4v3M10 15v8l8 4 8-4v-8"
+          />
+        </svg>
+        <div>
+          <small>RECONSTRUCTION &nbsp; / &nbsp; 1018</small>
+          <h1>Villa Jambo</h1>
+        </div>
+      </div>
+      <div id="tabs" class="row segmented">
+        <button id="partsTab">Photo parts</button
+        ><button id="studioTab">Studio</button>
+      </div>
+      <div class="row">
+        <button id="results">Results</button
+        ><button id="settings">Targets &amp; export</button
+        ><a class="primary" id="walk">Walk in 3D ↗</a>
+      </div>
+    </header>
+    <main id="parts" hidden>
+      <section id="partsPanel">
+        <div class="line">
+          <div>
+            <small id="owner"></small>
+            <h2 id="partTitle"></h2>
+          </div>
+          <div class="row segmented" id="sources">
+            <button>Photo</button><button>Render</button>
+          </div>
+        </div>
+        <div id="sheet">
+          <div id="frame">
+            <img alt="" id="sheetImage" /><svg
+              id="traces"
+              aria-hidden="true"
+            ></svg>
+            <div id="tags"></div>
+          </div>
+        </div>
+        <div class="line" id="markTools">
+          <span id="rounds"></span><button id="showPins">Hide numbers</button>
+        </div>
+        <div id="film" class="row" aria-label="Choose photograph"></div>
+      </section>
+      <section id="partsIndex">
+        <div class="line">
+          <h2 id="partsCount">Parts</h2>
+          <select id="partFilter" aria-label="Filter parts">
+            <option value="all">All parts</option>
+            <option value="adjust">Needs adjustment</option>
+            <option value="missing">Missing or hidden</option>
+            <option value="uncertain">Uncertain</option>
+            <option value="match">Matches</option>
+          </select>
+        </div>
+        <div id="piece" aria-live="polite"></div>
+        <div id="partsList" aria-label="Marked parts"></div>
+      </section>
+    </main>
+    <main id="main" hidden>
+      <section id="viewer">
+        <div class="line">
+          <div>
+            <small id="number"></small>
+            <h2 id="title"></h2>
+          </div>
+          <div id="versions" class="row segmented"></div>
+        </div>
+        <div id="modes" class="row segmented"></div>
+        <div class="stage">
+          <div id="photo">
+            <img id="render" alt="3D camera" /><img
+              id="original"
+              alt="Listing photo"
+            /><canvas id="difference"></canvas
+            ><svg
+              id="regions"
+              viewBox="0 0 400 300"
+              preserveAspectRatio="none"
+            ></svg>
+            <div id="divider"></div>
+          </div>
+        </div>
+        <div class="line controls">
+          <span id="caption"></span
+          ><input type="range" id="blend" aria-label="Photo share" /><button
+            id="draw"
+          >
+            ＋ Region
+          </button>
+        </div>
+        <div id="strip" class="row"></div>
+        <div id="summary"></div>
+      </section>
+      <section id="plan">
+        <div class="line">
+          <h2>Floor survey</h2>
+          <button id="expand">Expand ↗</button>
+        </div>
+        <div id="layers" class="row"></div>
+        <svg
+          id="map"
+          viewBox="-5 -12.6 27.4 22.4"
+          aria-label="Estimated floor plan"
+        ></svg>
+        <div class="key">
+          <i></i> Visible <i></i> Occluded <i></i> Connection unknown
+        </div>
+        <details>
+          <summary>Camera &amp; survey notes</summary>
+          <div id="camera"></div>
+        </details>
+      </section>
+      <section id="registry">
+        <div class="line">
+          <h2>Object registry</h2>
+          <button id="flag">Flag object</button>
+        </div>
+        <div class="row">
+          <input
+            id="search"
+            type="search"
+            placeholder="Search rooms, objects, materials"
+            aria-label="Search registry"
+          /><select id="granularity" aria-label="Selection level">
+            <option>Object</option>
+            <option>Component</option>
+            <option>Room</option>
+          </select>
+        </div>
+        <select aria-label="Objects" id="objects"></select>
+        <div id="object"></div>
+        <div id="flags"></div>
+      </section>
+    </main>
+    <div role="status" id="status">Opening Villa Jambo…</div>
+    <dialog id="options">
+      <form id="form">
+        <div class="line">
+          <h2>Optimization targets</h2>
+          <button type="button" class="close">Close</button>
+        </div>
+        <p>
+          Save a JSON job for the local pipeline. The published scene stays
+          unchanged.
+        </p>
+        <fieldset>
+          <legend>Villa Jambo · 1018</legend>
+          <label
+            >Scope<select name="mode">
+              <option>related</option>
+              <option>strict</option>
+              <option>global</option>
+            </select></label
+          >
+          <label>Photographs<input name="photos" /></label>
+          <label
+            >Rooms<input name="rooms" placeholder="living-room, kitchen"
+          /></label>
+          <label
+            >Categories<input
+              name="categories"
+              placeholder="fixture, furniture"
+          /></label>
+          <label>Objects and components<input name="objects" /></label
+          ><button type="button" id="target">Use selection &amp; photo</button>
+          <label class="wide"
+            >Parameters<input
+              name="parameters"
+              placeholder="kitchen.island.x, camera.08.yaw"
+          /></label>
+          <label class="wide"
+            >Locked paths<input name="locked" placeholder="lighting, camera.08"
+          /></label>
+          <label
+            ><input name="include_children" type="checkbox" checked /> Include
+            children</label
+          >
+          <label
+            ><input name="protect_other_views" type="checkbox" checked />
+            Protect other views</label
+          >
+        </fieldset>
+        <fieldset id="stop">
+          <legend>Stop conditions · Balanced</legend>
+        </fieldset>
+        <p id="pending"></p>
+        <button class="primary">Export JSON ↓</button>
+      </form>
+    </dialog>
+    <dialog id="report">
+      <div class="line">
+        <h2>Before &amp; after</h2>
+        <button class="close">Close</button>
+      </div>
+      <div id="table"></div>
+    </dialog>
+    <dialog id="note">
+      <form method="dialog">
+        <h2>Flag for review</h2>
+        <p id="flagTarget"></p>
+        <textarea
+          id="text"
+          rows="4"
+          placeholder="Describe the discrepancy"
+          required
+        ></textarea>
+        <div class="line">
+          <button value="cancel" formnovalidate>Cancel</button
+          ><button value="save" class="primary">Save locally</button>
+        </div>
+      </form>
+    </dialog>
+    <script type="module" src="studio.js"></script>
+  </body>
+</html>

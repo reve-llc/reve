@@ -1,0 +1,564 @@
+[
+  {
+    "id": "table-lamp",
+    "keys": [
+      "bedroom.lampL",
+      "bedroom.lampR",
+      "lamp2.-1",
+      "lamp2.1",
+      "lamp3.-1",
+      "lamp3.1",
+      "entry.consolelamp",
+      "entry.chestlamp"
+    ],
+    "status": "approximate",
+    "query": "IKEA SKAFTET RINGSTA table lamp black white 59 cm",
+    "product": "RINGSTA / SKAFTET table lamp",
+    "url": "https://www.ikea.com/gb/en/p/ringsta-skaftet-table-lamp-white-nickel-plated-s69387358/",
+    "manufacturer": "IKEA of Sweden",
+    "model": "693.873.58",
+    "variant": "white / nickel-plated",
+    "dimensions": "H 56 cm, base Ø 29 cm, shade width 33 cm",
+    "materials": "Coated steel base and frame, plastic ring, polystyrene and PET shade",
+    "rationale": "Photos 12 and 13 show a thin stem with a disc foot. Height and width are within 3 cm of the bedside pair. TVÄRFOT has a bulkier stoneware base and BARLAST a cross foot. Use the same stem hardware on the smaller estimated bedroom sets and console and chest variants in 07 and 10.",
+    "differences": "Keep the dark finish, textile shade taper, smaller feet, and each measured height including the short chest lamp. Only the switch, socket and layered foot construction are inferred.",
+    "confidence": "medium",
+    "geometry": {
+      "switchRadius": 0.0046,
+      "socketRadius": 0.019,
+      "footLip": 0.003
+    },
+    "surface": {
+      "foot": "plastic",
+      "socket": "metal"
+    },
+    "images": [
+      {
+        "view": "front",
+        "url": "https://www.ikea.com/gb/en/images/products/ringsta-skaftet-table-lamp-white-nickel-plated__0856881_pe780846_s5.jpg",
+        "sha256": "6fec26de7a00ee72013a8026d4274bca2904656a68f9f32870f9c40e42ea169d",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "view": "illuminated side",
+        "url": "https://www.ikea.com/gb/en/images/products/ringsta-skaftet-table-lamp-white-nickel-plated__0784061_pe761617_s5.jpg",
+        "sha256": "193f67dacb85fe8fa3e4c61e56e2580a5ca49b94a5301da5783bd7eb79421d9f",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "view": "shade weave",
+        "url": "https://www.ikea.com/gb/en/images/products/ringsta-skaftet-table-lamp-white-nickel-plated__0782971_pe761409_s5.jpg",
+        "sha256": "4972e3f66de819c059b849b2c9c95f3509c8392479ca1621ae6d6e35295b7968",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "view": "pole switch",
+        "url": "https://www.ikea.com/gb/en/images/products/ringsta-skaftet-table-lamp-white-nickel-plated__0880273_pe714919_s5.jpg",
+        "sha256": "3a202c82acb1236b684f87d68f38db5e4ff18bc0f0b435f0ddcb4897881b2ead",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "view": "base from above",
+        "url": "https://www.ikea.com/gb/en/images/products/ringsta-skaftet-table-lamp-white-nickel-plated__0880305_pe720222_s5.jpg",
+        "sha256": "68e51f6ba58bf7998465b6a751a67c7e0496687887c512e9c6949a771d12e674",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "view": "unshaded socket",
+        "url": "https://www.ikea.com/gb/en/images/products/skaftet-table-lamp-base-nickel-plated__0663989_pe712572_s5.jpg",
+        "sha256": "91ad7dccb285517b9f6f64d7f5d39e9737befd5807e4a18b7420da9b2b475859",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "entry-floor-lamp",
+    "keys": [
+      "entry.lamp"
+    ],
+    "status": "approximate",
+    "query": "floor lamp metal brass white tapered shade floor lamp 155 cm",
+    "product": "ÅRSTID floor lamp",
+    "url": "https://www.ikea.com/de/en/p/arstid-floor-lamp-brass-white-00321317/",
+    "manufacturer": "IKEA of Sweden",
+    "model": "003.213.17",
+    "variant": "brass / white",
+    "dimensions": "H 155 cm, base Ø 28 cm, shade Ø 36 cm",
+    "materials": "Coated plated steel tube and plate, polyester and polypropylene shade",
+    "rationale": "The fine pleats and conical shade seen in 07 favour ÅRSTID over a smooth cylindrical RINGSTA. Use the stepped foot, pull switch and folded shade construction.",
+    "differences": "The measured lamp is taller at 169.5 cm and narrower at 28 cm across the shade. The pull switch is inferred.",
+    "confidence": "medium",
+    "geometry": {
+      "pleats": 96,
+      "chainLength": 0.159,
+      "chainOffset": 0.038
+    },
+    "surface": {
+      "chain": "metal",
+      "shade": "linen"
+    },
+    "images": [
+      {
+        "view": "front",
+        "url": "https://www.ikea.com/de/en/images/products/arstid-floor-lamp-brass-white__0390610_pe566328_s5.jpg",
+        "sha256": "d3d2568d0212a46726b035f97b8dc70d3a32a7b2712fe57d11205787cdd038eb",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "view": "lit in place",
+        "url": "https://www.ikea.com/de/en/images/products/arstid-floor-lamp-brass-white__0812946_ph164458_s5.jpg",
+        "sha256": "50050fcee0339c46de5a9e280ab6bee1bb2b5771135521658d370ac4376072e8",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "view": "lower shade, chain and socket",
+        "url": "https://www.ikea.com/de/en/images/products/arstid-floor-lamp-brass-white__0879662_pe671329_s5.jpg",
+        "sha256": "fda7b78893687e93700edfc5493b3c48f5800a86570553d872b9f21bf6f94e7e",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "view": "stepped brass foot from above",
+        "url": "https://www.ikea.com/de/en/images/products/arstid-floor-lamp-brass-white__0879656_pe614370_s5.jpg",
+        "sha256": "f2b05ae8d80dad7b6ffdfb6b4c5b9e03c2676f89e5ff5e8c6e834e813146b189",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "office-floor-lamp",
+    "keys": [
+      "office.lamp"
+    ],
+    "status": "approximate",
+    "query": "brass dome lamp brass floor metal mushroom dome brass standing lamp 150 cm",
+    "product": "Benoît brushed brass dome floor lamp with black marble base",
+    "url": "https://jahvauns.com/products/150cm-brushed-brass-dome-floor-lamp",
+    "manufacturer": "Maison Jahvauns (retailer, maker unspecified)",
+    "model": "MJ-FL-GLD-IRON-MAR-150-01",
+    "variant": "brushed brass / black marble",
+    "dimensions": "H 150 cm, W 40 cm, D 40 cm",
+    "materials": "Iron with brushed brass finish, black marble, plastic",
+    "rationale": "The 148 cm tall straight support behind the sofa in 07 and the gold bell are closer to this than a fabric floor lamp or adjustable task lamp. Use the concealed weighted stone cylinder and inset ferrule.",
+    "differences": "The listing shade is 31 cm wide and shallower. The foot is obscured and stone is a hypothesis.",
+    "confidence": "medium",
+    "geometry": {
+      "baseRadius": 0.079,
+      "baseHeight": 0.15,
+      "collarRadius": 0.03
+    },
+    "surface": {
+      "base": "marble",
+      "collar": "metal"
+    },
+    "images": [
+      {
+        "view": "overall",
+        "url": "https://jahvauns.com/cdn/shop/files/benoit-150cm-brushed-brass-floor-lamp-black-marble-base.png?v=1793117169",
+        "sha256": "1111dbf36dd9990725001227473c04ec2de385984171ea578b19071120a67142",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "view": "dome rim and cap",
+        "url": "https://jahvauns.com/cdn/shop/files/benoit-brushed-brass-dome-shade-detail.png?v=1793117189",
+        "sha256": "c2c4f85311fdc366472d7519abddb089fe056087e829e8a9980dbb3cbd7f2213",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "view": "foot and ferrule from above",
+        "url": "https://jahvauns.com/cdn/shop/files/benoit-black-marble-base-brass-stem-detail.png?v=1793117198",
+        "sha256": "6dbac2f620135768485e9840b04ea494f5fd4d050bbf9a439e84113e57a97b7f",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "ceiling-fan",
+    "keys": [
+      "fan.0",
+      "fan.1",
+      "fan.2",
+      "fan.3"
+    ],
+    "status": "approximate",
+    "query": "white three blades ceiling fan metal 52 opal white globe downrod white Hunter fan light",
+    "product": "Malden Jasmine Roth indoor 52 inch with LED",
+    "url": "https://www.hunterfan.com/products/ceiling-fans-malden-jasmine-roth-indoor-52inch-with-led-and-remote-1001686",
+    "manufacturer": "Hunter",
+    "model": "53547",
+    "variant": "matte white",
+    "dimensions": "52 in span, 13.22 in drop with 3 in downrod, 6.48 in canopy, 8.1 in housing per Hunter 53547 specification sheet",
+    "materials": "Matte white body, moulded plastic blades, integrated LED diffuser",
+    "rationale": "The white finish, three blades and central light seen in 04 and 13 favour this over the brass Allison. The span is within 5 cm. Use the blade pitch, concealed canopy joint and dark housing reveals.",
+    "differences": "The villa uses a longer downrod, broader tips, exposed fasteners and a deeper globe. Keep those shapes.",
+    "confidence": "medium",
+    "geometry": {
+      "pitchDegrees": 13,
+      "canopyCollarRadius": 0.032,
+      "revealHeight": 0.003
+    },
+    "surface": {
+      "blade": "plastic",
+      "reveal": "matte"
+    },
+    "images": [
+      {
+        "view": "underside",
+        "url": "https://www.hunterfan.com/cdn/shop/files/53547_1_malden-jasmine-roth-indoor-52inch-with-led-and-remote-matte-white-main.jpg",
+        "sha256": "4b677fb428779de00ea835e61f1751e7d72d954198825485cd12b209890dcaa0",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "view": "installed side",
+        "url": "https://www.hunterfan.com/cdn/shop/files/53547_5_malden-jasmine-roth-indoor-52inch-with-led-and-remote-matte-white-lifestyleimages1.jpg",
+        "sha256": "77156267e93b47d3134f3cece401b29f4080679f96d51cc3db4db1006a93b2e7",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "view": "blade junction",
+        "url": "https://www.hunterfan.com/cdn/shop/files/53547_14_malden-jasmine-roth-indoor-52inch-with-led-and-remote-matte-white-productdetail1.jpg",
+        "sha256": "f1ba787b20e08cb80d05dc9b5134d6d92501fbf852e3c9c282b7ae80aee81cb3",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "view": "canopy and motor",
+        "url": "https://www.hunterfan.com/cdn/shop/files/53547_17_malden-jasmine-roth-indoor-52inch-with-led-and-remote-matte-white-fanbody.jpg",
+        "sha256": "44e7b5e3388b9fcc8d544e6ce7ee084b08e7d6ee69fa071b6c0702ee73e9f35e",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "split-ac",
+    "keys": [
+      "ac.1",
+      "ac.2",
+      "ac.3",
+      "p13.ac",
+      "p13.vent"
+    ],
+    "status": "approximate",
+    "query": "wall mounted split air conditioner white 998 345 210 BTU dual inverter 24000",
+    "product": "Dual Inverter Classic 2.5 HP indoor unit",
+    "url": "https://www.lg.com/my/residential-air-conditioners/single-split-air-conditioners/s3-q24k2pwl/",
+    "manufacturer": "LG",
+    "model": "S3-Q24K2PWL",
+    "variant": "white",
+    "dimensions": "998 × 345 × 210 mm (W × H × D)",
+    "materials": "White body and discharge, LED display and prefilter. Moulded plastic inferred from highlights.",
+    "rationale": "Compared with a 770 mm Sensira, the rounded LG unit comes closer to the repeated 1040 × 310 × 210 mm housings. Photo 13 shows a smooth shallow case. Complete the concealed intake banks and central discharge pivot.",
+    "differences": "Photo 13 has a narrower upper intake survey and a separate vent. Keep the registered dimensions and omit branding.",
+    "confidence": "medium",
+    "geometry": {
+      "intakeRows": 7,
+      "intakeColumns": 8,
+      "intakeFraction": 0.76,
+      "pivotWidth": 0.02
+    },
+    "surface": {
+      "intake": "matte",
+      "grille": "plastic"
+    },
+    "images": [
+      {
+        "view": "front closed",
+        "url": "https://www.lg.com/content/dam/channel/wcms/my/image-update/air-conditioner/s3nq24k2pwl-atwgsee/gallery/1044-01.jpg",
+        "sha256": "e9fb33026ba13931b0bc1237be973f45759669214d3dc7e61bd194dcf7a8b8fe",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "view": "right open",
+        "url": "https://www.lg.com/content/dam/channel/wcms/my/image-update/air-conditioner/s3nq24k2pwl-atwgsee/gallery/1044-04.jpg",
+        "sha256": "3c5bb6851e5b1137abe6006f50caef8744b9a6e29cdd775a241432a99884e3f0",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "view": "left open",
+        "url": "https://www.lg.com/content/dam/channel/wcms/my/image-update/air-conditioner/s3nq24k2pwl-atwgsee/gallery/1044-07.jpg",
+        "sha256": "7aca96c33471611ef609dad25e697162e0eb5a73fe40d1243c1d8952aa368685",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "view": "intake above right",
+        "url": "https://www.lg.com/content/dam/channel/wcms/my/image-update/air-conditioner/s3nq24k2pwl-atwgsee/gallery/1044-08.jpg",
+        "sha256": "b124ba188d9a2e2a3f2b8a2e4bae92ec83641de43c9e43ec2f7e4115c8a79f54",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "view": "intake above left open",
+        "url": "https://www.lg.com/content/dam/channel/wcms/my/image-update/air-conditioner/s3nq24k2pwl-atwgsee/gallery/1044-011.jpg",
+        "sha256": "a4f76b5183954548e9f1d854b800df65ca4710676b7cb1522b9152cfed9d6d49",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "view": "underside",
+        "url": "https://www.lg.com/content/dam/channel/wcms/my/image-update/air-conditioner/s3nq24k2pwl-atwgsee/gallery/1044-012.jpg",
+        "sha256": "b2c1095a910bad01593499a0bc2e2f7d724e6e6334e9e62c0030db3b5e514797",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "orbit-fan",
+    "keys": [
+      "laundry.fan"
+    ],
+    "status": "approximate",
+    "query": "16 inch white orbit ceiling fan 360 degree wire cage Philippines",
+    "product": "Circo 16 inch orbit fan",
+    "url": "https://www.dimdi.ph/product/asahi-orbit-fan-16-circo-cf-644/",
+    "manufacturer": "Asahi",
+    "model": "CF-644",
+    "variant": "White (black housing for contrast)",
+    "dimensions": "45 × 38.5 × 39.5 cm, blade span 405 mm",
+    "materials": "Three AS plastic blades, wire guard inferred from detail",
+    "rationale": "Photo 05 shows the down-tilted guard, pale fixed motor and hanging pivot of a Circo type fan. Unlike an open paddle fan the shallow basket fits the 436 mm drop. Hanabishi had only one view.",
+    "differences": "Keep the surveyed 50 cm envelope and darker wire. Both colour variants show the underside. The back guard is inferred.",
+    "confidence": "medium",
+    "geometry": {
+      "spokes": 52,
+      "blades": 3,
+      "span": 0.405,
+      "tilt": 0.38
+    },
+    "surface": {
+      "guard": "metal",
+      "paddle": "plastic"
+    },
+    "images": [
+      {
+        "view": "black variant, dark motor underside",
+        "url": "https://www.dimdi.ph/wp-content/uploads/2026/11/ASAHI-CEILING-FAN-CF-644.jpg",
+        "sha256": "0e95593823cb36cda4a2b516537d627041e748ecd8cf187c27d5b5c3d7c22d81",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "view": "white variant, transparent blades and cage",
+        "url": "https://www.dimdi.ph/wp-content/uploads/2026/11/ASAHI-CEILING-FAN-CF-644.2.jpg",
+        "sha256": "9094555e882b59a9d52f3b83fb57dc4efb36c5e3d98181269bec38a0d67e1aa3",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "oven-face",
+    "keys": [
+      "kitchen.ovenface"
+    ],
+    "status": "approximate",
+    "query": "built-in oven stainless steel black glass two knobs 60 x 60 IKEA",
+    "product": "LAGAN oven",
+    "url": "https://www.ikea.com/gb/en/p/lagan-oven-stainless-steel-colour-60613916/",
+    "manufacturer": "IKEA",
+    "model": "606.139.16",
+    "variant": "stainless steel colour",
+    "dimensions": "59.4 × 59.5 × 56.7 cm (W × H × D)",
+    "materials": "Steel-coloured fascia and glass door",
+    "rationale": "The two controls and dark window visible in 04 and 08 fit LAGAN better than displays spanning most of the width. Use the slotted reveal below the control strip.",
+    "differences": "The 690 × 750 mm face includes adjacent trim. Keep the surveyed dark controls area and silver dial faces.",
+    "confidence": "medium",
+    "geometry": {
+      "vents": 6
+    },
+    "surface": {
+      "vent": "matte"
+    },
+    "images": [
+      {
+        "view": "front",
+        "url": "https://www.ikea.com/gb/en/images/products/lagan-oven-stainless-steel-colour__1432831_pe982908_s5.jpg",
+        "sha256": "b1ef6ef53e9deed879ef7e7f6c82e5617622dbbed9bc400d98721c2374ea9eaa",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "view": "installed",
+        "url": "https://www.ikea.com/gb/en/images/products/lagan-oven-stainless-steel-colour__1465953_pe995211_s5.jpg",
+        "sha256": "6c563fc5e0037e7da3a0b50d78910baf7562e6aad779f695425270e4e4235edd",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "view": "vent detail with door open",
+        "url": "https://www.ikea.com/gb/en/images/products/lagan-oven-stainless-steel-colour__1465954_pe995212_s5.jpg",
+        "sha256": "07c82148699658f238cd4e78fc9b6988df951bf5fbbea9d1c0ad24b79cb021f3",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "counter-microwave",
+    "keys": [
+      "dining.microwave"
+    ],
+    "status": "approximate",
+    "query": "white countertop microwave oven freestanding white TILLREDA",
+    "product": "TILLREDA microwave oven",
+    "url": "https://www.ikea.com/gb/en/p/tillreda-microwave-oven-white-60493358/",
+    "manufacturer": "IKEA",
+    "model": "604.933.58",
+    "variant": "white",
+    "dimensions": "43.9 × 25.8 × 34 cm (W × H × D)",
+    "materials": "White enamel appearance and dark glazed door",
+    "rationale": "The white return and case of the small unit in 08 and 10 favour this over a stainless LG NeoChef. Use the side pressing and low inset feet only.",
+    "differences": "The 61 × 32 cm survey is wider. Keep the surveyed keypad instead of knobs.",
+    "confidence": "low",
+    "geometry": {
+      "insetFraction": 0.74
+    },
+    "surface": {
+      "pressing": "paint"
+    },
+    "images": [
+      {
+        "view": "right side and top",
+        "url": "https://www.ikea.com/gb/en/images/products/tillreda-microwave-oven-white__0912596_pe783444_s5.jpg",
+        "sha256": "9054c06280d45baf896849cb4befb915c511d2529e4908bd13c1598ee378d4bc",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "view": "countertop feet and pressing",
+        "url": "https://www.ikea.com/gb/en/images/products/tillreda-microwave-oven-white__1076734_pe856842_s5.jpg",
+        "sha256": "5fffa93408e7b3fd9fe9050946c060f75cc378a9b9f02d3308396c968d6c89b4",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "view": "open front",
+        "url": "https://www.ikea.com/gb/en/images/products/tillreda-microwave-oven-white__1185664_pe898497_s5.jpg",
+        "sha256": "6b0b91af813b8b0f8e2076b293bc287b7be9b9e9af01f2ceef9f0b7b39cdb1e6",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "counter-kettle",
+    "keys": [
+      "kitchen.kettle"
+    ],
+    "status": "approximate",
+    "query": "polished stainless steel electric kettle 1.7 litre Smeg",
+    "product": "Electric kettle",
+    "url": "https://www.smeg.com/products/KLF03SSEU",
+    "manufacturer": "Smeg",
+    "model": "KLF03SSEU",
+    "variant": "steel",
+    "dimensions": "248 × 226 × 171 mm (H × W × D)",
+    "materials": "Stainless body, lid and spout, plastic base and handle",
+    "rationale": "The 230 mm survey height and specular finish in the appliance cluster in 08 fit the steel KLF better than opaque painted variants. Use the low lever and ball end.",
+    "differences": "Keep narrower envelope and the survey handle. Appliance identity is uncertain.",
+    "confidence": "low",
+    "geometry": {
+      "toggleRadius": 0.006
+    },
+    "surface": {
+      "toggle": "steel"
+    },
+    "images": [
+      {
+        "view": "side",
+        "url": "https://assets.4flow.cloud/KLF03SSEU.jpg?pEFs=cVY2M1MyN1ZOMFFadEQ5ZlVOMzhVd1UzczN3ZEFjTGdwNC8ya01lWExFeDNiZEgvUHBDTVRJN3dMNlBEdWI5Q2Z2VHEvenBMbjRERWpVMTdsY3czM25LMTArSERkRTBNVGR6a1Z4bzBXV2M0d2R0RkNYL1Y2N09mWTAybzFjTnZRRm00b2ZtUlFFaHUzQzh5Z1QvaEc1V3hvNS9NQW5FakZ5VWdvbDVuTVJBPQ",
+        "sha256": "91cd424d3091cc1e4a43dfd4b1a27ec7eee1c6a8c93c904c1219a378a9637ab1",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "view": "spout",
+        "url": "https://assets.4flow.cloud/KLF03SSEU_2.jpg?pEFs=cVY2M1MyN1ZOMFFadEQ5ZlVOMzhVNVJSNjMvOGo3bE1PQzlLZW1sUkZwaFJ5VjBhRjZkeXkyc0lOYTRtOVp3bnFEeDVTSElaeU1LeHRjd2krSXBTaGloNm05TGZrU1BvMHNyZU9sU3ZaSnJreDI1aC9hc21IK2ZKUkh4NXdqdHBvQktvMFpVT2lIYW04bmFsL2s5enlpWENiUWN1a01STW5ScnJ5RUgrQnY0PQ",
+        "sha256": "fa0291741f6744a0ad27fa7ad5f450c8621c55a3847eda7ac36ad61a206325fb",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "view": "rear switch and gauge",
+        "url": "https://assets.4flow.cloud/KLF03SSEU_6.jpg?pEFs=cVY2M1MyN1ZOMFFadEQ5ZlVOMzhVMnd5dU9GMzZnV0pKUTl0RkNFVFY3b2RPdWZSR3FvdWdFS3lxRzBFclBjQko1MllXZ1pUUnBqYi9zK0xibGtibmJaRHh2L1piL3VFT0NWNlExZFB6Q3RLZHdoR0RIV2FCMlBTd1ZRNlg0dHJwRUlEOFNCZUJPa1ZkMk10VFRsc0lmY0tsTVVEU0h0QjZiMmp0dkJ2bDRVPQ",
+        "sha256": "6dddcb823db316b6a2fb09eb027038afc3c25c7eaf14ebfd03395f48e54aa0f5",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "counter-blender",
+    "keys": [
+      "kitchen.mixer"
+    ],
+    "status": "approximate",
+    "query": "black blender clear jug 1.5L Smeg",
+    "product": "Blender",
+    "url": "https://www.smeg.com/products/BLF03BLEU",
+    "manufacturer": "Smeg",
+    "model": "BLF03BLEU",
+    "variant": "glossy black",
+    "dimensions": "397 × 197 × 163 mm (H × W × D)",
+    "materials": "Cast aluminium, clear Tritan Renew jug, stainless blades",
+    "rationale": "The 390 mm upright survey in 08 fits a full-height jug better than a personal bottle blender. Use crossed metal blades and the central nut.",
+    "differences": "The survey is wider with a different control. The group mark cannot establish the brand.",
+    "confidence": "low",
+    "geometry": {
+      "bladeLength": 0.073
+    },
+    "surface": {
+      "blade": "steel"
+    },
+    "images": [
+      {
+        "view": "side",
+        "url": "https://assets.4flow.cloud/BLF03BLEU.jpg?pEFs=cVY2M1MyN1ZOMFFadEQ5ZlVOMzhVK3lwOU8vSjE3Vkg4MUo1bFZjcHplS2FjN2dWdW1BWGtFeDdHdmM3TURDU1J6M1pxVkpXT1hLeGJDbWhPTGliZkg1Rzg5YUhDZ1VOdC9ZNWMzVC9LRlkwM2ZZRG1BU2pvcFBnTFo1WkxFZXFkdytWeWhhQk91aHRlVHB3WWJ3TmlnVVVpWXJLVWZYZjVpWUo5QUZuR21ZPQ",
+        "sha256": "85ef5f37aab7d5dbcc0dde8812065676021c6d437d6e43710271be62f9b21d01",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "view": "controls",
+        "url": "https://assets.4flow.cloud/BLF03BLEU_1.jpg?pEFs=cVY2M1MyN1ZOMFFadEQ5ZlVOMzhVNG1peDFkRzVjS04zNXZSR1B2NGl0U3hKL3E0ZFUwZE0zU1RlK1JhL0NoSDM3ZnV2WGJSMGQ1T3BOc20vZDU4Y1FDMngrMGRTNmE3WXMySi93bDRVQjNHZC9SbDcvVjlyR2RmWEdsbVUyTGo1eHBodE5JTTAzdnY4T01VQlliM1RpREFKbUZkS1RyQ0VsV0trZmhhQXhVPQ",
+        "sha256": "72e54999958d97994e2c61695b9e2f0e3ed428bea7d00b24de58115aaab85573",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "view": "blade detail",
+        "url": "https://assets.4flow.cloud/BLF03BLEU_4.jpg?pEFs=cVY2M1MyN1ZOMFFadEQ5ZlVOMzhVKzRpYk05aS8wNDUyWFZyTWRVQkZmSmtsWFhuc09pUHc5NWpkeTJNc00yYnM3NzR2cWFYbnFNSmZiVDZhNHlINTRZdjdOZ05CQmJ5bGw0bThHMVhYMkRGSTZjWWxXakovK0RWS1Q5aHV4bkM1ZGx1VU9Vd1BKOWRDT0g1SUwvbmp0bmpuTDlVMFBoZTIwcEMwYlFJeVdNPQ",
+        "sha256": "1b132000ffd13e61aaef644c2073f77904fd26f6c7b596d5daea1399db696ee3",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "stand-mixer",
+    "keys": [
+      "kitchen.sidemixer"
+    ],
+    "status": "approximate",
+    "query": "black stand mixer stainless bowl 4.8 L",
+    "product": "Classico stand mixer",
+    "url": "https://www.smeg.com/products/SMF04BLEU",
+    "manufacturer": "Smeg",
+    "model": "SMF04BLEU",
+    "variant": "glossy black",
+    "dimensions": "378 × 402 × 221 mm (H × W × D)",
+    "materials": "Die-cast aluminium housing, stainless bowl and lever",
+    "rationale": "The reflective bowl identified in 04 supports a stand mixer more strongly than a second blender. Use the curved head, bowl handle, shaft and sliding speed lever.",
+    "differences": "The survey is smaller and squarer. Black enamel and the direction of the lever are estimates.",
+    "confidence": "low",
+    "geometry": {
+      "bowlFraction": 0.55,
+      "headFraction": 0.31
+    },
+    "surface": {
+      "bowl": "steel",
+      "shell": "plastic"
+    },
+    "images": [
+      {
+        "view": "side",
+        "url": "https://assets.4flow.cloud/SMF04BLEU.jpg?pEFs=cVY2M1MyN1ZOMFFadEQ5ZlVOMzhVMGVrejl0azZrWnhsTklVRjd6QkkxUUdYM1lrRU0rRVYyM2VLem5TamEvL1NqUTJEYzZ6cmVJSzBPazMvWHN6ZlR0RmNZWkdOcEV5bkUzeEJoN2FTMUh1Z2VDOG95dmQ3VHZWa2xCbW9VMHN2enRRYzZkSEw3VDdPbG5hbVUrZXl5bzAzSzdsTUhWUzJ1bGlVR2EwcVBnPQ",
+        "sha256": "455c432a5ca03e889861d6c1e8718bced1e90908fe44f081c0ff5573d0d9c691",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "view": "lifted head with whisk",
+        "url": "https://assets.4flow.cloud/SMF04BLEU_3.jpg?pEFs=cVY2M1MyN1ZOMFFadEQ5ZlVOMzhVd1hFdWJoK010RWE1eGlxcFArRmJCNmZiWThtVVhWTlI2NWRzMEoxOWtCaDhBbjNRSXFoVUY2dEpqamVuRkFXenZHaElFM25DT0JVbm9pRFRyekJmUlF6WFFVS3laTnF6SGkyVS9qbjI2SjQ3aVU4S3BCcjdHTWdpUFNWNEh1NVRGT2pCUDBEdDQ5amUvcjJmY3cwQ1g0PQ",
+        "sha256": "4ada45c08ef7ee07bca0eb52bcab28a689e567b750145e69c93811e0093f0b11",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "view": "front",
+        "url": "https://assets.4flow.cloud/SMF04BLEU_5.jpg?pEFs=cVY2M1MyN1ZOMFFadEQ5ZlVOMzhVNEE5cE05SktyZW5hSThIRXl6VGhaNUY3cy9OUDBCcTdHNzJUK0ErZXpLVFA0aVM0elIrR1hTeEpxUlBTWHRVVjNiTU1jcXh6Q1Y1ZCtMTXRSaThpcldOWUI3SmVXL0JmYVNlQkp0cnBLalppa2xqaXgrbkN0dmhYV1BndWI5dUdlQ0FweUlBM2hZYXYzak9VaGZsdnp3PQ",
+        "sha256": "a13a2a44db109852b6d23af6d5129abb56c6a8da03f22a286b504311e9e507ba",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  }
+]

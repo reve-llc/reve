@@ -1,0 +1,305 @@
+room: Pool
+camera: [-2.471598379557, 1.012622895638, 4.135858411541, 1.020364611236, 1.122782914343, 0.557284048623, 75.415410298561]
+camera_roll_deg: 0.711599138152
+evidence: >-
+  Fit the centred camera to the terrace wall base, deck edge, coping,
+  waterline and roof silhouette. Check the vertical door frame separately.
+  As in Dining, the terrace facade starts at X=5.94 on the interior
+  slab at Y=0.11. Only its bearing strip is modelled in this exterior view.
+  The lower deck meets the slab at Y=0.055. The pool footprint of about
+  5.26 by 10.01 m, coping height of 0.608 m and water level of 0.365 m
+  are estimates from this view. The far garden wall at Z=-9.07 and the
+  west boundary at X=-3.035 remain uncertain. The garden wall rises
+  to Y=2.43 at the visible top between x350 and x450. Its continuation
+  behind the foliage and return to the rear building are inferred. The foreground pool corner
+  meets the lawn about five pixels above its apparent position.
+  The two bedroom cameras place the west hip at 4.109 m near
+  X=8.125, Z=-9.225. Its 17.24 degree pitch along X sets the
+  lower slope here. The 3.5 degree skew along the terrace gives
+  17.27 degrees across the slope and up to 4.4 cm of residual
+  height uncertainty across the bedroom. The same lower pitch
+  continues over the terrace. The other rooms still disagree.
+  The roof edge descends to the right of the cap in depth.
+  The outline rises from (1170,210) to (1276,200) in the image.
+  A hip hidden behind that edge is inferred. Its extent behind the
+  visible roof and the change to a steeper pitch above the bedroom
+  remain provisional. The fascia follows the bright seam from
+  (430,359) to (1275,231). Its lower edge is obscured by the
+  projecting rail in the middle. An estimated 119 mm face and a
+  shallow fall along the terrace fit the visible edges. The skewed
+  joint and the continuation beyond the right crop are inferred.
+  The ceiling planes and the camera have not moved.
+  At the far end the exposed outline from (430,358) to (550,324)
+  stands above both pitches. The rake follows this line and rests
+  on both slopes and the overhang. Its finished section and concealed depth are
+  estimates. The ridge rises from the far end and runs from
+  (690,288) to (1150,208). Its dark cap ends near x1158.
+  Tapered supports seat the cap on the roof. The
+  hidden ridge construction and overhang remain estimates. Behind the garden
+  wall, the concealed paving is assumed to support the return all the way
+  to the rear building at Z=-13.35. The rear building
+  steps up near (340,227). The upper silhouette passes through
+  (352,229), (400,240), (456,252) and (512,264). At the assumed rear
+  footprint a taper from Y=7.041 to 7.278 fits that edge. The depth
+  and continuation of this slope behind the facade are inferred.
+  The lower wing follows the visible
+  ends near (246,226) and (333,246). The raised strip behind it and
+  concealed base remain estimates. Foliage hides the fence tops.
+  The west fence sits on the capped white base visible near row 415.
+  The pool face continues behind the foreground steps, excluded at this stage.
+objects:
+  1: [group, pool.lipN, pool.lipS, pool.lipW, pool.lipE]
+  2: [pool.water, panel, -0.255863140358, 0.325008312503, -2.458456279972, 3.849763277291, 0.04, 8.702669767768, 0]
+  3: [group, pool.tileE, pool.tileW, pool.tileN, pool.tileS]
+  4: [pool.face, box, -0.403481961299, 0, 2.071133431717, 5.263105358643, 0.572548147875, 0.336509655609, 0]
+  5: [group, pool.step1, pool.step2, pool.step3]
+  6: [group, terrace.deck, terrace.drain]
+  7: [terrace.lawn, box, -0.403481961299, -0.1, 5.169694129761, 5.263105358643, 0.1, 5.860611740479, 0]
+  8: [group, main.roof1, bedroom.westRoof, pool.eave, pool.upperSlope, pool.mainRidgeSeat, pool.mainRidgeCap, pool.farRidgeSeat, pool.farRidgeCap, pool.nearHip, pool.farRake]
+  9: [terrace.pier, panel, 6, 0.11, 0.49, 2.44, 2.74, 0.12, -90]
+  10: [terrace.lightR, box, 5.63, 2.62, 0.46, 0.19, 0.06, 0.17, -90]
+  11: [terrace.farSlider, window, 6, 0.11, -8.99, 2.32, 2.4, 0.11, -90]
+  12: [terrace.midSlider, window, 6, 0.11, -2.45, 3.44, 2.4, 0.11, -90]
+  13: [terrace.nearSlider, window, 6, 0.11, 2.695, 1.97, 2.4, 0.11, -90]
+  14: [terrace.nearDrapeL, curtain, 6.11, 0.11, 2.21, 0.90, 2.32, 0.09, -90]
+  15: [terrace.nearDrapeR, curtain, 6.11, 0.11, 3.17, 0.91, 2.32, 0.09, -90]
+  16: [terrace.table, table, 3.97, 0.055, -2.48, 1.37, 0.72, 0.83, 0]
+  17: [terrace.chair1, chair, 3.05, 0.055, -3.04, 0.55, 0.92, 0.56, 66]
+  18: [terrace.chair2, chair, 3.14, 0.055, -2.48, 0.56, 0.92, 0.57, 90]
+  19: [terrace.chair3, chair, 4.78, 0.055, -2.68, 0.55, 0.93, 0.56, -90]
+  20: [terrace.chair4, chair, 4.46, 0.055, -1.75, 0.56, 0.91, 0.59, -160]
+  21: [terrace.pot, plant, 3.82, 0.775, -2.49, 0.43, 0.45, 0.43, 0]
+  22: [group, terrace.lounger1, terrace.back1]
+  23: [group, terrace.lounger2, terrace.back2]
+  24: [yard.door, door, -0.24, 0.09, -7.95, 0.87, 1.93, 0.08, 0]
+  25: [yard.window, window, -2.08, 1.08, -7.95, 0.72, 1.02, 0.10, 0]
+  26: [yard.banana, tree, -2.96, 0.06, -6.28, 2.84, 5.31, 2.51, 0]
+  27: [yard.tree, tree, 8.63, 0, -9.45, 3.66, 7.71, 3.68, 0]
+  28: [yard.rearBuilding, box, 5.257720766243, 0, -15.425, 5.846440035606, 7.041342447732, 4.15, 0]
+  29: [pool.lipN, panel, -0.403481961299, 0.572548147875, -7.291548491888, 5.263105358643, 0.035, 0.963514656065, 0]
+  30: [pool.lipS, panel, -0.403481961299, 0.572548147875, 2.066133431717, 5.263105358643, 0.035, 0.346509655609, 0]
+  31: [pool.lipW, panel, -2.607889709812, 0.572548147875, -2.458456279972, 0.854289861618, 0.035, 8.702669767768, 0]
+  32: [pool.lipE, panel, 1.948544608155, 0.572548147875, -2.458456279972, 0.559052219735, 0.035, 8.702669767768, 0]
+  33: [pool.tileE, box, 1.948544608155, 0, -2.453456279972, 0.559052219735, 0.572548147875, 8.712669767768, 0]
+  34: [pool.tileW, box, -2.607889709812, 0, -2.453456279972, 0.854289861618, 0.572548147875, 8.712669767768, 0]
+  35: [pool.tileN, box, -0.403481961299, 0, -7.291548491888, 5.263105358643, 0.572548147875, 0.963514656065, 0]
+  36: [pool.tileS, panel, -0.255863140358, 0, 1.897878603912, 3.849763277291, 0.572548147875, 0.01, 0]
+  37: [pool.step1, cylinder, -3.38, 0, 2.39, 2.98, 0.17, 1.59, 0]
+  38: [pool.step2, cylinder, -3.38, 0.17, 2.39, 2.67, 0.17, 1.03, 0]
+  39: [pool.step3, cylinder, -3.38, 0.34, 2.39, 2.21, 0.17, 0.53, 0]
+  40: [terrace.deck, box, 4.084035359011, -0.045, -1.7, 3.711929281978, 0.1, 19.6, 0]
+  41: [terrace.drain, panel, 1.67, 0.055, 0.50, 0.05, 0.007, 15, 0]
+  42: [main.roof1, roof, 6.243445411718, 3.285662214595, 0.767893272771, 5.397688480467, 0.1, 15.241733749487, 3.5, 17.27]
+  43: [bedroom.westRoof, roof, 6.495199181634, 3.567693390259, -9.975793008054, 3.497688480467, 0.1, 6.174822131, 3.5, 17.27]
+  44: [pool.eave, roof, 5.441105204516, 2.95484571791, -2.200597891349, 22.214059363983, 0.119, 1.8, -91.460953919094, -2.276024733612]
+  45: [terrace.lounger1, table, 3.48, 0.055, 3.39, 1.52, 0.24, 0.65, 0]
+  46: [terrace.back1, panel, 4.48, 0.49, 3.39, 0.74, 0.045, 0.65, 0, 42]
+  47: [terrace.lounger2, table, 3.38, 0.055, 4.24, 1.52, 0.24, 0.65, 0]
+  48: [terrace.back2, panel, 4.38, 0.49, 4.24, 0.74, 0.045, 0.65, 0, 42]
+  49: [terrace.lightL, box, 5.63, 2.62, -5.64, 0.19, 0.06, 0.17, -90]
+  50: [terrace.switch, panel, 5.91, 1.31, -5.64, 0.10, 0.11, 0.04, -90]
+  51: [terrace.pierN, panel, 6, 0.11, -11.55, 0.12, 2.74, 2.8, 0]
+  52: [terrace.pierM, panel, 6, 0.11, -6, 3.66, 2.74, 0.12, -90]
+  53: [terrace.header, panel, 6.0, 2.85, -2.425, 0.12, 0.219598486994, 21.05, 0.0, 0.0]
+  54: [dining.wall, panel, 6, 0.11, 4.46, 1.56, 2.74, 0.12, -90]
+  55: [yard.wall, panel, 2.09, 0, -9.07, 3.78, 2.43, 0.13, 0]
+  56: [yard.pier, panel, -1.1975, 0, -9.07, 1.045, 2.43, 0.13, 0]
+  57: [yard.sill, panel, -2.08, 0, -8, 0.72, 1.08, 0.13, 0]
+  58: [yard.westWall, panel, -3.105034640621, 0, -0.5175, 0.14, 1.151942552293, 17.235, 0]
+  59: [terrace.midDrape, curtain, 6.12, 0.11, -2.45, 3.25, 2.32, 0.09, -90]
+  60: [terrace.farDrape, curtain, 6.12, 0.11, -8.99, 2.15, 2.32, 0.09, -90]
+  61: [shell.terraceFar, panel, 6, 0.11, -8.99, 0.12, 2.74, 2.32, 0]
+  62: [shell.terraceMiddle, panel, 6, 0.11, -2.45, 0.12, 2.74, 3.44, 0]
+  63: [shell.terraceNear, panel, 6, 0.11, 2.695, 0.12, 2.74, 1.97, 0]
+  64: [shell.terraceEnd, panel, 6, 0.11, 6.67, 0.12, 2.74, 2.86, 0]
+  65: [shell.yardLeft, panel, -2.377517320311, 0, -9.07, 1.315034640621, 2.43, 0.13, 0]
+  66: [shell.yardRight, panel, -0.2375, 0, -9.07, 0.875, 2.43, 0.13, 0]
+  67: [yard.return, panel, 3.915, 0.055, -11.2425, 0.13, 2.375, 4.215, 0]
+  68: [yard.paving, box, -0.403481961299, 0, -8.38915290996, 5.263105358643, 0.055, 1.231694180079, 0]
+  69: [yard.endPaving, box, 4.084035359011, -0.045, -12.425, 3.711929281978, 0.1, 1.85, 0]
+  70: [yard.rearWing, box, 1.132561863569, 0, -15.425, 2.403877769743, 6.491267090799, 4.15, 0]
+  71: [yard.fence, panel, -3.080034640621, 1.191942552293, -0.4525, 0.09, 1.4, 17.105, 0]
+  72: [yard.cap, panel, -3.105034640621, 1.151942552293, -0.4525, 0.196, 0.04, 17.105, 0]
+  73: [terrace.rake, gable, 6.0, 3.069598486994, -2.425, 21.05, 0.399517264399, 0.12, -90.0, 0.0]
+  74: [pool.upperSlope, roof, 9.476774063396, 4.580885470143, -3.488927857712, 2.286910528639, 0.1, 19.488395393544, 3.5, 27.958460797495]
+  75: [pool.mainRidgeSeat, gable, 10.495251845, 5.161414703, -1.743134814, 10.748177869, 0.375, 0.09, -86.5]
+  76: [pool.mainRidgeCap, roof, 10.495251845, 5.347914703, -1.743134814, 10.754717686, 0.065, 0.15, -86.5, -1.998218281]
+  77: [pool.farRidgeSeat, gable, 9.978689628, 5.161414703, -10.188852411, 6.174822131, 0.375, 0.09, 93.5]
+  78: [pool.farRidgeCap, roof, 9.978689628, 5.347914703, -10.188852411, 6.186198619, 0.065, 0.15, -86.5, 3.475332637]
+  79: [yard.rearCap, gable, 5.257720766243, 7.041342447732, -15.425, 5.846440035606, 0.236393671951, 4.15, 180]
+  80: [pool.nearHip, roof, 10.012644943471, 4.613279965814, 4.862973379381, 2.77109087365, 0.1, 1.969999999762, -86.5, -23.025492008528]
+  81: [pool.farRake, beam, 7.368424422654, 3.777453965681, -13.074793459737, 5.158939910485, 0.675, 0.095, 3.5, 20.539146877733]
+  82: [main.floor, box, 6.0325, 0, -2.425, 0.185, 0.11, 21.05, 0]
+extras:
+  29: [Far pool lip, [16, 160, 125, 159, 125, 161, 37, 162]]
+  30: [Near pool lip, [69, 196, 254, 173, 277, 172, 135, 203, 0, 222, 0, 171]]
+  31: [West pool lip, []]
+  32: [East pool lip, [125, 159, 277, 172, 254, 173, 125, 161]]
+  33: [East tile course, [125, 161, 254, 173, 227, 178, 125, 165]]
+  34: [West tile course, []]
+  35: [North tile course, [39, 162, 125, 161, 125, 165, 43, 167]]
+  36: [South tile course, []]
+  37: [Lower step, [184, 232, 203, 247, 203, 271, 183, 300, 157, 300, 188, 265]]
+  38: [Middle step, [148, 211, 177, 226, 177, 254, 129, 300, 0, 300, 0, 286, 138, 255]]
+  39: [Upper step, [0, 222, 135, 203, 152, 211, 151, 229, 135, 248, 0, 284]]
+  40: [Terrace paving, [275, 177, 317, 182, 345, 196, 400, 204, 400, 216, 275, 197]]
+  41: [Slotted drain, [275, 193, 400, 212, 400, 214, 275, 195]]
+  42: [Main roof plane, []]
+  43: [Bedroom roof facing the pool, []]
+  44: [White fascia, [134, 126, 400, 81, 400, 84, 134, 128]]
+  45: [First lounger base, [316, 181, 356, 173, 366, 180, 351, 196, 334, 185, 328, 191]]
+  46: [First lounger backrest, [356, 173, 369, 158, 392, 160, 381, 176]]
+  47: [Second lounger base, [343, 185, 384, 183, 390, 204, 378, 192, 362, 190, 356, 197]]
+  48: [Second lounger backrest, [384, 183, 400, 165, 400, 191, 390, 199]]
+  49: [Left eave light, [187, 120, 191, 123]]
+  50: [Wall outlet by left chairs, [188, 140, 191, 143]]
+  51: [Far end pier, [144, 128, 164, 126, 164, 162, 156, 160, 144, 148]]
+  52: [Pier behind patio table, [179, 125, 205, 123, 205, 145, 179, 148]]
+  53: [Door headers, []]
+  54: [Near end pier, [362, 92, 400, 87, 400, 159, 362, 157]]
+  55: [Garden wall behind pool, [98, 131, 144, 134, 144, 149, 99, 151]]
+  56: [Rear wall between door and window, [54, 126, 80, 127, 80, 160, 54, 160]]
+  57: [Wall under window, []]
+  58: [Left garden boundary, [0, 41, 18, 117, 16, 161, 0, 173]]
+  59: [Middle drapes, [207, 125, 249, 120, 249, 169, 240, 167, 233, 148, 207, 143]]
+  60: [Far drapes, [166, 130, 177, 129, 177, 164, 166, 163]]
+  61: [shell.terraceFar, []]
+  62: [shell.terraceMiddle, []]
+  63: [shell.terraceNear, []]
+  64: [shell.terraceEnd, []]
+  65: [shell.yardLeft, []]
+  66: [shell.yardRight, []]
+  67: [yard.return, []]
+  68: [yard.paving, []]
+  69: [yard.endPaving, []]
+  70: [Lower rear wing, []]
+  71: [West fence over plinth, []]
+  72: [Cap on west plinth, []]
+  73: [Tapered terrace header, []]
+  74: [Main roof above the lower return, []]
+  75: [Tapered main ridge support, []]
+  76: [Main ridge cap, []]
+  77: [Tapered far ridge support, []]
+  78: [Far ridge cap, []]
+  79: [Sloping top of rear facade, []]
+  80: [Hip beyond the near end of the ridge, []]
+  81: [Far roof rake, []]
+  82: [Interior slab along terrace, []]
+include:
+  28: [yard.rearWing, yard.rearCap]
+  58: [yard.cap, yard.fence]
+parents:
+  terrace.pot: terrace.table
+  terrace.back1: terrace.lounger1
+  terrace.back2: terrace.lounger2
+  terrace.lightR: pool.eave
+  terrace.lightL: pool.eave
+  terrace.switch: terrace.pierM
+stages:
+  reference_photos: [13, 12, 4, 8]
+  photo_constraints:
+    - "The far waterline rises toward the right from (180,476) through (260,473) to (380,469). Along the side it falls through (500,482) and (650,500). Reflections obscure the exact line. Use the paired tile and water spans."
+    - "The facade sits above the lower deck. The narrow band to the left of the nearest doorway is the exposed slab edge. Its hidden depth and the pool footprint remain uncertain."
+  floor_bearings:
+    - [main.floor, terrace.pier, terrace.pierN, terrace.pierM, dining.wall, shell.terraceFar, shell.terraceMiddle, shell.terraceNear, shell.terraceEnd]
+  # The side courses extend past the water to either side of the 10 mm liner.
+  cap_bearings:
+    - [pool.lipS, pool.face, pool.tileW, pool.tileS, pool.tileE]
+    - [pool.lipN, pool.tileN]
+    - [pool.lipW, pool.tileW]
+    - [pool.lipE, pool.tileE]
+  floor_edges:
+    - [Terrace at facade, main.floor, terrace.deck, 2, 2, [[890, 503, 508], [900, 504, 509], [910, 505, 510], [920, 506, 511], [930, 507, 512], [940, 507, 513], [950, 508, 513]], terrace.pier]
+  eave_runs:
+    - [pool.eave, bedroom.westRoof, main.roof1]
+  roof_hips:
+    - [bedroom.westRoof, pool.upperSlope, valley]
+    - [main.roof1, pool.upperSlope, valley]
+    - [pool.upperSlope, pool.nearHip]
+    - [bedroom.westRoof, pool.eave, eave]
+    - [main.roof1, pool.eave, eave]
+  roof_seats:
+    - [pool.farRake, bedroom.westRoof, top]
+    - [pool.farRake, pool.upperSlope, top]
+    - [pool.farRake, pool.eave, top]
+  # First pixel of the fascia and first pixel below its front face.
+  # The projecting rail hides the lower crease from x570 to x895.
+  face_edges:
+    - [Fascia below shingles, null, pool.eave, 3, [[430, 359], [450, 355], [470, 352], [490, 348], [520, 343], [550, 337], [580, 332], [600, 328], [625, 324], [650, 320], [675, 317], [700, 313], [725, 309], [750, 306], [775, 302], [800, 298], [825, 295], [850, 291], [875, 288], [900, 284], [925, 281], [950, 277], [975, 273], [1000, 270], [1025, 267], [1050, 263], [1075, 260], [1100, 256], [1125, 252], [1150, 249], [1175, 245], [1200, 242], [1225, 238], [1250, 235], [1275, 231]], fascia]
+    - [Fascia above soffit, pool.eave, null, 3, [[430, 363], [450, 360], [470, 357], [490, 353], [520, 349], [550, 343], [900, 295], [925, 292], [950, 289], [975, 285], [1000, 282], [1025, 278], [1050, 275], [1075, 272], [1100, 269], [1125, 265], [1150, 262], [1175, 259], [1200, 255], [1225, 252], [1250, 249], [1275, 245]], fascia]
+  beam_traces:
+    - [pool.farRake, 3, [[430, 358], [460, 350], [480, 344], [500, 338], [520, 330], [530, 330], [550, 324]], top]
+    - [yard.wall, 3, [[350, 372], [375, 374], [396, 375], [410, 376], [425, 377], [440, 378], [450, 379]], top]
+  wall_runs:
+    - [x, 6, -12.95, 8.1, 0.11, 2.85]
+    - [z, -9.07, -3.035034640621, 3.98, 0, 2.43]
+  wall_tops:
+    - [Soffit at terrace, x, 5.94, 10, [482, 364], [1277, 244]]
+  wall_profiles:
+    - [Sky at column 700, 282, 698, 702, sky]
+    - [Roof at column 700, 287, 699, 701, overhead]
+    - [Sky at column 800, 265, 798, 802, sky]
+    - [Roof at column 800, 270, 799, 801, overhead]
+    - [Sky at column 920, 242, 918, 922, sky]
+    - [Roof at column 920, 248, 918, 922, overhead]
+    - [Sky at column 1040, 222, 1038, 1042, sky]
+    - [Roof at column 1040, 228, 1038, 1042, overhead]
+    - [Sky at column 1150, 204, 1148, 1152, sky]
+    - [Roof at column 1150, 212, 1148, 1152, overhead]
+    - [Sky beyond ridge cap, 206, 1169, 1171, sky]
+    - [Roof beyond ridge cap, 212, 1169, 1171, overhead]
+    - [Sky at hip turn, 204, 1189, 1191, sky]
+    - [Roof at hip turn, 210, 1189, 1191, overhead]
+    - [Sky above near hip, 199, 1239, 1241, sky]
+    - [Roof over near hip, 206, 1239, 1241, overhead]
+    - [Sky at column 1200, 200, 1198, 1202, sky]
+    - [Roof at column 1200, 214, 1198, 1202, overhead]
+    - [Sky at column 1276, 194, 1274, 1278, sky]
+    - [Roof at column 1276, 208, 1274, 1278, overhead]
+    - [West plinth, 438, 0, 40, x]
+    - [Fence over plinth, 385, 0, 37, x]
+    - [Sky at rear facade left, 227, 351, 353, sky]
+    - [Rear facade left, 231, 351, 353, z]
+    - [Sky at rear facade mid-left, 238, 399, 401, sky]
+    - [Rear facade mid-left, 242, 399, 401, z]
+    - [Sky at rear facade mid-right, 250, 455, 457, sky]
+    - [Rear facade mid-right, 254, 455, 457, z]
+    - [Sky at rear facade right, 262, 511, 513, sky]
+    - [Rear facade right, 267, 511, 513, z]
+    - [Stepped rear facade, 281, 345, 510, z]
+    - [Sky above lower wing, 220, 243, 249, sky]
+    - [Lower wing left end, 230, 243, 249, z]
+    - [Lower wing by tall facade, 250, 330, 336, z]
+    - [Lower wing, 274, 245, 290, z]
+    - [Garden boundary, 410, 318, 455, z]
+    - [Bedroom eave, 342, 537, 565, overhead]
+    - [Main roof slope, 286, 795, 887, overhead]
+    - [Roof near right edge, 220, 1124, 1252, overhead]
+    - [Facade below fascia, 388, 508, 1260, x]
+    - [Far tile band, 466, 160, 390, z]
+    - [Water below tiles, 484, 162, 440, floor]
+    - [Far tile at x180, 473, 177, 183, z]
+    - [Water at x180, 479, 177, 183, floor]
+    - [Far tile at x260, 470, 257, 263, z]
+    - [Water at x260, 476, 257, 263, floor]
+    - [Far tile at x380, 466, 377, 383, z]
+    - [Water at x380, 472, 377, 383, floor]
+    - [Side tile at x500, 478, 497, 503, x]
+    - [Water at x500, 486, 497, 503, floor]
+    - [Side tile at x650, 496, 647, 653, x]
+    - [Water at x650, 504, 647, 653, floor]
+    - [Raised pool front, 535, 707, 875, z]
+    - [Pool face over lawn, 646, 607, 649, z]
+    - [Lawn below front, 675, 655, 785, floor]
+    - [Deck near pool, 535, 889, 979, floor]
+    - [Deck along edge, 590, 1182, 1278, floor]
+    - [Terrace riser, 619, 1238, 1272, x]
+    - [Lawn below deck, 635, 917, 1278, floor]
+  exterior: true
+  shell: [pool.water, pool.face, terrace.lawn, terrace.pier, yard.rearBuilding, yard.rearCap, pool.lipN, pool.lipS, pool.lipW, pool.lipE, pool.tileE, pool.tileW, pool.tileN, pool.tileS, terrace.deck, main.roof1, bedroom.westRoof, pool.eave, terrace.pierN, terrace.pierM, terrace.header, dining.wall, yard.wall, yard.pier, yard.westWall, shell.terraceFar, shell.terraceMiddle, shell.terraceNear, shell.terraceEnd, shell.yardLeft, shell.yardRight, yard.return, yard.paving, yard.endPaving, yard.rearWing, yard.fence, yard.cap, terrace.rake, pool.upperSlope, pool.mainRidgeSeat, pool.mainRidgeCap, pool.farRidgeSeat, pool.farRidgeCap, pool.nearHip, pool.farRake, main.floor]
+  openings: [terrace.farSlider, terrace.midSlider, terrace.nearSlider, yard.door, yard.window, pool.step1, pool.step2, pool.step3, terrace.drain, yard.sill]
+  furniture: [terrace.table, terrace.lounger1, terrace.back1, terrace.lounger2, terrace.back2]
+  details: [terrace.lightR, terrace.nearDrapeL, terrace.nearDrapeR, terrace.chair1, terrace.chair2, terrace.chair3, terrace.chair4, terrace.pot, yard.banana, yard.tree, terrace.lightL, terrace.switch, terrace.midDrape, terrace.farDrape]
+  # Original coping landmarks assume a different lip height. Use the measured profiles.
+  shell_landmarks: []
+  fixed: [main.floor, pool.water, pool.face, terrace.lawn, terrace.pier, yard.rearBuilding, yard.rearCap, pool.lipN, pool.lipS, pool.lipW, pool.lipE, pool.tileE, pool.tileW, pool.tileN, pool.tileS, terrace.deck, main.roof1, bedroom.westRoof, pool.eave, terrace.pierN, terrace.pierM, terrace.header, dining.wall, yard.wall, yard.pier, yard.westWall, yard.return, yard.paving, yard.endPaving, yard.rearWing, yard.fence, yard.cap, terrace.rake, pool.upperSlope, pool.mainRidgeSeat, pool.mainRidgeCap, pool.farRidgeSeat, pool.farRidgeCap, pool.nearHip, pool.farRake]

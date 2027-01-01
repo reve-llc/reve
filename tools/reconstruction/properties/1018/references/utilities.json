@@ -1,0 +1,112 @@
+[
+  {
+    "id": "guardian",
+    "keys": [
+      "generator",
+      "vent0",
+      "vent1",
+      "vent2",
+      "vent3",
+      "vent4",
+      "vent5"
+    ],
+    "status": "approximate",
+    "query": "home standby generator 48 inch vented outdoor enclosure aluminum",
+    "product": "Guardian 22 kW Home Standby Generator",
+    "url": "https://www.generac.com/residential-products/standby-generators/gaseous/22kw-standby-generator-wifi-enabled-7042/",
+    "manufacturer": "Generac",
+    "model": "G0070420",
+    "variant": "Wi-Fi, without transfer switch",
+    "dimensions": "48 \u00d7 25 \u00d7 29 inches (length, depth, height)",
+    "materials": "Aluminum enclosure with light finish, dark base",
+    "rationale": "Within 1 cm of planned 1.21 m length. Enclosed stationary housing suits the pad by the utility room better than an open portable set.",
+    "differences": "The estimated housing is deeper and taller, with green-grey panels and rear vents. No generator appears in the listing photos.",
+    "confidence": "low",
+    "geometry": {
+      "plinth": 0.058,
+      "lid": 0.074,
+      "slots": 8
+    },
+    "surface": {
+      "profiles": {
+        "paint": "Satin paint"
+      },
+      "trim": "Dark gasket and satin perforated lower trim"
+    },
+    "images": [
+      {
+        "url": "https://www.generac.com/globalassets/products/residential/standby-generators/gaseous/g007042--22kw/7042-pdp-image-1.jpg",
+        "sha256": "13303503cbcbde6cdf218ad3fbd9bcd7c96515c95baf946e95f77815253bef18",
+        "retrieved": "2027-01-01",
+        "view": "Front and right side, bent louvres and access lid"
+      },
+      {
+        "url": "https://www.generac.com/globalassets/products/residential/standby-generators/gaseous/g007042--22kw/7042-pdp-image-5.jpg",
+        "sha256": "9c5dac12b57ecec0e9054b8bf7d7403c1953698f43606851d6842606da26e0d2",
+        "retrieved": "2027-01-01",
+        "view": "Left side and front on a plinth"
+      },
+      {
+        "url": "https://www.generac.com/globalassets/products/residential/standby-generators/gaseous/g007042--22kw/7042-pdp-image-2.jpg",
+        "sha256": "2ec0f9d87b13c79e42ddfc41ea1c263a3f6df1b3553e37c73dc9f4c92d1b051c",
+        "retrieved": "2027-01-01",
+        "view": "Installation context"
+      }
+    ]
+  },
+  {
+    "id": "pale-pump",
+    "keys": [
+      "suite.soap",
+      "bathC.soap"
+    ],
+    "status": "approximate",
+    "query": "pale beige soap dispenser stainless pump",
+    "product": "EKOLN soap dispenser",
+    "url": "https://www.ikea.com/us/en/p/ekoln-soap-dispenser-beige-60493004/",
+    "manufacturer": "IKEA",
+    "model": "604.930.04",
+    "variant": "Beige",
+    "dimensions": "7 in high, 10 fl oz",
+    "materials": "Glazed stoneware, polyurethane paint, stainless steel and polymer pump",
+    "rationale": "Within 17 mm of both estimated heights, pale body and slim metal pump in 03. The pale round shoulder fits better than the angular dark grey alternative.",
+    "differences": "Unknown sleeve and pump orientation in 14. Retain the two different diameters and colours.",
+    "confidence": "low",
+    "geometry": {
+      "shoulder": 0.68,
+      "collar": 0.095
+    },
+    "surface": {
+      "profiles": {
+        "steel": "Polished metal"
+      },
+      "body": "Satin stoneware"
+    },
+    "images": [
+      {
+        "url": "https://www.ikea.com/us/en/images/products/ekoln-soap-dispenser-beige__0952962_pe802260_s5.jpg",
+        "sha256": "8e1b333d23c95d4d211a0a97b51fa251b20c5f6c59fc3ba9d64e5cc4f8155da9",
+        "retrieved": "2027-01-01",
+        "view": "Three-quarter view of collar, pump and bottle shoulder"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/ekoln-soap-dispenser-beige__0972663_pe811734_s5.jpg",
+        "sha256": "7c250802eba07d8e180cae109550af39fba68c79199c6eb4632cfe251391c7b7",
+        "retrieved": "2027-01-01",
+        "view": "Left-facing profile with tap"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/ekoln-soap-dispenser-beige__0952963_pe802259_s5.jpg",
+        "sha256": "c0119b05c9bc0b6d4a105f3f7bd564a724d738049780eaffddc7043329e323a6",
+        "retrieved": "2027-01-01",
+        "view": "Basin context and lever from above"
+      },
+      {
+        "url": "https://www.ikea.com/us/en/images/products/ekoln-soap-dispenser-beige__1241471_pe919799_s5.jpg",
+        "sha256": "a88a42830699d7604429fba66142b6593b21dcbe7531b1733c4d52514f12fceb",
+        "retrieved": "2027-01-01",
+        "view": "Right side and spout above sink"
+      }
+    ]
+  }
+]

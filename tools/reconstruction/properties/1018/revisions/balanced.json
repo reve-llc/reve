@@ -1,0 +1,826 @@
+{
+  "scene": {
+    "poses": [
+      [
+        -3.2975,
+        1.401,
+        5.39,
+        0.597,
+        -0.012,
+        1.228,
+        0
+      ],
+      [
+        11.701,
+        1.558,
+        -8.589,
+        0.1,
+        -0.216,
+        1.529,
+        0
+      ],
+      [
+        11.174,
+        1.572,
+        -9.882,
+        2.3258761013764606,
+        -0.3436242805182141,
+        1.7289831389238857,
+        -0.00046154387359744836
+      ],
+      [
+        6.3835,
+        1.546,
+        6.966,
+        0.534,
+        -0.052,
+        1.348,
+        0
+      ],
+      [
+        21.11,
+        1.456,
+        1.449,
+        -0.59,
+        -0.12,
+        1.33,
+        0
+      ],
+      [
+        30.069499999999998,
+        1.4600000000000002,
+        1.066,
+        0.19699999999999998,
+        -0.174,
+        1.4340000000000002,
+        0.003
+      ],
+      [
+        7.377,
+        1.497,
+        2.868,
+        0.797,
+        -0.058,
+        0.995,
+        0
+      ],
+      [
+        8.675038914485436,
+        1.5509849316654236,
+        -0.0461052990707805,
+        3.173360974072263,
+        0.06690472657676935,
+        1.0007240830857336,
+        0
+      ],
+      [
+        42.335,
+        1.469,
+        2.697,
+        -0.7596554341123996,
+        -0.01478946634052273,
+        1.048172882054157,
+        0.0022716879666957127
+      ],
+      [
+        6.904,
+        1.48,
+        -4.504,
+        2.722,
+        0.042,
+        1.105,
+        0
+      ],
+      [
+        30.183,
+        1.49,
+        -0.285,
+        -2.377,
+        -0.126,
+        1.532,
+        0
+      ],
+      [
+        7.0555,
+        1.521,
+        -6.603,
+        0.3148681825517712,
+        -0.1633065007449438,
+        1.4751419646772692,
+        -0.004441169298521256
+      ],
+      [
+        9.869,
+        1.47,
+        -7.401,
+        -0.703,
+        -0.157,
+        1.754,
+        0
+      ],
+      [
+        11.59,
+        1.512,
+        -9.83,
+        2.997,
+        -0.193,
+        1.434,
+        0
+      ]
+    ],
+    "objects": {
+      "entrance.walls": {
+        "height": 1.042,
+        "x": -0.032,
+        "z": 0.032
+      },
+      "guest-bath.toilet": {
+        "x": 0.032,
+        "z": 0.032,
+        "yaw": 0.032,
+        "width": 0.958,
+        "depth": 0.958,
+        "height": 1.042
+      }
+    },
+    "materials": {
+      "woven": {
+        "gain": 0.84,
+        "repeat": 1
+      },
+      "oak": {
+        "gain": 0.84,
+        "repeat": 1
+      },
+      "milled": {
+        "gain": 1,
+        "repeat": 1
+      },
+      "boards": {
+        "gain": 1,
+        "repeat": 1
+      },
+      "wall": {
+        "gain": 1,
+        "repeat": 1
+      }
+    },
+    "lighting": {
+      "exposure": 1,
+      "sun": 0.87,
+      "sky": 1.13,
+      "lamps": [
+        [
+          9.47,
+          -1.47
+        ],
+        [
+          10.38,
+          5.29
+        ],
+        [
+          11.87,
+          -8.8
+        ],
+        [
+          6.756,
+          -11
+        ],
+        [
+          9.47,
+          -11
+        ],
+        [
+          10.51,
+          -2.46
+        ]
+      ]
+    }
+  },
+  "progress": {
+    "camera.04": {
+      "cycles": 6,
+      "stale": 3,
+      "reason": "convergence"
+    },
+    "camera.07": {
+      "cycles": 3,
+      "stale": 3,
+      "reason": "convergence"
+    },
+    "camera.08": {
+      "cycles": 3,
+      "stale": 3,
+      "reason": "convergence"
+    },
+    "camera.10": {
+      "cycles": 3,
+      "stale": 3,
+      "reason": "convergence"
+    },
+    "camera.12": {
+      "cycles": 8,
+      "stale": 3,
+      "reason": "convergence"
+    },
+    "camera.13": {
+      "cycles": 3,
+      "stale": 3,
+      "reason": "convergence"
+    },
+    "camera.02": {
+      "cycles": 5,
+      "stale": 3,
+      "reason": "convergence"
+    },
+    "camera.03": {
+      "cycles": 6,
+      "stale": 3,
+      "reason": "convergence"
+    },
+    "camera.14": {
+      "cycles": 6,
+      "stale": 3,
+      "reason": "convergence"
+    },
+    "camera.06": {
+      "cycles": 8,
+      "stale": 2,
+      "reason": "cycle limit"
+    },
+    "camera.11": {
+      "cycles": 6,
+      "stale": 3,
+      "reason": "convergence"
+    },
+    "camera.01": {
+      "cycles": 5,
+      "stale": 3,
+      "reason": "convergence"
+    },
+    "camera.09": {
+      "cycles": 8,
+      "stale": 2,
+      "reason": "cycle limit"
+    },
+    "camera.05": {
+      "cycles": 5,
+      "stale": 3,
+      "reason": "convergence"
+    },
+    "architecture": {
+      "cycles": 3,
+      "stale": 3,
+      "reason": "convergence"
+    },
+    "placement": {
+      "cycles": 3,
+      "stale": 3,
+      "reason": "convergence"
+    },
+    "geometry": {
+      "cycles": 3,
+      "stale": 3,
+      "reason": "convergence"
+    },
+    "materials": {
+      "cycles": 3,
+      "stale": 3,
+      "reason": "convergence"
+    },
+    "lighting": {
+      "cycles": 3,
+      "stale": 3,
+      "reason": "convergence"
+    }
+  },
+  "history": [
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.04.yaw": 0.534
+      },
+      "affected": [
+        4
+      ],
+      "gain": 0.004364206366873569
+    },
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.04.x": 6.3835
+      },
+      "affected": [
+        4
+      ],
+      "gain": 0.0004789205477594982
+    },
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.12.x": 7.088,
+        "camera.12.y": 1.521,
+        "camera.12.z": -6.603,
+        "camera.12.yaw": 0.3388681825517712,
+        "camera.12.pitch": -0.1423065007449438,
+        "camera.12.vfov": 1.4751419646772692,
+        "camera.12.roll": -0.0014411692985212567
+      },
+      "affected": [
+        12
+      ],
+      "gain": 0.03719396572143796
+    },
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.12.yaw": 0.3148681825517712
+      },
+      "affected": [
+        12
+      ],
+      "gain": 0.005417507625907592
+    },
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.12.pitch": -0.1633065007449438
+      },
+      "affected": [
+        12
+      ],
+      "gain": 0.004320744398820242
+    },
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.12.x": 7.0555
+      },
+      "affected": [
+        12
+      ],
+      "gain": 0.00355868504096879
+    },
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.12.roll": -0.004441169298521256
+      },
+      "affected": [
+        12
+      ],
+      "gain": 9.983523724366172e-05
+    },
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.02.vfov": 1.529
+      },
+      "affected": [
+        2
+      ],
+      "gain": 0.006880213796015777
+    },
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.02.pitch": -0.216
+      },
+      "affected": [
+        2
+      ],
+      "gain": 0.0006732995888590887
+    },
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.03.x": 11.174,
+        "camera.03.y": 1.572,
+        "camera.03.z": -9.842,
+        "camera.03.yaw": 2.3498761013764606,
+        "camera.03.pitch": -0.32262428051821407,
+        "camera.03.vfov": 1.6839831389238857,
+        "camera.03.roll": -0.00046154387359744836
+      },
+      "affected": [
+        3
+      ],
+      "gain": 0.0030174203829676505
+    },
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.03.vfov": 1.7289831389238857
+      },
+      "affected": [
+        3
+      ],
+      "gain": 0.009018772930681596
+    },
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.03.yaw": 2.3258761013764606
+      },
+      "affected": [
+        3
+      ],
+      "gain": 0.0020122048193935704
+    },
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.03.pitch": -0.3436242805182141
+      },
+      "affected": [
+        3
+      ],
+      "gain": 0.0006300183425140271
+    },
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.03.z": -9.882
+      },
+      "affected": [
+        3
+      ],
+      "gain": 0.0016142638240215779
+    },
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.14.yaw": 2.997
+      },
+      "affected": [
+        14
+      ],
+      "gain": 0.0029374128420330825
+    },
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.06.vfov": 1.4340000000000002
+      },
+      "affected": [
+        6
+      ],
+      "gain": 0.003567354062145922
+    },
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.06.yaw": 0.19699999999999998
+      },
+      "affected": [
+        6
+      ],
+      "gain": 0.00011410582093307475
+    },
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.06.pitch": -0.174
+      },
+      "affected": [
+        6
+      ],
+      "gain": 0.002394139530071393
+    },
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.06.x": 30.069499999999998
+      },
+      "affected": [
+        6
+      ],
+      "gain": 0.001193477175287172
+    },
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.06.z": 1.066
+      },
+      "affected": [
+        6
+      ],
+      "gain": 0.004843085950211101
+    },
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.06.y": 1.4600000000000002
+      },
+      "affected": [
+        6
+      ],
+      "gain": 0.0002664396886574716
+    },
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.06.roll": 0.003
+      },
+      "affected": [
+        6
+      ],
+      "gain": 0.00048503266439214876
+    },
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.11.vfov": 1.532
+      },
+      "affected": [
+        11
+      ],
+      "gain": 0.003604872879164722
+    },
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.11.yaw": -2.377
+      },
+      "affected": [
+        11
+      ],
+      "gain": 0.006495352051650527
+    },
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.01.vfov": 1.228
+      },
+      "affected": [
+        1
+      ],
+      "gain": 0.0035030842566272646
+    },
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.01.x": -3.2975
+      },
+      "affected": [
+        1
+      ],
+      "gain": 0.000656730620497592
+    },
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.09.x": 42.335,
+        "camera.09.y": 1.482,
+        "camera.09.z": 2.737,
+        "camera.09.yaw": -0.7596554341123996,
+        "camera.09.pitch": 0.006210533659477272,
+        "camera.09.vfov": 1.048172882054157,
+        "camera.09.roll": -0.0007283120333042876
+      },
+      "affected": [
+        9
+      ],
+      "gain": 0.007018111897128088
+    },
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.09.pitch": -0.01478946634052273
+      },
+      "affected": [
+        9
+      ],
+      "gain": 0.008016550538127387
+    },
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.09.z": 2.697
+      },
+      "affected": [
+        9
+      ],
+      "gain": 0.002003617983477146
+    },
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.09.y": 1.469
+      },
+      "affected": [
+        9
+      ],
+      "gain": 0.0013402400401687498
+    },
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.09.roll": 0.0022716879666957127
+      },
+      "affected": [
+        9
+      ],
+      "gain": 0.0009749388325825947
+    },
+    {
+      "stage": "calibration",
+      "changes": {
+        "camera.05.vfov": 1.33
+      },
+      "affected": [
+        5
+      ],
+      "gain": 0.01706877208821933
+    },
+    {
+      "stage": "architecture",
+      "changes": {
+        "entrance.walls.height": 1.042
+      },
+      "affected": [
+        9
+      ],
+      "gain": 0.0002051390131930786
+    },
+    {
+      "stage": "architecture",
+      "changes": {
+        "entrance.walls.x": -0.032
+      },
+      "affected": [
+        9
+      ],
+      "gain": 0.0010502366828187837
+    },
+    {
+      "stage": "architecture",
+      "changes": {
+        "entrance.walls.z": 0.032
+      },
+      "affected": [
+        9
+      ],
+      "gain": 0.00018840023456223598
+    },
+    {
+      "stage": "placement",
+      "changes": {
+        "guest-bath.toilet.x": 0.032
+      },
+      "affected": [
+        6,
+        11
+      ],
+      "gain": 0.0002218948939435028
+    },
+    {
+      "stage": "placement",
+      "changes": {
+        "guest-bath.toilet.z": 0.032
+      },
+      "affected": [
+        6,
+        11
+      ],
+      "gain": 3.6682759451373004e-05
+    },
+    {
+      "stage": "placement",
+      "changes": {
+        "guest-bath.toilet.yaw": 0.032
+      },
+      "affected": [
+        6,
+        11
+      ],
+      "gain": 2.002600977871194e-05
+    },
+    {
+      "stage": "geometry",
+      "changes": {
+        "guest-bath.toilet.width": 0.958
+      },
+      "affected": [
+        6,
+        11
+      ],
+      "gain": 0.00023189004733764618
+    },
+    {
+      "stage": "geometry",
+      "changes": {
+        "guest-bath.toilet.depth": 0.958
+      },
+      "affected": [
+        6,
+        11
+      ],
+      "gain": 0.0005104517616074111
+    },
+    {
+      "stage": "geometry",
+      "changes": {
+        "guest-bath.toilet.height": 1.042
+      },
+      "affected": [
+        6,
+        11
+      ],
+      "gain": 0.001005846049214415
+    },
+    {
+      "stage": "materials",
+      "changes": {
+        "materials.woven.gain": 0.84
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        14,
+        6,
+        11,
+        1,
+        9,
+        5
+      ],
+      "gain": 5.895740536164341e-05
+    },
+    {
+      "stage": "materials",
+      "changes": {
+        "materials.oak.gain": 0.84
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        14,
+        6,
+        11,
+        1,
+        9,
+        5
+      ],
+      "gain": 0.00018476789396657773
+    },
+    {
+      "stage": "lighting",
+      "changes": {
+        "lighting.sun": 0.87
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        14,
+        6,
+        11,
+        1,
+        9,
+        5
+      ],
+      "gain": 9.11280362266961e-05
+    },
+    {
+      "stage": "lighting",
+      "changes": {
+        "lighting.sky": 1.13
+      },
+      "affected": [
+        4,
+        7,
+        8,
+        10,
+        12,
+        13,
+        2,
+        3,
+        14,
+        6,
+        11,
+        1,
+        9,
+        5
+      ],
+      "gain": 0.00044494994770379645
+    }
+  ],
+  "tokens": 0
+}

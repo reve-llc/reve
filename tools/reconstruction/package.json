@@ -1,0 +1,30 @@
+{
+  "dependencies": {
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "three": "^0.188.0"
+  },
+  "name": "reve-reconstruction",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "handoff": ".venv/bin/python pipeline/handoff.py",
+    "plan": "npm run geometry-first -- --rounds 0",
+    "geometry-first": ".venv/bin/python pipeline/cli.py geometry-first",
+    "enhance:objects": ".venv/bin/python pipeline/object_quality.py",
+    "review:assignments": ".venv/bin/python pipeline/shell_assignments.py",
+    "review:assembled": ".venv/bin/python pipeline/assembled_review.py",
+    "review:objects": ".venv/bin/python pipeline/object_review.py",
+    "review:shell": ".venv/bin/python pipeline/shell_trial.py",
+    "reconcile:shell": ".venv/bin/python pipeline/shell_reconcile.py",
+    "test:geometry-first": ".venv/bin/python -m unittest discover -s pipeline && node pipeline/geometry_browser.mjs",
+    "studio": ".venv/bin/python -m http.server --directory dist --bind 127.0.0.1 8087",
+    "build": ".venv/bin/python pipeline/cli.py build",
+    "test": ".venv/bin/python -m unittest discover -s pipeline && node pipeline/browser.mjs",
+    "materials": ".venv/bin/python pipeline/surface_study.py",
+    "realism": ".venv/bin/python pipeline/realism.py",
+    "test:realism": ".venv/bin/python -m unittest discover -s pipeline -p 'test_realism*.py' && .venv/bin/python pipeline/check_references.py && node pipeline/walk_browser.mjs",
+    "photo:match": ".venv/bin/python pipeline/photo_match.py"
+  }
+}

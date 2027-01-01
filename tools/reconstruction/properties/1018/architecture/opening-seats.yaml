@@ -1,0 +1,14 @@
+# Frames that replace an entire surveyed wall section. Preserve the frame
+# construction and thickness. Different sections can use opposite local axes.
+1:
+  terrace.farSlider: shell.terraceFar
+  terrace.midSlider: shell.terraceMiddle
+  terrace.nearSlider: shell.terraceNear
+4:
+  office.window: shell.officeBack
+7:
+  entry.grille: shell.grille
+13:
+  bedroom.window: shell.bedroomWindowInfill
+14:
+  bathC.window: shell.bathCRear

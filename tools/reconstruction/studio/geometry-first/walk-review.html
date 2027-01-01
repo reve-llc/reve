@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Villa Jambo · Camera comparison</title>
+  <link rel="icon" href="data:," />
+  <style>
+    @font-face {
+      font-family: Hanken;
+      src: url(hanken-grotesk-latin.woff2);
+    }
+    @font-face {
+      font-family: Marcellus;
+      src: url(marcellus-400-latin.woff2);
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0 auto;
+      padding: 2rem 3vw;
+      color: #213b30;
+      background: #faf9f4;
+      font:
+        16px/1.4 Hanken,
+        sans-serif;
+      max-width: 1700px;
+    }
+    header,
+    nav,
+    footer {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header,
+    footer {
+      justify-content: space-between;
+    }
+    h1 {
+      font:
+        clamp(26px, 3vw, 44px) Marcellus,
+        serif;
+      margin: 0;
+    }
+    a {
+      color: inherit;
+      text-underline-offset: 4px;
+    }
+    #walk,
+    select {
+      background: #234938;
+      color: white;
+      padding: 11px 17px;
+      border-radius: 7px;
+      text-decoration: none;
+      border: 0;
+      font: inherit;
+    }
+    nav {
+      margin: 1rem 0;
+      gap: 5px;
+    }
+    button {
+      font: inherit;
+      cursor: pointer;
+      background: transparent;
+      border: 1px solid #c3ccc3;
+      color: inherit;
+      border-radius: 6px;
+      padding: 9px 12px;
+    }
+    button[aria-pressed="true"] {
+      background: #dce8df;
+      border-color: #507562;
+      font-weight: 600;
+    }
+    select {
+      margin-left: auto;
+      cursor: pointer;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1vw;
+    }
+    figure {
+      margin: 0;
+      min-width: 0;
+    }
+    img {
+      width: 100%;
+      background: #ecece4;
+      height: min(56vh, 43vw);
+      object-fit: contain;
+      display: block;
+      border-radius: 6px;
+    }
+    figcaption {
+      margin: 0.5rem 0;
+      font-weight: 600;
+    }
+    p {
+      margin: 10px 0;
+      color: #52635a;
+    }
+    #score {
+      font-variant-numeric: tabular-nums;
+    }
+    @media (max-width: 760px) {
+      body {
+        padding: 14px;
+      }
+      main {
+        grid-template-columns: 1fr;
+      }
+      img {
+        height: 32svh;
+      }
+      button {
+        padding: 6px 8px;
+      }
+      select {
+        margin: 4px 0;
+      }
+      nav {
+        margin: 0.5rem 0;
+      }
+      figcaption {
+        margin: 4px 0;
+      }
+      #walk {
+        padding: 8px 12px;
+      }
+    }
+  </style>
+  <header>
+    <h1>Villa Jambo</h1>
+    <a id="materials" hidden>Inspect materials ↗</a>
+    <a id="walk" href="walk.html">Walk from here ↗</a>
+  </header>
+  <nav aria-label="Listing photo">
+    <select aria-label="Rendering">
+      <option value="after">Detailed walkthrough</option>
+      <option value="before">Basic walkthrough</option>
+    </select>
+  </nav>
+  <main>
+    <figure>
+      <img id="photo" alt="Listing photograph" />
+      <figcaption id="caption"></figcaption>
+    </figure>
+    <figure>
+      <img id="render" alt="3D reconstruction" />
+      <figcaption id="mode"></figcaption>
+    </figure>
+  </main>
+  <footer>
+    <span id="score" aria-live="polite"></span
+    ><a id="plan" href="plan.html">View camera on 2D plan ↗</a>
+  </footer>
+  <p id="note"></p>
+  <p>
+    Working model based on 14 photographs. Dimensions and hidden connections are
+    estimates. Only the main bedroom appears in the listing.
+  </p>
+  <script type="module">
+    const el = (id) => document.getElementById(id);
+    const [plan, quality] = await Promise.all(
+      ["layout.json", "quality.json"].map((file) =>
+        fetch(file).then((r) => r.json()),
+      ),
+    );
+    const select = document.querySelector("select");
+    if (quality.materials) {
+      el("materials").hidden = false;
+      select.add(new Option("Before material study", "previous"));
+    }
+    if (quality.cycles)
+      select.add(
+        new Option(
+          quality.materials ? "Earlier path-traced still" : "Path-traced still",
+          "cycles",
+        ),
+      );
+    let current =
+      Number(new URLSearchParams(location.search).get("photo")) || 10;
+    const buttons = [];
+    for (let i = 1; i <= 14; i++) {
+      const button = document.createElement("button");
+      button.textContent = String(i).padStart(2, "0");
+      button.title = plan.cameras[i].room;
+      button.onclick = () => {
+        current = i;
+        show();
+      };
+      select.before(button);
+      buttons.push(button);
+    }
+    function show() {
+      if (!Number.isInteger(current) || current < 1 || current > 14)
+        current = 10;
+      const mode = select.value;
+      const item =
+        mode === "cycles"
+          ? quality.cycles
+          : quality.results[
+              mode === "before"
+                ? "base"
+                : mode === "previous"
+                  ? "previous"
+                  : quality.selected
+            ];
+      const metrics = item.views[current];
+      const code = String(current).padStart(2, "0");
+      buttons.forEach((b, i) =>
+        b.setAttribute("aria-pressed", i === current - 1),
+      );
+      el("materials").href = "items.html?photo=" + current;
+      el("walk").href = "walk.html?photo=" + current;
+      el("plan").href = "plan.html?photo=" + current;
+      el("photo").src = "1018-" + code + ".webp";
+      el("render").src = mode + "/" + current + ".png";
+      el("caption").textContent =
+        code + " · " + plan.cameras[current].room + " · Listing photo";
+      el("mode").textContent = select.selectedOptions[0].text;
+      el("score").textContent =
+        "Color error " +
+        (metrics.color * 255).toFixed(1) +
+        " / 255   ·   Edge agreement " +
+        (metrics.edge * 100).toFixed(1) +
+        "%   ·   SSIM " +
+        metrics.ssim.toFixed(3);
+      el("note").textContent =
+        (mode === "cycles"
+          ? "Blender rendered this still from the walkable mesh. Lighting and surface shading differ from the live view. "
+          : "Captured in the live 3D viewer at the estimated listing camera. ") +
+        "Lower color error and higher edge agreement and structural similarity (SSIM) indicate a closer match.";
+      history.replaceState(null, "", "?photo=" + current);
+    }
+    select.onchange = show;
+    show();
+  </script>
+</html>

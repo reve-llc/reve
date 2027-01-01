@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>Villa Jambo · Camera &amp; floor plan</title>
+  <link rel="stylesheet" href="plan.css" />
+  <header>
+    <div>
+      <small>Las Terrenas · Estimated floor plan</small>
+      <h1>Villa Jambo</h1>
+    </div>
+    <a id="tour" hidden>Explore in 3D ↗</a>
+  </header>
+  <main>
+    <section aria-label="Site plan">
+      <div class="bar">
+        <button id="zoom" aria-pressed="false">Focus on photo</button>
+        <label><input id="all" type="checkbox" /> All cameras</label>
+        <label><input id="sizes" type="checkbox" /> Dimensions</label>
+      </div>
+      <svg
+        id="map"
+        role="group"
+        aria-label="Estimated layout in metres. Select a footprint to inspect it."
+      ></svg>
+      <div class="legend">
+        <span>In photo</span><span>Selected</span><span>Inferred space</span>
+      </div>
+    </section>
+    <aside>
+      <small>Listing photo · <span id="count"></span></small>
+      <div class="chooser">
+        <button id="prev" aria-label="Previous photo">‹</button>
+        <select id="photo" aria-label="Listing photo"></select>
+        <button id="next" aria-label="Next photo">›</button>
+      </div>
+      <a id="original" target="_blank" rel="noopener">
+        <img id="image" alt="" />
+        <svg
+          viewBox="0 0 400 300"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <polygon id="outline" />
+        </svg>
+      </a>
+      <div id="camera"></div>
+      <p id="note" aria-live="polite"></p>
+      <label for="item"><small>Object footprint</small></label>
+      <select id="item"></select>
+      <div id="measure"></div>
+      <div id="refs"></div>
+      <details id="correction" hidden>
+        <summary>Camera match needs review</summary>
+        <p id="reason"></p>
+        <a id="compare">Compare with photo ↗</a>
+      </details>
+      <details>
+        <summary>Placement measurements</summary>
+        <div id="placement"></div>
+      </details>
+      <p class="fine">
+        All dimensions, camera locations and room connections are estimates.
+        Shaded tan areas are inferred. Only the main bedroom appears in the
+        photos.
+      </p>
+    </aside>
+  </main>
+  <script type="module" src="plan.js"></script>
+</html>

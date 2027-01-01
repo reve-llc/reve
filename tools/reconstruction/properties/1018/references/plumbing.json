@@ -1,0 +1,430 @@
+[
+  {
+    "id": "wall-hung-wc",
+    "keys": [
+      "suite.toilet",
+      "bathB.toilet",
+      "bathC.toilet"
+    ],
+    "status": "approximate",
+    "query": "Swiss Madison wall hung toilet round white soft close ceramic",
+    "product": "St. Tropez Wall-Hung Toilet Bowl Only",
+    "url": "https://swissmadison.com/products/st-tropez-wall-hung-toilet-bowl-1",
+    "manufacturer": "Swiss Madison",
+    "model": "SM-WT449",
+    "variant": "Glossy white",
+    "dimensions": "19.5 × 14.5 × 15 in (depth, width, height), 7.5 in mounting centres",
+    "materials": "Glazed ceramic, slim soft-close seat",
+    "rationale": "The rounded underside and full rear contact in the side photo match 11 and 14 better than the squared foot of Ivy II. The 486 mm depth in 11 is close to the 495 mm drawing.",
+    "differences": "The bowls in 02 and 14 project further. Retain all three surveyed envelopes. Concealed rear ports and lid hinge details are estimates.",
+    "confidence": "medium",
+    "geometry": {
+      "mountSpacing": 0.1905,
+      "outletDiameter": 0.1016,
+      "inletDiameter": 0.0635,
+      "lidFraction": 0.034
+    },
+    "surface": {
+      "lidFinish": "plastic",
+      "bowlFinish": "ceramic"
+    },
+    "images": [
+      {
+        "url": "https://cdn.shopify.com/s/files/1/1585/4485/files/3dc45c887b04b57c2e66865e8c970b670f5272b1.jpg?v=1796527855",
+        "view": "Installed three-quarter",
+        "sha256": "24749d3bd8c87600ad45185bb5ae7febf1189c5446b444fe59d9b5bf1d7cf893",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://cdn.shopify.com/s/files/1/1585/4485/files/fc0607a459e3ab0e3f5efcbff24fda7254ae5a54.jpg?v=1796527854",
+        "view": "Open seat and hinges",
+        "sha256": "c055b3bdf967a5d65de371eaac412a68ea08de609d5c0454a569e0a9d9acc685",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://cdn.shopify.com/s/files/1/1585/4485/files/a663c7042a99fe00157340d4306eb60816dd608a.jpg?v=1796527855",
+        "view": "Side profile",
+        "sha256": "4c867dd18178de757ca6734b26c5d024023f97c142bc102f9047002cee0ab0f4",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://cdn.shopify.com/s/files/1/1585/4485/files/51bb3bb0fa05b7309f653b4e7d965f0654ec5b74.jpg?v=1776569098",
+        "view": "Seat mechanism",
+        "sha256": "6bc63ad9aea1794fd8224ea10c01c8f77a6217ad201060eb5054e31246fc092c",
+        "retrieved": "2027-01-01"
+      }
+    ],
+    "specification": "https://images.thdstatic.com/catalog/pdfImages/df/df2b9199-0e45-4d8b-90c1-2627209878b6.pdf"
+  },
+  {
+    "id": "square-rain-head",
+    "keys": [
+      "suite.shower.head",
+      "p06.rainHead"
+    ],
+    "status": "approximate",
+    "query": "12 square shower head thin stainless steel brass ball joint",
+    "product": "12 inch Square Thin High Pressure Rainfall Shower Head",
+    "url": "https://westbrass.com/product/12-square-thin-high-pressure-rainfall-shower-head/",
+    "manufacturer": "Westbrass",
+    "model": "SH712-MB",
+    "variant": "Matte black gallery, chrome sibling SH712-PC",
+    "dimensions": "12 in square, 2 mm plate",
+    "materials": "304 stainless steel, silicone jets, brass swivel",
+    "rationale": "The narrow edge and regular wide-spaced rows in photos 02 and 06 favour this ten-by-ten pattern over the 169-jet ALFI RAIN12S.",
+    "differences": "Use only the construction of the black variant. Both heads are reflective and slightly larger than 305 mm. The arm and swivel share the available height.",
+    "confidence": "medium",
+    "geometry": {
+      "rows": 10,
+      "thickness": 0.002,
+      "jetHeight": 0.005,
+      "jetRadius": 0.003
+    },
+    "surface": {
+      "jetFinish": "plastic",
+      "plateFinish": "steel"
+    },
+    "images": [
+      {
+        "url": "https://westbrass.com/wp-content/uploads/2024/10/311VTHOzluL._AC_SL1000_.jpg",
+        "view": "Plate edge and swivel",
+        "sha256": "e72c22c880832309cc0cbdc622e36bf97350a7d42124b48be2e8db49830c8ed9",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://westbrass.com/wp-content/uploads/2024/10/31AnRQG1kxL._AC_SL1000_.jpg",
+        "view": "Top",
+        "sha256": "52f6219edd6a10a67394cea4c2fc9595011e505771ca0d70885f6c079514a381",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://westbrass.com/wp-content/uploads/2024/10/41AtxOT7JnL._AC_SL1000_-1.jpg",
+        "view": "Spray face",
+        "sha256": "0788e5fdc33501cce9973fad2e0bd946742cc20dae91cc9b8413f69eaefe02cc",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://westbrass.com/wp-content/uploads/2024/10/41WihOy3NoL._AC_SL1000_.jpg",
+        "view": "Nozzle detail",
+        "sha256": "9e7320520f36c284103440e8c48a10fa0a9050a7afa868adaf51abfda4ce011e",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "straight-vessel",
+    "keys": [
+      "suite.basinNear",
+      "suite.basinFar"
+    ],
+    "status": "approximate",
+    "query": "Kraus KCV 205 round vessel ceramic sink",
+    "product": "Viva 15 3/4 inch Round Vessel Sink",
+    "url": "https://www.kraususa.com/kraus-kcv-205gwh-round-vessel-15-34-ceramic-bathroom-sink-in-white.html",
+    "manufacturer": "Kraus",
+    "model": "KCV-205GWH",
+    "variant": "White",
+    "dimensions": "15 3/4 in diameter × 5 3/8 in high, 1 3/4 in drain",
+    "materials": "Glazed ceramic",
+    "rationale": "Photo 03 shows a straight wall and low radius at the foot. The depth agrees within 3 mm and the sides are steeper than Elavo KCV-141.",
+    "differences": "Survey is wider and taller. The photograph does not establish horizontal ribs. Preserve the smooth outer wall.",
+    "confidence": "medium",
+    "geometry": {
+      "rim": 0.005,
+      "drainDiameter": 0.04445,
+      "wallAtHalf": 0.855
+    },
+    "surface": {
+      "bowlFinish": "ceramic"
+    },
+    "images": [
+      {
+        "url": "https://www.kraususa.com/media/catalog/product/k/c/kcv-205gwh-main-image_8edquoh5wrnvq8cp.jpg",
+        "view": "Rim and base",
+        "sha256": "f81af6c62f6a6fb59575d5ee1287b3521aa063f142cfb9228375d9d2d05ee6ad",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.kraususa.com/media/catalog/product/k/c/kcv-205gwh-alt-image-2_vlij9ze5qyjvprqu.jpg",
+        "view": "Installed drain",
+        "sha256": "e98065a8541fbdcb20edade84a9b251ed1e3738a4d52f062dfdf3e58eea8c927",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.kraususa.com/media/catalog/product/k/c/kcv-205gwh-alt-image-3_fibpqbwou3guxqsk.jpg",
+        "view": "Side",
+        "sha256": "17daef196e8f9b4207e3ad5d038fe7b68a3ae584698cd1d60235303a0a1fb9cf",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.kraususa.com/media/catalog/product/k/c/kcv-205gwh-alt-image-7_5cdhczxfj2dgrjau.jpg",
+        "view": "Edge and drain detail",
+        "sha256": "b40b25cd6c7ffe7380fbbf69d572f713ca8cb9c5940339bfe4cfe833558f2d29",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "oval-vessel",
+    "keys": [
+      "bathB.basin"
+    ],
+    "status": "approximate",
+    "query": "Swiss Madison oval vessel sink ceramic white 25.5 Daxton",
+    "product": "Daxton 25.5 inch Specialty Vessel Sink",
+    "url": "https://swissmadison.com/products/daxton-vessel-sink",
+    "manufacturer": "Swiss Madison",
+    "model": "SM-VS279",
+    "variant": "Glossy white",
+    "dimensions": "25 9/16 × 15 9/16 × 5 1/2 in",
+    "materials": "Glazed ceramic",
+    "rationale": "Shallow flared vessel and a separate tap in 11. Its 395 mm depth and 140 mm height are close. Ivy SM-VS211 has an integrated faucet ledge.",
+    "differences": "The survey is 86 mm wider and appears more symmetric. Keep the photographed raised foot.",
+    "confidence": "medium",
+    "geometry": {
+      "rim": 0.005,
+      "drainDiameter": 0.04445,
+      "wallAtHalf": 0.72
+    },
+    "surface": {
+      "bowlFinish": "ceramic"
+    },
+    "images": [
+      {
+        "url": "https://cdn.shopify.com/s/files/1/1585/4485/files/rzfof9rnjs7dky895n8z.jpg?v=1776569173",
+        "view": "Front",
+        "sha256": "3a8331516c40a114e7ee86b2457a9fc6104e7f6bf4e09d7249be579c6c5fc16f",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://cdn.shopify.com/s/files/1/1585/4485/files/405f95e08e6f3acb589ca5bf11085de41a255f2c.jpg?v=1796527926",
+        "view": "Drain interior",
+        "sha256": "efe419f590c225a2bd9de8a626364fb6ae9329c5930a751371675805359bfe38",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://cdn.shopify.com/s/files/1/1585/4485/files/e6be62ebe006286805c95407700b5a90018f7fc3.jpg?v=1796527927",
+        "view": "Oblique",
+        "sha256": "b220d4697af77ac50c51cbe5a2554b275456fbcec130d1f0af914b07a17d4a07",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://cdn.shopify.com/s/files/1/1585/4485/files/0d187a8489c5b1a2956d92e70fca586be12795c1.jpg?v=1796527926",
+        "view": "Top",
+        "sha256": "ca9f08031c1e4e3da6cb82a95b43a342ad68018613ae81e1f1d730675a8f5994",
+        "retrieved": "2027-01-01"
+      }
+    ],
+    "specification": "https://s1.img-b.com/build.com/mediabase/specifications/swiss_madison/1831552/swiss-madison-sm-vs279-specification-sheet.pdf"
+  },
+  {
+    "id": "rolled-vessel",
+    "keys": [
+      "bathC.basinNear",
+      "bathC.basinFar"
+    ],
+    "status": "approximate",
+    "query": "Kraus round ceramic white vessel 16 inches sink",
+    "product": "Elavo 16 inch Round Vessel Sink",
+    "url": "https://www.kraususa.com/kraus-kcv-141-round-vessel-16-ceramic-bathroom-sink-in-white.html",
+    "manufacturer": "Kraus",
+    "model": "KCV-141",
+    "variant": "White",
+    "dimensions": "16 in diameter × 6 1/4 in, 1 3/4 in drain",
+    "materials": "High-gloss glazed ceramic",
+    "rationale": "Smooth bowl and domed polished pop-up closer to photo 06 than the ribbed interior of Viva KCV-204. Use it only for the waste and glazed interior.",
+    "differences": "The photographed body is wider, lower and rolls inward. Its lip and outer contour follow photos 06 and 14.",
+    "confidence": "low",
+    "geometry": {
+      "drainDiameter": 0.04445,
+      "capDiameter": 0.061
+    },
+    "surface": {
+      "bowlFinish": "ceramic",
+      "drainFinish": "steel"
+    },
+    "images": [
+      {
+        "url": "https://www.kraususa.com/media/catalog/product/k/c/kcv-141-main-image_cu2shslfbo5sdcwr.jpg",
+        "view": "Recessed waste",
+        "sha256": "f27d5a00760c7ebf563e621c5a341429e5c6b08dd5bed4909cbd0e41e8a263cc",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.kraususa.com/media/catalog/product/k/c/kcv-141-alt-image-3_6pr6hylgdzzsaaak.jpg",
+        "view": "Fitted pop-up detail",
+        "sha256": "ce2786fce402ac59a6df5f8d45a6a99815920618a3c779196d2717df11e71be5",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.kraususa.com/media/catalog/product/k/c/kcv-141-alt-image-4_9qr04dyfs2frnquc.jpg",
+        "view": "Side profile",
+        "sha256": "62aa4342ba6969706f515a372330067eb7c541ba858e786d97dffcec37c1001b",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.kraususa.com/media/catalog/product/k/c/kcv-141-alt-image-10_bk6uws7mpzokjni1.jpg",
+        "view": "Top",
+        "sha256": "58ce5d94808e1945c6ce448793b6e7af29c1c133fb7e8953aa47ac0429ae9709",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "cylinder-mixer",
+    "keys": [
+      "suite.tapNear",
+      "suite.tapFar"
+    ],
+    "status": "approximate",
+    "query": "Swiss Madison chrome tall vessel faucet high arc 12 inch single handle",
+    "product": "Ivy High Arc Single-Handle Bathroom Faucet",
+    "url": "https://swissmadison.com/products/ivy-12-5-single-handle-bathroom-faucet-in-chrome",
+    "manufacturer": "Swiss Madison",
+    "model": "SM-BF61C",
+    "variant": "Chrome",
+    "dimensions": "12 3/4 in high, 5 11/16 in reach, 8 7/8 in outlet height",
+    "materials": "Chrome finish on brass",
+    "rationale": "The crop in 03 resolves a horizontal spout with a short angled tip and a slim top lever. The tall Ivy has the right construction unlike a continuous gooseneck.",
+    "differences": "The survey is taller with a longer spout. The handle angle is uncertain.",
+    "confidence": "medium",
+    "geometry": {
+      "outletFraction": 0.696,
+      "leverLength": 0.074,
+      "spoutRadius": 0.011
+    },
+    "surface": {
+      "bodyFinish": "steel"
+    },
+    "images": [
+      {
+        "url": "https://cdn.shopify.com/s/files/1/1585/4485/files/lupozzlnrxcjft7x13lt.jpg?v=1776569257",
+        "view": "Above",
+        "sha256": "8ebac475dc699b76466f418a76f6ab52c651824bb9ce59d12d0cae2695675a30",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://cdn.shopify.com/s/files/1/1585/4485/files/2011b04f1eeeaeec556bc129da45cf1577bd87d1.jpg?v=1796528012",
+        "view": "Side",
+        "sha256": "595170f419022bb065dc45cfb74bfab18b150a121a312f4bc3c116ebb4b715c1",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://cdn.shopify.com/s/files/1/1585/4485/files/53b55bdf0c1d57656644b65ea2ad905a1aa99020.jpg?v=1776569257",
+        "view": "Lever detail",
+        "sha256": "64f60176c1e8b293503ccde03d35112d8c033d5ee8525f4fdb101561fe2113ff",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://cdn.shopify.com/s/files/1/1585/4485/files/d8e1b0720d498c86ae33b221b36a67e6785946f3.jpg?v=1776569257",
+        "view": "Aerator and fittings",
+        "sha256": "f9eb72aa426c55b7ab32bb1c36a2532d6b880a4f88a1be3764e0f23d78ff00a1",
+        "retrieved": "2027-01-01"
+      }
+    ],
+    "specification": "https://images.thdstatic.com/catalog/pdfImages/ab/aba27cba-556e-52e9-a44a-0e998b6a0aa4.pdf"
+  },
+  {
+    "id": "square-mixer",
+    "keys": [
+      "bathB.tap"
+    ],
+    "status": "approximate",
+    "query": "Swiss Madison single handle bathroom faucet chrome Monaco",
+    "product": "Monaco Single-Handle Bathroom Faucet",
+    "url": "https://swissmadison.com/products/monaco-single-hole-single-handle-bathroom-faucet-in-brushed-nickel-1",
+    "manufacturer": "Swiss Madison",
+    "model": "SM-BF20C",
+    "variant": "Chrome, low arc",
+    "dimensions": "2 × 6.5 × 5.5 in (width, depth, height)",
+    "materials": "Solid brass, chrome finish",
+    "rationale": "The broad lever and square section in 11 match Monaco better than the round Ivy. Its 165 mm depth is close to the 170 mm survey.",
+    "differences": "The vessel model in 11 is much taller. Use only the lever, pivot and recessed aerator.",
+    "confidence": "low",
+    "geometry": {
+      "leverThickness": 0.005,
+      "pivotRadius": 0.015
+    },
+    "surface": {
+      "bodyFinish": "steel"
+    },
+    "images": [
+      {
+        "url": "https://cdn.shopify.com/s/files/1/1585/4485/files/e55bf4d3c7030ef582e8aca4d72eaff98e77d672.jpg?v=1796527798",
+        "view": "Oblique",
+        "sha256": "0271ae46562d8b0c61770b171553bdb8012cb93013856bbcf1a9912d23e27a22",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://cdn.shopify.com/s/files/1/1585/4485/files/5b585f98c8c9d3104014188f5d1d3bd99c68b8dd.jpg?v=1796527798",
+        "view": "Lever and cartridge detail",
+        "sha256": "313786ad143a439b80d1e53d4212845b8a3305f9364e414423c5e6c7140d9c47",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://cdn.shopify.com/s/files/1/1585/4485/files/80d7cc2d2dcc6d6b8dd1faf5cf16f24b128a7265.jpg?v=1776569034",
+        "view": "Top",
+        "sha256": "e3eddbeba91495332fa8a05342c9e67c75085b6a9b25bf5346df25492a467752",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://cdn.shopify.com/s/files/1/1585/4485/files/3e23aa149b507b77415ac240f82fc35ec5a6798a.jpg?v=1776569034",
+        "view": "Recessed aerator",
+        "sha256": "66adce36f51ff7fdcc1fda5d0b7e33315a9cfcbbd308d725d6c1aa1727be9713",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "gooseneck-mixer",
+    "keys": [
+      "bathC.tapNear",
+      "bathC.tapFar"
+    ],
+    "status": "approximate",
+    "query": "Kraus single handle bar faucet high arc chrome KPF 2822",
+    "product": "Oletto Single Handle Bar Faucet",
+    "url": "https://www.kraususa.com/single-handle-kitchen-bar-faucet-in-chrome.html",
+    "manufacturer": "Kraus",
+    "model": "KPF-2822CH",
+    "variant": "Chrome",
+    "dimensions": "12 in height, 8 in spout height, 6 1/2 in reach",
+    "materials": "Brass body with chrome finish and silicone aerator",
+    "rationale": "Photos 06 and 14 show a continuous narrow arch and a thicker base, distinct from the straight Ivy. Use the underside aerator and rotary joint details only.",
+    "differences": "The surveyed white bathroom mixers are taller than the chrome bar product. Retain the observed white coating.",
+    "confidence": "low",
+    "geometry": {
+      "aeratorFraction": 0.8,
+      "collarHeight": 0.003
+    },
+    "surface": {
+      "aeratorFinish": "plastic"
+    },
+    "images": [
+      {
+        "url": "https://www.kraususa.com/media/catalog/product/k/p/kpf-2822ch_12.jpg",
+        "view": "Side lever",
+        "sha256": "1cdb28a8223ceb8d80e760a27d16e88f7e64cf459f6596d50dae127e04a04b45",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.kraususa.com/media/catalog/product/k/p/kpf-2822ch_2.jpg",
+        "view": "Base and collar",
+        "sha256": "55602753e300dbc513028b78c48ffbfd6740c6438d8a6595f9937e8a4601bfd2",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.kraususa.com/media/catalog/product/k/p/kpf-2822ch_5.jpg",
+        "view": "Spout dimensions",
+        "sha256": "39df5c7f45b7ef38b5432a8ff1124776903f855ef5bd4a30161be11118d10a59",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.kraususa.com/media/catalog/product/k/p/kpf-2822ch_7.jpg",
+        "view": "Aerator detail",
+        "sha256": "b36eb280bc048c3a9a90eb826a7a1a283274a66c0c2a7fe3fa3e39a04aff6cf8",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  }
+]

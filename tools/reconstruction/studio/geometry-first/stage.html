@@ -1,0 +1,1771 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Villa Jambo · Stage review</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="comparison.css" />
+    <style>
+      #film {
+        display: grid;
+        grid-template-columns: repeat(14, minmax(0, 1fr));
+      }
+      #film button {
+        min-width: 0;
+      }
+      @media (max-width: 945px) {
+        #film {
+          grid-template-columns: repeat(7, minmax(0, 1fr));
+          gap: 5px;
+        }
+      }
+      @media (max-width: 360px) {
+        #film {
+          grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+        }
+      }
+      #calibration,
+      #roofPanel {
+        margin: 0 0 16px;
+        font-size: 14px;
+      }
+      #calibration summary,
+      #roofPanel summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      #calibration select,
+      #roofPanel select {
+        max-width: 100%;
+        margin: 10px 0;
+      }
+      #cameraNote {
+        margin-bottom: 8px;
+      }
+      #matches,
+      #roofCrops {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+        gap: 12px;
+      }
+      .detail {
+        position: relative;
+        overflow: hidden;
+        border-radius: 8px;
+        margin-bottom: 4px;
+        aspect-ratio: 2;
+        background-repeat: no-repeat;
+        background-color: #e8e5dd;
+      }
+      .detail span {
+        position: absolute;
+        color: white;
+        background: #203330;
+        padding: 4px 7px;
+        border-radius: 0 0 6px;
+      }
+      .detail i {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        aspect-ratio: 1;
+        border: 2px solid #20282c;
+        box-shadow: 0 0 0 1px white;
+      }
+      .detail .source {
+        width: 5%;
+        border-color: #172827;
+      }
+      .detail .current,
+      .detail .trial {
+        border-radius: 50%;
+        width: 9px;
+        background: #cb4500;
+        border: 0;
+      }
+      .detail .trial {
+        background: #007472;
+      }
+      #roofSpot {
+        margin: 6px 0;
+      }
+      #roofInfo {
+        line-height: 1.5;
+        margin-bottom: 10px;
+      }
+      #roofCrops .detail i {
+        width: 16px;
+        border-radius: 50%;
+        border-color: #b84804;
+      }
+      #phase {
+        background: #eceade;
+        border-radius: 8px;
+        padding: 10px 14px;
+      }
+      #guideBar {
+        margin: 0 0 10px;
+        padding-top: 10px;
+        border-top: 1px solid var(--line);
+      }
+      #guideBar[hidden],
+      #notes[hidden] {
+        display: none;
+      }
+      #guideBar label {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      #guideBar output {
+        min-width: 4ch;
+      }
+      #guideBar .tools,
+      #guideBar select {
+        min-width: 0;
+        max-width: 100%;
+      }
+      #guideBar select {
+        font-size: 14px;
+        padding: 7px 9px;
+      }
+      #blend {
+        max-width: 32vw;
+      }
+      #overlay {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #traceNote {
+        font-size: 14px;
+      }
+      #notes {
+        border-bottom: 1px solid var(--line);
+        padding: 5px 0 12px;
+      }
+      #stats {
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 12px;
+      }
+      #agent {
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+      #review {
+        max-width: 100%;
+        flex: 1 1 260px;
+      }
+      #connection {
+        margin: 8px 0;
+        font-size: 14px;
+        overflow-wrap: anywhere;
+      }
+      #connection button {
+        border: 0;
+        background: transparent;
+        padding: 4px 2px;
+        color: #005b56;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        white-space: normal;
+      }
+      #connection[data-detached="true"] {
+        color: #992b12;
+        font-weight: 600;
+      }
+      #piece {
+        max-width: 100%;
+      }
+      figure {
+        cursor: default;
+      }
+      svg polygon {
+        stroke-width: 1.1;
+        fill-opacity: 0.23;
+        stroke-linejoin: round;
+      }
+      #coverage {
+        font-size: 14px;
+      }
+      #coverage[data-gaps="true"] {
+        color: #992b12;
+        font-weight: 600;
+      }
+      #issues {
+        margin: 0 0 16px;
+        padding: 10px 14px;
+        background: #f5ede1;
+        border-left: 3px solid #ad6829;
+        font-size: 14px;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+      }
+      #issues summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      #issues article {
+        padding-top: 10px;
+      }
+      #issues p {
+        margin: 6px 0;
+      }
+      #issues button {
+        margin: 2px 6px 2px 0;
+        max-width: 100%;
+        white-space: normal;
+      }
+      #counts {
+        color: #884720;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <small>Inspection studio &nbsp; / &nbsp; 1018</small>
+        <h1>Villa Jambo</h1>
+      </div>
+      <span id="phase"></span>
+    </header>
+    <main>
+      <nav id="film" aria-label="Photos"></nav>
+      <div class="bar">
+        <h2 id="heading">Loading…</h2>
+        <div class="tools">
+          <span id="coverage"></span>
+          <label id="wallTool"
+            ><input id="walls" type="checkbox" /> Show wall infill</label
+          >
+          <span id="counts"></span
+          ><label><input id="highlight" type="checkbox" /> Show piece</label>
+        </div>
+      </div>
+      <details id="issues" hidden>
+        <summary></summary>
+        <div></div>
+      </details>
+      <details id="calibration" hidden>
+        <summary></summary>
+        <select id="landmark" aria-label="Cross-camera landmark"></select>
+        <div id="cameraNote"></div>
+        <div id="matches"></div>
+        <p id="returnReason"></p>
+      </details>
+      <details id="roofPanel" hidden>
+        <summary>Roof height differences</summary>
+        <select id="roofPair" aria-label="Roof and second view"></select>
+        <div id="roofInfo"></div>
+        <label id="roofChoice"
+          ><input type="checkbox" id="roofPeak" /> Show largest exposed
+          difference</label
+        >
+        <div id="roofSpot"></div>
+        <div id="roofCrops"></div>
+      </details>
+      <div id="guideBar" class="bar" hidden>
+        <div class="tools">
+          <label id="oldTool" hidden
+            ><input type="checkbox" id="oldView" />Compare with previous
+            model</label
+          >
+          <select id="trace" aria-label="Measured edge"></select>
+          <label><input id="zoom" type="checkbox" />Zoom to measurement</label>
+        </div>
+        <label
+          >Photo overlay
+          <input id="blend" type="range" min="0" max="100" value="0" /><output
+            for="blend"
+            id="opacity"
+            >0%</output
+          ></label
+        >
+      </div>
+      <div id="estimate" hidden>
+        <label
+          ><input type="checkbox" id="sharedDepth" /> Show provisional
+          landing</label
+        >
+        <span id="depthNote"></span>
+      </div>
+      <p id="traceNote" aria-live="polite"></p>
+      <section id="panes">
+        <figure>
+          <img alt="Source photograph" /><svg
+            viewBox="0 0 400 300"
+            preserveAspectRatio="none"
+          ></svg>
+          <figcaption>Original</figcaption>
+        </figure>
+        <figure>
+          <img alt="Stage render" /><img id="overlay" alt="" /><svg
+            viewBox="0 0 400 300"
+            preserveAspectRatio="none"
+          ></svg>
+          <figcaption id="caption"></figcaption>
+        </figure>
+      </section>
+      <details id="notes" hidden>
+        <summary>Survey evidence and uncertainties</summary>
+        <div></div>
+      </details>
+      <div class="bar" id="stats">
+        <select id="piece" aria-label="Piece agent"></select
+        ><button id="next">Next issue →</button>
+      </div>
+      <div id="review">
+        <small>Assigned agent</small>
+        <div id="agent"></div>
+        <div id="connection" hidden></div>
+        <p id="evidence"></p>
+        <p id="history"></p>
+        <p id="shape"></p>
+      </div>
+    </main>
+    <script type="module">
+      const $ = (s) => document.querySelector(s);
+      const data = await (await fetch("stages.json")).json();
+      const names = {
+        shell: "1 / Structural shell",
+        openings: "2 / Openings and stairs",
+        furniture: "3 / Large furniture",
+        details: "4 / Small objects and fittings",
+      };
+      const stage = data[4].phase;
+      $("#phase").textContent =
+        names[stage] +
+        (Object.values(data).some((v) => v.blocked && !v.deferred?.[stage])
+          ? " · Review required"
+          : Object.values(data).some((v) => v.deferred)
+            ? " · Provisional"
+            : " · Verified");
+      $("#caption").textContent = names[stage];
+      $("#wallTool").hidden = stage !== "shell";
+      let infill, jobs, guides, size, cameraHold, localOnly, rafterEnds, miters;
+      function measurements(v) {
+        const s = v.survey;
+        $("#guideBar").hidden = $("#notes").hidden = !s;
+        if (!s) return;
+        size = s.size;
+        guides = [];
+        const cameraErrors = v.coverage.cameraErrors ?? {};
+        const failing = new Set([
+          ...v.coverage.profileErrors.map((e) => e.label),
+          ...Object.keys(cameraErrors),
+        ]);
+        function add(
+          name,
+          lines,
+          note,
+          failed = failing.has(name),
+          rendered = lines,
+        ) {
+          guides.push({ name, lines, note, failed, rendered });
+        }
+        for (const [label, fixed, lo, hi, first, second, mode] of s.beamJoins ??
+          []) {
+          const at = v.coverage.beamJoins?.find(
+            ([name]) => name === label,
+          )?.[6];
+          const seat = mode === "inferred_seat";
+          const axis = seat ? "y" : "x";
+          const point = (position, offset = 0) =>
+            seat ? [fixed + offset, position] : [position, fixed + offset];
+          const title = (owner) =>
+            Object.values(v.jobs).find((j) => j.owner === owner)?.name ?? owner;
+          const kind = seat
+            ? "Inferred 3D seat"
+            : mode === "inferred_contact"
+              ? "Inferred 3D contact"
+              : "Photo";
+          add(
+            label,
+            [[point(lo), point(hi)]],
+            title(first) +
+              (seat ? " ↓ " : " → ") +
+              title(second) +
+              " · " +
+              kind +
+              (mode ? " · Estimated " : " ") +
+              axis +
+              " = " +
+              lo +
+              "–" +
+              hi +
+              (at === undefined
+                ? " · No matching join"
+                : " · Render " + axis + " = " + at),
+            at === undefined,
+            at === undefined ? [] : [[point(at, -6), point(at, 6)]],
+          );
+          const miter = s.miters?.find(
+            ({ members }) =>
+              members.includes(first) && members.includes(second),
+          );
+          if (miter) {
+            guides.at(-1).note +=
+              " · Estimated joint at XYZ (" +
+              miter.underside.join(", ") +
+              ") m · Maximum underside step in model " +
+              miter.stepMm +
+              " mm";
+          }
+          if (rafterEnds[first]) guides.at(-1).owner = first;
+        }
+        if (guides.length > 1) {
+          const joins = guides.slice();
+          add(
+            "All beam joins",
+            joins.flatMap((g) => g.lines),
+            "Measured and inferred joins · Select a single join for a closer view",
+            joins.some((g) => g.failed),
+            joins.flatMap((g) => g.rendered),
+          );
+        }
+        for (const [name, edge] of Object.entries(v.coverage.faceEdges ?? {})) {
+          const axis = edge.axis ?? "x";
+          const tick = (value, fixed) =>
+            [-2, 2].map((delta) =>
+              axis === "y" ? [fixed + delta, value] : [value, fixed + delta],
+            );
+          function addRun(title, samples) {
+            const matched = samples.filter(([, , x]) => x != null);
+            const error = Math.max(
+              0,
+              ...matched.map(([x, , actual]) => Math.abs(x - actual)),
+            );
+            const note =
+              samples.length > 15
+                ? matched.length +
+                  " of " +
+                  samples.length +
+                  " points matched" +
+                  (matched.length
+                    ? " · Largest difference " + error + " px"
+                    : "")
+                : `Photo → render ${axis} (px) · ` +
+                  samples
+                    .map(([x, , actual]) => x + " → " + (actual ?? "missing"))
+                    .join(", ");
+            add(
+              title,
+              samples.map(([x, y]) => tick(x, y)),
+              (edge.edge === "rafter" ? "Side to underside · " : "") +
+                note +
+                " · ±" +
+                edge.tolerance +
+                " px",
+              matched.length !== samples.length,
+              matched.map(([, y, x]) => tick(x, y)),
+            );
+            guides.at(-1).owner = edge.owners[0];
+          }
+          addRun(name, edge.samples);
+          // A long edge fills the frame even in zoom mode. Offer shorter
+          // spans and keep gaps between visible sections out of the crop.
+          if (edge.samples.length > 15) {
+            const rows = [...edge.samples].sort((a, b) => a[1] - b[1]);
+            const span = size[axis === "y" ? 0 : 1] / 8;
+            while (rows.length) {
+              const first = rows[0][1];
+              const count = rows.findIndex(([, fixed]) => fixed > first + span);
+              const section = rows.splice(0, count < 0 ? rows.length : count);
+              const fixedAxis = axis === "y" ? "x" : "y";
+              addRun(
+                name + " · " + fixedAxis + first + "–" + section.at(-1)[1],
+                section,
+              );
+            }
+          }
+        }
+        for (const [name, face] of Object.entries(v.coverage.beamFaces ?? {})) {
+          const outline = [
+            ...face.columns.map(([x, y]) => [x, y]),
+            ...face.columns.map(([x, , y]) => [x, y]).reverse(),
+          ];
+          add(
+            name,
+            outline.map((point, i) => [
+              point,
+              outline[(i + 1) % outline.length],
+            ]),
+            face.pixels -
+              face.wrong +
+              " of " +
+              face.pixels +
+              " pixels show the header or front rafters · Hidden joints are inferred",
+            face.wrong > 0,
+          );
+          guides.at(-1).owner = face.owners[0];
+        }
+        for (const comparison of s.edgeComparisons ?? []) {
+          const ref = String(comparison.photo).padStart(2, "0");
+          const piece = Object.values(v.jobs).find(
+            (j) => j.owner === comparison.key,
+          );
+          add(
+            (piece?.name ?? comparison.key) +
+              (comparison.beamEnd
+                ? " · end at Z " + comparison.beamEnd[2].toFixed(2) + " m"
+                : "") +
+              " · photo " +
+              ref,
+            comparison.lines,
+            comparison.joint || comparison.beamEnd
+              ? (comparison.beamEnd
+                  ? "Projected underside midpoint · May be hidden"
+                  : "Header bend") +
+                  " · Solid mark from this view · Dashed mark from " +
+                  ref +
+                  " · " +
+                  comparison.pixels +
+                  " px apart in this view · " +
+                  comparison.millimetres +
+                  " mm apart in 3D"
+              : "Projected wall end · solid line from this view · dashed line from " +
+                  ref +
+                  " · " +
+                  comparison.pixels +
+                  " px apart at mid-height · may be hidden",
+            true,
+          );
+          guides.at(-1).comparison = true;
+          if (comparison.beamEnd) guides.at(-1).owner = comparison.key;
+        }
+        for (const edge of v.coverage.floorEdges ?? []) {
+          const pairs = edge.samples.filter(
+            ([, , , a, b]) => a != null && b != null,
+          );
+          const error = (index) =>
+            Math.max(
+              ...pairs.map((sample) =>
+                Math.abs(sample[index] - sample[index + 2]),
+              ),
+            );
+          const lines = (samples, index) =>
+            samples.flatMap((sample) =>
+              [sample[index], sample[index + 1]].map((y) => [
+                [sample[0] - 3, y],
+                [sample[0] + 3, y],
+              ]),
+            );
+          const surveyed = s.sightlines.some(
+            (row) => row.conflict && row.end?.owner === edge.owner,
+          );
+          add(
+            edge.label,
+            lines(edge.samples, 1),
+            pairs.length +
+              " of " +
+              edge.samples.length +
+              " visible pairs" +
+              (pairs.length
+                ? " · Largest difference at the top " +
+                  error(1) +
+                  " px and at the foot " +
+                  error(2) +
+                  " px"
+                : "") +
+              (surveyed ? " · Depth disputed across photos" : ""),
+            failing.has(edge.label),
+            lines(pairs, 3),
+          );
+          guides.at(-1).owner = edge.owner;
+        }
+        for (const check of s.sightlines ?? []) {
+          const [axis, level] = check.plane;
+          const ranges = Object.entries(check.ranges).map(
+            ([photo, [lo, hi]]) =>
+              "Photo " +
+              photo.padStart(2, "0") +
+              " · " +
+              check.coordinate.toUpperCase() +
+              " " +
+              lo.toFixed(2) +
+              "–" +
+              hi.toFixed(2) +
+              " m",
+          );
+          const local = check.end?.measurement;
+          let result;
+          if (local) {
+            const decision = {
+              band: "within the measured band",
+              pixel: "within 1 px",
+              span: "within 1% of the measured span",
+              outside: "outside tolerance",
+            }[local.basis];
+            const status =
+              local.basis === "outside" ? "needs review" : "passes";
+            const notes = [`This photo ${status} (${decision})`];
+            if (local.basis !== "band") {
+              const px = local.missPx.toFixed(local.missPx < 1 ? 2 : 1);
+              const cm = (local.miss * 100).toFixed(1);
+              const limit = (local.allowance * 100).toFixed(1);
+              notes.push(
+                `${px} px outside the photo band · ${cm} cm against a ${limit} cm allowance`,
+              );
+            }
+            notes.push(
+              check.conflict
+                ? "Shared position unresolved"
+                : check.error?.withinPixel
+                  ? "Shared position passes within 1 px"
+                  : "Shared position passes",
+            );
+            result = notes.join(" · ");
+          }
+          const bands = Object.values(check.ranges);
+          const separation =
+            Math.max(...bands.map(([lo]) => lo)) -
+            Math.min(...bands.map(([, hi]) => hi));
+          if (separation > 1e-7) {
+            ranges.push(
+              "Camera ranges miss by " +
+                (100 * separation).toFixed(1) +
+                " cm on this plane",
+            );
+          }
+          if (check.error) {
+            ranges.push(
+              "Largest disagreement including model ends " +
+                (check.error.spread * 100).toFixed(1) +
+                " cm · 1% allowance " +
+                (check.error.allowance * 100).toFixed(1) +
+                " cm",
+            );
+          }
+          const trial = s.calibration?.jointRanges?.[check.label];
+          if (trial && !s.calibration.accepted && separation > 1e-7) {
+            const estimates = Object.values(trial);
+            const lo = Math.max(...estimates.map(([x]) => x));
+            const hi = Math.min(...estimates.map(([, x]) => x));
+            ranges.push(
+              lo <= hi
+                ? "Rejected camera trial · common range " +
+                    lo.toFixed(2) +
+                    "–" +
+                    hi.toFixed(2) +
+                    " m"
+                : "Rejected camera trial · ranges still miss by " +
+                    ((lo - hi) * 100).toFixed(1) +
+                    " cm",
+            );
+          }
+          const rendered = [];
+          const end = check.end;
+          if (end?.missing)
+            ranges.push("Model end missing at this measurement");
+          else if (end) {
+            const [x, y] = end.pixel;
+            if (end.occluded)
+              ranges.push("Rafter hidden inside the measured area");
+            if (end.offColumn) ranges.push("Outside the measured rafter width");
+            const horizontal = check.line[0][1] === check.line[1][1];
+            // Compare against the entire observed band, including reversed endpoints.
+            const [[x1, y1], [x2, y2]] = check.line;
+            const t = Math.max(
+              0,
+              Math.min(
+                1,
+                ((x - x1) * (x2 - x1) + (y - y1) * (y2 - y1)) /
+                  ((x2 - x1) ** 2 + (y2 - y1) ** 2),
+              ),
+            );
+            const miss = Math.hypot(
+              x - x1 - t * (x2 - x1),
+              y - y1 - t * (y2 - y1),
+            );
+            if (!local && miss >= 0.05 && !Object.hasOwn(end, "offColumn")) {
+              ranges.push(
+                "Model end " + miss.toFixed(1) + " px outside the photo band",
+              );
+            }
+            const dx = horizontal ? 0 : 8,
+              dy = horizontal ? 8 : 0;
+            rendered.push([
+              [x - dx, y - dy],
+              [x + dx, y + dy],
+            ]);
+            ranges.push(
+              "Projected end · " +
+                end.value.toFixed(2) +
+                " m at (" +
+                x +
+                ", " +
+                y +
+                (end.occluded || Object.hasOwn(end, "offColumn")
+                  ? ")"
+                  : ") · may be hidden"),
+            );
+          }
+          add(
+            check.label,
+            [check.line],
+            "Source measurements on " +
+              axis.toUpperCase() +
+              " = " +
+              level +
+              " m · " +
+              ranges.join(" · "),
+            check.conflict,
+            rendered,
+          );
+          guides.at(-1).owner = end?.owner;
+          guides.at(-1).result = result;
+        }
+        for (const trace of v.coverage.sharedTraces ?? []) {
+          function marks(render) {
+            const points = trace.samples.flatMap(([x, y, tol, u, seen]) =>
+              render && !seen ? [] : [[render ? u : x, y, tol]],
+            );
+            const ticks = points.map(([x, y, tol]) => [
+              [x - tol, y],
+              [x + tol, y],
+            ]);
+            if (points.length > 1 && points.length === trace.samples.length)
+              ticks.push([points[0].slice(0, 2), points.at(-1).slice(0, 2)]);
+            return ticks;
+          }
+          const errors = trace.samples.map(([x, , , u, seen]) =>
+            u == null ? "outside view" : !seen ? "missing" : (u - x).toFixed(1),
+          );
+          const views = trace.references
+            .map((i) => String(i).padStart(2, "0"))
+            .join(", ");
+          add(
+            trace.label,
+            marks(false),
+            "Shared with " +
+              views +
+              " · X " +
+              trace.xz[0] +
+              " m · Z " +
+              trace.xz[1] +
+              (trace.kind === "strip" ? " to " + trace.end_z : "") +
+              " m · Horizontal error (px)  " +
+              errors.join(", ") +
+              (cameraErrors[trace.label]
+                ? " · " + cameraErrors[trace.label]
+                : ""),
+            failing.has(trace.label),
+            marks(true),
+          );
+        }
+        for (const g of s.wallTops) {
+          const heights = g.world
+            .map((p) => p[1].toFixed(2) + " m")
+            .join(" to ");
+          add(
+            g.label,
+            [g.line],
+            "Estimated elevation " + heights + " · ±" + g.tolerance + " px",
+          );
+        }
+        for (const [
+          name,
+          y,
+          x1,
+          x2,
+          face,
+          level,
+          infill,
+          slab,
+        ] of s.wallProfiles) {
+          add(
+            name,
+            [
+              [
+                [x1, y],
+                [x2, y],
+              ],
+            ],
+            "Row " +
+              y +
+              " · x " +
+              x1 +
+              "–" +
+              x2 +
+              " · " +
+              {
+                x: "Wall facing X",
+                z: "Wall facing Z",
+                floor: "Floor",
+                sky: "Open sky",
+                overhead: "Roof or beam",
+              }[face] +
+              (level === undefined ? "" : " at Y = " + level + " m") +
+              (infill ? " · Tested behind " + infill + " · Infill shown" : ""),
+          );
+          if (slab) guides.at(-1).owner = slab;
+        }
+        const measured = v.coverage.measuredBeams ?? [];
+        const tick = (x, y) => [
+          [x - 5, y],
+          [x + 5, y],
+        ];
+        const edges = new Map();
+        for (const [x, y, rendered, id] of measured) {
+          if (!edges.has(id)) edges.set(id, []);
+          edges.get(id).push([x, y, rendered]);
+        }
+        function addEdge(id, rows, trace, label = "Measured edge") {
+          const horizontal = trace?.axis === "x";
+          const mark = horizontal
+            ? (y, x) => [
+                [x, y - 5],
+                [x, y + 5],
+              ]
+            : tick;
+          const piece = Object.values(v.jobs).find((j) => j.owner === id);
+          const hits = rows.filter(([, , actual]) => actual !== null);
+          const error = Math.max(
+            ...hits.map(([, expected, actual]) => Math.abs(expected - actual)),
+          );
+          add(
+            (trace?.edge === "top" ? "Upper edge" : label) +
+              " · " +
+              (piece?.name ?? id),
+            rows.map(([fixed, expected]) => mark(fixed, expected)),
+            hits.length +
+              " matched samples" +
+              (hits.length < rows.length ? " of " + rows.length : "") +
+              (hits.length
+                ? " · Largest " +
+                  (horizontal ? "horizontal" : "vertical") +
+                  " difference " +
+                  error +
+                  " px"
+                : "") +
+              (trace ? " · ±" + trace.tolerance + " px" : ""),
+            hits.length !== rows.length,
+            hits.map(([fixed, , actual]) => mark(fixed, actual)),
+          );
+          guides.at(-1).owner = id;
+        }
+        const traces = v.coverage.beamTraces ?? {};
+        for (const id of new Set([...edges.keys(), ...Object.keys(traces)])) {
+          const trace = traces[id];
+          const columns = edges.get(id) ?? [];
+          if (trace) addEdge(id, trace.samples, trace);
+          if (columns.length < 2) continue;
+          if (!trace) addEdge(id, columns);
+          else if (trace.axis === "x" || columns.length < trace.samples.length)
+            addEdge(id, columns, null, "Sampled columns");
+        }
+        for (const [x, tol, ys] of s.beamEdges) {
+          const hits = measured.filter(
+            ([col, y]) => col === x && ys.includes(y),
+          );
+          const offsets = hits.map(([, y, actual]) => {
+            const delta = actual - y;
+            const extra =
+              Math.abs(delta) > tol ? ", 1 px sampling allowance" : "";
+            return `${y} → ${actual} (${delta > 0 ? "+" : ""}${delta} px${extra})`;
+          });
+          add(
+            "Rafters at x = " + x,
+            ys.map((y) => tick(x, y)),
+            ys.length +
+              (ys.length === 1
+                ? " lower beam edge · ±"
+                : " lower beam edges · ±") +
+              tol +
+              " px" +
+              (offsets.length
+                ? " · Photo → render (px)  " + offsets.join(", ")
+                : ""),
+            ys.some((y) => failing.has("Beam edge at (" + x + ", " + y + ")")),
+            hits.map(([, , actual]) => tick(x, actual)),
+          );
+          if (ys.length === 1 && hits.length === 1)
+            guides.at(-1).owner = hits[0][3];
+        }
+        $("#trace").replaceChildren(
+          new Option("Full view", ""),
+          ...guides.map(
+            (g, i) => new Option((g.failed ? "! " : "") + g.name, i),
+          ),
+        );
+        $("#trace").disabled = !guides.length;
+        $("#notes div").replaceChildren(
+          ...[
+            ...Object.values(s.conflicts ?? {}).flat(),
+            s.evidence,
+            ...s.observations,
+          ].map((t) => {
+            const p = document.createElement("p");
+            p.textContent = t;
+            return p;
+          }),
+        );
+        $("#zoom").checked = false;
+        $("#overlay").src = "photo-" + v.photo + ".webp";
+        $("#oldTool").hidden = !v.previousRender;
+        $("#oldView").checked = false;
+        const original = $("#panes figure:first-child");
+        original.querySelector("figcaption").textContent = "Original";
+        original.querySelector("svg").style.visibility = "";
+        original.querySelector("img").alt = "Source photograph";
+        $("#oldView").onchange = () => {
+          const prior = $("#oldView").checked;
+          const image = original.querySelector("img");
+          image.src = prior ? v.previousRender : "photo-" + v.photo + ".webp";
+          image.alt = prior ? "Previous model" : "Source photograph";
+          original.querySelector("figcaption").textContent = prior
+            ? "Previous model"
+            : "Original";
+          original.querySelector("svg").style.visibility = prior
+            ? "hidden"
+            : "";
+        };
+      }
+      function drawGuide(svgs) {
+        if ($("#guideBar").hidden) return;
+        const g = guides[$("#trace").selectedIndex - 1];
+        $("#zoom").disabled = !g;
+        const [w, h] = size;
+        let left = 0,
+          top = 0,
+          scale = 1;
+        $("#traceNote").textContent = "";
+        if (g) {
+          $("#traceNote").textContent =
+            (g.result ?? (g.failed ? "Mismatch" : "Within tolerance")) +
+            " · " +
+            g.note;
+          if ($("#zoom").checked) {
+            const points = [...g.lines, ...g.rendered].flat(),
+              xs = points.map((p) => p[0] / w),
+              ys = points.map((p) => p[1] / h);
+            const width = Math.max(...xs) - Math.min(...xs);
+            const height = Math.max(...ys) - Math.min(...ys);
+            scale = Math.min(6, 0.72 / Math.max(width, height));
+            scale = Math.max(1, scale);
+            const origin = (a) =>
+              Math.max(
+                0,
+                Math.min(
+                  1 - 1 / scale,
+                  (Math.max(...a) + Math.min(...a) - 1 / scale) / 2,
+                ),
+              );
+            left = origin(xs);
+            top = origin(ys);
+          }
+          for (const [index, svg] of svgs.entries()) {
+            for (const [[x, y], [u, v]] of index ? g.rendered : g.lines) {
+              const line = document.createElementNS(svg.namespaceURI, "line");
+              for (const [k, a] of Object.entries({
+                x1: (x * 400) / w,
+                y1: (y * 300) / h,
+                x2: (u * 400) / w,
+                y2: (v * 300) / h,
+                stroke: g.failed ? "#c52e00" : "#00736b",
+                "stroke-width": 2 / scale,
+                "vector-effect": "non-scaling-stroke",
+                "stroke-linecap": "round",
+              }))
+                line.setAttribute(k, a);
+              if (g.comparison && svg.childElementCount === 1) {
+                line.setAttribute(
+                  "stroke-dasharray",
+                  [6 / scale, 5 / scale].join(" "),
+                );
+                line.setAttribute("stroke", "#4f36bd");
+              }
+              svg.append(line);
+            }
+          }
+        }
+        for (const el of document.querySelectorAll("figure img,figure svg")) {
+          el.style.transformOrigin = "0 0";
+          el.style.transform =
+            "scale(" +
+            scale +
+            ") translate(" +
+            -left * 100 +
+            "%," +
+            -top * 100 +
+            "%)";
+        }
+      }
+      $("#trace").addEventListener("change", () => {
+        if ($("#sharedDepth").checked) {
+          $("#sharedDepth").checked = false;
+          $("#sharedDepth").onchange();
+        }
+      });
+      $("#trace").onchange = () => {
+        const guide = guides[$("#trace").selectedIndex - 1];
+        const job =
+          guide?.owner && jobs.find(([, item]) => item.owner === guide.owner);
+        if (job) $("#piece").value = job[0];
+        $("#zoom").checked = $("#trace").selectedIndex > 0;
+        display();
+      };
+      $("#zoom").onchange = display;
+      $("#blend").oninput = () => {
+        $("#overlay").style.opacity = $("#blend").value / 100;
+        $("#opacity").value = $("#blend").value + "%";
+      };
+      const unresolved = (j) => j.decision !== "pass" || flagged(j);
+      const flagged = (j) =>
+        j.flags.length > 0 ||
+        j.surveyIssues?.length > 0 ||
+        j.decision === "revise";
+      function showConnection(j) {
+        const row = $("#connection");
+        row.hidden = !j.connection;
+        row.replaceChildren();
+        if (row.hidden) return;
+        row.dataset.detached = String(!j.connection.length);
+        if (!j.connection.length) {
+          row.textContent = "Disconnected from the ground slab";
+          return;
+        }
+        if (j.connection.length === 1) {
+          row.textContent = "Ground slab";
+          return;
+        }
+        if (j.baseCoverage !== undefined) {
+          const percent =
+            j.baseCoverage === 1
+              ? "100"
+              : Math.min(99.9, 100 * j.baseCoverage).toFixed(1);
+          row.append(percent + "% of base on floor · ");
+        }
+        function link(owner) {
+          const record = jobs.find(([, obj]) => obj.owner === owner);
+          if (!record) return owner;
+          const [agent, piece] = record;
+          const button = document.createElement("button");
+          button.textContent = piece.name;
+          button.title = agent;
+          button.onclick = () => {
+            $("#piece").value = agent;
+            $("#piece").onchange();
+            $("#piece").focus({ preventScroll: true });
+          };
+          return button;
+        }
+        const ends = rafterEnds[j.owner];
+        if (j.topSeats) {
+          row.append("Trimmed underside seated on ");
+          j.topSeats.forEach((support, index) => {
+            if (index) row.append(" and ");
+            row.append(link(support));
+          });
+          row.append(" · ");
+        }
+        if (ends?.high && ends?.low) {
+          for (const [label, end] of [
+            ["High end", ends.high],
+            ["Low end", ends.low],
+          ]) {
+            row.append(
+              label,
+              end.bearing ? " seated in " : " misses ",
+              link(end.support),
+            );
+            if (end.exposed === 1)
+              row.append(
+                end.bearing
+                  ? " · 1 exposed pixel (advisory)"
+                  : " · 1 exposed pixel",
+              );
+            else if (end.exposed)
+              row.append(" · " + end.exposed + " exposed pixels");
+            row.append(" · ");
+          }
+          if (!ends.high.exposed && !ends.low.exposed)
+            row.append("No end faces visible · ");
+        }
+        const joint = miters.find(({ members }) => members.includes(j.owner));
+        if (joint)
+          row.append(
+            "Maximum underside step at miter in model " +
+              joint.stepMm +
+              " mm · ",
+          );
+        row.append("3D contact path");
+        for (const owner of j.connection.slice(1))
+          row.append(" → ", link(owner));
+      }
+      function display() {
+        const record = jobs[$("#piece").selectedIndex];
+        $("#review").hidden = !record || $("#sharedDepth").checked;
+        $("#highlight").disabled = !record;
+        const svgs = document.querySelectorAll("svg");
+        svgs.forEach((svg) => svg.replaceChildren());
+        drawGuide(svgs);
+        if (!record) return;
+        const [id, j] = record;
+        $("#agent").textContent = id;
+        showConnection(j);
+        $("#evidence").textContent = [
+          ...(j.surveyIssues ?? []).map(
+            (label) => "Survey conflict · " + label,
+          ),
+          ...j.flags.filter(
+            (f) => !cameraHold || f !== "Incomplete fitting history",
+          ),
+          ...(j.decision === "pending"
+            ? []
+            : [j.decision === "pass" ? "Reviewed" : "Needs revision"]),
+          ...(j.individual
+            ? [
+                j.individual.pixels
+                  ? j.individual.pixels.toLocaleString() +
+                    " visible pixels on this piece"
+                  : "This piece is hidden in the render",
+              ]
+            : []),
+          j.evidence || "Visual review pending",
+          j.hiddenBy
+            ? "Behind solid wall · " + j.hiddenBy
+            : j.scores
+              ? (j.individual ? "Group coverage " : "Source coverage ") +
+                Math.round(100 * j.scores.coverage) +
+                "% · IoU " +
+                j.scores.iou
+              : "Inferred · no individual outline",
+        ].join(" · ");
+        $("#history").textContent = localOnly
+          ? "Independent photo review. The camera is fixed and whole-scene approval is on hold."
+          : cameraHold
+            ? "Camera survey required before fitting resumes. Prior findings are provisional."
+            : j.history
+                .map(
+                  (h) =>
+                    "Round " +
+                    h.round +
+                    " · " +
+                    h.trials +
+                    " proposals · " +
+                    h.decision,
+                )
+                .join("   /   ");
+        const cuts = (j.geometry.length - 9) / 4;
+        $("#shape").textContent =
+          (cuts ? "Before trimming · " : "") +
+          "Width × height × depth   " +
+          j.geometry
+            .slice(4, 7)
+            .map((n) => n.toFixed(2))
+            .join(" × ") +
+          " m" +
+          (cuts ? " · " + cuts + (cuts === 1 ? " cut" : " cuts") : "");
+        function polygon(svg, pts, color) {
+          if (!pts.length) return;
+          const p = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "polygon",
+          );
+          p.setAttribute("points", pts.join(" "));
+          p.setAttribute("fill", color);
+          p.setAttribute("stroke", color);
+          svg.append(p);
+        }
+        if ($("#walls").checked) {
+          for (const [, piece] of jobs) {
+            if (!infill.has(piece.owner)) continue;
+            for (const pts of piece.visible)
+              for (const svg of svgs) polygon(svg, pts, "#007c74");
+          }
+        }
+        if (!$("#highlight").checked) return;
+        const [a, b, c, d] = j.outline;
+        const reference =
+          j.outline.length === 4 ? [a, b, c, b, c, d, a, d] : j.outline;
+        polygon(svgs[0], reference, "#068662");
+        for (const pts of j.visible) polygon(svgs[1], pts, "#dd640f");
+      }
+      function detail(i, image, [x, y, t], extent = []) {
+        const [w, h] = data[i].survey.size;
+        const crop = document.createElement("div");
+        crop.className = "detail";
+        const width = Math.min(w, 2 * h, Math.max(220, ...extent));
+        const left = Math.max(0, Math.min(w - width, x - width / 2));
+        const top = Math.max(0, Math.min(h - width / 2, y - width / 4));
+        crop.style.backgroundImage = "url(" + image + "-" + i + ".webp)";
+        crop.style.backgroundSize = (w / width) * 100 + "% auto";
+        crop.style.backgroundPosition =
+          (100 * left) / (w - width || 1) +
+          "% " +
+          (100 * top) / (h - width / 2 || 1) +
+          "%";
+        function dot(uv, name) {
+          if (!uv) return;
+          const el = document.createElement("i");
+          el.className = name;
+          if (name === "source") el.style.width = (200 * t) / width + "%";
+          el.style.left = (100 * (uv[0] - left)) / width + "%";
+          el.style.top = (200 * (uv[1] - top)) / width + "%";
+          crop.append(el);
+        }
+        const tag = document.createElement("span");
+        tag.textContent = String(i).padStart(2, "0") + " / " + data[i].room;
+        crop.append(tag);
+        return { crop, dot };
+      }
+      function roofPanel(v) {
+        const rows = v.survey?.roofComparisons ?? [];
+        $("#roofPanel").hidden = !rows.length;
+        if (!rows.length) return;
+        const select = $("#roofPair");
+        const label = (i) => String(i).padStart(2, "0") + " / " + data[i].room;
+        const cm = (m) => (100 * m).toFixed(1) + " cm";
+        select.replaceChildren(
+          ...rows.map(
+            (r, i) =>
+              new Option(
+                r.owner +
+                  " · " +
+                  label(r.peer) +
+                  (r.sample ? "" : " · No joint sample"),
+                i,
+              ),
+          ),
+        );
+        select.selectedIndex = Math.max(
+          0,
+          rows.findIndex((r) => r.sample),
+        );
+        select.onchange = () => {
+          const { maximum, sample, interior, allowance, overlap } =
+            rows[select.selectedIndex];
+          const panel = $("#roofCrops");
+          panel.replaceChildren();
+          const line = document.createElement("div");
+          line.textContent =
+            "Largest centre height difference across the footprint · " +
+            cm(maximum.gap) +
+            " (" +
+            maximum.views
+              .map((r) => label(r.photo) + " · " + r.status)
+              .join(", ") +
+            ").";
+          const note = document.createElement("div");
+          note.textContent =
+            "1% of the shorter slope · " +
+            cm(allowance) +
+            " · Slabs touch at " +
+            cm(overlap) +
+            " separation.";
+          const info = document.createElement("strong");
+          info.textContent = sample
+            ? "Largest sample exposed in both models · " +
+              cm(sample.gap) +
+              " at X = " +
+              sample.xz[0].toFixed(2) +
+              " m, Z = " +
+              sample.xz[1].toFixed(2) +
+              " m."
+            : "No common patch sampled. The hidden geometry is unresolved.";
+          $("#roofInfo").replaceChildren(line, note, info);
+          $("#roofChoice").hidden = !interior;
+          $("#roofSpot").textContent = "";
+          const peak = $("#roofPeak");
+          peak.checked = false;
+          if (!sample) return;
+          $("#roofInfo").append(
+            " Circles mark model projections. Check the originals for a matching feature.",
+          );
+          peak.onchange = () => {
+            const chosen = interior && !peak.checked ? interior : sample;
+            $("#roofSpot").textContent =
+              (chosen === interior
+                ? "Clearest patch"
+                : "Largest exposed difference") +
+              " at X = " +
+              chosen.xz[0].toFixed(2) +
+              " m, Z = " +
+              chosen.xz[1].toFixed(2) +
+              " m · " +
+              cm(chosen.gap) +
+              (allowance > 0
+                ? " (" + (chosen.gap / allowance).toFixed(1) + "% of slope)"
+                : "") +
+              " · " +
+              chosen.radiusPx +
+              " px clear on every side in both models" +
+              (chosen.radiusPx === 1 ? " · Check for edge ambiguity" : "");
+            panel.replaceChildren();
+            for (const i of [v.photo, rows[select.selectedIndex].peer]) {
+              const point = chosen.views.find((r) => r.photo === i);
+              const [x, y] = point.pixel;
+              const uv = [x + 0.5, y + 0.5];
+              for (const image of ["photo", "independent"]) {
+                const tile = document.createElement("div");
+                const { crop, dot } = detail(i, image, uv);
+                dot(uv, "projected");
+                tile.append(
+                  crop,
+                  image === "photo"
+                    ? "Original · (" + x + ", " + y + ")"
+                    : "Model · " +
+                        point.face +
+                        " · centre " +
+                        point.height.toFixed(2) +
+                        " m",
+                );
+                panel.append(tile);
+              }
+            }
+          };
+          peak.onchange();
+        };
+        select.onchange();
+      }
+      function calibration(v) {
+        const record = v.survey?.calibration;
+        const panel = $("#calibration");
+        panel.hidden = !record?.checks.length && !record?.stalled.length;
+        if (panel.hidden) return;
+        const failed = record.checks.filter((c) => c.conflict).length;
+        $("#calibration summary").textContent =
+          "Cross-calibration · " +
+          (record.checks.length
+            ? failed + " of " + record.checks.length + " outside tolerance"
+            : "No matching landmarks") +
+          (record.localOnly
+            ? " · Local reviews open"
+            : record.hold
+              ? " · Review paused"
+              : "");
+        const select = $("#landmark");
+        select.hidden = !record.checks.length;
+        select.replaceChildren(
+          ...record.checks.map(
+            (c) => new Option((c.conflict ? "! " : "") + c.label, c.label),
+          ),
+        );
+        select.value =
+          (record.checks.find((c) => c.conflict) ?? record.checks[0])?.label ??
+          "";
+        $("#returnReason").textContent = [
+          ...(record.hold && !record.checkpoint && !record.stalled.length
+            ? [
+                "Remeasure this landmark before changing a camera. Only one feature disagrees.",
+              ]
+            : []),
+          ...record.stalled.map(
+            (name) => "Three unsuccessful corrections · " + name,
+          ),
+          ...(record.accepted === false
+            ? [
+                "Previous cameras retained. " +
+                  (record.rejected.length
+                    ? record.rejected.length === 1
+                      ? "The trial missed one check here (" +
+                        record.rejected[0] +
+                        ")."
+                      : "Trial failed " +
+                        record.rejected.length +
+                        " checks here, including " +
+                        record.rejected.slice(0, 3).join(", ") +
+                        "."
+                    : "Other views failed validation."),
+              ]
+            : []),
+          ...(record.accepted ? ["Joint camera fit passed."] : []),
+        ].join(" ");
+        select.onchange = () => {
+          const mark = record.checks.find((c) => c.label === select.value);
+          $("#matches").replaceChildren();
+          $("#cameraNote").textContent = "";
+          if (!mark) return;
+          $("#cameraNote").textContent =
+            (mark.checkOnly ? "Held out of the fit" : "Used for fitting") +
+            " · Square = measured ±" +
+            mark.sample[2] +
+            " px · Orange = current projection" +
+            (record.candidate?.length && !record.accepted
+              ? " · Teal = rejected trial"
+              : "");
+          if (mark.plane)
+            $("#cameraNote").textContent +=
+              " · Survey plane " +
+              mark.plane[0].toUpperCase() +
+              " = " +
+              mark.plane[1] +
+              " m";
+          if (mark.xz)
+            $("#cameraNote").textContent +=
+              " · Shared corner estimate X = " +
+              mark.xz[0] +
+              " m, Z = " +
+              mark.xz[1] +
+              " m · Both dots test this estimate. The independent model below keeps its own depth.";
+          if (mark.withinPixel)
+            $("#cameraNote").textContent +=
+              " · Within one pixel of the measurement band";
+          if (mark.cornerMismatch?.length)
+            $("#cameraNote").textContent +=
+              " · Recheck the vertical leading to this point in photo " +
+              mark.cornerMismatch
+                .map((i) => String(i).padStart(2, "0"))
+                .join(", ");
+          for (const i of [v.photo, ...mark.peers]) {
+            const { calibration: other } = data[i].survey;
+            const c = other.checks.find((q) => q.label === mark.label);
+            const test = other.candidate?.find((q) => q.label === mark.label);
+            const [x, y] = c.sample;
+            const tile = document.createElement("div");
+            const extent = [c.projected, !record.accepted && test?.projected]
+              .filter(Boolean)
+              .map(([u, v]) =>
+                Math.max(2 * Math.abs(u - x) + 30, 4 * Math.abs(v - y) + 30),
+              );
+            const { crop, dot } = detail(i, "photo", c.sample, extent);
+            dot(c.sample, "source");
+            dot(c.projected, "current");
+            if (!record.accepted) dot(test?.projected, "trial");
+            const delta = (point) =>
+              point
+                ? Math.max(
+                    Math.abs(point[0] - x),
+                    Math.abs(point[1] - y),
+                  ).toFixed(1) + " px"
+                : "No forward point";
+            tile.append(
+              crop,
+              "Largest axis error · " +
+                delta(c.projected) +
+                (test && !record.accepted ? " → " + delta(test.projected) : ""),
+            );
+            $("#matches").append(tile);
+          }
+        };
+        select.onchange();
+      }
+      function sharedLanding(v) {
+        const choice = v.survey?.calibration?.compromise;
+        const toggle = $("#sharedDepth");
+        $("#estimate").hidden = !choice;
+        toggle.checked = false;
+        const render = $("#panes figure:last-child");
+        function restore() {
+          render.querySelector("svg").style.visibility = "";
+          $("#caption").textContent = names[stage];
+          $("#stats").hidden = false;
+          $("#traceNote").hidden = false;
+        }
+        restore();
+        if (!choice) return;
+        const row = choice.geometry[v.photo];
+        const depth = row[choice.coordinate === "x" ? 4 : 6];
+        const misses = Object.entries(choice.errors).map(
+          ([i, err]) => "Photo " + i.padStart(2, "0") + " · " + err + " px",
+        );
+        $("#depthNote").textContent =
+          " · " +
+          (100 * depth).toFixed(1) +
+          " cm deep · Worst edge error by view · " +
+          misses.join(" · ");
+        toggle.onchange = () => {
+          const active = toggle.checked;
+          restore();
+          render.querySelector("img").src =
+            (active ? "compromise-" : "independent-") + v.photo + ".webp";
+          if (active) {
+            const index = guides.findIndex(
+              (g) => g.name === "Entrance landing",
+            );
+            $("#trace").selectedIndex = index + 1;
+            $("#trace").onchange();
+            $("#caption").textContent = "Provisional landing";
+            render.querySelector("svg").style.visibility = "hidden";
+            $("#stats").hidden =
+              $("#review").hidden =
+              $("#traceNote").hidden =
+                true;
+          } else display();
+        };
+      }
+      function showIssues(v) {
+        const records = Object.values(v.deferred ?? {});
+        $("#issues").hidden = !records.length;
+        const panel = $("#issues div");
+        panel.replaceChildren();
+        if (!records.length) return;
+        const n = records.reduce((total, row) => total + row.pieces.length, 0);
+        $("#issues summary").textContent =
+          "Deferred for this photo · " +
+          n +
+          (n === 1 ? " piece" : " pieces") +
+          " · " +
+          records.length +
+          (records.length === 1 ? " layer" : " layers");
+        for (const row of records.reverse()) {
+          const section = document.createElement("article");
+          const title = document.createElement("strong");
+          title.textContent = names[row.phase] + " · " + row.reason;
+          section.append(title);
+          if (row.phase === stage && v.cycles?.length) {
+            const log = document.createElement("details");
+            const summary = document.createElement("summary");
+            const trials = v.cycles.flatMap((c) => c.repairs);
+            const applied = trials.filter(
+              (r) => r.result === "Improved overlap",
+            ).length;
+            summary.textContent =
+              v.cycles.length +
+              (v.cycles.length === 1 ? " review cycle" : " review cycles") +
+              " · " +
+              applied +
+              " of " +
+              trials.length +
+              " proposed changes applied";
+            log.append(summary);
+            v.cycles.forEach((cycle, index) => {
+              const label = document.createElement("p");
+              const kept = Object.keys(cycle.carriedIssues ?? {}).length;
+              label.textContent =
+                "Cycle " +
+                (index + 1) +
+                (kept ? " · " + kept + " unresolved findings unchanged" : "") +
+                (cycle.repairs.length ? "" : " · No changes proposed");
+              log.append(label);
+              for (const { edits, result, evidence } of cycle.repairs) {
+                const entry = document.createElement("p");
+                const owner = document.createElement("b");
+                owner.textContent =
+                  edits.map((e) => e.owner).join(", ") + " · ";
+                entry.append(owner, result + " · " + evidence);
+                log.append(entry);
+              }
+            });
+            section.append(log);
+          }
+          for (const item of row.pieces) {
+            const p = document.createElement("p");
+            if (row.phase === stage) {
+              const button = document.createElement("button");
+              button.textContent = item.owner;
+              button.onclick = () => {
+                $("#piece").value = item.agent;
+                $("#piece").onchange();
+                $("#panes").scrollIntoView({ block: "center" });
+              };
+              p.append(button);
+            } else {
+              const name = document.createElement("b");
+              name.textContent = item.owner + " · ";
+              p.append(name);
+            }
+            p.append(item.reasons.join(" · "));
+            section.append(p);
+          }
+          for (const reason of row.evidence) {
+            const p = document.createElement("p");
+            p.textContent = reason;
+            section.append(p);
+          }
+          panel.append(section);
+        }
+      }
+      function show(v) {
+        showIssues(v);
+        sharedLanding(v);
+        calibration(v);
+        roofPanel(v);
+        jobs = Object.entries(v.jobs);
+        infill = new Set(v.infill);
+        localOnly = v.survey?.calibration?.localOnly;
+        cameraHold = Boolean(
+          v.coverage?.cameraErrors || v.survey?.calibration?.hold,
+        );
+        rafterEnds = v.coverage?.rafterEnds ?? {};
+        miters = v.survey?.miters ?? [];
+        measurements(v);
+        $("#heading").textContent =
+          String(v.photo).padStart(2, "0") + " / " + v.room;
+        if (v.coverage) {
+          const c = v.coverage;
+          const disjoint = v.survey.sightlines?.filter((r) => r.conflict) ?? [];
+          const conflicts = Object.keys(v.survey?.conflicts ?? {}).length;
+          const crossings =
+            Object.values(v.survey.roofCrossings ?? {}).flat().length / 2;
+          const pitched = jobs.filter(
+            ([, j]) =>
+              j.geometry[0] === "beam" && j.geometry[8] !== 0 && !j.topSeats,
+          );
+          const pairs = Object.values(rafterEnds).filter(
+            (pair) => pair.high && pair.low,
+          );
+          const singlePixels = pairs
+            .filter(({ high, low }) => high.bearing && low.bearing)
+            .flatMap(({ high, low }) => [high, low])
+            .filter((end) => end.exposed === 1).length;
+          $("#coverage").textContent = [
+            c.pixels.toLocaleString() + " uncovered shell pixels",
+            c.wallGaps.length + " wall gaps",
+            ...c.wallGaps
+              .filter((g) => g.offsetY)
+              .map(
+                (g) =>
+                  g.pixels +
+                  " exposed pixels at camera height " +
+                  (g.offsetY > 0 ? "+" : "−") +
+                  Math.abs(g.offsetY * 100) +
+                  " cm",
+              ),
+            (c.detached ?? []).reduce((n, g) => n + g.members.length, 0) +
+              " disconnected pieces",
+            ...(c.isolatedPixels ? ["1 isolated shell pixel allowed"] : []),
+            ...(pitched.length
+              ? [
+                  "Both ends checked on " +
+                    pairs.length +
+                    " of " +
+                    pitched.length +
+                    " sloping timbers",
+                ]
+              : []),
+            ...(singlePixels
+              ? [
+                  singlePixels === 1
+                    ? "1 end shows one pixel"
+                    : singlePixels + " ends show one pixel each",
+                ]
+              : []),
+            ...(Object.keys(v.survey.partialBases ?? {}).length
+              ? [
+                  Object.keys(v.survey.partialBases).length +
+                    " partially supported bases",
+                ]
+              : []),
+            ...(disjoint.length > 1
+              ? [disjoint.length + " survey conflicts"]
+              : disjoint.map((r) => r.label + " · survey conflict")),
+            ...(v.survey?.calibration?.hold
+              ? ["Cross-calibration required"]
+              : []),
+            ...(v.coverage?.cameraErrors ? ["Camera survey required"] : []),
+            ...(v.coverage?.cameraErrors?.["Lens clearance"]
+              ? [v.coverage.cameraErrors["Lens clearance"]]
+              : []),
+            ...(crossings
+              ? [
+                  crossings +
+                    (crossings === 1 ? " roof crossing" : " roof crossings"),
+                ]
+              : []),
+            ...(conflicts
+              ? [
+                  conflicts +
+                    " conflicting structural position" +
+                    (conflicts === 1 ? "" : "s") +
+                    " across photos",
+                ]
+              : []),
+            ...Object.values(v.survey.gablePiercings ?? {}).flat(),
+            ...(c.profileErrors?.map((issue) => issue.label + " mismatch") ??
+              []),
+            ...(c.skyPixels
+              ? [c.skyPixels.toLocaleString() + " sky pixels"]
+              : []),
+          ].join(" · ");
+          $("#coverage").dataset.gaps = String(
+            Boolean(
+              c.pixels ||
+              c.wallGaps.length ||
+              c.detached?.length ||
+              crossings ||
+              Object.keys(v.survey.gablePiercings ?? {}).length ||
+              cameraHold ||
+              disjoint.length ||
+              c.profileErrors?.length ||
+              conflicts,
+            ),
+          );
+          $("#walls").disabled = !jobs.some(
+            ([, j]) => infill.has(j.owner) && j.visible.length,
+          );
+        }
+        $("#counts").textContent = localOnly
+          ? jobs.length -
+            jobs.filter(([, j]) => j.decision === "pending").length +
+            " of " +
+            jobs.length +
+            " pieces reviewed locally · Scene on hold"
+          : cameraHold
+            ? jobs.length + " pieces on hold"
+            : jobs.length +
+              " agents · " +
+              jobs.filter(([, j]) => flagged(j)).length +
+              " flagged · " +
+              jobs.filter(([, j]) => j.decision === "pending").length +
+              " pending";
+        document
+          .querySelectorAll("#film button")
+          .forEach((b) => b.setAttribute("aria-pressed", b.value == v.photo));
+        document
+          .querySelectorAll("figure img:first-child")
+          .forEach((img, n) => {
+            img.onload = () => {
+              const ratio = img.naturalWidth / img.naturalHeight;
+              img.parentElement.style.cssText =
+                "aspect-ratio:" +
+                ratio +
+                ";width:min(100%," +
+                61 * ratio +
+                "vh)";
+            };
+            img.src = (n ? "independent" : "photo") + "-" + v.photo + ".webp";
+          });
+        $("#piece").replaceChildren(
+          ...jobs.map(
+            ([id, j]) =>
+              new Option(
+                (flagged(j) ? "! " : "") + j.number + " · " + j.name,
+                id,
+              ),
+          ),
+        );
+        if (stage !== "shell")
+          $("#counts").textContent += " · Current layer in teal";
+        $("#next").disabled = !jobs.some(([, j]) => unresolved(j));
+        display();
+      }
+      for (const v of Object.values(data)) {
+        const b = document.createElement("button");
+        b.value = v.photo;
+        b.ariaLabel = "Photo " + v.photo;
+        b.style.backgroundImage = "url(photo-" + v.photo + ".webp)";
+        b.innerHTML = "<span>" + String(v.photo).padStart(2, "0") + "</span>";
+        b.onclick = () => show(v);
+        $("#film").append(b);
+      }
+      $("#piece").onchange = () => {
+        $("#trace").selectedIndex = 0;
+        $("#zoom").checked = false;
+        $("#highlight").checked = true;
+        display();
+      };
+      $("#walls").onchange = display;
+      $("#highlight").onchange = display;
+      $("#next").onclick = () => {
+        const queue = jobs
+          .filter(([, j]) => unresolved(j))
+          .sort((a, b) => Number(flagged(b[1])) - Number(flagged(a[1])));
+        const next =
+          queue[
+            (queue.indexOf(jobs[$("#piece").selectedIndex]) + 1) % queue.length
+          ];
+        $("#piece").value = next[0];
+        $("#piece").onchange();
+        const trace = guides?.findIndex(
+          (g) => g.failed && g.owner === next[1].owner,
+        );
+        if (trace >= 0) {
+          $("#trace").selectedIndex = trace + 1;
+          $("#trace").onchange();
+        }
+      };
+      show(data[new URLSearchParams(location.search).get("photo")] ?? data[4]);
+    </script>
+  </body>
+</html>
