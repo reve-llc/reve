@@ -24,11 +24,14 @@ try {
     });
     const errors = [];
     page.on("pageerror", (err) => errors.push(err.message));
+    // Chrome probes the wrapper site's icon outside the artifact.
+    const wrapperIcon = url ? new URL("/favicon.ico", url).href : null;
     page.on("console", (m) => {
+      if (wrapperIcon && m.location().url === wrapperIcon) return;
       if (m.type() === "error") errors.push(m.text().slice(0, 200));
     });
     page.on("response", (r) => {
-      if (r.status() >= 400) errors.push(r.url());
+      if (r.status() >= 400 && r.url() !== wrapperIcon) errors.push(r.url());
     });
     if (!url)
       await page.route("http://villa.localhost/**", (r) =>
