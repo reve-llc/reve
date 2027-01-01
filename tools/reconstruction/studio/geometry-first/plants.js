@@ -1,4 +1,5 @@
 import * as T from "three";
+import { hangingTowel } from "./towels.js";
 
 const { sin, cos, PI } = Math;
 const GOLDEN = PI * (3 - Math.sqrt(5));
@@ -109,29 +110,66 @@ function turn(ctx, profile, color, finish = "ceramic", sides = 20) {
 
 // A revolved shell with a return lip and a separate, recessed interior.
 function pot(ctx, r, h, color, empty = false) {
-  const dark = empty ? 0.25 : 0.89;
-  turn(
-    ctx,
-    [
-      [0, 0],
-      [0.65, 0],
-      [0.68, 0.035],
-      [0.71, 0.12],
-      [0.98, 0.83],
-      [1, 0.97],
-      [0.99, 1],
-      [0.91, 1],
-      [0.89, 0.93],
-      [0.85, dark],
-      [0, dark],
-    ].map(([x, y]) => [x * r, y * h]),
-    color,
+  const shape = ctx.reference?.geometry ?? {};
+  const base = shape.footRatio ?? 0.68;
+  const lip = shape.lipRatio ?? 0.09;
+  const step = shape.plinthHeight ?? 0;
+  const tray = shape.saucerHeight ?? 0;
+  const dark = empty ? 0.25 : 0.895;
+  const profile = [
+    [0, 0],
+    [base - 0.03, 0],
+    [base, 0.022],
+    [base, step + 0.025],
+    [base + (step ? 0.09 : 0.03), step + 0.105],
+    [0.985, 0.967],
+    [1, 0.983],
+    [0.99, 1],
+    [1 - lip, 1],
+    [0.99 - lip, 0.975],
+    [0.96 - lip, dark],
+    [0, dark],
+  ];
+  if (tray) {
+    turn(
+      ctx,
+      [
+        [0, 0],
+        [0.78, 0],
+        [0.89, 0.25],
+        [0.91, 1],
+        [0.86, 1],
+        [0.83, 0.32],
+        [0, 0.32],
+      ].map(([x, y]) => [x * r, y * tray * h]),
+      0x91502e,
+      "matte",
+      32,
+    );
+  }
+  const foot = 0.31 * tray;
+  const points = profile.map(
+    ([x, y]) => new T.Vector2(x * r, h * (foot + y * (1 - foot))),
   );
+  const { flutes, depthRatio } = shape;
+  const g = new T.LatheGeometry(points, flutes ? flutes * 4 : 32);
+  if (flutes) {
+    // Preserve the smooth inner wall of the slip-cast vessel.
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const ring = i % points.length;
+      if (ring < 2 || ring > 5) continue;
+      const k = 1 + depthRatio * cos(0.5 * PI * Math.floor(i / points.length));
+      pos.setXYZ(i, pos.getX(i) * k, pos.getY(i), pos.getZ(i) * k);
+    }
+    g.computeVertexNormals();
+  }
+  ctx.mesh(g, color, tray ? "matte" : step ? "metal" : "ceramic");
   if (!empty)
     ctx.rod(
       [0, h * 0.885, 0],
       [0, h * 0.9, 0],
-      r * 0.86,
+      r * (0.96 - lip),
       0x37261d,
       "matte",
       20,
@@ -177,7 +215,13 @@ function basket(ctx, r, h, handles = false) {
           r * side * (0.71 + 0.24 * sin(a)),
         ]);
       }
-      ctx.tube(path, 0.005, 0xe6c28d, "cane", 5);
+      ctx.tube(
+        path,
+        ctx.reference?.geometry.handleRadius ?? 0.005,
+        0xe6c28d,
+        "cane",
+        5,
+      );
     }
     turn(
       ctx,
@@ -196,7 +240,10 @@ function basket(ctx, r, h, handles = false) {
     );
   }
   // Coiled horizontal courses along the outside silhouette.
-  const n = handles ? 14 : 8;
+  const n = Math.max(
+    5,
+    Math.round(rim * (ctx.reference?.geometry.coursesPerMetre ?? 52)),
+  );
   for (let i = 1; i <= n; i++) {
     const t = (0.99 * i) / n;
     const scale =
@@ -228,62 +275,229 @@ const bins = new Set([
 ]);
 function storage(ctx) {
   const { name, w, h, d, color, box } = ctx;
-  const fabric = name.startsWith("entry.") || name === "bedroom.left.bin";
+  const fabric =
+    name.startsWith("entry.") ||
+    name === "bedroom.left.bin" ||
+    name === "bedroom.binR";
   const finish = fabric ? "linen" : "cane";
-  const rim = 0.015;
-  const body = new T.Color(color).multiplyScalar(1.25);
-  box(0, 0.49 * h, 0, w * 0.98, h * 0.98, d * 0.98, body, finish, 0.012);
-  box(
-    0,
-    h - rim * 0.5,
-    0,
-    w,
-    rim,
-    d,
-    body.clone().multiplyScalar(1.18),
-    finish,
-    0.005,
-  );
+  const shape = ctx.reference?.geometry ?? {};
+  const rim = shape.binding ?? 0.012;
+  const body = new T.Color(color).multiplyScalar(1.16);
+  const edge = body.clone().multiplyScalar(1.1);
+  // The base and four panels leave an open cavity even from above.
+  box(0, rim / 2, 0, w - 0.002, rim, d - 0.002, body, finish, 0.002);
   for (const side of [-1, 1]) {
-    box(
-      0,
-      0.79 * h,
-      side * (d * 0.5 - 0.00255),
-      w * 0.26,
-      h * 0.095,
-      0.005,
-      0x473b30,
-      "matte",
-      0.002,
-    );
-    if (!fabric)
-      for (let i = 1; i < 10; i++) {
+    const x = (side * (w - rim)) / 2;
+    const z = (side * (d - rim)) / 2;
+    box(x, h / 2, 0, rim, h, d - 2 * rim, body, finish, 0.002);
+    box(x, h - rim / 2, 0, rim * 1.22, rim, d - 2 * rim, edge, finish, 0.003);
+    if (!fabric && side < 0) {
+      // Carry a finger slot through the rear panel.
+      const gap = w * 0.245;
+      const top = h - rim * 1.6;
+      const slot = Math.min(h * 0.15, 0.043);
+      box(0, (top - slot) / 2, z, w, top - slot, rim, body, finish, 0.002);
+      for (const s of [-1, 1])
         box(
-          0,
-          i * 0.071 * h,
-          side * (d * 0.5 - 0.0031),
-          w * 0.93,
-          0.005,
-          0.006,
-          body.clone().multiplyScalar(i % 2 ? 0.93 : 1.2),
-          "cane",
+          (s * (w + gap)) / 4,
+          top - slot / 2,
+          z,
+          (w - gap) / 2,
+          slot,
+          rim,
+          body,
+          finish,
+          0.002,
         );
+      box(0, (top + h) / 2, z, w, h - top, rim, edge, finish, 0.003);
+    } else {
+      box(0, h / 2, z, w, h, rim, body, finish, 0.002);
+    }
+    box(0, h - rim / 2, z, w, rim, rim * 1.23, edge, finish, 0.003);
+    if (fabric) {
+      // Fold a full-width pull over each long edge.
+      const grip = h * (shape.gripFraction ?? 0.145);
+      box(
+        0,
+        h - grip / 2,
+        z + side * rim * 0.73,
+        w - 0.004,
+        grip,
+        rim,
+        edge,
+        finish,
+        0.003,
+      );
+      box(
+        0,
+        h - grip,
+        z + side * rim * 1.13,
+        w - 0.004,
+        0.003,
+        rim * 0.52,
+        body,
+        finish,
+        0.001,
+      );
+    } else {
+      const pitch = shape.coursePitch ?? 0.011;
+      for (let i = 1; i * pitch < h - rim; i++) {
+        const y = i * pitch;
+        const tint = body.clone().multiplyScalar(i % 2 ? 0.88 : 1.16);
+        box(
+          x + (side * rim) / 2,
+          y,
+          0,
+          0.003,
+          0.005,
+          d - rim * 2,
+          tint,
+          finish,
+        );
+        if (side > 0 || y < h - rim * 1.6 - Math.min(0.15 * h, 0.043) - 0.003)
+          box(
+            0,
+            y,
+            z + (side * rim) / 2,
+            w - 0.004,
+            0.005,
+            0.003,
+            tint,
+            finish,
+          );
       }
+    }
   }
 }
 
+// The wall clip is hidden under several drooping sprays. The surveyed
+// half-turn around Z puts the clip at the top and sends +Y down the wall.
+function trailingVine(ctx, leaf, random) {
+  const { w, h, d, box, tube, rod } = ctx;
+  const sprays = ctx.reference?.geometry.sprays ?? 3;
+  const mount = ctx.reference?.geometry.mountWidth ?? 0.074;
+  box(0, 0.049, 0.009 - d / 2, mount, 0.098, 0.018, 0xefece3, "plastic", 0.004);
+  rod([0, 0.037, 0.01 - d / 2], [0, 0.037, 0], 0.007, 0x63664a, "metal");
+  for (let j = 0; j < sprays; j++) {
+    const angle = (2 * PI * j) / sprays;
+    const stem = (t) => [
+      0.19 * w * t * Math.sin(angle + 2 * t) + 0.02 * Math.sin(12 * t),
+      0.037 + t * (h - 0.075) * (1 - 0.15 * j),
+      0.14 * d * Math.sin(6 * t + angle) * t,
+    ];
+    tube(
+      Array.from({ length: 17 }, (_, i) => stem(i / 16)),
+      0.0021,
+      0x445a2e,
+      "matte",
+      5,
+    );
+    for (let k = 0; k < 18; k++) {
+      const t = k / 18;
+      const tilt = (k % 2 ? 0 : PI) + (random() - 0.5) * 0.72;
+      leaf(
+        stem(t),
+        tilt,
+        (0.083 + 0.034 * random()) * (1 - 0.48 * t),
+        0.074,
+        0.019,
+        0.027,
+        k % 3 ? 0x466427 : 0x83a551,
+        6,
+      );
+    }
+  }
+}
+
+function towelTray(ctx, r, h) {
+  const n = ctx.reference?.geometry.courses ?? 10;
+  const pitch = h / n;
+  const profile = [
+    [0, 0],
+    [r * 0.88, 0],
+  ];
+  for (let j = 0; j < n; j++) {
+    const edge = r * (0.88 + (0.11 * j) / n);
+    profile.push(
+      [edge + pitch * 0.28, pitch * (j + 0.5)],
+      [edge, pitch * (j + 1)],
+    );
+  }
+  profile.push([r * 0.92, h], [r * 0.81, pitch], [0, pitch]);
+  turn(ctx, profile, 0xe5d5c2, "cane", 40);
+  for (const side of [-1, 1])
+    ctx.box(
+      side * r * 0.96,
+      h * 0.78,
+      0,
+      0.011,
+      h * 0.32,
+      0.051,
+      0x966340,
+      "leather",
+      0.004,
+    );
+}
+
+function trough(ctx, h, color) {
+  const { box, w, d } = ctx;
+  const rim = ctx.reference?.geometry.rim ?? 0.006;
+  const span = ctx.reference?.geometry.span ?? 0.76;
+  const width = w * span;
+  const depth = d * span;
+  box(0, rim / 2, 0, width, rim, depth, color, "ceramic", 0.003);
+  for (const s of [-1, 1]) {
+    box(
+      (s * (width - rim)) / 2,
+      h / 2,
+      0,
+      rim,
+      h,
+      depth,
+      color,
+      "ceramic",
+      0.003,
+    );
+    box(
+      0,
+      h / 2,
+      (s * (depth - rim)) / 2,
+      width - rim * 2,
+      h,
+      rim,
+      color,
+      "ceramic",
+      0.003,
+    );
+  }
+  box(
+    0,
+    h * 0.47,
+    0,
+    width - 2 * rim,
+    h * 0.89,
+    depth - 2 * rim,
+    0x37261d,
+    "matte",
+  );
+}
+
 export function plants(ctx) {
+  if (ctx.kind === "panel" && ctx.name.endsWith("Towel")) {
+    hangingTowel(ctx);
+    return true;
+  }
   const { name, kind, w, h, d, rod } = ctx;
   const r = Math.min(w, d) / 2;
+  if (name === "p11.basket") {
+    towelTray(ctx, r, h);
+    return true;
+  }
   if (bins.has(name)) {
     storage(ctx);
     return true;
   }
-  if (
-    ["suite.basket", "dining.basket", "p11.basket", "bedroom.woven"].includes(
-      name,
-    )
-  ) {
+  if (["suite.basket", "dining.basket", "bedroom.woven"].includes(name)) {
     basket(ctx, r, h, name === "suite.basket");
     return true;
   }
@@ -293,27 +507,36 @@ export function plants(ctx) {
   }
   if (kind !== "plant") return false;
 
-  const random = randomFor(name);
+  const random = randomFor(
+    name === "kitchen.herb" ? String(ctx.reference?.seed ?? 18631) : name,
+  );
   const { leaf, strip, finish } = foliage(ctx);
   const orchid = name === "suite.orchid" || name === "entry.chestplant";
   const fronds = name === "office.palm";
   const sword = name.startsWith("porch.") || name === "dining.pot1";
   const large = name === "bedroom.foliage";
-  const trailing = name === "bedroom.plant";
+  if (name === "bedroom.plant") {
+    trailingVine(ctx, leaf, random);
+    finish();
+    return true;
+  }
   const stand = name === "office.topiary";
   const inner = name === "suite.foliage";
-  const height =
-    inner || trailing
-      ? 0
-      : Math.min(r * 1.58, h * (sword ? 0.5 : orchid ? 0.24 : 0.36));
+  const height = inner
+    ? 0
+    : Math.min(r * 1.58, h * (sword ? 0.5 : orchid ? 0.24 : 0.36));
   const radius = Math.min(r * (sword ? 0.95 : 0.68), height * 0.82);
   const amber = name.startsWith("office.") || name === "terrace.pot";
   const color =
-    name === "porch.darkplant" || name === "entry.plant3"
-      ? 0x483b35
-      : amber
-        ? 0xac6845
-        : 0xf3ede1;
+    name === "p11.plant"
+      ? 0xbbbdba
+      : name === "porch.darkplant" ||
+          name === "entry.plant3" ||
+          ctx.reference?.id === "dark-planter"
+        ? 0x483b35
+        : amber
+          ? 0xac6845
+          : 0xf3ede1;
   if (
     name === "living.tableplant" ||
     (name.startsWith("entry.plant") && name !== "entry.plant3") ||
@@ -328,8 +551,9 @@ export function plants(ctx) {
       "matte",
       16,
     );
-  } else if (height) pot(ctx, radius, height, color);
-  const base = height * 0.86 + (inner || trailing ? 0.005 : 0);
+  } else if (name === "kitchen.herb") trough(ctx, height, color);
+  else if (height) pot(ctx, radius, height, color);
+  const base = height * 0.86 + (inner ? 0.005 : 0);
   const span = h - base;
   const offset = random() * PI * 2;
   if (stand) {
@@ -352,6 +576,29 @@ export function plants(ctx) {
         5,
       );
       const size = Math.min(r * 0.32, h * 0.07);
+      const profile = ctx.reference?.geometry;
+      if (profile?.stakeRadius) {
+        const tip = stem(0.42);
+        rod(
+          [tip[0], height * 0.78, tip[2]],
+          tip,
+          profile.stakeRadius,
+          0x463b2c,
+          "timber",
+        );
+        ctx.ball(...tip, 0.01, 0.007, 0.01, 0x4c5633, "plastic");
+        for (let k = 0; k < profile.budsPerStem; k++) {
+          const bud = size * (0.36 - 0.085 * k);
+          ctx.ball(
+            ...stem(0.84 - k * 0.055),
+            bud,
+            bud * 1.23,
+            bud,
+            0xacb56a,
+            "leaf",
+          );
+        }
+      }
       for (let j = 0; j < 4; j++) {
         const centre = stem(0.51 + j * 0.15);
         for (let p = 0; p < 5; p++) {
@@ -439,8 +686,6 @@ export function plants(ctx) {
         0.035,
         0.22,
       );
-    } else if (trailing) {
-      sprout(0.84 * t, 0.14, 0.9, 0.12, 0.039, 0.21);
     } else if (broad) {
       const up = 0.77 - 0.44 * t;
       const edge = 0.43 + 0.54 * Math.sqrt(t);

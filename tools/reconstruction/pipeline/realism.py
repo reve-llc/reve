@@ -14,6 +14,7 @@ from geometry import OUT, WORK, read, save
 from geometry_studio import STUDIO
 from object_quality import load_study
 from property_tour import export
+from references import prepare
 from walk_quality import PHOTOS, average, check_bounds, handoffs, views
 
 ROOT = WORK / "geometry-first/realism"
@@ -133,8 +134,10 @@ def capture(dest, root, variant):
     return evaluation(views(folder))
 
 
-def build(dest, study, trials, blender):
+def build(dest, study, trials, blender, **options):
     site, plan, frozen = assemble(dest, study)
+    inventory = prepare(study, site, plan, **options)
+    save(dest / "tour.json", site)
     raw = dest / "raw"
     subprocess.run(
         ["node", "pipeline/walk_mesh.mjs", dest / "tour.json", raw], check=True
@@ -160,6 +163,9 @@ def build(dest, study, trials, blender):
         save(stamp, {n: fingerprint(baked / n) for n in names})
     for name in names:
         shutil.copy(baked / name, dest)
+    from closeups import inspect
+
+    inspected = inspect(dest, study, inventory)
     inputs = [
         *sorted(
             p
@@ -179,6 +185,7 @@ def build(dest, study, trials, blender):
     root = ROOT / token
     root.mkdir(parents=True, exist_ok=True)
     save(root / "freeze.json", frozen)
+    save(root / "assessments.json", inventory)
     results = {}
     results["base"] = capture(dest, root, "base")
     if blender:
@@ -226,6 +233,7 @@ def build(dest, study, trials, blender):
     shutil.rmtree(raw)
     summary = {
         "token": token,
+        "inspection": inspected.name,
         "selected": selected,
         "geometry": study["quality"],
         "results": results,
@@ -266,12 +274,23 @@ def main():
         help="Interpreter with Blender bpy",
     )
     parser.add_argument("--no-cycles", action="store_true")
+    parser.add_argument("--offline", action="store_true")
+    parser.add_argument(
+        "--researcher", help="Trusted product research worker executable"
+    )
     args = parser.parse_args()
     study, _ = load_study(args.study)
     if args.require_verified and study["quality"]["status"] != "verified":
         parser.error("Source geometry has unresolved reviews")
     with tempfile.TemporaryDirectory(dir=OUT) as stage:
-        build(Path(stage), study, args.trials, None if args.no_cycles else args.python)
+        build(
+            Path(stage),
+            study,
+            args.trials,
+            None if args.no_cycles else args.python,
+            offline=args.offline,
+            command=args.researcher,
+        )
         if DEST.exists():
             shutil.rmtree(DEST)
         shutil.move(stage, DEST)

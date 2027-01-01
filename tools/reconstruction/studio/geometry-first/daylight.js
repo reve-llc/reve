@@ -330,6 +330,7 @@ export async function detailed({
     g.setIndex(new T.BufferAttribute(new Uint32Array(binary, offset, size), 1));
     offset += 4 * size;
     const m = new T.Mesh(g, applyFinishes(g, finish, ranges));
+    m.name = group + "/" + finish;
     m.castShadow = !["water", "glass", "sheer", "frost"].includes(finish);
     m.receiveShadow = true;
     if (!layers[group]) {

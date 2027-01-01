@@ -2,6 +2,7 @@
 // All visible boards have thickness. Negative space between parts exposes
 // the carcass, the toe recess or the wall rather than painted seam lines.
 import * as T from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 const enamel = 0xf3efe9,
   oak = 0xe2bd95,
@@ -153,8 +154,20 @@ function fridge({ name, w, h, d, box, mesh }) {
   if (!top) box(0, y, d * 0.48, 0.069, 0.006, 0.001, silver, "metal");
 }
 
-function oven({ w, h, d, box, rod }) {
+function oven({ w, h, d, box, rod, reference }) {
   const z = d * 0.25;
+  const vents = reference?.geometry.vents ?? 6;
+  for (let i = 0; i < vents; i++)
+    box(
+      ((i + 0.5) / vents - 0.5) * w * 0.9,
+      h * 0.79,
+      0.001,
+      (0.86 * w) / vents,
+      0.012,
+      0.002,
+      black,
+      reference?.surface.vent ?? "matte",
+    );
   box(0, h / 2, -0.013, w, h, d * 0.31, black, "metal", 0.004);
   box(
     0,
@@ -338,7 +351,7 @@ function sink({ name, w, h, d, box, rod, tube }) {
   }
 }
 
-function pantry({ name, w, h, d, box, rod }) {
+function pantry({ name, w, h, d, box, rod, reference }) {
   if (name === "dining.hutch") {
     for (const x of sides)
       for (const z of sides)
@@ -377,7 +390,38 @@ function pantry({ name, w, h, d, box, rod }) {
     for (const val of [0.501, 0.524, 0.547])
       box(0.069, val * h, 0, 0.34, 0.02, 0.23, 0xb4b1a8, "ceramic", 0.008);
   } else if (name === "dining.microwave") {
-    box(0, h / 2, -0.012, w, h, d - 0.024, enamel, "matte", 0.009);
+    box(
+      0,
+      h / 2 + 0.004,
+      -0.012,
+      w,
+      h - 0.008,
+      d - 0.024,
+      enamel,
+      "matte",
+      0.009,
+    );
+    for (const side of sides) {
+      box(
+        (side * w) / 2,
+        h * 0.52,
+        -0.015,
+        0.004,
+        h * 0.76,
+        d * (reference?.geometry.insetFraction ?? 0.74),
+        enamel,
+        reference?.surface.pressing ?? "paint",
+        0.002,
+      );
+      for (const end of sides)
+        rod(
+          [side * w * 0.39, 0, end * d * 0.38],
+          [side * w * 0.39, 0.01, end * d * 0.38],
+          0.014,
+          iron,
+          "plastic",
+        );
+    }
     box(
       -w * 0.105,
       h / 2,
@@ -882,9 +926,90 @@ function book({ w, h, d, box, mesh }) {
       );
   }
 }
-function breakfast({ name, w, h, d, rod, tube, mesh }) {
+function breakfast({ name, w, h, d, rod, tube, mesh, ball, box, reference }) {
+  const { geometry, surface } = reference ?? {};
+  if (name === "kitchen.sidemixer") {
+    const bowl = surface?.bowl ?? "steel";
+    const shell = surface?.shell ?? "plastic";
+    const x = -w * 0.123;
+    const radius = (w * (geometry?.bowlFraction ?? 0.55)) / 2;
+    const head = h * (geometry?.headFraction ?? 0.31);
+    box(0, 0.012, 0, w * 0.94, 0.024, d * 0.68, silver, "metal", 0.011);
+    rod(
+      [w * 0.3, 0.019, 0],
+      [w * 0.3, h - head * 0.77, 0],
+      w * 0.141,
+      silver,
+      "metal",
+      24,
+      w * 0.099,
+    );
+    box(0, h - head / 2, 0, w * 0.94, head, d * 0.51, iron, shell, head * 0.43);
+    rod(
+      [w * 0.27, h * 0.94, 0],
+      [w * 0.3, h - 0.005, 0],
+      0.003,
+      silver,
+      "steel",
+    );
+    ball(w * 0.3, h - 0.005, 0, 0.01, 0.01, 0.01, silver, "steel");
+    rod([x, h * 0.46, 0], [x, h - head + 0.01, 0], 0.009, silver, bowl);
+    const profile = [
+      [0, 0],
+      [0.61, 0],
+      [0.61, 0.08],
+      [0.79, 0.17],
+      [0.98, 0.42],
+      [1, 1],
+      [0.968, 1],
+      [0.95, 0.42],
+      [0.76, 0.2],
+      [0.52, 0.11],
+      [0, 0.11],
+    ];
+    mesh(
+      new T.LatheGeometry(
+        profile.map(
+          ([r, y]) => new T.Vector2(radius * r, 0.024 + h * y * 0.46),
+        ),
+        32,
+      ).translate(x, 0, 0),
+      silver,
+      bowl,
+    );
+    tube(
+      [
+        [x - radius, h * 0.48, 0],
+        [-w * 0.48, h * 0.45, 0],
+        [-w * 0.48, h * 0.26, 0],
+        [x - radius * 0.85, h * 0.18, 0],
+      ],
+      0.005,
+      silver,
+      bowl,
+    );
+    return;
+  }
   if (name === "kitchen.kettle") {
     const r = d * 0.34;
+    rod(
+      [r * 0.9, h * 0.186, 0],
+      [w * 0.45, h * 0.186, 0],
+      0.002,
+      silver,
+      "steel",
+    );
+    const size = 2 * (geometry?.toggleRadius ?? 0.006);
+    ball(
+      w * 0.45,
+      h * 0.186,
+      0,
+      size,
+      size,
+      size,
+      silver,
+      surface?.toggle ?? "steel",
+    );
     const profile = [
       [0, 0],
       [1, 0],
@@ -935,6 +1060,17 @@ function breakfast({ name, w, h, d, rod, tube, mesh }) {
     );
   } else {
     const r = Math.min(w, d) / 2;
+    const blade = surface?.blade ?? "steel";
+    rod([0, h * 0.38, 0], [0, h * 0.445, 0], 0.01, silver, blade, 6);
+    for (const angle of [0, Math.PI / 2])
+      mesh(
+        new T.BoxGeometry(geometry?.bladeLength ?? 0.073, 0.002, 0.012)
+          .rotateZ(0.18)
+          .rotateY(angle)
+          .translate(0, h * 0.421, 0),
+        silver,
+        blade,
+      );
     rod([0, 0, 0], [0, h * 0.39, 0], r, iron, "plastic", 24, r * 0.62);
     rod(
       [0, h * 0.39, 0],
@@ -969,27 +1105,423 @@ function breakfast({ name, w, h, d, rod, tube, mesh }) {
   }
 }
 
-function jar({ name, w, h, rod, box }) {
+function utensils({ w, h, rod, box, reference }) {
   const r = w / 2;
-  if (name === "kitchen.utensils") {
-    rod([0, 0, 0], [0, h * 0.56, 0], r * 0.88, enamel, "ceramic", 16, r);
-    rod([0, h * 0.56, 0], [0, h * 0.569, 0], r * 0.87, 0x91867a, "matte", 16);
-    for (let j = 0; j < 5; j++) {
-      const x = Math.cos(j * 2.55) * r * 0.73,
-        z = Math.sin(j * 2.55) * r * 0.73;
-      const y = h * (0.816 + j * 0.021);
-      rod([x * 0.54, h * 0.49, z * 0.54], [x, y, z], 0.004, walnut, "timber");
-      box(x, y, z, 0.023, 0.047, 0.007, j % 2 ? iron : walnut, "matte", 0.003);
+  const { tray = 0.009, flutes = 38 } = reference?.geometry ?? {};
+  rod([0, 0, 0], [0, tray, 0], r, enamel, "paint", 40);
+  rod([0, tray, 0], [0, h * 0.56, 0], r * 0.82, enamel, "paint", 40);
+  for (let n = 0; n < flutes; n++) {
+    const a = (n * 2 * Math.PI) / flutes,
+      x = r * 0.82 * Math.cos(a),
+      z = r * 0.82 * Math.sin(a);
+    rod([x, tray, z], [x, h * 0.56, z], 0.001, enamel, "paint", 5);
+  }
+  rod([0, h * 0.56, 0], [0, h * 0.569, 0], r * 0.8, 0x91867a, "matte", 32);
+  for (let j = 0; j < 5; j++) {
+    const x = Math.cos(j * 2.55) * r * 0.73,
+      z = Math.sin(j * 2.55) * r * 0.73;
+    const y = h * (0.816 + j * 0.021);
+    rod([x * 0.54, h * 0.49, z * 0.54], [x, y, z], 0.004, walnut, "timber");
+    box(x, y, z, 0.023, 0.047, 0.007, j % 2 ? iron : walnut, "matte", 0.003);
+  }
+}
+
+// The slim cubes leave clearance for the separately surveyed fabric bins.
+function nightstand({ w, h, d, box, rod, reference }) {
+  const { tube: t = 0.014, slab = 0.018 } = reference?.geometry ?? {};
+  const frame = reference?.surface.frame ?? "metal";
+  const top = h - slab;
+  box(
+    0,
+    h - slab / 2,
+    0,
+    w,
+    slab,
+    d,
+    oak,
+    reference?.surface.slab ?? "timber",
+    0.002,
+  );
+  for (const s of sides) {
+    const x = (s * (w - t)) / 2;
+    for (const y of [0.003 + t / 2, top - t / 2]) {
+      box(x, y, 0, t, t, d - 2 * t, iron, frame, 0.001);
+      box(0, y, (s * (d - t)) / 2, w, t, t, iron, frame, 0.001);
     }
-  } else {
-    rod([0, 0, 0], [0, 0.86 * h, 0], r * 0.954, 0xbe9a6d, "ceramic", 20);
-    rod([0, 0.86 * h, 0], [0, h, 0], r, walnut, "timber", 20);
-    rod([0, 0.81 * h, 0], [0, 0.835 * h, 0], r * 0.97, 0x695339, "metal", 20);
+    for (const q of sides) {
+      const z = (q * (d - t)) / 2;
+      box(
+        x,
+        (top + 0.003) / 2,
+        z,
+        t,
+        top - 0.003 - 2 * t,
+        t,
+        iron,
+        frame,
+        0.001,
+      );
+      box(x, 0.0015, z, t, 0.003, t, black, "plastic");
+      // Screw heads beneath the upper rails.
+      const p = [x, top - t, z * 0.8];
+      rod(p, [x, top - t - 0.002, z * 0.8], 0.004, silver, "steel");
+    }
+  }
+}
+
+// The side boards and stiles have vertical grain, the rails run across.
+function board({ mesh }, x, y, z, w, h, d, color, finish = "timber") {
+  const g = new RoundedBoxGeometry(w, h, d, 1, 0.001);
+  g.userData.verticalGrain = h > w;
+  mesh(g.translate(x, y, z), color, finish);
+}
+
+function tallCabinet(ctx) {
+  const { name, w, h, d, box, reference } = ctx;
+  const pantry = name === "pantry";
+  const {
+    bays = pantry ? 3 : 2,
+    plinth = 0.06,
+    board: t = 0.018,
+    stile = 0.068,
+    lowerFraction = 80 / 220,
+  } = reference?.geometry ?? {};
+  const { front = "timber", case: body = pantry ? "matte" : "timber" } =
+    reference?.surface ?? {};
+  const width = w / bays,
+    face = d / 2,
+    height = h - plinth;
+  const tint = pantry ? enamel : 0xe0c7a2;
+  const panel = pantry ? 0xd2a16c : tint;
+  for (let i = 0; i < bays; i++) {
+    const x = (i - (bays - 1) / 2) * width;
+    const inner = width - 2 * t;
+    box(x, plinth / 2, -0.025, width - 0.002, plinth, d - 0.06, tint, body);
+    // Independent carcasses, split backs, top and bottom panels.
+    board(
+      ctx,
+      x,
+      plinth + height / 2,
+      -face + 0.003,
+      inner,
+      height,
+      0.006,
+      tint,
+      body,
+    );
+    for (const s of sides) {
+      board(
+        ctx,
+        x + (s * (width - t)) / 2,
+        plinth + height / 2,
+        -t / 2,
+        t,
+        height,
+        d - t,
+        tint,
+        body,
+      );
+      box(
+        x,
+        plinth + height / 2 + (s * (height - t)) / 2,
+        (0.006 - t) / 2,
+        inner,
+        t,
+        d - t - 0.006,
+        tint,
+        body,
+      );
+    }
+    const span = width - 0.004;
+    if (!pantry) {
+      board(
+        ctx,
+        x,
+        plinth + height / 2,
+        face - t / 2,
+        span,
+        height - 0.004,
+        t,
+        panel,
+        front,
+      );
+      continue;
+    }
+    // One lower panel and a taller double-panel door in each bay.
+    for (const [low, high, cells] of [
+      [0, lowerFraction, 1],
+      [lowerFraction, 1, 2],
+    ]) {
+      const bottom = plinth + height * low + 0.002;
+      const length = height * (high - low) - 0.004;
+      const pitch = (length - stile) / cells;
+      for (const s of sides)
+        board(
+          ctx,
+          x + (s * (span - stile)) / 2,
+          bottom + length / 2,
+          face - t / 2,
+          stile,
+          length,
+          t,
+          panel,
+          front,
+        );
+      for (let j = 0; j <= cells; j++) {
+        const y = bottom + stile / 2 + j * pitch;
+        board(
+          ctx,
+          x,
+          y,
+          face - t / 2,
+          span - 2 * stile,
+          stile,
+          t,
+          panel,
+          front,
+        );
+        if (j < cells)
+          board(
+            ctx,
+            x,
+            y + pitch / 2,
+            face - t * 0.72,
+            span - 2 * stile,
+            pitch - stile,
+            t * 0.56,
+            oak,
+            front,
+          );
+      }
+    }
+  }
+}
+
+function barbecueBase(ctx) {
+  const { w, h, d, box, rod, reference } = ctx;
+  const {
+    frame: t = 0.03,
+    board: b = 0.028,
+    bays = 4,
+  } = reference?.geometry ?? {};
+  const { boards = "timber", frame = "metal" } = reference?.surface ?? {};
+  const depth = d - 0.045,
+    z = -0.0225;
+  const pitch = (w - t) / bays;
+  const height = h - 2 * t;
+  for (const s of sides) {
+    const x = (s * (w - t)) / 2;
+    // Full-depth ends and rear cladding close the frame on the garden side.
+    const span = (depth - 2 * t) / 5;
+    for (let i = -2; i <= 2; i++)
+      board(
+        ctx,
+        x,
+        h / 2,
+        z + i * span,
+        b,
+        height,
+        span - 0.001,
+        walnut,
+        boards,
+      );
+    for (const y of [t / 2, h - t / 2]) {
+      box(0, y, z + (s * (depth - t)) / 2, w, t, t, iron, frame, 0.001);
+      box(x, y, z, t, t, depth - 2 * t, iron, frame, 0.001);
+    }
+    for (let i = 0; i <= bays; i++)
+      box(
+        (i - bays / 2) * pitch,
+        h / 2,
+        z + (s * (depth - t)) / 2,
+        t,
+        height,
+        t,
+        iron,
+        frame,
+        0.001,
+      );
+  }
+  for (let i = 0; i < bays; i++) {
+    const x = (i - (bays - 1) / 2) * pitch;
+    const span = (pitch - t - 0.006) / 6;
+    // Front and rear boards are fastened to horizontal battens.
+    for (const s of sides)
+      for (const y of [0.12, h - 0.12])
+        box(
+          x,
+          y,
+          z + s * (depth / 2 - b - 0.01),
+          pitch,
+          0.048,
+          0.02,
+          walnut,
+          boards,
+        );
+    for (let j = 0; j < 6; j++) {
+      const tone = [0xb58354, 0xaa7c50, 0xb78758][(i + j) % 3];
+      for (const s of sides)
+        board(
+          ctx,
+          x + (j - 2.5) * span,
+          h / 2,
+          z + (s * (depth - b)) / 2,
+          span - 0.0015,
+          height - 0.006,
+          b,
+          tone,
+          boards,
+        );
+    }
+    const pull = x + (i % 2 === 0 ? 1 : -1) * (pitch / 2 - 0.068);
+    const face = z + depth / 2;
+    for (const s of sides) {
+      const y = h - 0.155 + s * 0.071;
+      box(pull, y, face + 0.019, 0.015, 0.015, 0.038, iron, frame, 0.002);
+      rod(
+        [pull, y, face + 0.037],
+        [pull, y, face + 0.045],
+        0.003,
+        black,
+        frame,
+      );
+    }
+    box(pull, h - 0.155, face + 0.037, 0.015, 0.162, 0.014, iron, frame, 0.002);
+  }
+  box(0, t / 2, z, w - 2 * t, t, depth - 2 * t, iron, frame);
+}
+
+function barbecue({ name, w, h, d, box, rod, reference, site }) {
+  const {
+    controls = 4,
+    plateFraction = 0.43,
+    controlFraction = 0.048,
+    edgeRadius = 0.004,
+  } = reference?.geometry ?? {};
+  const {
+    rim = "steel",
+    cooking = "metal",
+    counter = "stone",
+  } = reference?.surface ?? {};
+  if (name === "bbq.stone") {
+    box(0, h / 2, 0, w, h, d, 0xdfdbd2, counter, edgeRadius);
+    return;
+  }
+  if (name.startsWith("grate")) {
+    box(0, h / 2, 0, w, h, d, iron, cooking, 0.003);
+    return;
+  }
+  // Keep the full-width bar layout. The side trim leaves one narrow
+  // control strip beyond the outermost bar and a pair of grate seats.
+  const margin = 0.026;
+  const strip = w * controlFraction;
+  const span = w - margin - strip,
+    depth = d - 2 * margin;
+  const centre = (margin - strip) / 2;
+  const lip = h - 0.028;
+  box(
+    0,
+    (lip - 0.023) / 2,
+    0,
+    w - 0.015,
+    lip - 0.023,
+    d - 0.015,
+    iron,
+    cooking,
+    0.004,
+  );
+  for (const s of sides) {
+    box(
+      0,
+      lip - 0.016,
+      (s * (d - margin)) / 2,
+      w,
+      0.032,
+      margin,
+      silver,
+      rim,
+      0.002,
+    );
+    const end = site.objects.grate0[6] / 2;
+    box(
+      centre,
+      h - 0.014,
+      s * (end - 0.003),
+      span,
+      0.028,
+      0.014,
+      iron,
+      cooking,
+      0.002,
+    );
+  }
+  box(
+    -(w - margin) / 2,
+    lip - 0.016,
+    0,
+    margin,
+    0.032,
+    depth,
+    silver,
+    rim,
+    0.002,
+  );
+  const dialX = (w - strip) / 2;
+  box(dialX, lip - 0.016, 0, strip, 0.032, depth, silver, rim, 0.002);
+  for (let i = 0; i < controls; i++) {
+    const z = ((i + 0.5) / controls - 0.5) * depth;
+    rod([dialX, lip, z], [dialX, lip + 0.004, z], 0.021, black, cooking, 24);
+    rod([dialX, lip + 0.004, z], [dialX, h - 0.001, z], 0.019, silver, rim, 24);
+    box(dialX, h - 0.001, z - 0.012, 0.002, 0.001, 0.011, black, cooking);
+  }
+  const plate = span * plateFraction;
+  box(centre, lip - 0.01, 0, plate, 0.028, depth, iron, cooking, 0.003);
+  // Smaller grill ribs share the same rail contacts as the survey bars.
+  for (let i = 0; i < 12; i++) {
+    const a = site.objects["grate" + i][1],
+      b = site.objects["grate" + (i + 1)][1];
+    const x = (a + b) / 2 - site.objects[name][1];
+    if (Math.abs(x - centre) > plate / 2)
+      box(
+        x,
+        h + 0.005,
+        0,
+        0.009,
+        0.01,
+        site.objects.grate0[6],
+        iron,
+        cooking,
+        0.002,
+      );
   }
 }
 
 export function joinery(ctx) {
+  if (/^grate\d+$/.test(ctx.name)) {
+    barbecue(ctx);
+    return true;
+  }
   switch (ctx.name) {
+    case "bedroom.left":
+    case "bedroom.right":
+    case "night2.-1":
+    case "night2.1":
+    case "night3.-1":
+    case "night3.1":
+      nightstand(ctx);
+      break;
+    case "wardrobe2":
+    case "wardrobe3":
+    case "pantry":
+      tallCabinet(ctx);
+      break;
+    case "bbq.base":
+      barbecueBase(ctx);
+      break;
+    case "bbq.stone":
+    case "bbq.grill":
+      barbecue(ctx);
+      break;
     case "kitchen.island":
     case "kitchen.island.end":
     case "kitchen.island.left":
@@ -1035,12 +1567,8 @@ export function joinery(ctx) {
     case "entry.chest":
       chest(ctx);
       break;
-    case "kitchen.jar1":
-    case "kitchen.jar2":
-    case "kitchen.jar3":
-    case "kitchen.jar4":
     case "kitchen.utensils":
-      jar(ctx);
+      utensils(ctx);
       break;
     case "kitchen.book":
       book(ctx);

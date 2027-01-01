@@ -216,6 +216,23 @@
       No matching items. Try a different name or material.
     </div>
     <article>
+      <details id="inspection" hidden>
+        <summary style="cursor: pointer">Inspect six angles</summary>
+        <p id="origin"></p>
+        <a id="sheet" target="_blank" rel="noopener">
+          <img
+            id="angles"
+            style="width: min(100%, 960px); display: block; border-radius: 8px"
+            alt="Front, side and rear. Three-quarter, surface detail and placement."
+          />
+        </a>
+        <small
+          >Top row · Front, side, rear<br />Bottom row · Three-quarter, detail,
+          in place<br />
+          These views use the initial finishes and daylight before camera
+          tuning. Nearby surfaces can block the in-place camera.</small
+        >
+      </details>
       <section>
         <h2 id="heading"></h2>
         <select aria-label="Camera" id="view"></select
@@ -309,6 +326,25 @@
     }
     function choose() {
       item = items.find((x) => x.key === $("item").value);
+      const review = item.inspection;
+      $("inspection").hidden = !review;
+      if (review) {
+        $("angles").src = $("sheet").href =
+          "angles/" + encodeURIComponent(item.key) + ".webp";
+        $("origin").textContent = [
+          label(review.evidence) + " evidence",
+          {
+            approximate: "Product approximation",
+            exact: "Exact product",
+            photo: "From listing photos",
+            procedural: "Procedural construction",
+            unavailable: "Provisional model",
+          }[review.decision],
+          review.parent && "Based on " + label(review.parent),
+        ]
+          .filter(Boolean)
+          .join(" · ");
+      }
       $("part").replaceChildren(
         ...item.parts.map(
           (p, i) => new Option(p.profile?.material || label(p.previous), i),
@@ -384,7 +420,11 @@
       $("behavior").textContent = a ? behavior[a.material] || "" : "";
       $("decision").textContent = a
         ? (part.decision === "unmeasured"
-            ? "Estimated from the photo notes. "
+            ? a.evidence === "design"
+              ? "Estimated from the design. "
+              : a.evidence === "inherited"
+                ? "Estimated from a related item. "
+                : "Estimated from the photo notes. "
             : "") +
           "Previous finish · " +
           part.previous +

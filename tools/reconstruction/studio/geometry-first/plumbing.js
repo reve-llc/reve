@@ -9,11 +9,18 @@ const seal = 0x484a4a;
 // Sweep a cross section from the underside, up the outside and back down
 // inside. Profile entries are fractions of height, width, depth and Z offset.
 // Squaring the rear corners independently gives the WC its wall-facing edge.
-function vessel(ctx, profile, color, power = 1, rear = power) {
+function vessel(
+  ctx,
+  profile,
+  color,
+  power = 1,
+  rear = power,
+  finish = "ceramic",
+) {
   const positions = [],
     uv = [],
     indices = [];
-  const n = 36;
+  const n = 64;
   for (const [j, [y, width, depth = width, z = 0]] of profile.entries()) {
     for (let i = 0; i < n; i++) {
       const angle = (i * Math.PI * 2) / n;
@@ -36,11 +43,12 @@ function vessel(ctx, profile, color, power = 1, rear = power) {
   g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
   g.setIndex(indices);
   g.computeVertexNormals();
-  ctx.mesh(g, color, "ceramic");
+  ctx.mesh(g, color, finish);
 }
 
 function basin(ctx) {
-  const { name, h, rod } = ctx;
+  const { name, h, rod, reference } = ctx;
+  const shape = reference?.geometry;
   const laundry = name.startsWith("laundry.");
   // The asymmetric oval in 11 has a flared lip. In 06/14 the outside of
   // the vessel curls back on itself. The en suite has straight sides.
@@ -81,6 +89,9 @@ function basin(ctx) {
             [0.97, 1],
           ];
   const lip = outer.at(-1)[1];
+  // Use physical wall thickness at the lip. Keep the rolled outer profile in 06.
+  const rim = shape?.rim ? (shape.rim * 2) / ctx.d : 0.055;
+  const drain = shape?.drainDiameter ?? 0.044;
   const inside = laundry
     ? [
         [0.97, 0.863],
@@ -89,82 +100,154 @@ function basin(ctx) {
         [0.1, 0.62],
       ]
     : [
-        [0.96, lip - 0.055],
-        [0.8, lip - 0.116],
-        [0.51, 0.695],
+        [0.96, lip - rim],
+        [0.8, lip - rim - 0.03],
+        [0.51, shape?.wallAtHalf ?? 0.695],
         [0.28, 0.535],
         [0.19, 0.36],
       ];
   vessel(
     ctx,
     [
-      [0, 0.001],
+      [0, drain / ctx.w, drain / ctx.d],
       ...outer,
-      [1, lip - 0.012],
-      [1, lip - 0.033],
+      [1, lip - rim * 0.23],
+      [1, lip - rim * 0.72],
       ...inside,
       [0.14, 0.155],
-      [0.103, 0.08],
+      [0.103, drain / ctx.w, drain / ctx.d],
+      [0, drain / ctx.w, drain / ctx.d],
     ],
     porcelain,
     laundry ? 0.21 : 1,
+    undefined,
+    reference?.surface.bowlFinish,
   );
-  if (name === "bathC.basinNear") return; // 06 has a separate drain.
-  const column = (a, b, r, c) =>
-    rod([0, a * h, 0], [0, b * h, 0], r, c, "metal", 20);
-  column(0.07, 0.15, 0.033, chrome);
-  column(0.15, 0.158, 0.029, seal);
-  column(0.158, 0.17, 0.024, 0xc6c5c3);
+  // Photo 06 has its own separate, slightly offset stopper. The sleeve sits
+  // inside the bore beneath it. Do not draw a second cap at the same level.
+  rod([0, 0.001, 0], [0, 0.105 * h, 0], drain / 2, seal, "plastic", 32);
+  if (name === "bathC.basinNear") return;
+  const cap = (shape?.capDiameter ?? 0.05) / 2;
+  const steel = reference?.surface.drainFinish ?? "metal";
+  rod(
+    [0, 0.103 * h, 0],
+    [0, 0.15 * h, 0],
+    drain / 2,
+    chrome,
+    steel,
+    32,
+    cap + 0.006,
+  );
+  rod([0, 0.15 * h, 0], [0, 0.16 * h, 0], cap, seal, "plastic", 32);
+  ctx.ball(0, 0.17 * h, 0, 2 * cap, 0.009, 2 * cap, chrome, steel);
 }
 
 function toilet(ctx) {
+  const { d, h, reference, rod } = ctx;
+  const shape = reference?.geometry;
+  const lid = 1 - (shape?.lidFraction ?? 0.034);
+  const deck = lid - 0.076;
   // Separate rolled ceramic, rubber gasket, seat and lid. Retain the
   // cantilevered WC and the gap above the floor shown in 02, 11 and 14.
   vessel(
     ctx,
     [
-      [0, 0.001, 0.001, -0.06],
-      [0, 0.33, 0.42, -0.06],
-      [0.04, 0.55, 0.68, -0.07],
-      [0.13, 0.75, 0.858, -0.07],
+      [0, 0.001, 0.001, -0.22],
+      [0, 0.44, 0.51, -0.22],
+      [0.04, 0.58, 0.7, -0.147],
+      [0.13, 0.75, 0.844, -0.076],
       [0.29, 0.88, 0.93, -0.035],
       [0.57, 0.976, 0.987, -0.006],
-      [0.79, 1],
-      [0.82, 0.999],
-      [0.834, 0.976],
-      [0.834, 0.001],
+      [deck - 0.035, 1],
+      [deck - 0.012, 0.999],
+      [deck, 0.976],
+      [deck, 0.001],
     ],
     porcelain,
     0.93,
     0.27,
+    reference?.surface.bowlFinish,
   );
+  // Concealed wall interface and two hinge barrels. The mount spacing is
+  // independent of the width inferred for each ceramic shell.
+  for (const [y, diameter] of [
+    [0.36, shape?.outletDiameter ?? 0.1016],
+    [0.68, shape?.inletDiameter ?? 0.0635],
+  ]) {
+    const z = -d / 2;
+    rod(
+      [0, h * y, z + 0.012],
+      [0, h * y, z - 0.002],
+      diameter / 2 + 0.006,
+      seal,
+      "plastic",
+      32,
+    );
+    rod(
+      [0, h * y, z - 0.002],
+      [0, h * y, z - 0.003],
+      diameter / 2,
+      0x252424,
+      "matte",
+      32,
+    );
+  }
+  for (const s of [-1, 1]) {
+    const x = (s * (shape?.mountSpacing ?? 0.19)) / 2;
+    rod(
+      [x, h * 0.54, -d / 2 + 0.012],
+      [x, h * 0.54, -d / 2 - 0.002],
+      0.012,
+      seal,
+      "plastic",
+      16,
+    );
+    rod(
+      [x, h * deck, -0.41 * d],
+      [x, h * lid, -0.41 * d],
+      0.013,
+      chrome,
+      "steel",
+      20,
+    );
+    rod(
+      [x - 0.026, h * lid, -0.41 * d],
+      [x + 0.026, h * lid, -0.41 * d],
+      0.011,
+      porcelain,
+      "plastic",
+      20,
+    );
+  }
   for (const [a, b, width] of [
-    [0.835, 0.86, 0.91],
-    [0.86, 0.907, 0.975],
-    [0.907, 0.926, 0.936],
-    [0.926, 1, 1],
+    [deck, deck + 0.012, 0.9],
+    [deck + 0.012, lid - 0.012, 0.966],
+    [lid - 0.012, lid, 0.89],
+    [lid, 1, 0.983],
   ]) {
     const gap = b - a < 0.03;
     vessel(
       ctx,
       [
-        [a, 0.001],
-        [a, width - 0.024],
-        [a + 0.009, width],
-        [b - 0.009, width],
-        [b, width - 0.026],
-        [b, 0.001],
+        [a, 0.001, 0.001, 0.048],
+        [a, width - 0.024, 0.86, 0.048],
+        [a + 0.005, width, 0.892, 0.048],
+        [b - 0.005, width, 0.892, 0.048],
+        [b, width - 0.026, 0.86, 0.048],
+        [b, 0.001, 0.001, 0.048],
       ],
       gap ? 0xaaa49a : 0xfaf9f6,
       0.96,
       0.34,
+      gap ? "plastic" : reference?.surface.lidFinish,
     );
   }
 }
 
-function tap({ name, h, d, w, box, rod, tube }) {
+function tap({ name, h, d, w, box, rod, tube, reference }) {
+  const shape = reference?.geometry;
   const white = name.startsWith("bathC.");
-  const finish = white ? "ceramic" : "metal";
+  const finish = white ? "ceramic" : (reference?.surface.bodyFinish ?? "metal");
   const color = white ? porcelain : chrome;
   const z = -d * 0.365;
   const body = Math.min(w * 0.37, d * 0.12);
@@ -172,17 +255,73 @@ function tap({ name, h, d, w, box, rod, tube }) {
     rod([0, a * h, z], [0, b * h, z], r, c, finish, 16);
   stem(0, 0.025, body * 1.12);
   stem(0.025, 0.042, body * 0.95, 0x8d8880);
+  if (name.startsWith("suite.tap")) {
+    // Photo 03 resolves a straight arm and a short downturn at its end.
+    stem(0.04, 0.866, body);
+    stem(0.866, 0.873, body * 0.93, seal);
+    stem(0.873, 1, body);
+    rod(
+      [0, h * 0.93, z],
+      [0, h * 0.93, z + (shape?.leverLength ?? 0.074)],
+      0.005,
+      color,
+      finish,
+      16,
+    );
+    const y = h * (shape?.outletFraction ?? 0.696),
+      r = shape?.spoutRadius ?? 0.011;
+    const tip = d * 0.42;
+    tube(
+      [
+        [0, y + 0.031, z],
+        [0, y + 0.031, tip - 0.061],
+        [0, y + 0.03, tip - 0.026],
+        [0, y + 0.021, tip - 0.01],
+        [0, y, tip],
+      ],
+      r,
+      color,
+      finish,
+      20,
+    );
+    rod([0, y, tip], [0, y - 0.002, tip + 0.001], r * 0.8, seal, "plastic", 20);
+    return;
+  }
   if (name === "bathB.tap") {
     // Square single-lever tap in 11.
     box(0, h * 0.45, z, 0.041, h * 0.865, 0.044, color, finish, 0.004);
     box(0, h * 0.79, d * 0.04, 0.042, 0.029, d * 0.92, color, finish, 0.003);
-    box(0, h * 0.939, z, 0.038, h * 0.113, 0.041, color, finish, 0.005);
-    box(0, h * 0.98, -0.013, 0.028, 0.011, 0.122, color, finish, 0.003);
-    rod([0, h * 0.74, d * 0.397], [0, h * 0.75, d * 0.397], 0.011, seal);
+    const radius = shape?.pivotRadius ?? 0.015;
+    const thickness = shape?.leverThickness ?? 0.005;
+    stem(0.88, 0.913, radius);
+    stem(0.913, 0.92, radius * 0.92, seal);
+    box(0, h * 0.951, z, 0.038, h * 0.082, 0.041, color, finish, 0.005);
+    box(
+      0,
+      h - thickness / 2,
+      -0.013,
+      0.038,
+      thickness,
+      0.122,
+      color,
+      finish,
+      0.002,
+    );
+    const lower = h * 0.79 - 0.0145;
+    rod(
+      [0, lower, d * 0.397],
+      [0, lower - 0.002, d * 0.397],
+      0.011,
+      seal,
+      "plastic",
+      20,
+    );
     return;
   }
   stem(0.04, 0.49, body);
   stem(0.49, 0.54, body * 0.87);
+  if (shape?.collarHeight)
+    stem(0.54, 0.54 + shape.collarHeight / h, body * 0.78, seal);
   const tubeRadius = body * 0.52;
   const center = h - tubeRadius - d * 0.36;
   const points = [[0, h * 0.46, z]];
@@ -203,9 +342,9 @@ function tap({ name, h, d, w, box, rod, tube }) {
   rod(
     [0, center - 0.046, d * 0.365],
     [0, center - 0.044, d * 0.365],
-    tubeRadius,
+    tubeRadius * (shape?.aeratorFraction ?? 1),
     seal,
-    "matte",
+    reference?.surface.aeratorFinish ?? "matte",
     12,
   );
   rod(
@@ -218,47 +357,40 @@ function tap({ name, h, d, w, box, rod, tube }) {
   );
   rod(
     [w * 0.39, h * 0.36, z],
-    [w * 0.39, h * 0.57, z + 0.013],
+    [w * 0.39, h * 0.57, z + 0.033],
     0.0045,
     color,
     finish,
   );
 }
 
-function rainHead({ box, w, h, d, mesh }) {
-  box(0, h * 0.52, 0, w, h * 0.96, d, chrome, "steel", 0.004);
-  // A single perforation grid beneath the plate, avoiding individual meshes.
-  const jets = [];
-  for (let i = -5; i <= 5; i++)
-    for (let j = -5; j <= 5; j++) {
-      const x = (i * w) / 12,
-        z = (j * d) / 12,
-        r = 0.004;
-      jets.push(
-        x - r,
-        0,
-        z - r,
-        x + r,
-        0,
-        z - r,
-        x + r,
-        0,
-        z + r,
-        x - r,
-        0,
-        z - r,
-        x + r,
-        0,
-        z + r,
-        x - r,
-        0,
-        z + r,
+function rainHead({ box, rod, w, h, d, reference }) {
+  const {
+    rows = 10,
+    thickness = 0.002,
+    jetHeight = 0.005,
+    jetRadius = 0.003,
+  } = reference?.geometry ?? {};
+  const steel = reference?.surface.plateFinish ?? "steel";
+  const top = jetHeight + thickness;
+  box(0, jetHeight + thickness / 2, 0, w, thickness, d, chrome, steel, 0.0008);
+  box(0, top + 0.001, 0, w - 0.018, 0.002, d - 0.018, chrome, steel, 0.0008);
+  rod([0, top + 0.002, 0], [0, h - 0.004, 0], 0.023, chrome, steel, 24, 0.014);
+  rod([0, h - 0.004, 0], [0, h, 0], 0.016, chrome, steel, 12);
+  for (let i = 0; i < rows; i++)
+    for (let j = 0; j < rows; j++) {
+      const x = w * ((i + 0.5) / rows - 0.5),
+        z = d * ((j + 0.5) / rows - 0.5);
+      rod(
+        [x, 0, z],
+        [x, jetHeight, z],
+        jetRadius * 0.65,
+        seal,
+        reference?.surface.jetFinish ?? "plastic",
+        8,
+        jetRadius,
       );
     }
-  const g = new T.BufferGeometry();
-  g.setAttribute("position", new T.Float32BufferAttribute(jets, 3));
-  g.computeVertexNormals();
-  mesh(g, seal, "matte");
 }
 
 function shower({ name, h, d, w, box, rod }) {

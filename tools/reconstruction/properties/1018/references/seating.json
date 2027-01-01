@@ -1,0 +1,360 @@
+[
+  {
+    "id": "office-chair",
+    "keys": [
+      "office.chair"
+    ],
+    "query": "black racing gaming padded chair black 115 cm headrest",
+    "product": "Ergonomic Racing-Style Gaming Chair",
+    "url": "https://www.okfay.co.uk/ergonomic-racing-style-gaming-chair-with-adjustable-recline-padded-armrests-headrest-and-lumbar-support-p-16054.html",
+    "manufacturer": "Unknown",
+    "model": "OKFAY listing 16054",
+    "variant": "Black",
+    "dimensions": "Listing summary W64 H115–123 cm, seat H42–51 cm. Diagram W70 D65 H128 cm.",
+    "materials": "Synthetic leather padding on swivel caster base",
+    "rationale": "The shoulder wings and dark neck pad in 04 favour the racing profile over a flat mesh office chair. Use the split caster, lift lever and side pad details.",
+    "differences": "Retail illustrations disagree on dimensions. Retain W62 D61 H115 cm and omit unconfirmed harness openings.",
+    "geometry": {
+      "wheelRadius": 0.027,
+      "leverReach": 0.179
+    },
+    "surface": {
+      "bolster": "leather",
+      "caster": "plastic"
+    },
+    "status": "approximate",
+    "confidence": "low",
+    "images": [
+      {
+        "url": "https://static.okfay.co.uk/site/img/item/2026/10/08/22679512/1600x1600.jpg",
+        "view": "left three-quarter",
+        "sha256": "121a94777a86261955eced67679f92be2aaafa74ea5bd1c348087a1001560323",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://static.okfay.co.uk/site/img/item/2026/10/26/22679505/1600x1600.jpg",
+        "view": "opposite three-quarter",
+        "sha256": "3de9c78a5ce8e088d2190fe3a94f9b785a404ecc5a503f4a2614398520273690",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://static.okfay.co.uk/site/img/item/2026/10/16/22679518/1600x1600.jpg",
+        "view": "front in room",
+        "sha256": "18ee3ba1ba88b2ad2e9109feb8cf024c227206d5b0586ae6cdcc2011336f6407",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://static.okfay.co.uk/site/img/item/2026/10/28/22679514/1600x1600.jpg",
+        "view": "dimensions",
+        "sha256": "3f7f3b652f0c723c8e7a4e18ed33146055830115f17480b2441204f6f45b10b8",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "living-sling",
+    "keys": [
+      "living.chair"
+    ],
+    "query": "NOLMYRA black chair mesh 64 cm",
+    "product": "NOLMYRA easy chair",
+    "url": "https://www.laredim.com/product/0fa4b-nolmyra-10233532/czarnyczarny",
+    "manufacturer": "IKEA",
+    "model": "402.335.35",
+    "variant": "Black on black",
+    "dimensions": "W64 D75 H75 cm, seat W59 D46 H40 cm",
+    "materials": "Polyester mesh on powder-coated steel, stained birch veneer laminated base",
+    "rationale": "The continuous sling and paired rectangular stretchers in 10 agree more closely with this design than upholstered LINNEBÄCK. Use the concealed bridge, bound return and rectangular stretcher section.",
+    "differences": "Survey W62.4 D72.3 H72.3 cm. Keep the surveyed dark supports. The base material cannot be established from the photograph.",
+    "geometry": {
+      "stretcherHeight": 0.038,
+      "stretcherRatio": 0.293,
+      "bindingRadius": 0.005
+    },
+    "surface": {
+      "binding": "linen",
+      "seat": "linen"
+    },
+    "status": "approximate",
+    "confidence": "medium",
+    "images": [
+      {
+        "url": "https://www.laredim.com/static/content/files/e/26/50cde904d516e1faba6c229f3eb8926e.jpeg",
+        "view": "front three-quarter",
+        "sha256": "5c0625b97a05d6134e9b5e4a9fdbfbd8cd82dfed10720998acbbf233fd37008e",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.laredim.com/static/content/files/d/a4/07119d00cf065942acc9cfd1c47c7a4d.jpeg",
+        "view": "rear",
+        "sha256": "f8fcffe329582077d50390aeb5e5133c83d01e9745db4797492d13dcce2eb79f",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.laredim.com/static/content/files/3/89/4cfb4e8d52a6a573beaab53f7ee04893.jpeg",
+        "view": "upper mesh",
+        "sha256": "e7bcbe268d6766fd1955401c091f70f61cfe2baedf419424212e47cbb2152013",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.laredim.com/static/content/files/f/38/be05e3fedebd584a81fce7ab51e3f38f.jpeg",
+        "view": "room",
+        "sha256": "13aa9b3927b541b76fdbd1f7f7abb204b6db22accbf4b298c52ff2fd5fd242cb",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.laredim.com/static/content/files/b/38/0cd0c0a23c58671c24e768835863038b.jpeg",
+        "view": "edge binding",
+        "sha256": "b6393d49541315b98b19c2a92206ab65a7ab96d06f0b140d9630db9a9bca5fbb",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.laredim.com/static/content/files/5/e2/385a69c4be9cf228fed2da067fd55e25.jpeg",
+        "view": "dimensions",
+        "sha256": "0818e7ee47a025d34160c0c698ca750f289ea14e4354ba4426bc6ceee0a342de",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "terrace-sling",
+    "keys": [
+      "terrace.chair1",
+      "terrace.chair2",
+      "terrace.chair3",
+      "terrace.chair4"
+    ],
+    "query": "stackable patio chair black 56 cm metal frame mesh",
+    "product": "Stackable Garden Chairs 2 pcs Black Textilene Fabric",
+    "url": "https://www.vidaxl.co.uk/e/vidaxl-stackable-garden-chairs-2-pcs-black-textilene-fabric/8720286844786.html",
+    "manufacturer": "vidaXL",
+    "model": "318777",
+    "variant": "Black",
+    "dimensions": "W55 D65 H89 cm",
+    "materials": "Powder-coated steel and textilene",
+    "rationale": "Dark curved arms and width in 01 agree better than the contrasting arm pads on 8720845786984. Use the wrap, bolt heads and upper mesh binding.",
+    "differences": "Retain taller and shallower survey envelopes W51–56 D52–54 H114–117 cm.",
+    "geometry": {
+      "bindingRadius": 0.004,
+      "socketRadius": 0.0055
+    },
+    "surface": {
+      "binding": "linen",
+      "socket": "metal"
+    },
+    "status": "approximate",
+    "confidence": "medium",
+    "images": [
+      {
+        "url": "https://vdxl.im/8720286844786_g_en_hd_3.webp",
+        "view": "front",
+        "sha256": "7420bc892ba68d7dbb907991691d30684e0fbb4be90b26a64c0506b4c9cf38c0",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://vdxl.im/8720286844786_g_en_hd_5.webp",
+        "view": "rear",
+        "sha256": "3fc9e2edcc27e31644e784917494ca8b2f3f222c1fd4cd2dd7508f76d1a37631",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://vdxl.im/8720286844786_g_en_hd_4.webp",
+        "view": "side",
+        "sha256": "6ddabf9b5c872a9b62eb826532a50aaacb88e7f8f2d9b07ed470e99198724484",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://vdxl.im/8720286844786_g_en_hd_7.webp",
+        "view": "joint",
+        "sha256": "afbd31c170bac020df5ae807f0bd03261a8c0a31fa287e634db98535ebe4d055",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://vdxl.im/8720286844786_g_en_hd_10.webp",
+        "view": "mesh",
+        "sha256": "fa18b42646c5d9511c6c2539b6a97dabceedd26a03a1d2c9052a050351610381",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://vdxl.im/8720286844786_g_en_hd_9.webp",
+        "view": "top rail",
+        "sha256": "0ae1e250f10743358892a2ee17996985e37ddb60bda41df7f917c8f18be0080b",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "dining-sling",
+    "keys": [
+      "dining.north",
+      "dining.east",
+      "dining.south",
+      "dining.west"
+    ],
+    "query": "armless dining chair black textilene steel curved back",
+    "product": "Stackable Garden Chairs 4 pcs Steel and Textilene Black",
+    "url": "https://www.vidaxl.co.uk/e/vidaxl-stackable-garden-chairs-4-pcs-steel-and-textilene-black/8720286146095.html",
+    "manufacturer": "vidaXL",
+    "model": "313071",
+    "variant": "Black and grey",
+    "dimensions": "W51 D66 H88 cm, seat H42 cm",
+    "materials": "Powder-coated steel and textilene",
+    "rationale": "Closer seat and back height than the taller bar model. Use the seat binding and recessed bolts under the front rail, consistent with 04 and 08.",
+    "differences": "Reference has pale arms. Keep armless black frames and W48–55 D52–54 H86 cm.",
+    "geometry": {
+      "bindingRadius": 0.003,
+      "socketRadius": 0.004
+    },
+    "surface": {
+      "binding": "linen",
+      "socket": "metal"
+    },
+    "status": "approximate",
+    "confidence": "medium",
+    "images": [
+      {
+        "url": "https://vdxl.im/8720286146095_g_en_hd_1.webp",
+        "view": "front",
+        "sha256": "1437f48c315b17a2121fc64a905af4f36491b3ef6763d6b282bba55c891fb39a",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://vdxl.im/8720286146095_g_en_hd_2.webp",
+        "view": "three-quarter",
+        "sha256": "c26598a99cd387e29320a431103e35d488264b3217a5912729b94b96746cfbb6",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://vdxl.im/8720286146095_g_en_hd_3.webp",
+        "view": "side",
+        "sha256": "33f66eab0a087856e686cfcff0c110734803f2e0f518123fd198e206c717f070",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://vdxl.im/8720286146095_g_en_hd_5.webp",
+        "view": "edge fabric",
+        "sha256": "c62d997cbf1df251916565ec833afb2e2b49c5ee463aad1950fd83875e110512",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "bar-sling",
+    "keys": [
+      "kitchen.stool1",
+      "kitchen.stool2",
+      "kitchen.stool3",
+      "seat0",
+      "seat1",
+      "seat2"
+    ],
+    "query": "black textilene garden bar stools 105 cm",
+    "product": "Garden Bar Chairs 2 pcs Black Textilene",
+    "url": "https://www.vidaxl.co.uk/e/vidaxl-garden-bar-chairs-2-pcs-black-textilene/8719883798394.html",
+    "manufacturer": "vidaXL",
+    "model": "48116",
+    "variant": "Black",
+    "dimensions": "W54 D63.5 H109 cm",
+    "materials": "Textilene on dark frame",
+    "rationale": "A closer height and foot rail than dining chairs for 08. Use the curved underside stretcher and bound seat. Apply the same construction to the shorter inferred seats.",
+    "differences": "Omit arms. Retain W50 D50 H110 cm in the kitchen and W48 D51 H93 cm outdoors.",
+    "geometry": {
+      "bindingRadius": 0.004,
+      "socketRadius": 0.005,
+      "braceDrop": 0.024
+    },
+    "surface": {
+      "binding": "linen",
+      "socket": "metal"
+    },
+    "status": "approximate",
+    "confidence": "medium",
+    "images": [
+      {
+        "url": "https://vdxl.im/8719883798394_g_en_hd_1.webp",
+        "view": "front three-quarter",
+        "sha256": "3def9b7e1917b084e15ada5d2359ebf684aac84935c4352403d464fe359d6b1d",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://vdxl.im/8719883798394_g_en_hd_2.webp",
+        "view": "front",
+        "sha256": "2d28728d46c36d3b276b0c0b3b1a29e50e8ad9bba027782b1ae553c8e413a540",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://vdxl.im/8719883798394_g_en_hd_4.webp",
+        "view": "rear",
+        "sha256": "79c00b4d5e8873647b501c09278afa0bd25a228d15e79c391f01d195c9091be0",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://vdxl.im/8719883798394_g_en_hd_3.webp",
+        "view": "side",
+        "sha256": "ad2c87d5edd5a03a82707f9d52eed1a1430a4290aec70a3b6d54a81eee303a3c",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://vdxl.im/8719883798394_g_en_hd_5.webp",
+        "view": "weave",
+        "sha256": "e38f1d29c12c3971341c1fc879fe964802daffa8ff8c605a4781a2236d8fdeb0",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "pool-sling",
+    "keys": [
+      "terrace.lounger1",
+      "terrace.back1",
+      "terrace.lounger2",
+      "terrace.back2"
+    ],
+    "query": "black aluminium sun lounger curved arms textilene",
+    "product": "Sun Lounger Textilene and Aluminium Black",
+    "url": "https://www.vidaxl.co.uk/e/vidaxl-sun-lounger-textilene-and-aluminium-black/8720286086742.html",
+    "manufacturer": "vidaXL",
+    "model": "310521",
+    "variant": "Black and silver",
+    "dimensions": "L170–193 W60.5 H51–96 cm",
+    "materials": "Textilene and powder-coated aluminium",
+    "rationale": "Arched arms and rear stretcher agree with 01 more closely than the armless 8718475504566. Use the rail, pivot fasteners and dark textile binding.",
+    "differences": "Keep the dark continuous bent feet and two-part surveyed geometry at W65 cm. No adjustment rack is confirmed.",
+    "geometry": {
+      "railRadius": 0.012,
+      "bindingRadius": 0.004
+    },
+    "surface": {
+      "binding": "linen",
+      "rails": "metal"
+    },
+    "status": "approximate",
+    "confidence": "medium",
+    "images": [
+      {
+        "url": "https://vdxl.im/8720286086742_a_en_hd_1.webp",
+        "view": "front",
+        "sha256": "116c77effa6f1b1630226cb4cb82628b2220d948b6aa58bd626eb13a94575c5a",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://vdxl.im/8720286086742_g_en_hd_4.webp",
+        "view": "rear",
+        "sha256": "be1ec716f337bc56ebd45ad858efca9a39d64e8c56fa90e315bfb12db4d064fa",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://vdxl.im/8720286086742_g_en_hd_3.webp",
+        "view": "side",
+        "sha256": "6fb9ffb7e8ca627cbe4d56d7b1d20f1e0d81b45a455cb726dfbb78d80faedcf5",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://vdxl.im/8720286086742_g_en_hd_6.webp",
+        "view": "weave",
+        "sha256": "bd0f9653d24d82f054a666e0b10f9f9437881aed8669776e2c3361d7e53df25a",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  }
+]

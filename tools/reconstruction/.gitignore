@@ -3,3 +3,6 @@ __pycache__/
 node_modules/
 .work/
 dist/
+# Never stage product originals or local comparison boards.
+properties/1018/references/*
+!properties/1018/references/*.json

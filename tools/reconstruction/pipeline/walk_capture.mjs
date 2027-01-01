@@ -3,6 +3,7 @@ import { chromium } from "playwright";
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 const [root, dir, variant = "lit", ...ids] = process.argv.slice(2);
+const inspect = variant === "inspect";
 mkdirSync(dir, { recursive: true });
 const plan = JSON.parse(readFileSync(join(root, "layout.json")));
 const browser = await chromium.launch({
@@ -25,9 +26,21 @@ try {
   await page.route("http://villa.localhost/**", (r) => {
     const path = join(root, new URL(r.request().url()).pathname);
     if (path.endsWith("/tour.js")) {
-      const src = readFileSync(path, "utf8").replace(
-        'document.body.dataset.ready = "true";',
-        `
+      const source = readFileSync(path, "utf8");
+      const src = inspect
+        ? source
+            .replace("new ResizeObserver(resize).observe(canvas);", "")
+            .replace(
+              'document.body.dataset.ready = "true";',
+              readFileSync("pipeline/inspection_capture.mjs", "utf8").replace(
+                "export function",
+                "function",
+              ) +
+                "\nwindow.measure=inspector(T, renderer, scene, mirrors, roof, site, canvas);",
+            )
+        : source.replace(
+            'document.body.dataset.ready = "true";',
+            `
     window.measure=([p,w,h,scale,photo])=>{
       mode="walk";
       const room=site.rooms.findIndex(r=>r[4].includes(photo));
@@ -43,12 +56,14 @@ try {
       return canvas.toDataURL("image/png").split(",")[1];
     };
     document.body.dataset.ready = "true";`,
-      );
+          );
       return r.fulfill({ body: src, contentType: "application/javascript" });
     }
     return r.fulfill({ path });
   });
-  await page.goto("http://villa.localhost/tour.html?variant=" + variant);
+  await page.goto(
+    "http://villa.localhost/tour.html?variant=" + (inspect ? "lit" : variant),
+  );
   await page
     .waitForFunction(() => window.measure !== undefined, null, {
       timeout: 60000,
@@ -63,22 +78,42 @@ try {
     });
     writeFileSync(join(root, "paisley.png"), Buffer.from(pattern, "base64"));
   }
-  for (const id of ids.length ? ids : Object.keys(plan.cameras)) {
-    const file = "1018-" + id.padStart(2, "0") + ".webp";
-    const [w, h] = await page.evaluate(async (file) => {
-      const im = new Image();
-      im.src = file;
-      await im.decode();
-      return [im.naturalWidth, im.naturalHeight];
-    }, file);
-    const encoded = await page.evaluate(
-      (args) => window.measure(args),
-      [plan.cameras[id].site, w, h, Number(process.env.HEIGHT || 420) / h, +id],
-    );
-    writeFileSync(join(dir, id + ".png"), Buffer.from(encoded, "base64"));
-    if (errors.length) throw new Error(errors.join("\n"));
-    console.log(variant, id);
-  }
+  if (inspect) {
+    const audit = JSON.parse(readFileSync(join(root, "villa.json"))).audit;
+    let done = 0;
+    for (const item of audit) {
+      if (ids.length && !ids.includes(item.name)) continue;
+      const encoded = await page.evaluate((row) => window.measure(row), item);
+      if (errors.length) throw Error(errors.join("\n"));
+      writeFileSync(
+        join(dir, item.name + ".png"),
+        Buffer.from(encoded, "base64"),
+      );
+      if (++done % 50 === 0) console.log("Inspected", done);
+    }
+  } else
+    for (const id of ids.length ? ids : Object.keys(plan.cameras)) {
+      const file = "1018-" + id.padStart(2, "0") + ".webp";
+      const [w, h] = await page.evaluate(async (file) => {
+        const im = new Image();
+        im.src = file;
+        await im.decode();
+        return [im.naturalWidth, im.naturalHeight];
+      }, file);
+      const encoded = await page.evaluate(
+        (args) => window.measure(args),
+        [
+          plan.cameras[id].site,
+          w,
+          h,
+          Number(process.env.HEIGHT || 420) / h,
+          +id,
+        ],
+      );
+      writeFileSync(join(dir, id + ".png"), Buffer.from(encoded, "base64"));
+      if (errors.length) throw new Error(errors.join("\n"));
+      console.log(variant, id);
+    }
 } finally {
   await browser.close();
 }

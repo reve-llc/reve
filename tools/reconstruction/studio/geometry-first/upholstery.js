@@ -126,23 +126,32 @@ function pad(ctx, x, y, z, w, h, d, color, lean = 0) {
     g.attributes.normal.setXYZ(i, n.x, n.y, n.z);
   }
   ctx.mesh(g, color, "linen");
+  // Follow the actual corner radius. A fixed superellipse leaves a floating
+  // cord along the narrow edge of the chaise cushion.
   const edge = [];
-  for (let i = 0; i < 24; i++) {
-    const theta = (i * PI) / 12;
-    const sx = cos(theta),
-      sz = sin(theta);
-    const r = (abs(sx) ** 12 + abs(sz) ** 12) ** (-1 / 12);
-    edge.push([
-      x + (w / 2 - radius * 0.14) * r * sx,
-      y + h / 2 - radius * 0.5,
-      z + (d / 2 - radius * 0.14) * r * sz - lean * 0.84,
-    ]);
+  const dy = h / 2 - radius * 0.5;
+  for (let corner = 0; corner < 4; corner++) {
+    const signX = corner === 0 || corner === 3 ? 1 : -1;
+    const signZ = corner < 2 ? 1 : -1;
+    for (let i = 0; i <= 4; i++) {
+      const theta = ((corner + i / 4) * PI) / 2;
+      edge.push([
+        x + signX * (w / 2 - radius) + radius * 0.86 * cos(theta),
+        y + dy,
+        z +
+          signZ * (d / 2 - radius) +
+          radius * 0.86 * sin(theta) -
+          lean * ((2 * dy) / h),
+      ]);
+    }
   }
-  seam(ctx, edge, 0x625f66, 0.0024);
+  seam(ctx, edge, 0x48454b, ctx.reference?.geometry?.weltRadius ?? 0.0024);
 }
 
 function sofa(ctx) {
   const { name, w, h, d, box } = ctx;
+  const { geometry, surface } = ctx.reference ?? {};
+  const cover = surface?.cover ?? "linen";
   // Raised black feet under the continuous fascia, visible from the hall.
   if (name === "living.arm" || name === "living.southarm") {
     const gap = name === "living.arm" ? 0.042 : 0;
@@ -156,9 +165,16 @@ function sofa(ctx) {
           gap,
           0.096,
           0x282329,
-          "timber",
+          surface?.feet ?? "timber",
         );
-    box(0, (h + gap) / 2, 0, w, h - gap, d, charcoal, "linen", 0.036);
+    box(0, (h + gap) / 2, 0, w, h - gap, d, charcoal, cover, 0.036);
+    // Folded edge of the slipcover along the outside of the arm.
+    const alongZ = name === "living.arm";
+    const at = (s) =>
+      alongZ
+        ? [-(w / 2 - 0.011), h - 0.011, s * (d / 2 - 0.038)]
+        : [s * (w / 2 - 0.038), h - 0.011, d / 2 - 0.011];
+    ctx.rod(at(-1), at(1), geometry?.weltRadius ?? 0.002, 0x4c484b, cover);
     return;
   }
   const chaise = name === "living.chaise";
@@ -175,7 +191,7 @@ function sofa(ctx) {
         0.044,
         0.074,
         0x282329,
-        "timber",
+        surface?.feet ?? "timber",
       );
   box(
     side / 2,
@@ -185,7 +201,7 @@ function sofa(ctx) {
     plinth - 0.042,
     d - 0.009,
     0x575455,
-    "linen",
+    cover,
     0.025,
   );
   if (chaise) {
@@ -209,9 +225,14 @@ function sofa(ctx) {
     0.49,
     0.144,
     0x555253,
-    "linen",
+    cover,
     0.028,
   );
+  // The back cover is sewn at the junction of the chaise and loveseat.
+  const jointX = side - w / 2 + (width - 0.19) / 3;
+  const join = geometry?.rearJoin ?? 0.003;
+  box(jointX, 0.39, -d / 2, join, 0.414, join, 0x383539, cover, 0.001);
+  box(jointX, 0.63, -d / 2 + 0.072, join, join, 0.09, 0x383539, cover, 0.001);
   // Keep the return cushion in line with its matching extension.
   const seat = (width - 0.19) / 3;
   for (let i = 0; i < 3; i++) {
@@ -238,17 +259,7 @@ function sofa(ctx) {
       0.049,
     );
   }
-  box(
-    w / 2 - 0.094,
-    0.263,
-    0.02,
-    0.188,
-    0.15,
-    d - 0.05,
-    charcoal,
-    "linen",
-    0.02,
-  );
+  box(w / 2 - 0.094, 0.263, 0.02, 0.188, 0.15, d - 0.05, charcoal, cover, 0.02);
 }
 
 // A loose pillow is a pair of inflated fabric panels joined at the welt.
@@ -256,11 +267,14 @@ function sofa(ctx) {
 function pillow(ctx) {
   const { name, w, h, d } = ctx;
   const horizontal = name.startsWith("pillow");
+  const { geometry, surface } = ctx.reference ?? {};
+  const flange = geometry?.flange ?? 0;
   const printed =
     name === "living.northprint" ||
     name === "living.pillow1" ||
     name === "entry.pad1" ||
     name === "entry.pad3";
+  const pitch = geometry?.ribPitch;
   const n = 16;
   const seed = name.charCodeAt(name.length - 1);
   function point(u, v, side) {
@@ -270,17 +284,21 @@ function pillow(ctx) {
       0.035 * cos(21 * u + 3 * v + seed) * v * v +
       0.046 * sin(17 * v + 4 * u) * u * u +
       0.025 * sin(11 * u + v * 4 + seed);
-    const loft = Math.pow(Math.max(0, a * b), 0.3) * (0.987 + folds);
+    const loft =
+      Math.pow(Math.max(0, a * b), geometry?.loftExponent ?? 0.3) *
+      (0.987 + folds);
     const x = 0.482 * w * u * (1 - 0.044 * b);
     const bottom = Math.max(-v, 0);
     const up =
       v * (1 - 0.08 * a * (1 - bottom) - 0.025 * u * u * bottom) +
       0.045 * a * b * sin(5 * u + seed);
     // Slightly offset the upper corners for the lean against the sofa back.
+    const rib = pitch ? 0.0016 * side * loft * cos((2 * PI * x) / pitch) : 0;
     const depth =
-      (side * loft - 0.38 * v + 0.048 * sin(8 * u + seed) * v) * 0.432;
+      (side * loft - 0.38 * v + 0.048 * sin(8 * u + seed) * v) * 0.432 +
+      rib / d;
     return horizontal
-      ? [x, (0.5 + depth) * h, -up * d * 0.49]
+      ? [x, Math.max(-0.005, (0.46 + side * loft * 0.49) * h), -up * d * 0.49]
       : [x, h / 2 + up * (h / 2 - 0.003), depth * d];
   }
   const light =
@@ -290,7 +308,12 @@ function pillow(ctx) {
     0xcecdc6, 0x575655,
   ].map((v) => new T.Color(v));
   for (const side of [-1, 1]) {
-    const g = new T.PlaneGeometry(2, 2, n, n);
+    const g = new T.PlaneGeometry(
+      2,
+      2,
+      pitch ? Math.ceil((3 * w) / pitch) : n,
+      n,
+    );
     if (printed) {
       // Alternate the panel diagonal to keep each printed triangle sharp.
       for (let j = 0; j < n; j++)
@@ -309,7 +332,7 @@ function pillow(ctx) {
     }
     g.computeVertexNormals();
     if (!printed) {
-      ctx.mesh(g, light, "linen");
+      ctx.mesh(g, light, surface?.shell ?? "linen");
       continue;
     }
     // Both sides of the geometric print have crisp diagonal divisions,
@@ -347,32 +370,115 @@ function pillow(ctx) {
         ),
       );
     }
-  seam(ctx, edge, printed ? 0xbdbcaf : 0xe6dccd, 0.0027);
+  const piping = printed ? 0xbdbcaf : 0xe6dccd;
+  seam(ctx, edge, piping, geometry?.seamRadius ?? 0.0027);
+  if (flange) {
+    // Two layers meet in a narrow flange. Tuck the closure beneath its bottom lip.
+    const rim = new T.PlaneGeometry(1, 1, edge.length, 1);
+    const p = rim.attributes.position;
+    edge.forEach(([x, y, z], i) => {
+      for (const k of i ? [i] : [0, edge.length]) {
+        p.setXYZ(k, x, y, z);
+        p.setXYZ(
+          k + edge.length + 1,
+          x * (1 + (2 * flange) / w),
+          y + ((2 * y) / h - 1) * flange,
+          z,
+        );
+      }
+    });
+    rim.computeVertexNormals();
+    ctx.mesh(rim, piping, surface.shell);
+  }
+  if (geometry?.zipLength) {
+    const [x, y, z] = edge[1];
+    ctx.box(
+      x,
+      y,
+      z - 0.002,
+      geometry.zipLength,
+      0.003,
+      0.005,
+      0x807766,
+      surface.slider,
+      0.001,
+    );
+  }
 }
 
-function bed({ name, w, h, d, box }) {
+function bed({ name, w, h, d, box, rod, reference, color }) {
   const main = name === "bedroom.bed";
   const top = main ? 0.67 : 0.575;
-  const paint = main ? 0xf5f1eb : 0xd7baa0;
-  for (const i of [-1, 1])
-    for (const j of [-1, 1])
+  const paint = color;
+  const { geometry, surface } = reference ?? {};
+  const rail = geometry?.railWidth ?? 0.068;
+  const slats = geometry?.slatRows ?? 17;
+  const span = d - 2 * rail;
+  // The visible rails and foot of the main bed remain separate surveyed
+  // panels. Complete the open underside with two banks of laminated slats.
+  for (const side of [-1, 1]) {
+    const x = side * (w / 2 - rail / 2);
+    box(x, 0.209, 0, rail, 0.258, span, paint, surface?.rail ?? "paint", 0.004);
+    box(
+      0,
+      0.209,
+      (side * (d - rail)) / 2,
+      w,
+      0.258,
+      rail,
+      paint,
+      surface?.rail ?? "paint",
+      0.004,
+    );
+    const cleat = side * (w / 2 - rail - 0.018);
+    box(cleat, 0.294, 0, 0.036, 0.044, span, 0xb49368, "timber");
+    for (const end of [-1, 1]) {
+      const z = end * (span / 2 - 0.042);
+      box(cleat, 0.138, z, 0.072, 0.276, 0.084, 0x625042, "timber", 0.003);
+      // Countersunk fixings face into the cavity.
+      for (const dy of [0.17, 0.239])
+        rod(
+          [cleat - side * 0.036, dy, z],
+          [cleat - side * 0.039, dy, z],
+          0.006,
+          0x989590,
+          "steel",
+        );
+    }
+    const width = w / 2 - rail - 0.009;
+    for (let row = 0; row < slats; row++) {
+      const z = ((row + 0.5) / slats - 0.5) * span;
       box(
-        i * (w / 2 - 0.144),
-        0.054,
-        j * (d / 2 - 0.13),
-        0.085,
-        0.108,
-        0.085,
-        0x625042,
-        "timber",
+        side * (width / 2 + 0.004),
+        0.323,
+        z,
+        width,
+        0.014,
+        geometry?.slatWidth ?? 0.059,
+        0xd8bc90,
+        surface?.slats ?? "timber",
       );
-  box(0, 0.209, 0, w, 0.258, d, paint, "timber", 0.012);
+    }
+    for (const x of [0.095, width - 0.095])
+      box(side * x, 0.315, 0, 0.021, 0.002, span, 0x8b8988, "linen");
+  }
   box(
     0,
-    (h + 0.23) / 2,
+    0.284,
+    0,
+    0.074,
+    0.064,
+    span,
+    0xaaaaa8,
+    surface?.beam ?? "steel",
+    0.003,
+  );
+  box(
+    0,
+    (h + 0.336) / 2,
     -d / 2 + 0.054,
     w - 0.01,
-    h - 0.23,
+    h - 0.336,
     0.108,
     0x625e60,
     "velvet",
@@ -384,7 +490,7 @@ function bed({ name, w, h, d, box }) {
     0,
     (mattressTop + 0.33) / 2,
     (headInset - (main ? 0.081 : 0.041)) / 2,
-    w - (main ? 0.202 : 0.111),
+    w - (main ? 0.142 : 0.111),
     mattressTop - 0.33,
     d - headInset - (main ? 0.081 : 0.041),
     ivory,
@@ -451,31 +557,149 @@ function duvet(ctx) {
   ctx.mesh(g, ivory, "paisley");
 }
 
+// A throw folded across the foot. Use the same crinkle scale on both
+// layers and leave the short yarn ends exposed along the outer fold.
+function runner({ w, h, d, color, mesh, rod, reference }) {
+  const { fringe = 0.014, crinklePitch = 0.032 } = reference?.geometry ?? {};
+  const cloth = reference?.surface?.cloth ?? "linen";
+  const xEdge = w / 2 - fringe;
+  for (let layer = 0; layer < 2; layer++) {
+    const g = new T.BoxGeometry(2, 2, 2, 128, 3, 5);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const u = p.getX(i),
+        v = p.getY(i),
+        t = p.getZ(i);
+      const x = xEdge * u;
+      const wave =
+        0.002 * cos((2 * PI * x) / crinklePitch + t) +
+        0.004 * sin(21 * x + 4 * t);
+      const level = (layer + 0.5 + 0.5 * v) / 2;
+      p.setXYZ(
+        i,
+        x,
+        h * level + wave * level,
+        t * (d / 2 - 0.012 + 0.009 * (1 - v * v)) + 0.003 * sin(24 * x + layer),
+      );
+    }
+    g.computeVertexNormals();
+    mesh(g, color, cloth);
+  }
+  for (const sign of [-1, 1])
+    for (let i = 0; i < 65; i++) {
+      const z = (i / 65 - 0.5) * (d - 0.022);
+      rod(
+        [sign * xEdge, 0.043, z],
+        [
+          sign * (xEdge + fringe * (0.87 + 0.13 * cos(i))),
+          0.031 + 0.004 * sin(i),
+          z + 0.002 * sin(i * 5),
+        ],
+        0.0016,
+        color,
+        cloth,
+        4,
+      );
+    }
+}
+
 // Loosely gathered ochre throw on the foot bench in photo 13.
-function throwBlanket({ w, h, d, color, mesh }) {
-  const g = new T.BoxGeometry(2, 2, 2, 24, 4, 20);
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const u = p.getX(i),
-      v = p.getY(i),
-      s = p.getZ(i);
-    const fold = cos(11 * u + 4 * s + 0.85 * sin(6 * s));
-    const tuck = sin(14 * s + 3 * u);
-    const pile =
-      0.56 + 0.26 * fold + 0.105 * tuck + 0.055 * cos(24 * u + 9 * s);
-    p.setXYZ(
-      i,
-      0.465 * w * u * (1 + 0.061 * sin(11 * s + fold)),
-      h * (1 + v) * 0.5 * pile,
-      0.46 * d * s * (1 + 0.082 * cos(8 * u + tuck)),
+function throwBlanket({ w, h, d, color, mesh, reference }) {
+  // Three rumpled layers share the same crease field. Round each folded lip
+  // inward so the silhouette reads as fabric even from the end of the bench.
+  for (let layer = 0; layer < 3; layer++) {
+    const g = new T.BoxGeometry(2, 2, 2, 48, 3, 36);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const u = p.getX(i),
+        v = p.getY(i),
+        s = p.getZ(i);
+      const fold = cos(11 * u + 4 * s + 0.85 * sin(6 * s));
+      const tuck = sin(14 * s + 3 * u);
+      const pile =
+        0.62 +
+        0.2 * fold +
+        0.1 * tuck +
+        0.05 * cos(24 * u + 9 * s) +
+        0.016 *
+          cos((PI * w * u) / (reference?.geometry?.crinklePitch ?? 0.032));
+      const edge = 0.017 * (1 - v * v);
+      p.setXYZ(
+        i,
+        (0.442 + edge) * w * u * (1 + 0.058 * sin(11 * s + fold + layer * 0.3)),
+        ((h * (layer + 0.5 + 0.5 * v)) / 3) * pile,
+        (0.438 + edge) * d * s * (1 + 0.075 * cos(8 * u + tuck + layer * 0.4)),
+      );
+    }
+    g.computeVertexNormals();
+    mesh(g, color, reference?.surface?.cloth ?? "linen");
+  }
+}
+
+function towel({ name, w, h, d, color, box, rod, tube, reference }) {
+  const hem = reference?.geometry?.hemWidth ?? 0.009;
+  const edging = new T.Color(color).multiplyScalar(0.86);
+  if (name.startsWith("p11.")) {
+    // Rolled cloths in the tray in 11. Expose the spiral at each end.
+    rod(
+      [-w / 2 + 0.002, h / 2, 0],
+      [w / 2 - 0.002, h / 2, 0],
+      h / 2,
+      color,
+      "linen",
+      24,
+    );
+    for (const side of [-1, 1]) {
+      tube(
+        Array.from({ length: 33 }, (_, i) => {
+          const angle = (i * PI) / 8;
+          const r = h * (0.07 + 0.012 * i);
+          return [
+            side * (w / 2 - 0.002),
+            h / 2 + r * cos(angle),
+            r * sin(angle),
+          ];
+        }),
+        hem * 0.18,
+        edging,
+        "linen",
+        4,
+      );
+    }
+    return;
+  }
+  const layers = h > 0.1 ? 4 : 3;
+  const thickness = h / layers;
+  for (let i = 0; i < layers; i++) {
+    const inset = 0.003 * sin(i * 3.68 + w * 12);
+    box(
+      inset,
+      (i + 0.5) * thickness,
+      0,
+      w - 0.006,
+      thickness,
+      d - abs(inset),
+      color,
+      "linen",
+      thickness * 0.41,
     );
   }
-  g.computeVertexNormals();
-  mesh(g, color, "linen");
+  // The woven hem is flatter than the adjacent terry pile.
+  for (const side of [-1, 1])
+    box(
+      side * (w / 2 - 0.028),
+      h - 0.0005,
+      0,
+      hem,
+      0.002,
+      d - 0.034,
+      edging,
+      "linen",
+    );
 }
 
 export function upholstery(ctx) {
-  const { kind, name, w, h, d, color, box } = ctx;
+  const { kind, name } = ctx;
   if (
     kind === "sofa" ||
     ["living.chaise", "living.arm", "living.southarm"].includes(name)
@@ -484,16 +708,10 @@ export function upholstery(ctx) {
   else if (kind === "bed") bed(ctx);
   else if (name === "bedroom.coverlet") duvet(ctx);
   else if (name === "bedroom.throw") throwBlanket(ctx);
+  else if (name.startsWith("runner")) runner(ctx);
   else if (kind === "pillow") {
-    if (
-      name.startsWith("suite.fold") ||
-      name.includes("towel") ||
-      name.startsWith("runner")
-    ) {
-      const r = Math.min(0.023, h * 0.23);
-      box(0, h * 0.25, 0, w, h * 0.5, d, color, "linen", r);
-      box(0, h * 0.75, 0, w - 0.005, h * 0.5, d - 0.004, color, "linen", r);
-    } else pillow(ctx);
+    if (name.startsWith("suite.fold") || name.includes("towel")) towel(ctx);
+    else pillow(ctx);
   } else return false;
   return true;
 }

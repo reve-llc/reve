@@ -10,6 +10,7 @@ import { joinery } from "../studio/geometry-first/joinery.js";
 import { fixtures } from "../studio/geometry-first/fixtures.js";
 import { seats } from "../studio/geometry-first/seats.js";
 import { architecture } from "./walk_shell.mjs";
+import { details } from "./walk_details.mjs";
 const [source, output] = process.argv.slice(2);
 mkdirSync(output, { recursive: true });
 const site = JSON.parse(readFileSync(source));
@@ -53,6 +54,7 @@ function build(name, row, id) {
             : ["wall", "window", "roof"].includes(layer)
               ? "shell"
               : "fixed";
+  const spans = new Map();
   let bounds = new T.Box3(),
     count = 0;
   function mesh(g, hex, finish = "matte") {
@@ -63,6 +65,12 @@ function build(name, row, id) {
     if (!g.attributes.normal) g.computeVertexNormals();
     const { position: p, normal: n, uv, color: paint } = g.attributes;
     const tint = new T.Color(hex);
+    const inherited = site.references?.[name]?.surface.sourceColor;
+    if (
+      inherited != null &&
+      ["linen", "timber", "paint", "sheer"].includes(finish)
+    )
+      tint.lerp(new T.Color(inherited), 0.18);
     const array = new Float32Array(p.count * 12);
     const v = new T.Vector3(),
       normal = new T.Vector3();
@@ -82,8 +90,8 @@ function build(name, row, id) {
       const j = i * 12;
       v.toArray(array, j);
       normal.toArray(array, j + 3);
-      array[j + 6] = u;
-      array[j + 7] = t;
+      array[j + 6] = g.userData.verticalGrain === false ? t : u;
+      array[j + 7] = g.userData.verticalGrain === false ? u : t;
       array[j + 8] = tint.r * (paint ? paint.getX(i) : 1);
       array[j + 9] = tint.g * (paint ? paint.getY(i) : 1);
       array[j + 10] = tint.b * (paint ? paint.getZ(i) : 1);
@@ -94,6 +102,10 @@ function build(name, row, id) {
       { length: g.index?.count ?? p.count },
       (_, i) => batch.count + (g.index ? g.index.getX(i) : i),
     );
+    const start = batch.size || 0;
+    if (!spans.has(key)) spans.set(key, [key, start, 0]);
+    spans.get(key)[2] += idx.length;
+    batch.size = start + idx.length;
     count += idx.length / 3;
     batch.indices.push(idx);
     batch.vertices.push(array);
@@ -151,6 +163,7 @@ function build(name, row, id) {
     color,
     layer,
     site,
+    reference: site.references?.[name],
     box,
     rod,
     tube,
@@ -164,6 +177,7 @@ function build(name, row, id) {
         ? garden
         : [
             architecture,
+            details,
             fixtures,
             plants,
             upholstery,
@@ -175,7 +189,29 @@ function build(name, row, id) {
   if (name === "infill") infill(ctx);
   if (!selected) {
     for (const [shape, u, v, t, W, H, D, a, b, tone] of site.parts[kind]) {
-      const g = types[shape].clone();
+      const { geometry, surface, seed } = ctx.reference ?? {};
+      // Millimetre edge on exposed stock, bounded in the surveyed frame.
+      if (shape === "box" && !a && !b && geometry?.bevel) {
+        const tint = new T.Color(color).multiplyScalar(
+          tone * (1 + 0.004 * Math.sin(seed + u + v)),
+        );
+        box(
+          u * w,
+          (v + 0.5) * h,
+          t * d,
+          W * w,
+          H * h,
+          D * d,
+          tint,
+          finishes[kind] ?? surface.finish,
+          geometry.bevel,
+        );
+        continue;
+      }
+      const g =
+        shape === "cylinder" && geometry?.facets
+          ? new T.CylinderGeometry(0.5, 0.5, 1, geometry.facets)
+          : types[shape].clone();
       g.applyMatrix4(
         new T.Matrix4().compose(
           new T.Vector3(u, v, t),
@@ -186,7 +222,11 @@ function build(name, row, id) {
         ),
       );
       g.scale(w, h, d).translate(0, h / 2, 0);
-      mesh(g, new T.Color(color).multiplyScalar(tone), finishes[kind]);
+      mesh(
+        g,
+        new T.Color(color).multiplyScalar(tone),
+        finishes[kind] ?? surface?.finish,
+      );
     }
   }
   const extents = bounds.isEmpty()
@@ -199,6 +239,7 @@ function build(name, row, id) {
     recipe: selected?.name || "survey",
     triangles: count,
     extents,
+    spans: [...spans.values()],
   });
   if (layer === "wall" || kind === "door") {
     group = "cut";

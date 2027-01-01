@@ -98,12 +98,23 @@ try {
     await find("#item").selectOption("living.chaise");
     assert.equal(await find("#heading").innerText(), "Woven upholstery");
     assert.equal(await find("#frames svg").count(), 3);
+    await find("#inspection summary").click();
+    await find("#angles").evaluate(async (img) => {
+      await img.decode();
+      if (img.naturalWidth !== 960 || img.naturalHeight !== 640)
+        throw Error("Expected all six inspection panels");
+    });
+    await find("#inspection summary").click();
     await find("#close").uncheck();
     assert.equal(await find("#frames path").count(), 3);
     await find("#search").fill("");
     await find("#filter").selectOption("Estimate");
     assert.equal(await find("#frames svg").count(), 0);
     await find("#filter").selectOption("");
+    await find("#item").selectOption("bed2");
+    assert.match(await find("#origin").textContent(), /Based on Bedroom/);
+    await find("#angles").evaluate((img) => img.decode());
+    assert.equal(await find("#frames path").count(), 0);
     await find("#item").selectOption("bathC.counter");
     await find("#view").selectOption("14");
     await find("#full").click();

@@ -8,7 +8,12 @@ Run `npm run realism` after `npm run photo:match`. The command checks the source
 
 Check the seal, cameras, footprints and metre dimensions in `freeze.json`. A placement correction belongs to the camera or geometry layer. Rebuild from there before continuing. Keep the camera fixed when judging a finish.
 
-## 10. Model each physical object
+## 10. Identify and model each physical object
+
+Before modeling, follow the [private reference workflow](../../README.md#private-product-references-and-six-angle-checks). Inspect the registered marks for every object and part, including distant fittings, unobserved rooms and the exterior. Preserve direct photographic evidence. Follow the parent in `patterns.json` for missing details. Look up existing decisions before any research. Search only unresolved designs. Treat temporary failure as provisional. Keep the same reference when repairing a model, recovering a download or applying a newly photographed detail. Only a user request can change the selected product.
+
+For new designs compare multiple product views, measured proportions and construction. Document what each image establishes, deviations from the villa and confidence. Use local metre dimensions and measured colors in preference to the catalogue. Lock procedural construction and a seed when a search yields no credible match. Commit the metadata and keep originals in the private archive.
+
 
 Use one assembly per stable site key. `pipeline/walk_mesh.mjs` builds local shapes in metres, then applies the saved transform once. The recipe receives a box centred on X and Z with its base at local Y zero. Use the individual geometry modules for upholstery, fixtures, seating, joinery, plumbing, planting and architecture. Preserve the survey construction where no specialized recipe fits. Keep unsurveyed landscape and upper infill separate.
 
@@ -17,6 +22,10 @@ Inspect the bounds, triangle counts and recipe names under `villa.json` in the e
 ## 11. Match physical surfaces
 
 Check grain scale, fabric creases, shadow contact, brushed metal, glass edges and window treatments in the walk. Inspect materials in `studio/geometry-first/daylight.js`. Use the measured print crops only on the three artworks. Keep the procedural bedspread pattern and metre-scaled textures consistent across views. To isolate a problem, open the walk with `?variant=geometry` or `?variant=materials`. The standard `?variant=base` uses the simpler renderer on the same site.
+
+### Inspect close up before lighting selection
+
+Read one packet at a time under `objects/<key>.json` in the latest reference run. Compare the local sheet to the archived views. Inspect silhouette, rear and underside construction, support contacts, fasteners, seams, textile tension, grain direction, texture spacing and specular highlights. Check the in-place view for intersections and occlusion. A low-contrast surface may be a plain finish. Edge counts alone cannot certify realism. Correct the recipe and repeat the inspection with the same decision. Keep unresolved issues visible. Do not reduce interior or property detail to fit the listing camera distance. Leave inferred outlines disabled.
 
 ## 12. Review objects in the recorded cameras
 

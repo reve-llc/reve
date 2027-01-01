@@ -1,0 +1,1809 @@
+[
+  {
+    "id": "curved-pool-stair-mosaic-coping",
+    "keys": [
+      "pool.base",
+      "pool.face",
+      "pool.lipE",
+      "pool.lipN",
+      "pool.lipS",
+      "pool.lipW",
+      "pool.step1",
+      "pool.step2",
+      "pool.step3",
+      "pool.tileE",
+      "pool.tileN",
+      "pool.tileS",
+      "pool.tileW",
+      "pool.water"
+    ],
+    "query": "curved pool stair mosaic coping",
+    "seed": 3532292848,
+    "status": "procedural",
+    "rationale": "No close catalogue result for curved pool stair mosaic coping.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "travertine-outdoor-paving-slab",
+    "keys": [
+      "courtyard",
+      "drive",
+      "generator.pad",
+      "grill.paving",
+      "path",
+      "terrace.deck",
+      "west.path",
+      "yard.paving"
+    ],
+    "query": "travertine outdoor paving slab",
+    "seed": 1762436202,
+    "status": "procedural",
+    "rationale": "No close catalogue result for travertine outdoor paving slab.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "tile",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "tropical-palm-hedge-grass-lawn",
+    "keys": [
+      "garden",
+      "ground",
+      "terrace.lawn"
+    ],
+    "query": "tropical palm hedge grass lawn",
+    "seed": 3780651180,
+    "status": "procedural",
+    "rationale": "No close catalogue result for tropical palm hedge grass lawn.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {
+        "leaf": "Waxed foliage"
+      }
+    }
+  },
+  {
+    "id": "glass-outdoor-dining-table-black-metal",
+    "keys": [
+      "terrace.table"
+    ],
+    "query": "glass outdoor dining table black metal",
+    "seed": 3073857883,
+    "status": "procedural",
+    "rationale": "No close catalogue result for glass outdoor dining table black metal.",
+    "geometry": {
+      "bevel": 0.001,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "metal",
+      "profiles": {
+        "steel": "Brushed steel"
+      }
+    }
+  },
+  {
+    "id": "curved-glass-coffee-table",
+    "keys": [
+      "living.coffee"
+    ],
+    "query": "curved glass coffee table",
+    "shortlist": [
+      "https://www.ikea.com/us/en/p/vittsjoe-coffee-table-light-beige-glass-30604348/",
+      "https://www.ikea.com/us/en/p/vittsjoe-coffee-table-black-brown-glass-80213309/"
+    ],
+    "seed": 2232485876,
+    "status": "photo",
+    "rationale": "Metal-frame designs lack the continuous bent glass return in 07 and 10.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "gray-neutral-short-pile-rug",
+    "keys": [
+      "living.rug"
+    ],
+    "query": "gray neutral short pile rug",
+    "seed": 1901106069,
+    "status": "procedural",
+    "rationale": "No close catalogue result for gray neutral short pile rug.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "linen",
+      "profiles": {
+        "linen": "Woven linen"
+      }
+    }
+  },
+  {
+    "id": "white-console-drawers-metal-legs",
+    "keys": [
+      "console.leg.-0.65.-0.25",
+      "console.leg.-0.65.0.25",
+      "console.leg.0.65.-0.25",
+      "console.leg.0.65.0.25",
+      "entry.console"
+    ],
+    "query": "white console drawers metal legs",
+    "seed": 2937755079,
+    "status": "procedural",
+    "rationale": "No close catalogue result for white console drawers metal legs.",
+    "geometry": {
+      "bevel": 0.001,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "metal",
+      "profiles": {
+        "steel": "Brushed steel"
+      }
+    }
+  },
+  {
+    "id": "flat-screen-television-black",
+    "keys": [
+      "living.tv"
+    ],
+    "query": "flat screen television black",
+    "seed": 959771259,
+    "status": "procedural",
+    "rationale": "No close catalogue result for flat screen television black.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "floating-tv-shelf-cabinet",
+    "keys": [
+      "living.media"
+    ],
+    "query": "floating TV shelf cabinet",
+    "seed": 997896486,
+    "status": "procedural",
+    "rationale": "No close catalogue result for floating TV shelf cabinet.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "wall-mirror-entryway",
+    "keys": [
+      "entry.mirror"
+    ],
+    "query": "wall mirror entryway",
+    "shortlist": [
+      "https://www.ikea.com/us/en/p/varmblixt-led-wall-mirror-lamp-dimmable-bronze-color-round-00531532/",
+      "https://www.ikea.com/us/en/p/ekfaenn-mirror-with-built-in-light-dimmable-wall-mounted-black-10602703/"
+    ],
+    "seed": 1323696148,
+    "status": "photo",
+    "rationale": "Neither illuminated surround is evident in 10.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "small-standing-picture-frame",
+    "keys": [
+      "view10.photo"
+    ],
+    "query": "small standing picture frame",
+    "shortlist": [
+      "https://polyhaven.com/a/standing_picture_frame_02",
+      "https://polyhaven.com/a/standing_picture_frame_01"
+    ],
+    "seed": 884558042,
+    "status": "photo",
+    "rationale": "Standing frames are deeper than the thin panel in the survey.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "tall-narrow-cream-vase",
+    "keys": [
+      "view10.vase"
+    ],
+    "query": "tall narrow cream vase",
+    "seed": 1734477926,
+    "status": "procedural",
+    "rationale": "No close catalogue result for tall narrow cream vase.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "open-desk-shelving",
+    "keys": [
+      "office.shelves"
+    ],
+    "query": "open desk shelving",
+    "shortlist": [
+      "https://polyhaven.com/a/drawer_cabinet"
+    ],
+    "seed": 4223845026,
+    "status": "procedural",
+    "rationale": "A closed drawer cabinet conflicts with visible open shelves.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "wood-slab-office-desk",
+    "keys": [
+      "office.desk"
+    ],
+    "query": "wood slab office desk",
+    "seed": 2087622385,
+    "status": "procedural",
+    "rationale": "No close catalogue result for wood slab office desk.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "timber",
+      "profiles": {
+        "timber": "Grained wood"
+      }
+    }
+  },
+  {
+    "id": "acoustic-guitar-natural-wood",
+    "keys": [
+      "office.guitar",
+      "office.guitarneck"
+    ],
+    "query": "acoustic guitar natural wood",
+    "seed": 4199364707,
+    "status": "procedural",
+    "rationale": "No close catalogue result for acoustic guitar natural wood.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "timber",
+      "profiles": {
+        "timber": "Grained wood"
+      }
+    }
+  },
+  {
+    "id": "black-sheet-music-stand",
+    "keys": [
+      "office.musicpole",
+      "office.musicstand"
+    ],
+    "query": "black sheet music stand",
+    "seed": 2098007476,
+    "status": "procedural",
+    "rationale": "No close catalogue result for black sheet music stand.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "solid-wood-bench-slab",
+    "keys": [
+      "entry.bench",
+      "entry.leg1",
+      "entry.leg2"
+    ],
+    "query": "solid wood bench slab",
+    "seed": 1366673455,
+    "status": "procedural",
+    "rationale": "No close catalogue result for solid wood bench slab.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "timber",
+      "profiles": {
+        "timber": "Grained wood"
+      }
+    }
+  },
+  {
+    "id": "narrow-wood-chest-drawers",
+    "keys": [
+      "entry.chest"
+    ],
+    "query": "narrow wood chest drawers",
+    "seed": 286238822,
+    "status": "procedural",
+    "rationale": "No close catalogue result for narrow wood chest drawers.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "timber",
+      "profiles": {
+        "timber": "Grained wood"
+      }
+    }
+  },
+  {
+    "id": "woven-entry-door-mat",
+    "keys": [
+      "entry.mat",
+      "porch.mat"
+    ],
+    "query": "woven entry door mat",
+    "seed": 2481026639,
+    "status": "procedural",
+    "rationale": "No close catalogue result for woven entry door mat.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "linen",
+      "profiles": {
+        "linen": "Woven linen"
+      }
+    }
+  },
+  {
+    "id": "narrow-entryway-rack",
+    "keys": [
+      "entry.rack"
+    ],
+    "query": "narrow entryway rack",
+    "seed": 2219226299,
+    "status": "procedural",
+    "rationale": "No close catalogue result for narrow entryway rack.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "white-square-metal-legs-dining-table",
+    "keys": [
+      "dining.table"
+    ],
+    "query": "white square metal legs dining table",
+    "seed": 3054306478,
+    "status": "procedural",
+    "rationale": "No close catalogue result for white square metal legs dining table.",
+    "geometry": {
+      "bevel": 0.001,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "metal",
+      "profiles": {
+        "steel": "Brushed steel"
+      }
+    }
+  },
+  {
+    "id": "silver-petal-bowl",
+    "keys": [
+      "dining.bowl"
+    ],
+    "query": "silver petal bowl",
+    "seed": 2861197662,
+    "status": "procedural",
+    "rationale": "No close catalogue result for silver petal bowl.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "slab-front-kitchen-island-counter-wood",
+    "keys": [
+      "kitchen.counter",
+      "kitchen.drawerfront",
+      "kitchen.drawers",
+      "kitchen.island",
+      "kitchen.island.end",
+      "kitchen.island.left",
+      "kitchen.return",
+      "kitchen.shelf",
+      "kitchen.siderack",
+      "kitchen.tall",
+      "kitchen.top"
+    ],
+    "query": "slab front kitchen island counter wood",
+    "seed": 3327338745,
+    "status": "procedural",
+    "rationale": "No close catalogue result for slab front kitchen island counter wood.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "timber",
+      "profiles": {
+        "timber": "Grained wood"
+      }
+    }
+  },
+  {
+    "id": "flush-black-glass-cooktop",
+    "keys": [
+      "kitchen.hob"
+    ],
+    "query": "flush black glass cooktop",
+    "shortlist": [
+      "https://www.ikea.com/us/en/p/frommesta-glass-ceramic-cooktop-black-60587620/"
+    ],
+    "seed": 751297485,
+    "status": "photo",
+    "rationale": "The ceramic hob lacks gas grates in 04 and 08.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "built-in-oven-housing",
+    "keys": [
+      "kitchen.oven"
+    ],
+    "query": "built in oven housing",
+    "seed": 578709163,
+    "status": "procedural",
+    "rationale": "No close catalogue result for built in oven housing.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "two-door-stainless-refrigerator-freezer",
+    "keys": [
+      "kitchen.fridge",
+      "kitchen.fridge.lower",
+      "kitchen.fridge.upper"
+    ],
+    "query": "two door stainless refrigerator freezer",
+    "seed": 1281987038,
+    "status": "procedural",
+    "rationale": "No close catalogue result for two door stainless refrigerator freezer.",
+    "geometry": {
+      "bevel": 0.001,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "metal",
+      "profiles": {
+        "steel": "Brushed steel"
+      }
+    }
+  },
+  {
+    "id": "striped-woven-table-runner",
+    "keys": [
+      "dining.runner"
+    ],
+    "query": "striped woven table runner",
+    "seed": 3898208807,
+    "status": "procedural",
+    "rationale": "No close catalogue result for striped woven table runner.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "linen",
+      "profiles": {
+        "linen": "Woven linen"
+      }
+    }
+  },
+  {
+    "id": "dining-hutch-wood-shelves",
+    "keys": [
+      "dining.hutch"
+    ],
+    "query": "dining hutch wood shelves",
+    "seed": 1373759299,
+    "status": "procedural",
+    "rationale": "No close catalogue result for dining hutch wood shelves.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "timber",
+      "profiles": {
+        "timber": "Grained wood"
+      }
+    }
+  },
+  {
+    "id": "inset-steel-kitchen-sink",
+    "keys": [
+      "kitchen.sink"
+    ],
+    "query": "inset steel kitchen sink",
+    "shortlist": [
+      "https://www.ikea.com/us/en/p/naemmaroe-kitchen-with-sink-unit-outdoor-light-brown-stained-stainless-steel-s69621568/",
+      "https://www.ikea.com/us/en/p/naemmaroe-kitchen-with-sink-unit-outdoor-light-brown-stained-stainless-steel-s69621554/"
+    ],
+    "seed": 2818926370,
+    "status": "photo",
+    "rationale": "Freestanding outdoor cabinets conflict with the flush indoor inset.",
+    "geometry": {
+      "bevel": 0.001,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "metal",
+      "profiles": {
+        "steel": "Brushed steel"
+      }
+    }
+  },
+  {
+    "id": "curved-chrome-kitchen-faucet",
+    "keys": [
+      "kitchen.tap"
+    ],
+    "query": "curved chrome kitchen faucet",
+    "shortlist": [
+      "https://www.ikea.com/us/en/p/lagan-single-lever-kitchen-faucet-chrome-plated-70085029/",
+      "https://www.ikea.com/us/en/p/edsvik-dual-control-kitchen-faucet-chrome-plated-30495523/"
+    ],
+    "seed": 3776462708,
+    "status": "photo",
+    "rationale": "The low spouts differ from the 390 mm high arc.",
+    "geometry": {
+      "bevel": 0.001,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "metal",
+      "profiles": {
+        "steel": "Brushed steel"
+      }
+    }
+  },
+  {
+    "id": "trailing-leafy-potted-plant",
+    "keys": [
+      "dining.plants",
+      "kitchen.vine",
+      "suite.foliage"
+    ],
+    "query": "trailing leafy potted plant",
+    "seed": 4034657186,
+    "status": "procedural",
+    "rationale": "No close catalogue result for trailing leafy potted plant.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {
+        "leaf": "Waxed foliage"
+      }
+    }
+  },
+  {
+    "id": "cookbook-hardback",
+    "keys": [
+      "kitchen.book",
+      "p13.books"
+    ],
+    "query": "cookbook hardback",
+    "seed": 3664746628,
+    "status": "procedural",
+    "rationale": "No close catalogue result for cookbook hardback.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "coffee-espresso-machine",
+    "keys": [
+      "kitchen.espresso"
+    ],
+    "query": "coffee espresso machine",
+    "shortlist": [
+      "https://www.ikea.com/us/en/p/floejt-whole-coffee-beans-espresso-signature-blend-rainforest-alliance-certified-60621110/"
+    ],
+    "seed": 1680664966,
+    "status": "procedural",
+    "rationale": "Coffee beans supply no machine construction.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "light-switch-wall-plate",
+    "keys": [
+      "bathC.switch",
+      "dining.switch"
+    ],
+    "query": "light switch wall plate",
+    "seed": 1380486394,
+    "status": "procedural",
+    "rationale": "No close catalogue result for light switch wall plate.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "timber-bed-rail-footboard",
+    "keys": [
+      "bedroom.footboard",
+      "bedroom.frontLeft",
+      "bedroom.rail"
+    ],
+    "query": "timber bed rail footboard",
+    "seed": 3474884998,
+    "status": "procedural",
+    "rationale": "No close catalogue result for timber bed rail footboard.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "timber",
+      "profiles": {
+        "timber": "Grained wood"
+      }
+    }
+  },
+  {
+    "id": "wooden-cubby-shelf",
+    "keys": [
+      "bedroom.cubby",
+      "bedroom.cubby.bag",
+      "bedroom.cubby.blue",
+      "bedroom.cubby.bottom",
+      "bedroom.cubby.top",
+      "bedroom.shelf"
+    ],
+    "query": "wooden cubby shelf",
+    "shortlist": [
+      "https://polyhaven.com/a/steel_frame_shelves_02",
+      "https://polyhaven.com/a/steel_frame_shelves_01"
+    ],
+    "seed": 3530288309,
+    "status": "procedural",
+    "rationale": "Steel utility racks conflict with the timber partitions.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "timber",
+      "profiles": {
+        "timber": "Grained wood"
+      }
+    }
+  },
+  {
+    "id": "woven-straw-hat",
+    "keys": [
+      "bedroom.hat"
+    ],
+    "query": "woven straw hat",
+    "seed": 1125588568,
+    "status": "procedural",
+    "rationale": "No close catalogue result for woven straw hat.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "linen",
+      "profiles": {
+        "linen": "Woven linen"
+      }
+    }
+  },
+  {
+    "id": "paisley-bed-cover",
+    "keys": [
+      "bedroom.coverlet"
+    ],
+    "query": "paisley bed cover",
+    "shortlist": [
+      "https://www.ikea.com/us/en/p/taernkullen-cover-for-bed-frame-vissle-beige-50584820/",
+      "https://www.ikea.com/us/en/p/taernkullen-cover-for-bed-frame-vissle-beige-40584953/"
+    ],
+    "seed": 969392081,
+    "status": "photo",
+    "rationale": "Frame covers do not supply the photographed paisley pattern.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "linen",
+      "profiles": {
+        "linen": "Woven linen"
+      }
+    }
+  },
+  {
+    "id": "timber-foot-of-bed-bench",
+    "keys": [
+      "bedroom.bench"
+    ],
+    "query": "timber foot of bed bench",
+    "seed": 3549580503,
+    "status": "procedural",
+    "rationale": "No close catalogue result for timber foot of bed bench.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "timber",
+      "profiles": {
+        "timber": "Grained wood"
+      }
+    }
+  },
+  {
+    "id": "timber-small-cabinet-vertical",
+    "keys": [
+      "p13.cabinet"
+    ],
+    "query": "timber small cabinet vertical",
+    "seed": 1456422159,
+    "status": "procedural",
+    "rationale": "No close catalogue result for timber small cabinet vertical.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "timber",
+      "profiles": {
+        "timber": "Grained wood"
+      }
+    }
+  },
+  {
+    "id": "small-ceramic-planter-pot",
+    "keys": [
+      "p13.smallpot",
+      "porch.planter"
+    ],
+    "query": "small ceramic planter pot",
+    "shortlist": [
+      "https://polyhaven.com/a/potted_plant_04"
+    ],
+    "seed": 3733105036,
+    "status": "procedural",
+    "rationale": "The reference combines pot and foliage and does not resolve the two surveyed vessels.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {
+        "leaf": "Waxed foliage"
+      }
+    }
+  },
+  {
+    "id": "reed-diffuser-glass",
+    "keys": [
+      "bathC.diffuser",
+      "p13.diffuser"
+    ],
+    "query": "reed diffuser glass",
+    "seed": 619424736,
+    "status": "procedural",
+    "rationale": "No close catalogue result for reed diffuser glass.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "framed-triptych-wall-print",
+    "keys": [
+      "dining.print1",
+      "dining.print2",
+      "dining.print3"
+    ],
+    "query": "framed triptych wall print",
+    "seed": 2676896091,
+    "status": "photo",
+    "rationale": "No close catalogue result for framed triptych wall print.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "round-woven-floor-mat",
+    "keys": [
+      "bedroom.roundMat"
+    ],
+    "query": "round woven floor mat",
+    "seed": 1481464648,
+    "status": "procedural",
+    "rationale": "No close catalogue result for round woven floor mat.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "linen",
+      "profiles": {
+        "linen": "Woven linen"
+      }
+    }
+  },
+  {
+    "id": "open-double-vanity-stone-counter-wood-shelving",
+    "keys": [
+      "bathB.counter",
+      "bathC.counter",
+      "bathC.vanity",
+      "suite.bottomShelf",
+      "suite.counter",
+      "suite.farPanel",
+      "suite.middlePanel",
+      "suite.nearPanel",
+      "suite.vanity"
+    ],
+    "query": "open double vanity stone counter wood shelving",
+    "seed": 489041325,
+    "status": "procedural",
+    "rationale": "No close catalogue result for open double vanity stone counter wood shelving.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "timber",
+      "profiles": {
+        "timber": "Grained wood"
+      }
+    }
+  },
+  {
+    "id": "wood-towel-ladder-rack",
+    "keys": [
+      "suite.ladder"
+    ],
+    "query": "wood towel ladder rack",
+    "seed": 3568345041,
+    "status": "procedural",
+    "rationale": "No close catalogue result for wood towel ladder rack.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "timber",
+      "profiles": {
+        "timber": "Grained wood"
+      }
+    }
+  },
+  {
+    "id": "frameless-rectangular-vanity-mirror",
+    "keys": [
+      "bathB.mirror",
+      "bathC.mirror",
+      "suite.mirrorFar",
+      "suite.mirrorNear"
+    ],
+    "query": "frameless rectangular vanity mirror",
+    "seed": 419933065,
+    "status": "procedural",
+    "rationale": "No close catalogue result for frameless rectangular vanity mirror.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "bath-mat-cotton",
+    "keys": [
+      "p11.mat",
+      "suite.mat"
+    ],
+    "query": "bath mat cotton",
+    "shortlist": [
+      "https://www.ikea.com/us/en/p/vattenskruv-bath-mat-floral-pattern-multicolor-60605558/",
+      "https://www.ikea.com/us/en/p/toftbo-bath-mat-pink-80610276/"
+    ],
+    "seed": 3590415902,
+    "status": "photo",
+    "rationale": "Pile and floral designs differ from the flat weave.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "linen",
+      "profiles": {
+        "linen": "Woven linen"
+      }
+    }
+  },
+  {
+    "id": "glass-bathroom-tumbler",
+    "keys": [
+      "suite.cup"
+    ],
+    "query": "glass bathroom tumbler",
+    "seed": 2053806572,
+    "status": "procedural",
+    "rationale": "No close catalogue result for glass bathroom tumbler.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "small-vanity-waste-bin",
+    "keys": [
+      "bathC.bin",
+      "p11.waste",
+      "suite.binFar",
+      "suite.binNear"
+    ],
+    "query": "small vanity waste bin",
+    "seed": 2772996182,
+    "status": "procedural",
+    "rationale": "No close catalogue result for small vanity waste bin.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "frameless-shower-glass-panel",
+    "keys": [
+      "bathC.screen",
+      "p06.divider",
+      "p06.endPanel",
+      "suite.shower.screen"
+    ],
+    "query": "frameless shower glass panel",
+    "seed": 2644567116,
+    "status": "procedural",
+    "rationale": "No close catalogue result for frameless shower glass panel.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "chrome-hand-shower-hose-and-diverter",
+    "keys": [
+      "bathC.showerHead",
+      "p06.arm",
+      "p06.armElbow",
+      "p06.armPlate",
+      "p06.handset",
+      "p06.hose",
+      "p06.mixer",
+      "p06.valve",
+      "suite.hose.base",
+      "suite.hose.left",
+      "suite.hose.right",
+      "suite.shower.arm",
+      "suite.shower.dial",
+      "suite.shower.fitting",
+      "suite.shower.hand",
+      "suite.shower.mixer"
+    ],
+    "query": "chrome hand shower hose and diverter",
+    "seed": 1355239475,
+    "status": "procedural",
+    "rationale": "No close catalogue result for chrome hand shower hose and diverter.",
+    "geometry": {
+      "bevel": 0.001,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "metal",
+      "profiles": {
+        "steel": "Brushed steel"
+      }
+    }
+  },
+  {
+    "id": "concealed-cistern-flush-plate",
+    "keys": [
+      "bathC.cap",
+      "bathC.cistern",
+      "bathC.flush",
+      "bathC.plinth",
+      "p11.flush",
+      "suite.cistern",
+      "suite.cistern.flush"
+    ],
+    "query": "concealed cistern flush plate",
+    "seed": 1381872130,
+    "status": "procedural",
+    "rationale": "No close catalogue result for concealed cistern flush plate.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "bathroom-stone-window-sill",
+    "keys": [
+      "p11.sill"
+    ],
+    "query": "bathroom stone window sill",
+    "seed": 2159742854,
+    "status": "procedural",
+    "rationale": "No close catalogue result for bathroom stone window sill.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "pierced-hanging-metal-lantern-cord",
+    "keys": [
+      "p11.cord1",
+      "p11.cord2",
+      "p11.lantern1",
+      "p11.lantern2"
+    ],
+    "query": "pierced hanging metal lantern cord",
+    "seed": 3918522363,
+    "status": "procedural",
+    "rationale": "No close catalogue result for pierced hanging metal lantern cord.",
+    "geometry": {
+      "bevel": 0.001,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "metal",
+      "profiles": {
+        "steel": "Brushed steel"
+      }
+    }
+  },
+  {
+    "id": "vertical-toilet-roll-holder",
+    "keys": [
+      "p11.holder",
+      "p11.roll"
+    ],
+    "query": "vertical toilet roll holder",
+    "shortlist": [
+      "https://www.ikea.com/us/en/p/skogsviken-toilet-roll-holder-black-20423824/",
+      "https://www.ikea.com/us/en/p/enudden-toilet-roll-holder-white-60629960/"
+    ],
+    "seed": 317892052,
+    "status": "procedural",
+    "rationale": "Horizontal bars conflict with the vertical support.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "shower-shelf-ledge",
+    "keys": [
+      "p06.shelf"
+    ],
+    "query": "shower shelf ledge",
+    "shortlist": [
+      "https://www.ikea.com/us/en/p/brofjaerden-shower-shelf-chrome-effect-10582234/",
+      "https://www.ikea.com/us/en/p/baesingen-shower-shelf-anthracite-30595990/"
+    ],
+    "seed": 4107500370,
+    "status": "photo",
+    "rationale": "Wall baskets cannot span the full width of the alcove.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "pump-lotion-toiletry-bottle",
+    "keys": [
+      "bathC.bottle",
+      "bathC.jar",
+      "bathC.lotion",
+      "bathC.perfume",
+      "bathC.spray",
+      "p06.pump"
+    ],
+    "query": "pump lotion toiletry bottle",
+    "seed": 2295456015,
+    "status": "procedural",
+    "rationale": "No close catalogue result for pump lotion toiletry bottle.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "round-shower-drain",
+    "keys": [
+      "p06.drain"
+    ],
+    "query": "round shower drain",
+    "seed": 3875215881,
+    "status": "procedural",
+    "rationale": "No close catalogue result for round shower drain.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "green-bathroom-cabinet-open-cubbies",
+    "keys": [
+      "bathC.cubbies",
+      "bathC.cubbyBack",
+      "bathC.cubbyMiddle",
+      "bathC.cubbySide",
+      "bathC.cubbyUpper",
+      "bathC.greenCabinet"
+    ],
+    "query": "green bathroom cabinet open cubbies",
+    "seed": 1827795409,
+    "status": "procedural",
+    "rationale": "No close catalogue result for green bathroom cabinet open cubbies.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "utility-wall-shelf-knee-brace",
+    "keys": [
+      "laundry.bracket1",
+      "laundry.bracket2",
+      "laundry.bracket3",
+      "laundry.bracket4",
+      "laundry.bracket5",
+      "laundry.bracket6",
+      "laundry.bracket7",
+      "laundry.leftlower",
+      "laundry.leftupper",
+      "laundry.rearlower",
+      "laundry.rearupper",
+      "laundry.rightlower",
+      "laundry.rightupper",
+      "laundry.rod"
+    ],
+    "query": "utility wall shelf knee brace",
+    "seed": 1392457716,
+    "status": "procedural",
+    "rationale": "No close catalogue result for utility wall shelf knee brace.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "tiered-laundry-basket-stand",
+    "keys": [
+      "laundry.rack"
+    ],
+    "query": "tiered laundry basket stand",
+    "seed": 255408852,
+    "status": "procedural",
+    "rationale": "No close catalogue result for tiered laundry basket stand.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "folding-metal-step-ladder",
+    "keys": [
+      "laundry.ladder"
+    ],
+    "query": "folding metal step ladder",
+    "shortlist": [
+      "https://polyhaven.com/a/wooden_ladder",
+      "https://polyhaven.com/a/ladder_sectioned_01"
+    ],
+    "seed": 249198205,
+    "status": "procedural",
+    "rationale": "Wood and telescoping ladders differ from the folding aluminium rails.",
+    "geometry": {
+      "bevel": 0.001,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "metal",
+      "profiles": {
+        "steel": "Brushed steel"
+      }
+    }
+  },
+  {
+    "id": "top-loading-washing-machine-dial",
+    "keys": [
+      "laundry.controls",
+      "laundry.dial1",
+      "laundry.dial2",
+      "laundry.dial3",
+      "laundry.lid",
+      "laundry.washer",
+      "washer.dial0",
+      "washer.dial1",
+      "washer.dial2",
+      "washer.dial3"
+    ],
+    "query": "top loading washing machine dial",
+    "seed": 1277208032,
+    "status": "photo",
+    "rationale": "No close catalogue result for top loading washing machine dial.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "utility-double-laundry-sink-drain",
+    "keys": [
+      "laundry.basin1",
+      "laundry.basin2",
+      "laundry.drain1",
+      "laundry.drain2",
+      "laundry.faucet",
+      "laundry.fitting",
+      "laundry.sink",
+      "laundry.support",
+      "laundry.trap"
+    ],
+    "query": "utility double laundry sink drain",
+    "seed": 3801190228,
+    "status": "procedural",
+    "rationale": "No close catalogue result for utility double laundry sink drain.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "hardwood-floor-threshold-planks",
+    "keys": [
+      "east",
+      "house",
+      "service",
+      "service.door",
+      "threshold"
+    ],
+    "query": "hardwood floor threshold planks",
+    "seed": 1370700851,
+    "status": "procedural",
+    "rationale": "No close catalogue result for hardwood floor threshold planks.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "timber",
+      "profiles": {
+        "timber": "Grained wood"
+      }
+    }
+  },
+  {
+    "id": "bathroom-plank-floor-tile",
+    "keys": [
+      "tile.second",
+      "tile.suite",
+      "tile.third"
+    ],
+    "query": "bathroom plank floor tile",
+    "seed": 3107423936,
+    "status": "procedural",
+    "rationale": "No close catalogue result for bathroom plank floor tile.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "vaulted-plaster-wall-trim",
+    "keys": [
+      "bathB.leftwall",
+      "infill",
+      "lintel.0",
+      "lintel.1",
+      "lintel.2",
+      "partition.top.-7.-1",
+      "partition.top.-7.1",
+      "partition.top.8.08.-1",
+      "partition.top.8.08.1",
+      "wall.x.-0.3.13",
+      "wall.x.-11.5.6",
+      "wall.x.-3.5.10.5",
+      "wall.x.-3.5.14.09",
+      "wall.x.-7.6",
+      "wall.x.-7.7.7",
+      "wall.x.0.3.10.5",
+      "wall.x.12.6",
+      "wall.x.3.29.10.62",
+      "wall.x.4.7.13",
+      "wall.x.8.08.6",
+      "wall.x.8.08.8.8",
+      "wall.x.8.4.13",
+      "wall.z.10.25.8.08",
+      "wall.z.10.25.9.6",
+      "wall.z.10.5.-0.66",
+      "wall.z.10.5.-11.5",
+      "wall.z.10.5.-4.93",
+      "wall.z.10.5.-8.27",
+      "wall.z.13.-11.5",
+      "wall.z.13.-3.5",
+      "wall.z.13.-9.94",
+      "wall.z.13.2.33",
+      "wall.z.15.5.-4.32",
+      "wall.z.15.5.-7",
+      "wall.z.17.1.4.7",
+      "wall.z.17.1.7.49",
+      "wall.z.6.-11.5",
+      "wall.z.6.-2.91",
+      "wall.z.6.-8.35",
+      "wall.z.6.0.15",
+      "wall.z.6.11.12",
+      "wall.z.6.3.37",
+      "wall.z.6.7.6"
+    ],
+    "query": "vaulted plaster wall trim",
+    "seed": 3919676193,
+    "status": "procedural",
+    "rationale": "No close catalogue result for vaulted plaster wall trim.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {
+        "plaster": "Fine plaster"
+      }
+    }
+  },
+  {
+    "id": "painted-rafter-pitched-roof-gable",
+    "keys": [
+      "gable.main.-1.-1",
+      "gable.main.-1.1",
+      "gable.main.1.-1",
+      "gable.main.1.1",
+      "gable.porch.-1.-1",
+      "gable.porch.-1.1",
+      "gable.porch.1.-1",
+      "gable.porch.1.1",
+      "gable.utility.-1.-1",
+      "gable.utility.-1.1",
+      "gable.utility.1.-1",
+      "gable.utility.1.1",
+      "gable.wing.-1.-1",
+      "gable.wing.-1.1",
+      "gable.wing.1.-1",
+      "gable.wing.1.1",
+      "rafter.0.-1",
+      "rafter.0.1",
+      "rafter.1.-1",
+      "rafter.1.1",
+      "rafter.10.-1",
+      "rafter.10.1",
+      "rafter.11.-1",
+      "rafter.11.1",
+      "rafter.12.-1",
+      "rafter.12.1",
+      "rafter.13.-1",
+      "rafter.13.1",
+      "rafter.14.-1",
+      "rafter.14.1",
+      "rafter.15.-1",
+      "rafter.15.1",
+      "rafter.16.-1",
+      "rafter.16.1",
+      "rafter.17.-1",
+      "rafter.17.1",
+      "rafter.18.-1",
+      "rafter.18.1",
+      "rafter.19.-1",
+      "rafter.19.1",
+      "rafter.2.-1",
+      "rafter.2.1",
+      "rafter.20.-1",
+      "rafter.20.1",
+      "rafter.21.-1",
+      "rafter.21.1",
+      "rafter.22.-1",
+      "rafter.22.1",
+      "rafter.23.-1",
+      "rafter.23.1",
+      "rafter.24.-1",
+      "rafter.24.1",
+      "rafter.25.-1",
+      "rafter.25.1",
+      "rafter.26.-1",
+      "rafter.26.1",
+      "rafter.27.-1",
+      "rafter.27.1",
+      "rafter.28.-1",
+      "rafter.28.1",
+      "rafter.3.-1",
+      "rafter.3.1",
+      "rafter.4.-1",
+      "rafter.4.1",
+      "rafter.5.-1",
+      "rafter.5.1",
+      "rafter.6.-1",
+      "rafter.6.1",
+      "rafter.7.-1",
+      "rafter.7.1",
+      "rafter.8.-1",
+      "rafter.8.1",
+      "rafter.9.-1",
+      "rafter.9.1",
+      "roof.main.-1",
+      "roof.main.1",
+      "roof.porch.-1",
+      "roof.porch.1",
+      "roof.utility.-1",
+      "roof.utility.1",
+      "roof.wing.-1",
+      "roof.wing.1"
+    ],
+    "query": "painted rafter pitched roof gable",
+    "seed": 2989986119,
+    "status": "procedural",
+    "rationale": "No close catalogue result for painted rafter pitched roof gable.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {
+        "paint": "Satin paint"
+      }
+    }
+  },
+  {
+    "id": "sliding-patio-glass-window-frame",
+    "keys": [
+      "pane.-0.115",
+      "pane.-10.42",
+      "pane.-3.505",
+      "pane.-5.275",
+      "pane.-9.475",
+      "pane.10.14",
+      "pane.2.52",
+      "pane.6.42",
+      "window.-0.115",
+      "window.-10.42",
+      "window.-3.505",
+      "window.-5.275",
+      "window.-9.475",
+      "window.10.14",
+      "window.2.52",
+      "window.6.42"
+    ],
+    "query": "sliding patio glass window frame",
+    "seed": 709692772,
+    "status": "procedural",
+    "rationale": "No close catalogue result for sliding patio glass window frame.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "pivot-entrance-door-long-handle",
+    "keys": [
+      "door.head",
+      "door.top",
+      "entrance",
+      "jamb.0",
+      "jamb.1",
+      "pull"
+    ],
+    "query": "pivot entrance door long handle",
+    "seed": 3087964898,
+    "status": "procedural",
+    "rationale": "No close catalogue result for pivot entrance door long handle.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "outdoor-porch-light-fixture",
+    "keys": [
+      "porch.light"
+    ],
+    "query": "outdoor porch light fixture",
+    "seed": 1917881493,
+    "status": "procedural",
+    "rationale": "No close catalogue result for outdoor porch light fixture.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {}
+    }
+  },
+  {
+    "id": "wall-inverter-solar-white",
+    "keys": [
+      "inverter"
+    ],
+    "query": "wall inverter solar white",
+    "seed": 1145687935,
+    "status": "procedural",
+    "rationale": "No close catalogue result for wall inverter solar white.",
+    "geometry": {
+      "bevel": 0.001,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "metal",
+      "profiles": {
+        "steel": "Brushed steel"
+      }
+    }
+  },
+  {
+    "id": "dark-dome-camera-ceiling",
+    "keys": [
+      "porch.camera"
+    ],
+    "query": "dark dome camera ceiling",
+    "seed": 556635179,
+    "status": "procedural",
+    "rationale": "No close catalogue result for dark dome camera ceiling.",
+    "geometry": {
+      "bevel": 0.001,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "metal",
+      "profiles": {
+        "steel": "Brushed steel"
+      }
+    }
+  },
+  {
+    "id": "parking-painted-line",
+    "keys": [
+      "parking0",
+      "parking1",
+      "parking2"
+    ],
+    "query": "parking painted line",
+    "seed": 1762361767,
+    "status": "procedural",
+    "rationale": "No close catalogue result for parking painted line.",
+    "geometry": {
+      "bevel": 0.0025,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "matte",
+      "profiles": {
+        "paint": "Satin paint"
+      }
+    }
+  },
+  {
+    "id": "horizontal-slat-metal-driveway-gate",
+    "keys": [
+      "gate0",
+      "gate1",
+      "gate10",
+      "gate11",
+      "gate12",
+      "gate2",
+      "gate3",
+      "gate4",
+      "gate5",
+      "gate6",
+      "gate7",
+      "gate8",
+      "gate9",
+      "post0",
+      "post1",
+      "post2"
+    ],
+    "query": "horizontal slat metal driveway gate",
+    "seed": 2021344185,
+    "status": "procedural",
+    "rationale": "No close catalogue result for horizontal slat metal driveway gate.",
+    "geometry": {
+      "bevel": 0.001,
+      "facets": 32
+    },
+    "surface": {
+      "finish": "metal",
+      "profiles": {
+        "steel": "Brushed steel"
+      }
+    }
+  }
+]

@@ -1,0 +1,284 @@
+[
+  {
+    "id": "oak-nightstand",
+    "keys": [
+      "bedroom.left",
+      "bedroom.right",
+      "night2.-1",
+      "night2.1",
+      "night3.-1",
+      "night3.1"
+    ],
+    "query": "black steel cube frame open oak side table 50 cm",
+    "product": "ENVIS Side Table",
+    "url": "https://notoria.at/en/produkte/envis-side-table/0-color-black",
+    "manufacturer": "NOTORIA",
+    "model": "ENVIS",
+    "variant": "Black",
+    "dimensions": "50 × 50 × 50 cm",
+    "materials": "Rustic oak over 14 mm square powder-coated steel tubing",
+    "rationale": "Photos 12 and 13 show a pale slab over a dark open frame with a bin. Unlike the cross-braced MEMO or nested Seaford pair this cube permits a full-width bin. The guest stands are close in depth and height.",
+    "differences": "Master stands are about 59 cm wide and 64 cm high. Keep their lighter top, bins and surveyed dimensions. The slab depth and pads are estimates.",
+    "confidence": "medium",
+    "geometry": {
+      "tube": 0.014,
+      "slab": 0.018
+    },
+    "surface": {
+      "frame": "metal",
+      "slab": "timber"
+    },
+    "status": "approximate",
+    "images": [
+      {
+        "url": "https://notoria.at/media/ea/43/4b/1655306313/envis-beistelltisch.webp",
+        "view": "Front and bottom rail",
+        "sha256": "cb27c72c720d957dc5dcad49f51aca8e6288b45445330774b51b59a8721a5a6e",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://notoria.at/media/82/cd/37/1655306313/envis-beistelltisch%20%281%29.webp",
+        "view": "In-room, upper corner",
+        "sha256": "0a9c9eb815689edb1a25ed795eaad8f93af78df5b943152b58bd7a36d5162d43",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://notoria.at/media/07/33/cb/1655306313/envis-beistelltisch%20%282%29.webp",
+        "view": "Three-quarter and side rails",
+        "sha256": "e0a68e8c759da63b291db6c089055a6d6b7d1043babcc4b45e0b3dcb8fc4c054",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "twin-wardrobe",
+    "keys": [
+      "wardrobe2",
+      "wardrobe3"
+    ],
+    "query": "100x60x201 oak effect hinged wardrobe flat front",
+    "product": "PAX / FORSAND wardrobe combination",
+    "url": "https://www.ikea.com/gb/en/p/pax-forsand-wardrobe-combination-white-stained-oak-effect-white-stained-oak-effect-s39502581/",
+    "manufacturer": "IKEA",
+    "model": "395.025.81",
+    "variant": "White stained oak effect",
+    "dimensions": "100 × 60 × 201 cm, 50 × 195 cm doors",
+    "materials": "Foil-faced particleboard doors with plastic edging and nickel-plated steel hinges",
+    "rationale": "Two adjacent 50 cm units give a closer width than three-door systems and repeat the pale cabinetry and unobtrusive hardware of the villa. The fronts are consistent across PAX configurations.",
+    "differences": "Unseen bedrooms. Narrow to 95–98 cm, depth 57 cm, height 205 cm. Use closed slab doors and estimate rear panel joints.",
+    "confidence": "low",
+    "geometry": {
+      "bays": 2,
+      "plinth": 0.06,
+      "board": 0.018
+    },
+    "surface": {
+      "front": "timber",
+      "case": "timber"
+    },
+    "status": "approximate",
+    "images": [
+      {
+        "url": "https://www.ikea.com/gb/en/images/products/pax-forsand-wardrobe-combination-white-stained-oak-effect-white-stained-oak-effect__0991347_pe819430_s5.jpg",
+        "view": "Front without doors, paired plinths",
+        "sha256": "c1aef653e17b297a9e13194f8ea86e742ab224b1f3527c38642cdde0789687cb",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/gb/en/images/products/pax-forsand-wardrobe-combination-white-stained-oak-effect-white-stained-oak-effect__1197023_pe903353_s5.jpg",
+        "view": "Three-quarter, door and hinges",
+        "sha256": "7521a443e83ae5295dd07920dfbe59bddaa1476c532f63344c493a1403cbd9df",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/gb/en/images/products/pax-forsand-wardrobe-combination-white-stained-oak-effect-white-stained-oak-effect__1197024_pe903352_s5.jpg",
+        "view": "Side profile and inner divider",
+        "sha256": "08f403f08eafa06cf558abd3e1b4b3cabf5653288f99b3afd11ff03cb7db7f1a",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "oak-pantry",
+    "keys": [
+      "pantry"
+    ],
+    "query": "pantry METOD high cabinet shelves 60x60x220 oak",
+    "product": "METOD high cabinet with shelves and two doors",
+    "url": "https://www.ikea.com/gb/en/p/metod-high-cabinet-with-shelves-2-doors-white-forsbacka-oak-s49509412/",
+    "manufacturer": "IKEA",
+    "model": "495.094.12",
+    "variant": "White / FORSBACKA oak",
+    "dimensions": "60 × 60 × 220 cm module, 18 mm case",
+    "materials": "Melamine-faced particleboard carcass, oak veneer framed fronts, nickel-plated steel hinges",
+    "rationale": "Three 60 cm bays nearly fill the planned 176 cm span. The oak face and white case repeat the contrasting worktop and cabinets in 08 more closely than all-white fronts.",
+    "differences": "No direct view. Adapt width and depth and include a recessed toe kick within the planned height. Assume closed doors without external hardware.",
+    "confidence": "low",
+    "geometry": {
+      "bays": 3,
+      "plinth": 0.08,
+      "board": 0.018,
+      "lowerFraction": 0.36363636363636365,
+      "stile": 0.068
+    },
+    "surface": {
+      "front": "timber",
+      "case": "matte"
+    },
+    "status": "approximate",
+    "images": [
+      {
+        "url": "https://www.ikea.com/gb/en/images/products/metod-high-cabinet-with-shelves-2-doors-white-forsbacka-oak__1209340_pe909135_s5.jpg",
+        "view": "Frame joint and grain direction",
+        "sha256": "dc91fe39f90df0f925aa5453804f80cc0423abe61b57f40626582b76625c7906",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/gb/en/images/products/metod-high-cabinet-with-shelves-2-doors-white-forsbacka-oak__1211271_pe910068_s5.jpg",
+        "view": "Door split and shelves",
+        "sha256": "274ba315b1d4bc92b88a6c7a2dbb25d7069c6b3141af4e0a2d004587f01af920",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/gb/en/images/products/metod-high-cabinet-with-shelves-2-doors-white-forsbacka-oak__1211319_pe910141_s5.jpg",
+        "view": "Top edge and full side",
+        "sha256": "b080b5da73c05596f89642a5b5441749c27bd4a3e9d9d9cd69c1c017a025a13a",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.ikea.com/gb/en/images/products/metod-high-cabinet-with-shelves-2-doors-white-forsbacka-oak__1211395_pe910214_s5.jpg",
+        "view": "Inset panels and reveal",
+        "sha256": "cfcd399f187abd4eac419a126d0683362398b2511e188f52f8391593eecd918a",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "outdoor-base",
+    "keys": [
+      "bbq.base"
+    ],
+    "query": "outdoor kitchen 300 cm wood steel island",
+    "product": "Buitenkeuken Haarlem 300 cm",
+    "url": "https://bartsmeubelen.nl/buitenkeuken-haarlem-300cm",
+    "manufacturer": "Barts Meubelen",
+    "model": "Haarlem",
+    "variant": "300 cm Douglas",
+    "dimensions": "300 × 75 × 94 cm including wheels",
+    "materials": "30 mm square powder-coated steel, Douglas fir boards 28 mm, top 45 mm",
+    "rationale": "Freestanding dark frame with wood doors fits the timber and dark metal accents in the property. Its 75 cm depth and free ends suit the existing footprint better than wall-mounted LYX cabinets.",
+    "differences": "Unseen. Use a fixed 310 × 72 cm base, enclosed bays in place of fridge and kamado, separate stone top and low grill.",
+    "confidence": "low",
+    "geometry": {
+      "frame": 0.03,
+      "board": 0.028,
+      "bays": 4
+    },
+    "surface": {
+      "boards": "timber",
+      "frame": "metal"
+    },
+    "status": "approximate",
+    "images": [
+      {
+        "url": "https://bartsmeubelen.nl/media/catalog/product/cache/207e23213cf636ccdef205098cf3c8a3/b/u/buitenkeuken-haarlem-300cm.jpg",
+        "view": "Cabinet proportions",
+        "sha256": "e4cb3226399d208490e4a2bc6a4ab0887beb16d388d7b8952a9d0f135033aa3d",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://bartsmeubelen.nl/media/catalog/product/cache/207e23213cf636ccdef205098cf3c8a3/b/u/buitenkeuken-haarlem-van-douglas-hout-300cm-met-veel-opbergruimte.jpg",
+        "view": "Handles and door grain",
+        "sha256": "6b2b99f1febc9b1b61901194af6690fb6ea686c087d9386659e462cd25776f0c",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://bartsmeubelen.nl/media/catalog/product/cache/207e23213cf636ccdef205098cf3c8a3/d/o/douglas-buitenkeuken-haarlem-300cm.jpg",
+        "view": "Corner joints and end boards",
+        "sha256": "331373be715182ac1548752b8fc06c90888cd12eb0e7d7213a5828caf26e8a79",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://bartsmeubelen.nl/media/catalog/product/cache/207e23213cf636ccdef205098cf3c8a3/v/e/verrijdbare-buitenkeuken-haarlem-300cm.jpg",
+        "view": "Side cladding and overhang",
+        "sha256": "926314d6bd0a111eeb16d1b9f9085c85db9865d21ba45fe8efc872744643c86a",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  },
+  {
+    "id": "slim-grill",
+    "keys": [
+      "bbq.grill",
+      "bbq.stone",
+      "grate0",
+      "grate1",
+      "grate2",
+      "grate3",
+      "grate4",
+      "grate5",
+      "grate6",
+      "grate7",
+      "grate8",
+      "grate9",
+      "grate10",
+      "grate11",
+      "grate12"
+    ],
+    "query": "low profile built in bbq 100cm stainless flat cast iron grill",
+    "product": "Signature ProLine 6 burner built-in barbecue",
+    "url": "https://www.beefeaterbbq.com/en-au/barbecues/built-in/bsl156sang/",
+    "manufacturer": "BeefEater",
+    "model": "BSL156SANG",
+    "variant": "Stainless steel, natural gas",
+    "dimensions": "1053 × 540 mm, 42 mm closed lid height",
+    "materials": "Stainless controls and surround, two cast iron grilles and one iron hotplate",
+    "rationale": "The 1020 × 560 mm plan fits this low barbecue better than a 517 mm tall 1600 Series roasting hood. The installation views show a thick slab supporting a thin rim.",
+    "differences": "Unseen. Keep all thirteen planned bars over a recessed central hotplate. Narrow the side controls to fit between the outermost bar and rim. Show with lid removed and a raised body within the 140 mm envelope. Countertop finish and radius are estimated from context.",
+    "confidence": "low",
+    "geometry": {
+      "controls": 4,
+      "plateFraction": 0.43,
+      "controlFraction": 0.048,
+      "edgeRadius": 0.004
+    },
+    "surface": {
+      "rim": "steel",
+      "cooking": "metal",
+      "counter": "stone"
+    },
+    "status": "approximate",
+    "images": [
+      {
+        "url": "https://www.beefeaterbbq.com/resourceimageelectrolux/Public/Image2/product/74946/25916/BE-AEGHeroZoomCarousel/AEGHeroZoomCarousel.png",
+        "view": "Installed slab and rim",
+        "sha256": "9d9e622f56e4a6d0e13a12218c4d36d45df6aa331f3a64b7987b4b404d6c3636",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.beefeaterbbq.com/resourceimageelectrolux/Public/Image2/product/74946/38906/BE-AEGHeroZoomCarousel/AEGHeroZoomCarousel.png",
+        "view": "Three-quarter controls",
+        "sha256": "16d77d9a1d39c8d8f1b0fee6196f32c736feeafd301ba272132f3641e232e3b6",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.beefeaterbbq.com/resourceimageelectrolux/Public/Image2/product/74946/38907/BE-AEGHeroZoomCarousel/AEGHeroZoomCarousel.png",
+        "view": "Front edge",
+        "sha256": "3e98ff8cfe0cf1e3a32e96d9e1bce514c1f019d17f7cfe1b553163e751b0e15c",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.beefeaterbbq.com/resourceimageelectrolux/Public/Image2/product/74946/38908/BE-AEGHeroZoomCarousel/AEGHeroZoomCarousel.png",
+        "view": "Grate, controls and hotplate",
+        "sha256": "210eb49d75b874c14ca6e26b0a8d4bea59001edcf5a0c4d1e707a4e5b8601750",
+        "retrieved": "2027-01-01"
+      },
+      {
+        "url": "https://www.beefeaterbbq.com/resourceimageelectrolux/Public/Image2/product/74946/38909/BE-AEGHeroZoomCarousel/AEGHeroZoomCarousel.png",
+        "view": "Slab overhang in context",
+        "sha256": "21bdbd63e8065297002ee0ee9f99a519ecafdfbeac7f3e16b1fdeb88ff820192",
+        "retrieved": "2027-01-01"
+      }
+    ]
+  }
+]

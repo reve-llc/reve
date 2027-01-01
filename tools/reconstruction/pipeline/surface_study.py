@@ -15,7 +15,7 @@ import numpy as np
 from daylight import unpack
 from geometry import OUT, WORK, read, save
 from geometry_studio import STUDIO
-from item_materials import fitted, infer, observations
+from item_materials import PROFILES, fitted, infer, observations
 from metrics import bbox, iou, photo, polygon
 from object_quality import load_study
 from realism import digest, evaluation, fingerprint, freeze
@@ -91,9 +91,28 @@ def setup(source, dest, study, raw):
         raise ValueError("Rebuild the walk mesh before assessing materials")
     catalog, ranges, tagged = parts(villa, batches, source)
     annotations = observations(study, plan, site["objects"])
+    parents = read("properties/1018/patterns.json")
     profiles = {}
     for (key, finish), sid in catalog.items():
         profile = infer(key, finish, annotations[key])
+        source_key = parents.get(key)
+        if not profile and source_key and not annotations[key]:
+            profile = infer(source_key, finish, annotations[source_key])
+            if profile:
+                profile["evidence"] = "inherited"
+        model = site.get("references", {}).get(key, {})
+        family = model.get("surface", {}).get("profiles", {}).get(finish)
+        if not profile and family:
+            base, roughness, metalness, pitch = PROFILES[family]
+            profile = {
+                "material": family,
+                "base": base,
+                "roughness": roughness,
+                "metalness": metalness,
+                "pitch": pitch,
+                "vertical": False,
+                "evidence": "design",
+            }
         if profile:
             profiles[sid] = profile
     print(
@@ -385,6 +404,22 @@ def run(dest, source, study):
             OUT / f"photos/1018-{i:02}.webp"
         ):
             raise ValueError("Changed source photo")
+    # A materials-only replay can follow deletion of the private work cache.
+    # Reconstruct precisely the same pre-tuning input before trusting sheets.
+    from closeups import capture
+    from realism import PRESETS
+    from references import prepare
+
+    initial = deepcopy(site)
+    initial["realism"]["preset"] = PRESETS[0]
+    assessment = prepare(study, initial, plan, offline=True)
+    if initial["references"] != site.get("references"):
+        raise ValueError("Rebuild the walkthrough after changing a reference")
+    save(dest / "tour.json", initial)
+    apply(dest, villa, ranges, profiles)
+    inspected = capture(dest, assessment)
+    baseline["inspection"] = inspected.name
+    save(dest / "tour.json", site)
     token = digest(
         [
             baseline["token"],
@@ -485,6 +520,9 @@ def run(dest, source, study):
     site["realism"]["materials"] = token
     save(dest / "tour.json", site)
     save(dest / "quality.json", baseline)
+    from closeups import export
+
+    export(dest, inspected, inventory["items"])
     save(dest / "items.json", inventory)
     save(root / "results.json", summary)
     for script in ("items.html", "walk-review.html", "tour.js"):

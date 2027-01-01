@@ -12,6 +12,7 @@ function turn({ mesh }, points, color, finish, segments = 24) {
 
 function fan(ctx) {
   const { name, w, h, d, mesh, rod } = ctx;
+  const { geometry, surface } = ctx.reference ?? {};
   const radius = Math.min(w, d) / 2;
   const hub = 0.23 * h;
   // The low opal globe, vent band and spun motor cover are visible in 04.
@@ -65,12 +66,28 @@ function fan(ctx) {
     ctx,
     [
       [0.0915, 0.225],
-      [0.0915, 0.23],
+      [0.0915, 0.225 + (geometry?.revealHeight ?? 0.005)],
     ],
-    0x868784,
-    "metal",
+    0x545452,
+    surface?.reveal ?? "metal",
   );
   rod([0, hub + 0.067, 0], [0, h - 0.044, 0], 0.012, enamel, "metal", 12);
+  // Retaining cup around the spherical canopy joint, seen from below.
+  const collar = geometry?.canopyCollarRadius ?? 0.032;
+  turn(
+    ctx,
+    [
+      [0.012, h - 0.122],
+      [0.018, h - 0.122],
+      [0.021, h - 0.119],
+      [0.021, h - 0.113],
+      [collar, h - 0.108],
+      [collar, h - 0.102],
+      [0.022, h - 0.102],
+    ],
+    enamel,
+    "metal",
+  );
   turn(
     ctx,
     [
@@ -108,10 +125,10 @@ function fan(ctx) {
       bevelSegments: 1,
     });
     blade
-      .rotateX(Math.PI / 2 + 0.14)
+      .rotateX(Math.PI / 2 + ((geometry?.pitchDegrees ?? 8) * tau) / 360)
       .rotateY(azimuth)
       .translate(0, hub, 0);
-    mesh(blade, enamel, "plastic");
+    mesh(blade, enamel, surface?.blade ?? "plastic");
     for (const r of [0.117, 0.148]) {
       const x = r * Math.cos(azimuth),
         z = -r * Math.sin(azimuth);
@@ -120,33 +137,99 @@ function fan(ctx) {
   }
 }
 
+function orbitFan({ w, h, d, rod, mesh, reference }) {
+  const { geometry, surface } = reference ?? {};
+  const radius = Math.min(w, d) * 0.47;
+  const tilt = geometry?.tilt ?? 0.38;
+  const hub = 0.142;
+  const spokes = geometry?.spokes ?? 52;
+  const guard = surface?.guard ?? "metal";
+  // The motor and cage share a tilted axle. The ceiling plate stays level.
+  function local(shape, tint, finish) {
+    mesh(shape.rotateX(tilt).translate(0, hub, 0), tint, finish);
+  }
+  rod([0, h - 0.055, 0], [0, h, 0], 0.057, enamel, "plastic", 24);
+  rod([0, hub + 0.08, 0.037], [0, h - 0.04, 0], 0.024, enamel, "metal", 16);
+  local(
+    new T.CylinderGeometry(0.058, 0.069, 0.142, 24).translate(0, 0.11, 0),
+    enamel,
+    "plastic",
+  );
+  local(new T.CylinderGeometry(0.035, 0.045, 0.126, 24), ebony, "plastic");
+  const blades = geometry?.blades ?? 3;
+  const reach = (geometry?.span ?? 0.405) / 2;
+  for (let i = 0; i < blades; i++) {
+    const paddle = new T.SphereGeometry(1, 18, 8)
+      .scale(reach * 0.476, 0.004, 0.056)
+      .rotateX(0.35)
+      .translate(reach * 0.52, 0, 0)
+      .rotateY((i * tau) / blades);
+    local(paddle, 0x757878, surface?.paddle ?? "plastic");
+  }
+  for (const sign of [-1, 1]) {
+    const profile = [
+      [0.041, 0.061],
+      [radius * 0.72, 0.048],
+      [radius * 0.94, 0.035],
+      [radius, 0.004],
+    ];
+    const curve = new T.CatmullRomCurve3(
+      profile.map(([r, y]) => new T.Vector3(r, y * sign, 0)),
+    );
+    const wire = new T.TubeGeometry(curve, 7, 0.00125, 4);
+    for (let i = 0; i < spokes; i++)
+      local(wire.clone().rotateY((i * tau) / spokes), 0x77736c, guard);
+    for (const [r, y] of profile)
+      local(
+        new T.TorusGeometry(r, r === radius ? 0.004 : 0.0018, 5, 64)
+          .rotateX(tau / 4)
+          .translate(0, y * sign, 0),
+        0x726c66,
+        guard,
+      );
+  }
+}
+
 function lamp(ctx) {
   const { name, w, h, d, rod } = ctx;
+  const { geometry, surface } = ctx.reference ?? {};
   const r = Math.min(w, d) * 0.5;
   const standing = h > 1;
   const brass = name === "office.lamp" || name === "entry.lamp";
   const body = brass ? 0xab8454 : ebony;
   const stand = r * (standing ? 0.76 : 0.57);
   const stem = standing ? 0.011 : 0.0075;
-  turn(
-    ctx,
-    [
-      [0, 0],
-      [stand - 0.004, 0],
-      [stand, 0.004],
-      [stand, 0.012],
-      [stand - 0.003, 0.016],
-      [0.029, 0.019],
-      [0.016, 0.026],
-      [0.016, 0.041],
-      [stem, 0.042],
-    ],
-    body,
-    "metal",
-  );
   if (name === "office.lamp") {
     // Low brass dome behind the sofa in 07.
-    rod([0, 0.042, 0], [0, h, 0], stem, body, "metal", 12);
+    const base = geometry?.baseRadius ?? 0.079;
+    const rise = geometry?.baseHeight ?? 0.15;
+    const collar = geometry?.collarRadius ?? 0.03;
+    turn(
+      ctx,
+      [
+        [0, 0],
+        [base - 0.002, 0],
+        [base, 0.002],
+        [base, rise - 0.002],
+        [base - 0.002, rise],
+        [0, rise],
+      ],
+      0x343131,
+      surface?.base ?? "marble",
+      36,
+    );
+    turn(
+      ctx,
+      [
+        [collar, rise],
+        [collar, rise + 0.003],
+        [stem + 0.001, rise + 0.006],
+        [stem, rise + 0.012],
+      ],
+      body,
+      surface?.collar ?? "metal",
+    );
+    rod([0, rise, 0], [0, h, 0], stem, body, "metal", 12);
     turn(
       ctx,
       [
@@ -176,21 +259,79 @@ function lamp(ctx) {
     );
     return;
   }
+  if (standing) {
+    turn(
+      ctx,
+      [
+        [0, 0],
+        [stand - 0.005, 0],
+        [stand, 0.006],
+        [stand, 0.015],
+        [stand - 0.002, 0.02],
+        [stand - 0.009, 0.025],
+        [stand * 0.78, 0.028],
+        [stand * 0.76, 0.031],
+        [stand * 0.76, 0.035],
+        [stand * 0.63, 0.044],
+        [stand * 0.44, 0.048],
+        [0.023, 0.067],
+        [0.02, 0.074],
+        [stem, 0.079],
+      ],
+      body,
+      "metal",
+      36,
+    );
+  } else {
+    const lip = geometry?.footLip ?? 0.003;
+    turn(
+      ctx,
+      [
+        [0, 0],
+        [stand - lip, 0],
+        [stand - lip, 0.009],
+        [0, 0.009],
+      ],
+      ebony,
+      surface?.foot ?? "plastic",
+    );
+    turn(
+      ctx,
+      [
+        [stand - lip, 0.009],
+        [stand, 0.01],
+        [stand, 0.014],
+        [stand - 0.002, 0.015],
+        [stem, 0.015],
+      ],
+      body,
+      "metal",
+      36,
+    );
+  }
   const shadeBottom = h - Math.min(0.26, h * 0.38, r * 1.46);
   const shadeTop = r * (standing ? 0.66 : 0.86);
-  rod([0, 0.042, 0], [0, shadeBottom + 0.024, 0], stem, body, "metal", 12);
+  const socket = geometry?.socketRadius ?? 0.019;
+  rod(
+    [0, standing ? 0.078 : 0.015, 0],
+    [0, shadeBottom + 0.024, 0],
+    stem,
+    body,
+    "metal",
+    12,
+  );
   turn(
     ctx,
     [
       [stem, shadeBottom - 0.026],
       [0.014, shadeBottom - 0.021],
       [0.014, shadeBottom - 0.009],
-      [0.019, shadeBottom],
-      [0.019, shadeBottom + 0.034],
+      [socket, shadeBottom],
+      [socket, shadeBottom + 0.034],
       [0, shadeBottom + 0.034],
     ],
     body,
-    "metal",
+    surface?.socket ?? "metal",
     16,
   );
   turn(
@@ -214,16 +355,56 @@ function lamp(ctx) {
       : name === "entry.chestlamp"
         ? 0xb1a496
         : 0xfff7e7;
-  turn(
-    ctx,
-    [
-      [r - 0.002, shadeBottom],
-      [shadeTop - 0.002, h],
-    ],
-    fabric,
-    "linen",
-    32,
-  );
+  if (standing) {
+    // Accordion pleats terminate inside smooth bias binding. Flat normals
+    // retain the fold lines even with the camera below the shade.
+    const folds = geometry?.pleats ?? 96;
+    const cloth = new T.PlaneGeometry(1, 1, 2 * folds, 1);
+    for (let i = 0; i <= 2 * folds; i++) {
+      const angle = (tau * i) / (2 * folds);
+      const inset = i % 2 ? 0.0036 : 0.0005;
+      for (const [index, radius, y] of [
+        [i, shadeTop, h - 0.002],
+        [i + 2 * folds + 1, r, shadeBottom + 0.002],
+      ])
+        cloth.attributes.position.setXYZ(
+          index,
+          (radius - inset) * Math.cos(angle),
+          y,
+          (radius - inset) * Math.sin(angle),
+        );
+    }
+    const pleated = cloth.toNonIndexed();
+    pleated.computeVertexNormals();
+    ctx.mesh(pleated, fabric, surface?.shade ?? "linen");
+    const x = geometry?.chainOffset ?? 0.038;
+    const end = shadeBottom - (geometry?.chainLength ?? 0.159);
+    const metal = surface?.chain ?? "metal";
+    rod(
+      [socket, shadeBottom + 0.025, 0],
+      [x, shadeBottom + 0.025, 0],
+      0.002,
+      body,
+      metal,
+    );
+    rod([x, shadeBottom + 0.025, 0], [x, end, 0], 0.0009, body, metal);
+    ctx.ball(x, end, 0, 0.011, 0.014, 0.011, body, metal);
+  } else {
+    const button = geometry?.switchRadius ?? 0.0046;
+    const y = shadeBottom - 0.04;
+    rod([0, y, 0], [0, y, stem + 0.002], button + 0.001, body, "metal", 12);
+    rod([0, y, stem], [0, y, stem + 0.005], button, ebony, "plastic", 12);
+    turn(
+      ctx,
+      [
+        [r - 0.002, shadeBottom],
+        [shadeTop - 0.002, h],
+      ],
+      fabric,
+      "linen",
+      32,
+    );
+  }
   for (const [rad, y] of [
     [r, shadeBottom],
     [shadeTop, h - 0.005],
@@ -393,9 +574,11 @@ function opening({ name, kind, w, h, d, box, mesh, rod }) {
   }
 }
 
-function curtain({ name, w, h, d, mesh, rod }) {
+function curtain({ name, w, h, d, mesh, rod, reference }) {
   const towel = name === "p11.towel";
-  const folds = towel ? 3 : w > 0.5 ? 8 : 5;
+  const folds = towel
+    ? 3
+    : Math.max(4, Math.round(w / (reference?.geometry.pitch ?? 0.081)));
   const across = folds * 9,
     down = towel ? 7 : 15;
   const top = h - (towel ? 0.01 : 0.026);
@@ -407,7 +590,12 @@ function curtain({ name, w, h, d, mesh, rod }) {
   const seed = name.charCodeAt(name.length - 1);
   for (let j = 0; j <= down; j++) {
     const v =
-      j === 0 ? 0 : j === down ? 1 : 0.021 + ((j - 1) / (down - 2)) * 0.947;
+      j === 0
+        ? 0
+        : j === down
+          ? 1
+          : (towel ? 0.021 : (reference?.geometry.heading ?? 0.055) / h) +
+            ((j - 1) / (down - 2)) * 0.947;
     const hem = j === 0 || j === down ? 0.86 : 1;
     for (let i = 0; i <= across; i++) {
       const u = i / across;
@@ -523,26 +711,58 @@ function rug({ name, w, h, d, box, mesh }) {
   }
 }
 
-function airConditioner({ name, w, h, d, box, mesh, site }) {
+function airConditioner({ name, w, h, d, box, mesh, site, reference }) {
   const ivory = 0xf4f3eb;
+  const { geometry, surface } = reference ?? {};
+  function intake(y) {
+    // Two filter banks stop short of the electronics behind the right cap.
+    const width = w * (geometry?.intakeFraction ?? 0.76);
+    const rows = geometry?.intakeRows ?? 7;
+    const columns = geometry?.intakeColumns ?? 8;
+    const x = -w * 0.049,
+      z = -0.048 * d;
+    const depth = d * 0.71;
+    const grill = surface?.grille ?? "plastic";
+    box(
+      x,
+      y + 0.001,
+      z,
+      width,
+      0.002,
+      depth,
+      0x646766,
+      surface?.intake ?? "matte",
+    );
+    for (let i = 0; i <= rows; i++)
+      box(
+        x,
+        y + 0.004,
+        z + depth * (i / rows - 0.5),
+        width,
+        0.004,
+        0.006,
+        ivory,
+        grill,
+      );
+    for (let i = 0; i <= columns; i++)
+      box(
+        x + width * (i / columns - 0.5),
+        y + 0.004,
+        z,
+        i === columns / 2 ? 0.018 : 0.008,
+        0.005,
+        depth,
+        ivory,
+        grill,
+      );
+  }
   // The tour unit and the camera-13 housing share a wall and overlap.
   // Retain one unit, using the overlapping survey to detail its upper intake.
   if (name === "p13.ac" && site.objects["ac.1"]) {
     const unit = site.objects["ac.1"];
     const upper = unit[2] + unit[5] - site.objects[name][2];
     const y = Math.min(h - 0.018, Math.max(0, upper));
-    box(0, y + 0.006, -0.012, w, 0.012, d * 0.79, 0x747575, "matte");
-    for (let i = -3; i <= 3; i++)
-      box(
-        0,
-        y + 0.015,
-        -0.012 + i * d * 0.107,
-        w,
-        0.006,
-        d * 0.065,
-        ivory,
-        "plastic",
-      );
+    intake(y);
     return;
   }
   if (name === "p13.vent") {
@@ -552,6 +772,7 @@ function airConditioner({ name, w, h, d, box, mesh, site }) {
     return;
   }
   // Rounded two-piece housing separated by a dark reveal and louvre slot.
+  if (name !== "ac.1" || !site.objects["p13.ac"]) intake(h);
   box(0, h * 0.5, -d * 0.19, w, h, d * 0.62, ivory, "plastic", 0.024);
   box(
     0,
@@ -599,6 +820,18 @@ function airConditioner({ name, w, h, d, box, mesh, site }) {
   const flap = new T.BoxGeometry(0.879 * w, 0.006, 0.125 * d);
   flap.rotateX(0.37).translate(0, h * 0.136, d * 0.436);
   mesh(flap, ivory, "plastic");
+  for (const x of [-0.438 * w, 0, 0.438 * w])
+    box(
+      x,
+      h * 0.14,
+      d * 0.454,
+      geometry?.pivotWidth ?? 0.02,
+      h * 0.095,
+      d * 0.082,
+      ivory,
+      "plastic",
+      0.002,
+    );
   box(
     w * 0.385,
     h * 0.364,
@@ -621,6 +854,9 @@ export function fixtures(ctx) {
     return true;
   }
   switch (ctx.kind) {
+    case "cagefan":
+      orbitFan(ctx);
+      break;
     case "fan":
       fan(ctx);
       break;

@@ -24,6 +24,7 @@ function sheet(ctx, across, along, sample, tint, finish) {
 // The middle of the tensioned back recedes slightly behind the uprights.
 function sling(ctx, stool, terrace) {
   const { w, h, d, rod, tube, box } = ctx;
+  const { geometry, surface } = ctx.reference ?? {};
   const x = w / 2 - 0.015;
   const seat = h * (stool ? 0.64 : 0.51);
   const height = h - 0.013 - seat;
@@ -76,17 +77,28 @@ function sling(ctx, stool, terrace) {
       0x555052,
       "metal",
     );
-    // Two flush sockets at the seat and back rail connections.
+    // Black retaining collars around the socket heads.
     for (const [y, z] of [
       [seat, waist],
+      [seat - 0.012, front],
       [seat + height * 0.83, zBack(0.83)],
     ]) {
+      const radius = geometry?.socketRadius ?? 0.005;
       rod(
         [u + s * 0.011, y, z],
-        [u + s * 0.015, y, z],
-        0.005,
+        [u + s * 0.014, y, z],
+        1.5 * radius,
+        rubber,
+        surface?.socket ?? "metal",
+        12,
+      );
+      rod(
+        [u + s * 0.014, y, z],
+        [u + s * 0.0155, y, z],
+        radius,
         0x766e66,
         "steel",
+        6,
       );
     }
     if (terrace) {
@@ -113,6 +125,17 @@ function sling(ctx, stool, terrace) {
   }
   // The foot rest and the upper stretcher curve backwards across the chairs.
   if (stool) {
+    const under = seat - 0.021;
+    tube(
+      [
+        [-x, under, front],
+        [0, under - (geometry?.braceDrop ?? 0.024), front],
+        [x, under, front],
+      ],
+      0.008,
+      dark,
+      "metal",
+    );
     rod(
       [-x, 0.22, front + 0.016],
       [x, 0.22, front + 0.016],
@@ -145,6 +168,19 @@ function sling(ctx, stool, terrace) {
     waist + t * (front - waist),
   ];
   sheet(ctx, 8, 6, pan, material, "linen");
+  // The binding sits inside the retention channel, wrapping the free edge.
+  const bind = (points) =>
+    tube(
+      points,
+      geometry?.bindingRadius ?? 0.004,
+      0x464244,
+      surface?.binding ?? "linen",
+    );
+  for (const s of sides) {
+    bind([0, 0.25, 0.5, 0.75, 1].map((t) => back(s * 0.977, t)));
+    bind([0, 0.5, 1].map((t) => pan(s * 0.98, t)));
+  }
+  bind([-1, 0, 1].map((u) => pan(u, 1)));
   const top = [-1, 0, 1].map((u) => back(u, 1));
   tube(top, 0.005, 0x484344, "linen");
   tube(
@@ -166,7 +202,8 @@ function sling(ctx, stool, terrace) {
 
 // Low, wide, continuous sling with a rolled edge, seen across the rug in 10.
 function lounge(ctx) {
-  const { w, h, d, tube, rod } = ctx;
+  const { w, h, d, tube, rod, box } = ctx;
+  const { geometry, surface } = ctx.reference ?? {};
   const half = w / 2 - 0.016;
   const fabric = half - 0.024;
   const floor = d / 2 - 0.016;
@@ -174,39 +211,52 @@ function lounge(ctx) {
   const front = d * 0.354;
   const bend = -d * 0.22;
   const rear = -d * 0.427;
+  const railY = h * (geometry?.stretcherRatio ?? 0.293);
+  const railH = geometry?.stretcherHeight ?? 0.038;
   for (const side of sides) {
     const x = half * side;
-    tube(
+    // The arched base supports the seat from below. The sling back is
+    // cantilevered from its internal frame, with no exposed rear posts.
+    const path = new T.CatmullRomCurve3(
       [
         [x, 0.014, -floor],
-        [x, seat - 0.027, bend],
-        [x, seat + 0.12, bend - 0.027],
-        [x, h - 0.059, rear + 0.01],
-        [x, h - 0.022, rear],
-      ],
-      0.015,
-      dark,
-      "metal",
-    );
-    tube(
-      [
+        [x, railY, -d * 0.32],
+        [x, seat - 0.049, bend],
+        [x, seat - 0.057, 0],
+        [x, seat - 0.052, front],
+        [x, railY, d * 0.412],
         [x, 0.014, floor],
-        [x, seat - 0.042, front],
-        [x, seat - 0.078, 0],
-        [x, seat - 0.027, bend],
-      ],
-      0.015,
+      ].map((p) => new T.Vector3(...p)),
+    );
+    const profile = new T.Shape();
+    profile.moveTo(-0.013, -0.019);
+    profile.lineTo(0.013, -0.019);
+    profile.lineTo(0.013, 0.019);
+    profile.lineTo(-0.013, 0.019);
+    profile.closePath();
+    ctx.mesh(
+      new T.ExtrudeGeometry(profile, { extrudePath: path, steps: 36 }),
       dark,
       "metal",
     );
     for (const foot of [-floor, floor])
       rod([x, 0, foot], [x, 0.016, foot], 0.016, rubber, "plastic");
   }
+  for (const z of [-d * 0.32, d * 0.412]) {
+    box(0, railY, z, half * 2, railH, 0.021, dark, "metal", 0.002);
+    for (const s of sides)
+      rod(
+        [s * half, railY, z],
+        [s * (half + 0.019), railY, z],
+        0.005,
+        rubber,
+        "metal",
+      );
+  }
   // Keep the rear stretcher under the fabric even at the deepest sag.
   for (const [y, z] of [
     [seat - 0.043, bend - 0.023],
     [seat - 0.055, front + 0.005],
-    [h - 0.032, rear - 0.011],
   ])
     rod([-half, y, z], [half, y, z], 0.016, dark, "metal");
   const path = new T.CatmullRomCurve3(
@@ -227,14 +277,21 @@ function lounge(ctx) {
     const sag = (1 - u * u) * sin(PI * t);
     return [u * fabric, y - 0.02 * sag, z - 0.03 * sag];
   };
-  sheet(ctx, 14, 24, slingSurface, 0x3c3637, "linen");
-  for (const side of sides)
+  sheet(ctx, 14, 32, slingSurface, 0x3c3637, surface?.seat ?? "linen");
+  for (const side of sides) {
     tube(
-      Array.from({ length: 13 }, (_, i) => slingSurface(side, i / 12)),
-      0.008,
+      Array.from({ length: 33 }, (_, i) => slingSurface(side, i / 32)),
+      0.011,
       0x2e292a,
-      "leather",
+      surface?.binding ?? "linen",
     );
+    tube(
+      Array.from({ length: 33 }, (_, i) => slingSurface(side * 0.952, i / 32)),
+      geometry?.bindingRadius ?? 0.005,
+      rubber,
+      surface?.binding ?? "linen",
+    );
+  }
 }
 
 function diningTable(ctx, terrace) {
@@ -375,6 +432,7 @@ function petalDish(ctx) {
 
 function lounger(ctx, back) {
   const { w, h, d, tube, rod } = ctx;
+  const { geometry, surface } = ctx.reference ?? {};
   const half = d / 2 - 0.017;
   const end = w / 2 - 0.013;
   const height = (t) => (back ? h * 0.5 : h - 0.043 + 0.028 * sin(2 * PI * t));
@@ -387,7 +445,18 @@ function lounger(ctx, back) {
   for (const s of sides) {
     const z = s * half;
     const points = Array.from({ length: 9 }, (_, j) => sling(s, j / 8));
-    tube(points, 0.012, dark, "metal");
+    tube(
+      points,
+      geometry?.railRadius ?? 0.012,
+      dark,
+      surface?.rails ?? "metal",
+    );
+    tube(
+      Array.from({ length: 13 }, (_, i) => sling(s * 0.95, i / 12)),
+      geometry?.bindingRadius ?? 0.004,
+      rubber,
+      surface?.binding ?? "linen",
+    );
     rod(
       [end * s, height((s + 1) / 2), -half],
       [end * s, height((s + 1) / 2), half],
@@ -395,10 +464,21 @@ function lounger(ctx, back) {
       dark,
       "metal",
     );
-    // Hinge cheeks meet at the common boundary of the two projected
-    // footprints. The back panel receives its 42 degree roll from the survey.
+    // Allow the steel cheeks to lap by a few millimetres past the textile
+    // edges. The back panel receives its 42 degree roll from the survey.
     if (back) {
-      ctx.box(-w / 2 + 0.012, h / 2, z, 0.024, h, 0.027, dark, "metal");
+      if (s === 1)
+        tube(
+          [
+            [-half, 0],
+            [0, -0.009],
+            [half, 0],
+          ].map(([v, drop]) => [0.39 * w, 0.012 + drop, v]),
+          0.009,
+          dark,
+          "metal",
+        );
+      ctx.box(-w / 2 + 0.009, h / 2, z, 0.036, h, 0.027, dark, "metal", 0.002);
       rod(
         [-w / 2 + 0.013, h / 2, z],
         [-w / 2 + 0.013, h / 2, z + 0.017 * s],
@@ -408,7 +488,25 @@ function lounger(ctx, back) {
       );
       continue;
     }
-    ctx.box(w / 2 - 0.014, h - 0.029, z, 0.028, 0.058, 0.027, dark, "metal");
+    ctx.box(
+      w / 2 - 0.009,
+      h - 0.029,
+      z,
+      0.038,
+      0.058,
+      0.027,
+      dark,
+      "metal",
+      0.002,
+    );
+    rod(
+      [end, h - 0.03, z],
+      [end, h - 0.03, z + s * 0.017],
+      0.008,
+      0x93887b,
+      "steel",
+      12,
+    );
     // Rubber skid pads sit flat even as the bent tubing rises off the deck.
     for (const pivot of [-0.31, 0.27])
       ctx.box(
@@ -445,6 +543,8 @@ function lounger(ctx, back) {
 // mechanism, so the gas lift and arm supports are estimates.
 function deskChair(ctx) {
   const { w, h, d, rod, box, tube } = ctx;
+  const { geometry, surface } = ctx.reference ?? {};
+  const wheel = geometry?.wheelRadius ?? 0.027;
   const radius = Math.min(w, d) * 0.44;
   for (let i = 0; i < 5; i++) {
     const theta = (i * 2 * PI) / 5;
@@ -452,19 +552,33 @@ function deskChair(ctx) {
       z = radius * sin(theta);
     rod([0, 0.105, 0], [x, 0.068, z], 0.023, dark, "metal", 8, 0.015);
     rod([x, 0.074, z], [x, 0.03, z], 0.013, rubber, "plastic");
-    rod(
-      [x - 0.018, 0.028, z],
-      [x + 0.018, 0.028, z],
-      0.028,
-      rubber,
-      "plastic",
-      12,
-    );
+    const axle = (t) => [x - t * sin(theta), wheel, z + t * cos(theta)];
+    rod(axle(-0.022), axle(0.022), 0.01, dark, "metal");
+    for (const s of sides) {
+      rod(
+        axle(s * 0.005),
+        axle(s * 0.021),
+        wheel,
+        rubber,
+        surface?.caster ?? "plastic",
+        16,
+      );
+      rod(axle(s * 0.021), axle(s * 0.023), wheel * 0.48, dark, "plastic", 12);
+    }
   }
   const seat = h * 0.4;
   rod([0, 0.076, 0], [0, seat - 0.12, 0], 0.039, rubber, "metal", 12);
   rod([0, seat - 0.12, 0], [0, seat, 0], 0.026, 0xbebcb8, "steel", 12);
   box(0, seat - 0.055, 0, 0.25, 0.055, 0.22, rubber, "plastic", 0.009);
+  const reach = geometry?.leverReach ?? 0.179;
+  rod(
+    [-0.053, seat - 0.064, 0.045],
+    [-reach, seat - 0.12, 0.07],
+    0.006,
+    dark,
+    "metal",
+  );
+  box(-reach, seat - 0.12, 0.07, 0.058, 0.018, 0.035, rubber, "plastic", 0.006);
   box(0, seat, 0.016, w * 0.84, 0.094, d * 0.81, 0x333237, "leather", 0.04);
   const shoulder = h * 0.81;
   const spine = -d * 0.375;
@@ -492,7 +606,28 @@ function deskChair(ctx) {
     0.042,
   );
   box(0, h - 0.091, spine, 0.306, 0.182, 0.124, 0x343337, "leather", 0.05);
+  box(
+    0,
+    seat + 0.12,
+    spine + 0.079,
+    0.316,
+    0.12,
+    0.089,
+    0x2b292c,
+    surface?.bolster ?? "leather",
+    0.038,
+  );
   for (const s of sides) {
+    tube(
+      [
+        [s * 0.199, seat + 0.025, spine + 0.05],
+        [s * 0.217, seat + 0.056, -0.018],
+        [s * 0.21, seat + 0.012, 0.197],
+      ],
+      0.034,
+      0x302f31,
+      surface?.bolster ?? "leather",
+    );
     tube(
       [
         [s * 0.18, seat, spine],
